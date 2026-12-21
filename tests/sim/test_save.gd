@@ -4,6 +4,7 @@ extends GutTest
 const Content := preload("res://content.gd")
 const Entity := preload("res://entity.gd")
 const SaveStore := preload("res://save_store.gd")
+const NewWorld := preload("res://new_world.gd")
 const World := preload("res://world.gd")
 
 const DIR := "user://gut_saves"
@@ -100,7 +101,7 @@ func test_saving_again_replaces_the_old_state() -> void:
 	assert_eq(saved["entities"].size(), 19)
 
 
-func test_save_format_v2() -> void:
+func test_save_format_v3() -> void:
 	var world := _world_with_critters(5, 1)
 	world.relationships.load_rows([["ana", "tom", -0.4]])
 	_store.write(world)
@@ -109,7 +110,7 @@ func test_save_format_v2() -> void:
 	assert_eq_deep(
 		db.query_result,
 		[
-			{"key": "save_version", "value": "2", "type": "text"},
+			{"key": "save_version", "value": "3", "type": "text"},
 			{"key": "tick", "value": "5", "type": "text"},
 			{"key": "world_id", "value": world.world_id, "type": "text"},
 		]
@@ -167,12 +168,12 @@ func test_unknown_kind_is_refused() -> void:
 func test_other_save_version_is_refused() -> void:
 	var world := _world_with_critters(1, 1)
 	_store.write(world)
-	_execute(world, "UPDATE meta SET value = '3' WHERE key = 'save_version'")
+	_execute(world, "UPDATE meta SET value = '4' WHERE key = 'save_version'")
 	assert_eq(_store.read(_store.path_for(world.world_id)), {})
-	assert_string_contains(_store.error, "save version 3")
+	assert_string_contains(_store.error, "save version 4")
 
 
-func test_a_v1_save_loads_and_is_saved_as_v2() -> void:
+func test_a_v1_save_loads_and_is_saved_as_v3() -> void:
 	var world := _world_with_critters(5)
 	_store.write(world)
 	# As the last build before relationships left it.
@@ -191,6 +192,35 @@ func test_a_v1_save_loads_and_is_saved_as_v2() -> void:
 	var again := _new_world()
 	assert_eq(again.restore(_store.read(path)), "")
 	assert_eq(again.relationships.save_rows(), [["ana", "tom", 0.25]])
+
+
+func test_a_v2_save_starts_everyone_on_the_usual_trust_and_fear() -> void:
+	var config := Content.load_object("config", "world")
+	var world := NewWorld.create(config)
+	assert_eq(NewWorld.populate(world), "")
+	world.entities["tom"].set_trust(0.9)
+	assert_true(_store.write(world), _store.error)
+	# As the last build before trust left it.
+	for field: String in ["trust", "fear", "pace", "considering"]:
+		_execute(
+			world,
+			"UPDATE entities SET data = json_remove(data, '$.%s') WHERE kind = 'villager'" % field
+		)
+	_execute(world, "UPDATE meta SET value = '2' WHERE key = 'save_version'")
+	var path := _store.path_for(world.world_id)
+	assert_does_not_have(_store.read(path)["entities"][-1]["state"], "trust")
+	var loaded := NewWorld.create(config)
+	assert_eq(loaded.restore(_store.read(path)), "")
+	var tom: RefCounted = loaded.entities["tom"]
+	assert_almost_eq(tom.trust, config["pushback"]["start_trust"], 0.0001)
+	assert_almost_eq(tom.fear, config["pushback"]["start_fear"], 0.0001)
+	assert_eq([tom.pace, tom.considering], [1.0, {}])
+
+	tom.set_trust(0.25)
+	assert_true(_store.write(loaded), _store.error)
+	var again := NewWorld.create(config)
+	assert_eq(again.restore(_store.read(path)), "")
+	assert_eq(again.entities["tom"].trust, 0.25)
 
 
 func test_incomplete_save_is_refused() -> void:

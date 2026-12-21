@@ -14,7 +14,7 @@ from godworld_brain.llm import LLM, Failure, Reply, check_answer
 from godworld_brain.minds import Minds
 from godworld_brain.stats import Stats
 from godworld_brain.thought_queue import PRIORITY, ThoughtQueue
-from godworld_brain.thoughts import TEMPLATE, build_prompt, think
+from godworld_brain.thoughts import TEMPLATE, answer_schema, build_prompt, think
 
 TOM = {"id": "tom", "name": "Tom Holt", "traits": {"kind": 0.9}, "needs": {"rest": 12}, "relationship": -0.25}
 TALK = {"action": "talk_to", "target": "tom", "reason": "I like Tom.", "summary": "Mira asked Tom about lunch"}
@@ -46,7 +46,7 @@ class SomeMinds(Minds):
 
 def any_good_answer(messages: list[dict], schema: dict) -> dict:
     prompt = messages[0]["content"]
-    if '"counter_offer"' in prompt:
+    if '"response"' in prompt:
         return IDLE | {"response": "comply"}
     if '"reflection"' in prompt:
         return IDLE | {"reflection": "A quiet day."}
@@ -105,10 +105,28 @@ def test_commands_also_need_a_response():
     body = request("a", "command")
     assert answer_to(body, IDLE)["status"] == "failed"
     assert answer_to(body, IDLE | {"response": "refuse"})["response"] == "refuse"
-    assert answer_to(body, IDLE | {"response": "negotiate"})["status"] == "failed"
     deal = {"response": "negotiate", "counter_offer": "End the drought."}
-    assert answer_to(body, IDLE | deal)["counter_offer"] == "End the drought."
-    assert answer_to(body, IDLE | deal | {"response": "comply"})["status"] == "failed"
+    assert answer_to(body, IDLE | deal)["status"] == "failed", "not offered yet"
+
+
+def test_a_command_is_answered_before_the_reason_is_given():
+    for option in answer_schema(request("a", "command"))["anyOf"]:
+        assert list(option["properties"]) == ["action", "target", "response", "reason"]
+
+
+@pytest.mark.parametrize(
+    ("trust", "fear", "words"),
+    [
+        (0.8, 0.7, "Mira Holt trusts the god deeply, and Mira Holt is terrified of the god's punishment."),
+        (0.6, 0.4, "Mira Holt trusts the god, and Mira Holt is afraid of the god's punishment."),
+        (0.5, 0.2, "Mira Holt trusts the god a little, but has doubts, and Mira Holt isn't afraid of being punished."),
+        (0.1, 0.0, "Mira Holt doesn't trust the god, and Mira Holt isn't afraid of being punished."),
+    ],
+)
+def test_a_command_says_how_they_feel_about_the_god(trust, fear, words):
+    body = request("a", "command")
+    prompt = build_prompt(body | {"villager": body["villager"] | {"trust": trust, "fear": fear}})
+    assert words in prompt
 
 
 def test_the_prompt_holds_the_whole_request():
@@ -130,10 +148,11 @@ def test_the_prompt_holds_the_whole_request():
         "  - target mill: the mill",
     ]:
         assert text in prompt, text
-    assert "counter_offer" not in prompt
+    assert '"response"' not in prompt
     command = build_prompt(request("a", "command"))
     assert "the god gave you an order (go_to, target well)" in command
-    assert "counter_offer" in command
+    assert "comply_grudgingly or refuse" in command
+    assert "negotiate" not in command
     assert "$" not in prompt + command
 
 

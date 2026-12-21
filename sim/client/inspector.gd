@@ -69,7 +69,8 @@ func text() -> String:
 	return "\n".join(lines)
 
 
-## Friends and rivals by name, the strongest feelings first.
+## How they feel about their god, then friends and rivals by name, the strongest
+## feelings first.
 func _people_text(model: ViewModel) -> String:
 	var ranked: Array = model.details.get("relationships", []).duplicate()
 	ranked.sort_custom(
@@ -86,6 +87,9 @@ func _people_text(model: ViewModel) -> String:
 		elif entry["score"] < RIVAL_BELOW:
 			rivals.append(name_text)
 	var lines := PackedStringArray()
+	if "trust" in model.details:
+		var feelings := [model.details["trust"] * 100.0, model.details["fear"] * 100.0]
+		lines.append("Trust in you %d, fear of you %d" % feelings.map(roundi))
 	if not friends.is_empty():
 		lines.append("Friends: %s" % ", ".join(friends))
 	if not rivals.is_empty():

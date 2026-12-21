@@ -7,7 +7,9 @@ extends RefCounted
 signal talk_started(world: RefCounted, a: Villager, b: Villager)
 signal talk_ended(world: RefCounted, a: Villager, b: Villager)
 signal need_got_urgent(world: RefCounted, villager: Villager, need: Dictionary)
-signal order_obeyed(world: RefCounted, villager: Villager, order: Dictionary)
+
+## `order` is as in Villager.order, and `outcome` is one from pushback.gd.
+signal order_answered(world: RefCounted, villager: Villager, order: Dictionary, outcome: String)
 signal goal_reached(world: RefCounted, villager: Villager, goal: Dictionary)
 
 ## A villager is up and has no plan for the day yet. Once per villager and day.
@@ -20,6 +22,7 @@ const Calendar := preload("res://calendar.gd")
 const Entity := preload("res://entity.gd")
 const PathFinder := preload("res://path_finder.gd")
 const Place := preload("res://place.gd")
+const Pushback := preload("res://pushback.gd")
 const Relationships := preload("res://relationships.gd")
 const Routine := preload("res://routine.gd")
 const Villager := preload("res://villager.gd")
@@ -41,9 +44,8 @@ var calendar: Calendar
 
 var relationships: Relationships
 
-## How everyone feels about the god at first.
-var start_trust := 0.0
-var start_fear := 0.0
+## Decides which orders villagers think about first.
+var pushback: Pushback
 
 ## Decides what villagers do. Without one they only finish walks they're on.
 var routine: Routine
@@ -75,12 +77,20 @@ func _init(config: Dictionary) -> void:
 	island_radius = config["island_radius"]
 	walk_speed = config["walk_speed"]
 	relationships = Relationships.new(config["relationships"])
-	start_trust = config["pushback"]["start_trust"]
-	start_fear = config["pushback"]["start_fear"]
+	pushback = Pushback.new(config["pushback"])
 	# Not `Place.new` itself: that doesn't compile in an exported release (#98).
 	register_kind("place", func() -> Entity: return Place.new())
-	register_kind("villager", func() -> Entity: return Villager.new())
+	register_kind("villager", _new_villager.bind(config["pushback"]))
 	world_id = Crypto.new().generate_random_bytes(8).hex_encode()
+
+
+## With what everyone feels about the god at first, also for villagers from a save
+## made before that was kept (#115).
+static func _new_villager(feelings: Dictionary) -> Entity:
+	var villager := Villager.new()
+	villager.set_trust(feelings["start_trust"])
+	villager.set_fear(feelings["start_fear"])
+	return villager
 
 
 ## Runs exactly one tick (one game minute).

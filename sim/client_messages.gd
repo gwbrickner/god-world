@@ -70,8 +70,8 @@ static func villager_detail(
 		if other != villager:
 			var score: float = world.relationships.score(villager, other)
 			details["relationships"].append({"villager_id": other.id, "score": score})
-	details["trust"] = world.start_trust  # until they change (#115)
-	details["fear"] = world.start_fear
+	details["trust"] = villager.trust
+	details["fear"] = villager.fear
 	for field: String in ["thought", "memories"]:
 		if field in mind:
 			details[field] = mind[field]

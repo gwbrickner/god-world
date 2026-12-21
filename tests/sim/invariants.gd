@@ -38,6 +38,9 @@ func check(world: World) -> PackedStringArray:
 		problems.append_array(_check_position(villager, world))
 		problems.append_array(_check_needs(villager))
 		problems.append_array(_check_activity(villager, world))
+		for feeling: float in [villager.trust, villager.fear]:
+			if not (feeling >= 0.0 and feeling <= 1.0):
+				problems.append("%s has trust or fear at %s" % [villager.id, feeling])
 	# Resource counts join this check when phase 5 adds resources.
 	problems.append_array(_check_save_and_load(world))
 	return problems
