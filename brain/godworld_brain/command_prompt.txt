@@ -16,7 +16,7 @@ Examples, for other villagers:
 - "dig a canal by the mill" -> {"cannot": "nobody knows how to dig canals", "orders": []}
 - "put up a mill by the pond" -> {"cannot": null, "orders": [{"who": "everyone", "action": "build", "target": "mill", "near": "pond", "until": null}]}
 - "Pim, make it snow" -> {"cannot": "making it snow isn't something villagers can be told to do", "orders": []}
-- "Pim to the mill, Bo stay home for an hour" -> {"cannot": null, "orders": [{"who": ["pim"], "action": "go_to", "target": "mill", "until": null}, {"who": ["bo"], "action": "go_home", "target": null, "until": {"amount": 1, "unit": "hours"}}]}
+- "Pim to the mill until noon, Bo stay home for an hour" -> {"cannot": null, "orders": [{"who": ["pim"], "action": "go_to", "target": "mill", "until": {"day": "today", "time": "12:00"}}, {"who": ["bo"], "action": "go_home", "target": null, "until": {"amount": 1, "unit": "hours"}}]}
 
 ## Villagers
 
