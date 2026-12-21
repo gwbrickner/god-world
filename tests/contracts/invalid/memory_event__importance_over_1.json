@@ -1,0 +1,19 @@
+{
+  "v": 1,
+  "type": "memory_event",
+  "id": "sim-000900",
+  "tick": 2890,
+  "body": {
+    "event_id": "ev-000041",
+    "villager_ids": [
+      "mira",
+      "tom"
+    ],
+    "kind": "talk",
+    "text": "Mira and Tom talked at the well",
+    "importance": 2,
+    "related_ids": [
+      "well"
+    ]
+  }
+}

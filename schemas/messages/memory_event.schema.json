@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/gwbrickner/god-world/schemas/messages/memory_event.schema.json",
+  "title": "memory_event (sim -> brain)",
+  "description": "Something villagers will remember (phase 4). The brain stores it in their memory. The envelope's tick says when it happened.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "event_id",
+    "villager_ids",
+    "kind",
+    "text",
+    "importance"
+  ],
+  "properties": {
+    "event_id": {
+      "$ref": "common.schema.json#/$defs/id"
+    },
+    "villager_ids": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "common.schema.json#/$defs/id"
+      },
+      "description": "everyone who remembers it"
+    },
+    "kind": {
+      "enum": [
+        "talk",
+        "order",
+        "saw",
+        "did",
+        "need",
+        "god"
+      ]
+    },
+    "text": {
+      "$ref": "common.schema.json#/$defs/line",
+      "description": "one plain line, written by the sim from rules (\"Mira and Tom talked at the well\")"
+    },
+    "importance": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "description": "from the sim's rules: how much it matters, which decides how fast it fades"
+    },
+    "related_ids": {
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/id"
+      },
+      "description": "other villagers or places it's about"
+    }
+  }
+}
