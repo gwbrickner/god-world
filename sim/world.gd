@@ -15,6 +15,10 @@ signal recovered(world: RefCounted, villager: Villager, carer: Villager)
 signal courtship(world: RefCounted, a: Villager, b: Villager, event: String)
 ## Two villagers got married, and `guests` were there.
 signal wedding(world: RefCounted, a: Villager, b: Villager, guests: Array)
+## A married couple moved in together.
+signal moved_in(world: RefCounted, a: Villager, b: Villager, house: Place)
+signal child_expected(world: RefCounted, a: Villager, b: Villager)
+signal child_born(world: RefCounted, child: Villager)
 ## Someone died (see deaths.gd). `one` is what's kept of them, and `mourners` who was close.
 signal died(world: RefCounted, one: Dictionary, mourners: Array)
 signal need_got_urgent(world: RefCounted, villager: Villager, need: Dictionary)
@@ -36,10 +40,12 @@ signal day_started(world: RefCounted, villager: Villager)
 signal day_ended(world: RefCounted, villager: Villager)
 
 const Ageing := preload("res://ageing.gd")
+const Births := preload("res://births.gd")
 const Calendar := preload("res://calendar.gd")
 const Chronicle := preload("res://chronicle.gd")
 const Courting := preload("res://courting.gd")
 const Entity := preload("res://entity.gd")
+const Households := preload("res://households.gd")
 const PathFinder := preload("res://path_finder.gd")
 const Place := preload("res://place.gd")
 const Deaths := preload("res://deaths.gd")
@@ -79,6 +85,7 @@ var chronicle := Chronicle.new()
 var ageing: Ageing
 var deaths: Deaths
 var courting: Courting
+var births: Births
 
 var tools: Tools
 
@@ -121,6 +128,7 @@ func _init(config: Dictionary) -> void:
 	ageing = Ageing.new(config)
 	deaths = Deaths.new(config)
 	courting = Courting.new(config)
+	births = Births.new(config)
 	tools = Tools.new(config["economy"])
 	pushback = Pushback.new(config["pushback"])
 	# Not `Place.new` itself: that doesn't compile in an exported release (#98).
@@ -146,6 +154,8 @@ func step() -> void:
 	ageing.step(self)
 	deaths.step(self)
 	courting.step(self)
+	Households.step(self)
+	births.step(self)
 	stores.step(self)
 	requests.step(self)
 	if routine != null:
@@ -269,6 +279,7 @@ func restore(saved: Dictionary) -> String:
 	relationships.load_stage_rows(saved.get("stages", []))
 	deaths.load_rows(saved.get("dead", []))
 	courting.load_rows(saved.get("courting", []))
+	births.load_rows(saved.get("births", []))
 	stores.load_rows(saved.get("goods", []))
 	stores.has_starting_stock = saved.get("has_starting_stock", false)
 	var rows: Array = saved.get("requests", [])

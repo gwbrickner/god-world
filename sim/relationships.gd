@@ -28,7 +28,8 @@ func score(a: Villager, b: Villager) -> float:
 	var pair := _sorted(a.id, b.id)
 	if pair[0] in _scores and pair[1] in _scores[pair[0]]:
 		return _scores[pair[0]][pair[1]]
-	return _rules["start_family" if a.family == b.family else "start_other"]
+	var is_family := a.family == b.family or a.id in b.parents or b.id in a.parents
+	return _rules["start_family" if is_family else "start_other"]
 
 
 ## Moves their score a step by how a talk went. A neutral one changes nothing.

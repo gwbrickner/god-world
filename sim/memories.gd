@@ -8,7 +8,9 @@ const Construction := preload("res://construction.gd")
 const Content := preload("res://content.gd")
 const Courting := preload("res://courting.gd")
 const Deaths := preload("res://deaths.gd")
+const Families := preload("res://families.gd")
 const Goals := preload("res://goals.gd")
+const Place := preload("res://place.gd")
 const Pushback := preload("res://pushback.gd")
 const Villager := preload("res://villager.gd")
 const Wording := preload("res://wording.gd")
@@ -59,6 +61,9 @@ func _init(world: World, brain: BrainLink, importance: Dictionary) -> void:
 	world.recovered.connect(_on_recovered)
 	world.courtship.connect(_on_courtship)
 	world.wedding.connect(_on_wedding)
+	world.moved_in.connect(_on_moved_in)
+	world.child_expected.connect(_on_child_expected)
+	world.child_born.connect(_on_child_born)
 	world.order_answered.connect(_on_order_answered)
 	world.goal_reached.connect(_on_goal_reached)
 	world.request_answered.connect(_on_request_answered)
@@ -161,6 +166,50 @@ func _on_wedding(world: World, a: Villager, b: Villager, guests: Array) -> void:
 		_send(
 			world, "wedding", guests, line, [a.id, b.id], world.tick, _importance["wedding_guest"]
 		)
+
+
+func _on_moved_in(world: World, a: Villager, b: Villager, house: Place) -> void:
+	var names := [Wording.name_of(a, world), Wording.name_of(b, world)]
+	var where := Wording.place(house.id, world)
+	_send(world, "did", [a, b], "%s and %s moved in together at %s" % (names + [where]), [house.id])
+
+
+## The whole village sees it.
+func _on_child_expected(world: World, a: Villager, b: Villager) -> void:
+	var names := [Wording.name_of(a, world), Wording.name_of(b, world)]
+	var line := "%s and %s are expecting a child" % names
+	world.chronicle.add(world.tick, line)
+	_send_birth(world, _who_can_remember(world), line, [a.id, b.id], "birth_others")
+
+
+func _on_child_born(world: World, child: Villager) -> void:
+	var parents := Families.parents_of(child, world)
+	var names := parents.map(func(p: Villager) -> String: return Wording.name_of(p, world))
+	names.sort()
+	var line := "%s was born" % child.name
+	if not names.is_empty():
+		line += " to %s" % " and ".join(names)
+	world.chronicle.add(world.tick, line)
+	var kin := Families.kin(child, world).map(
+		func(one: Dictionary) -> String: return one["villager_id"]
+	)
+	var family := []
+	var others := []
+	for villager: Villager in _who_can_remember(world):
+		(family if villager.id in kin else others).append(villager)
+	_send_birth(world, family, line, [child.id], "birth")
+	_send_birth(world, others, line, [child.id], "birth_others")
+
+
+func _send_birth(world: World, who: Array, line: String, related: Array, how: String) -> void:
+	if not who.is_empty():
+		_send(world, "birth", who, line, related, world.tick, _importance[how])
+
+
+func _who_can_remember(world: World) -> Array:
+	return world.entities_of("villager").filter(
+		func(villager: Villager) -> bool: return not world.ageing.is_small(villager)
+	)
 
 
 func _on_birthday(world: World, villager: Villager) -> void:

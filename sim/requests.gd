@@ -26,6 +26,9 @@ const HELP := "help"
 const FOOD := "food"
 const CARE := "care"
 
+## What a couple without a home asks for.
+const HOUSE := "house"
+
 const OPEN := "open"
 const BEING_MADE := "being_made"
 
@@ -44,8 +47,10 @@ var made := 0
 ## All of them, oldest first.
 var board: Array[Dictionary] = []
 
+## After how many days a building nobody answered is taken down.
+var expire_days := 0
+
 var _max_open := 0
-var _expire_days := 0
 var _offers_per_day := 0
 var _stock_targets: Dictionary
 
@@ -53,7 +58,7 @@ var _stock_targets: Dictionary
 ## Takes the parsed content/config/world.json.
 func _init(config: Dictionary) -> void:
 	_max_open = int(config["proposals"]["max_open"])
-	_expire_days = int(config["proposals"]["expire_days"])
+	expire_days = int(config["proposals"]["expire_days"])
 	_offers_per_day = int(config["proposals"]["offers_per_day"])
 	_stock_targets = config["economy"]["stock_targets"]
 
@@ -136,6 +141,25 @@ func ask_for(villager: Villager, asked: Dictionary, world: RefCounted) -> bool:
 	var about := {"building": building, "near": asked["near"], "count": _count(building, world)}
 	_post(villager, BUILDING, title_of(building), asked["reason"], world, about)
 	return true
+
+
+## For a couple with no room to live together. If someone asked for a house already, they back
+## that. Nothing happens while one is going up, or when the board is full.
+func ask_for_house(a: Villager, b: Villager, world: RefCounted) -> void:
+	for request: Dictionary in _open(BUILDING):
+		if request["building"] == HOUSE:
+			back(a, request["id"])
+			back(b, request["id"])
+			return
+	var is_coming := Construction.sites(world).any(
+		func(site: Place) -> bool: return site.building == HOUSE
+	)
+	if is_coming or _open().size() >= _max_open or not _has_room(HOUSE, null, world):
+		return
+	var reason := "%s and %s are married, and no house has room for them both." % [a.name, b.name]
+	var about := {"building": HOUSE, "near": null, "count": _count(HOUSE, world)}
+	_post(a, BUILDING, title_of(HOUSE), reason, world, about)
+	back(b, board[-1]["id"])
 
 
 ## Posts something new. Returns false if the board is full.
@@ -384,7 +408,7 @@ func _can_grant(request: Dictionary, world: RefCounted) -> bool:
 func _is_over(request: Dictionary, world: RefCounted) -> bool:
 	var building: String = request["building"]
 	return (
-		world.calendar.days_elapsed(world.tick) - request["day"] >= _expire_days
+		world.calendar.days_elapsed(world.tick) - request["day"] >= expire_days
 		or _count(building, world) > request["count"]
 		or not _has_room(building, request["near"], world)
 	)

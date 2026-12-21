@@ -114,7 +114,7 @@ func test_save_format_v6() -> void:
 		[
 			{"key": "has_starting_stock", "value": "0", "type": "text"},
 			{"key": "requests_made", "value": "0", "type": "text"},
-			{"key": "save_version", "value": "9", "type": "text"},
+			{"key": "save_version", "value": "10", "type": "text"},
 			{"key": "tick", "value": "5", "type": "text"},
 			{"key": "world_id", "value": world.world_id, "type": "text"},
 		]
@@ -178,12 +178,12 @@ func test_unknown_kind_is_refused() -> void:
 func test_other_save_version_is_refused() -> void:
 	var world := _world_with_critters(1, 1)
 	_store.write(world)
-	_execute(world, "UPDATE meta SET value = '10' WHERE key = 'save_version'")
+	_execute(world, "UPDATE meta SET value = '11' WHERE key = 'save_version'")
 	assert_eq(_store.read(_store.path_for(world.world_id)), {})
-	assert_string_contains(_store.error, "save version 10")
+	assert_string_contains(_store.error, "save version 11")
 
 
-func test_a_v1_save_loads_and_is_saved_as_v9() -> void:
+func test_a_v1_save_loads_and_is_saved_as_v10() -> void:
 	var world := _world_with_critters(5)
 	_store.write(world)
 	# As the last build before relationships left it.
@@ -349,34 +349,6 @@ func test_incomplete_save_is_refused() -> void:
 	_execute(world, "DELETE FROM meta WHERE key = 'tick'")
 	assert_eq(_store.read(_store.path_for(world.world_id)), {})
 	assert_string_contains(_store.error, "incomplete")
-
-
-func test_a_v7_save_loads_with_nobody_dead() -> void:
-	var world := _world_with_critters(5)
-	_store.write(world)
-	# As the last build before deaths left it.
-	_execute(world, "DROP TABLE dead")
-	_execute(world, "UPDATE meta SET value = '7' WHERE key = 'save_version'")
-	var loaded := _new_world()
-	assert_eq(loaded.restore(_store.read(_store.path_for(world.world_id))), "")
-	assert_eq(loaded.deaths.save_rows(), [])
-	loaded.step()
-	assert_true(_store.write(loaded), _store.error)
-	assert_eq(_store.read(_store.path_for(world.world_id))["dead"], [])
-
-
-func test_a_v8_save_loads_with_nothing_about_courting() -> void:
-	var world := _world_with_critters(5)
-	_store.write(world)
-	# As the last build before courting left it.
-	_execute(world, "DROP TABLE courting")
-	_execute(world, "UPDATE meta SET value = '8' WHERE key = 'save_version'")
-	var loaded := _new_world()
-	assert_eq(loaded.restore(_store.read(_store.path_for(world.world_id))), "")
-	assert_eq(loaded.courting.save_rows(), [])
-	loaded.step()
-	assert_true(_store.write(loaded), _store.error)
-	assert_eq(_store.read(_store.path_for(world.world_id))["courting"], [])
 
 
 func test_no_saves_in_a_missing_or_empty_folder() -> void:

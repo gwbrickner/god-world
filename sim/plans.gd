@@ -2,7 +2,8 @@ extends RefCounted
 ## Asks for each villager's morning plan, and gives them its goals (decision
 ## 0022). Without a brain, or with no usable answer, they have no goals and wander.
 ## A plan can come with a building they ask their god for, or a request of someone else
-## that they back (decisions 0031 and 0036), and with what they do about courting (0040).
+## that they back (decisions 0031 and 0036), with what they do about courting, and
+## with a name for the child they're expecting (0040).
 
 const Goals := preload("res://goals.gd")
 const Thoughts := preload("res://thoughts.gd")
@@ -32,6 +33,9 @@ func _on_day_started(world: World, villager: Villager) -> void:
 	var courtship := world.courting.offer(villager, world)
 	if not courtship.is_empty():
 		extra["courtship"] = courtship
+	var names := world.births.names_for(villager, world)
+	if not names.is_empty():
+		extra["name_child"] = {"names": names}
 	_thoughts.ask(world, villager, trigger, menu, on_answer, others, extra)
 
 
@@ -49,6 +53,8 @@ func _on_answer(world: World, body: Dictionary, villager_id: String, day: int) -
 		var chosen: Dictionary = body["courtship"]
 		if not world.courting.choose(villager, chosen["choice"], chosen["villager_id"], world):
 			print("plan: %s can't %s %s" % [villager.id, chosen["choice"], chosen["villager_id"]])
+	if "child_name" in body:
+		world.births.choose_name(villager, body["child_name"], world)
 	var choices: Array = [{"action": body["action"], "target": body["target"]}]
 	choices.append_array(body.get("then", []))
 	villager.goals = Goals.from_choices(choices, villager, world)
