@@ -72,9 +72,9 @@
   },
   "reservation_minutes": 60,
   "proposals": {
-    "max_open": 3,
+    "max_open": 8,
     "expire_days": 3,
-    "offers_per_day": 1
+    "offers_per_day": 3
   },
   "starting_stock": {
     "food_store": {
