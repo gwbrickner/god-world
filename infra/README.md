@@ -12,6 +12,22 @@ VM setup notes, systemd units, and deploy and backup scripts. Agents never get a
 - `panel-server.py` and `systemd/godworld-panel.service`: serve the phone panel (`panel/README.md`) on port 8771 with Python's standard library. No login, so only on the Tailscale network. See The staging panel, below.
 - `export-windows.sh` (`make export-windows`): builds the Windows PC client into `sim/build/windows/`. The first run downloads Godot's 1.3 GB export templates, checks them against the published checksum and keeps only the Windows and Linux release ones. It then runs the exported package in the Linux release build, which catches scripts that only work in the editor.
 
+## Your own dev world
+
+`make dev` starts a world, a brain and the phone panel as your own user (`infra/dev.py`, decision 0038), away from staging. They run at the lowest priority, so they don't slow down the shared model, and go on until `make stop`.
+
+| To do this | Run |
+| --- | --- |
+| Start it, or see where it is | `make dev` |
+| Start it with the shared model on `:8080` | `make dev REAL=1` |
+| See what's running, the ports and the game time | `make status` |
+| Stop it (saves first) | `make stop` |
+| Start over with a new world | `make stop`, then move `~/.local/share/godworld/dev` away |
+
+- **Thoughts are made up by default:** the brain picks random answers from the menu (`--fake-llm`), so villagers do things for no reason, and a command can be read back as something else.
+- **Ports:** the first free ones from 9000 (world), 9100 (brain) and 9200 (panel). Two people can each have a world. `make dev` prints the panel's address with the world's port in it.
+- **Files and logs:** `~/.local/share/godworld/dev`. A pid file per program notes when it started, so `make stop` only ever stops what `make dev` started.
+
 ## Playing from Windows
 
 `infra/windows/play.cmd` gets the newest client and connects it to the staging world (decision 0038). CI publishes a build of every `main` as the `latest` pre-release.
