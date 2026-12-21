@@ -19,9 +19,9 @@ An option beats its environment variable.
 
 - `ws://<host>:<port>/v1/sim`: the sim connects here (`docs/contracts/sim-brain.md`), one at a time. A message that breaks the contract closes the connection with code 1008 and the reason. So does being the second sim.
 - `http://<host>:<port>/v1/health`: `{"ok": true, "sim_connected": false}`
-- `http://<host>:<port>/v1/stats`: how many thoughts are waiting, and for the last 1, 10 and 60 real minutes how many were done, dropped and failed, thoughts per minute (only those done), and the model's average seconds
+- `http://<host>:<port>/v1/stats`: how many thoughts are waiting, and for the last 1, 10 and 60 real minutes how many were done, dropped and failed, thoughts per minute (only those done), the model's average seconds, and the average prompt tokens it reused from the prompt before (`average_prompt_tokens_reused`) and had to read (`average_prompt_tokens_processed`)
 
-The prompts are in `godworld_brain/thought_prompt.txt` and `command_prompt.txt`.
+The prompts are in `godworld_brain/thought_prompt.txt` and `command_prompt.txt`. Each starts with everything that never changes, because llama.cpp can skip the beginning a prompt shares with the one before. On the dev model server that only happened once the shared beginning was over about 500 tokens (measured in #132), and `thought_prompt.txt` is still well short of that.
 
 A command's plan is read back in a line the brain writes from the orders, never the model. The wording for each order is in `PHRASES` in `interpreter.py`; an order without any is read back by its label. The brain reads `content/orders/` (labels, and which orders can have an end time) and the world's start time from `content/`. A plan has to be confirmed within 10 real minutes.
 

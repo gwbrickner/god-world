@@ -11,8 +11,9 @@ from godworld_brain.app import create_app
 from godworld_brain.config import Config
 from godworld_brain.fake_llm import FakeLLM
 from godworld_brain.llm import Failure
+from godworld_brain.stats import Stats
 from godworld_brain.thought_queue import PRIORITY, ThoughtQueue
-from godworld_brain.thoughts import build_prompt, think
+from godworld_brain.thoughts import TEMPLATE, build_prompt, think
 
 EXAMPLES = Path(__file__).resolve().parents[1] / "contracts/examples"
 REQUEST = json.loads((EXAMPLES / "thought_request.json").read_text())
@@ -102,6 +103,17 @@ def test_the_prompt_holds_the_whole_request():
     assert "the god gave you an order (go_to, target well)" in command
     assert "counter_offer" in command
     assert "$" not in prompt + command
+
+
+def test_every_prompt_starts_with_the_same_text():
+    """llama.cpp only reuses a prompt up to the first difference."""
+    shared = TEMPLATE.template.index("$")
+    assert shared > 400
+    oskar = REQUEST["body"]["villager"] | {"id": "oskar", "name": "Oskar Fenn", "age": 61}
+    prompts = [build_prompt(request("a", kind)) for kind in PRIORITY]
+    prompts.append(build_prompt(request("b") | {"villager": oskar}))
+    assert len(set(prompts)) == len(prompts)
+    assert {p[:shared] for p in prompts} == {TEMPLATE.template[:shared]}
 
 
 def test_text_with_template_signs_is_left_as_it_is():
@@ -211,12 +223,35 @@ def test_stats_over_a_driven_clock():
     llm = FakeLLM(script)
     first, later, much_later, waiting = asyncio.run(run())
     counts = {"done": 2, "dropped": 1, "failed": 1}
-    assert first["1"] == counts | {"thoughts_per_minute": 2.0, "average_llm_seconds": 15.0}
-    nothing = {"done": 0, "dropped": 0, "failed": 0, "thoughts_per_minute": 0.0, "average_llm_seconds": None}
+    no_prompts = {"average_prompt_tokens_reused": None, "average_prompt_tokens_processed": None}
+    assert first["1"] == counts | {"thoughts_per_minute": 2.0, "average_llm_seconds": 15.0} | no_prompts
+    nothing = {
+        "done": 0,
+        "dropped": 0,
+        "failed": 0,
+        "thoughts_per_minute": 0.0,
+        "average_llm_seconds": None,
+    } | no_prompts
     assert later["1"] == nothing
-    assert later["10"] == counts | {"thoughts_per_minute": 0.21, "average_llm_seconds": 15.0}, "2 in 9.75 minutes"
+    assert later["10"] == counts | {"thoughts_per_minute": 0.21, "average_llm_seconds": 15.0} | no_prompts, (
+        "2 in 9.75 minutes"
+    )
     assert much_later["60"] == nothing
     assert waiting == 0
+
+
+def test_prompt_tokens_are_averaged_per_window():
+    clock = Clock()
+    stats = Stats(clock)
+    stats.add_prompt(0, 700)
+    clock.now += 5 * 60
+    stats.add_prompt(600, 101)
+    stats.add_prompt(620, 80)
+    now = stats.report()
+    assert (now["1"]["average_prompt_tokens_reused"], now["1"]["average_prompt_tokens_processed"]) == (610, 90)
+    assert now["10"]["average_prompt_tokens_reused"] == 407
+    clock.now += 60 * 60
+    assert stats.report()["60"]["average_prompt_tokens_processed"] is None
 
 
 def test_over_the_socket_and_in_the_stats():

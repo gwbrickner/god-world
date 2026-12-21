@@ -3,6 +3,7 @@
 import asyncio
 import json
 import logging
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Protocol
 
@@ -42,11 +43,14 @@ class LlamaServer:
         url: str,
         timeout_seconds: float = DEFAULT_TIMEOUT_SECONDS,
         transport: httpx2.AsyncBaseTransport | None = None,
+        on_prompt: Callable[[int, int], None] | None = None,
     ) -> None:
+        """`on_prompt` hears how many prompt tokens each call reused from the one before, and read."""
         self._timeout_seconds = timeout_seconds
         # No timeout of its own: that one is per read, and ours covers the whole call.
         self._client = httpx2.AsyncClient(base_url=url, timeout=None, transport=transport)
         self._turn = asyncio.Lock()
+        self._on_prompt = on_prompt
 
     async def close(self) -> None:
         await self._client.aclose()
@@ -76,14 +80,24 @@ class LlamaServer:
         if response.status_code != 200:
             return Failure(f"the model server said {response.status_code}: {response.text[:200]}")
         try:
-            choice = response.json()["choices"][0]
+            reply = response.json()
+            choice = reply["choices"][0]
             text = choice["message"]["content"]
             was_cut_off = choice["finish_reason"] == "length"
         except (ValueError, LookupError, TypeError):
             return Failure("the model server's reply has no answer in it")
+        self._report_prompt(reply.get("timings"))
         if was_cut_off:
             return Failure(f"the answer was cut off at {MAX_TOKENS} tokens")
         return check_answer(text, schema)
+
+    def _report_prompt(self, timings: object) -> None:
+        """llama.cpp adds `timings` to its replies. Other servers may not."""
+        if self._on_prompt is None or not isinstance(timings, dict):
+            return
+        reused, read = timings.get("cache_n"), timings.get("prompt_n")
+        if isinstance(reused, int) and isinstance(read, int):
+            self._on_prompt(reused, read)
 
 
 def check_answer(text: str | None, schema: dict) -> dict | Failure:
