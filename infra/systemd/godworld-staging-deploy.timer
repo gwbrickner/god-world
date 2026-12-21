@@ -1,0 +1,9 @@
+# Checks for a new main every 10 minutes (placeholder). See infra/README.md.
+[Unit]
+Description=Check for a new main to deploy to the god-world staging world
+
+[Timer]
+OnCalendar=*:0/10
+
+[Install]
+WantedBy=timers.target

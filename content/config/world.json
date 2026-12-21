@@ -19,5 +19,7 @@
     "idle": 15,
     "normal": 5,
     "fast": 0.8
-  }
+  },
+  "wander_radius": 30,
+  "wander_linger_minutes": 30
 }
