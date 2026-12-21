@@ -2,7 +2,7 @@ extends MarginContainer
 ## The village panel with what villagers ask for below it. What doesn't fit in the
 ## window scrolls.
 
-const ProposalPanel := preload("res://client/proposal_panel.gd")
+const RequestPanel := preload("res://client/request_panel.gd")
 const ViewModel := preload("res://client/view_model.gd")
 const VillagePanel := preload("res://client/village_panel.gd")
 
@@ -11,7 +11,7 @@ const ROOM_BELOW := 90.0
 const SCROLL_BAR := 12.0
 
 var village := VillagePanel.new()
-var proposals := ProposalPanel.new()
+var requests := RequestPanel.new()
 
 var _scroll := ScrollContainer.new()
 var _rows := VBoxContainer.new()
@@ -22,7 +22,7 @@ func _init() -> void:
 	custom_minimum_size.x = VillagePanel.WIDTH + SCROLL_BAR
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_rows.add_child(village)
-	_rows.add_child(proposals)
+	_rows.add_child(requests)
 	_scroll.add_child(_rows)
 	add_child(_scroll)
 
@@ -36,7 +36,7 @@ func _gui_input(event: InputEvent) -> void:
 func show_village(model: ViewModel) -> void:
 	village.show_village(model)
 	village.visible = not village.text().is_empty()
-	proposals.show_proposals(model)
+	requests.show_requests(model)
 	_fit()
 
 

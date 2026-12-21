@@ -81,7 +81,7 @@ func scene_problem() -> String:
 	return ""
 
 
-## Whether the panels have all the goods, sites, spots and proposals of the newest snapshot,
+## Whether the panels have all the goods, sites, spots and requests of the newest snapshot,
 ## and the sites are drawn.
 func village_problem() -> String:
 	var expected := []
@@ -98,10 +98,10 @@ func village_problem() -> String:
 	for text: String in expected:
 		if text.to_lower() not in shown.to_lower():
 			return "the village panel doesn't show: %s" % text
-	for proposal: Dictionary in _village.get("proposals", []):
-		for text: String in [proposal["name"], proposal["reason"], proposal["detail"]]:
-			if text not in client.village_column.proposals.text():
-				return "the proposals don't show: %s" % text
+	for request: Dictionary in _village.get("requests", []):
+		for text: String in [request["askers"][0]["name"], request["reason"], request["title"]]:
+			if text not in client.village_column.requests.text():
+				return "the requests don't show: %s" % text
 	return ""
 
 

@@ -189,9 +189,9 @@ func test_the_self_test_compares_the_panels_with_the_snapshot() -> void:
 	test.client.model.stores = {"food_store": {"food": 90}}
 	test.client.village_column.village.show_village(test.client.model)
 	assert_eq(test.village_problem(), "")
-	test.client.model.proposals = []
-	test.client.village_column.proposals.show_proposals(test.client.model)
-	assert_string_contains(test.village_problem(), "the proposals don't show: Mira Holt")
+	test.client.model.requests = []
+	test.client.village_column.requests.show_requests(test.client.model)
+	assert_string_contains(test.village_problem(), "the requests don't show: Mira Holt")
 
 
 func test_a_building_site_is_drawn_and_then_the_building() -> void:
@@ -217,31 +217,63 @@ func test_a_building_site_is_drawn_and_then_the_building() -> void:
 	assert_eq(_client.view.project_shapes.size(), 0)
 
 
-func test_a_proposal_can_be_answered() -> void:
+## Presses a button on the request board and waits for the server to hear it.
+func _answer(id: String, reply: String, answers: Array) -> void:
+	var before := answers.size()
+	_client.village_column.requests.buttons[id][reply].pressed.emit()
+	await _until(func() -> bool: return answers.size() > before, "the answer")
+
+
+func test_requests_can_be_answered() -> void:
 	if not await _until(_is_showing.bind(0), "first snapshot"):
 		return
 	var asked := {"building": "storehouse", "near": "forest_1", "reason": "Logs everywhere!"}
 	assert_true(_world.requests.ask_for(_world.entities["mira"], asked, _world))
+	assert_true(_world.requests.back(_world.entities["tom"], "request-1"))
+	_world.requests.post_idea(_world.entities["ana"], "a windmill & more", "My arms hurt.", _world)
 	var answers := []
-	_server.proposal_answered.connect(
-		func(_w: World, id: String, is_approved: bool) -> void: answers.append([id, is_approved])
+	_server.request_answered.connect(
+		func(world: World, id: String, reply: String) -> void:
+			answers.append([id, reply])
+			world.requests.answer(id, reply, world)
+	)
+	var pages := []
+	_client.open_page = func(url: String) -> void: pages.append(url)
+	_world.step()
+	var panel := _client.village_column.requests
+	if not await _until(func() -> bool: return panel.buttons.size() == 2, "the requests"):
+		return
+	assert_string_contains(panel.text(), "A storehouse, near The forest")
+	assert_string_contains(panel.text(), "Logs everywhere!")
+	assert_string_contains(panel.text(), "Asked by Mira Holt, backed by Tom Holt")
+	assert_string_contains(panel.text(), "2 builders, 30 wood")
+	var shown := func(id: String) -> Array:
+		return panel.buttons[id].keys().filter(
+			func(reply: String) -> bool: return panel.buttons[id][reply].visible
+		)
+	assert_eq(shown.call("request-1"), ["yes", "no"])
+	assert_eq(shown.call("request-2"), ["build_it", "no"])
+
+	await _answer("request-2", "build_it", answers)
+	await get_tree().process_frame
+	assert_eq(shown.call("request-2"), [], "only once")
+	await _answer("request-1", "yes", answers)
+	assert_eq(answers, [["request-2", "build_it"], ["request-1", "yes"]])
+	assert_eq(pages.size(), 1, "only build it opens a page")
+	assert_string_contains(pages[0], "/issues/new?title=Villager%20request%3A%20a%20windmill%20%26")
+	assert_string_contains(pages[0], "&labels=villager-request")
+	assert_string_contains(
+		pages[0].uri_decode(), "asked for: a windmill & more\n\nWhy: My arms hurt."
 	)
 	_world.step()
-	var panel := _client.village_column.proposals
-	if not await _until(func() -> bool: return not panel.approve.is_empty(), "the proposal"):
-		return
-	assert_string_contains(panel.text(), "Mira Holt asks for a storehouse, near The forest")
-	assert_string_contains(panel.text(), "Logs everywhere!")
-	assert_string_contains(panel.text(), "2 builders, 30 wood")
-	var id := "request-1"
-	panel.approve[id].pressed.emit()
-	await _until(func() -> bool: return not answers.is_empty(), "the answer")
-	assert_eq(answers, [[id, true]])
-	await get_tree().process_frame
-	assert_false(panel.approve[id].visible, "only once")
-	_world.requests.board.clear()
-	_world.step()
-	await _until(func() -> bool: return panel.approve.is_empty(), "an empty panel")
+	await _until(func() -> bool: return panel.buttons.size() == 1, "the storehouse to leave")
+	assert_string_contains(panel.text(), "Being made")
+
+
+func test_the_panel_and_the_pc_client_link_to_the_same_repo() -> void:
+	var path := ProjectSettings.globalize_path("res://").path_join("../panel/requests.mjs")
+	var link := 'REPO_URL = "%s"' % Client.RequestPanel.REPO_URL
+	assert_string_contains(FileAccess.get_file_as_string(path), link)
 
 
 func test_the_speed_buttons_change_the_worlds_speed() -> void:
