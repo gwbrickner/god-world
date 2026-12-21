@@ -48,7 +48,7 @@ fi
 
 # A restart drops every connected client, so only restart for changes the
 # world runs on. Docs, tests and CI just move the checkout forward.
-WORLD_PATHS='^(sim/|content/|brain/|infra/run-server\.sh$|infra/deploy-staging\.sh$|infra/systemd/)'
+WORLD_PATHS='^(sim/|content/|schemas/|brain/|infra/run-server\.sh$|infra/deploy-staging\.sh$|infra/systemd/)'
 if git -C "$REPO" fetch --quiet origin main 2>/dev/null \
   && ! git -C "$REPO" diff --name-only HEAD FETCH_HEAD | grep -Eq "$WORLD_PATHS"; then
   if [ "$dry" = 1 ]; then

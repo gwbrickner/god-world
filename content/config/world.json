@@ -22,5 +22,47 @@
   },
   "wander_radius": 30,
   "wander_linger_minutes": 30,
-  "urgent_need_below": 15
+  "urgent_need_below": 15,
+  "memory_importance": {
+    "talk": 0.4,
+    "order": 0.5,
+    "saw": 0.3,
+    "did": 0.2,
+    "need": 0.3,
+    "god": 0.8
+  },
+  "relationships": {
+    "start_family": 0.5,
+    "start_other": 0.0,
+    "warm_step": 0.05,
+    "tense_step": 0.08
+  },
+  "pushback": {
+    "start_trust": 0.5,
+    "start_fear": 0.2,
+    "cost": {
+      "interrupts_eating_or_talking": 0.3,
+      "interrupts_sleep": 0.6,
+      "ignored_need_weight": 0.5,
+      "trip_weight": 0.2,
+      "replaces_plan_goal": 0.1
+    },
+    "willingness": {
+      "trust": 0.5,
+      "fear": 0.3,
+      "traits": 0.2
+    },
+    "think_above": 0.6,
+    "trust_step": {
+      "obeyed_without_thought": 0.01,
+      "comply": 0.01,
+      "comply_grudgingly": -0.02,
+      "refuse": -0.03
+    },
+    "grudging_walk_speed": 0.8,
+    "memory_importance": {
+      "comply_grudgingly": 0.5,
+      "refuse": 0.7
+    }
+  }
 }

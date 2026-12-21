@@ -139,3 +139,10 @@ def test_the_timer_runs_the_script_from_the_staging_checkout():
     service = (units / "godworld-staging-deploy.service").read_text().splitlines()
     assert "ExecStart=%h/godworld-staging/repo/infra/auto-deploy-staging.sh" in service
     assert "OnCalendar=*:0/10" in (units / "godworld-staging-deploy.timer").read_text().splitlines()
+
+
+def test_a_schema_change_restarts_the_world(staging):
+    # The sim checks brain messages against schemas/ (#123).
+    staging.commit("x.schema.json", folder="schemas")
+    assert staging.check().returncode == 0
+    assert staging.systemctl_calls().count("restart") == 1
