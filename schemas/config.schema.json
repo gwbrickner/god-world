@@ -14,7 +14,9 @@
     "start_minute_of_day",
     "season_names",
     "autosave_every_ticks",
-    "max_catchup_ticks_per_frame"
+    "max_catchup_ticks_per_frame",
+    "client_port",
+    "max_snapshots_per_second"
   ],
   "properties": {
     "id": {
@@ -63,6 +65,17 @@
       "type": "integer",
       "minimum": 1,
       "description": "after a stall, missed ticks run at most this many per frame until caught up (decision 0012)"
+    },
+    "client_port": {
+      "type": "integer",
+      "minimum": 1024,
+      "maximum": 65535,
+      "description": "port the --server sim listens on for PC clients (docs/contracts/sim-client.md)"
+    },
+    "max_snapshots_per_second": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "cap on snapshots sent to each client (sim-client contract, decision 0014)"
     }
   }
 }

@@ -12,5 +12,7 @@
     "winter"
   ],
   "autosave_every_ticks": 60,
-  "max_catchup_ticks_per_frame": 10
+  "max_catchup_ticks_per_frame": 10,
+  "client_port": 8770,
+  "max_snapshots_per_second": 4
 }
