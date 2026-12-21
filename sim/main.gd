@@ -19,10 +19,13 @@ extends Node
 ##                     quick test can't move the real world forward.
 ##   --client-port N   with --server: listen for PC clients here instead of on
 ##                     client_port in content/config/world.json. 0 = any free port.
+##   --brain-url URL   with --server: the brain to dial, or "none". Without this
+##                     it's DEFAULT_BRAIN_URL. The world runs the same without one.
 ##   --stop-file PATH  with --server: save and quit once this file exists.
 ##                     infra/run-server.sh uses it to pass on SIGTERM, which
 ##                     kills Godot without telling any script.
 
+const BrainLink := preload("res://brain_link.gd")
 const Client := preload("res://client/client.gd")
 const ClientSelfTest := preload("res://client/self_test.gd")
 const ClientServer := preload("res://client_server.gd")
@@ -39,8 +42,13 @@ const RUN_TICKS_ARG := "--run-ticks"
 const SAVE_DIR_ARG := "--save-dir"
 const STOP_FILE_ARG := "--stop-file"
 const CLIENT_PORT_ARG := "--client-port"
+const BRAIN_URL_ARG := "--brain-url"
 const CONNECT_ARG := "--connect"
 const SELF_TEST_ARG := "--self-test"
+
+## A brain on the same machine.
+const DEFAULT_BRAIN_URL := "ws://localhost:8765/v1/sim"
+const NO_BRAIN := "none"
 
 ## The server draws nothing, and ticks are seconds apart. Without a cap the
 ## headless main loop would run far more often than it needs to.
@@ -54,6 +62,8 @@ var _store: SaveStore  # null when this run doesn't save
 var _autosave_every_ticks := 0
 var _stop_file := ""
 var _client_server: ClientServer
+var _brain := BrainLink.new()
+var _brain_url := NO_BRAIN
 var _client_port := ""  # "" = the one in the world settings
 
 
@@ -77,6 +87,10 @@ func _ready() -> void:
 		if CLIENT_PORT_ARG in args and not _client_port.is_valid_int():
 			_fail("%s needs a port number" % CLIENT_PORT_ARG)
 			return
+		_brain_url = _value_of(BRAIN_URL_ARG, args) if BRAIN_URL_ARG in args else DEFAULT_BRAIN_URL
+		if _brain_url != NO_BRAIN and not BrainLink.is_url(_brain_url):
+			_fail('%s needs a ws:// address, or "%s"' % [BRAIN_URL_ARG, NO_BRAIN])
+			return
 		_start_server(SaveStore.DEFAULT_DIR if save_dir.is_empty() else save_dir)
 	elif SELF_TEST_ARG in args:
 		_test_client(_value_of(SELF_TEST_ARG, args))
@@ -89,6 +103,7 @@ func _process(delta: float) -> void:
 		_step()
 		_speed.on_tick(_world.tick)
 	_client_server.poll(_world)
+	_brain.poll(delta, _world)
 	_clock.set_seconds_per_tick(_speed.seconds_per_tick())
 	if not _stop_file.is_empty() and FileAccess.file_exists(_stop_file):
 		set_process(false)
@@ -131,6 +146,8 @@ func _start_server(save_dir: String) -> void:
 	set_process(true)
 	print("server: started at tick %d (%s)" % [_world.tick, _world.time_text()])
 	print("server: clients can connect on port %d" % _client_server.port())
+	if _brain_url != NO_BRAIN:
+		_brain.start(_brain_url)
 
 
 func _listen_for_clients() -> bool:
