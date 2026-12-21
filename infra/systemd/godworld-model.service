@@ -6,7 +6,11 @@
 Description=god-world dev model server (llama.cpp, Gemma 4 E4B)
 
 [Service]
-ExecStart=%h/src/llama.cpp/build/bin/llama-server -m /srv/models/gemma-4-E4B-it-Q4_K_M.gguf -t 8 -tb 8 -c 4096 -np 1 --host 127.0.0.1 --port 8080
+# --swa-full: Gemma's sliding-window cache otherwise lets llama.cpp reuse a
+# shared prompt beginning only past ~500 tokens. Measured 2026-12-21 (#132): a
+# ~365-token prompt sharing ~346 tokens with the one before went from 7 reused
+# tokens and 5.4-8.6 s of prompt work to 346 reused and ~0.45 s.
+ExecStart=%h/src/llama.cpp/build/bin/llama-server -m /srv/models/gemma-4-E4B-it-Q4_K_M.gguf -t 8 -tb 8 -c 4096 -np 1 --swa-full --host 127.0.0.1 --port 8080
 Restart=on-failure
 RestartSec=10
 
