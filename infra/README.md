@@ -5,6 +5,7 @@ VM setup notes, systemd units, and deploy and backup scripts. Agents never get a
 - `notify.sh`: phone pushes through ntfy.sh (decision 0011, docs/conventions.md). The topic lives in `/srv/godworld/ntfy-topic` (group `godworld`, mode 640), never in the repo.
 - `run-server.sh`: runs the headless world and turns SIGTERM or SIGINT into a save and a clean exit. A systemd unit that runs it needs `KillMode=mixed`, because the default also signals Godot directly and kills it before it can save.
 - `deploy-staging.sh` and `systemd/godworld-staging.service`: the staging world, below.
+- `auto-deploy-staging.sh` and `systemd/godworld-staging-deploy.{service,timer}`: deploy `main` to staging on their own, below.
 - `systemd/godworld-model.service`: the shared dev model server on `127.0.0.1:8080` (Gemma 4 E4B, the decision 0001 settings), run by `lead`. Check it with `curl localhost:8080/health`. The brain's real-model checks and the staging world use it. CI never does.
 - `export-windows.sh` (`make export-windows`): builds the Windows PC client into `sim/build/windows/`. The first run downloads Godot's 1.3 GB export templates, checks them against the published checksum and keeps only the Windows one.
 
@@ -22,3 +23,24 @@ The staging world runs around the clock on `godworld-dev` as `lead`'s systemd us
 **One manual step, once:** user services stop when their user logs out. Graeson runs `sudo loginctl enable-linger lead` so this one keeps running and starts at boot.
 
 A deploy stops the world, which saves it, and the new version resumes that save. It refuses to run if the staging checkout has local changes, isn't on `main` or can't be fast-forwarded. If the world can't start 5 times within 5 minutes, systemd gives up: read the logs, then run `systemctl --user reset-failed godworld-staging` before starting it again.
+
+### Deploying on its own
+
+`godworld-staging-deploy.timer` checks every 10 minutes whether `main` has moved, and deploys it if so. Install the staging world first, then run this once as `lead`:
+
+```sh
+systemctl --user link ~/godworld-staging/repo/infra/systemd/godworld-staging-deploy.service
+systemctl --user enable --now ~/godworld-staging/repo/infra/systemd/godworld-staging-deploy.timer
+```
+
+Both units are links into the staging checkout, so later deploys keep them up to date.
+
+| To do this | Run |
+| --- | --- |
+| See when it last ran and runs next | `systemctl --user list-timers godworld-staging-deploy.timer` |
+| See what it did | `journalctl --user -u godworld-staging-deploy` |
+| Check now | `systemctl --user start godworld-staging-deploy` |
+| See what it would do | `~/godworld-staging/repo/infra/auto-deploy-staging.sh --dry-run` |
+| Turn it off | `systemctl --user disable --now godworld-staging-deploy.timer` (this also removes the link, so turn it on again with the full `enable` command above) |
+
+A failed deploy sends one phone push per commit. A deploy that was refused (local changes, say) is tried again every 10 minutes. If the new version was installed but the world didn't stay up, it isn't restarted again until `main` moves: fix it on `main`, or run `infra/deploy-staging.sh` by hand. Not reaching GitHub is only logged.
