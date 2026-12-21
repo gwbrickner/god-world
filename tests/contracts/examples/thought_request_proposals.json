@@ -83,6 +83,10 @@
           "id": "forest_1",
           "label": "Forest"
         }
+      ],
+      "village_needs": [
+        "156 logs lie in the food store, far from the forest",
+        "food spoils, and there's no drying rack"
       ]
     }
   }
