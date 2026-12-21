@@ -9,6 +9,8 @@ from fastapi.testclient import TestClient
 from godworld_brain import messages
 from godworld_brain.app import create_app
 from godworld_brain.config import Config
+from godworld_brain.fake_llm import FakeLLM
+from godworld_brain.llm import Failure
 from starlette.websockets import WebSocketDisconnect
 
 CONTRACTS = Path(__file__).resolve().parents[1] / "contracts"
@@ -21,7 +23,7 @@ HELLO = EXAMPLES["hello"]
 
 @pytest.fixture
 def client():
-    with TestClient(create_app(Config())) as c:
+    with TestClient(create_app(Config(), FakeLLM(lambda messages, schema: Failure("no model here")))) as c:
         yield c
 
 
@@ -43,7 +45,8 @@ def assert_still_talking(client, sim) -> None:
 
 def closed(sim) -> tuple[int, str]:
     with pytest.raises(WebSocketDisconnect) as e:
-        sim.receive_text()
+        while json.loads(sim.receive_text())["type"] == "action_response":
+            pass
     return e.value.code, e.value.reason
 
 
