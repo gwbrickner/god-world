@@ -1,0 +1,190 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/gwbrickner/god-world/schemas/messages/thought_request.schema.json",
+  "title": "thought_request (sim -> brain)",
+  "description": "A villager should think. Carries everything the brain needs to build the prompt.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "request_id",
+    "trigger",
+    "villager",
+    "situation",
+    "menu"
+  ],
+  "properties": {
+    "request_id": {
+      "$ref": "common.schema.json#/$defs/id"
+    },
+    "trigger": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "command",
+            "emergency",
+            "event",
+            "morning_plan",
+            "meeting",
+            "evening_reflection"
+          ]
+        },
+        "detail": {
+          "$ref": "common.schema.json#/$defs/line"
+        },
+        "order": {
+          "$ref": "common.schema.json#/$defs/order"
+        }
+      },
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "command"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "kind",
+          "order"
+        ]
+      }
+    },
+    "villager": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "age",
+        "life_stage",
+        "traits",
+        "needs",
+        "skills",
+        "trust",
+        "fear",
+        "place",
+        "activity"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "common.schema.json#/$defs/id"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "age": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "life_stage": {
+          "enum": [
+            "child",
+            "adult",
+            "elder"
+          ]
+        },
+        "traits": {
+          "$ref": "common.schema.json#/$defs/unit_map"
+        },
+        "needs": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          }
+        },
+        "skills": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "trust": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "fear": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "place": {
+          "$ref": "common.schema.json#/$defs/line"
+        },
+        "activity": {
+          "$ref": "common.schema.json#/$defs/line"
+        }
+      }
+    },
+    "situation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "time_text",
+        "weather",
+        "stores"
+      ],
+      "properties": {
+        "time_text": {
+          "$ref": "common.schema.json#/$defs/line"
+        },
+        "weather": {
+          "$ref": "common.schema.json#/$defs/line"
+        },
+        "stores": {
+          "$ref": "common.schema.json#/$defs/count_map"
+        }
+      }
+    },
+    "menu": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "hint"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "common.schema.json#/$defs/content_id"
+          },
+          "hint": {
+            "$ref": "common.schema.json#/$defs/line"
+          },
+          "targets": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "label"
+              ],
+              "properties": {
+                "id": {
+                  "$ref": "common.schema.json#/$defs/id"
+                },
+                "label": {
+                  "$ref": "common.schema.json#/$defs/line"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

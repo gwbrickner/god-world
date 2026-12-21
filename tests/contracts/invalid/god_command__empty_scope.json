@@ -1,0 +1,14 @@
+{
+  "v": 1,
+  "type": "god_command",
+  "id": "sim-1",
+  "tick": 1,
+  "body": {
+    "command_id": "c",
+    "text": "go",
+    "source": "pc",
+    "scope": {
+      "villagers": []
+    }
+  }
+}

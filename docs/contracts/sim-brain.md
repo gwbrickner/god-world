@@ -1,0 +1,79 @@
+# Sim-brain contract (v1)
+
+Approved by Graeson on 2026-12-21 (decision 0008). This is the minimum that phases 1 to 3 need. Later phases extend it, and every change needs his approval.
+
+The sim (Godot, headless) owns the world. The brain (Python) owns the thought queue, prompts, LLM calls and, from phase 4, villager memory. The brain never changes world state: it sends choices and orders, and the sim validates and runs them (core rule 1).
+
+## Transport
+
+- One WebSocket, `ws://<brain-host>:<port>/v1/sim`. **The sim dials the brain.** If the brain is down, the sim keeps retrying (every 5 real seconds) and villagers run their routines meanwhile.
+- Each WebSocket text frame holds one JSON object. Every message has the same envelope:
+
+```json
+{ "v": 1, "type": "thought_request", "id": "sim-000123", "tick": 18240, "body": { } }
+```
+
+| Field | Meaning |
+| --- | --- |
+| `v` | Contract version. A breaking change bumps it. Either side closes the connection on a version it doesn't speak. |
+| `type` | One of the message types below. |
+| `id` | Unique per sender (`sim-…` or `brain-…`). Replies point back with `re`. |
+| `tick` | The sender's latest known game tick (1 tick = 1 game minute since the world began). |
+| `body` | The message itself, checked by `schemas/messages/<type>.schema.json`. |
+
+## Messages
+
+| Type | Direction | When |
+| --- | --- | --- |
+| `hello` | sim → brain | First message after connecting: world id, sim version. |
+| `thought_request` | sim → brain | A villager should think (trigger + snapshot + action menu). |
+| `action_response` | brain → sim | The answer to one `thought_request`, or word that it was dropped or failed. |
+| `god_command` | sim → brain | Graeson typed a command in the PC client. The panel (phase 6) posts the same body to the brain directly. |
+| `command_plan` | brain → sim | The interpreter's reading of a command, for Graeson to confirm. The sim relays it to the PC client. |
+| `command_confirm` | sim → brain | Graeson confirmed or cancelled a plan. |
+| `god_orders` | brain → sim | The structured orders of a confirmed plan, for the sim to carry out. |
+| `request_post` | sim → brain | A villager posted to the request board. The sim owns the board as world state; the brain mirrors it for the panel. |
+
+### thought_request
+
+The sim sends what the brain needs to build one prompt. The brain keeps no world state of its own, apart from memory (phase 4).
+
+- `request_id`
+- `trigger`: `kind` is one of `command`, `emergency`, `event`, `morning_plan`, `meeting`, `evening_reflection`. That is the design's priority order, highest first, and the brain sets the queue priority from it. `detail` is one line ("the grindstone cracked"). `order` is attached when `kind` is `command`.
+- `villager`: `id`, `name`, `age`, `life_stage`, `traits` (name → 0..1), `needs` (name → 0..100), `skills` (name → number), `trust` and `fear` (0..1), `place` (a named place, not coordinates), `activity`
+- `situation`: `time_text` ("autumn day 6, year 2, 07:10"), `weather`, `stores` (item → count)
+- `menu`: the actions this villager can take right now, generated from `content/`. Each entry has `id`, `hint` (the action's `llm_hint`) and optional `targets` (`id` plus `label`).
+
+### action_response
+
+- `re`: the `request_id` it answers. `villager_id`.
+- `status`: one of
+  - `ok`: carries a choice
+  - `dropped`: the queue backed up and this thought was dropped
+  - `failed`: the LLM output was invalid, or the model was down
+- When `ok`:
+  - `action`: an id from the request's menu
+  - `target`: an id from that action's targets, or `null`
+  - `reason`: one line in the villager's voice, at most 160 characters, shown in the inspector as the current thought
+- For `command` triggers, also `response`: `comply`, `comply_grudgingly`, `negotiate` or `refuse`. `negotiate` carries `counter_offer` text, which the sim turns into a `request_post`.
+
+**On arrival the sim re-validates** (no age limit). The villager must be alive, not busy with something higher priority, have the action still on their current menu, and the target must still exist. Anything that fails, or any status other than `ok`, falls back to the routine. The sim counts fallbacks for the thought monitor.
+
+### god_command, command_plan, command_confirm, god_orders
+
+1. `god_command`: `command_id`, `text` (as typed), `source` (`pc` or `panel`), `scope` (`{"all": true}` or `{"villagers": [ids]}`; villages come later).
+2. `command_plan`: `re` points at the `command_id`. `summary` is the read-back ("3 builders, 40 wood, 20 stone, about 2 game days"). `orders` is the list it would send.
+3. `command_confirm`: `command_id` and `confirmed` (true or false).
+4. `god_orders`: `command_id` and `orders`. Each order has `scope`, `action` (an action id) and `target` (or `null`).
+
+For each order and villager, the sim runs the **pushback rule check** (no LLM; the formula and its numbers are still an open question, which will get its own `question` issue). An easy order is carried out at once. A villager the order costs gets a `thought_request` with trigger `command`, and the LLM's `response` decides comply, grudging, negotiate or refuse.
+
+### request_post
+
+`post_id`, `villager_ids` (who asked), `kind` (`need`, `invention` or `counter_offer`), `text`, `why`, `agree_count`, `status` (`open`, `granted`, `denied` or `build_it`). Granting and denying from the panel come in phase 6.
+
+## Versioning and tests
+
+- Schemas: `schemas/messages/<type>.schema.json` for each `body`, plus `envelope.schema.json`.
+- Example messages in `tests/contracts/examples/` must pass their schemas (`make test-contracts`). Both the sim and the brain test against the same examples.
+- A breaking change bumps `v` and needs Graeson's approval, like any contract change.

@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/gwbrickner/god-world/schemas/messages/envelope.schema.json",
+  "title": "Message envelope",
+  "description": "Every sim-brain WebSocket frame. body is checked by <type>.schema.json.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "v",
+    "type",
+    "id",
+    "tick",
+    "body"
+  ],
+  "properties": {
+    "v": {
+      "const": 1
+    },
+    "type": {
+      "enum": [
+        "hello",
+        "thought_request",
+        "action_response",
+        "god_command",
+        "command_plan",
+        "command_confirm",
+        "god_orders",
+        "request_post"
+      ]
+    },
+    "id": {
+      "$ref": "common.schema.json#/$defs/id"
+    },
+    "tick": {
+      "$ref": "common.schema.json#/$defs/tick"
+    },
+    "body": {
+      "type": "object"
+    }
+  }
+}

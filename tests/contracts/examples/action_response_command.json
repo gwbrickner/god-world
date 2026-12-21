@@ -1,0 +1,15 @@
+{
+  "v": 1,
+  "type": "action_response",
+  "id": "brain-000078",
+  "tick": 18263,
+  "body": {
+    "re": "tr-000046",
+    "villager_id": "v-tom",
+    "status": "ok",
+    "action": "go_to",
+    "target": "well",
+    "reason": "The harvest won't wait, but fine, I'll go.",
+    "response": "comply_grudgingly"
+  }
+}

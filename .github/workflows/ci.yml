@@ -44,6 +44,9 @@ jobs:
       - name: Content vs schemas
         run: make test-content
 
+      - name: Sim-brain contract
+        run: make test-contracts
+
       - name: Brain tests
         run: make test-brain
 

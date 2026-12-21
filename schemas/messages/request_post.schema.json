@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/gwbrickner/god-world/schemas/messages/request_post.schema.json",
+  "title": "request_post (sim -> brain)",
+  "description": "A request-board post. The sim owns the board; the brain mirrors it for the panel.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "post_id",
+    "villager_ids",
+    "kind",
+    "text",
+    "why",
+    "agree_count",
+    "status"
+  ],
+  "properties": {
+    "post_id": {
+      "$ref": "common.schema.json#/$defs/id"
+    },
+    "villager_ids": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "common.schema.json#/$defs/id"
+      }
+    },
+    "kind": {
+      "enum": [
+        "need",
+        "invention",
+        "counter_offer"
+      ]
+    },
+    "text": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 300
+    },
+    "why": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 300
+    },
+    "agree_count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "status": {
+      "enum": [
+        "open",
+        "granted",
+        "denied",
+        "build_it"
+      ]
+    }
+  }
+}

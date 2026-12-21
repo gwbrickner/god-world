@@ -1,0 +1,14 @@
+{
+  "v": 1,
+  "type": "action_response",
+  "id": "brain-000077",
+  "tick": 18262,
+  "body": {
+    "re": "tr-000045",
+    "villager_id": "v-mira",
+    "status": "ok",
+    "action": "go_to",
+    "target": "mill",
+    "reason": "Maybe the grindstone can be saved if I look at it in daylight."
+  }
+}
