@@ -1,0 +1,7 @@
+{
+  "id": "go_to",
+  "hint": "Walk to a place and spend some time there.",
+  "target": "place",
+  "activity": "spending time at {target}",
+  "did_memory": "{name} went to {target}, as planned"
+}

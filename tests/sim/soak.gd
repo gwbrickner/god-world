@@ -2,7 +2,8 @@ extends SceneTree
 ## Fast-forwards the real world for 10 game days and checks the invariants after
 ## every game hour, then carries on with the world it just saved and loaded.
 ## That's 240 restarts in a row, so anything a save leaves out shows up. In the
-## second half, villagers get an order just before every second save.
+## second half, villagers get an order just before every second save, and a plan
+## every morning.
 ##
 ## Time comes from the server's own clock, fed made-up real seconds, so other
 ## speeds can be soaked the same way.
@@ -10,6 +11,7 @@ extends SceneTree
 ##   godot --headless --path sim -s <this file> -- <save folder>
 
 const Content := preload("res://content.gd")
+const Goals := preload("res://goals.gd")
 const Orders := preload("res://orders.gd")
 const NewWorld := preload("res://new_world.gd")
 const TickClock := preload("res://tick_clock.gd")
@@ -64,6 +66,8 @@ func _soak(save_dir: String) -> bool:
 				if not problem.is_empty():
 					_report(world, [problem])
 					return false
+			if world.tick > TICKS / 2 and world.tick % 1440 == 5:
+				_give_plans(world)
 			if world.tick % TICKS_PER_CHECK == 0:
 				var problems: PackedStringArray = invariants.check(world)
 				if not problems.is_empty():
@@ -78,6 +82,19 @@ func _soak(save_dir: String) -> bool:
 		)
 	)
 	return true
+
+
+## Everyone visits a place, someone else and another place.
+func _give_plans(world: World) -> void:
+	var villagers := world.entities_of("villager")
+	var places := world.entities_of("place")
+	for i in villagers.size():
+		var choices := [
+			{"action": "go_to", "target": places[i % places.size()].id},
+			{"action": "talk_to", "target": villagers[(i + 3) % villagers.size()].id},
+			{"action": "go_to", "target": places[(i + 2) % places.size()].id},
+		]
+		villagers[i].goals = Goals.from_choices(choices, villagers[i], world)
 
 
 func _give_order(world: World) -> String:

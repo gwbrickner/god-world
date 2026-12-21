@@ -17,8 +17,7 @@ $needs
 ## Situation
 
 - Time: $time_text
-- Weather: $weather
-- Place: $place
+$weather- Place: $place
 - Doing: $activity
 - Village stores: $stores
 - Why you are thinking now: $trigger

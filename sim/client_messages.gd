@@ -2,6 +2,7 @@ extends RefCounted
 ## Message bodies of the sim-client contract (docs/contracts/sim-client.md).
 ## Only reads the world.
 
+const Goals := preload("res://goals.gd")
 const Place := preload("res://place.gd")
 const Speed := preload("res://speed.gd")
 const Villager := preload("res://villager.gd")
@@ -70,12 +71,16 @@ static func villager_detail(world: RefCounted, re: String, villager_id: String) 
 static func activity_text(villager: Villager, world: RefCounted) -> String:
 	if not villager.order.is_empty():
 		return "%s (ordered)" % _order_text(villager, world)
+	if villager.activity == "wander" and not villager.goals.is_empty():
+		return _goal_text(villager, world)
 	if villager.is_walking():
 		return _walking_text(villager, world)
 	if villager.activity == "wander" and not villager.place.is_empty():
-		if villager.place == villager.house:
-			return "at home"
-		return "at %s" % place_text(villager.place, world)
+		return (
+			"at home"
+			if villager.place == villager.house
+			else "at %s" % place_text(villager.place, world)
+		)
 	if villager.talk_partner in world.entities:
 		return "talking to %s" % world.entities[villager.talk_partner].name
 	return DOING_TEXT.get(villager.activity, villager.activity)
@@ -86,6 +91,18 @@ static func _walking_text(villager: Villager, world: RefCounted) -> String:
 	if villager.destination == villager.house:
 		return "%s home" % verb
 	return "%s to %s" % [verb, place_text(villager.destination, world)]
+
+
+## For example "walking to the well", then "spending time at the well".
+static func _goal_text(villager: Villager, world: RefCounted) -> String:
+	var goal: Dictionary = villager.goals[0]
+	var other := world.entities.get(goal["target"]) as Villager
+	if goal["is_reached"]:
+		var target := place_text(goal["target"], world) if other == null else other.name
+		return Goals.kind(goal["id"])["activity"].replace("{target}", target)
+	if other != null:
+		return "looking for %s" % other.name
+	return "walking to %s" % place_text(goal["target"], world)
 
 
 static func _order_text(villager: Villager, world: RefCounted) -> String:

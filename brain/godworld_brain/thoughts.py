@@ -86,7 +86,7 @@ def build_prompt(request: dict) -> str:
         fear=f"{villager['fear']:.2f}",
         needs="\n".join(f"- {name} {value:.0f}" for name, value in villager["needs"].items()),
         time_text=situation["time_text"],
-        weather=situation["weather"],
+        weather=f"- Weather: {situation['weather']}\n" if "weather" in situation else "",
         place=villager["place"],
         activity=villager["activity"],
         stores=_numbers(situation["stores"]),

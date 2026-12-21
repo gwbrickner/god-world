@@ -34,12 +34,12 @@ func minute_of_day(tick: int) -> int:
 
 ## Day of the season, 1 to 10.
 func day(tick: int) -> int:
-	return _days_elapsed(tick) % DAYS_PER_SEASON + 1
+	return days_elapsed(tick) % DAYS_PER_SEASON + 1
 
 
 ## 1 to 4.
 func season(tick: int) -> int:
-	return _days_elapsed(tick) % DAYS_PER_YEAR / DAYS_PER_SEASON + 1
+	return days_elapsed(tick) % DAYS_PER_YEAR / DAYS_PER_SEASON + 1
 
 
 func season_name(tick: int) -> String:
@@ -47,7 +47,7 @@ func season_name(tick: int) -> String:
 
 
 func year(tick: int) -> int:
-	return _days_elapsed(tick) / DAYS_PER_YEAR + 1
+	return days_elapsed(tick) / DAYS_PER_YEAR + 1
 
 
 ## For example "autumn day 6, year 2, 07:10".
@@ -75,11 +75,11 @@ func next_season(tick: int) -> int:
 	return tick + _until_next(MINUTES_PER_SEASON, _start_minutes + tick)
 
 
+## Whole days since midnight on day 1 of year 1.
+func days_elapsed(tick: int) -> int:
+	return (_start_minutes + tick) / MINUTES_PER_DAY
+
+
 ## Minutes from `now` to the next multiple of `period`, never 0.
 func _until_next(period: int, now: int) -> int:
 	return period - posmod(now, period)
-
-
-## Whole days since midnight on day 1 of year 1.
-func _days_elapsed(tick: int) -> int:
-	return (_start_minutes + tick) / MINUTES_PER_DAY

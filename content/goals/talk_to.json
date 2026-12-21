@@ -1,0 +1,7 @@
+{
+  "id": "talk_to",
+  "hint": "Find someone and spend some time with them.",
+  "target": "villager",
+  "activity": "spending time with {target}",
+  "did_memory": "{name} went to see {target}, as planned"
+}

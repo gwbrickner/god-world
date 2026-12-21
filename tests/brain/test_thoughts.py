@@ -116,6 +116,13 @@ def test_every_prompt_starts_with_the_same_text():
     assert {p[:shared] for p in prompts} == {TEMPLATE.template[:shared]}
 
 
+def test_without_weather_the_prompt_does_not_mention_it():
+    situation = {k: v for k, v in REQUEST["body"]["situation"].items() if k != "weather"}
+    prompt = build_prompt(REQUEST["body"] | {"situation": situation})
+    assert "eather" not in prompt
+    assert "07:10\n- Place: " in prompt
+
+
 def test_text_with_template_signs_is_left_as_it_is():
     body = REQUEST["body"] | {"trigger": {"kind": "event", "detail": "$name owes ${age} {coins}"}}
     assert "$name owes ${age} {coins}" in build_prompt(body)

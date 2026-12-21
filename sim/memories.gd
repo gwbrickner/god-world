@@ -5,18 +5,12 @@ extends RefCounted
 
 const BrainLink := preload("res://brain_link.gd")
 const Content := preload("res://content.gd")
+const Goals := preload("res://goals.gd")
 const Messages := preload("res://client_messages.gd")
 const Villager := preload("res://villager.gd")
 const World := preload("res://world.gd")
 
 const MAX_LINE := 160
-
-## The activity that would help -> how badly it was needed.
-const URGENT_TEXT := {
-	"eat": "%s was very hungry",
-	"sleep": "%s was exhausted",
-	"talk": "%s was very lonely",
-}
 
 var _brain: BrainLink
 var _importance: Dictionary
@@ -36,6 +30,7 @@ func _init(world: World, brain: BrainLink, importance: Dictionary) -> void:
 	world.talk_ended.connect(_on_talk_ended)
 	world.need_got_urgent.connect(_on_need_got_urgent)
 	world.order_obeyed.connect(_on_order_obeyed)
+	world.goal_reached.connect(_on_goal_reached)
 
 
 func _on_talk_ended(world: World, a: Villager, b: Villager) -> void:
@@ -49,9 +44,10 @@ func _on_talk_ended(world: World, a: Villager, b: Villager) -> void:
 
 
 func _on_need_got_urgent(world: World, villager: Villager, need: Dictionary) -> void:
-	var fallback: String = "%s's " + need["id"] + " got urgent"
-	var line: String = URGENT_TEXT.get(need["satisfied_by"], fallback)
-	_send(world, "need", [villager], line % _name(villager, world))
+	var name := _name(villager, world)
+	var fallback: String = "{name}'s %s got urgent" % need["id"]
+	var line: String = need.get("urgent_memory", fallback).replace("{name}", name)
+	_send(world, "need", [villager], line)
 
 
 func _on_order_obeyed(world: World, villager: Villager, order: Dictionary) -> void:
@@ -59,6 +55,14 @@ func _on_order_obeyed(world: World, villager: Villager, order: Dictionary) -> vo
 	var target: String = order["target"]
 	var line := "The god told %s to %s, and %s obeyed" % [name, _task(order, world), name]
 	_send(world, "order", [villager], line, [] if target.is_empty() else [target])
+
+
+func _on_goal_reached(world: World, villager: Villager, goal: Dictionary) -> void:
+	var other := world.entities[goal["target"]] as Villager
+	var target := _place(goal["target"], world) if other == null else _name(other, world)
+	var line: String = Goals.kind(goal["id"])["did_memory"]
+	line = line.replace("{name}", _name(villager, world)).replace("{target}", target)
+	_send(world, "did", [villager], line, [goal["target"]])
 
 
 ## For example "walk to the well" or "wait at the well until 12:00".
