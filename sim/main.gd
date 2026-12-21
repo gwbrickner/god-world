@@ -35,6 +35,7 @@ const Meetings := preload("res://meetings.gd")
 const Memories := preload("res://memories.gd")
 const NewWorld := preload("res://new_world.gd")
 const Plans := preload("res://plans.gd")
+const Reflections := preload("res://reflections.gd")
 const SaveStore := preload("res://save_store.gd")
 const Speed := preload("res://speed.gd")
 const Thoughts := preload("res://thoughts.gd")
@@ -74,6 +75,7 @@ var _memories: Memories
 var _thoughts: Thoughts
 var _plans: Plans
 var _meetings: Meetings
+var _reflections: Reflections
 var _client_port := ""  # "" = the one in the world settings
 
 
@@ -153,6 +155,7 @@ func _start_server(save_dir: String) -> void:
 	_thoughts = Thoughts.new(_brain, _config)
 	_plans = Plans.new(_world, _thoughts)
 	_meetings = Meetings.new(_world, _thoughts, _memories)
+	_reflections = Reflections.new(_world, _thoughts)
 	# A new world is saved right away, so its id lasts from the first start.
 	if not _save():
 		return

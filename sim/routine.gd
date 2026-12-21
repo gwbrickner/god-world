@@ -293,6 +293,16 @@ func _start(activity: String, villager: Villager, villagers: Array, world: RefCo
 		_move_on(villager, world)
 	elif activity == IDLE or villager.walk_to(_place_for(activity, villager, world), world):
 		villager.activity = activity
+		if activity == SLEEP:
+			_end_day(villager, world)
+
+
+## Only once a night, even if an order gets them out of bed. Nights run past
+## midnight, so the day they got up on is what counts.
+func _end_day(villager: Villager, world: RefCounted) -> void:
+	if villager.reflected_day != villager.planned_day:
+		villager.reflected_day = villager.planned_day
+		world.day_ended.emit(world, villager)
 
 
 ## Where a villager does something: their own house to sleep, otherwise the
