@@ -68,8 +68,12 @@ var _is_light := false
 ## Kind -> Callable that returns a new, empty Entity of that kind.
 var _kinds: Dictionary[String, Callable] = {}
 
-## Built from the places when first needed. Null after they change.
+## Built from the places when first needed, and it grows with them.
 var _path_finder: PathFinder
+
+## Places that _path_finder doesn't have yet: a place is spawned before it's put
+## somewhere.
+var _new_places: Array[Place] = []
 
 
 func _init(config: Dictionary) -> void:
@@ -131,7 +135,8 @@ func spawn(kind: String, id: String) -> Entity:
 	entity.kind = kind
 	entity.id = id
 	entities[id] = entity
-	_path_finder = null
+	if entity is Place:
+		_new_places.append(entity)
 	return entity
 
 
@@ -167,6 +172,29 @@ func free_spot_beside(other: Villager, distance: float, villager: Villager) -> V
 	return _closest(_free_spots(spots, villager), villager.position)
 
 
+## The closest spot at any of these places that nobody else has and that `goal` can
+## be reached from. Vector2.INF if there's none.
+func free_spot_near(place_ids: Array, villager: Villager, goal: Vector2) -> Vector2:
+	var spots := PackedVector2Array()
+	for id: String in place_ids:
+		spots.append_array(spots_at(id))
+	var reachable := PackedVector2Array()
+	for spot in spots:
+		if not find_path(spot, goal).is_empty():
+			reachable.append(spot)
+	var free := _free_spots(reachable, villager)
+	return _closest(reachable if free.is_empty() else free, villager.position)
+
+
+func can_stand_on(point: Vector2) -> bool:
+	return _paths().can_stand_on(point)
+
+
+## Whether nothing is in the way on a straight line between two points.
+func is_clear(from: Vector2, to: Vector2) -> bool:
+	return _paths().is_clear(from, to)
+
+
 ## The points to walk through between two points. Empty if there's no way.
 func find_path(from: Vector2, to: Vector2) -> PackedVector2Array:
 	return _paths().find_path(from, to)
@@ -184,6 +212,8 @@ func restore(saved: Dictionary) -> String:
 	world_id = saved["world_id"]
 	_tick = saved_tick
 	entities.clear()
+	_path_finder = null
+	_new_places.clear()
 	for row: Dictionary in saved["entities"]:
 		spawn(row["kind"], row["id"]).load_state(row["state"])
 	relationships.load_rows(saved.get("relationships", []))
@@ -213,5 +243,8 @@ func _closest(spots: PackedVector2Array, near: Vector2) -> Vector2:
 
 func _paths() -> PathFinder:
 	if _path_finder == null:
-		_path_finder = PathFinder.new(island_radius, entities_of("place"))
+		_path_finder = PathFinder.new(island_radius, [])
+	for place in _new_places:
+		_path_finder.add_place(place)
+	_new_places.clear()
 	return _path_finder

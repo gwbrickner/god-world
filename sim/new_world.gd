@@ -1,5 +1,6 @@
 extends RefCounted
-## Fills a new world from content/: the places and the starting villagers.
+## Fills a new world from content/: the places and the starting villagers. A world
+## that already has them gets the places that content/ has gained since.
 
 const Content := preload("res://content.gd")
 const Routine := preload("res://routine.gd")
@@ -34,6 +35,30 @@ static func populate(world: World, content_dir := Content.default_dir()) -> Stri
 	return ""
 
 
+## Adds the places that a loaded world doesn't have yet. What it has stays as it
+## is, also if content/ says otherwise by now: the world is permanent. Returns an
+## error message if a new place would break the island.
+static func add_new_places(world: World, content_dir := Content.default_dir()) -> String:
+	var added := PackedStringArray()
+	for data in Content.load_all("places", content_dir):
+		var id: String = data["id"]
+		if id not in world.entities:
+			world.spawn("place", id).setup(data)
+			added.append(id)
+		elif world.entities[id].kind != "place":
+			return "the new place %s has the same id as a %s" % [id, world.entities[id].kind]
+	if added.is_empty():
+		return ""
+	var problem := _check_places(world)
+	if not problem.is_empty():
+		return "%s (new in content: %s)" % [problem, ", ".join(added)]
+	for villager in world.entities_of("villager"):
+		villager.make_way(world)
+	for id in added:
+		print("world: added place %s from content" % id)
+	return ""
+
+
 static func _check_places(world: World) -> String:
 	var places := world.entities_of("place")
 	for place in places:
@@ -41,8 +66,10 @@ static func _check_places(world: World) -> String:
 			return "place %s reaches past the shore" % place.id
 		if world.spots_at(place.id).is_empty():
 			return "place %s has nowhere to stand next to it" % place.id
-	for a in places:
-		for b in places:
-			if world.find_path(world.spots_at(a.id)[0], world.spots_at(b.id)[0]).is_empty():
-				return "there's no way to walk from %s to %s" % [a.id, b.id]
+	# Every spot, since villagers go to whichever is free. If all can be reached from
+	# one of them, they can be reached from each other.
+	for place in places:
+		for spot in world.spots_at(place.id):
+			if world.find_path(world.spots_at(places[0].id)[0], spot).is_empty():
+				return "there's no way to walk from %s to all of %s" % [places[0].id, place.id]
 	return ""
