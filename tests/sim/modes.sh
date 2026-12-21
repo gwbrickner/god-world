@@ -48,6 +48,10 @@ first="$(ls "$SAVES")"
 sim --run-ticks 130 --save-dir "$SAVES" >"$TMP/first.log" 2>&1 || fail "couldn't resume after a kill"
 sim --run-ticks 20 --save-dir "$SAVES" >"$TMP/second.log" 2>&1 || fail "couldn't resume after run-ticks"
 sim --server --client-port 0 --brain-url nope --save-dir "$TMP/nobrain" >"$TMP/badbrain.log" 2>&1 && fail "--brain-url accepted a bad address"
+# A quicker fast speed is only for a throwaway world (#295).
+sim --server --client-port 0 --brain-url none --save-dir "$SAVES" --fast-tick-seconds 0.01 >"$TMP/quick.log" 2>&1 \
+  && fail "--fast-tick-seconds ran a world that isn't a throwaway one"
+grep -q 'only for a save folder with a .throwaway file' "$TMP/quick.log" || fail "--fast-tick-seconds didn't say why not"
 grep -q 'finished at tick 150 ' "$TMP/second.log" || fail "run-ticks didn't resume from the save"
 
 # SIGTERM through the launcher saves and exits 0, and the next start resumes.

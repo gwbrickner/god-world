@@ -21,7 +21,7 @@ An option beats its environment variable.
 
 - `ws://<host>:<port>/v1/sim`: the sim connects here (`docs/contracts/sim-brain.md`), one at a time. A message that breaks the contract closes the connection with code 1008 and the reason. So does being the second sim.
 - `http://<host>:<port>/v1/health`: `{"ok": true, "sim_connected": false}`
-- `http://<host>:<port>/v1/stats`: how many thoughts are waiting, and for the last 1, 10 and 60 real minutes how many were done, dropped and failed, thoughts per minute (only those done), the model's average seconds, and the average prompt tokens it reused from the prompt before (`average_prompt_tokens_reused`) and had to read (`average_prompt_tokens_processed`)
+- `http://<host>:<port>/v1/stats`: how many thoughts are waiting, how many of each trigger kind were dropped since the brain started (`dropped_since_start`), and for the last 1, 10 and 60 real minutes how many were done, dropped and failed, thoughts per minute (only those done), the model's average seconds, and the average prompt tokens it reused from the prompt before (`average_prompt_tokens_reused`) and had to read (`average_prompt_tokens_processed`)
 
 Every thought and god command goes in the thought log, told apart by `kind` (`thought` or `command`; older logs have only thoughts, and no `kind`): the request, the memories and last reflection in the prompt, the prompt, the model's raw text, the answer or failure, and timings. The model never answers twice the same way, so to reproduce a bug, play the log back with `FakeLLM.from_log(path)`, using the same version of the brain: a changed prompt is an error. The log is one JSON object a line, in up to 5 files of 50 MB (placeholders). A command's entry also has its `tick` and the `read_back` that was sent.
 
