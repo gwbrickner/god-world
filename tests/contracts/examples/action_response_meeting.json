@@ -1,0 +1,16 @@
+{
+  "v": 1,
+  "type": "action_response",
+  "id": "brain-000077-meet",
+  "tick": 18262,
+  "body": {
+    "re": "tr-000045",
+    "villager_id": "v-mira",
+    "status": "ok",
+    "action": "talk_to",
+    "target": "tom",
+    "reason": "Tom looked worried",
+    "summary": "Mira told Tom the well water tastes off",
+    "tone": "warm"
+  }
+}
