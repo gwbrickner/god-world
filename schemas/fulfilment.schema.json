@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/gwbrickner/god-world/schemas/fulfilment.schema.json",
+  "title": "fulfilment",
+  "description": "content/fulfilments/<id>.json: the content that grants a build-it request has been made (decision 0036, #260). The sim closes that request on its world and tells the askers.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "world",
+    "request",
+    "made",
+    "line"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]*$",
+      "description": "the file name: the world id and the request id, e.g. staging-request-4"
+    },
+    "world": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "description": "the world id from the issue's `request:` line"
+    },
+    "request": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.:-]{1,64}$",
+      "description": "the request id from the issue's `request:` line"
+    },
+    "made": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_]*$"
+      },
+      "description": "the content ids that grant it (buildings, items, recipes)"
+    },
+    "line": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 160,
+      "description": "what the askers remember, e.g. \"The god made the windmill\""
+    }
+  }
+}
