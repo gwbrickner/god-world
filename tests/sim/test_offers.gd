@@ -64,6 +64,7 @@ func test_someone_with_an_open_one_can_not_ask_again() -> void:
 
 
 func test_an_offer_can_be_only_for_backing() -> void:
+	_use_up_food()
 	for building: String in ["drying_rack", "house", "storehouse", "workshop"]:
 		_finish(building)
 	assert_eq(_world.requests.offer(_villager("tom"), _world), {})
@@ -107,6 +108,7 @@ func test_children_and_elders_get_no_offer() -> void:
 
 
 func test_no_offer_when_the_village_lacks_nothing() -> void:
+	_use_up_food()
 	for building: String in ["drying_rack", "house", "storehouse", "workshop"]:
 		_finish(building)
 	assert_eq(_world.requests.offer(_villager("tom"), _world), {})
@@ -130,6 +132,7 @@ func test_the_offer_says_what_the_village_lacks() -> void:
 
 
 func test_a_need_goes_once_the_building_is_there() -> void:
+	_use_up_food()
 	_stock("wood", 156)
 	for building: String in ["drying_rack", "house", "storehouse", "workshop"]:
 		_finish(building)
@@ -141,3 +144,8 @@ func test_only_what_is_true_and_can_be_asked_for_is_a_need() -> void:
 	_world.entities["food_store"].stock.erase("food")
 	_ask("mira", "workshop", null)
 	assert_eq(_needs(), ["Every house has a family in it, and none is free"])
+
+
+## Down to what the village wants: more than that would be far from the wild food.
+func _use_up_food() -> void:
+	_world.stores._change(_world.entities["food_store"].stock, "food", -40)

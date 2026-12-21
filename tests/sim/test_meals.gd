@@ -182,6 +182,7 @@ func test_days_with_and_without_stock_are_the_same_at_both_detail_levels() -> vo
 	_config["walk_speed"] = 3.3
 	var full := _new_world()
 	var light := _new_world()
+	light.world_id = full.world_id  # chance goes by it
 	light.set_light(true)
 	# With the food gone on the second day, so that they forage too.
 	for i in 3 * DAY:

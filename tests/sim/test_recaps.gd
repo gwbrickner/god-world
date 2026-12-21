@@ -113,6 +113,7 @@ func test_a_building_goes_in_when_its_done() -> void:
 	Construction.begin("storehouse", spot, _world)
 	for item: String in ["wood", "stone", "clay", "fibre"]:
 		_stock(item, 500)
+	_world.births._rules["max_villagers"] = 0  # a child on the way is news too
 	_world.routine.work.hand_out_again(_world)
 	while _world.tick < 5 * DAY and _world.chronicle.save_rows().is_empty():
 		_world.step()

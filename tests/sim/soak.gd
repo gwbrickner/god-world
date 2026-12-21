@@ -183,6 +183,8 @@ func _count_minutes(world: World) -> void:
 func _without_work_or_free_time(world: World) -> PackedStringArray:
 	var problems := PackedStringArray()
 	for villager: Villager in world.entities_of("villager"):
+		if world.ageing.is_small(villager):
+			continue  # born since, and at home all day
 		var worked: float = _worked.get(villager.id, 0) / 60.0 / DAYS_COUNTED
 		var free: float = _wandered.get(villager.id, 0) / 60.0 / DAYS_COUNTED
 		var is_worker: bool = world.routine.work.is_worker(villager)

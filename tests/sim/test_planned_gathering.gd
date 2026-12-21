@@ -123,6 +123,7 @@ func test_time_spent_on_something_else_is_not_gathering() -> void:
 func test_it_is_the_same_after_a_restart_and_at_both_detail_levels() -> void:
 	var light := _new_world(3.3)
 	var full := _new_world(3.3)
+	light.world_id = full.world_id  # chance goes by it
 	light.set_light(true)
 	var spots := ["berry_bushes", "forest_1", "reed_bed", "fishing_spot"]
 	for world: World in [full, light]:
