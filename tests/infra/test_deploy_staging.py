@@ -36,7 +36,8 @@ class Staging:
         systemctl.chmod(0o755)
         self.env = {"PATH": f"{fake_bin}:/usr/bin:/bin", "HOME": str(self.home), "GODWORLD_DEPLOY_WAIT": "0", **GIT_ENV}
 
-        shutil.copy(ROOT / "infra/deploy-staging.sh", self.origin / "infra")
+        for script in ("deploy-staging.sh", "backup-staging.sh"):
+            shutil.copy(ROOT / "infra" / script, self.origin / "infra")
         for unit in ("godworld-staging.service", "godworld-brain.service"):
             shutil.copy(ROOT / "infra/systemd" / unit, self.origin / "infra/systemd")
         self.git(self.origin, "init", "-q", "-b", "main")

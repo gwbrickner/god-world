@@ -7,6 +7,7 @@ VM setup notes, systemd units, and deploy and backup scripts. Agents never get a
 - `deploy-staging.sh` and `systemd/godworld-staging.service`: the staging world, below.
 - `agent-msg.sh`: the lead ↔ builder mailbox in `/srv/godworld/mailbox` (group `godworld`): `send`, `read`, `list`, and `watch` for Claude Code's Monitor tool. Both Linux users must be in `godworld` (`sudo usermod -aG godworld builder`).
 - `auto-deploy-staging.sh` and `systemd/godworld-staging-deploy.{service,timer}`: deploy `main` to staging on their own, below.
+- `backup-staging.sh`, `restore-staging.sh` and `systemd/godworld-staging-backup.{service,timer}`: backups of the staging world, below.
 - `systemd/godworld-model.service`: the shared dev model server on `127.0.0.1:8080` (Gemma 4 E4B, the decision 0001 settings), run by `lead`. Check it with `curl localhost:8080/health`. The brain's real-model checks and the staging world use it. CI never does.
 - `export-windows.sh` (`make export-windows`): builds the Windows PC client into `sim/build/windows/`. The first run downloads Godot's 1.3 GB export templates, checks them against the published checksum and keeps only the Windows and Linux release ones. It then runs the exported package in the Linux release build, which catches scripts that only work in the editor.
 
@@ -46,6 +47,24 @@ Both units are links into the staging checkout, so later deploys keep them up to
 
 A failed deploy sends one phone push per commit. A deploy that was refused (local changes, say) is tried again every 10 minutes. If the new version was installed but the world didn't stay up, it isn't restarted again until `main` moves: fix it on `main`, or run `infra/deploy-staging.sh` by hand. Not reaching GitHub is only logged.
 
+### Backups
+
+Backups are only for crashes and bugs: the world has no rewind (core rule 3). `backup-staging.sh` copies the world and its memories together, while they run, with SQLite's online backup. It copies the last autosave, so a restored world is at most a game hour behind. The thought log isn't backed up.
+
+| Kind | When | Kept |
+| --- | --- | --- |
+| `daily` | every night at 04:00, by `godworld-staging-backup.timer` | the last 7 |
+| `pre-deploy` | before every deploy; if it fails, there's no deploy | the last 5 |
+
+They're in `~/godworld-staging/backups/<kind>/<time in UTC>/`. Anything else in `backups/` is left alone. Turn on the nightly ones once, as `lead`:
+
+```sh
+systemctl --user link ~/godworld-staging/repo/infra/systemd/godworld-staging-backup.service
+systemctl --user enable --now ~/godworld-staging/repo/infra/systemd/godworld-staging-backup.timer
+```
+
+A failed nightly backup sends a phone push. To put one back, run `infra/restore-staging.sh <backup folder>`. It checks the copy, stops the world and the brain, swaps the files and starts both. What was there before goes to `backups/before-restore/`, which is never cleaned up. An older version of the game can't read a newer save, so a backup goes with the version it was made on or a later one.
+
 ## Agent watchdog
 
 `agent-watchdog.sh` starts an agent's Claude session again, detached in tmux (`tmux attach -t <user>-auto`), when that user has no `claude` process at all. A session that only hit a usage limit is still running, and its own check-in loop carries on once the limit resets, so the watchdog leaves it alone. Each agent installs it for their own user:
@@ -63,7 +82,7 @@ The builder's user has no systemd, so it runs the watchdog in a detached tmux lo
 
 `godworld-brain.service` runs the brain (`brain/`) for the staging world, on lead's user. `deploy-staging.sh` installs it and restarts it before the world on every deploy. It listens on `127.0.0.1:8765`, the address the world dials by default, and thinks with the dev model server on `:8080` (`godworld-model.service`).
 
-- **Memory:** `~/godworld-staging/memory/memory.sqlite`, next to the world saves (back them up together).
+- **Memory:** `~/godworld-staging/memory/memory.sqlite`, next to the world saves, and backed up with them.
 - **Thought log:** `~/godworld-staging/thoughts/thoughts.jsonl` (#126), every thought with its prompt and answer, to replay a bug with `FakeLLM.from_log()`. Not backed up.
 - **Logs:** `journalctl --user -u godworld-brain`
 - **Health:** `curl -s localhost:8765/v1/health`. `sim_connected` is true once the world has said hello.

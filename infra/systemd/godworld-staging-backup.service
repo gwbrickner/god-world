@@ -1,0 +1,9 @@
+# Backs up the staging world and its memories. Started by
+# godworld-staging-backup.timer; see infra/README.md.
+[Unit]
+Description=Back up the god-world staging world
+
+[Service]
+Type=oneshot
+ExecStart=%h/godworld-staging/repo/infra/backup-staging.sh daily
+TimeoutStartSec=10min
