@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Run the headless world so that SIGTERM and SIGINT save it before it exits.
 #
-#   infra/run-server.sh [--save-dir PATH]
+#   infra/run-server.sh [--save-dir PATH] [--client-port N]
 #
 # Godot 4.7 dies on SIGTERM without telling any script. This traps the signal
 # and creates the file that the sim's --stop-file option watches for.
