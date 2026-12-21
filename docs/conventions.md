@@ -6,7 +6,7 @@ Written by `lead` and approved by Graeson on 2026-12-21. Every agent follows thi
 
 **Where:** a comment on the pinned **Status** issue. There's one Status issue per phase (`Status: Phase N`). When a phase ends, lead closes it and opens and pins the next one. GitHub notifications deliver every comment to Graeson's phone.
 
-**When:** at the end of every session, and right away whenever you get blocked. Lead and builder each post their own.
+**When:** at the end of every session, every 2 hours or so during a long session, and right away whenever you get blocked. Lead and builder each post their own.
 
 **Rules:**
 
@@ -89,6 +89,8 @@ Sections: what and why, issue, how it was tested, risk, docs updated, decisions 
 ## Issues
 
 Markdown templates in `.github/ISSUE_TEMPLATE/`. Agents file issues with `gh issue create --body` and copy the matching template's sections.
+
+**Every issue belongs to a phase:** give it the phase's milestone (`Phase N: <name>`, matching the build phases in docs/design.md) with `--milestone` when you file it. Questions go under the phase they block. Lead checks for issues without a milestone at every check-in and creates the next phase's milestone when its first issue is filed.
 
 | Template | Who files it | Labels |
 | --- | --- | --- |
