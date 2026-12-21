@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/gwbrickner/god-world/schemas/messages/client/recap.schema.json",
+  "title": "recap (sim -> client)",
+  "description": "While you were away (decisions 0026, 0036): sent after welcome when hello had last_seen_tick and more than a game hour has passed.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "since_tick",
+    "text"
+  ],
+  "properties": {
+    "since_tick": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "text": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 600
+    }
+  }
+}

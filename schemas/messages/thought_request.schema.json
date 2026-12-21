@@ -30,7 +30,9 @@
             "event",
             "morning_plan",
             "meeting",
-            "evening_reflection"
+            "evening_reflection",
+            "idea",
+            "recap"
           ]
         },
         "detail": {
@@ -290,8 +292,91 @@
             "$ref": "common.schema.json#/$defs/line"
           },
           "description": "facts the sim finds about what the village lacks (\"food spoils, and there's no drying rack\"), so the villager has something to ask about; the model still decides (#229)"
+        },
+        "open": {
+          "type": "array",
+          "maxItems": 8,
+          "description": "open requests on the board this villager may back instead of asking for something new (decision 0036)",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "title",
+              "backers"
+            ],
+            "properties": {
+              "id": {
+                "$ref": "common.schema.json#/$defs/id"
+              },
+              "title": {
+                "$ref": "common.schema.json#/$defs/line"
+              },
+              "backers": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "how many have asked for or backed it"
+              }
+            }
+          }
         }
       }
+    },
+    "idea": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "problems",
+        "known"
+      ],
+      "description": "`idea` triggers only: a scholar thinking up something new (decision 0034)",
+      "properties": {
+        "problems": {
+          "type": "array",
+          "maxItems": 4,
+          "items": {
+            "$ref": "common.schema.json#/$defs/line"
+          },
+          "description": "what the village struggles with, as in village_needs"
+        },
+        "known": {
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/line"
+          },
+          "description": "what the village already has or knows: buildings, items, open requests, so the idea is new"
+        }
+      }
+    },
+    "recap": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "since_text",
+        "lines"
+      ],
+      "description": "`recap` triggers only: what happened since Graeson last looked, for the while-you-were-away recap (decision 0026, 0036)",
+      "properties": {
+        "since_text": {
+          "$ref": "common.schema.json#/$defs/line"
+        },
+        "lines": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 40,
+          "items": {
+            "$ref": "common.schema.json#/$defs/line"
+          },
+          "description": "talk summaries, reflections and events since then, oldest first"
+        }
+      }
+    },
+    "depth": {
+      "enum": [
+        "normal",
+        "deep"
+      ],
+      "description": "deep: a scholar's thought, with more memories and room for a longer answer (decision 0034). Left out means normal."
     }
   }
 }

@@ -42,7 +42,7 @@ The sim (Godot, headless) owns the world. The brain (Python) owns the thought qu
 The sim sends what the brain needs to build one prompt. The brain keeps no world state of its own, apart from memory (phase 4).
 
 - `request_id`
-- `trigger`: `kind` is one of `command`, `emergency`, `event`, `morning_plan`, `meeting`, `evening_reflection`. That is the design's priority order, highest first, and the brain sets the queue priority from it. `detail` is one line ("the grindstone cracked"). `order` is attached when `kind` is `command`.
+- `trigger`: `kind` is one of `command`, `emergency`, `event`, `morning_plan`, `meeting`, `evening_reflection`. That is the design's priority order, highest first, and the brain sets the queue priority from it. Phase 6 adds `recap` (queued like a `command`, since Graeson is waiting for it) and `idea` (a scholar's extra thought, queued after `evening_reflection`). `detail` is one line ("the grindstone cracked"). `order` is attached when `kind` is `command`.
 - `villager`: `id`, `name`, `age`, `life_stage`, `traits` (name → 0..1), `needs` (name → 0..100), `skills` (name → number), `trust` and `fear` (0..1), `place` (a named place, not coordinates), `activity`
 - `situation`: `time_text` ("autumn day 6, year 2, 07:10"), `weather` (left out while the world has none, so a prompt never mentions weather that didn't happen), `stores` (village totals, item → count; items with none are left out, so it's empty until something is stored, #186)
 - `others` (optional, Phase 4): the other villagers the thought is about, each `id`, `name`, `traits` (scores by name, as for the villager), optional `needs` (as for the villager; a meeting sends them) and `relationship` (-1 to 1, how this villager feels about them); at most 12, the ones felt about most strongly. A `meeting` lists the partner; a `morning_plan` lists the people the villager knows. Left out when there are none.
@@ -77,6 +77,14 @@ The sim sends what the brain needs to build one prompt. The brain keeps no world
 
 **Building proposals (Phase 5, decision 0031).** A `morning_plan` request carries `proposals` (`buildings` with their `detail`, `near`, and optionally `village_needs`, up to 4 one-line facts the sim finds about what the village lacks, such as "food spoils, and there's no drying rack") when this villager may propose: they have no open proposal and the village has fewer than `proposals.max_open`. The answer may then include `propose` (`building` and `near` from those lists, and a one-line `reason`). It costs no extra thought. The sim checks it again and shows it to Graeson (sim-client: `proposals`); his answer becomes a `god` memory for the proposer ("The god approved my storehouse" or "The god turned down my storehouse").
 
+**The request board (Phase 6, decision 0036).** The `proposals` offer may also list `open`: requests already on the board (`id`, `title`, `backers`). The answer then has either `propose` (something new), `back` (`request_id` from `open`, to agree with it), or neither. Backing costs no extra thought.
+
+**Scholars' ideas (Phase 6, decision 0034).** An `idea` request carries `idea`: `problems` (what the village struggles with, as in `village_needs`) and `known` (what the village already has, knows or has asked for, so the idea is new). Its answer has `idea`: `title` (up to 60 characters) and `reason` (one line in the scholar's voice), or `null` for no idea today, and no `action` or `target`. The sim posts it to the board as an `idea` request.
+
+**Deeper thoughts (Phase 6, decision 0034).** A request may carry `depth: deep` (a scholar's). The brain then puts in more memories and allows a longer answer, by `thinking.deep_factor`.
+
+**While you were away (Phase 6).** A `recap` request carries `recap`: `since_text` and `lines` (talk summaries, reflections and events since then, oldest first, at most 40). The answer has `recap`, a few plain sentences to Graeson (up to 600 characters), and no `action` or `target`. The brain doesn't store it as a villager's thought.
+
 **From Phase 4** (decision 0020), for each order and villager, the sim runs the **pushback rule check** (no LLM; decision 0024, with its numbers in the `pushback` block of `content/config/world.json`). An easy order is carried out at once. A villager the order costs gets a `thought_request` with trigger `command`, and the LLM's `response` decides comply, grudging or refuse.
 
 ### memory_event (phase 4)
@@ -93,7 +101,7 @@ While the inspector is open on a villager, the sim sends `mind_request` (`reques
 
 ### request_post
 
-`post_id`, `villager_ids` (who asked), `kind` (`need`, `invention` or `counter_offer`), `text`, `why`, `agree_count`, `status` (`open`, `granted`, `denied` or `build_it`). Granting and denying from the panel come in phase 6.
+Not used. Decision 0036 has the panel read the board from the sim (sim-client: `requests`), so the brain doesn't mirror it. The schema stays until a version bump removes it.
 
 ## Versioning and tests
 

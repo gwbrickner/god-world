@@ -20,7 +20,8 @@
     "seconds_per_tick",
     "wander_radius",
     "wander_linger_minutes",
-    "urgent_need_below"
+    "urgent_need_below",
+    "thinking"
   ],
   "properties": {
     "id": {
@@ -506,6 +507,53 @@
           "exclusiveMinimum": 0,
           "maximum": 1,
           "description": "most of the adults the morning rule makes builders, so someone still gathers (#199)"
+        }
+      }
+    },
+    "thinking": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "trait_scale",
+        "scholar_extra_thoughts",
+        "villagers_per_scholar",
+        "deep_factor"
+      ],
+      "description": "decision 0034, placeholders",
+      "properties": {
+        "trait_scale": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "min",
+            "max"
+          ],
+          "description": "free-thought share from traits: set-in-their-ways and lazy toward min, curious and driven toward max",
+          "properties": {
+            "min": {
+              "type": "number",
+              "minimum": 0
+            },
+            "max": {
+              "type": "number",
+              "minimum": 0
+            }
+          }
+        },
+        "scholar_extra_thoughts": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "idea thoughts a day for each scholar"
+        },
+        "villagers_per_scholar": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "at most one scholar per this many villagers"
+        },
+        "deep_factor": {
+          "type": "number",
+          "minimum": 1,
+          "description": "how much bigger a deep thought's prompt and answer are"
         }
       }
     }

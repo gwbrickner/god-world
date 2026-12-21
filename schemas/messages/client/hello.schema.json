@@ -20,6 +20,11 @@
         "panel"
       ],
       "description": "which viewer this is (decision 0036). Left out means pc."
+    },
+    "last_seen_tick": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "the last tick this viewer saw, for the recap (decision 0036). Left out means no recap."
     }
   }
 }

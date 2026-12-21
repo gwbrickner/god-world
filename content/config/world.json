@@ -101,5 +101,14 @@
     "hungry_work_factor": 0.5,
     "hungry_trust_step": 0.02,
     "max_builder_share": 0.5
+  },
+  "thinking": {
+    "trait_scale": {
+      "min": 0.5,
+      "max": 1.5
+    },
+    "scholar_extra_thoughts": 2,
+    "villagers_per_scholar": 8,
+    "deep_factor": 2
   }
 }

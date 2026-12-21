@@ -1,0 +1,10 @@
+{
+  "v": 1,
+  "type": "recap",
+  "id": "sim-000400",
+  "tick": 1441,
+  "body": {
+    "since_tick": 6000,
+    "text": "While you were away the storehouse by the forest went up."
+  }
+}
