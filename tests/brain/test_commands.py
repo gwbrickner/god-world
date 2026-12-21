@@ -26,7 +26,7 @@ PLACES = [
     {"id": "food_store", "label": "Food store"},
     {"id": "holt_house", "label": "Holt house"},
 ]
-STOREHOUSE = "2 builders, 30 wood, 10 stone, about 1 game day"
+STOREHOUSE = "2 builders, 30 wood, 10 stone, about 1 work day"
 BUILDINGS = [
     {"id": "storehouse", "label": "storehouse", "detail": STOREHOUSE},
     {"id": "house", "label": "house", "detail": "3 builders"},
