@@ -281,6 +281,9 @@ func _spend_free_time(villager: Villager, world: RefCounted) -> void:
 	if world.tick < villager.linger_until:
 		return
 	var goal: Dictionary = {} if villager.goals.is_empty() else villager.goals[0]
+	if goal.get("id") == Gathering.GATHER:
+		_gather_as_planned(goal, villager, world)
+		return
 	var is_going: bool = not goal.is_empty() and not goal["is_reached"]
 	if is_going and _is_at_goal(goal, villager, world):
 		goal["is_reached"] = true
@@ -292,12 +295,30 @@ func _spend_free_time(villager: Villager, world: RefCounted) -> void:
 		_move_on(villager, world)
 
 
+## A minute of a goal to gather. Once the load is in a store, or if there's nothing
+## left to gather, they go on with the next goal.
+func _gather_as_planned(goal: Dictionary, villager: Villager, world: RefCounted) -> void:
+	if goal.get("last_tick", -1) != world.tick - 1:
+		goal.erase("work_until")  # something came in between, so they start that unit again
+	goal["last_tick"] = world.tick
+	var item: String = world.entities[goal["target"]].resource["item"]
+	var had_some := item in villager.carrying
+	if Gathering.step(villager, goal, false, false, world):
+		return
+	if had_some and item not in villager.carrying:
+		world.goal_reached.emit(world, villager, goal)
+	villager.goals.pop_front()
+	_move_on(villager, world)
+
+
 ## Sets off for the next goal of their plan, or strolls if there's none left. One
 ## they can't get to is given up.
 func _move_on(villager: Villager, world: RefCounted) -> void:
 	villager.linger_until = 0
 	while not villager.goals.is_empty():
 		var goal: Dictionary = villager.goals[0]
+		if goal["id"] == Gathering.GATHER:
+			return  # see _gather_as_planned()
 		if not goal["is_reached"]:
 			var other := world.entities.get(goal["target"]) as Villager
 			if _is_at_goal(goal, villager, world):

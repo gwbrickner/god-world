@@ -310,8 +310,9 @@ func load_state(state: Dictionary) -> void:
 	pace = state.get("pace", 1.0)
 	goals = state.get("goals", []).duplicate(true)  # new in #110
 	for goal: Dictionary in goals:
-		if "wait_until" in goal:
-			goal["wait_until"] = int(goal["wait_until"])
+		for field: String in ["wait_until", "until_tick", "work_until", "last_tick"]:
+			if field in goal:
+				goal[field] = int(goal[field])
 	carrying.clear()  # these two: new in #186
 	for item: String in state.get("carrying", {}):
 		carrying[item] = int(state["carrying"][item])

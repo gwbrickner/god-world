@@ -11,6 +11,7 @@ extends SceneTree
 ##   godot --headless --path sim -s <this file> -- <save folder>
 
 const Content := preload("res://content.gd")
+const Gathering := preload("res://gathering.gd")
 const Goals := preload("res://goals.gd")
 const Orders := preload("res://orders.gd")
 const NewWorld := preload("res://new_world.gd")
@@ -49,6 +50,9 @@ var _talks := 0
 
 ## Food that spoiled, and all that was used up a tick ago.
 var _spoiled := 0
+
+## Loads brought in as part of a plan.
+var _loads := 0
 var _used_before := 0
 
 
@@ -98,10 +102,16 @@ func _soak(save_dir: String) -> bool:
 				world = invariants.reloaded
 				_count_talks(world)
 	print("soak: made %s, used %s" % [world.stores.made, world.stores.used])
-	if world.stores.made.size() < 2 or world.stores.totals(world).is_empty() or _spoiled == 0:
-		printerr("SOAK FAIL: no wood, stone, stored goods or spoiled food, so that wasn't tested")
+	if (
+		world.stores.made.size() < 2
+		or world.stores.totals(world).is_empty()
+		or _spoiled * _loads == 0
+	):
+		printerr(
+			"SOAK FAIL: no wood, stone, stored goods, spoiled food or free-time loads, so that wasn't tested"
+		)
 		return false
-	print("soak: %d food spoiled" % _spoiled)
+	print("soak: %d food spoiled, %d loads gathered in free time" % [_spoiled, _loads])
 	var idle := _without_work_or_free_time(world)
 	if not idle.is_empty() or _talks == 0:
 		printerr("SOAK FAIL: %d talks, and too little work or free time: %s" % [_talks, idle])
@@ -125,6 +135,10 @@ func _count_spoiled(world: World) -> void:
 
 
 func _count_talks(world: World) -> void:
+	world.goal_reached.connect(
+		func(_world: World, _villager: Villager, goal: Dictionary) -> void:
+			_loads += int(goal["id"] == Gathering.GATHER)
+	)
 	world.talk_started.connect(
 		func(_world: World, _a: Villager, _b: Villager) -> void:
 			if _world.tick <= DAYS_COUNTED * 1440:
@@ -156,9 +170,11 @@ func _without_work_or_free_time(world: World) -> PackedStringArray:
 func _give_plans(world: World) -> void:
 	var villagers := world.entities_of("villager")
 	var places := world.entities_of("place")
+	var spots := places.filter(Gathering.is_spot)
+	var today: int = world.calendar.days_elapsed(world.tick)
 	for i in villagers.size():
 		var choices := [
-			{"action": "go_to", "target": places[i % places.size()].id},
+			{"action": "gather", "target": spots[(i + today) % spots.size()].id},
 			{"action": "talk_to", "target": villagers[(i + 3) % villagers.size()].id},
 			{"action": "go_to", "target": places[(i + 2) % places.size()].id},
 		]

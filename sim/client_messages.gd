@@ -122,6 +122,8 @@ static func _walking_text(villager: Villager, world: RefCounted) -> String:
 ## For example "walking to the well", then "spending time at the well".
 static func _goal_text(villager: Villager, world: RefCounted) -> String:
 	var goal: Dictionary = villager.goals[0]
+	if goal["id"] == Gathering.GATHER:
+		return _gathering_text(villager, goal, world)
 	var other := world.entities.get(goal["target"]) as Villager
 	if goal["is_reached"]:
 		var target := place_text(goal["target"], world) if other == null else other.name

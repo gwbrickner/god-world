@@ -1,0 +1,7 @@
+{
+  "id": "gather",
+  "hint": "Gather a load at a place and bring it to the store.",
+  "target": "place",
+  "activity": "gathering at {target}",
+  "did_memory": "{name} gathered at {target} and brought it to the store, as planned"
+}
