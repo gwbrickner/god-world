@@ -53,6 +53,9 @@ jobs:
       - name: CI tooling tests
         run: make test-ci
 
+      - name: Infra script tests
+        run: make test-infra
+
       - name: Cache Godot
         id: godot-cache
         uses: actions/cache@v6.1.0

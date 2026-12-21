@@ -5,7 +5,7 @@ GODOT ?= godot
 PY    := $(UV) run --frozen
 
 .DEFAULT_GOAL := help
-.PHONY: help setup hooks lint test test-content test-contracts test-brain test-sim test-ci
+.PHONY: help setup hooks lint test test-content test-contracts test-brain test-sim test-ci test-infra
 
 help: ## List targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-14s %s\n", $$1, $$2}'
@@ -20,7 +20,7 @@ hooks: ## Install the pre-commit git hook
 lint: ## Run every formatter and linter on all files (same as CI; fixes what it can)
 	$(PY) pre-commit run --all-files --show-diff-on-failure
 
-test: test-content test-contracts test-brain test-sim test-ci ## Run every test suite
+test: test-content test-contracts test-brain test-sim test-ci test-infra ## Run every test suite
 
 test-content: ## Validate content/ against schemas/, and test the checker
 	$(PY) python tests/content/validate_content.py
@@ -37,3 +37,6 @@ test-ci: ## Tests for CI tooling (PR title and body checks)
 
 test-sim: ## Boot the Godot sim headless and require a clean exit
 	GODOT=$(GODOT) tests/sim/smoke.sh
+
+test-infra: ## Infra script tests (dry runs only)
+	$(PY) pytest -q tests/infra

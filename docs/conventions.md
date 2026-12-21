@@ -15,6 +15,16 @@ Written by `lead` and approved by Graeson on 2026-12-21. Every agent follows thi
 - Every question for Graeson also has its own `question` issue. The report links it and says what it blocks.
 - Leave a section in with "none" rather than deleting it.
 
+**Phone push (decision 0011):** both agents post to GitHub as Graeson's account, so GitHub never notifies him. After posting, send a push with `infra/notify.sh`. The push carries a one-line summary and the link only, never the full report.
+
+| When | Command |
+| --- | --- |
+| After every Status-issue report | `infra/notify.sh report "<who>: <one-line summary>" <comment URL>` |
+| A new `question` issue, or `question` added to one | `infra/notify.sh question "<issue title>" <issue URL>` |
+| You get blocked, or a PR gets `hold` | `infra/notify.sh blocked "<one line>" <issue or PR URL>` |
+
+If the script says "push NOT sent", say so in the report. Don't retry in a loop.
+
 **Format** (copy this):
 
 ```markdown
