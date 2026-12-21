@@ -122,6 +122,17 @@ func _is_under_orders(villager: Villager, world: RefCounted) -> bool:
 	return false
 
 
+## How far the need that's worst off is below the point where they act on it, from
+## 0 (none is) to 1 (it's at 0).
+func worst_shortfall(villager: Villager) -> float:
+	var worst := 0.0
+	for need in _needs:
+		if need["active"] and need["act_below"] > 0.0:
+			var below: float = need["act_below"] - villager.needs[need["id"]]
+			worst = maxf(worst, below / need["act_below"])
+	return worst
+
+
 func _has_urgent_need(villager: Villager) -> bool:
 	return _needs.any(
 		func(need: Dictionary) -> bool:

@@ -135,7 +135,9 @@ func test_what_a_request_says() -> void:
 	assert_eq([elsie["name"], elsie["age"], elsie["life_stage"]], ["Elsie Holt", 6, "child"])
 	assert_eq(_brain.request_of("hanne")["villager"]["life_stage"], "elder")
 	assert_eq(_brain.request_of("tom")["villager"]["life_stage"], "adult")
-	assert_eq([elsie["trust"], elsie["fear"], elsie["skills"]], [0.5, 0.2, {}])
+	assert_eq(elsie["skills"], {})
+	assert_almost_eq(elsie["trust"], 0.5, 0.0001)
+	assert_almost_eq(elsie["fear"], 0.2, 0.0001)
 	assert_eq(elsie["place"], "the holt house")
 	assert_eq(request["situation"], {"time_text": "spring day 1, year 1, 06:01", "stores": {}})
 	var menu := {}

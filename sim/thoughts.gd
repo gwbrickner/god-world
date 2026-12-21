@@ -94,8 +94,8 @@ func _describe(villager: Villager, world: World) -> Dictionary:
 		"traits": villager.traits,
 		"needs": villager.needs,
 		"skills": {},  # until there are any
-		"trust": _config["pushback"]["start_trust"],  # until they change (#115)
-		"fear": _config["pushback"]["start_fear"],
+		"trust": villager.trust,
+		"fear": villager.fear,
 		"place": where,
 		"activity": Messages.activity_text(villager, world),
 	}

@@ -28,8 +28,13 @@ TRIGGERS = {
 COMMAND_RULES = """
 ## Extra fields
 
-- "response": "<comply, comply_grudgingly, negotiate or refuse>", which is how you take the god's order.
-- "counter_offer": "<one short sentence saying what you want in return>", only if the response is "negotiate".
+- "response": "<comply, comply_grudgingly or refuse>", which is how the villager takes the god's order. Put it
+  right before "reason", which has to fit it. The menu only has what the god ordered: name it even if they refuse.
+  - comply: the order is reasonable, or they trust the god deeply.
+  - comply_grudgingly: it costs them something, and they only do it because they fear the god or trust it enough.
+  - refuse: it's unfair or asks too much, and they don't fear the god much. Villagers do say no to their god.
+
+$name $trust, and $name $fear.
 """
 
 MEETING_RULES = """
@@ -75,6 +80,12 @@ FEELINGS = (
     (-0.2, "have no strong feelings about each other"),
     (-0.6, "don't like each other"),
 )
+
+# How a villager feels about the god from this score up (0 to 1), in words for the same reason. Placeholders too.
+TRUST = ((0.8, "trusts the god deeply"), (0.6, "trusts the god"), (0.4, "trusts the god a little, but has doubts"))
+NO_TRUST = "doesn't trust the god"
+FEAR = ((0.7, "is terrified of the god's punishment"), (0.4, "is afraid of the god's punishment"))
+NO_FEAR = "isn't afraid of being punished"
 
 LINE = {"type": "string", "minLength": 1, "maxLength": MAX_LINE}
 
@@ -141,8 +152,9 @@ def answer_schema(request: dict) -> dict:
     for choice in choices:
         fields = choice | {"reason": LINE}
         if request["trigger"]["kind"] == "command":
-            options.append(_object(fields | {"response": {"enum": ["comply", "comply_grudgingly", "refuse"]}}))
-            options.append(_object(fields | {"response": {"const": "negotiate"}, "counter_offer": LINE}))
+            # Decided before the reason: otherwise a refusal could say "I'll do it".
+            response = {"enum": ["comply", "comply_grudgingly", "refuse"]}
+            options.append(_object(choice | {"response": response, "reason": LINE}))
         elif request["trigger"]["kind"] == "meeting":
             summary = LINE | {"maxLength": MAX_SUMMARY}
             options.append(_object(fields | {"summary": summary, "tone": {"enum": ["warm", "neutral", "tense"]}}))
@@ -206,7 +218,12 @@ def _object(fields: dict, optional: dict | None = None) -> dict:
 def _extra_rules(request: dict) -> str:
     kind = request["trigger"]["kind"]
     if kind == "command":
-        return COMMAND_RULES
+        villager = request["villager"]
+        return Template(COMMAND_RULES).substitute(
+            name=villager["name"],
+            trust=_in_words(villager["trust"], TRUST, NO_TRUST),
+            fear=_in_words(villager["fear"], FEAR, NO_FEAR),
+        )
     if kind == "morning_plan":
         return PLAN_RULES
     if kind == "evening_reflection":
@@ -254,10 +271,11 @@ def _needs_in_words(needs: Mapping[str, float]) -> str:
 
 def _feeling(score: float) -> str:
     """In words, because the model hardly reacted to the number. The steps are placeholders."""
-    for least, words in FEELINGS:
-        if score >= least:
-            return words
-    return "are rivals and can't stand each other"
+    return _in_words(score, FEELINGS, "are rivals and can't stand each other")
+
+
+def _in_words(score: float, steps: tuple[tuple[float, str], ...], otherwise: str) -> str:
+    return next((words for least, words in steps if score >= least), otherwise)
 
 
 def _memory_section(name: str, memories: list[str]) -> str:

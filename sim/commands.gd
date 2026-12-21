@@ -6,6 +6,7 @@ extends RefCounted
 const BrainLink := preload("res://brain_link.gd")
 const ClientServer := preload("res://client_server.gd")
 const Orders := preload("res://orders.gd")
+const Thoughts := preload("res://thoughts.gd")
 const Villager := preload("res://villager.gd")
 const World := preload("res://world.gd")
 
@@ -30,7 +31,9 @@ var _commands_given := 0
 var _id_prefix := "cmd-%d" % int(Time.get_unix_time_from_system())
 
 
-func _init(clients: ClientServer, brain: BrainLink) -> void:
+## Without `thoughts` villagers never think about an order first.
+func _init(clients: ClientServer, brain: BrainLink, thoughts: Thoughts = null) -> void:
+	_orders.thoughts = thoughts
 	_clients = clients
 	_brain = brain
 	clients.command_given.connect(_on_command)
@@ -38,6 +41,11 @@ func _init(clients: ClientServer, brain: BrainLink) -> void:
 	clients.client_joined.connect(_on_client_joined)
 	brain.received.connect(_on_brain_message)
 	brain.lost.connect(_on_brain_lost)
+
+
+## Call once after loading the world.
+func resume(world: World) -> void:
+	_orders.resume(world)
 
 
 func _on_command(world: World, re: String, text: String, scope: Dictionary) -> void:

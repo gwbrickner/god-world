@@ -146,6 +146,12 @@ func test_the_inspector_shows_what_is_on_their_mind() -> void:
 	assert_string_contains(_inspect({"memories": []}), "Nothing on their mind yet")
 
 
+func test_the_inspector_shows_trust_and_fear() -> void:
+	assert_string_contains(
+		_inspect({"trust": 0.51, "fear": 0.2}), "Trust in you 51, fear of you 20"
+	)
+
+
 func test_the_inspector_says_when_the_mind_is_not_available() -> void:
 	assert_string_contains(_inspect({}), Inspector.NO_MIND)
 

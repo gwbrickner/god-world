@@ -32,6 +32,10 @@ var order := {}
 ## goals.gd.
 var goals := []
 
+## An order that costs them so much that they're thinking about it (see
+## orders.gd), as in `order`. {} otherwise.
+var considering := {}
+
 ## The day (see Calendar.days_elapsed()) they last made a plan for, or -1.
 var planned_day := -1
 
@@ -49,6 +53,15 @@ var linger_until := 0
 ## At light detail, the tick they arrive on. They aren't moved until then: see
 ## settle(). 0 when they're standing still or walking step by step.
 var arrival_tick := 0
+
+## How they feel about the god, 0 to 1. Change them with set_trust() and
+## set_fear() only.
+var trust := 0.0
+var fear := 0.0
+
+## The share of the usual speed they walk at until they arrive. Change it with
+## set_pace() only.
+var pace := 1.0
 
 ## The tick `position` was right at, while arrival_tick is set.
 var _position_tick := 0
@@ -70,7 +83,7 @@ func setup(content: Dictionary, starting_needs: Dictionary) -> void:
 
 func step(world: RefCounted) -> void:
 	if arrival_tick == 0:
-		_walk(world.walk_speed)
+		_walk(world.walk_speed * pace)
 	elif world.tick >= arrival_tick:
 		position = _path[-1]
 		_path.clear()
@@ -84,11 +97,11 @@ func settle(world: RefCounted) -> void:
 	if arrival_tick != 0:
 		arrival_tick = 0
 		for i in world.tick - _position_tick:
-			_walk(world.walk_speed)
+			_walk(world.walk_speed * pace)
 		_position_tick = 0
 	if world.is_light and is_walking():
 		# Counting ends in _arrive(), which clears both, so set them after it.
-		var ticks := _ticks_to_walk(world.walk_speed)
+		var ticks := _ticks_to_walk(world.walk_speed * pace)
 		_position_tick = world.tick
 		arrival_tick = world.tick + ticks
 
@@ -97,6 +110,22 @@ func settle(world: RefCounted) -> void:
 ## the same after a save and load (see entity.gd).
 func set_need(id: String, value: float) -> void:
 	needs[id] = PackedFloat32Array([clampf(value, 0.0, 100.0)])[0]
+
+
+func set_trust(value: float) -> void:
+	trust = PackedFloat32Array([clampf(value, 0.0, 1.0)])[0]
+
+
+func set_fear(value: float) -> void:
+	fear = PackedFloat32Array([clampf(value, 0.0, 1.0)])[0]
+
+
+## Settles before and after, so that the walk so far and the arrival are right at
+## the light detail level too.
+func set_pace(value: float, world: RefCounted) -> void:
+	settle(world)
+	pace = PackedFloat32Array([value])[0]
+	settle(world)
 
 
 ## The activity they're busy with right now, or "" while walking to it.
@@ -173,6 +202,10 @@ func save_state() -> Dictionary:
 		"path": path,
 		"activity": activity,
 		"order": order,
+		"considering": considering,
+		"trust": trust,
+		"fear": fear,
+		"pace": pace,
 		"goals": goals,
 		"planned_day": planned_day,
 		"reflected_day": reflected_day,
@@ -199,6 +232,12 @@ func load_state(state: Dictionary) -> void:
 	order = state.get("order", {}).duplicate()  # new in #75
 	if not order.is_empty():
 		order["until_tick"] = int(order["until_tick"])
+	considering = state.get("considering", {}).duplicate()  # these four: new in #115
+	if not considering.is_empty():
+		considering["until_tick"] = int(considering["until_tick"])
+	set_trust(state.get("trust", trust))
+	set_fear(state.get("fear", fear))
+	pace = state.get("pace", 1.0)
 	goals = state.get("goals", []).duplicate(true)  # new in #110
 	for goal: Dictionary in goals:
 		if "wait_until" in goal:
@@ -226,7 +265,7 @@ func _set_off(place_id: String, spot: Vector2, world: RefCounted) -> bool:
 ## Walks the whole way to count the ticks, then puts everything back.
 func _ticks_to_walk(distance_per_tick: float) -> int:
 	assert(distance_per_tick > 0.0)
-	var before := [position, _path.duplicate(), place, destination]
+	var before := [position, _path.duplicate(), place, destination, pace]
 	var ticks := 0
 	while is_walking():
 		_walk(distance_per_tick)
@@ -235,6 +274,7 @@ func _ticks_to_walk(distance_per_tick: float) -> int:
 	_path = before[1]
 	place = before[2]
 	destination = before[3]
+	pace = before[4]
 	return ticks
 
 
@@ -256,3 +296,4 @@ func _arrive() -> void:
 	_position_tick = 0
 	place = destination
 	destination = ""
+	pace = 1.0

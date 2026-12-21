@@ -1,17 +1,39 @@
 extends RefCounted
 ## Hands Graeson's orders to villagers (decision 0020). Every order is checked
-## first, since it was chosen by the AI. The routine then sees each one through
-## (see routine.gd).
+## first, since it was chosen by the AI. A villager it costs a lot thinks about it
+## first (decision 0024, pushback.gd). The routine then sees each one through (see
+## routine.gd).
 
 const Content := preload("res://content.gd")
 const Menu := preload("res://menu.gd")
+const Pushback := preload("res://pushback.gd")
+const Thoughts := preload("res://thoughts.gd")
 const Villager := preload("res://villager.gd")
+const Wording := preload("res://wording.gd")
 
 const CARRY_ON := "carry_on"
 const GO_HOME := "go_home"
 
 ## How close to stand to someone, in meters.
 const BESIDE := 1.5
+
+## The answers to an order that count. Bargaining comes with the request board.
+const ANSWERS := [Pushback.COMPLY, Pushback.GRUDGING, Pushback.REFUSE]
+
+## Each part of an order's cost, for the villager's thought.
+const COST_WORDS := {
+	"interrupts_eating_or_talking": "breaking off what you're doing",
+	"interrupts_sleep": "being out of bed at night",
+	"ignored_need_weight": "putting off what you need",
+	"trip_weight": "a walk",
+	"replaces_plan_goal": "dropping your own plan",
+}
+
+## The longest line a message can have.
+const MAX_LINE := 160
+
+## Asks villagers about orders that cost them. Without it everyone just obeys.
+var thoughts: Thoughts
 
 var _kinds: Dictionary[String, Dictionary] = {}  # order id -> its content
 
@@ -33,11 +55,22 @@ func hand_out(order: Dictionary, world: RefCounted) -> String:
 	var problem := _problem_with(order, world)
 	if not problem.is_empty():
 		return problem
+	var carried := _as_carried(order)
 	var stuck := PackedStringArray()
 	for villager: Villager in _scope(order, world):
-		if not _give(order, villager, world):
+		if not _tell(carried.duplicate(), villager, world):
 			stuck.append(villager.name)
 	return "" if stuck.is_empty() else "%s can't get there" % ", ".join(stuck)
+
+
+## Has everyone who was thinking about an order when the world was saved obey it:
+## their answer won't come anymore.
+func resume(world: RefCounted) -> void:
+	for villager: Villager in world.entities_of("villager"):
+		var order := villager.considering
+		villager.considering = {}
+		if not order.is_empty():
+			_settle_on(order, villager, world, Pushback.JUST_OBEYED)
 
 
 ## Whether a villager's order is one that could have come from the menu.
@@ -95,19 +128,138 @@ func _scope(order: Dictionary, world: RefCounted) -> Array:
 	)
 
 
+## The order as a villager carries it, from one in a god_orders message.
+func _as_carried(order: Dictionary) -> Dictionary:
+	return {
+		"id": order["action"],
+		"target": "" if order["target"] == null else order["target"],
+		"until_tick": int(order.get("until_tick", 0)),
+	}
+
+
+## Has them think about it if it costs them enough and there's a brain to ask, and
+## has them do it otherwise. Replaces any older order, also one they're still
+## thinking about. Returns false, changing nothing, if they can't get there.
+func _tell(order: Dictionary, villager: Villager, world: RefCounted) -> bool:
+	if order == villager.considering:
+		return true  # said again while they think
+	if _is_costly(order, villager, world) and _ask(order, villager, world):
+		villager.considering = order
+		return true
+	var before := villager.considering
+	villager.considering = {}
+	if _carry_out(order, villager, world, Pushback.JUST_OBEYED):
+		return true
+	villager.considering = before
+	return false
+
+
+func _is_costly(order: Dictionary, villager: Villager, world: RefCounted) -> bool:
+	if thoughts == null or order["id"] == CARRY_ON:
+		return false
+	var costs := _costs(order, villager, world)
+	return world.pushback.needs_thought(villager, costs)
+
+
+## {} if they can't get there, since then there's nothing to think about.
+func _costs(order: Dictionary, villager: Villager, world: RefCounted) -> Dictionary:
+	villager.settle(world)
+	var goes_to := _destination(order, villager, world)
+	var meters := 0.0
+	if goes_to not in world.entities:
+		return {}
+	if goes_to != villager.place:
+		var spot: Vector2 = world.free_spot_at(goes_to, villager.position, villager)
+		var path: PackedVector2Array = world.find_path(villager.position, spot)
+		if path.is_empty():
+			return {}
+		var from := villager.position
+		for point in path:
+			meters += from.distance_to(point)
+			from = point
+	return world.pushback.costs(villager, order, goes_to, meters, world)
+
+
+## The place an order leads to. "" if that's nowhere in particular.
+func _destination(order: Dictionary, villager: Villager, world: RefCounted) -> String:
+	if order["id"] == GO_HOME:
+		return villager.house
+	var other := world.entities[order["target"]] as Villager
+	if other == null:
+		return order["target"]
+	return other.destination if other.is_walking() else other.place
+
+
+func _ask(order: Dictionary, villager: Villager, world: RefCounted) -> bool:
+	var kind := _kinds[order["id"]]
+	var targets := [] if order["target"].is_empty() else [world.entities[order["target"]]]
+	var asked := {
+		"scope": {"villagers": [villager.id]},
+		"action": order["id"],
+		"target": null if targets.is_empty() else order["target"],
+	}
+	if order["until_tick"] > 0:
+		asked["until_tick"] = order["until_tick"]
+	var trigger := {"kind": "command", "order": asked, "detail": _detail(order, villager, world)}
+	var on_answer := _on_answer.bind(villager.id, order)
+	return thoughts.ask(world, villager, trigger, [Menu.entry(kind, targets)], on_answer, [])
+
+
+## What they're told to do and what that costs them, the worst first.
+func _detail(order: Dictionary, villager: Villager, world: RefCounted) -> String:
+	var costs := _costs(order, villager, world)
+	var parts := costs.keys()
+	parts.sort_custom(func(a: String, b: String) -> bool: return costs[a] > costs[b])
+	var words := parts.map(func(part: String) -> String: return COST_WORDS[part])
+	var line := (
+		"%s. That means %s" % [Wording.task(order, _kinds[order["id"]], world), " and ".join(words)]
+	)
+	return line.left(MAX_LINE)
+
+
+## They comply without a usable answer. An order that something else has replaced
+## in the meantime, or that's over by now, is forgotten.
+func _on_answer(
+	world: RefCounted, body: Dictionary, villager_id: String, order: Dictionary
+) -> void:
+	var villager := world.entities.get(villager_id) as Villager
+	if villager == null or villager.considering != order:
+		return
+	villager.considering = {}
+	var outcome := Pushback.JUST_OBEYED
+	if body["status"] == "ok" and body.get("response") in ANSWERS:
+		outcome = body["response"]
+	_settle_on(order, villager, world, outcome)
+
+
+func _settle_on(order: Dictionary, villager: Villager, world: RefCounted, outcome: String) -> void:
+	if order["until_tick"] > 0 and order["until_tick"] <= world.tick:
+		return
+	if outcome == Pushback.REFUSE:
+		_answered(order, villager, world, outcome)
+	elif not _carry_out(order, villager, world, outcome):
+		print("command: %s can't get there anymore" % villager.name)
+
+
+func _answered(order: Dictionary, villager: Villager, world: RefCounted, outcome: String) -> void:
+	villager.set_trust(world.pushback.trust_after(villager, outcome))
+	world.order_answered.emit(world, villager, order, outcome)
+
+
 ## Replaces any older order. Returns false, changing nothing, if they can't get
 ## there.
-func _give(order: Dictionary, villager: Villager, world: RefCounted) -> bool:
-	var id: String = order["action"]
+func _carry_out(order: Dictionary, villager: Villager, world: RefCounted, outcome: String) -> bool:
+	var id: String = order["id"]
 	if id == CARRY_ON:
 		if not villager.order.is_empty():
 			villager.order = {}
 			villager.activity = "idle"
-			var cancel := {"id": id, "target": "", "until_tick": 0}
-			world.order_obeyed.emit(world, villager, cancel)
+			villager.set_pace(1.0, world)
+			_answered(order, villager, world, outcome)
 		return true
 	# They set off from where they really are, on the way somewhere or not.
-	villager.settle(world)
+	var old_pace := villager.pace
+	villager.set_pace(world.pushback.pace(outcome), world)
 	var can_go := false
 	if id == GO_HOME:
 		can_go = villager.house in world.entities and villager.walk_to(villager.house, world)
@@ -118,14 +270,13 @@ func _give(order: Dictionary, villager: Villager, world: RefCounted) -> bool:
 	else:
 		can_go = villager.walk_to(order["target"], world)
 	if not can_go:
+		villager.set_pace(old_pace, world)
 		return false
+	if not villager.is_walking():
+		villager.set_pace(1.0, world)  # there already
 	villager.leave_talk(world)
 	villager.linger_until = 0
 	villager.activity = id
-	villager.order = {
-		"id": id,
-		"target": "" if order["target"] == null else order["target"],
-		"until_tick": int(order.get("until_tick", 0)),
-	}
-	world.order_obeyed.emit(world, villager, villager.order)
+	villager.order = order
+	_answered(order, villager, world, outcome)
 	return true

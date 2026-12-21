@@ -1,19 +1,20 @@
 extends RefCounted
-## Reads and writes a world's SQLite save, format v2 (decision 0009):
+## Reads and writes a world's SQLite save, format v3 (decision 0009):
 ##   meta(key, value)          save_version, world_id, tick
 ##   entities(id, kind, data)  data is the entity's state as JSON
 ##   relationships(a, b, score)  pairs of villagers whose score has changed, a < b
 ##
-## v1 (before #112) had no relationships. It still loads, and the next save turns
-## the file into v2.
+## v1 (before #112) had no relationships, and in v2 (before #115) villagers had no
+## trust or fear, so they start with those from the world settings. Both still
+## load, and the next save turns the file into v3.
 ##
 ## Every save is one transaction, so an interrupted save leaves the previous
 ## one intact. Changing the format needs a migration and an old-save test.
 
-const SAVE_VERSION := 2
+const SAVE_VERSION := 3
 
 ## Older versions this build can load.
-const READABLE_VERSIONS := [1, 2]
+const READABLE_VERSIONS := [1, 2, 3]
 
 const DEFAULT_DIR := "user://saves"
 const EXTENSION := "sqlite"

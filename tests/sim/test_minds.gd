@@ -115,7 +115,8 @@ func test_the_mind_goes_in_the_details() -> void:
 	assert_eq(details["thought"], "I'm thirsty.")
 	assert_eq(details["memories"], MIND["memories"])
 	assert_eq(details["reflection"], "A good day.")
-	assert_eq([details["trust"], details["fear"]], [0.5, 0.2])
+	assert_almost_eq(details["trust"], 0.5, 0.0001)
+	assert_almost_eq(details["fear"], 0.2, 0.0001)
 	details = Messages.villager_detail(_world, "client-1", "tom")["villager"]
 	for field: String in ["thought", "memories", "reflection"]:
 		assert_does_not_have(details, field)
