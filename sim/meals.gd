@@ -1,0 +1,112 @@
+extends RefCounted
+## Eating (decision 0028, point 6). A meal is food from a store, or food someone has
+## in their hands, a unit at a time. With nothing in any store, hungry villagers
+## forage: they gather food themselves and eat it on the spot.
+
+const Gathering := preload("res://gathering.gd")
+const Items := preload("res://items.gd")
+const Place := preload("res://place.gd")
+const Villager := preload("res://villager.gd")
+
+const EAT := "eat"
+const FORAGE := "forage"
+
+const FULL := 100.0
+
+
+static func can_eat(villager: Villager, world: RefCounted) -> bool:
+	return not _held(villager).is_empty() or _store_with_food(villager, world) != null
+
+
+static func can_forage(villager: Villager, world: RefCounted) -> bool:
+	return _food_spot(villager, world) != null
+
+
+## Whether there's no food in any store, also none that's reserved.
+static func is_famine(world: RefCounted) -> bool:
+	var totals: Dictionary = world.stores.totals(world)
+	return not Items.foods().any(func(item: String) -> bool: return item in totals)
+
+
+## Sends them to the nearest store with food, and holds enough of it to get their
+## hunger from `hunger` to full. Someone with food in their hands eats where they
+## are, or where they're walking to. Returns false if they can't eat.
+static func set_off_to_eat(villager: Villager, hunger: float, world: RefCounted) -> bool:
+	if not _held(villager).is_empty():
+		return true
+	var store := _store_with_food(villager, world)
+	if store == null or not villager.walk_to(store.id, world):
+		return false
+	for item: String in Items.foods():
+		var units := ceili(maxf(FULL - hunger - villager.meal, 1.0) / Items.food(item))
+		if world.stores.reserve(villager, store.id, item, units, world) > 0:
+			return true
+	return false
+
+
+## Eats for a minute: up to `most` of hunger refilled. Returns how much it was. At 0
+## there's nothing left to eat here.
+static func bite(villager: Villager, most: float, world: RefCounted) -> float:
+	if villager.meal <= 0.0:
+		world.stores.take(villager, world)
+		var item := _held(villager)
+		if item.is_empty():
+			return 0.0
+		world.stores.use(villager, item, 1)
+		_set_meal(villager, Items.food(item))
+	var eaten := minf(most, villager.meal)
+	_set_meal(villager, villager.meal - eaten)
+	return eaten
+
+
+## Puts back what they took from the store and didn't need.
+static func finish(villager: Villager, world: RefCounted) -> void:
+	for item: String in Items.foods():
+		world.stores.put(villager, item, villager.carrying.get(item, 0), world)
+
+
+## One tick of foraging. Returns false when they have something to eat, or there's
+## nothing left to find.
+static func forage(villager: Villager, world: RefCounted) -> bool:
+	if not _held(villager).is_empty():
+		return false
+	if villager.is_walking() and not villager.task.is_empty():
+		return true
+	var spot: Place = world.entities.get(villager.task.get("target", ""))
+	if spot == null or not spot.has_some():
+		spot = _food_spot(villager, world)
+		if spot == null:
+			return false
+		villager.task = {"id": Gathering.GATHER, "target": spot.id, "until_tick": 0}
+	if villager.place != spot.id:
+		return villager.walk_to(spot.id, world)
+	Gathering.work_a_minute(villager, villager.task, spot, 1.0, world)
+	return _held(villager).is_empty()
+
+
+## As a 32-bit float, so that it's exactly the same after a save and load.
+static func _set_meal(villager: Villager, value: float) -> void:
+	villager.meal = PackedFloat32Array([value])[0]
+
+
+## A kind of food in their hands, or "".
+static func _held(villager: Villager) -> String:
+	for item: String in Items.foods():
+		if item in villager.carrying:
+			return item
+	return ""
+
+
+## The nearest one with food that nobody has reserved.
+static func _store_with_food(villager: Villager, world: RefCounted) -> Place:
+	var has_food := func(place: Place) -> bool:
+		return Items.foods().any(
+			func(item: String) -> bool: return world.stores.available(place.id, item, world) > 0
+		)
+	return Place.nearest(world.entities_of("place").filter(has_food), villager, world)
+
+
+static func _food_spot(villager: Villager, world: RefCounted) -> Place:
+	var is_food_spot := func(place: Place) -> bool:
+		return place.has_some() and place.resource["item"] in Items.foods()
+	return Place.nearest(world.entities_of("place").filter(is_food_spot), villager, world)

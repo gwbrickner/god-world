@@ -111,6 +111,7 @@ func test_save_format_v4() -> void:
 	assert_eq_deep(
 		db.query_result,
 		[
+			{"key": "has_starting_stock", "value": "0", "type": "text"},
 			{"key": "save_version", "value": "4", "type": "text"},
 			{"key": "tick", "value": "5", "type": "text"},
 			{"key": "world_id", "value": world.world_id, "type": "text"},
@@ -231,13 +232,13 @@ func test_a_v3_save_starts_every_store_empty() -> void:
 	var config := Content.load_object("config", "world")
 	var world := NewWorld.create(config)
 	assert_eq(NewWorld.populate(world), "")
-	for i in 90:
-		world.step()
+	world.entities["food_store"].stock.clear()
 	assert_true(_store.write(world), _store.error)
 	# As the last build before goods left it.
 	_execute(world, "DROP TABLE goods")
 	for field: String in ["stores", "stock", "carrying", "reserved"]:
 		_execute(world, "UPDATE entities SET data = json_remove(data, '$.%s')" % field)
+	_execute(world, "DELETE FROM meta WHERE key = 'has_starting_stock'")
 	_execute(world, "UPDATE meta SET value = '3' WHERE key = 'save_version'")
 	var path := _store.path_for(world.world_id)
 	var saved := _store.read(path)
@@ -260,6 +261,19 @@ func test_a_v3_save_starts_every_store_empty() -> void:
 	assert_eq(again.restore(saved), "")
 	assert_eq(again.entities["tom"].carrying, {"wood": 3})
 	assert_eq(again.stores.made, {"wood": 3})
+
+	# It never had the food that worlds start with, so it gets that, once.
+	for i in 2:
+		assert_eq(NewWorld.add_new_places(again), "")
+		assert_eq(again.stores.totals(again), {"food": 90})
+	assert_eq(again.stores.made, {"wood": 3, "food": 90})
+	assert_true(_store.write(again), _store.error)
+	again.entities["food_store"].stock.clear()
+	var later := NewWorld.create(config)
+	assert_eq(later.restore(_store.read(path)), "")
+	later.entities["food_store"].stock.clear()
+	assert_eq(NewWorld.add_new_places(later), "")
+	assert_eq(later.stores.totals(later), {}, "not again after a restart")
 
 
 func test_incomplete_save_is_refused() -> void:

@@ -34,7 +34,9 @@ func after_each() -> void:
 
 
 func _new_world() -> World:
-	var world := NewWorld.create(Content.load_object("config", "world"))
+	var config := Content.load_object("config", "world")
+	config["starting_stock"] = {}
+	var world := NewWorld.create(config)
 	assert_eq(NewWorld.populate(world), "")
 	return world
 
@@ -144,10 +146,11 @@ func test_refusing_lets_go_of_a_reservation() -> void:
 
 func test_eating_and_going_to_bed_let_go_of_a_reservation() -> void:
 	_stock("wood", 2)
+	_stock("food", 9)
 	_world.stores.reserve(_ana, STORE, "wood", 1, _world)
 	_ana.set_need("hunger", 1.0)
 	_world.step()
-	assert_eq([_ana.activity, _ana.reserved], ["eat", {}])
+	assert_eq([_ana.activity, _ana.reserved["item"]], ["eat", "food"], "it's food they hold now")
 	while _world.tick < BEDTIME - 1:
 		_world.step()
 	_tom.activity = "idle"

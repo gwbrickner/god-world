@@ -5,6 +5,7 @@ extends RefCounted
 const Gathering := preload("res://gathering.gd")
 const Goals := preload("res://goals.gd")
 const Items := preload("res://items.gd")
+const Meals := preload("res://meals.gd")
 const Place := preload("res://place.gd")
 const Speed := preload("res://speed.gd")
 const Villager := preload("res://villager.gd")
@@ -93,7 +94,7 @@ static func villager_detail(
 ## A short line for a label, such as "sleeping", "walking to the food store",
 ## "wandering to the well" or "at the well".
 static func activity_text(villager: Villager, world: RefCounted) -> String:
-	if not villager.order.is_empty() or villager.activity == Work.WORK:
+	if not villager.order.is_empty() or villager.activity in [Work.WORK, Meals.FORAGE]:
 		return _duty_text(villager, world)
 	if villager.activity == "wander" and not villager.goals.is_empty():
 		return _goal_text(villager, world)

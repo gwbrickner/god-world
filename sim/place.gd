@@ -2,6 +2,8 @@ extends "res://entity.gd"
 ## A named place on the island with a solid round footprint, from
 ## content/places/. Positions are meters from the island center (x, z).
 
+const Entity := preload("res://entity.gd")
+
 var label := ""
 var position := Vector2.ZERO
 var radius := 0.0
@@ -31,6 +33,20 @@ func setup(content: Dictionary) -> void:
 	is_store = content.get("stores", false)
 	resource = content.get("resource", {}).duplicate()
 	_set_left(resource.get("amount", 0.0))
+
+
+## The one of these places closest to a villager, or null. Settles them first, since
+## it depends on where they really are.
+static func nearest(places: Array, villager: Entity, world: RefCounted) -> Entity:
+	villager.settle(world)
+	var closest: Entity = null
+	var shortest := INF
+	for candidate: Entity in places:
+		var distance: float = villager.position.distance_to(candidate.position)
+		if distance < shortest:
+			closest = candidate
+			shortest = distance
+	return closest
 
 
 ## Once a game day, at midnight, some of it grows back.

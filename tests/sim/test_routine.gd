@@ -48,7 +48,11 @@ func _world(start_minute: int) -> World:
 
 func _add_place(world: World, id: String, x: float, provides: Array) -> void:
 	var data := {"label": id, "x": x, "z": 0, "radius": 3, "provides": provides}
-	world.spawn("place", id).setup(data)
+	data["stores"] = "eat" in provides
+	var place := world.spawn("place", id) as Place
+	place.setup(data)
+	if place.is_store:
+		place.stock["food"] = 1000
 
 
 func _add_villager(world: World, id: String, house: String, needs := {}) -> Villager:

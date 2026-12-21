@@ -4,6 +4,7 @@ extends RefCounted
 ## state always gives the same choices.
 
 const Gathering := preload("res://gathering.gd")
+const Meals := preload("res://meals.gd")
 const Place := preload("res://place.gd")
 const Villager := preload("res://villager.gd")
 const Work := preload("res://work.gd")
@@ -13,9 +14,9 @@ const Work := preload("res://work.gd")
 const WANDER := "wander"
 const IDLE := "idle"
 
-## The other activities are also the ids content uses in a need's
-## `satisfied_by` and a place's `provides`.
-const EAT := "eat"
+## The other activities are also the ids content uses in a need's `satisfied_by`.
+const EAT := Meals.EAT
+const FORAGE := Meals.FORAGE
 const SLEEP := "sleep"
 const TALK := "talk"
 
@@ -42,6 +43,8 @@ var _talk_minutes := 0
 var _wander_radius := 0.0
 var _wander_linger_minutes := 0
 var _urgent_need_below := 0.0
+var _hungry_pace := 0.0
+var _hungry_trust_step := 0.0
 
 
 ## Takes the parsed content/needs/, a content/schedules/ file and
@@ -56,6 +59,8 @@ func _init(needs: Array[Dictionary], schedule: Dictionary, config: Dictionary) -
 	_wander_radius = config["wander_radius"]
 	_wander_linger_minutes = int(config["wander_linger_minutes"])
 	_urgent_need_below = config["urgent_need_below"]
+	_hungry_pace = config["economy"]["hungry_work_factor"]
+	_hungry_trust_step = config["economy"]["hungry_trust_step"]
 
 
 ## Runs one tick. Everyone's needs change before anyone chooses, so the order
@@ -64,6 +69,7 @@ func step(world: RefCounted) -> void:
 	var villagers: Array = world.entities_of("villager")
 	for villager: Villager in villagers:
 		_change_needs(villager, world)
+		_lose_trust_when_hungry(villager, world)
 	for villager: Villager in villagers:
 		_plan_day(villager, world)
 	for villager: Villager in villagers:
@@ -87,12 +93,43 @@ func _change_needs(villager: Villager, world: RefCounted) -> void:
 		var per_hour := 0.0
 		if doing == need["satisfied_by"]:
 			per_hour = need["refill_per_hour"]
+			if doing == EAT:
+				per_hour = _eat(villager, need, world)
 		elif doing != SLEEP or need["decays_while_asleep"]:
 			per_hour = -need["decay_per_hour"]
 		var before: float = villager.needs[id]
 		villager.set_need(id, before + per_hour / MINUTES_PER_HOUR)
 		if before >= _urgent_need_below and villager.needs[id] < _urgent_need_below:
 			world.need_got_urgent.emit(world, villager, need)
+
+
+## Returns how much it refills, per hour. With nothing left to eat they stop, and
+## choose what to do again.
+func _eat(villager: Villager, need: Dictionary, world: RefCounted) -> float:
+	var most: float = minf(
+		need["refill_per_hour"] / MINUTES_PER_HOUR, FULL - villager.needs[need["id"]]
+	)
+	var eaten := Meals.bite(villager, most, world)
+	if eaten >= FULL - villager.needs[need["id"]]:
+		Meals.finish(villager, world)
+	elif eaten == 0.0:
+		villager.activity = IDLE
+	return eaten * MINUTES_PER_HOUR
+
+
+## Once for each day they're very hungry because the stores are empty.
+func _lose_trust_when_hungry(villager: Villager, world: RefCounted) -> void:
+	var today: int = world.calendar.days_elapsed(world.tick)
+	if villager.hungry_day == today or _shortfall(villager, EAT, _urgent_need_below) == 0.0:
+		return
+	if Meals.is_famine(world):
+		villager.hungry_day = today
+		villager.set_trust(villager.trust - _hungry_trust_step)
+
+
+## How fast they work, as a share of the usual: slower while they're very hungry.
+func work_pace(villager: Villager) -> float:
+	return 1.0 if _shortfall(villager, EAT, _urgent_need_below) == 0.0 else _hungry_pace
 
 
 ## Asks for a plan when they get up, and forgets what's left of it at bedtime.
@@ -160,6 +197,7 @@ func _choose(villager: Villager, villagers: Array, world: RefCounted) -> void:
 		SLEEP: BEDTIME_SCORE if is_bedtime(world.calendar.minute_of_day(world.tick)) else 0.0,
 		EAT: _score(villager, EAT),
 		TALK: _score(villager, TALK),
+		FORAGE: _score(villager, FORAGE),
 	}
 	var is_lonely: bool = scores[TALK] > FREE_TIME_SCORE
 	var best := IDLE if is_lonely and _has_company(villager, villagers) else WANDER
@@ -170,6 +208,8 @@ func _choose(villager: Villager, villagers: Array, world: RefCounted) -> void:
 			best_score = scores[activity]
 	if best != villager.activity:
 		_start(best, villager, villagers, world)
+	elif best == FORAGE and not Meals.forage(villager, world):
+		_start(EAT if Meals.can_eat(villager, world) else IDLE, villager, villagers, world)
 	if best == IDLE and not villager.is_walking():
 		_seek_company(villager, villagers, world)
 	elif best == WANDER and not villager.is_walking():
@@ -183,13 +223,13 @@ func _works(villager: Villager, villagers: Array, world: RefCounted) -> bool:
 		return false
 	if world.is_bedtime() or not work.has_work(villager, world):
 		return false
-	if work.is_meal(world) and _score_below(villager, EAT, FULL) > 0.0:
+	if work.is_meal(world) and _shortfall(villager, EAT, FULL) > 0.0:
 		if _can_do(EAT, villager, villagers, world):
 			_start(EAT, villager, villagers, world)
 			return true
-	for activity: String in [EAT, TALK]:
+	for activity: String in [EAT, FORAGE, TALK]:
 		if (
-			_score_below(villager, activity, _urgent_need_below) > 0.0
+			_shortfall(villager, activity, _urgent_need_below) > 0.0
 			and _can_do(activity, villager, villagers, world)
 		):
 			return false
@@ -202,10 +242,11 @@ func _works(villager: Villager, villagers: Array, world: RefCounted) -> bool:
 
 
 ## How far the lowest need that an activity fills is below `level`, or 0.
-func _score_below(villager: Villager, activity: String, level: float) -> float:
+func _shortfall(villager: Villager, activity: String, level: float) -> float:
 	var most := 0.0
+	var fills := EAT if activity == FORAGE else activity
 	for need in _needs:
-		if need["active"] and need["satisfied_by"] == activity:
+		if need["active"] and need["satisfied_by"] == fills:
 			most = maxf(most, level - villager.needs[need["id"]])
 	return most
 
@@ -313,6 +354,8 @@ func _pick(id: String, tick: int, count: int) -> int:
 ## How much a villager wants to do something: how far the need it fills is
 ## below the point where they act on it.
 func _score(villager: Villager, activity: String) -> float:
+	if activity == FORAGE:
+		return BUSY_SCORE if villager.activity == FORAGE else _score(villager, EAT)
 	var score := FREE_TIME_SCORE
 	var is_full := true
 	for need in _needs:
@@ -328,9 +371,14 @@ func _score(villager: Villager, activity: String) -> float:
 func _can_do(activity: String, villager: Villager, villagers: Array, world: RefCounted) -> bool:
 	if activity == villager.activity:
 		return true
-	if activity == TALK:
-		return _find_partner(villager, villagers, _talk_radius, world) != null
-	return not _place_for(activity, villager, world).is_empty()
+	match activity:
+		TALK:
+			return _find_partner(villager, villagers, _talk_radius, world) != null
+		EAT:
+			return Meals.can_eat(villager, world)
+		FORAGE:
+			return Meals.can_forage(villager, world)
+	return villager.house in world.entities  # to sleep
 
 
 func _start(activity: String, villager: Villager, villagers: Array, world: RefCounted) -> void:
@@ -348,12 +396,19 @@ func _start(activity: String, villager: Villager, villagers: Array, world: RefCo
 	if activity == WANDER:
 		villager.activity = activity
 		_move_on(villager, world)
-	elif activity == IDLE or villager.walk_to(_place_for(activity, villager, world), world):
+		return
+	if activity in [EAT, SLEEP]:
+		villager.reserved = {}
+	if activity == EAT:
+		var hunger := FULL - _shortfall(villager, EAT, FULL)
+		villager.activity = EAT if Meals.set_off_to_eat(villager, hunger, world) else IDLE
+	elif activity == FORAGE:
+		villager.activity = FORAGE if Meals.forage(villager, world) else IDLE
+	elif activity == IDLE:
+		villager.activity = IDLE
+	elif villager.walk_to(villager.house, world):
 		villager.activity = activity
-		if activity in [EAT, SLEEP]:
-			villager.reserved = {}
-		if activity == SLEEP:
-			_end_day(villager, world)
+		_end_day(villager, world)
 
 
 ## Only once a night, even if an order gets them out of bed. Nights run past
@@ -362,21 +417,6 @@ func _end_day(villager: Villager, world: RefCounted) -> void:
 	if villager.reflected_day != villager.planned_day:
 		villager.reflected_day = villager.planned_day
 		world.day_ended.emit(world, villager)
-
-
-## Where a villager does something: their own house to sleep, otherwise the
-## closest place that provides it. "" if there's nowhere.
-func _place_for(activity: String, villager: Villager, world: RefCounted) -> String:
-	if activity == SLEEP:
-		return villager.house if villager.house in world.entities else ""
-	var closest := ""
-	var closest_distance := INF
-	for place: Place in world.entities_of("place"):
-		var distance := villager.position.distance_to(place.position)
-		if activity in place.provides and distance < closest_distance:
-			closest = place.id
-			closest_distance = distance
-	return closest
 
 
 ## The villager they like most, of those within `reach` meters who have nothing to

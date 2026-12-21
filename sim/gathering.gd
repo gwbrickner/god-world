@@ -51,22 +51,25 @@ static func step(
 		return not is_time_up and spot.has_some() and _go(villager, task, spot, world)
 
 	if here == spot:
-		_work(villager, task, spot, world)
+		var pace: float = 1.0 if world.routine == null else world.routine.work_pace(villager)
+		work_a_minute(villager, task, spot, pace, world)
 	if is_time_up or not spot.has_some() or not _has_room(villager, item):
 		return not villager.carrying.is_empty() and _go_to_store(villager, task, world)
-	if "work_until" not in task:
-		task["work_until"] = world.tick + int(spot.resource["minutes_per_unit"])
 	return true
 
 
-## Finishes the unit they're working on, if it's time. If someone else got the last
-## one first, they've worked for nothing.
-static func _work(villager: Villager, task: Dictionary, spot: Place, world: RefCounted) -> void:
-	if world.tick < task.get("work_until", world.tick + 1):
-		return
-	task.erase("work_until")
-	if spot.take_one():
-		world.stores.make(villager, spot.resource["item"], 1)
+## A minute of work at a spot. Finishes the unit they're on if it's time, and starts
+## the next. If someone else got the last one first, they've worked for nothing. At a
+## `pace` of 0.5 a unit takes twice as long.
+static func work_a_minute(
+	villager: Villager, task: Dictionary, spot: Place, pace: float, world: RefCounted
+) -> void:
+	if world.tick >= task.get("work_until", world.tick + 1):
+		task.erase("work_until")
+		if spot.take_one():
+			world.stores.make(villager, spot.resource["item"], 1)
+	if "work_until" not in task:
+		task["work_until"] = world.tick + ceili(spot.resource["minutes_per_unit"] / pace)
 
 
 ## Something else in their hands has to go to a store first.
@@ -84,16 +87,8 @@ static func _go(villager: Villager, task: Dictionary, place: Place, world: RefCo
 
 ## The one closest to them.
 static func _go_to_store(villager: Villager, task: Dictionary, world: RefCounted) -> bool:
-	var closest: Place = null
-	for place: Place in world.entities_of("place"):
-		if not place.is_store:
-			continue
-		if (
-			closest == null
-			or (
-				villager.position.distance_to(place.position)
-				< villager.position.distance_to(closest.position)
-			)
-		):
-			closest = place
+	var is_store := func(place: Place) -> bool: return place.is_store
+	var closest := (
+		Place.nearest(world.entities_of("place").filter(is_store), villager, world) as Place
+	)
 	return closest != null and _go(villager, task, closest, world)

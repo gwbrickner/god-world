@@ -136,7 +136,7 @@ func test_everyone_asks_for_one_plan_a_day() -> void:
 func test_a_request_says_what_is_in_the_stores() -> void:
 	_world.entities["food_store"].stock.assign({"wood": 4})
 	_world.step()
-	assert_eq(_brain.request_of("elsie")["situation"]["stores"], {"wood": 4})
+	assert_eq(_brain.request_of("elsie")["situation"]["stores"], {"food": 0, "wood": 4})
 
 
 func test_what_a_request_says() -> void:
@@ -150,7 +150,9 @@ func test_what_a_request_says() -> void:
 	assert_almost_eq(elsie["trust"], 0.5, 0.0001)
 	assert_almost_eq(elsie["fear"], 0.2, 0.0001)
 	assert_eq(elsie["place"], "the holt house")
-	assert_eq(request["situation"], {"time_text": "spring day 1, year 1, 06:01", "stores": {}})
+	assert_eq(
+		request["situation"], {"time_text": "spring day 1, year 1, 06:01", "stores": {"food": 90}}
+	)
 	var menu := {}
 	for entry: Dictionary in request["menu"]:
 		var targets: Array = entry.get("targets", [])

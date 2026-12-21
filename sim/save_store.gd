@@ -1,6 +1,6 @@
 extends RefCounted
 ## Reads and writes a world's SQLite save, format v4 (decision 0009):
-##   meta(key, value)          save_version, world_id, tick
+##   meta(key, value)          save_version, world_id, tick, has_starting_stock
 ##   entities(id, kind, data)  data is the entity's state as JSON
 ##   relationships(a, b, score)  pairs of villagers whose score has changed, a < b
 ##   goods(item, made, used)   how many of each item there have ever been
@@ -66,7 +66,7 @@ func write(world: RefCounted) -> bool:
 
 ## Returns {world_id, tick, entities: [{id, kind, state}], relationships: [[a, b,
 ## score]],
-## goods: [[item, made, used]]}, or an empty Dictionary with `error` set.
+## goods: [[item, made, used]], has_starting_stock}, or an empty Dictionary with `error` set.
 func read(path: String) -> Dictionary:
 	error = ""
 	var db := _open(path)
@@ -105,6 +105,7 @@ func _write_rows(db: Object, world: RefCounted) -> bool:
 		return false
 
 	var meta := {"save_version": SAVE_VERSION, "world_id": world.world_id, "tick": world.tick}
+	meta["has_starting_stock"] = int(world.stores.has_starting_stock)
 	for key: String in meta:
 		if not _run(db, "INSERT OR REPLACE INTO meta VALUES (?, ?)", [key, str(meta[key])]):
 			return false
@@ -161,6 +162,7 @@ func _read_rows(db: Object) -> Dictionary:
 		"entities": rows,
 		"relationships": relationships,
 		"goods": goods,
+		"has_starting_stock": meta.get("has_starting_stock", "0") == "1",  # new in #196
 	}
 
 

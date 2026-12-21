@@ -46,6 +46,14 @@ var reserved := {}
 ## What they're gathering during work hours, like `order` (see work.gd). {} otherwise.
 var task := {}
 
+## How much hunger the unit of food they're eating can still refill. What's left
+## after a meal is the start of the next one. Change it through meals.gd only.
+var meal := 0.0
+
+## The last day (see Calendar.days_elapsed()) they went hungry because the stores had
+## no food, or -1.
+var hungry_day := -1
+
 ## The day (see Calendar.days_elapsed()) they last made a plan for, or -1.
 var planned_day := -1
 
@@ -256,6 +264,8 @@ func save_state() -> Dictionary:
 		"carrying": carrying,
 		"reserved": reserved,
 		"task": task,
+		"meal": meal,
+		"hungry_day": hungry_day,
 		"planned_day": planned_day,
 		"reflected_day": reflected_day,
 		"talk_partner": talk_partner,
@@ -300,6 +310,8 @@ func load_state(state: Dictionary) -> void:
 	if not reserved.is_empty():
 		reserved["count"] = int(reserved["count"])
 		reserved["until_tick"] = int(reserved["until_tick"])
+	meal = PackedFloat32Array([state.get("meal", 0.0)])[0]  # these two: new in #196
+	hungry_day = int(state.get("hungry_day", -1))
 	task = state.get("task", {}).duplicate()  # new in #197
 	for field: String in ["until_tick", "work_until"]:
 		if field in task:

@@ -23,6 +23,7 @@ static func populate(world: World, content_dir := Content.default_dir()) -> Stri
 	if not problem.is_empty():
 		return problem
 
+	world.stores.add_starting_stock(world)
 	var starting_needs := {}
 	for data in Content.load_all("needs", content_dir):
 		starting_needs[data["id"]] = data["start"]
@@ -60,6 +61,7 @@ static func add_new_places(world: World, content_dir := Content.default_dir()) -
 		elif world.entities[id].kind != "place":
 			return "the new place %s has the same id as a %s" % [id, world.entities[id].kind]
 	if added.is_empty():
+		world.stores.add_starting_stock(world)
 		return ""
 	var problem := _check_places(world)
 	if not problem.is_empty():
@@ -68,6 +70,7 @@ static func add_new_places(world: World, content_dir := Content.default_dir()) -
 		villager.make_way(world)
 	for id in added:
 		print("world: added place %s from content" % id)
+	world.stores.add_starting_stock(world)
 	return ""
 
 
