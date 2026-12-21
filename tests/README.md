@@ -11,6 +11,6 @@
 
 `make test` runs all of them.
 
-GUT 9.6.1 is vendored in `sim/addons/gut` (decision 0010), exactly as released. `unit.sh` also fails the run when a test script doesn't parse or no test ran, because GUT itself exits 0 in both cases.
+GUT 9.7.1 is vendored in `sim/addons/gut` (decision 0010), exactly as released. `unit.sh` also fails the run when a test script doesn't parse or no test ran, because GUT itself exits 0 in both cases.
 
 godot-sqlite 4.9 is vendored in `sim/addons/godot-sqlite` (decision 0009) with only the Linux and Windows x86_64 binaries.
