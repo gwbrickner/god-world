@@ -34,9 +34,10 @@
         "place",
         "villager",
         "none",
-        "building"
+        "building",
+        "job"
       ],
-      "description": "what the order's target is chosen from; `building` targets are buildings from content/buildings/ (decision 0031)"
+      "description": "what the order's target is chosen from; `building` targets are buildings from content/buildings/ (decision 0031); `job` targets are jobs from content/jobs/ (#198)"
     },
     "can_wait": {
       "type": "boolean",

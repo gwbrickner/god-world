@@ -10,4 +10,6 @@
 - **Projects** go in the snapshot (stage, progress, missing materials, builders). A finished one becomes a place, and the sim sends `world_static` again.
 - **Proposals:** a morning plan may carry one `propose` (building, near, reason) when the request offered `proposals`. No extra thought. At most one open per villager and `proposals.max_open` (3) in the village; they close after `expire_days` (3). They're in the snapshot, the client answers with `proposal_answer`, approving makes a project, and the proposer remembers the answer.
 
+- **Job orders (#198):** `content/orders/work_as.json` with target kind `job` sets a villager's job until Graeson says otherwise ("Tom works as a builder from now on"); `any_work`, with no target, gives it back to the morning rule. Both order files come with #198, since the sim needs them first. Snapshots and `villager_detail` carry `job`.
+
 Numbers are placeholders.

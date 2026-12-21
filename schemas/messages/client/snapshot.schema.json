@@ -57,6 +57,10 @@
               "minimum": 0,
               "maximum": 100
             }
+          },
+          "job": {
+            "$ref": "../common.schema.json#/$defs/line",
+            "description": "the label of their job (#198); left out for children and elders"
           }
         }
       }

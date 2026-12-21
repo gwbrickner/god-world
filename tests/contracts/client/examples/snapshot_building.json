@@ -19,7 +19,8 @@
           "safety": 80,
           "social": 64,
           "purpose": 60
-        }
+        },
+        "job": "builder"
       },
       {
         "id": "tom",
