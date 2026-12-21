@@ -71,6 +71,10 @@
     "elder_from": 60
   },
   "reservation_minutes": 60,
+  "proposals": {
+    "max_open": 3,
+    "expire_days": 3
+  },
   "starting_stock": {
     "food_store": {
       "food": 90
@@ -96,9 +100,5 @@
     "hungry_work_factor": 0.5,
     "hungry_trust_step": 0.02,
     "max_builder_share": 0.5
-  },
-  "proposals": {
-    "max_open": 3,
-    "expire_days": 3
   }
 }

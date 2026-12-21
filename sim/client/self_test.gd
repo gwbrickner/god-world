@@ -8,12 +8,18 @@ extends Node
 signal finished(problem: String)
 
 const Client := preload("res://client/client.gd")
+const ViewModel := preload("res://client/view_model.gd")
 
 const GIVE_UP_SECONDS := 30.0
 const SNAPSHOTS_NEEDED := 2
 
 ## Meters a shape may be off, for rounding.
 const TOLERANCE := 0.01
+
+## The smallest window the inspector has to fit, and how many frames it gets to
+## lay out its text.
+const SMALL_WINDOW := Vector2i(1280, 720)
+const LAYOUT_FRAMES := 5
 
 var client: Client
 
@@ -41,7 +47,10 @@ func _process(delta: float) -> void:
 	elif _has_everything():
 		_try_a_command()
 		if _is_command_over:
-			var problems := [scene_problem(), village_problem(), mind_problem()]
+			set_process(false)
+			var problems := [
+				scene_problem(), village_problem(), mind_problem(), await fit_problem()
+			]
 			_finish("; ".join(problems.filter(func(p: String) -> bool: return not p.is_empty())))
 	elif _seconds > GIVE_UP_SECONDS:
 		_finish("gave up after %d s; got %s" % [GIVE_UP_SECONDS, _received])
@@ -110,6 +119,61 @@ func mind_problem() -> String:
 		if text not in shown:
 			return "the inspector doesn't show: %s" % text
 	return ""
+
+
+## Whether the inspector fits a small window with the longest texts there can be.
+func fit_problem() -> String:
+	var window := SubViewport.new()
+	window.size = SMALL_WINDOW
+	add_child(window)
+	var inspector := Client.Inspector.new()
+	window.add_child(inspector)
+	var model := longest_model()
+	for i in LAYOUT_FRAMES:
+		inspector.show_villager(model)
+		await get_tree().process_frame
+	var panel := inspector.get_global_rect()
+	window.queue_free()
+	if not Rect2(Vector2.ZERO, SMALL_WINDOW).encloses(panel):
+		return "the inspector is at %s, outside a %s window" % [panel, SMALL_WINDOW]
+	if panel.size.y > SMALL_WINDOW.y * Client.Inspector.MAX_HEIGHT + 1.0:
+		return "the inspector is %d high" % panel.size.y
+	if absf(panel.size.x - Client.Inspector.WIDTH) > 1.0:
+		return "long texts made the inspector %d wide" % panel.size.x
+	return ""
+
+
+## A villager with every text at the contract's limit.
+static func longest_model() -> ViewModel:
+	var words := "remembers the long winter ".repeat(30)
+	var model := ViewModel.new()
+	var relationships := []
+	for i in 13:
+		var id := "v%d" % i
+		model.villagers[id] = ViewModel.Villager.new()
+		model.villagers[id].name = "Bartholomew Longfellow %d" % i
+		if i > 0:
+			relationships.append({"villager_id": id, "score": 0.5 if i % 2 == 0 else -0.5})
+	for need: String in ["hunger", "purpose", "rest", "safety", "social", "warmth"]:
+		model.villagers["v0"].needs[need] = 50.0
+	model.villagers["v0"].activity = "waiting at the food store (ordered)"
+	model.selected = "v0"
+	var memories := range(5).map(
+		# One without spaces, which can't wrap between words.
+		func(i: int) -> Dictionary:
+			return {"tick": i, "text": "x".repeat(160) if i == 0 else words.left(160)}
+	)
+	model.details = {
+		"id": "v0",
+		"age": 60,
+		"trust": 0.5,
+		"fear": 0.2,
+		"thought": words.left(160),
+		"memories": memories,
+		"reflection": words.left(600),
+		"relationships": relationships,
+	}
+	return model
 
 
 ## Without a brain the command fails, which is fine: the box has to show it.

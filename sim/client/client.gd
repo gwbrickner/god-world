@@ -176,12 +176,6 @@ func _build_panels() -> CanvasLayer:
 	top.add_child(speed_panel)
 	top.add_child(village_column)
 
-	inspector.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	inspector.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	inspector.offset_right = -16.0
-	inspector.offset_left = -16.0 - Inspector.WIDTH
-	inspector.offset_top = 16.0
-
 	var help := Label.new()
 	help.text = HELP
 	help.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
