@@ -1,9 +1,12 @@
-"""Post a one-line update on the matching phase's Status issue.
+"""Post a short update on the matching phase's Status issue.
 
 Run by .github/workflows/status.yml on issue and PR events, so short updates
 appear without anyone having to remember them (Graeson, 2026-12-21).
 
     python infra/status_update.py <event name> <event.json>
+
+A merged PR also gets a one-line summary of what changed (the start of its
+"What and why") and where the phase stands now (Graeson, 2026-12-21).
 
 Needs GH_TOKEN and GITHUB_REPOSITORY. The phase comes from the issue's or PR's
 milestone, or, for a PR without one, from the first issue it closes.
@@ -61,6 +64,41 @@ def line_for(event: str, payload: dict) -> tuple[str | None, int | None]:
     return None, None
 
 
+SUMMARY_CHARS = 280
+
+
+def what_changed(body: str) -> str | None:
+    """The first paragraph or bullet of a PR's "What and why", as one short line."""
+    match = re.search(r"^## What and why\s*\n(.*?)(?=^## |\Z)", body or "", re.MULTILINE | re.DOTALL)
+    if not match:
+        return None
+    for block in re.split(r"\n\s*\n", match.group(1).strip()):
+        text = " ".join(line.strip().lstrip("-*0123456789. ").strip() for line in block.splitlines()).strip()
+        if text:
+            return text if len(text) <= SUMMARY_CHARS else text[: SUMMARY_CHARS - 1].rstrip() + "…"
+    return None
+
+
+def phase_state(issues: list[dict], title: str) -> str:
+    """One line on where a phase stands, from all its issues (open and closed)."""
+    work = [i for i in issues if "pull_request" not in i and not is_status_issue(i)]
+    done = sum(1 for i in work if i["state"] == "closed")
+    open_ = sorted((i for i in work if i["state"] == "open"), key=lambda i: i["number"])
+
+    def having(label: str) -> list[str]:
+        return [f"#{i['number']}" for i in open_ if label in {lab["name"] for lab in i.get("labels", [])}]
+
+    busy, ready = having("in-progress"), having("ready")
+    waiting = [f"#{i['number']}" for i in open_ if f"#{i['number']}" not in busy + ready]
+    parts = [f"**{title} now:** {done} of {len(work)} issues done."]
+    if not open_:
+        parts.append("Nothing left but the done-when check.")
+    for name, items in (("In progress", busy), ("Up next", ready), ("Waiting", waiting)):
+        if items:
+            parts.append(f"{name}: {', '.join(items)}.")
+    return " ".join(parts)
+
+
 def status_issue_for(milestone: int) -> int | None:
     repo = os.environ["GITHUB_REPOSITORY"]
     issues = api(f"repos/{repo}/issues?milestone={milestone}&state=open&per_page=100")
@@ -85,6 +123,14 @@ def main(argv: list[str]) -> int:
     if number is None:
         print(f"status: no open Status issue for milestone {milestone}: {line}")
         return 0
+    if event == "pull_request":
+        repo = os.environ["GITHUB_REPOSITORY"]
+        summary = what_changed(payload["pull_request"].get("body") or "")
+        if summary:
+            line += f"\n> {summary}"
+        issues = api(f"repos/{repo}/issues?milestone={milestone}&state=all&per_page=100")
+        title = api(f"repos/{repo}/milestones/{milestone}")["title"].split(":")[0]
+        line += "\n\n" + phase_state(issues, title)
     gh("issue", "comment", str(number), "--repo", os.environ["GITHUB_REPOSITORY"], "--body", line)
     print(f"status: posted on #{number}: {line}")
     return 0
