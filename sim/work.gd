@@ -1,0 +1,124 @@
+extends RefCounted
+## What adults do during work hours (decision 0028): gather one load at a time of
+## what the village needs most. Jobs (#198) will decide who gathers what.
+
+const Gathering := preload("res://gathering.gd")
+const Items := preload("res://items.gd")
+const Place := preload("res://place.gd")
+const Villager := preload("res://villager.gd")
+
+const WORK := "work"
+
+var _hours: Dictionary
+var _start := 0
+var _end := 0
+var _meal := 0
+var _stock_targets: Dictionary
+var _life_stages: Dictionary
+
+
+## Takes the parsed content/config/world.json.
+func _init(config: Dictionary) -> void:
+	_hours = config["work_hours"]
+	_start = _minute(_hours["start"])
+	_end = _minute(_hours["end"])
+	_meal = _minute(_hours["meal"])
+	_stock_targets = config["economy"]["stock_targets"]
+	_life_stages = config["life_stages"]
+
+
+## Children and elders don't work.
+func is_worker(villager: Villager) -> bool:
+	return villager.life_stage(_life_stages) == "adult"
+
+
+func is_time(world: RefCounted) -> bool:
+	var minute: int = world.calendar.minute_of_day(world.tick)
+	return minute >= _start and minute < _end
+
+
+## The minute that everyone at work goes off to eat.
+func is_meal(world: RefCounted) -> bool:
+	return world.calendar.minute_of_day(world.tick) == _meal
+
+
+## For a morning plan.
+func hours_text() -> String:
+	return (
+		"you work from %s to %s, with a meal at %s, so plan only your free time"
+		% [_hours["start"], _hours["end"], _hours["meal"]]
+	)
+
+
+## Whether they have work right now. After hours they still finish the load they're
+## on. Gives them something to do if they have nothing yet.
+func has_work(villager: Villager, world: RefCounted) -> bool:
+	if not is_worker(villager):
+		return false
+	if villager.task.is_empty() and is_time(world):
+		villager.task = _next_task(villager, world)
+	return not villager.task.is_empty()
+
+
+## One tick of work. Returns false when there's nothing left to do.
+func step(villager: Villager, world: RefCounted) -> bool:
+	if villager.task.has("is_on_way") and villager.is_walking():
+		return true
+	villager.task["is_on_way"] = true
+	if Gathering.step(villager, villager.task, not is_time(world), false, world):
+		return true
+	villager.task = {}
+	return (
+		has_work(villager, world) and Gathering.step(villager, villager.task, false, false, world)
+	)
+
+
+## A load of what's lowest compared with what the village wants of it, from the
+## nearest place that has some. What they already hold comes first. {} if there's
+## nothing to gather anywhere.
+func _next_task(villager: Villager, world: RefCounted) -> Dictionary:
+	villager.settle(world)  # what's nearest depends on where they really are
+	var best := {}
+	var lowest := INF
+	for item: String in _stock_targets:
+		var spot := _nearest_spot(item, villager, world)
+		if spot == null:
+			continue
+		var share: float = float(_expected(item, villager, world)) / _stock_targets[item]
+		if item in villager.carrying:
+			share = -1.0
+		if share < lowest:
+			lowest = share
+			best = {"id": Gathering.GATHER, "target": spot.id, "until_tick": 0}
+	return best
+
+
+func _nearest_spot(item: String, villager: Villager, world: RefCounted) -> Place:
+	var nearest: Place = null
+	var shortest := INF
+	for place: Place in world.entities_of("place"):
+		var distance := villager.position.distance_to(place.position)
+		if place.has_some() and place.resource["item"] == item and distance < shortest:
+			nearest = place
+			shortest = distance
+	return nearest
+
+
+## How many the stores will have once the others bring in what they're fetching, so
+## they don't all go for the same thing.
+func _expected(item: String, villager: Villager, world: RefCounted) -> int:
+	var count: int = world.stores.totals(world).get(item, 0)
+	for other: Villager in world.entities_of("villager"):
+		if other == villager:
+			continue
+		var held: int = other.carrying.get(item, 0)
+		var job := other.order if other.order.get("id") == Gathering.GATHER else other.task
+		if not job.is_empty() and world.entities[job["target"]].resource["item"] == item:
+			held = maxi(held, Items.carry(item))
+		count += held
+	return count
+
+
+## "08:30" as minutes since midnight.
+static func _minute(clock: String) -> int:
+	return int(clock.get_slice(":", 0)) * 60 + int(clock.get_slice(":", 1))

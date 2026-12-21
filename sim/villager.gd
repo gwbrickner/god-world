@@ -43,6 +43,9 @@ var carrying: Dictionary[String, int] = {}
 ## lets go of it. {} if nothing. See stores.gd.
 var reserved := {}
 
+## What they're gathering during work hours, like `order` (see work.gd). {} otherwise.
+var task := {}
+
 ## The day (see Calendar.days_elapsed()) they last made a plan for, or -1.
 var planned_day := -1
 
@@ -86,6 +89,13 @@ func setup(content: Dictionary, starting_needs: Dictionary) -> void:
 	needs = {}
 	for id: String in starting_needs:
 		set_need(id, starting_needs[id])
+
+
+## "child", "adult" or "elder". `stages` is life_stages from content/config/world.json.
+func life_stage(stages: Dictionary) -> String:
+	if age < stages["child_below"]:
+		return "child"
+	return "elder" if age >= stages["elder_from"] else "adult"
 
 
 func step(world: RefCounted) -> void:
@@ -245,6 +255,7 @@ func save_state() -> Dictionary:
 		"goals": goals,
 		"carrying": carrying,
 		"reserved": reserved,
+		"task": task,
 		"planned_day": planned_day,
 		"reflected_day": reflected_day,
 		"talk_partner": talk_partner,
@@ -289,6 +300,10 @@ func load_state(state: Dictionary) -> void:
 	if not reserved.is_empty():
 		reserved["count"] = int(reserved["count"])
 		reserved["until_tick"] = int(reserved["until_tick"])
+	task = state.get("task", {}).duplicate()  # new in #197
+	for field: String in ["until_tick", "work_until"]:
+		if field in task:
+			task[field] = int(task[field])
 	planned_day = int(state.get("planned_day", -1))
 	reflected_day = int(state.get("reflected_day", -1))  # new in #114
 	_path.clear()

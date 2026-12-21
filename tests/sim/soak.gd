@@ -22,6 +22,7 @@ const World := preload("res://world.gd")
 const DAYS := 10
 const TICKS := DAYS * 1440
 const TICKS_PER_CHECK := 60
+const DAYS_COUNTED := 3
 
 ## In turn, some with an end time (in ticks from when they're given).
 const ORDERS := [
@@ -39,6 +40,12 @@ const FRAME_SECONDS := 0.1
 
 var _orders := Orders.new()
 var _orders_given := 0
+
+## Over the first DAYS_COUNTED days, before anyone gets orders: villager id -> game
+## minutes spent working and wandering, and how many talks there were.
+var _worked: Dictionary[String, int] = {}
+var _wandered: Dictionary[String, int] = {}
+var _talks := 0
 
 
 func _initialize() -> void:
@@ -61,10 +68,13 @@ func _soak(save_dir: String) -> bool:
 		int(config["max_catchup_ticks_per_frame"]), config["seconds_per_tick"]["normal"]
 	)
 
+	_count_talks(world)
 	var started := Time.get_ticks_msec()
 	while world.tick < TICKS:
 		for i in clock.advance(FRAME_SECONDS):
 			world.step()
+			if world.tick <= DAYS_COUNTED * 1440:
+				_count_minutes(world)
 			if world.tick > TICKS / 2 and world.tick % (2 * TICKS_PER_CHECK) == TICKS_PER_CHECK - 1:
 				var problem := _give_order(world)
 				if not problem.is_empty():
@@ -81,9 +91,14 @@ func _soak(save_dir: String) -> bool:
 					_report(world, problems)
 					return false
 				world = invariants.reloaded
+				_count_talks(world)
 	print("soak: made %s, used %s" % [world.stores.made, world.stores.used])
 	if world.stores.made.size() < 2 or world.stores.totals(world).is_empty():
 		printerr("SOAK FAIL: no wood, stone or stored goods, so that wasn't tested")
+		return false
+	var idle := _without_work_or_free_time(world)
+	if not idle.is_empty() or _talks == 0:
+		printerr("SOAK FAIL: %d talks, and too little work or free time: %s" % [_talks, idle])
 		return false
 	var seconds := (Time.get_ticks_msec() - started) / 1000.0
 	print(
@@ -93,6 +108,34 @@ func _soak(save_dir: String) -> bool:
 		)
 	)
 	return true
+
+
+func _count_talks(world: World) -> void:
+	world.talk_started.connect(
+		func(_world: World, _a: Villager, _b: Villager) -> void:
+			if _world.tick <= DAYS_COUNTED * 1440:
+				_talks += 1
+	)
+
+
+func _count_minutes(world: World) -> void:
+	for villager: Villager in world.entities_of("villager"):
+		var counts := _worked if villager.activity == "work" else _wandered
+		if villager.activity in ["work", "wander"]:
+			counts[villager.id] = counts.get(villager.id, 0) + 1
+
+
+## Adults work most of their 8 hours, children and elders don't, and everyone has
+## at least 3 hours a day to themselves.
+func _without_work_or_free_time(world: World) -> PackedStringArray:
+	var problems := PackedStringArray()
+	for villager: Villager in world.entities_of("villager"):
+		var worked: float = _worked.get(villager.id, 0) / 60.0 / DAYS_COUNTED
+		var free: float = _wandered.get(villager.id, 0) / 60.0 / DAYS_COUNTED
+		var is_worker: bool = world.routine.work.is_worker(villager)
+		if (worked < 6.0 if is_worker else worked > 0.0) or free < 3.0:
+			problems.append("%s: %.1f h work, %.1f h free" % [villager.id, worked, free])
+	return problems
 
 
 ## Everyone visits a place, someone else and another place.

@@ -8,6 +8,7 @@ const Items := preload("res://items.gd")
 const Place := preload("res://place.gd")
 const Speed := preload("res://speed.gd")
 const Villager := preload("res://villager.gd")
+const Work := preload("res://work.gd")
 
 const DOING_TEXT := {
 	"idle": "idle",
@@ -92,8 +93,8 @@ static func villager_detail(
 ## A short line for a label, such as "sleeping", "walking to the food store",
 ## "wandering to the well" or "at the well".
 static func activity_text(villager: Villager, world: RefCounted) -> String:
-	if not villager.order.is_empty():
-		return "%s (ordered)" % _order_text(villager, world)
+	if not villager.order.is_empty() or villager.activity == Work.WORK:
+		return _duty_text(villager, world)
 	if villager.activity == "wander" and not villager.goals.is_empty():
 		return _goal_text(villager, world)
 	if villager.is_walking():
@@ -128,10 +129,16 @@ static func _goal_text(villager: Villager, world: RefCounted) -> String:
 	return "walking to %s" % place_text(goal["target"], world)
 
 
+static func _duty_text(villager: Villager, world: RefCounted) -> String:
+	if villager.order.is_empty():
+		return _gathering_text(villager, villager.task, world)
+	return "%s (ordered)" % _order_text(villager, world)
+
+
 static func _order_text(villager: Villager, world: RefCounted) -> String:
 	var target: String = villager.order["target"]
 	if villager.order["id"] == Gathering.GATHER:
-		return _gathering_text(villager, world)
+		return _gathering_text(villager, villager.order, world)
 	if target.is_empty():
 		return "going home" if villager.is_walking() else "staying home"
 	var other := world.entities.get(target) as Villager
@@ -143,8 +150,8 @@ static func _order_text(villager: Villager, world: RefCounted) -> String:
 
 ## "going to the forest", then "gathering wood at the forest", then "carrying 4 logs to
 ## the food store".
-static func _gathering_text(villager: Villager, world: RefCounted) -> String:
-	var spot: Place = world.entities[villager.order["target"]]
+static func _gathering_text(villager: Villager, task: Dictionary, world: RefCounted) -> String:
+	var spot: Place = world.entities[task["target"]]
 	if not villager.is_walking():
 		return "gathering %s at %s" % [spot.resource["item"], place_text(spot.id, world)]
 	var where := place_text(villager.destination, world)

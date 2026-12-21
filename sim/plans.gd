@@ -20,7 +20,10 @@ func _on_day_started(world: World, villager: Villager) -> void:
 	var menu := Goals.menu(villager, world)
 	var others := world.entities_of("villager")
 	others.erase(villager)
-	_thoughts.ask(world, villager, {"kind": "morning_plan"}, menu, on_answer, others)
+	var trigger := {"kind": "morning_plan"}
+	if world.routine.work.is_worker(villager):
+		trigger["detail"] = world.routine.work.hours_text()
+	_thoughts.ask(world, villager, trigger, menu, on_answer, others)
 
 
 func _on_answer(world: World, body: Dictionary, villager_id: String, day: int) -> void:
