@@ -47,6 +47,7 @@ SAVES="$TMP/server"
 first="$(ls "$SAVES")"
 sim --run-ticks 130 --save-dir "$SAVES" >"$TMP/first.log" 2>&1 || fail "couldn't resume after a kill"
 sim --run-ticks 20 --save-dir "$SAVES" >"$TMP/second.log" 2>&1 || fail "couldn't resume after run-ticks"
+sim --server --client-port 0 --brain-url nope --save-dir "$TMP/nobrain" >"$TMP/badbrain.log" 2>&1 && fail "--brain-url accepted a bad address"
 grep -q 'finished at tick 150 ' "$TMP/second.log" || fail "run-ticks didn't resume from the save"
 
 # SIGTERM through the launcher saves and exits 0, and the next start resumes.

@@ -46,6 +46,9 @@ static func default_dir() -> String:
 
 
 func _init(dir := default_dir()) -> void:
+	if not DirAccess.dir_exists_absolute(dir):
+		problem = "no message schemas in %s" % dir
+		return
 	for file in DirAccess.get_files_at(dir):
 		if file.ends_with(SUFFIX):
 			var json := JSON.new()

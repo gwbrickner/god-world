@@ -44,7 +44,7 @@ class FakeBrain:
 		while peer.get_available_packet_count() > 0:
 			got.append(JSON.parse_string(peer.get_packet().get_string_from_utf8()))
 		if refuses:
-			peer.close(1013, "another sim is already connected")
+			peer.close(1008, "another sim is already connected")
 
 	func say(type: String, body: Dictionary, version := 1) -> void:
 		var message := {"v": version, "type": type, "id": "brain-1", "tick": 0, "body": body}
@@ -145,7 +145,7 @@ func test_starts_without_a_brain_and_finds_it_later() -> void:
 		return
 	_brain.listen(port)
 	_link.poll(Dialer.RETRY_SECONDS, _world)
-	_until(_has_hellos(1), "hello")
+	assert_true(_until(_has_hellos(1), "hello"))
 
 
 func test_invalid_messages_are_ignored_and_the_link_stays() -> void:
@@ -190,6 +190,25 @@ func test_addresses() -> void:
 		assert_false(BrainLink.is_url(bad), bad)
 
 
+func _state(world: World) -> Dictionary:
+	var all := {"tick": world.tick}
+	for id in world.entities:
+		all[id] = world.entities[id].save_state()
+	return all
+
+
+## Lets the brain connect, and say something good and something bad, without any
+## game time passing.
+func _talk(main: Main) -> void:
+	for i in 4:
+		_brain.poll()
+		main._process(0.0)
+		OS.delay_msec(1)
+	if _brain.peer != null and _brain.peer.get_ready_state() == WebSocketPeer.STATE_OPEN:
+		_brain.say("command_plan", PLAN)
+		_brain.say("command_plan", {})
+
+
 ## Two servers from the same save: one alone, one with a brain that keeps
 ## coming, going and talking. Compared after every tick, at every speed.
 func test_the_world_is_the_same_with_or_without_a_brain() -> void:
@@ -215,7 +234,9 @@ func test_the_world_is_the_same_with_or_without_a_brain() -> void:
 
 	for speed: String in ["idle", "normal", "fast"]:
 		var seconds: float = mains[0]._config["seconds_per_tick"][speed]
-		for i in 480:
+		var connections_before := _brain.connections
+		heard.clear()
+		for i in 240:
 			if i % 60 == 0:
 				_brain.die()
 			elif i % 60 == 20:
@@ -223,18 +244,14 @@ func test_the_world_is_the_same_with_or_without_a_brain() -> void:
 			for main: Main in mains:
 				main._speed.mode = speed
 				main._clock.set_seconds_per_tick(seconds)
-				# Keeps the client server from going idle: nobody is connected.
+				# Its own speed, or it would go idle: no client is connected.
 				main._client_server._speed = Main.Speed.new(main._config["seconds_per_tick"])
 				main._process(seconds)
-			_brain.poll()
-			if _brain.peer != null and _brain.peer.get_ready_state() == WebSocketPeer.STATE_OPEN:
-				_brain.say("command_plan", PLAN)
-				_brain.say("command_plan", {})
-			OS.delay_msec(1)
-			if mains[0]._world.save_state() != mains[1]._world.save_state():
+			_talk(mains[1])
+			if _state(mains[0]._world) != _state(mains[1]._world):
 				fail_test("different at tick %d, %s speed" % [mains[0]._world.tick, speed])
 				return
-	assert_eq(mains[0]._world.tick, 3 * 480)
-	assert_gt(_brain.connections, 3, "the brain really came and went")
-	assert_gt(heard.size(), 100, "and really talked")
+		assert_gt(_brain.connections, connections_before + 2, "came and went at %s" % speed)
+		assert_gt(heard.size(), 50, "talked at %s" % speed)
+	assert_eq(mains[0]._world.tick, 3 * 240)
 	mains[1]._brain.stop()

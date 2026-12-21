@@ -16,5 +16,5 @@ uv run python -m godworld_brain
 
 An option beats its environment variable.
 
-- `ws://<host>:<port>/v1/sim`: the sim connects here (`docs/contracts/sim-brain.md`), one at a time. A message that breaks the contract closes the connection with code 1008 and the reason. A second sim is closed with 1013.
+- `ws://<host>:<port>/v1/sim`: the sim connects here (`docs/contracts/sim-brain.md`), one at a time. A message that breaks the contract closes the connection with code 1008 and the reason. So does being the second sim.
 - `http://<host>:<port>/v1/health`: `{"ok": true, "sim_connected": false}`
