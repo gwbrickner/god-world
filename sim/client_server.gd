@@ -1,0 +1,182 @@
+extends RefCounted
+## Streams the world to watch-only PC clients over WebSocket, as set out in
+## docs/contracts/sim-client.md. It only ever reads the world, so the sim runs
+## the same with or without clients.
+
+const Messages := preload("res://client_messages.gd")
+
+const VERSION := 1
+const PATH := "/v1/client"
+const HEARTBEAT_SECONDS := 10.0
+
+## Room for the messages sent on connecting. Snapshots never queue up.
+const OUTBOUND_BUFFER_BYTES := 1 << 20
+
+## WebSocket close code for a message that breaks the contract.
+const POLICY_VIOLATION := 1008
+
+const UPDATE_REASON := "update your client: this server speaks contract version %d"
+
+
+class Client:
+	extends RefCounted
+	var peer := WebSocketPeer.new()
+	var greeted := false
+	var static_text := ""  # the world_static body they have
+	var snapshot_tick := -1
+	var next_snapshot_msec := 0
+
+
+var _listener := TCPServer.new()
+var _clients: Array[Client] = []
+var _max_snapshots_per_second: float
+var _messages_sent := 0
+var _id_pattern := RegEx.create_from_string("^[A-Za-z0-9_.:-]{1,64}$")
+
+
+func _init(max_snapshots_per_second: float) -> void:
+	_max_snapshots_per_second = max_snapshots_per_second
+
+
+## Port 0 picks any free port; see port().
+func listen(port_number: int) -> Error:
+	return _listener.listen(port_number)
+
+
+func port() -> int:
+	return _listener.get_local_port()
+
+
+func client_count() -> int:
+	return _clients.size()
+
+
+## Call once per frame, after the frame's ticks.
+func poll(world: RefCounted) -> void:
+	while _listener.is_connection_available():
+		var client := Client.new()
+		client.peer.outbound_buffer_size = OUTBOUND_BUFFER_BYTES
+		client.peer.heartbeat_interval = HEARTBEAT_SECONDS
+		if client.peer.accept_stream(_listener.take_connection()) == OK:
+			_clients.append(client)
+	for client in _clients:
+		client.peer.poll()
+		_read(client, world)
+		if client.greeted and client.peer.get_ready_state() == WebSocketPeer.STATE_OPEN:
+			_send_updates(client, world)
+	_clients = _clients.filter(
+		func(client: Client) -> bool:
+			return client.peer.get_ready_state() != WebSocketPeer.STATE_CLOSED
+	)
+
+
+func _read(client: Client, world: RefCounted) -> void:
+	while (
+		client.peer.get_ready_state() == WebSocketPeer.STATE_OPEN
+		and client.peer.get_available_packet_count() > 0
+	):
+		var packet := client.peer.get_packet()
+		var problem := "messages are text"
+		if client.peer.was_string_packet():
+			problem = _handle(client, packet.get_string_from_utf8(), world)
+		if not problem.is_empty():
+			print("client: disconnected %s: %s" % [client.peer.get_connected_host(), problem])
+			client.peer.close(POLICY_VIOLATION, problem)
+
+
+## Acts on one message. Returns why it breaks the contract, or "".
+func _handle(client: Client, text: String, world: RefCounted) -> String:
+	if not client.peer.get_requested_url().ends_with(PATH):
+		return "the address is %s" % PATH
+	var json := JSON.new()
+	var problem := "not a JSON object"
+	if json.parse(text) == OK and json.data is Dictionary:
+		problem = _envelope_problem(json.data)
+	if not problem.is_empty():
+		return problem
+	var message: Dictionary = json.data
+	match message["type"]:
+		"hello":
+			return _on_hello(client, message["body"], world)
+		"inspect":
+			return _on_inspect(client, message, world)
+	return "unknown message type"
+
+
+func _envelope_problem(message: Dictionary) -> String:
+	var version: Variant = message.get("v")
+	if _is_whole_number(version) and int(version) != VERSION:
+		return UPDATE_REASON % VERSION
+	if (
+		_has_exactly(message, ["v", "type", "id", "tick", "body"])
+		and _is_whole_number(version)
+		and message["type"] is String
+		and _is_id(message["id"])
+		and _is_whole_number(message["tick"])
+		and message["body"] is Dictionary
+	):
+		return ""
+	return "bad envelope"
+
+
+func _on_hello(client: Client, body: Dictionary, world: RefCounted) -> String:
+	if client.greeted:
+		return "already said hello"
+	var version: Variant = body.get("client_version")
+	if body.size() != 1 or not version is String or version.is_empty() or version.length() > 64:
+		return "bad hello"
+	client.greeted = true
+	_send(client, "welcome", Messages.welcome(world, _max_snapshots_per_second), world)
+	return ""
+
+
+func _on_inspect(client: Client, message: Dictionary, world: RefCounted) -> String:
+	if not client.greeted:
+		return "say hello first"
+	var body: Dictionary = message["body"]
+	if not _has_exactly(body, ["villager_id"]) or not _is_id(body["villager_id"]):
+		return "bad inspect"
+	var detail := Messages.villager_detail(world, message["id"], body["villager_id"])
+	_send(client, "villager_detail", detail, world)
+	return ""
+
+
+## Sends the static world if it's new to them, and a snapshot if there's a tick
+## they haven't seen, they aren't getting them too fast and the last one is out
+## the door. A slow client therefore skips to the newest.
+func _send_updates(client: Client, world: RefCounted) -> void:
+	var now := Time.get_ticks_msec()
+	if (
+		client.snapshot_tick == world.tick
+		or now < client.next_snapshot_msec
+		or client.peer.get_current_outbound_buffered_amount() > 0
+	):
+		return
+	var static_body := Messages.world_static(world)
+	var static_text := JSON.stringify(static_body)
+	if static_text != client.static_text:
+		client.static_text = static_text
+		_send(client, "world_static", static_body, world)
+	_send(client, "snapshot", Messages.snapshot(world), world)
+	client.snapshot_tick = world.tick
+	client.next_snapshot_msec = now + ceili(1000.0 / _max_snapshots_per_second)
+
+
+func _send(client: Client, type: String, body: Dictionary, world: RefCounted) -> void:
+	_messages_sent += 1
+	var id := "sim-%06d" % _messages_sent
+	var message := {"v": VERSION, "type": type, "id": id, "tick": world.tick, "body": body}
+	client.peer.send_text(JSON.stringify(message))
+
+
+func _has_exactly(object: Dictionary, keys: Array) -> bool:
+	return object.size() == keys.size() and object.has_all(keys)
+
+
+func _is_id(value: Variant) -> bool:
+	return value is String and _id_pattern.search(value) != null
+
+
+## JSON numbers arrive as floats.
+func _is_whole_number(value: Variant) -> bool:
+	return value is float and value >= 0.0 and value == floorf(value)

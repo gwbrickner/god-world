@@ -22,6 +22,7 @@ func after_each() -> void:
 
 func test_server_ticks_once_every_five_real_seconds() -> void:
 	var main: Main = add_child_autofree(Main.new())
+	main._client_port = "0"
 	main._start_server(DIR)
 	# Drive the frames by hand so the test doesn't wait on real time.
 	main.set_process(false)
@@ -41,6 +42,7 @@ func test_nothing_runs_without_a_mode() -> void:
 
 func test_autosaves_every_game_hour() -> void:
 	var main: Main = add_child_autofree(Main.new())
+	main._client_port = "0"
 	main._start_server(DIR)
 	main.set_process(false)
 	var path := main._store.path_for(main._world.world_id)
@@ -57,6 +59,7 @@ func test_an_empty_save_gets_its_island() -> void:
 	old_world.step()
 	assert_true(Main.SaveStore.new(DIR).write(old_world))
 	var main: Main = add_child_autofree(Main.new())
+	main._client_port = "0"
 	main._start_server(DIR)
 	main.set_process(false)
 	assert_eq(main._world.world_id, old_world.world_id)
@@ -66,6 +69,7 @@ func test_an_empty_save_gets_its_island() -> void:
 
 func test_an_hour_long_stall_is_caught_up_over_several_frames() -> void:
 	var main: Main = add_child_autofree(Main.new())
+	main._client_port = "0"
 	main._start_server(DIR)
 	main.set_process(false)
 	var cap := int(main._config["max_catchup_ticks_per_frame"])

@@ -44,6 +44,10 @@ godot --headless --path sim -- --smoke-test      # check that the project boots,
 
 One tick is one game minute, and normal speed is one tick every 5 real seconds. The world's start time and the season names are placeholders to tune in `content/config/world.json`.
 
+### PC clients
+
+The server listens for PC clients on `client_port` in `content/config/world.json`, or on the port given by `--client-port N` (0 picks any free one, which it prints). The messages are in [`docs/contracts/sim-client.md`](docs/contracts/sim-client.md). Clients only watch, and there's no login, so keep the port on the Tailscale network. A server that can't get its port refuses to start.
+
 ### Saves
 
 The server saves every game hour (`autosave_every_ticks` in `content/config/world.json`) and when it stops, and picks up the save when it starts again. Saves are SQLite files named `<world_id>.sqlite` in Godot's `user://saves/`, or in the folder given by `--save-dir PATH`. `--run-ticks` only loads and saves when it's given `--save-dir`.
