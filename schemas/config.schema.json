@@ -576,7 +576,8 @@
         "elder_walk_factor",
         "death_chance_from",
         "death_chance_per_year",
-        "ill_minutes"
+        "ill_minutes",
+        "recover_chance"
       ],
       "description": "phase 7 (decision 0039): years of age a villager gains at the start of every season. A placeholder Graeson tunes; changing it later only changes how fast they age from then on.",
       "properties": {
@@ -626,6 +627,12 @@
           "minimum": 1,
           "maximum": 100000,
           "description": "game minutes an elder is ill before dying of old age"
+        },
+        "recover_chance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "decision 0041: the chance an ill elder recovers if someone cares for them (`care_for`) when the ill time ends"
         }
       }
     },
