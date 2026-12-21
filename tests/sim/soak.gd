@@ -1,7 +1,8 @@
 extends SceneTree
 ## Fast-forwards the real world for 10 game days and checks the invariants after
 ## every game hour, then carries on with the world it just saved and loaded.
-## That's 240 restarts in a row, so anything a save leaves out shows up.
+## That's 240 restarts in a row, so anything a save leaves out shows up. In the
+## second half, villagers get an order just before every second save.
 ##
 ## Time comes from the server's own clock, fed made-up real seconds, so other
 ## speeds can be soaked the same way.
@@ -9,6 +10,7 @@ extends SceneTree
 ##   godot --headless --path sim -s <this file> -- <save folder>
 
 const Content := preload("res://content.gd")
+const Orders := preload("res://orders.gd")
 const NewWorld := preload("res://new_world.gd")
 const TickClock := preload("res://tick_clock.gd")
 const World := preload("res://world.gd")
@@ -17,8 +19,20 @@ const DAYS := 10
 const TICKS := DAYS * 1440
 const TICKS_PER_CHECK := 60
 
+## In turn, some with an end time (in ticks from when they're given).
+const ORDERS := [
+	{"scope": {"all": true}, "action": "go_to", "target": "well"},
+	{"scope": {"villagers": ["ana", "tom"]}, "action": "go_to", "target": "food_store", "for": 300},
+	{"scope": {"villagers": ["mira"]}, "action": "carry_on", "target": null},
+	{"scope": {"all": true}, "action": "go_home", "target": null, "for": 1000},
+	{"scope": {"villagers": ["ana", "elsie"]}, "action": "go_to", "target": "holt_house"},
+]
+
 ## The server's frame time.
 const FRAME_SECONDS := 0.1
+
+var _orders := Orders.new()
+var _orders_given := 0
 
 
 func _initialize() -> void:
@@ -31,9 +45,9 @@ func _soak(save_dir: String) -> bool:
 	var invariants_script: GDScript = load(here.path_join("invariants.gd"))
 	var config := Content.load_object("config", "world")
 	var world := NewWorld.create(config)
-	var problem := NewWorld.populate(world)
-	if not problem.is_empty():
-		printerr("SOAK FAIL: can't make the island: %s" % problem)
+	var island_problem := NewWorld.populate(world)
+	if not island_problem.is_empty():
+		printerr("SOAK FAIL: can't make the island: %s" % island_problem)
 		return false
 	var new_world := func() -> World: return NewWorld.create(config)
 	var invariants: RefCounted = invariants_script.new(save_dir, new_world)
@@ -45,6 +59,11 @@ func _soak(save_dir: String) -> bool:
 	while world.tick < TICKS:
 		for i in clock.advance(FRAME_SECONDS):
 			world.step()
+			if world.tick > TICKS / 2 and world.tick % (2 * TICKS_PER_CHECK) == TICKS_PER_CHECK - 1:
+				var problem := _give_order(world)
+				if not problem.is_empty():
+					_report(world, [problem])
+					return false
 			if world.tick % TICKS_PER_CHECK == 0:
 				var problems: PackedStringArray = invariants.check(world)
 				if not problems.is_empty():
@@ -59,6 +78,15 @@ func _soak(save_dir: String) -> bool:
 		)
 	)
 	return true
+
+
+func _give_order(world: World) -> String:
+	var order: Dictionary = ORDERS[_orders_given % ORDERS.size()].duplicate()
+	_orders_given += 1
+	if order.has("for"):
+		order["until_tick"] = world.tick + order["for"]
+		order.erase("for")
+	return _orders.hand_out(order, world)
 
 
 func _report(world: World, problems: PackedStringArray) -> void:

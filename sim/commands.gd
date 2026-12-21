@@ -1,12 +1,11 @@
 extends RefCounted
 ## Relays Graeson's commands between the clients and the brain, and tells every
-## client where each one stands (the command sections of both contracts). It
-## only reads the world.
+## client where each one stands (the command sections of both contracts). Only
+## confirmed orders change the world, through orders.gd.
 
 const BrainLink := preload("res://brain_link.gd")
 const ClientServer := preload("res://client_server.gd")
-const Content := preload("res://content.gd")
-const Place := preload("res://place.gd")
+const Orders := preload("res://orders.gd")
 const Villager := preload("res://villager.gd")
 const World := preload("res://world.gd")
 
@@ -22,7 +21,7 @@ class Command:
 
 var _clients: ClientServer
 var _brain: BrainLink
-var _orders: Array[Dictionary]
+var _orders := Orders.new()
 var _open: Dictionary[String, Command] = {}
 var _commands_given := 0
 
@@ -33,7 +32,6 @@ var _id_prefix := "cmd-%d" % int(Time.get_unix_time_from_system())
 func _init(clients: ClientServer, brain: BrainLink) -> void:
 	_clients = clients
 	_brain = brain
-	_orders = Content.load_all("orders")
 	clients.command_given.connect(_on_command)
 	clients.command_confirmed.connect(_on_confirm)
 	brain.received.connect(_on_brain_message)
@@ -55,7 +53,7 @@ func _on_command(world: World, re: String, text: String, scope: Dictionary) -> v
 		"source": "pc",
 		"scope": scope,
 		"villagers": _villagers(world),
-		"menu": _menu(world),
+		"menu": _orders.menu(world),
 	}
 	_brain.send("god_command", body)
 
@@ -70,7 +68,9 @@ func _on_confirm(id: String, confirmed: bool) -> void:
 		_finish(id, "cancelled")
 
 
-func _on_brain_message(type: String, body: Dictionary) -> void:
+func _on_brain_message(world: World, type: String, body: Dictionary) -> void:
+	if type == "god_orders":
+		_on_orders(world, body)
 	if type != "command_plan":
 		return
 	# The brain can give up at any time, such as when a plan was confirmed too late.
@@ -81,6 +81,21 @@ func _on_brain_message(type: String, body: Dictionary) -> void:
 		return
 	_open[body["re"]].status = "planned"
 	_tell(body["re"], "planned", {"summary": body["summary"]})
+
+
+func _on_orders(world: World, body: Dictionary) -> void:
+	var id: String = body["command_id"]
+	if not _is_waiting_as(id, "confirmed", "god_orders"):
+		return
+	var problems := PackedStringArray()
+	for order: Dictionary in body["orders"]:
+		var problem := _orders.hand_out(order, world)
+		if not problem.is_empty():
+			print("command: dropped an order of %s: %s" % [id, problem])
+			problems.append(problem)
+	var is_carried_out: bool = problems.size() < body["orders"].size()
+	var detail := "" if problems.is_empty() else "Not everything worked: %s" % problems[0]
+	_finish(id, "carried_out" if is_carried_out else "failed", detail)
 
 
 ## The brain forgets its commands when the link drops, so nobody will answer.
@@ -111,16 +126,3 @@ func _villagers(world: World) -> Array:
 	for villager: Villager in world.entities_of("villager"):
 		everyone.append({"id": villager.id, "name": villager.name, "family": villager.family})
 	return everyone
-
-
-func _menu(world: World) -> Array:
-	var places := []
-	for place: Place in world.entities_of("place"):
-		places.append({"id": place.id, "label": place.label})
-	var menu := []
-	for order in _orders:
-		var entry := {"id": order["id"], "hint": order["hint"]}
-		if order["target"] == "place":
-			entry["targets"] = places
-		menu.append(entry)
-	return menu

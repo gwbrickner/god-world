@@ -68,19 +68,35 @@ static func villager_detail(world: RefCounted, re: String, villager_id: String) 
 ## A short line for a label, such as "sleeping", "walking to the food store",
 ## "wandering to the well" or "at the well".
 static func activity_text(villager: Villager, world: RefCounted) -> String:
-	var is_wandering := villager.activity == "wander"
+	if not villager.order.is_empty():
+		return "%s (ordered)" % _order_text(villager, world)
 	if villager.is_walking():
-		var verb := "wandering" if is_wandering else "walking"
-		if villager.destination == villager.house:
-			return "%s home" % verb
-		return "%s to %s" % [verb, _place_text(villager.destination, world)]
-	if is_wandering and not villager.place.is_empty():
+		return _walking_text(villager, world)
+	if villager.activity == "wander" and not villager.place.is_empty():
 		if villager.place == villager.house:
 			return "at home"
 		return "at %s" % _place_text(villager.place, world)
 	if villager.talk_partner in world.entities:
 		return "talking to %s" % world.entities[villager.talk_partner].name
 	return DOING_TEXT.get(villager.activity, villager.activity)
+
+
+static func _walking_text(villager: Villager, world: RefCounted) -> String:
+	var verb := "wandering" if villager.activity == "wander" else "walking"
+	if villager.destination == villager.house:
+		return "%s home" % verb
+	return "%s to %s" % [verb, _place_text(villager.destination, world)]
+
+
+static func _order_text(villager: Villager, world: RefCounted) -> String:
+	var target: String = villager.order["target"]
+	if target.is_empty():
+		return "going home" if villager.is_walking() else "staying home"
+	var other := world.entities.get(target) as Villager
+	var where := _place_text(target, world) if other == null else other.name
+	if villager.is_walking():
+		return "going to %s" % where
+	return "waiting %s %s" % ["at" if other == null else "with", where]
 
 
 static func _place_text(place_id: String, world: RefCounted) -> String:
