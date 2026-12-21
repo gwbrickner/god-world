@@ -8,6 +8,8 @@ from godworld_brain.memory import TALK_RULES, MemoryStore
 
 log = logging.getLogger(__name__)
 
+DEFAULT_MEMORIES = 5  # in a mind_reply (sim-brain.md)
+
 
 class Minds:
     """Nobody remembers anything. StoredMinds has the real memories."""
@@ -22,6 +24,9 @@ class Minds:
 
     def keep_reflection(self, villager_id: str, text: str) -> None:
         """Remembers how they saw their day."""
+
+    def keep_thought(self, villager_id: str, text: str) -> None:
+        """Remembers why they chose what they just did."""
 
 
 NO_MINDS = Minds()
@@ -51,10 +56,11 @@ class StoredMinds(Minds):
 
     def reflection(self, villager_id: str) -> str | None:
         try:
-            return self._store.last_reflection(self._world_id, villager_id)
+            last = self._store.last_reflection(self._world_id, villager_id)
         except sqlite3.Error:
             log.exception("couldn't read the last reflection of %s", villager_id)
             return None
+        return last[1] if last else None
 
     def keep_reflection(self, villager_id: str, text: str) -> None:
         if self._is_over():
@@ -63,3 +69,29 @@ class StoredMinds(Minds):
             self._store.add_reflection(self._world_id, villager_id, text, self._tick)
         except sqlite3.Error:
             log.exception("couldn't store the reflection of %s", villager_id)
+
+    def keep_thought(self, villager_id: str, text: str) -> None:
+        if self._is_over():
+            return
+        try:
+            self._store.keep_thought(self._world_id, villager_id, text, self._tick)
+        except sqlite3.Error:
+            log.exception("couldn't store the thought of %s", villager_id)
+
+
+def describe_mind(store: MemoryStore, world_id: str, request: dict) -> dict:
+    """The mind_reply to a mind_request. It says as much as it can read."""
+    villager_id = request["villager_id"]
+    reply = {"re": request["request_id"], "villager_id": villager_id, "memories": []}
+    try:
+        newest = store.newest(world_id, villager_id, request.get("max_memories", DEFAULT_MEMORIES))
+        reply["memories"] = [{"tick": memory.tick, "text": memory.text} for memory in newest]
+        thought = store.last_thought(world_id, villager_id)
+        if thought is not None:
+            reply["thought"] = thought
+        reflection = store.last_reflection(world_id, villager_id)
+        if reflection is not None:
+            reply["reflection"] = {"tick": reflection[0], "text": reflection[1]}
+    except sqlite3.Error:
+        log.exception("couldn't read the mind of %s", villager_id)
+    return reply

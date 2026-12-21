@@ -10,7 +10,7 @@ from pathlib import Path
 
 log = logging.getLogger(__name__)
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 
 DAY = 1440  # ticks
 
@@ -47,6 +47,17 @@ CREATE TABLE reflections (
 );
 """
 
+# New in version 2. Only the latest thought of each villager.
+THOUGHTS = """
+CREATE TABLE thoughts (
+    world_id TEXT NOT NULL,
+    villager_id TEXT NOT NULL,
+    tick INTEGER NOT NULL,
+    text TEXT NOT NULL,
+    PRIMARY KEY (world_id, villager_id)
+);
+"""
+
 
 @dataclass(frozen=True)
 class MemoryRules:
@@ -80,8 +91,9 @@ class MemoryStore:
         self._db = sqlite3.connect(path)
         self._db.execute("PRAGMA foreign_keys = ON")
         version = self._db.execute("PRAGMA user_version").fetchone()[0]
-        if version == 0:
-            self._db.executescript(f"BEGIN; {TABLES} PRAGMA user_version = {SCHEMA_VERSION}; COMMIT;")
+        missing = {0: TABLES + THOUGHTS, 1: THOUGHTS}
+        if version in missing:
+            self._db.executescript(f"BEGIN; {missing[version]} PRAGMA user_version = {SCHEMA_VERSION}; COMMIT;")
         elif version != SCHEMA_VERSION:
             self._db.close()
             raise RuntimeError(f"{path} has memory version {version}, and this brain reads {SCHEMA_VERSION}")
@@ -93,7 +105,7 @@ class MemoryStore:
         """Forgets what happened after `tick`, which the world no longer remembers either. Returns how much."""
         with self._db:
             count = 0
-            for table in ("memories", "reflections"):
+            for table in ("memories", "reflections", "thoughts"):
                 count += self._db.execute(
                     f"DELETE FROM {table} WHERE world_id = ? AND tick > ?", (world_id, tick)
                 ).rowcount
@@ -126,12 +138,23 @@ class MemoryStore:
                 "INSERT OR REPLACE INTO reflections VALUES (?, ?, ?, ?)", (world_id, villager_id, tick, text)
             )
 
-    def last_reflection(self, world_id: str, villager_id: str) -> str | None:
+    def keep_thought(self, world_id: str, villager_id: str, text: str, tick: int) -> None:
+        """Instead of the one before."""
+        with self._db:
+            self._db.execute("INSERT OR REPLACE INTO thoughts VALUES (?, ?, ?, ?)", (world_id, villager_id, tick, text))
+
+    def last_thought(self, world_id: str, villager_id: str) -> str | None:
         row = self._db.execute(
-            "SELECT text FROM reflections WHERE world_id = ? AND villager_id = ? ORDER BY tick DESC LIMIT 1",
-            (world_id, villager_id),
+            "SELECT text FROM thoughts WHERE world_id = ? AND villager_id = ?", (world_id, villager_id)
         ).fetchone()
         return row[0] if row else None
+
+    def last_reflection(self, world_id: str, villager_id: str) -> tuple[int, str] | None:
+        """Its tick and text."""
+        return self._db.execute(
+            "SELECT tick, text FROM reflections WHERE world_id = ? AND villager_id = ? ORDER BY tick DESC LIMIT 1",
+            (world_id, villager_id),
+        ).fetchone()
 
     def newest(self, world_id: str, villager_id: str, count: int) -> list[Memory]:
         """Newest first."""
