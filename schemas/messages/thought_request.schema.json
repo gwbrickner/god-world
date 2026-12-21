@@ -30,7 +30,8 @@
             "event",
             "morning_plan",
             "meeting",
-            "evening_reflection"
+            "evening_reflection",
+            "idea"
           ]
         },
         "detail": {
