@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/gwbrickner/god-world/schemas/goal.schema.json",
+  "title": "Goal",
+  "description": "Something a villager can choose to do in free time (content/goals/<id>.json). The sim lists these, with their current targets, as the menu of a morning_plan thought_request (decision 0022). Lead-designed placeholder.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "hint",
+    "target",
+    "activity",
+    "did_memory"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "hint": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 160,
+      "description": "what it means, for the morning plan prompt"
+    },
+    "target": {
+      "enum": [
+        "place",
+        "villager",
+        "none"
+      ],
+      "description": "what kind of thing it's about"
+    },
+    "activity": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80,
+      "description": "the activity line while doing it; {target} is the target's name or place label",
+      "pattern": "\\{target\\}|^[^{}]*$"
+    },
+    "did_memory": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 160,
+      "description": "the `did` memory when it's done; {name} is the villager, {target} the target",
+      "pattern": "\\{name\\}"
+    }
+  }
+}
