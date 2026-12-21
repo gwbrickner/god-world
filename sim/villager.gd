@@ -196,6 +196,9 @@ func load_state(state: Dictionary) -> void:
 	if not order.is_empty():
 		order["until_tick"] = int(order["until_tick"])
 	goals = state.get("goals", []).duplicate(true)  # new in #110
+	for goal: Dictionary in goals:
+		if "wait_until" in goal:
+			goal["wait_until"] = int(goal["wait_until"])
 	planned_day = int(state.get("planned_day", -1))
 	_path.clear()
 	for point: Array in state["path"]:

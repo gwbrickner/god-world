@@ -37,9 +37,10 @@ def create_app(config: Config, llm: LLM | None = None) -> FastAPI:
         memories = MemoryStore(config.memory_db, config.memory_rules)
         app.state.memories = memories
 
-        def recall(villager_id: str) -> list[str]:
+        def recall(villager_id: str, kind: str) -> list[str]:
+            rules = TALK_RULES if kind == "meeting" else None
             try:
-                return [memory.text for memory in memories.for_prompt(link.world_id, villager_id, TALK_RULES)]
+                return [memory.text for memory in memories.for_prompt(link.world_id, villager_id, rules)]
             except sqlite3.Error:
                 log.exception("couldn't read what %s remembers", villager_id)
                 return []

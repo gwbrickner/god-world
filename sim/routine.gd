@@ -203,15 +203,26 @@ func _move_on(villager: Villager, world: RefCounted) -> void:
 		var goal: Dictionary = villager.goals[0]
 		if not goal["is_reached"]:
 			var other := world.entities.get(goal["target"]) as Villager
-			if _is_at_goal(goal, villager, world) or (other != null and other.is_walking()):
-				return  # there, or waiting to see where the other one goes
-			if other != null and villager.walk_beside(other, _talk_radius / 2.0, world):
+			if _is_at_goal(goal, villager, world):
+				return
+			if other != null and other.is_walking():
+				if _is_worth_waiting(goal, world):
+					return
+			elif other != null and villager.walk_beside(other, _talk_radius / 2.0, world):
 				return
 			if goal["target"] in world.entities and other == null:
 				if villager.walk_to(goal["target"], world):
 					return
 		villager.goals.pop_front()
 	_stroll(villager, world)
+
+
+## Someone they want to see is walking, so they wait to see where that goes. The
+## time counts from the first wait, so nobody is chased around all day.
+func _is_worth_waiting(goal: Dictionary, world: RefCounted) -> bool:
+	if "wait_until" not in goal:
+		goal["wait_until"] = world.tick + _wander_linger_minutes
+	return world.tick < goal["wait_until"]
 
 
 func _is_at_goal(goal: Dictionary, villager: Villager, world: RefCounted) -> bool:
