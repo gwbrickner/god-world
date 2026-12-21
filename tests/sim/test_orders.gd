@@ -98,9 +98,11 @@ func test_everyone_goes_to_the_well() -> void:
 	for villager: Villager in _world.entities_of("villager"):
 		assert_eq(villager.destination, "well")
 		assert_eq(villager.activity, "go_to")
+	var arrived := func(villager: Villager) -> bool: return villager.place == "well"
 	_run(1)
-	for villager: Villager in _world.entities_of("villager"):
-		assert_eq(villager.place, "well")
+	assert_false(_world.entities_of("villager").all(arrived), "15 m a minute, so not all yet")
+	_run(1)
+	assert_true(_world.entities_of("villager").all(arrived))
 
 
 func test_an_order_ends_on_arrival_and_the_routine_takes_over() -> void:
