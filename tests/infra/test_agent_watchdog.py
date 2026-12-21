@@ -117,3 +117,15 @@ def test_starts_under_the_limit(run):
     r, started = run(usage={"used_percentage": 42, "resets_at": time.time() + 3600})
     assert r.returncode == 0, r.stderr
     assert len(started) == 1
+
+
+def test_works_without_user_set_as_under_cron(run, monkeypatch):
+    monkeypatch.delenv("USER", raising=False)
+    r = subprocess.run(
+        [ROOT / "infra/agent-watchdog.sh", "--dry-run"],
+        env={k: v for k, v in os.environ.items() if k != "USER"} | {"GODWORLD_STOP_DIR": "/nonexistent"},
+        capture_output=True,
+        text=True,
+    )
+    assert "unbound variable" not in r.stderr
+    assert r.returncode == 0, r.stderr

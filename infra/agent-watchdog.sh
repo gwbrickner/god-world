@@ -9,6 +9,7 @@
 # Run it from a systemd user timer (infra/systemd/godworld-agent-watchdog.*).
 # The new session runs detached in tmux: `tmux attach -t <user>-auto`.
 set -euo pipefail
+USER="${USER:-$(id -un)}" # cron leaves it unset
 
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
 SESSION="$USER-auto"
