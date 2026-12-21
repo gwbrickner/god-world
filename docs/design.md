@@ -324,7 +324,8 @@ Every feature idea so far, sorted by area. **Core** = needed for the first playa
 | Relationships | Friends, rivals, crushes, marriages | Planned |
 | Kids and learning | Kids play, then apprentice under adults and inherit traits | Planned |
 | School | A building where kids learn from a teacher, so they grow up with a head start. Best when a villager asks for it: it comes through the request board (Graeson, 2026-12-21) | Idea |
-| Aging and death | Elders slow down and pass on, with funerals and graves | Planned |
+| Aging and death | Elders slow down and pass on, with funerals and graves. An ill elder can sometimes be saved if the god has someone care for them (decision 0041) | Planned |
+| Doctors and medicine | A doctor and better medicine with the eras raise the chance to save the ill (Graeson, decision 0041) | Idea |
 | Life goals | Each villager has an ambition (master smith, explorer) the AI works toward | Planned |
 | Illness and injury | Sick or hurt villagers rest, healers treat them | Planned |
 | Quirks | Small habits like humming, superstitions or hoarding | Someday |
