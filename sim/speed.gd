@@ -3,6 +3,9 @@ extends RefCounted
 ## with a client connected, and fast-forward when a client asks for it. Only
 ## decides how often ticks run (core rule 4). Not saved: a server starts idle.
 
+## The first client connected, or the last one left.
+signal watched_changed(is_watched: bool)
+
 const Calendar := preload("res://calendar.gd")
 
 const IDLE := "idle"
@@ -31,10 +34,12 @@ func seconds_per_tick() -> float:
 ## wakes the world up. When the last one leaves it goes idle, which ends any
 ## fast-forward.
 func set_client_count(count: int) -> void:
-	if count == 0:
+	if count == 0 and mode != IDLE:
 		_change(IDLE)
-	elif mode == IDLE:
+		watched_changed.emit(false)
+	elif count > 0 and mode == IDLE:
 		_change(NORMAL)
+		watched_changed.emit(true)
 
 
 func go_normal() -> void:

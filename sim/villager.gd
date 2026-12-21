@@ -30,6 +30,13 @@ var talk_until := 0
 ## get there.
 var linger_until := 0
 
+## At light detail, the tick they arrive on. They aren't moved until then: see
+## settle(). 0 when they're standing still or walking step by step.
+var arrival_tick := 0
+
+## The tick `position` was right at, while arrival_tick is set.
+var _position_tick := 0
+
 ## Points still to walk through. The last one is where they'll stand.
 var _path := PackedVector2Array()
 
@@ -46,7 +53,28 @@ func setup(content: Dictionary, starting_needs: Dictionary) -> void:
 
 
 func step(world: RefCounted) -> void:
-	_walk(world.walk_speed)
+	if arrival_tick == 0:
+		_walk(world.walk_speed)
+	elif world.tick >= arrival_tick:
+		position = _path[-1]
+		_path.clear()
+		_arrive()
+
+
+## Puts a walking villager where they'd be by now, then lets them walk on at the
+## world's detail level: step by step, or in one hop to the tick they'd arrive.
+## Both use _walk(), so the two levels can't drift apart.
+func settle(world: RefCounted) -> void:
+	if arrival_tick != 0:
+		arrival_tick = 0
+		for i in world.tick - _position_tick:
+			_walk(world.walk_speed)
+		_position_tick = 0
+	if world.is_light and is_walking():
+		# Counting ends in _arrive(), which clears both, so set them after it.
+		var ticks := _ticks_to_walk(world.walk_speed)
+		_position_tick = world.tick
+		arrival_tick = world.tick + ticks
 
 
 ## Keeps the value between 0 and 100, and as a 32-bit float so that it's exactly
@@ -113,6 +141,8 @@ func save_state() -> Dictionary:
 		"talk_partner": talk_partner,
 		"talk_until": talk_until,
 		"linger_until": linger_until,
+		"arrival_tick": arrival_tick,
+		"position_tick": _position_tick,
 	}
 
 
@@ -126,6 +156,8 @@ func load_state(state: Dictionary) -> void:
 	talk_partner = state.get("talk_partner", "")
 	talk_until = int(state.get("talk_until", 0))
 	linger_until = int(state.get("linger_until", 0))  # new in #68
+	arrival_tick = int(state.get("arrival_tick", 0))  # new in #46
+	_position_tick = int(state.get("position_tick", 0))
 	_path.clear()
 	for point: Array in state["path"]:
 		_path.append(Vector2(point[0], point[1]))
@@ -138,7 +170,25 @@ func _set_off(place_id: String, spot: Vector2, world: RefCounted) -> bool:
 	place = ""
 	destination = place_id
 	_path = path
+	arrival_tick = 0
+	_position_tick = 0
+	settle(world)
 	return true
+
+
+## Walks the whole way to count the ticks, then puts everything back.
+func _ticks_to_walk(distance_per_tick: float) -> int:
+	assert(distance_per_tick > 0.0)
+	var before := [position, _path.duplicate(), place, destination]
+	var ticks := 0
+	while is_walking():
+		_walk(distance_per_tick)
+		ticks += 1
+	position = before[0]
+	_path = before[1]
+	place = before[2]
+	destination = before[3]
+	return ticks
 
 
 func _walk(distance: float) -> void:
@@ -151,5 +201,11 @@ func _walk(distance: float) -> void:
 		_path.remove_at(0)
 		distance -= leg
 		if not is_walking():
-			place = destination
-			destination = ""
+			_arrive()
+
+
+func _arrive() -> void:
+	arrival_tick = 0
+	_position_tick = 0
+	place = destination
+	destination = ""
