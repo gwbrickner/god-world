@@ -15,6 +15,7 @@ const Plans := preload("res://plans.gd")
 const SaveStore := preload("res://save_store.gd")
 const Speed := preload("res://speed.gd")
 const Thoughts := preload("res://thoughts.gd")
+const Traits := preload("res://traits.gd")
 const Villager := preload("res://villager.gd")
 const World := preload("res://world.gd")
 
@@ -233,6 +234,14 @@ func test_snapshots_list_the_houses() -> void:
 	var snapshot := Messages.snapshot(_world, Speed.new(_config["seconds_per_tick"]))
 	assert_has(snapshot["houses"], {"place": "reed_house", "beds": 4, "residents": ["ana", "jory"]})
 	assert_eq(snapshot["houses"].size(), 3)
+
+
+func test_inherited_traits_are_the_same_after_a_save() -> void:
+	var dice := RandomNumberGenerator.new()
+	dice.seed = 7
+	for i in 200:
+		var traits: Dictionary = Traits.inherit(_mira.traits, _tom.traits, dice)
+		assert_eq(JSON.parse_string(JSON.stringify(traits, "", true, true)), traits)
 
 
 func test_a_child_on_the_way_is_saved() -> void:
