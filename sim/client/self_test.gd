@@ -1,7 +1,8 @@
 extends Node
 ## Checks the whole client against a real server, with no window or person
-## needed: it connects, inspects a villager, and compares the island it built
-## with what the server sent. CI runs the exported client this way.
+## needed: it connects, inspects a villager, gives a command and cancels its
+## plan, and compares the island it built with what the server sent. CI runs the
+## exported client this way.
 
 ## Emitted once, with what went wrong, or "" if everything worked.
 signal finished(problem: String)
@@ -17,6 +18,8 @@ const TOLERANCE := 0.01
 var client: Client
 
 var _seconds := 0.0
+var _is_command_given := false
+var _is_command_over := false
 var _received := {}  # message type -> how many
 var _places: Array = []
 var _spots: Array[Dictionary] = []  # villager id -> position, per snapshot
@@ -35,7 +38,9 @@ func _process(delta: float) -> void:
 	elif not client.connection.close_reason.is_empty():
 		_finish("the server closed the connection: %s" % client.connection.close_reason)
 	elif _has_everything():
-		_finish(scene_problem())
+		_try_a_command()
+		if _is_command_over:
+			_finish(scene_problem())
 	elif _seconds > GIVE_UP_SECONDS:
 		_finish("gave up after %d s; got %s" % [GIVE_UP_SECONDS, _received])
 
@@ -65,8 +70,22 @@ func scene_problem() -> String:
 	return ""
 
 
+## Without a brain the command fails, which is fine: the box has to show it.
+func _try_a_command() -> void:
+	var box := client.command_box
+	if not _is_command_given:
+		_is_command_given = true
+		box.submit("go home")
+	elif box.confirm.visible:
+		box.cancel.pressed.emit()
+	elif box.close.visible:
+		_is_command_over = not box.text().is_empty()
+
+
 func _on_received(type: String, body: Dictionary, _tick: int) -> void:
 	_received[type] = _received.get(type, 0) + 1
+	if type == "command_status" and body["status"] == "cancelled":
+		_is_command_over = true
 	if type == "world_static":
 		_places = body["places"]
 	elif type == "snapshot":
