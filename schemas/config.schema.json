@@ -379,6 +379,27 @@
       "type": "integer",
       "minimum": 1,
       "description": "game minutes a villager may hold goods they reserved before the hold lapses (#186, placeholder)"
+    },
+    "proposals": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "max_open",
+        "expire_days"
+      ],
+      "description": "decision 0031: villagers' building proposals; placeholders",
+      "properties": {
+        "max_open": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "open proposals in the whole village"
+        },
+        "expire_days": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "game days before an unanswered proposal closes by itself"
+        }
+      }
     }
   }
 }

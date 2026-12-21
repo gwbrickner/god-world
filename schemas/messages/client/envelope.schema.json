@@ -27,7 +27,8 @@
         "set_speed",
         "command",
         "command_status",
-        "command_confirm"
+        "command_confirm",
+        "proposal_answer"
       ]
     },
     "id": {

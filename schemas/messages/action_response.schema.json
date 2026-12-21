@@ -93,6 +93,37 @@
         "tense"
       ],
       "description": "meeting only: how the talk went, which nudges their relationship"
+    },
+    "propose": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "building",
+        "near",
+        "reason"
+      ],
+      "description": "morning_plan only, when the request had `proposals`: a building this villager asks Graeson for (decision 0031)",
+      "properties": {
+        "building": {
+          "$ref": "common.schema.json#/$defs/content_id"
+        },
+        "near": {
+          "oneOf": [
+            {
+              "$ref": "common.schema.json#/$defs/id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "one line in the villager's voice"
+        }
+      }
     }
   },
   "allOf": [
