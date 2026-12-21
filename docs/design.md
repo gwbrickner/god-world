@@ -323,6 +323,7 @@ Every feature idea so far, sorted by area. **Core** = needed for the first playa
 | Life goals | Each villager has an ambition (master smith, explorer) the AI works toward | Planned |
 | Illness and injury | Sick or hurt villagers rest, healers treat them | Planned |
 | Quirks | Small habits like humming, superstitions or hoarding | Someday |
+| Personality drift | Traits move slowly with what villagers live through, decided by evening reflections (decision 0026) | Planned |
 
 ### Society and culture
 
@@ -336,6 +337,7 @@ Every feature idea so far, sorted by area. **Core** = needed for the first playa
 | Traditions | Repeated habits become customs (“we always feast after the first snow”) | Someday |
 | Stories and songs | The AI writes village tales about past events, including about you | Someday |
 | Factions | Groups with shared views, like loyal followers versus skeptics of their god | Planned |
+| Rumors | What villagers know spreads through talks and can change on the way (decision 0026) | Planned |
 
 ### God powers
 
@@ -349,6 +351,7 @@ Every feature idea so far, sorted by area. **Core** = needed for the first playa
 | Omens and dreams | Lights in the sky, or a dream sent to one villager | Planned |
 | Terraforming | Raise land, carve rivers, plant forests | Planned |
 | Avatar mode | Walk among them in third person as a disguised traveler | Someday |
+| Favor | Powers cost favor that comes back over time, so each miracle is a choice (decision 0026) | Planned |
 
 ### Talking with your people
 
@@ -361,6 +364,7 @@ Every feature idea so far, sorted by area. **Core** = needed for the first playa
 | Deals and promises | Agreements you make are tracked, and breaking one costs trust | Planned |
 | Phone alerts | Push notifications for urgent requests, births, deaths and disasters | Planned |
 | Letters from the leader | The village leader writes to you about how things are going | Someday |
+| Petitions with support | Several villagers asking for the same thing show as one request with a count (decision 0026) | Planned |
 
 ### Villages and the continent
 
@@ -373,6 +377,7 @@ Every feature idea so far, sorted by area. **Core** = needed for the first playa
 | Trade routes | Caravans and boats moving goods between villages | Planned |
 | Diplomacy and war | Alliances, feuds, raids and wars between villages | Planned |
 | Migration | Unhappy villagers pack up and move to a village they like better | Planned |
+| Place names | Villagers name spots that matter ("Tom's Rock"), shown on the map (decision 0026) | Planned |
 
 ### Tech and eras
 
@@ -399,6 +404,7 @@ Every feature idea so far, sorted by area. **Core** = needed for the first playa
 | Timelapse | Records the village growing, then plays years back in a minute | Someday |
 | Photo mode | Hide the UI and frame shots of the village | Someday |
 | History book | The chronicle exported as a readable book | Someday |
+| While you were away | A recap of what happened since you last looked, from talk summaries and reflections (decision 0026) | Planned |
 
 ### Under the hood
 
