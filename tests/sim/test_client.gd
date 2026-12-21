@@ -262,7 +262,9 @@ func test_requests_can_be_answered() -> void:
 	assert_eq(pages.size(), 1, "only build it opens a page")
 	assert_string_contains(pages[0], "/issues/new?title=Villager%20request%3A%20a%20windmill%20%26")
 	assert_string_contains(pages[0], "&labels=villager-request")
-	assert_string_contains(pages[0].uri_decode(), "asked for: a windmill & more\n\nWhy: My arms hurt.")
+	assert_string_contains(
+		pages[0].uri_decode(), "asked for: a windmill & more\n\nWhy: My arms hurt."
+	)
 	_world.step()
 	await _until(func() -> bool: return panel.buttons.size() == 1, "the storehouse to leave")
 	assert_string_contains(panel.text(), "Being made")
