@@ -292,7 +292,7 @@ func test_someone_who_keeps_walking_is_given_up() -> void:
 		_content_step(_world)
 		if i == linger / 2:
 			assert_eq(_tom.goals[0]["target"], "ana", "still waiting")
-			var loaded := Villager.new(_tom.id)
+			var loaded := Villager.new()
 			loaded.load_state(JSON.parse_string(JSON.stringify(_tom.save_state())))
 			assert_eq(loaded.goals, _tom.goals)
 	assert_eq(_tom.goals[0]["target"], "well")

@@ -105,6 +105,7 @@ func test_a_talk_asks_once_about_the_two_of_them() -> void:
 	var other: Dictionary = request["others"][0]
 	assert_eq([other["id"], other["name"], other["traits"]], [b.id, b.name, b.traits])
 	assert_eq(other["relationship"], _world.relationships.score(a, b))
+	assert_eq(other["needs"], b.needs)
 	assert_string_starts_with(request["trigger"]["detail"], "talking with %s at the " % b.name)
 	assert_eq(request["menu"].size(), 1)
 	assert_eq(request["menu"][0]["targets"], [{"id": b.id, "label": b.name}])
@@ -183,6 +184,7 @@ func test_a_morning_plan_lists_everyone_else() -> void:
 	_world.step()
 	var others: Array = _brain.got[0]["body"]["others"]
 	assert_eq(others.size(), 7)
+	assert_does_not_have(others[0], "needs")
 	assert_does_not_have(
 		others.map(func(o: Dictionary) -> String: return o["id"]),
 		_brain.got[0]["body"]["villager"]["id"]

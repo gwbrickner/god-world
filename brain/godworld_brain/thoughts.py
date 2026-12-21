@@ -211,6 +211,8 @@ def _people(request: dict, memories: Mapping[str, list[str]]) -> str:
         return text + (f"\n## How {villager['name']} gets along with others\n\n" + "".join(others) if others else "")
     for other in request.get("others", []):
         text += f"\n## {other['name']}\n\n- Traits: {_numbers(other['traits'])}\n"
+        if "needs" in other:
+            text += f"- Needs (0 = desperate, 100 = fully met): {_numbers(other['needs'])}\n"
         text += f"- {villager['name']} and {other['name']} {_feeling(other['relationship'])}.\n"
         shared = memories.get(villager["id"], [])
         text += _memory_section(other["name"], [m for m in memories.get(other["id"], []) if m not in shared])

@@ -55,7 +55,8 @@ func ask(
 	}
 	if not others.is_empty():
 		var listed := _most_important(others, villager, world)
-		body["others"] = listed.map(_describe_other.bind(villager, world))
+		var with_needs: bool = trigger["kind"] == "meeting"
+		body["others"] = listed.map(_describe_other.bind(villager, world, with_needs))
 	_brain.send("thought_request", body, world.tick)
 	return true
 
@@ -112,13 +113,18 @@ func _most_important(others: Array, villager: Villager, world: World) -> Array:
 	return ranked.slice(0, MAX_OTHERS).map(func(row: Array) -> Villager: return row[2])
 
 
-func _describe_other(other: Villager, villager: Villager, world: World) -> Dictionary:
-	return {
+func _describe_other(
+	other: Villager, villager: Villager, world: World, with_needs: bool
+) -> Dictionary:
+	var described := {
 		"id": other.id,
 		"name": other.name,
 		"traits": other.traits,
 		"relationship": world.relationships.score(villager, other),
 	}
+	if with_needs:
+		described["needs"] = other.needs
+	return described
 
 
 func _life_stage(age: int) -> String:

@@ -15,7 +15,7 @@ from godworld_brain.stats import Stats
 from godworld_brain.thought_queue import PRIORITY, ThoughtQueue
 from godworld_brain.thoughts import TEMPLATE, build_prompt, think
 
-TOM = {"id": "tom", "name": "Tom Holt", "traits": {"kind": 0.9}, "relationship": -0.25}
+TOM = {"id": "tom", "name": "Tom Holt", "traits": {"kind": 0.9}, "needs": {"rest": 21}, "relationship": -0.25}
 TALK = {"action": "talk_to", "target": "tom", "reason": "I like Tom.", "summary": "Mira asked Tom about lunch"}
 
 EXAMPLES = Path(__file__).resolve().parents[1] / "contracts/examples"
@@ -222,6 +222,7 @@ def test_a_talk_prompt_is_about_both_of_them():
     for text in [
         "how Mira Holt and Tom Holt got along",
         "## Tom Holt\n\n- Traits: kind 0.9",
+        "fully met): rest 21\n",
         "Mira Holt and Tom Holt don't like each other.",
     ]:
         assert text in prompt, text
