@@ -562,7 +562,14 @@
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "years_per_season"
+        "years_per_season",
+        "thinks_from",
+        "helps_from",
+        "help_factor",
+        "elder_walk_factor",
+        "death_chance_from",
+        "death_chance_per_year",
+        "ill_minutes"
       ],
       "description": "phase 7 (decision 0039): years of age a villager gains at the start of every season. A placeholder Graeson tunes; changing it later only changes how fast they age from then on.",
       "properties": {
@@ -570,6 +577,48 @@
           "type": "number",
           "exclusiveMinimum": 0,
           "maximum": 10
+        },
+        "thinks_from": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 16,
+          "description": "age from which a child gets thoughts (decision 0040)"
+        },
+        "helps_from": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 16,
+          "description": "age from which a child helps at a parent's job"
+        },
+        "help_factor": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "description": "how fast a helping child works, as a share of an adult"
+        },
+        "elder_walk_factor": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "description": "elders' walking speed, as a share of an adult's"
+        },
+        "death_chance_from": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200,
+          "description": "age from which a birthday can bring death of old age"
+        },
+        "death_chance_per_year": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "description": "chance at death_chance_from, growing by this much each year after"
+        },
+        "ill_minutes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100000,
+          "description": "game minutes an elder is ill before dying of old age"
         }
       }
     }

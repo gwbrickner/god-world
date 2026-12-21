@@ -147,6 +147,12 @@
         },
         "kin": {
           "$ref": "../common.schema.json#/$defs/kin"
+        },
+        "health": {
+          "enum": [
+            "ill"
+          ],
+          "description": "phase 7: left out while they're well. `ill`: an elder before dying of old age (#287), or a villager sick from hunger (#288)."
         }
       }
     }

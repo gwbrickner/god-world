@@ -75,7 +75,7 @@ A `hello` may carry `last_seen_tick`. If more than a game hour has passed since 
 
 ### inspect and villager_detail
 
-The inspector asks only when Graeson opens it, and again each game minute while it stays open. The answer echoes the request's `id` in `re`. An unknown or departed villager comes back `found: false`, with no `villager`. The details are the snapshot fields plus `name`, `family`, `house`, `age` (in game years) and `traits` (0 to 1). From phase 4 it can also carry `thought`, `memories` (newest first), `reflection`, `relationships` (each `villager_id` and a `score` from -1, rival, to 1, close friend) and `trust` and `fear` (0 to 1). Mind fields come from the brain and are left out while it's down. From Phase 7 also `kin`, as in sim-brain.md: family and partner, with the partner's `stage` and `dead` for those who died.
+The inspector asks only when Graeson opens it, and again each game minute while it stays open. The answer echoes the request's `id` in `re`. An unknown or departed villager comes back `found: false`, with no `villager`. The details are the snapshot fields plus `name`, `family`, `house`, `age` (in game years) and `traits` (0 to 1). From phase 4 it can also carry `thought`, `memories` (newest first), `reflection`, `relationships` (each `villager_id` and a `score` from -1, rival, to 1, close friend) and `trust` and `fear` (0 to 1). Mind fields come from the brain and are left out while it's down. From Phase 7 also `kin`, as in sim-brain.md: family and partner, with the partner's `stage` and `dead` for those who died. Both a snapshot's villagers and the details carry `health: ill` while someone is ill, and leave it out while they're well (#287).
 
 ### Speed (phase 2)
 
