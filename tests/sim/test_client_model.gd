@@ -54,6 +54,21 @@ func test_villagers_slide_between_snapshots() -> void:
 	assert_eq(_model.position_of("tom"), Vector2(8.0, 0.0), "stops when it gets there")
 
 
+func test_slides_or_snaps_by_the_tick_gap_however_far_the_walk() -> void:
+	var far := Vector2(50.0, 0.0)
+	var cases := {101: true, 102: true, 103: false, 700: false, 100: false, 40: false}
+	for next_tick: int in cases:
+		before_each()
+		_snapshot(100, Vector2.ZERO)
+		_model.advance(4.0)
+		_snapshot(next_tick, far)
+		var expected := Vector2.ZERO if cases[next_tick] else far
+		assert_eq(_model.position_of("tom"), expected, "from tick 100 to %d" % next_tick)
+	_model.apply("welcome", {"time_text": ""}, 41)
+	_snapshot(41, Vector2.ZERO)
+	assert_eq(_model.position_of("tom"), Vector2.ZERO, "reconnecting snaps")
+
+
 func test_an_early_snapshot_does_not_jerk_a_sliding_villager() -> void:
 	_snapshot(1, Vector2.ZERO)
 	_model.advance(4.0)

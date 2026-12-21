@@ -2,9 +2,10 @@ extends RefCounted
 ## What the client knows about the world, built only from the sim's messages.
 ## Draws nothing, so tests can check it without a window.
 
-## The contract's snap rule: a villager who moved further than this between two
-## snapshots is put there instead of sliding.
-const SNAP_DISTANCE := 10.0
+## The contract's snap rule: villagers slide to a snapshot that's at most this
+## many ticks after the last one. After a bigger jump, or time going backward,
+## they're put in their new spots at once.
+const MAX_SLIDE_TICKS := 2
 
 ## How long a slide takes: as long as the gap between the last two snapshots,
 ## within these limits.
@@ -104,6 +105,7 @@ func _apply_static(body: Dictionary) -> void:
 
 
 func _apply_snapshot(body: Dictionary, message_tick: int) -> void:
+	var slides := tick >= 0 and message_tick > tick and message_tick - tick <= MAX_SLIDE_TICKS
 	var present := {}
 	for entry: Dictionary in body["villagers"]:
 		var id: String = entry["id"]
@@ -115,7 +117,7 @@ func _apply_snapshot(body: Dictionary, message_tick: int) -> void:
 			_introduce(id)
 		var villager := villagers[id]
 		# Slide on from where they're drawn, so an early snapshot can't jerk them.
-		villager.from = to if is_new or _snaps(villager.to, to) else position_of(id)
+		villager.from = position_of(id) if slides and not is_new else to
 		villager.to = to
 		villager.activity = entry["activity"]
 		villager.needs = entry["needs"]
@@ -126,11 +128,6 @@ func _apply_snapshot(body: Dictionary, message_tick: int) -> void:
 	tick = message_tick
 	_slide_seconds = clampf(_since_snapshot, MIN_SLIDE_SECONDS, MAX_SLIDE_SECONDS)
 	_since_snapshot = 0.0
-
-
-## Whether to put a villager at their new position instead of sliding there.
-func _snaps(before: Vector2, after: Vector2) -> bool:
-	return tick < 0 or before.distance_to(after) > SNAP_DISTANCE
 
 
 func _apply_detail(body: Dictionary) -> void:
