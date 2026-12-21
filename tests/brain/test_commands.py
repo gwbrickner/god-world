@@ -1,0 +1,322 @@
+"""Typed commands: the plan, the line Graeson confirms, and the orders."""
+
+import asyncio
+import json
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+from godworld_brain import content, messages
+from godworld_brain.app import create_app
+from godworld_brain.commands import PLAN_LIFE_SECONDS, TOO_BUSY, TOO_OLD, Commands
+from godworld_brain.config import Config
+from godworld_brain.content import Order
+from godworld_brain.fake_llm import FakeLLM
+from godworld_brain.interpreter import CannotDo, Interpreter
+from godworld_brain.llm import Failure
+from godworld_brain.thought_queue import ThoughtQueue
+
+ROOT = Path(__file__).resolve().parents[2]
+EXAMPLES = ROOT / "tests/contracts/examples"
+
+NAMES = {"mira": "Mira Holt", "tom": "Tom Holt", "ana": "Ana Reed", "jory": "Jory Reed"}
+VILLAGERS = [{"id": i, "name": n, "family": n.split()[1].lower()} for i, n in NAMES.items()]
+PLACES = [
+    {"id": "well", "label": "The well"},
+    {"id": "food_store", "label": "Food store"},
+    {"id": "holt_house", "label": "Holt house"},
+]
+MENU = [
+    {"id": "carry_on", "hint": "Back to their routine."},
+    {"id": "go_home", "hint": "Walk home."},
+    {"id": "go_to", "hint": "Walk to a place.", "targets": PLACES},
+]
+ORDERS = content.load_orders()
+START_MINUTE = 360  # 06:00
+SEVEN = 60  # the tick at 07:00
+
+
+def command(text="go", scope=None, **changes) -> dict:
+    body = {"command_id": "cmd-1", "text": text, "source": "pc", "scope": scope or {"all": True}}
+    return body | {"villagers": VILLAGERS, "menu": MENU} | changes
+
+
+def order(who="everyone", action="go_to", target="well", until=None) -> dict:
+    return {"who": who, "action": action, "target": target, "until": until}
+
+
+def answer(*orders: dict, cannot=None) -> dict:
+    return {"orders": list(orders), "cannot": cannot}
+
+
+def plan(reply: dict | Failure, body: dict | None = None, tick=SEVEN, orders=ORDERS) -> tuple[str, list[dict]]:
+    summary, planned = asyncio.run(Interpreter(FakeLLM([reply]), orders, START_MINUTE).plan(body or command(), tick))
+    message = {"re": "cmd-1", "summary": summary, "orders": planned}
+    messages.check({"v": 1, "type": "command_plan", "id": "b", "tick": 0, "body": message}, messages.FROM_BRAIN)
+    return summary, planned
+
+
+def refusal(reply: dict | Failure, body: dict | None = None) -> str:
+    with pytest.raises(CannotDo) as e:
+        plan(reply, body)
+    return str(e.value)
+
+
+def test_the_sims_content_is_read():
+    assert ORDERS["go_to"] == Order("Go to", True)
+    assert not ORDERS["carry_on"].can_wait
+    config = json.loads((ROOT / "content/config/world.json").read_text())
+    assert content.load_start_minute() == config["start_minute_of_day"]
+
+
+def test_everyone_to_the_well():
+    everyone = {"scope": {"all": True}, "action": "go_to", "target": "well"}
+    assert plan(answer(order())) == ("All 4 villagers walk to the well", [everyone])
+    assert plan(answer(order(list(NAMES)))) == ("All 4 villagers walk to the well", [everyone])
+
+
+@pytest.mark.parametrize(
+    ("given", "summary"),
+    [
+        (order(["ana"], target="food_store"), "Ana walks to the food store"),
+        (order(["tom", "mira", "tom"], target="holt_house"), "Mira and Tom walk to the Holt house"),
+        (order(["mira", "tom", "ana"], "go_home", None), "Mira, Tom and Ana go home"),
+        (order(["jory"], "go_home", None), "Jory goes home"),
+        (order("everyone", "carry_on", None), "All 4 villagers go back to their own routine"),
+        (order(["jory"], "carry_on", None), "Jory goes back to their own routine"),
+    ],
+)
+def test_the_summary_reads_the_orders_back(given, summary):
+    assert plan(answer(given))[0] == summary
+
+
+@pytest.mark.parametrize(
+    ("until", "tick", "minutes", "text"),
+    [
+        ({"day": "today", "time": "12:00"}, SEVEN, 300, "until 12:00"),
+        ({"day": "tomorrow", "time": "06:00"}, SEVEN, 1380, "until 06:00 tomorrow"),
+        ({"day": "today", "time": "06:00"}, SEVEN, 1380, "until 06:00 tomorrow"),
+        ({"day": "today", "time": "07:00"}, SEVEN, 1440, "until 07:00 tomorrow"),
+        ({"day": "tomorrow", "time": "00:00"}, SEVEN, 1020, "until 00:00 tomorrow"),
+        ({"amount": 90, "unit": "minutes"}, SEVEN, 90, "until 08:30"),
+        ({"amount": 2, "unit": "hours"}, SEVEN + 1440 * 5, 120, "until 09:00"),
+        ({"amount": 3, "unit": "days"}, SEVEN, 4320, "until 07:00 in 3 days"),
+    ],
+)
+def test_end_times_become_ticks(until, tick, minutes, text):
+    summary, orders = plan(answer(order(["mira", "tom"], until=until)), tick=tick)
+    assert orders[0]["until_tick"] == tick + minutes
+    assert summary == f"Mira and Tom wait at the well {text}"
+
+
+def test_staying_home_for_a_while():
+    given = order(["ana"], "go_home", None, {"amount": 1, "unit": "hours"})
+    assert plan(answer(given))[0] == "Ana stays home until 08:00"
+
+
+def test_several_orders_and_a_part_nobody_can_do():
+    given = answer(order(["ana"]), order(["tom"], "go_home", None), cannot="nobody knows how to build.")
+    summary, orders = plan(given)
+    assert summary == "Ana walks to the well. Tom goes home. Left out: nobody knows how to build"
+    assert len(orders) == 2
+
+
+def test_commands_that_give_no_orders_say_why():
+    assert refusal(answer(cannot="nobody knows how to build")) == "I can't do that yet: nobody knows how to build"
+    assert refusal(answer()) == "I couldn't tell what you want them to do"
+    assert refusal(answer(order(["ana"]), order())) == "I can only give each villager one order at a time"
+    assert refusal(Failure("no answer within 60 s")) == "I couldn't work that out: no answer within 60 s"
+
+
+def test_a_summary_that_would_not_fit_is_not_cut_short():
+    many = [{"id": f"v{i}", "name": f"Longname{i} Holt", "family": "holt"} for i in range(40)]
+    given = answer(order([v["id"] for v in many[:39]]))
+    assert "too much for one command" in refusal(given, command(villagers=many))
+
+
+@pytest.mark.parametrize(
+    "given",
+    [
+        order(["nobody"]),
+        order([]),
+        order(action="build"),
+        order(target="moon"),
+        order(target=None),
+        order(action="go_home", target="well"),
+        order(action="carry_on", target=None, until={"amount": 1, "unit": "hours"}),
+        order(until={"day": "today", "time": "25:00"}),
+        order(until={"amount": 0, "unit": "days"}),
+    ],
+)
+def test_the_model_can_only_answer_from_the_command(given):
+    assert refusal(answer(given)).startswith("I couldn't work that out")
+
+
+def test_a_command_for_some_villagers_stays_with_them():
+    body = command(scope={"villagers": ["mira", "ana"]})
+    summary, orders = plan(answer(order()), body)
+    assert summary == "Mira and Ana walk to the well"
+    assert orders[0]["scope"] == {"villagers": ["mira", "ana"]}
+    assert refusal(answer(order(["tom"])), body).startswith("I couldn't work that out")
+
+
+def test_villagers_who_share_a_first_name_get_their_full_name():
+    twins = [*VILLAGERS, {"id": "ana2", "name": "Ana Fenn", "family": "fenn"}]
+    assert plan(answer(order(["ana", "tom"])), command(villagers=twins))[0] == "Tom and Ana Reed walk to the well"
+
+
+def test_an_order_without_its_own_wording_is_read_back_by_its_label():
+    menu = [{"id": "pray", "hint": "Pray."}, {"id": "clean", "hint": "Clean a place.", "targets": PLACES}]
+    orders = {"clean": Order("Clean up", True)}
+    given = answer(
+        order(["ana"], "clean", "well", {"amount": 1, "unit": "hours"}),
+        order(["tom"], "pray", None),
+    )
+    assert plan(given, command(menu=menu), orders=orders)[0] == "Ana: Clean up, the well until 08:00. Tom: pray"
+
+
+def test_the_prompt_holds_what_the_model_needs():
+    prompt = Interpreter(FakeLLM([]), ORDERS, START_MINUTE).build_prompt(command("wait $here {now}"), SEVEN)
+    for text in [
+        "- The holt family: mira (Mira Holt), tom (Tom Holt)",
+        "- go_to: Walk to a place.",
+        "  - target food_store: Food store",
+        "It is 07:00.",
+        "wait $here {now}",
+    ]:
+        assert text in prompt, text
+
+
+def run(scenario, script, limit=20):
+    """Runs `scenario(commands, queue, clock)` and returns what was sent to the sim."""
+    sent = []
+
+    async def send(message_type, body):
+        envelope = {"v": 1, "type": message_type, "id": "brain-1", "tick": 0, "body": body}
+        messages.check(envelope, messages.FROM_BRAIN)
+        sent.append((message_type, body))
+        return True
+
+    async def go():
+        now = [1000.0]
+        queue = ThoughtQueue(FakeLLM(script), lambda response: send("action_response", response), limit, lambda: now[0])
+        interpreter = Interpreter(queue._llm, ORDERS, START_MINUTE)
+        commands = Commands(interpreter, queue, send, lambda: now[0])
+        thinking = asyncio.create_task(queue.run())
+        await scenario(commands, queue, now)
+        thinking.cancel()
+
+    asyncio.run(go())
+    return sent
+
+
+async def settle():
+    for _ in range(20):
+        await asyncio.sleep(0)
+
+
+async def give(commands, command_id="cmd-1"):
+    await commands.on_command(command(command_id=command_id), SEVEN)
+
+
+def confirm(yes=True, command_id="cmd-1") -> dict:
+    return {"command_id": command_id, "confirmed": yes}
+
+
+def test_confirming_sends_exactly_the_planned_orders_once():
+    async def scenario(commands, queue, now):
+        await give(commands)
+        await settle()
+        now[0] += PLAN_LIFE_SECONDS
+        await commands.on_confirm(confirm())
+        await commands.on_confirm(confirm())
+
+    sent = run(scenario, [answer(order(["ana"], until={"amount": 1, "unit": "hours"}))])
+    assert [t for t, _ in sent] == ["command_plan", "god_orders", "command_plan"]
+    assert sent[1][1] == {"command_id": "cmd-1", "orders": sent[0][1]["orders"]}
+    assert sent[2][1] == {"re": "cmd-1", "summary": TOO_OLD, "orders": []}
+
+
+def test_a_cancelled_plan_is_gone():
+    async def scenario(commands, queue, now):
+        await give(commands)
+        await settle()
+        await commands.on_confirm(confirm(False))
+        assert commands._plans == {}
+
+    assert [t for t, _ in run(scenario, [answer(order())])] == ["command_plan"]
+
+
+def test_a_plan_that_got_too_old_is_not_carried_out():
+    async def scenario(commands, queue, now):
+        await give(commands)
+        await settle()
+        now[0] += PLAN_LIFE_SECONDS + 1
+        await commands.on_confirm(confirm())
+
+    sent = run(scenario, [answer(order())])
+    assert sent[1:] == [("command_plan", {"re": "cmd-1", "summary": TOO_OLD, "orders": []})]
+
+
+def test_an_impossible_command_and_a_broken_model_give_plans_without_orders():
+    async def scenario(commands, queue, now):
+        await give(commands, "a")
+        await give(commands, "b")
+        await settle()
+        window = queue.stats.report()["1"]
+        assert (window["done"], window["failed"]) == (1, 1)
+
+    sent = run(scenario, [answer(cannot="nobody can fly"), Failure("down")])
+    assert [body["orders"] for _, body in sent] == [[], []]
+    assert sent[0][1]["summary"] == "I can't do that yet: nobody can fly"
+
+
+def test_a_bug_in_planning_is_reported_and_the_queue_goes_on():
+    def script(m, s):
+        if "boom" in m[0]["content"]:
+            raise RuntimeError("oops")
+        return answer(order())
+
+    async def scenario(commands, queue, now):
+        await commands.on_command(command("boom", command_id="a"), SEVEN)
+        await give(commands, "b")
+        await settle()
+
+    sent = run(scenario, script)
+    assert [(b["re"], len(b["orders"])) for _, b in sent] == [("a", 0), ("b", 1)]
+
+
+def test_commands_go_before_villager_thoughts():
+    request = json.loads((EXAMPLES / "thought_request.json").read_text())["body"]
+    idle = {"action": "idle", "target": None, "reason": "Rain."}
+
+    async def scenario(commands, queue, now):
+        await queue.add(request)
+        await give(commands)
+        await settle()
+
+    script = lambda m, s: answer(order()) if "orders" in s.get("properties", {}) else idle  # noqa: E731
+    assert [t for t, _ in run(scenario, script)] == ["command_plan", "action_response"]
+
+
+def test_too_many_commands_at_once():
+    async def scenario(commands, queue, now):
+        await give(commands, "a")
+        await give(commands, "b")
+        await settle()
+
+    sent = run(scenario, [answer(order())], limit=1)
+    assert [(b["re"], b["summary"]) for _, b in sent] == [("a", TOO_BUSY), ("b", "All 4 villagers walk to the well")]
+
+
+def test_the_whole_way_over_the_socket():
+    llm = FakeLLM([answer(order())])
+    with TestClient(create_app(Config(), llm)) as client, client.websocket_connect("/v1/sim") as sim:
+        sim.send_json(json.loads((EXAMPLES / "hello.json").read_text()))
+        sim.send_json({"v": 1, "type": "god_command", "id": "sim-2", "tick": 120, "body": command("to the well")})
+        made = sim.receive_json()
+        assert (made["type"], made["body"]["re"]) == ("command_plan", "cmd-1")
+        assert "It is 08:00." in llm.asked[0].messages[0]["content"]
+        sim.send_json({"v": 1, "type": "command_confirm", "id": "sim-3", "tick": 121, "body": confirm()})
+        orders = sim.receive_json()
+        assert (orders["type"], orders["body"]["orders"]) == ("god_orders", made["body"]["orders"])

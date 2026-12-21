@@ -3,5 +3,11 @@
   "label": "Go home",
   "hint": "Walk to their own house. With an end time, stay home until then.",
   "target": "none",
-  "can_wait": true
+  "can_wait": true,
+  "readback": {
+    "many": "go home",
+    "one": "goes home",
+    "many_until": "stay home",
+    "one_until": "stays home"
+  }
 }

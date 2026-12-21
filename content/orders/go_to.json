@@ -3,5 +3,11 @@
   "label": "Go to",
   "hint": "Walk to a place. With an end time, wait there until then.",
   "target": "place",
-  "can_wait": true
+  "can_wait": true,
+  "readback": {
+    "many": "walk to {target}",
+    "one": "walks to {target}",
+    "many_until": "wait at {target}",
+    "one_until": "waits at {target}"
+  }
 }
