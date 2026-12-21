@@ -3,7 +3,7 @@ from godworld_brain.config import Config, load
 
 
 def test_defaults():
-    assert load([], {}) == Config(host="127.0.0.1", port=8771, llama_url="http://127.0.0.1:8080")
+    assert load([], {}) == Config(host="127.0.0.1", port=8765, llama_url="http://127.0.0.1:8080")
 
 
 def test_options_beat_the_environment():

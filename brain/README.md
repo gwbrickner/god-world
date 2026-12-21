@@ -11,7 +11,7 @@ uv run python -m godworld_brain
 | Option | Environment variable | Default | What it is |
 | --- | --- | --- | --- |
 | `--host` | `GODWORLD_BRAIN_HOST` | `127.0.0.1` | Address to listen on |
-| `--port` | `GODWORLD_BRAIN_PORT` | `8771` | Port to listen on |
+| `--port` | `GODWORLD_BRAIN_PORT` | `8765` | Port to listen on |
 | `--llama-url` | `GODWORLD_LLAMA_URL` | `http://127.0.0.1:8080` | llama.cpp's server (not used yet) |
 
 An option beats its environment variable.

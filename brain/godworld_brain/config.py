@@ -5,7 +5,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
 DEFAULT_HOST = "127.0.0.1"
-DEFAULT_PORT = 8771
+DEFAULT_PORT = 8765
 DEFAULT_LLAMA_URL = "http://127.0.0.1:8080"
 
 
