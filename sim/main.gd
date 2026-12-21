@@ -21,6 +21,9 @@ extends Node
 ##                     client_port in content/config/world.json. 0 = any free port.
 ##   --brain-url URL   with --server: the brain to dial, or "none". Without this
 ##                     it's DEFAULT_BRAIN_URL. The world runs the same without one.
+##   --fast-tick-seconds S  with --server: how long a tick takes at fast instead, for checks
+##                     on a throwaway world (#295). Refused unless the save folder has a
+##                     file named .throwaway in it. Ticks are the same, only quicker.
 ##   --stop-file PATH  with --server: save and quit once this file exists.
 ##                     infra/run-server.sh uses it to pass on SIGTERM, which
 ##                     kills Godot without telling any script.
@@ -51,6 +54,9 @@ const RUN_TICKS_ARG := "--run-ticks"
 const SAVE_DIR_ARG := "--save-dir"
 const STOP_FILE_ARG := "--stop-file"
 const CLIENT_PORT_ARG := "--client-port"
+const FAST_TICK_ARG := "--fast-tick-seconds"
+## In a save folder, it says the world in there may be thrown away.
+const THROWAWAY_FILE := ".throwaway"
 const BRAIN_URL_ARG := "--brain-url"
 const CONNECT_ARG := "--connect"
 const SELF_TEST_ARG := "--self-test"
@@ -110,7 +116,12 @@ func _ready() -> void:
 		if _brain_url != NO_BRAIN and not BrainLink.is_url(_brain_url):
 			_fail('%s needs a ws:// address, or "%s"' % [BRAIN_URL_ARG, NO_BRAIN])
 			return
+		var fast_tick := _value_of(FAST_TICK_ARG, args)
+		if FAST_TICK_ARG in args and not _is_throwaway(fast_tick, save_dir):
+			return
 		_start_server(SaveStore.DEFAULT_DIR if save_dir.is_empty() else save_dir)
+		if not fast_tick.is_empty() and _speed != null:
+			_speed.set_fast(fast_tick.to_float())
 	elif SELF_TEST_ARG in args:
 		_test_client(_value_of(SELF_TEST_ARG, args))
 	else:
@@ -286,6 +297,17 @@ func _fill_from_content() -> bool:
 
 
 ## The argument after `option`, or "" if there isn't one.
+## Whether a faster fast speed may be used with this save folder. Says why not if it can't.
+func _is_throwaway(seconds: String, save_dir: String) -> bool:
+	if not seconds.is_valid_float() or seconds.to_float() <= 0.0:
+		_fail("%s needs a number of seconds above 0" % FAST_TICK_ARG)
+		return false
+	if save_dir.is_empty() or not FileAccess.file_exists(save_dir.path_join(THROWAWAY_FILE)):
+		_fail("%s is only for a save folder with a %s file in it" % [FAST_TICK_ARG, THROWAWAY_FILE])
+		return false
+	return true
+
+
 func _value_of(option: String, args: PackedStringArray) -> String:
 	var index := args.find(option)
 	return args[index + 1] if index >= 0 and index + 1 < args.size() else ""

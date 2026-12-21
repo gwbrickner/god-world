@@ -61,6 +61,7 @@ func step(world: RefCounted) -> void:
 	for one in dead:
 		if "x" not in one and world.tick >= one["funeral_tick"] + int(_rules["funeral_minutes"]):
 			_bury(one, world)
+			world.chronicle.add(world.tick, "The village buried %s" % one["name"])
 
 
 ## Whoever is being buried right now.
