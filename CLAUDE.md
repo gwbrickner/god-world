@@ -6,28 +6,33 @@ A persistent 3D god game. Little AI villagers live in a Godot world that runs 24
 
 ## Rule zero: ask, don't guess
 
-**Graeson makes every design decision. You implement them.** This rule beats every other rule in this file, including speed.
+**Graeson makes the game-design decisions. Lead makes every other decision and directs the builder. Nobody fills a gap with a guess.** This rule beats every other rule in this file, including speed. Graeson wants to stay high-level (decision 0013), so only game design goes to him.
 
-**What counts as a design decision.** It's anything that changes how the game plays, looks or feels, or how its systems fit together. That includes:
+**Graeson decides (game design):**
 
-- gameplay rules and numbers
-- what villagers can do or know
-- the sim-brain contract, data schemas and the save format
-- new dependencies, services or tools
-- folder structure beyond what the design doc lists
-- which model to use
-- anything the design doc doesn't already settle
+- how the game plays, looks and feels: gameplay rules, what villagers can do or know, art direction
+- scope and priorities: what gets built, and the order of phases
+- any gameplay numbers he wants to set himself (placeholders are fine until he tunes them)
+- big one-way or costly choices: the model, hardware, anything that costs money, anything that touches the live world
+- anything that would change `docs/design.md`
 
-When in doubt, it's a design decision.
+**Lead decides (everything else), and records each call in `docs/decisions/`:**
 
-**What isn't a design decision.** How you write code to meet an issue's acceptance criteria, once the design doc and the issue already settle the behavior: names, internal structure, how the tests are laid out.
+- the contracts, data schemas and save format, built to match Graeson's design
+- dependencies, services, tools and their versions; folder structure; CI and process
+- placeholder numbers, and how phases split into issues
+- anything the builder asks that isn't game design
+
+**Builder decides:** how to write code to meet an issue's acceptance criteria, once the design doc and the issue settle the behavior: names, internal structure, how the tests are laid out.
+
+When in doubt whether something is game design, lead asks Graeson.
 
 **How to ask:**
 
-- In a live session, stop and ask Graeson directly. Give 2 to 4 options, what each one costs, and which one you'd pick.
-- Outside a live session, comment on the issue with the same options, add the `question` label and switch to a different `ready` issue. Don't merge anything that depends on the answer.
+- **Builder → lead:** comment on the issue starting with `@lead:`, with the options, what each one costs and your pick. Then keep working on whatever doesn't depend on the answer. Don't ask Graeson directly, even in a live session, unless lead isn't reachable and the answer is clearly game design.
+- **Lead → Graeson:** in a live session, ask directly with 2 to 4 options, their costs and a recommendation. Otherwise file a `question` issue with the same, send `infra/notify.sh question`, and switch to other work. Don't merge anything that depends on the answer.
 - Write every answer down in `docs/decisions/` (one short file per decision) so nobody asks twice.
-- Issues written by `lead` may only contain behavior that's already decided. Anything open becomes a `question` issue first.
+- Issues written by `lead` may only contain behavior that's already decided. Anything open in game design becomes a `question` issue first.
 
 ## Don't make things up
 
@@ -40,10 +45,10 @@ When in doubt, it's a design decision.
 
 | Who | Linux user | Role |
 | --- | --- | --- |
-| Claude account A | `lead` | Plans phases into issues, owns `docs/contracts/` and `schemas/`, owns CI, writes risk reviews on `engine` and `brain` PRs, keeps docs current |
+| Claude account A | `lead` | Makes every non-design decision and directs builder. Plans phases into issues, owns `docs/contracts/` and `schemas/`, owns CI, writes risk reviews on `engine` and `brain` PRs, keeps docs current |
 | Claude account B | `builder` | Takes `ready` issues, implements them on a branch, writes tests, opens PRs that auto-merge when CI is green |
 | Gemini (later) | via GitHub | Jules side tasks labeled `jules`, PR reviews, concept art, villager content |
-| Graeson | owner | Design calls, playtesting, bug reports. Reach him with an issue labeled `question` |
+| Graeson | owner | Game-design calls, playtesting, bug reports. Only lead brings him questions (a `question` issue plus a phone push) |
 
 Until Gemini is set up, `builder` also writes villager content and `lead` does all risk reviews.
 
@@ -73,12 +78,12 @@ Until Gemini is set up, `builder` also writes villager content and `lead` does a
 4. Commit messages say what changed and reference the issue (`#12`).
 5. Open the PR with `Closes #N`, then turn on auto-merge: `gh pr merge --auto --squash`.
 6. CI red: fix it on the same branch. Don't open a second PR.
-7. `engine` and `brain` PRs get a risk review from `lead`. A real problem gets the `hold` label, which blocks the merge until it's fixed and the label is removed.
+7. `engine` and `brain` PRs get a risk review from `lead` before they merge. `ci` adds `hold` to every new one, and lead removes it after a clean review. A real problem keeps `hold` on, which blocks the merge until it's fixed. Only lead removes `hold` (decision 0012).
 8. Stopping mid-task (usage limit, end of session): leave a handoff comment on the issue saying what's done, what's left and anything tricky, so the other account can pick it up.
 
 ## Conventions and progress reports
 
-`docs/conventions.md` (written by `lead` and approved by Graeson) is the source for code formatting, linting, commit messages, the PR and issue templates, and the progress report format. Until it exists, ask before picking any of these.
+`docs/conventions.md` (written and owned by `lead`) is the source for code formatting, linting, commit messages, the PR and issue templates, and the progress report format. Until it exists, ask before picking any of these.
 
 - Run the formatters and linters before every commit. The pre-commit hooks and the `ci` job run the same checks.
 - Fill in every section of the PR template. Write "n/a" where one doesn't apply instead of deleting it.

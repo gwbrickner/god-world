@@ -489,12 +489,12 @@ With nobody approving merges, the tests are the reviewer. These guardrails make 
 
 These go in CLAUDE.md at the repo root so every session, Claude or Gemini, starts from the same context.
 
-1. **Ask, don’t guess.** Graeson makes every design decision: anything that changes how the game plays, looks or feels, or how systems fit together, plus contracts, schemas, save format, dependencies and model choice. In a live session, ask him directly with options and a recommendation. Otherwise, comment on the issue, add the `question` label and switch to another issue.
+1. **Ask, don’t guess.** Graeson makes the game-design decisions: how the game plays, looks and feels, scope and priorities, and big one-way choices like the model. The lead makes every other decision (contracts, schemas, save format, dependencies, tools, process) and directs the builder, who asks the lead. The lead brings Graeson only design questions: in a live session directly, otherwise as a `question` issue.
 2. **Don’t make things up.** If you don’t know something, check the docs or test it, and if you still can’t confirm it, say so. Never invent numbers, results or APIs, and never weaken a test to get CI green.
 3. Read the design doc and your issue before writing code. If they conflict, ask on the issue instead of guessing.
 4. One issue, one branch, one PR. Don’t fix unrelated things on the way, file them as new issues.
 5. Every PR adds or updates tests. A feature without a test isn’t done.
-6. Only the lead changes `docs/contracts/` and `schemas/`, and only after Graeson approves. Builders who need a change open an issue for it.
+6. Only the lead changes `docs/contracts/` and `schemas/`, matching Graeson’s design. Builders who need a change ask the lead on their issue.
 7. New content is data files, not code, whenever the engine already supports it.
 8. The LLM never gets direct control. Anything it returns goes through the action menu and gets validated.
 9. Never touch the live VM or the live world’s save data.
