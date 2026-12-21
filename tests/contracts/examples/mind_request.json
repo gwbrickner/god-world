@@ -1,0 +1,11 @@
+{
+  "v": 1,
+  "type": "mind_request",
+  "id": "sim-001200",
+  "tick": 3000,
+  "body": {
+    "request_id": "mr-000007",
+    "villager_id": "mira",
+    "max_memories": 5
+  }
+}

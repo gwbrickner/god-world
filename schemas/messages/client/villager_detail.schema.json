@@ -70,6 +70,71 @@
               "type": "null"
             }
           ]
+        },
+        "thought": {
+          "$ref": "../common.schema.json#/$defs/line",
+          "description": "phase 4: their latest thought, from the brain"
+        },
+        "memories": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "tick",
+              "text"
+            ],
+            "properties": {
+              "tick": {
+                "$ref": "../common.schema.json#/$defs/tick"
+              },
+              "text": {
+                "$ref": "../common.schema.json#/$defs/line"
+              }
+            }
+          },
+          "description": "phase 4: recent memories, newest first"
+        },
+        "reflection": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 600,
+          "description": "phase 4: their last evening reflection"
+        },
+        "relationships": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "villager_id",
+              "score"
+            ],
+            "properties": {
+              "villager_id": {
+                "$ref": "../common.schema.json#/$defs/id"
+              },
+              "score": {
+                "type": "number",
+                "minimum": -1,
+                "maximum": 1
+              }
+            }
+          },
+          "description": "phase 4: how they feel about others, -1 (rival) to 1 (close friend)"
+        },
+        "trust": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "phase 4: trust in Graeson"
+        },
+        "fear": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "phase 4: fear of Graeson"
         }
       }
     }
