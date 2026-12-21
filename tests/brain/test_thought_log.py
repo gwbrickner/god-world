@@ -61,6 +61,7 @@ def test_what_is_written_down(tmp_path):
     assert entry == {
         "request": REQUEST["body"],
         "memories": {"v-mira": []},
+        "reflection": None,
         "messages": [{"role": "user", "content": build_prompt(REQUEST["body"])}],
         "raw": '{"action": ...',
         "answer": IDLE,

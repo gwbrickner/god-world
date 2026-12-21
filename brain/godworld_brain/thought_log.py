@@ -23,14 +23,15 @@ class ThoughtLog:
         self._file = RotatingFileHandler(path, maxBytes=max_bytes, backupCount=max_files - 1, encoding="utf-8")
 
     def write(
-        self, request: dict, messages: list[dict], reply: Reply, memories: dict[str, list[str]] | None = None
+        self, request: dict, messages: list[dict], reply: Reply, memories: dict[str, list[str]], reflection: str | None
     ) -> None:
-        """`memories` are the ones in the prompt, by villager id. They aren't in the request."""
+        """`memories` (by villager id) and `reflection` are what's in the prompt, but not in the request."""
         is_failure = isinstance(reply.answer, Failure)
         entry = {
             "at": datetime.now(UTC).isoformat(timespec="milliseconds"),
             "request": request,
-            "memories": memories or {},
+            "memories": memories,
+            "reflection": reflection,
             "messages": messages,
             "raw": reply.raw,
             "answer": None if is_failure else reply.answer,

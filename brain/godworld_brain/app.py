@@ -13,7 +13,8 @@ from godworld_brain.commands import Commands
 from godworld_brain.config import Config
 from godworld_brain.interpreter import Interpreter
 from godworld_brain.llm import LLM, LlamaServer
-from godworld_brain.memory import TALK_RULES, MemoryStore
+from godworld_brain.memory import MemoryStore
+from godworld_brain.minds import StoredMinds
 from godworld_brain.sim_link import SimLink
 from godworld_brain.stats import Stats
 from godworld_brain.thought_log import ThoughtLog
@@ -37,18 +38,7 @@ def create_app(config: Config, llm: LLM | None = None) -> FastAPI:
         memories = MemoryStore(config.memory_db, config.memory_rules)
         app.state.memories = memories
 
-        def recall(villager_id: str, kind: str) -> list[str]:
-            rules = TALK_RULES if kind == "meeting" else None
-            try:
-                return [memory.text for memory in memories.for_prompt(link.world_id, villager_id, rules)]
-            except sqlite3.Error:
-                log.exception("couldn't read what %s remembers", villager_id)
-                return []
-
-        queue = ThoughtQueue(
-            llm or server, respond, config.queue_limit, stats=stats, thought_log=thought_log, recall=recall
-        )
-        link.handlers["thought_request"] = queue.add
+        queue = ThoughtQueue(llm or server, respond, config.queue_limit, stats=stats, thought_log=thought_log)
         interpreter = Interpreter(llm or server, content.load_orders(), content.load_start_minute())
         commands = Commands(interpreter, queue, link.send)
 
@@ -64,14 +54,23 @@ def create_app(config: Config, llm: LLM | None = None) -> FastAPI:
             except sqlite3.Error:
                 log.exception("couldn't store the memory %s", event["event_id"])
 
+        sims_gone = 0
+
+        async def on_thought(request: dict) -> None:
+            visit = sims_gone
+            await queue.add(request, StoredMinds(memories, link.world_id, link.tick, lambda: sims_gone != visit))
+
         async def on_command(command: dict) -> None:
             await commands.on_command(command, link.tick)
 
         def on_lost() -> None:
+            nonlocal sims_gone
+            sims_gone += 1
             queue.clear()
             commands.clear()
 
         link.handlers["hello"] = on_hello
+        link.handlers["thought_request"] = on_thought
         link.handlers["memory_event"] = on_memory
         link.handlers["god_command"] = on_command
         link.handlers["command_confirm"] = commands.on_confirm
