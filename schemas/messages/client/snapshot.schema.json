@@ -99,6 +99,16 @@
           "description": "until_tick as a game date from the sim's calendar, like time_text; null with no target"
         }
       }
+    },
+    "stores": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "../common.schema.json#/$defs/content_id"
+      },
+      "additionalProperties": {
+        "$ref": "../common.schema.json#/$defs/count_map"
+      },
+      "description": "what each store place holds, place id -> item -> count (Phase 5, #186). Left out before Phase 5."
     }
   }
 }
