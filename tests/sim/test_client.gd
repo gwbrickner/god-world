@@ -166,7 +166,7 @@ func test_the_self_test_compares_the_panels_with_the_snapshot() -> void:
 	)
 	site.project["minutes"] = 480.0  # half of it
 	var asked := {"building": "house", "near": null, "reason": "We sleep on top of each other."}
-	assert_true(_world.proposals.open(_world.entities["mira"], asked, _world))
+	assert_true(_world.requests.ask_for(_world.entities["mira"], asked, _world))
 	var test: SelfTest = add_child_autofree(SelfTest.new("127.0.0.1:%d" % _server.port()))
 	var results: Array[String] = []
 	test.finished.connect(func(problem: String) -> void: results.append(problem))
@@ -221,7 +221,7 @@ func test_a_proposal_can_be_answered() -> void:
 	if not await _until(_is_showing.bind(0), "first snapshot"):
 		return
 	var asked := {"building": "storehouse", "near": "forest_1", "reason": "Logs everywhere!"}
-	assert_true(_world.proposals.open(_world.entities["mira"], asked, _world))
+	assert_true(_world.requests.ask_for(_world.entities["mira"], asked, _world))
 	var answers := []
 	_server.proposal_answered.connect(
 		func(_w: World, id: String, is_approved: bool) -> void: answers.append([id, is_approved])
@@ -233,13 +233,13 @@ func test_a_proposal_can_be_answered() -> void:
 	assert_string_contains(panel.text(), "Mira Holt asks for a storehouse, near The forest")
 	assert_string_contains(panel.text(), "Logs everywhere!")
 	assert_string_contains(panel.text(), "2 builders, 30 wood")
-	var id := "proposal-mira-0"
+	var id := "request-1"
 	panel.approve[id].pressed.emit()
 	await _until(func() -> bool: return not answers.is_empty(), "the answer")
 	assert_eq(answers, [[id, true]])
 	await get_tree().process_frame
 	assert_false(panel.approve[id].visible, "only once")
-	_world.entities["mira"].proposal = {}
+	_world.requests.board.clear()
 	_world.step()
 	await _until(func() -> bool: return panel.approve.is_empty(), "an empty panel")
 

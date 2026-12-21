@@ -60,7 +60,8 @@ what they remember.
 LEAVE_OUT_THEN = "Leave it out if one is enough."
 EMPTY_THEN = "Empty ([]) if one is enough."
 
-# Follows PLAN_RULES when the villager may ask for a building (decision 0031). Both extra fields are always there then,
+# Follows PLAN_RULES when the villager may ask for a building, or back a request that's on the board (decisions 0031 and
+# 0036). Both extra fields are always there then,
 # empty or null if need be: a field that may be left out is one the model never adds (#229).
 PROPOSE_RULES = """
 Villagers can't put up a building by themselves, but they can ask the god for one. Nothing is built unless the god
@@ -68,13 +69,23 @@ says yes, and asking takes none of their time.
 $needs
 Always add this as the last field. It's their request if one of these matters to them, and null if none does:
 
+$forms$offered"""
+
+ASK_FORM = """\
 - "propose": {"building": "<building id>", "near": <a place id from below, or null>, "reason": "<one short sentence to
   the god in the villager's own voice: why the village needs it>"}
+"""
 
+ASK_OFFER = """
 What can be asked for:
 
 $buildings
 - near one of: $near
+"""
+
+# One field for both, so there's one choice to make. The answer to the sim has `back` instead.
+BACK_FORM = """\
+- "propose": {"request_id": "<request id>"} to agree with a request that others already made
 """
 
 # How many goals can follow a plan's first one.
@@ -140,6 +151,8 @@ async def think(request: dict, llm: LLM, thought_log: ThoughtLog | None = None, 
         answer = {name: value for name, value in answer.items() if name != "reflection"}
     if kind == "morning_plan":
         answer = {name: value for name, value in answer.items() if value or name not in ("then", "propose")}
+        if "request_id" in answer.get("propose", {}):
+            answer["back"] = answer.pop("propose")
     minds.keep_thought(request["villager"]["id"], answer["reason"])
     return _response(request, "ok") | answer
 
@@ -239,10 +252,15 @@ def _choice(entry: dict) -> dict:
 def _propose_choice(request: dict) -> dict:
     if "proposals" not in request:
         return {}
-    buildings = [building["id"] for building in request["proposals"]["buildings"]]
-    near = [place["id"] for place in request["proposals"]["near"]]
-    fields = {"building": {"enum": buildings}, "near": {"enum": [*near, None]}, "reason": LINE}
-    return {"propose": {"anyOf": [_object(fields), {"type": "null"}]}}
+    offer = request["proposals"]
+    choices = [{"type": "null"}]
+    if offer["buildings"]:
+        buildings = [building["id"] for building in offer["buildings"]]
+        near = [place["id"] for place in offer["near"]]
+        choices.append(_object({"building": {"enum": buildings}, "near": {"enum": [*near, None]}, "reason": LINE}))
+    if offer.get("open"):
+        choices.append(_object({"request_id": {"enum": [asked["id"] for asked in offer["open"]]}}))
+    return {"propose": {"anyOf": choices}}
 
 
 def _object(fields: dict, optional: dict | None = None) -> dict:
@@ -276,11 +294,19 @@ def _propose_rules(request: dict) -> str:
         return ""
     offer = request["proposals"]
     needs = "".join(f"- {need}\n" for need in offer.get("village_needs", []))
-    return Template(PROPOSE_RULES).substitute(
-        buildings="\n".join(f"- building {b['id']}: {b['label']} ({b['detail']})" for b in offer["buildings"]),
-        near=", ".join(place["id"] for place in offer["near"]),
-        needs=f"\nWhat only a new building would change:\n\n{needs}" if needs else "",
-    )
+    needs = f"\nWhat only a new building would change:\n\n{needs}" if needs else ""
+    forms, offered = "", ""
+    if offer["buildings"]:
+        forms += ASK_FORM
+        offered = Template(ASK_OFFER).substitute(
+            buildings="\n".join(f"- building {b['id']}: {b['label']} ({b['detail']})" for b in offer["buildings"]),
+            near=", ".join(place["id"] for place in offer["near"]),
+        )
+    if offer.get("open"):
+        forms += BACK_FORM
+        asked = "".join(f"- request {r['id']}: {r['title']} ({r['backers']} want it)\n" for r in offer["open"])
+        needs += f"\nWhat others already asked the god for:\n\n{asked}"
+    return Template(PROPOSE_RULES).substitute(needs=needs, forms=forms, offered=offered)
 
 
 def _reflection_section(request: dict, reflection: str | None) -> str:
