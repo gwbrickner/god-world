@@ -96,6 +96,9 @@ func _check_goods(world: World) -> PackedStringArray:
 				problems.append("%s has %d of %s" % [holder.id, counts[item], item])
 			if holder is Place and world.stores.available(holder.id, item, world) < 0:
 				problems.append("%s has less %s than is reserved" % [holder.id, item])
+	for villager: Villager in world.entities_of("villager"):
+		if villager.tool_uses > 0.0:
+			found["tool"] = found.get("tool", 0) + 1
 	var items := found.duplicate()
 	items.merge(world.stores.made)
 	for item: String in items:

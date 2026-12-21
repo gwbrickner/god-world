@@ -138,6 +138,9 @@ func _inspect(fields: Dictionary) -> String:
 
 func test_the_inspector_shows_their_job() -> void:
 	assert_string_contains(_inspect({"job": "woodcutter"}), "age 41, woodcutter")
+	assert_string_contains(_inspect({"tool": 32}), "Tool, 32 uses left")
+	assert_string_contains(_inspect({"tool": 1}), "Tool, 1 use left")
+	assert_false("Tool" in _inspect({}))
 
 
 func test_the_inspector_shows_what_is_on_their_mind() -> void:

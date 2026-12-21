@@ -17,6 +17,11 @@ static func count_text(id: String, count: int) -> String:
 	return "%d %s" % [count, _item(id)["label" if count == 1 else "plural"]]
 
 
+## For example "tools".
+static func plural(id: String) -> String:
+	return _item(id)["plural"]
+
+
 ## How much hunger eating one refills. 0 for what isn't food.
 static func food(id: String) -> float:
 	return _item(id).get("food", 0.0)

@@ -3,8 +3,8 @@ extends RefCounted
 ## content/items/, and villagers carry goods between them.
 ##
 ## Every unit is in exactly one place: made, it's in someone's hands, and from there
-## it's put in a store or used up. So for every item, made = in stores + carried +
-## used, always.
+## it's put in a store, used up, or for a tool, in use (see tools.gd). So for every
+## item, made = in stores + carried + in use + used, always.
 ##
 ## Before taking goods a villager reserves them, so two villagers can't both walk
 ## over for the last log.
@@ -122,6 +122,37 @@ func use(villager: Villager, item: String, count: int) -> int:
 	_change(villager.carrying, item, -gone)
 	_change(used, item, gone)
 	return gone
+
+
+## One of what they carry goes into use: it's not in their hands anymore, and counts as
+## used once it's worn out.
+func start_using(villager: Villager, item: String) -> void:
+	_change(villager.carrying, item, -1)
+
+
+func count_worn_out(item: String) -> void:
+	_change(used, item, 1)
+
+
+## Brings everything they carry to the nearest store. Returns false if there's no way.
+func put_away(villager: Villager, world: RefCounted) -> bool:
+	var stores: Array = world.entities_of("place").filter(
+		func(place: Place) -> bool: return place.is_store
+	)
+	var store: Place = Place.nearest(stores, villager, world)
+	if store == null:
+		return false
+	if villager.place != store.id:
+		return villager.walk_to(store.id, world)
+	for item: String in villager.carrying.keys():
+		put(villager, item, villager.carrying[item], world)
+	return true
+
+
+## The nearest store with some that nobody has reserved, or null.
+func nearest_with(item: String, villager: Villager, world: RefCounted) -> Place:
+	var has_some := func(place: Place) -> bool: return available(place.id, item, world) > 0
+	return Place.nearest(world.entities_of("place").filter(has_some), villager, world)
 
 
 ## How many of a store's items nobody has reserved.
