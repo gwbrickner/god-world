@@ -36,6 +36,8 @@ static func task(order: Dictionary, kind: Dictionary, world: RefCounted) -> Stri
 	var where := ""
 	if kind["target"] == "job":
 		where = Jobs.label(order["target"])
+	elif kind["target"] == "building":
+		where = world.entities[order["target"]].label
 	elif order["target"] in world.entities:
 		where = target(order["target"], world)
 	# The plan's wording for several villagers fits after "to" as well.

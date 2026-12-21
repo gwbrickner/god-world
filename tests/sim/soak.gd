@@ -39,6 +39,12 @@ const ORDERS := [
 ## The server's frame time.
 const FRAME_SECONDS := 0.1
 
+## On the first day, before work starts.
+const BUILD_AT := 60
+const BUILD_ORDER := {
+	"scope": {"all": true}, "action": "build", "target": "storehouse", "near": "well"
+}
+
 var _orders := Orders.new()
 var _orders_given := 0
 
@@ -81,6 +87,8 @@ func _soak(save_dir: String) -> bool:
 	while world.tick < TICKS:
 		for i in clock.advance(FRAME_SECONDS):
 			world.step()
+			if world.tick == BUILD_AT:
+				_orders.hand_out(BUILD_ORDER, world)  # checked at the end
 			_count_spoiled(world)
 			if world.tick <= DAYS_COUNTED * 1440:
 				_count_minutes(world)
@@ -112,9 +120,13 @@ func _soak(save_dir: String) -> bool:
 		)
 		return false
 	print("soak: %d food spoiled, %d loads gathered in free time" % [_spoiled, _loads])
+	var is_finished: bool = (
+		"storehouse_1" in world.entities and world.entities["storehouse_1"].is_built()
+	)
 	var idle := _without_work_or_free_time(world)
-	if not idle.is_empty() or _talks == 0:
-		printerr("SOAK FAIL: %d talks, and too little work or free time: %s" % [_talks, idle])
+	if not idle.is_empty() or _talks == 0 or not is_finished:
+		printerr("SOAK FAIL: %d talks, storehouse finished: %s" % [_talks, is_finished])
+		printerr("SOAK FAIL: too little work or free time: %s" % [idle])
 		return false
 	var seconds := (Time.get_ticks_msec() - started) / 1000.0
 	print(

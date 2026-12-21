@@ -1,0 +1,350 @@
+extends RefCounted
+## Putting up the buildings from content/buildings/ (decisions 0028 and 0031). A site
+## is a place with a `project` that isn't finished yet: `delivered` (item id -> count)
+## and `minutes`, how much of the work is done. Nobody walks through it from the start.
+##
+## Builders fetch what's missing from the stores and work with what is there: with
+## half of the wood, half of the building goes up.
+
+const Content := preload("res://content.gd")
+const Items := preload("res://items.gd")
+const Place := preload("res://place.gd")
+const Villager := preload("res://villager.gd")
+
+const BUILD := "build"
+
+## Between a new building and anything else, in meters. That's room to walk all around
+## it, so it can never close anything off.
+const GAP := 2.0
+
+## How far from the edge of a place still counts as near it, in meters.
+const NEAR := 24.0
+
+const SEARCH_STEP := 2.0
+const SEARCH_DIRECTIONS := 16
+
+const MINUTES_PER_HOUR := 60.0
+
+static var _all: Dictionary[String, Dictionary] = {}
+
+
+## What's in content/ about one kind of building.
+static func kind(id: String) -> Dictionary:
+	return _kinds()[id]
+
+
+## The build order as it is on a menu: what can be built, and near what.
+static func menu_entry(order: Dictionary, world: RefCounted) -> Dictionary:
+	var targets := []
+	for id in _kinds():
+		if _kinds()[id]["requires_tech"].is_empty():
+			var label: String = _kinds()[id]["label"]
+			targets.append({"id": id, "label": label, "detail": detail(id, world)})
+	var near := []
+	for place: Place in world.entities_of("place"):
+		if place.is_built():
+			near.append({"id": place.id, "label": place.label})
+	return {"id": order["id"], "hint": order["hint"], "targets": targets, "near": near}
+
+
+## For example "2 builders, 30 wood, 10 stone, about 1 work day". That's the
+## hours that villagers work in a day.
+static func detail(id: String, world: RefCounted) -> String:
+	var building := kind(id)
+	var workers: int = building["workers"]
+	var parts := ["%d builder%s" % [workers, "" if workers == 1 else "s"]]
+	for item: String in building["cost"]:
+		parts.append("%d %s" % [building["cost"][item], item])
+	var hours := float(building["build_hours"]) / workers
+	var day: float = world.routine.work.day_minutes() / MINUTES_PER_HOUR
+	var count := maxi(roundi(hours if hours < day else hours / day), 1)
+	var unit := "hour" if hours < day else "day"
+	parts.append("about %d work %s%s" % [count, unit, "" if count == 1 else "s"])
+	return ", ".join(parts)
+
+
+## Why nothing like this can be built, or "". `near` is a place's id or null.
+static func problem_with(id: Variant, near: Variant, world: RefCounted) -> String:
+	if id == null or id not in _kinds() or not kind(id)["requires_tech"].is_empty():
+		return "nobody knows how to build that"
+	if near == null:
+		return ""
+	var place := world.entities.get(near) as Place
+	return "" if place != null and place.is_built() else "there's no such place to build near"
+
+
+## Where one fits, as close as possible to a place, or to the middle of the island if
+## `near` is null. Vector2.INF if there's no room.
+static func find_site(id: String, near: Place, world: RefCounted) -> Vector2:
+	var radius := _radius(kind(id))
+	var center := Vector2.ZERO if near == null else near.position
+	var closest := 0.0 if near == null else near.radius + radius + GAP
+	# Starts on the side of the middle of the island.
+	var towards := (-center).angle()
+	var distance := closest
+	while distance <= closest + NEAR:
+		for i in SEARCH_DIRECTIONS:
+			var turn := TAU * i / SEARCH_DIRECTIONS
+			var site := center + Vector2.from_angle(towards + turn) * distance
+			if _fits(site, radius, world):
+				return site
+		distance += SEARCH_STEP
+	return Vector2.INF
+
+
+## Marks out the site. Whoever is in the way steps aside, or walks around it.
+static func begin(id: String, site: Vector2, world: RefCounted) -> Place:
+	var number := 1
+	while "%s_%d" % [id, number] in world.entities:
+		number += 1
+	var building := kind(id)
+	var place: Place = world.spawn("place", "%s_%d" % [id, number])
+	(
+		place
+		. setup(
+			{
+				"label": building["label"] + ("" if number == 1 else " %d" % number),
+				"x": site.x,
+				"z": site.y,
+				"radius": _radius(building),
+				"provides": [],
+				"building": id,
+				"w": building["footprint"]["w"],
+				"d": building["footprint"]["d"],
+				"project": {"delivered": {}, "minutes": 0.0},
+			}
+		)
+	)
+	for villager: Villager in world.entities_of("villager"):
+		villager.make_way(world)
+	return place
+
+
+static func sites(world: RefCounted) -> Array:
+	return world.entities_of("place").filter(func(p: Place) -> bool: return not p.is_built())
+
+
+## Item id -> how many still have to be brought to a site.
+static func missing(site: Place) -> Dictionary:
+	var left := {}
+	var cost: Dictionary = kind(site.building)["cost"]
+	for item: String in cost:
+		var count: int = int(cost[item]) - site.project["delivered"].get(item, 0)
+		if count > 0:
+			left[item] = count
+	return left
+
+
+static func missing_everywhere(world: RefCounted) -> Dictionary:
+	var all := {}
+	for site: Place in sites(world):
+		var left := missing(site)
+		for item: String in left:
+			all[item] = all.get(item, 0) + left[item]
+	return all
+
+
+## The villagers building it right now.
+static func builders_of(site: Place, world: RefCounted) -> Array:
+	return world.entities_of("villager").filter(
+		func(villager: Villager) -> bool: return _job_at(villager) == site.id
+	)
+
+
+## How much of the work is done, 0 to 1.
+static func progress(site: Place) -> float:
+	return clampf(site.project["minutes"] / _minutes(site), 0.0, 1.0)
+
+
+## For clients, as in a snapshot.
+static func describe(site: Place, world: RefCounted) -> Dictionary:
+	var stages: Array = kind(site.building)["stages"]
+	var stage := mini(int(progress(site) * stages.size()), stages.size() - 1)
+	var about := {
+		"id": site.id,
+		"building": site.building,
+		"label": site.label,
+		"x": site.position.x,
+		"z": site.position.y,
+		"w": site.w,
+		"d": site.d,
+		"stage": stage,
+		"stage_label": stages[stage],
+		"progress": progress(site),
+		"builders": builders_of(site, world).map(func(v: Villager) -> String: return v.id),
+	}
+	if not missing(site).is_empty():
+		about["missing"] = missing(site)
+	return about
+
+
+## Something to do for a builder at work, at the oldest site that needs them. {} if
+## there's nothing.
+static func task_for(villager: Villager, world: RefCounted) -> Dictionary:
+	for site: Place in sites(world):
+		var others := builders_of(site, world)
+		others.erase(villager)
+		if others.size() < kind(site.building)["workers"] and _needs(site, villager, world):
+			return {"id": BUILD, "target": site.id, "until_tick": 0}
+	return {}
+
+
+## One tick of building, for someone who isn't on the way to do it. `task` is a build
+## order, or work. With `is_time_up` they only bring what they already carry. Returns
+## false once there's nothing left for them to do.
+static func step(
+	villager: Villager, task: Dictionary, is_time_up: bool, is_interrupted: bool, world: RefCounted
+) -> bool:
+	var site: Place = world.entities[task["target"]]
+	if site.is_built() or is_interrupted:
+		villager.reserved = {}
+		return false
+	if villager.place == villager.reserved.get("place", "") and not is_time_up:
+		world.stores.take(villager, world)
+	var item := _needed_in_hands(villager, site)
+	if not item.is_empty():
+		if villager.place != site.id:
+			return villager.walk_to(site.id, world)
+		var count: int = mini(villager.carrying[item], missing(site)[item])
+		var delivered: Dictionary = site.project["delivered"]
+		delivered[item] = delivered.get(item, 0) + world.stores.use(villager, item, count)
+	if is_time_up:
+		villager.reserved = {}
+		return false
+	if not villager.carrying.is_empty():
+		return _put_away(villager, world)
+	return _fetch(villager, site, world) or _build(villager, site, world)
+
+
+## Brings goods this site has no use for to a store first.
+static func _put_away(villager: Villager, world: RefCounted) -> bool:
+	var stores: Array = world.entities_of("place").filter(
+		func(place: Place) -> bool: return place.is_store
+	)
+	var store: Place = Place.nearest(stores, villager, world)
+	if store == null:
+		return false
+	if villager.place != store.id:
+		return villager.walk_to(store.id, world)
+	for item: String in villager.carrying.keys():
+		world.stores.put(villager, item, villager.carrying[item], world)
+	return true
+
+
+## Reserves a load of something that's missing and goes to get it.
+static func _fetch(villager: Villager, site: Place, world: RefCounted) -> bool:
+	var wanted := _still_to_fetch(site, villager, world)
+	for item: String in wanted:
+		var store := _store_with(item, villager, world)
+		if store == null:
+			continue
+		var count := mini(wanted[item], Items.carry(item))
+		if world.stores.reserve(villager, store.id, item, count, world) == 0:
+			continue
+		if villager.place != store.id:
+			return villager.walk_to(store.id, world)
+		world.stores.take(villager, world)
+		return villager.walk_to(site.id, world)
+	return false
+
+
+## A minute of work with what's there. Waits if someone is bringing more.
+static func _build(villager: Villager, site: Place, world: RefCounted) -> bool:
+	if not _can_build(site) and not _is_more_coming(site, villager, world):
+		return false
+	if villager.place != site.id:
+		return villager.walk_to(site.id, world)
+	if _can_build(site):
+		var pace: float = world.routine.work_pace(villager)
+		site.project["minutes"] = minf(site.project["minutes"] + pace, _minutes(site))
+	if site.project["minutes"] < _minutes(site):
+		return true
+	site.finish(kind(site.building)["place"])
+	print("world: the %s is finished" % site.label)
+	return false
+
+
+static func _needs(site: Place, villager: Villager, world: RefCounted) -> bool:
+	if _can_build(site) or not _needed_in_hands(villager, site).is_empty():
+		return true
+	if _is_more_coming(site, villager, world):
+		return true
+	return _still_to_fetch(site, villager, world).keys().any(
+		func(item: String) -> bool: return _store_with(item, villager, world) != null
+	)
+
+
+## Whether what's there is enough to go on.
+static func _can_build(site: Place) -> bool:
+	var share := 1.0
+	var cost: Dictionary = kind(site.building)["cost"]
+	for item: String in cost:
+		share = minf(share, site.project["delivered"].get(item, 0) / float(cost[item]))
+	return site.project["minutes"] < share * _minutes(site)
+
+
+static func _needed_in_hands(villager: Villager, site: Place) -> String:
+	var left := missing(site)
+	for item: String in left:
+		if item in villager.carrying:
+			return item
+	return ""
+
+
+static func _is_more_coming(site: Place, villager: Villager, world: RefCounted) -> bool:
+	return _still_to_fetch(site, villager, world) != missing(site)
+
+
+## What's missing and that nobody else is bringing.
+static func _still_to_fetch(site: Place, villager: Villager, world: RefCounted) -> Dictionary:
+	var left := missing(site)
+	for other: Villager in builders_of(site, world):
+		if other == villager:
+			continue
+		for item: String in left.keys():
+			var coming: int = other.carrying.get(item, 0)
+			if other.reserved.get("item") == item:
+				coming += other.reserved["count"]
+			left[item] -= coming
+			if left[item] <= 0:
+				left.erase(item)
+	return left
+
+
+static func _store_with(item: String, villager: Villager, world: RefCounted) -> Place:
+	var has_some := func(place: Place) -> bool:
+		return world.stores.available(place.id, item, world) > 0
+	return Place.nearest(world.entities_of("place").filter(has_some), villager, world)
+
+
+## The site they're building at, or "".
+static func _job_at(villager: Villager) -> String:
+	for task: Dictionary in [villager.order, villager.task]:
+		if task.get("id") == BUILD:
+			return task["target"]
+	return ""
+
+
+static func _minutes(site: Place) -> float:
+	return kind(site.building)["build_hours"] * MINUTES_PER_HOUR
+
+
+## Of the circle around the footprint, which is what villagers walk around.
+static func _radius(building: Dictionary) -> float:
+	return Vector2(building["footprint"]["w"], building["footprint"]["d"]).length() / 2.0
+
+
+static func _fits(site: Vector2, radius: float, world: RefCounted) -> bool:
+	if site.length() + radius + GAP > world.island_radius:
+		return false
+	return world.entities_of("place").all(
+		func(place: Place) -> bool:
+			return site.distance_to(place.position) >= place.radius + radius + GAP
+	)
+
+
+static func _kinds() -> Dictionary[String, Dictionary]:
+	if _all.is_empty():
+		for content in Content.load_all("buildings"):
+			_all[content["id"]] = content
+	return _all

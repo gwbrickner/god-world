@@ -36,6 +36,7 @@ class Villager:
 var time_text := ""
 var island_radius := 0.0
 var places: Array = []  # as in world_static
+var projects: Array = []  # buildings going up, as in a snapshot
 
 ## Goes up when the places or the villagers' names change.
 var static_version := 0
@@ -192,6 +193,7 @@ func _apply_snapshot(body: Dictionary, message_tick: int) -> void:
 	for id: String in villagers.keys():
 		if id not in present:
 			villagers.erase(id)
+	projects = body.get("projects", [])
 	time_text = body["time_text"]
 	_apply_speed(body["speed"])
 	tick = message_tick

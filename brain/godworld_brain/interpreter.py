@@ -162,7 +162,7 @@ class Interpreter:
         who = f"All {len(villagers)} villagers" if is_all else _names(villagers, command)
         end = f" until {self._end_text(order['until_tick'], tick)}" if "until_tick" in order else ""
         kind = self._orders.get(order["action"], Order(order["action"], False))
-        target = _target_text(order, command, needs_article=kind.target != "job")
+        target = _target_text(order, command, needs_article=kind.target not in ("job", "building"))
         wording = kind.readback.get(("one" if len(villagers) == 1 else "many") + ("_until" if end else ""))
         if wording is None:
             return f"{who}: {kind.label}" + (f", {target}" if target else "") + end
@@ -197,7 +197,8 @@ def _names(villagers: list[dict], command: dict) -> str:
 
 
 def _target_text(order: dict, command: dict, needs_article: bool) -> str:
-    """ "The well" as "the well", but "Holt house" as "the Holt house". A job is just "builder"."""
+    """ "The well" as "the well", but "Holt house" as "the Holt house". A job is just "builder", and a
+    building just "storehouse"."""
     if order["target"] is None:
         return ""
     entry = next(e for e in command["menu"] if e["id"] == order["action"])

@@ -6,6 +6,7 @@ const BrainLink := preload("res://brain_link.gd")
 const ClientServer := preload("res://client_server.gd")
 const Commands := preload("res://commands.gd")
 const Connection := preload("res://client/connection.gd")
+const Construction := preload("res://construction.gd")
 const Content := preload("res://content.gd")
 const NewWorld := preload("res://new_world.gd")
 const SelfTest := preload("res://client/self_test.gd")
@@ -157,6 +158,29 @@ func test_the_self_test_passes_and_notices_a_misplaced_drawing() -> void:
 	assert_string_contains(test.scene_problem(), "tom")
 	test.client.view.place_shapes["well"].position.x += 1.0
 	assert_string_contains(test.scene_problem(), "well")
+
+
+func test_a_building_site_is_drawn_and_then_the_building() -> void:
+	if not await _until(_is_showing.bind(0), "first snapshot"):
+		return
+	var spot := Construction.find_site("storehouse", null, _world)
+	var site := Construction.begin("storehouse", spot, _world)
+	site.project["minutes"] = 480.0  # half of it
+	_world.step()
+	var is_drawn := func(shapes: Dictionary) -> bool: return site.id in shapes
+	if not await _until(is_drawn.bind(_client.view.project_shapes), "the site"):
+		return
+	var shape: MeshInstance3D = _client.view.project_shapes[site.id]
+	assert_eq(shape.mesh.size, Vector3(5.0, 1.5, 4.0))
+	assert_eq((shape.get_child(0) as Label3D).text, "storehouse: walls, 50%")
+	assert_does_not_have(_client.view.place_shapes, site.id)
+	site.finish(Construction.kind("storehouse")["place"])
+	_world.step()
+	if not await _until(is_drawn.bind(_client.view.place_shapes), "the storehouse"):
+		return
+	await get_tree().process_frame
+	assert_eq(_client.view.place_shapes[site.id].mesh.size, Vector3(5.0, 3.0, 4.0))
+	assert_eq(_client.view.project_shapes.size(), 0)
 
 
 func test_the_speed_buttons_change_the_worlds_speed() -> void:

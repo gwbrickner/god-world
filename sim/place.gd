@@ -8,6 +8,15 @@ var label := ""
 var position := Vector2.ZERO
 var radius := 0.0
 
+## What villagers built here, an id from content/buildings/, and its footprint in
+## meters. "" for a place that was always there.
+var building := ""
+var w := 0.0
+var d := 0.0
+
+## While it's being built, how far that is (see construction.gd). {} once it's done.
+var project := {}
+
 ## How many times as fast food spoils in a village that has this place. Below 1 for a
 ## drying rack.
 var spoil_factor := 1.0
@@ -40,8 +49,24 @@ func setup(content: Dictionary) -> void:
 	radius = content["radius"]
 	provides.assign(content["provides"])
 	is_store = content.get("stores", false)
+	building = content.get("building", "")
+	w = content.get("w", 0.0)
+	d = content.get("d", 0.0)
+	project = content.get("project", {}).duplicate(true)
 	resource = content.get("resource", {}).duplicate()
 	_set_left(resource.get("amount", 0.0))
+
+
+func is_built() -> bool:
+	return project.is_empty()
+
+
+## The building is done. `becomes` is the `place` of its content.
+func finish(becomes: Dictionary) -> void:
+	project = {}
+	provides.assign(becomes["provides"])
+	is_store = becomes.get("stores", false)
+	spoil_factor = becomes.get("spoil_factor", 1.0)
 
 
 ## The one of these places closest to a villager, or null. Settles them first, since
@@ -89,6 +114,10 @@ func save_state() -> Dictionary:
 		"stock": stock,
 		"resource": resource,
 		"left": left,
+		"building": building,
+		"w": w,
+		"d": d,
+		"project": project,
 		"spoil_factor": spoil_factor,
 		"spoiling": spoiling,
 	}
@@ -96,6 +125,8 @@ func save_state() -> Dictionary:
 
 func load_state(state: Dictionary) -> void:
 	setup(state)
+	for item: String in project.get("delivered", {}):  # new in #199
+		project["delivered"][item] = int(project["delivered"][item])
 	stock.clear()
 	for item: String in state.get("stock", {}):  # new in #186
 		stock[item] = int(state["stock"][item])
