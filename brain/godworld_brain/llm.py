@@ -16,7 +16,7 @@ log = logging.getLogger(__name__)
 DEFAULT_TIMEOUT_SECONDS = 60.0
 
 # Placeholders until real prompts exist. The benchmark's thoughts took about 47 tokens.
-MAX_TOKENS = 256
+MAX_TOKENS = 320
 TEMPERATURE = 0.7
 
 

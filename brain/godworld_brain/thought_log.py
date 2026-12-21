@@ -29,10 +29,11 @@ class ThoughtLog:
         self._write({"kind": "command", "request": command, "tick": tick}, messages, reply, {"read_back": read_back})
 
     def write(
-        self, request: dict, messages: list[dict], reply: Reply, memories: dict[str, list[str]] | None = None
+        self, request: dict, messages: list[dict], reply: Reply, memories: dict[str, list[str]], reflection: str | None
     ) -> None:
-        """`memories` are the ones in the prompt, by villager id. They aren't in the request."""
-        self._write({"kind": "thought", "request": request, "memories": memories or {}}, messages, reply, {})
+        """`memories` (by villager id) and `reflection` are what's in the prompt, but not in the request."""
+        asked = {"kind": "thought", "request": request, "memories": memories, "reflection": reflection}
+        self._write(asked, messages, reply, {})
 
     def _write(self, asked: dict, messages: list[dict], reply: Reply, result: dict) -> None:
         is_failure = isinstance(reply.answer, Failure)

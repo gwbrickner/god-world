@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from godworld_brain import thoughts
 from godworld_brain.config import DEFAULT_QUEUE_LIMIT
 from godworld_brain.llm import LLM
+from godworld_brain.minds import NO_MINDS, Minds
 from godworld_brain.stats import Stats
 from godworld_brain.thought_log import ThoughtLog
 
@@ -38,12 +39,10 @@ class ThoughtQueue:
         clock: Callable[[], float] = time.monotonic,
         stats: Stats | None = None,
         thought_log: ThoughtLog | None = None,
-        recall: thoughts.Recall = thoughts.no_memories,
     ) -> None:
         self.stats = stats or Stats(clock)
         self._llm = llm
         self._thought_log = thought_log
-        self._recall = recall
         self._respond = respond
         self._limit = limit
         self._clock = clock
@@ -55,11 +54,11 @@ class ThoughtQueue:
         """Jobs waiting, without the one being thought about."""
         return len(self._waiting)
 
-    async def add(self, request: dict) -> None:
+    async def add(self, request: dict, minds: Minds = NO_MINDS) -> None:
         """Queues a thought_request, which is answered exactly once through `respond`."""
 
         async def think() -> str:
-            return await self._think(request)
+            return await self._think(request, minds)
 
         async def drop() -> None:
             await self._respond(thoughts.dropped(request))
@@ -100,9 +99,9 @@ class ThoughtQueue:
             status = await first.think()
             self.stats.add(status, self._clock() - started)
 
-    async def _think(self, request: dict) -> str:
+    async def _think(self, request: dict, minds: Minds) -> str:
         try:
-            response = await thoughts.think(request, self._llm, self._thought_log, self._recall)
+            response = await thoughts.think(request, self._llm, self._thought_log, minds)
         except Exception:
             # One bad thought mustn't stop all the others.
             log.exception("bug: couldn't think about %s", request["request_id"])

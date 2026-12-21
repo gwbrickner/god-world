@@ -12,6 +12,12 @@ log = logging.getLogger(__name__)
 
 SCHEMA_VERSION = 1
 
+DAY = 1440  # ticks
+
+# The most that goes in an evening's look back on the day. Placeholders.
+MAX_DAY = 20
+MAX_DAY_CHARACTERS = 1200
+
 TABLES = """
 CREATE TABLE memories (
     world_id TEXT NOT NULL,
@@ -150,11 +156,21 @@ class MemoryStore:
         order = {m.event_id: i for i, m in enumerate(newest + sorted(important, key=lambda m: -m.tick))}
         return sorted(picked, key=lambda m: order[m.event_id])
 
-    def _select(self, world_id: str, villager_id: str, order: str, count: int) -> list[Memory]:
+    def last_day(self, world_id: str, villager_id: str, tick: int) -> list[Memory]:
+        """What happened in the 24 hours up to `tick`, in order. If it's too much, what matters least is left out."""
+        ranked = self._select(world_id, villager_id, "importance DESC, tick DESC, rowid DESC", MAX_DAY, tick - DAY)
+        picked, room = [], MAX_DAY_CHARACTERS
+        for memory in ranked:
+            if len(memory.text) <= room:
+                picked.append(memory)
+                room -= len(memory.text)
+        return sorted(picked, key=lambda m: m.tick)
+
+    def _select(self, world_id: str, villager_id: str, order: str, count: int, after_tick: int = -1) -> list[Memory]:
         rows = self._db.execute(
             "SELECT event_id, tick, kind, text, importance FROM memories"
-            f" WHERE world_id = ? AND villager_id = ? ORDER BY {order} LIMIT ?",
-            (world_id, villager_id, count),
+            f" WHERE world_id = ? AND villager_id = ? AND tick > ? ORDER BY {order} LIMIT ?",
+            (world_id, villager_id, after_tick, count),
         ).fetchall()
         return [Memory(*row, self._related(world_id, villager_id, row[0])) for row in rows]
 

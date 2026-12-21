@@ -3,12 +3,13 @@
 Everything comes from the thought_request. The brain keeps no world state.
 """
 
-from collections.abc import Callable, Mapping
+from collections.abc import Mapping
 from pathlib import Path
 from string import Template
 
 from godworld_brain import content
 from godworld_brain.llm import LLM, Failure, check_answer
+from godworld_brain.minds import NO_MINDS, Minds
 from godworld_brain.thought_log import ThoughtLog
 
 MAX_LINE = 160
@@ -54,6 +55,16 @@ what they remember.
 # How many goals can follow a plan's first one.
 MAX_THEN = 2
 
+REFLECTION_RULES = """
+## Extra fields
+
+- "reflection": "<two or three short sentences in the villager's own voice, looking back on today>".
+  Say what mattered most, how it made them feel, and what they want to do about it. Don't list everything, and don't
+  make up events. If hardly anything happened, say how such a quiet day felt.
+"""
+
+MAX_REFLECTION = 600
+
 # Shorter than a line, because the sim puts who talked and where in front of it.
 MAX_SUMMARY = 100
 
@@ -67,34 +78,35 @@ FEELINGS = (
 
 LINE = {"type": "string", "minLength": 1, "maxLength": MAX_LINE}
 
-Recall = Callable[[str, str], list[str]]  # of a villager id, for a trigger kind
 
-
-def no_memories(villager_id: str, kind: str) -> list[str]:
-    return []
-
-
-async def think(request: dict, llm: LLM, thought_log: ThoughtLog | None = None, recall: Recall = no_memories) -> dict:
+async def think(request: dict, llm: LLM, thought_log: ThoughtLog | None = None, minds: Minds = NO_MINDS) -> dict:
     """The action_response to a request. Costs one model call, which goes in the log.
 
-    `recall` gives a villager's memories for the prompt.
+    A reflection is kept in `minds`, and never sent.
     """
     kind = request["trigger"]["kind"]
     everyone = []
     if kind == "meeting":
         everyone = [request["villager"], *request.get("others", [])]
-    elif kind == "morning_plan":
+    elif kind in ("morning_plan", "evening_reflection"):
         everyone = [request["villager"]]
-    memories = {villager["id"]: recall(villager["id"], kind) for villager in everyone}
-    messages = [{"role": "user", "content": build_prompt(request, memories)}]
+    memories = {villager["id"]: minds.memories(villager["id"], kind) for villager in everyone}
+    reflection = minds.reflection(request["villager"]["id"])
+    messages = [{"role": "user", "content": build_prompt(request, memories, reflection)}]
     reply = await llm.ask(messages, answer_schema(request))
     if thought_log is not None:
-        thought_log.write(request, messages, reply, memories)
+        thought_log.write(request, messages, reply, memories, reflection)
     answer = reply.answer
     if kind == "morning_plan" and isinstance(answer, Failure) and reply.raw is not None:
         answer = _what_is_left_of_plan(request, reply.raw, answer)
     if isinstance(answer, Failure):
         return failed(request, answer.reason)
+    if kind == "evening_reflection":
+        text = " ".join(answer["reflection"].split())
+        if not text:
+            return failed(request, "the reflection is empty")
+        minds.keep_reflection(request["villager"]["id"], text)
+        answer = {name: value for name, value in answer.items() if name != "reflection"}
     return _response(request, "ok") | answer
 
 
@@ -133,6 +145,8 @@ def answer_schema(request: dict) -> dict:
         elif request["trigger"]["kind"] == "meeting":
             summary = LINE | {"maxLength": MAX_SUMMARY}
             options.append(_object(fields | {"summary": summary, "tone": {"enum": ["warm", "neutral", "tense"]}}))
+        elif request["trigger"]["kind"] == "evening_reflection":
+            options.append(_object(fields | {"reflection": LINE | {"maxLength": MAX_REFLECTION}}))
         elif request["trigger"]["kind"] == "morning_plan":
             goal = {"anyOf": [_object(other) for other in choices]}
             then = {"type": "array", "minItems": 1, "maxItems": MAX_THEN, "items": goal}
@@ -142,10 +156,10 @@ def answer_schema(request: dict) -> dict:
     return {"anyOf": options}
 
 
-def build_prompt(request: dict, memories: Mapping[str, list[str]] | None = None) -> str:
+def build_prompt(request: dict, memories: Mapping[str, list[str]] | None = None, reflection: str | None = None) -> str:
     """Starts with what every thought shares, so that llama.cpp can reuse it (see brain/README.md).
 
-    `memories` are those of everyone it's about, by villager id.
+    `memories` are those of everyone it's about, by villager id. `reflection` is the villager's last one.
     """
     villager = request["villager"]
     situation = request["situation"]
@@ -165,7 +179,7 @@ def build_prompt(request: dict, memories: Mapping[str, list[str]] | None = None)
         activity=villager["activity"],
         stores=_numbers(situation["stores"]),
         trigger=_trigger_text(request["trigger"]),
-        people=_people(request, memories or {}),
+        people=_reflection_section(request, reflection) + _people(request, memories or {}),
         menu="\n".join(_menu_lines(request["menu"])),
     )
 
@@ -194,18 +208,29 @@ def _extra_rules(request: dict) -> str:
         return COMMAND_RULES
     if kind == "morning_plan":
         return PLAN_RULES
+    if kind == "evening_reflection":
+        return REFLECTION_RULES
     if kind == "meeting":
         partners = " and ".join(other["name"] for other in request.get("others", []))
         return Template(MEETING_RULES).substitute(name=request["villager"]["name"], partner=partners or "the other")
     return ""
 
 
+def _reflection_section(request: dict, reflection: str | None) -> str:
+    if reflection is None:
+        return ""
+    return f"\n## What {request['villager']['name']} thought at the end of an earlier day\n\n{reflection}\n"
+
+
 def _people(request: dict, memories: Mapping[str, list[str]]) -> str:
     """What the villager remembers, and who it's about. What both in a talk remember is only told once."""
     kind = request["trigger"]["kind"]
+    villager = request["villager"]
+    if kind == "evening_reflection":
+        day = memories.get(villager["id"]) or ["Nothing worth remembering happened"]
+        return f"\n## {villager['name']}'s day, from morning to evening\n\n" + "".join(f"- {m}\n" for m in day)
     if kind not in ("meeting", "morning_plan"):
         return ""
-    villager = request["villager"]
     text = _memory_section(villager["name"], memories.get(villager["id"], []))
     if kind == "morning_plan":
         others = [f"- {o['name']}: they {_feeling(o['relationship'])}\n" for o in request.get("others", [])]

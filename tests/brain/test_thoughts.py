@@ -11,6 +11,7 @@ from godworld_brain.app import create_app
 from godworld_brain.config import Config
 from godworld_brain.fake_llm import FakeLLM
 from godworld_brain.llm import LLM, Failure, Reply, check_answer
+from godworld_brain.minds import Minds
 from godworld_brain.stats import Stats
 from godworld_brain.thought_queue import PRIORITY, ThoughtQueue
 from godworld_brain.thoughts import TEMPLATE, build_prompt, think
@@ -24,10 +25,31 @@ ORDER = {"scope": {"all": True}, "action": "go_to", "target": "well"}
 IDLE = {"action": "idle", "target": None, "reason": "Rain again."}
 
 
+class SomeMinds(Minds):
+    def __init__(self, memories: dict, reflection: str | None = None) -> None:
+        self.asked = []
+        self.kept = []
+        self._memories = memories
+        self._reflection = reflection
+
+    def memories(self, villager_id, kind):
+        self.asked.append((villager_id, kind))
+        return self._memories[villager_id]
+
+    def reflection(self, villager_id):
+        assert villager_id == "v-mira"
+        return self._reflection
+
+    def keep_reflection(self, villager_id, text):
+        self.kept.append((villager_id, text))
+
+
 def any_good_answer(messages: list[dict], schema: dict) -> dict:
     prompt = messages[0]["content"]
     if '"counter_offer"' in prompt:
         return IDLE | {"response": "comply"}
+    if '"reflection"' in prompt:
+        return IDLE | {"reflection": "A quiet day."}
     return IDLE | ({"summary": "The rain", "tone": "neutral"} if '"summary"' in prompt else {})
 
 
@@ -197,15 +219,11 @@ def test_a_plan_with_nothing_usable_fails():
 
 def test_a_plan_prompt_has_memories_and_relationships():
     llm = FakeLLM([IDLE])
-    recalled = []
-
-    def recall(villager_id, kind):
-        recalled.append((villager_id, kind))
-        return ["Mira ate"]
-
-    asyncio.run(think(REQUEST["body"] | {"others": [TOM]}, llm, recall=recall))
+    minds = SomeMinds({"v-mira": ["Mira ate"]}, "The well is too far.")
+    asyncio.run(think(REQUEST["body"] | {"others": [TOM]}, llm, minds=minds))
     prompt = llm.asked[0].messages[0]["content"]
-    assert recalled == [("v-mira", "morning_plan")]
+    assert minds.asked == [("v-mira", "morning_plan")]
+    assert "at the end of an earlier day\n\nThe well is too far.\n" in prompt
     assert "## What Mira Holt remembers, newest first\n\n- Mira ate\n" in prompt
     assert "others\n\n- Tom Holt: they don't like each other\n" in prompt
     assert '"then"' in prompt
@@ -236,7 +254,7 @@ def test_other_thoughts_have_no_summary():
 def test_a_talk_prompt_is_about_both_of_them():
     memories = {"v-mira": ["Both saw a gull", "Mira ate"], "tom": ["Tom slept", "Both saw a gull"]}
     llm = FakeLLM([TALK | {"tone": "warm"}])
-    asyncio.run(think(meeting(), llm, recall=memories.get))
+    asyncio.run(think(meeting(), llm, minds=SomeMinds(memories)))
     prompt = llm.asked[0].messages[0]["content"]
     for text in [
         "how Mira Holt and Tom Holt got along",
@@ -250,6 +268,27 @@ def test_a_talk_prompt_is_about_both_of_them():
     assert prompt.count("Both saw a gull") == 1
     assert "$" not in prompt
     assert "remembers" not in build_prompt(meeting()), "nothing to remember yet"
+
+
+def test_a_reflection_is_kept_and_not_sent():
+    minds = SomeMinds({"v-mira": ["Mira ate", "Mira saw a gull"]}, "I miss Tom.")
+    llm = FakeLLM([IDLE | {"reflection": " The gull\n was grand. "}])
+    response = asyncio.run(think(request("eve", "evening_reflection"), llm, minds=minds))
+    assert response == {"re": "eve", "villager_id": "v-mira", "status": "ok"} | IDLE
+    assert minds.kept == [("v-mira", "The gull was grand.")]
+    prompt = llm.asked[0].messages[0]["content"]
+    assert "## Mira Holt's day, from morning to evening\n\n- Mira ate\n- Mira saw a gull\n" in prompt
+    assert "I miss Tom." in prompt
+
+
+@pytest.mark.parametrize("reflection", [None, " ", "x" * 601])
+def test_an_unusable_reflection_fails(reflection):
+    minds = SomeMinds({"v-mira": []})
+    answer = IDLE if reflection is None else IDLE | {"reflection": reflection}
+    llm = FakeLLM([answer])
+    assert asyncio.run(think(request("eve", "evening_reflection"), llm, minds=minds))["status"] == "failed"
+    assert minds.kept == []
+    assert "Nothing worth remembering happened" in llm.asked[0].messages[0]["content"]
 
 
 class Clock:

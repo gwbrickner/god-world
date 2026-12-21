@@ -11,6 +11,7 @@ from godworld_brain.app import create_app
 from godworld_brain.config import Config
 from godworld_brain.fake_llm import FakeLLM
 from godworld_brain.memory import Memory, MemoryRules, MemoryStore
+from godworld_brain.minds import Minds, StoredMinds
 from godworld_brain.thoughts import think
 
 EXAMPLES = Path(__file__).resolve().parents[1] / "contracts/examples"
@@ -174,7 +175,71 @@ def test_a_talk_is_thought_about_with_what_both_remember(tmp_path):
     assert "ana saw a gull" not in prompt
     entry = json.loads(config.thought_log.read_text())
     assert entry["memories"] == {"v-mira": ["v-mira saw a gull"], "tom": ["tom saw a gull"]}
-    assert asyncio.run(think(entry["request"], FakeLLM.from_log(config.thought_log), recall=entry["memories"].get))
+
+    class Recorded(Minds):
+        def memories(self, villager_id, kind):
+            return entry["memories"][villager_id]
+
+    assert asyncio.run(think(entry["request"], FakeLLM.from_log(config.thought_log), minds=Recorded()))
+
+
+def evening(name: str, tick: int) -> dict:
+    request = json.loads((EXAMPLES / "thought_request.json").read_text())
+    request["body"] |= {"request_id": name, "trigger": {"kind": "evening_reflection"}}
+    return request | {"tick": tick}
+
+
+def test_the_last_day_is_told_in_order(store):
+    for tick, name in [(10, "yesterday"), (1500, "breakfast"), (2000, "lunch"), (2100, "dinner")]:
+        store.add_event(W, event(name), tick)
+    assert names(store.last_day(W, "mira", 2200)) == ["breakfast", "lunch", "dinner"]
+
+
+def test_a_long_day_keeps_what_matters_most(store):
+    for i in range(30):
+        store.add_event(W, event(f"e{i}", importance=0.9 if i in (3, 7) else 0.5), 100 + i)
+    day = names(store.last_day(W, "mira", 200))
+    assert day == ["e3", "e7", *[f"e{i}" for i in range(12, 30)]]
+    for i in range(10):
+        store.add_event(W, event(f"long{i}", importance=1.0, text="x" * 160), 140 + i)
+    assert sum(len(m.text) for m in store.last_day(W, "mira", 200)) <= 1200
+
+
+def test_reflections_over_the_socket():
+    """Kept in the brain, in the next prompt, and forgotten when the world goes back."""
+    idle = {"action": "idle", "target": None, "reason": "Time for bed"}
+    config = Config()
+    llm = FakeLLM([idle | {"reflection": "A good day."}, idle | {"reflection": "Another."}, idle])
+    with TestClient(create_app(config, llm)) as client:
+        with client.websocket_connect("/v1/sim") as sim:
+            sim.send_json(HELLO)
+            for i, name in enumerate(["one", "two"]):
+                sim.send_json(evening(name, HELLO["tick"] + 10 + i))
+                assert sim.receive_json()["body"] == {"re": name, "villager_id": "v-mira", "status": "ok"} | idle
+        with client.websocket_connect("/v1/sim") as sim:
+            sim.send_json(HELLO | {"tick": HELLO["tick"] + 10})
+            morning = json.loads((EXAMPLES / "thought_request.json").read_text())
+            sim.send_json(morning)
+            assert sim.receive_json()["body"]["status"] == "ok"
+    prompts = [asked.messages[0]["content"] for asked in llm.asked]
+    assert "earlier day" not in prompts[0]
+    assert "earlier day\n\nA good day.\n" in prompts[1]
+    assert "earlier day\n\nA good day.\n" in prompts[2], "the second one hasn't happened any more"
+
+
+def test_a_sim_that_left_gets_no_reflection(store):
+    minds = [StoredMinds(store, W, 5, lambda is_over=is_over: is_over) for is_over in (True, False)]
+    minds[0].keep_reflection("mira", "Too late")
+    assert store.last_reflection(W, "mira") is None
+    minds[1].keep_reflection("mira", "In time")
+    assert store.last_reflection(W, "mira") == "In time"
+
+
+def test_a_broken_disk_only_costs_the_memories(store):
+    store.close()
+    minds = StoredMinds(store, W, 5, lambda: False)
+    assert (minds.memories("mira", "meeting"), minds.reflection("mira")) == ([], None)
+    minds.keep_reflection("mira", "Lost")
 
 
 def test_an_event_that_breaks_the_contract_is_not_stored():
