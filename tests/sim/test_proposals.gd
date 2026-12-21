@@ -199,3 +199,47 @@ func test_an_open_one_survives_a_save() -> void:
 	state.erase("proposal")
 	loaded.load_state(state)
 	assert_eq(loaded.proposal, {})
+
+
+func _needs() -> Array:
+	return _world.proposals.offer(_villager("tom"), _world).get("village_needs", [])
+
+
+func _stock(item: String, count: int) -> void:
+	_world.entities["food_store"].stock[item] = count
+
+
+func _finish(building: String) -> void:
+	var spot := Construction.find_site(building, _world.entities["forest_1"], _world)
+	Construction.begin(building, spot, _world).finish(Construction.kind(building)["place"])
+
+
+func test_the_offer_says_what_the_village_lacks() -> void:
+	_stock("wood", 156)
+	_stock("stone", 74)  # the quarry is close by
+	assert_eq(
+		_needs(),
+		[
+			"Food in the stores spoils, and there's no drying rack",
+			"Every house has a family in it, and none is free",
+			(
+				"There are plenty of logs (156), but the nearest store, the food store, "
+				+ "is a long walk from the forest"
+			),
+			"There's no workshop, so nobody can make tools",
+		]
+	)
+
+
+func test_a_need_goes_once_the_building_is_there() -> void:
+	_stock("wood", 156)
+	for building: String in ["drying_rack", "house", "storehouse", "workshop"]:
+		_finish(building)
+	assert_eq(_needs(), [])
+
+
+func test_only_what_is_true_and_can_be_asked_for_is_a_need() -> void:
+	_stock("wood", 30)  # less than the village wants
+	_world.entities["food_store"].stock.erase("food")
+	_ask("mira", "workshop", null)
+	assert_eq(_needs(), ["Every house has a family in it, and none is free"])

@@ -252,6 +252,29 @@ def test_the_prompt_says_what_can_be_asked_for():
     assert '"propose"' not in build_prompt(REQUEST["body"])
 
 
+def test_a_villager_who_may_ask_always_decides_whether_to():
+    for option in answer_schema(PROPOSALS)["anyOf"]:
+        assert {"then", "propose"} <= set(option["required"])
+        assert {"type": "null"} in option["properties"]["propose"]["anyOf"]
+    for option in answer_schema(REQUEST["body"])["anyOf"]:
+        assert "propose" not in option["properties"]
+
+
+def test_what_a_villager_leaves_empty_is_not_sent():
+    answer = answer_to(PROPOSALS, WELL | {"then": [], "propose": None})
+    assert answer["status"] == "ok"
+    assert "then" not in answer and "propose" not in answer
+
+
+def test_the_prompt_says_what_the_village_lacks():
+    offer = PROPOSALS["proposals"] | {"village_needs": ["No drying rack", "No workshop"]}
+    assert "What only a new building would change:\n\n- No drying rack\n- No workshop\n" in build_prompt(
+        PROPOSALS | {"proposals": offer}
+    )
+    del offer["village_needs"]
+    assert "only a new building" not in build_prompt(PROPOSALS | {"proposals": offer})
+
+
 def test_a_plan_with_nothing_usable_fails():
     assert answer_to(REQUEST["body"], WELL | {"target": "moon", "then": [goal("fly")]})["status"] == "failed"
 

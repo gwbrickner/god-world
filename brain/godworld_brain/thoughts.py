@@ -57,14 +57,21 @@ This is a plan for the villager's free time. Work, meals and sleep happen anyway
 what they remember.
 """
 
-# Follows PLAN_RULES when the villager may ask for a building (decision 0031).
+LEAVE_OUT_THEN = "Leave it out if one is enough."
+EMPTY_THEN = "Empty ([]) if one is enough."
+
+# Follows PLAN_RULES when the villager may ask for a building (decision 0031). Both extra fields are always there then,
+# empty or null if need be: a field that may be left out is one the model never adds (#229).
 PROPOSE_RULES = """
-Once in a while, a villager asks the god for a building. Only if the village really needs one, add:
+Villagers can't put up a building by themselves, but they can ask the god for one. Nothing is built unless the god
+says yes, and asking takes none of their time.
+$needs
+Always add this as the last field. It's their request if one of these matters to them, and null if none does:
 
 - "propose": {"building": "<building id>", "near": <a place id from below, or null>, "reason": "<one short sentence to
   the god in the villager's own voice: why the village needs it>"}
 
-Leave "propose" out on most days. What can be asked for:
+What can be asked for:
 
 $buildings
 - near one of: $near
@@ -131,6 +138,8 @@ async def think(request: dict, llm: LLM, thought_log: ThoughtLog | None = None, 
             return failed(request, "the reflection is empty")
         minds.keep_reflection(request["villager"]["id"], text)
         answer = {name: value for name, value in answer.items() if name != "reflection"}
+    if kind == "morning_plan":
+        answer = {name: value for name, value in answer.items() if value or name not in ("then", "propose")}
     minds.keep_thought(request["villager"]["id"], answer["reason"])
     return _response(request, "ok") | answer
 
@@ -155,7 +164,7 @@ def _what_is_left_of_plan(request: dict, raw: str, failure: Failure) -> dict | F
     left = [goal for goal in goals if (goal["action"], goal["target"]) in allowed]
     if not left:
         return failure
-    propose = {"propose": plan["propose"]} if "propose" in plan else {}
+    propose = {"propose": plan["propose"]} if plan.get("propose") else {}
     return left[0] | {"reason": plan["reason"]} | ({"then": left[1:]} if left[1:] else {}) | propose
 
 
@@ -176,8 +185,11 @@ def answer_schema(request: dict) -> dict:
             options.append(_object(fields | {"reflection": LINE | {"maxLength": MAX_REFLECTION}}))
         elif request["trigger"]["kind"] == "morning_plan":
             goal = {"anyOf": [_object(other) for other in choices]}
-            then = {"type": "array", "minItems": 1, "maxItems": MAX_THEN, "items": goal}
-            options.append(_object(fields, {"then": then} | _propose_choice(request)))
+            then = {"type": "array", "maxItems": MAX_THEN, "items": goal}
+            if "proposals" in request:
+                options.append(_object(fields | {"then": then} | _propose_choice(request)))
+            else:
+                options.append(_object(fields, {"then": then | {"minItems": 1}}))
         else:
             options.append(_object(fields))
     return {"anyOf": options}
@@ -230,7 +242,7 @@ def _propose_choice(request: dict) -> dict:
     buildings = [building["id"] for building in request["proposals"]["buildings"]]
     near = [place["id"] for place in request["proposals"]["near"]]
     fields = {"building": {"enum": buildings}, "near": {"enum": [*near, None]}, "reason": LINE}
-    return {"propose": _object(fields)}
+    return {"propose": {"anyOf": [_object(fields), {"type": "null"}]}}
 
 
 def _object(fields: dict, optional: dict | None = None) -> dict:
@@ -248,7 +260,9 @@ def _extra_rules(request: dict) -> str:
             fear=_in_words(villager["fear"], FEAR, NO_FEAR),
         )
     if kind == "morning_plan":
-        return PLAN_RULES + _propose_rules(request)
+        if "proposals" in request:
+            return PLAN_RULES.replace(LEAVE_OUT_THEN, EMPTY_THEN) + _propose_rules(request)
+        return PLAN_RULES
     if kind == "evening_reflection":
         return REFLECTION_RULES
     if kind == "meeting":
@@ -261,9 +275,11 @@ def _propose_rules(request: dict) -> str:
     if "proposals" not in request:
         return ""
     offer = request["proposals"]
+    needs = "".join(f"- {need}\n" for need in offer.get("village_needs", []))
     return Template(PROPOSE_RULES).substitute(
         buildings="\n".join(f"- building {b['id']}: {b['label']} ({b['detail']})" for b in offer["buildings"]),
         near=", ".join(place["id"] for place in offer["near"]),
+        needs=f"\nWhat only a new building would change:\n\n{needs}" if needs else "",
     )
 
 

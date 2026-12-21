@@ -7,17 +7,20 @@ extends RefCounted
 const Construction := preload("res://construction.gd")
 const Place := preload("res://place.gd")
 const Villager := preload("res://villager.gd")
+const VillageNeeds := preload("res://village_needs.gd")
 
 const MINUTES_PER_HOUR := 60
 
 var _max_open := 0
 var _expire_days := 0
+var _stock_targets: Dictionary
 
 
-## Takes the `proposals` block of content/config/world.json.
+## Takes the parsed content/config/world.json.
 func _init(config: Dictionary) -> void:
-	_max_open = int(config["max_open"])
-	_expire_days = int(config["expire_days"])
+	_max_open = int(config["proposals"]["max_open"])
+	_expire_days = int(config["proposals"]["expire_days"])
+	_stock_targets = config["economy"]["stock_targets"]
 
 
 ## Once a game hour: closes the ones that nobody answered in time, or that don't make
@@ -43,7 +46,14 @@ func offer(villager: Villager, world: RefCounted) -> Dictionary:
 	var buildings: Array = menu["targets"].filter(
 		func(target: Dictionary) -> bool: return target["id"] not in taken
 	)
-	return {} if buildings.is_empty() else {"buildings": buildings, "near": menu["near"]}
+	if buildings.is_empty():
+		return {}
+	var offered := {"buildings": buildings, "near": menu["near"]}
+	var ids := buildings.map(func(target: Dictionary) -> String: return target["id"])
+	var needs := VillageNeeds.lines(ids, _stock_targets, world)
+	if not needs.is_empty():
+		offered["village_needs"] = needs
+	return offered
 
 
 ## Opens the one from a plan. Returns whether it's still one they can make.
