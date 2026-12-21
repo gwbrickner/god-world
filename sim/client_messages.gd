@@ -21,7 +21,7 @@ static func welcome(world: RefCounted, speed: Speed, max_snapshots_per_second: f
 		"sim_version": str(ProjectSettings.get_setting("application/config/version")),
 		"time_text": world.time_text(),
 		"max_snapshots_per_second": max_snapshots_per_second,
-		"speed": speed.to_message(),
+		"speed": speed.to_message(world.calendar),
 	}
 
 
@@ -44,7 +44,11 @@ static func snapshot(world: RefCounted, speed: Speed) -> Dictionary:
 		moving["x"] = villager.position.x
 		moving["z"] = villager.position.y
 		villagers.append(moving)
-	return {"time_text": world.time_text(), "speed": speed.to_message(), "villagers": villagers}
+	return {
+		"time_text": world.time_text(),
+		"speed": speed.to_message(world.calendar),
+		"villagers": villagers
+	}
 
 
 ## The answer to the `inspect` message with id `re`.
