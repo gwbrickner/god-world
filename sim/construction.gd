@@ -47,19 +47,19 @@ static func menu_entry(order: Dictionary, world: RefCounted) -> Dictionary:
 	return {"id": order["id"], "hint": order["hint"], "targets": targets, "near": near}
 
 
-## For example "2 builders, 30 wood, 10 stone, about 1 game day". A day is a working
-## day.
+## For example "2 builders, 30 wood, 10 stone, about 1 work day". That's the
+## hours that villagers work in a day.
 static func detail(id: String, world: RefCounted) -> String:
 	var building := kind(id)
 	var workers: int = building["workers"]
 	var parts := ["%d builder%s" % [workers, "" if workers == 1 else "s"]]
 	for item: String in building["cost"]:
 		parts.append("%d %s" % [building["cost"][item], item])
-	var hours: float = building["build_hours"] / workers
+	var hours := float(building["build_hours"]) / workers
 	var day: float = world.routine.work.day_minutes() / MINUTES_PER_HOUR
 	var count := maxi(roundi(hours if hours < day else hours / day), 1)
 	var unit := "hour" if hours < day else "day"
-	parts.append("about %d game %s%s" % [count, unit, "" if count == 1 else "s"])
+	parts.append("about %d work %s%s" % [count, unit, "" if count == 1 else "s"])
 	return ", ".join(parts)
 
 

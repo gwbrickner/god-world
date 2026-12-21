@@ -12,19 +12,18 @@ const Villager := preload("res://villager.gd")
 const GATHER := "gather"
 const BUILD := "build"
 
-## At most this share of the workers build, so that someone still gathers. A
-## placeholder.
-const MAX_BUILDERS := 0.5
-
 static var _all: Dictionary[String, Dictionary] = {}
 
 var _stock_targets: Dictionary
 var _work_minutes := 0
+var _max_builder_share := 0.0
 
 
-## `work_minutes` is how long a working day is.
-func _init(stock_targets: Dictionary, work_minutes: int) -> void:
-	_stock_targets = stock_targets
+## Takes the `economy` block of content/config/world.json. `work_minutes` is how long
+## a working day is.
+func _init(economy: Dictionary, work_minutes: int) -> void:
+	_stock_targets = economy["stock_targets"]
+	_max_builder_share = economy["max_builder_share"]
 	_work_minutes = work_minutes
 
 
@@ -83,11 +82,12 @@ func hand_out(workers: Array, world: RefCounted) -> void:
 	_match(free, needed)
 
 
+## At most a part of the workers, so that someone still gathers.
 func _builders_needed(workers: Array, world: RefCounted) -> int:
 	var places := 0
 	for site: Place in Construction.sites(world):
 		places += int(Construction.kind(site.building)["workers"])
-	return mini(places, int(workers.size() * MAX_BUILDERS))
+	return mini(places, int(workers.size() * _max_builder_share))
 
 
 ## The gathering job with the item that's lowest compared with what the village

@@ -236,6 +236,17 @@
           }
         }
       }
+    },
+    "resources": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "../common.schema.json#/$defs/content_id"
+      },
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "description": "what's left at each place whose resource has an `amount`, place id -> count (decision 0031); endless spots are left out"
     }
   }
 }
