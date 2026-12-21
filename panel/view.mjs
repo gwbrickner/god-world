@@ -1,0 +1,91 @@
+// Draws the world on the page. Cards stay in place and only change what's new.
+
+import { capitalize, jobIcon, seasonIcon, speedText, splitTime, villagerCount } from "./format.mjs";
+import { cards } from "./world.mjs";
+
+const FAMILY_COLORS = 5; // --family-0 and on in style.css
+
+const find = (id) => document.getElementById(id);
+const drawn = new Map(); // villager id -> the parts of their card
+
+export function show(world) {
+  const { clock, date } = splitTime(world.timeText);
+  write(find("clock"), clock);
+  write(find("date"), date || "The village");
+  write(find("speed"), speedText(world.speed, world.tick));
+  const season = seasonIcon(world.timeText);
+  find("season").toggleAttribute("hidden", season === null);
+  if (season !== null) setIcon(find("season"), season);
+  showVillagers(cards(world));
+}
+
+/** `reason` is why the link was lost, if known. `hasShown` is whether there's old news on the page. */
+export function showLink(isOpen, reason, hasShown) {
+  document.body.classList.toggle("is-away", !isOpen);
+  find("away").hidden = isOpen;
+  find("retry").hidden = false;
+  const lost = hasShown ? "The village is out of reach. This is how it last looked." : "Can't reach the village.";
+  write(find("away-text"), `${lost} Trying again… ${capitalize(reason)}`.trim());
+}
+
+function showVillagers(list) {
+  find("count").hidden = list === null;
+  write(find("count"), villagerCount(list?.length ?? 0));
+  const present = new Set((list ?? []).map((card) => card.id));
+  for (const [id, card] of drawn) {
+    if (present.has(id)) continue;
+    card.item.remove();
+    drawn.delete(id);
+  }
+  for (const [index, about] of (list ?? []).entries()) {
+    if (!drawn.has(about.id)) drawn.set(about.id, newCard());
+    const card = drawn.get(about.id);
+    const place = find("villagers").children[index];
+    if (place !== card.item) find("villagers").insertBefore(card.item, place ?? null);
+    card.face.style.setProperty("--family", `var(--family-${about.family % FAMILY_COLORS})`);
+    write(card.name, about.name);
+    write(card.activity, capitalize(about.activity));
+    card.job.hidden = about.job === null;
+    write(card.jobLabel, capitalize(about.job ?? ""));
+    if (about.job !== null) setIcon(card.jobIcon, jobIcon(about.job));
+  }
+}
+
+function newCard() {
+  const item = make("li", "card");
+  const face = make("div", "face");
+  const faceIcon = makeIcon();
+  setIcon(faceIcon, "person");
+  face.append(faceIcon);
+  const [name, activity, job, jobLabel] = [make("p", "name"), make("p", "activity"), make("p", "job"), make("span")];
+  const jobIconPart = makeIcon();
+  job.append(jobIconPart, jobLabel);
+  const about = make("div", "about");
+  about.append(name, activity, job);
+  item.append(face, about);
+  return { item, face, name, activity, job, jobIcon: jobIconPart, jobLabel };
+}
+
+function make(tag, className = "") {
+  const element = document.createElement(tag);
+  element.className = className;
+  return element;
+}
+
+function makeIcon() {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("class", "icon");
+  svg.setAttribute("aria-hidden", "true");
+  svg.append(document.createElementNS("http://www.w3.org/2000/svg", "use"));
+  return svg;
+}
+
+function setIcon(svg, name) {
+  const href = `icons.svg#${name}`;
+  if (svg.firstElementChild.getAttribute("href") !== href) svg.firstElementChild.setAttribute("href", href);
+}
+
+/** Text only, never HTML: names and activities come from the world. */
+function write(element, text) {
+  if (element.textContent !== text) element.textContent = text;
+}

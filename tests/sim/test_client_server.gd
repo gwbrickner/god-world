@@ -157,6 +157,8 @@ func test_messages_that_break_the_contract_disconnect_only_that_client() -> void
 		"bad id": hello.merged({"id": "no spaces"}, true),
 		"empty version": hello.merged({"body": {"client_version": ""}}, true),
 		"no version": hello.merged({"body": {}}, true),
+		"unknown kind": hello.merged({"body": HELLO.merged({"kind": "tv"})}, true),
+		"extra in the body": hello.merged({"body": HELLO.merged({"color": "red"})}, true),
 	}
 	for case: String in broken:
 		var bad := _connect()
@@ -169,6 +171,13 @@ func test_messages_that_break_the_contract_disconnect_only_that_client() -> void
 	assert_eq(_server.client_count(), 1)
 	_world.step()
 	assert_eq(_receive(good)["type"], "snapshot", "the good client carries on")
+
+
+func test_the_panel_is_welcome_too() -> void:
+	for kind: String in ["pc", "panel"]:
+		var client := _connect()
+		_send(client, "hello", HELLO.merged({"kind": kind}))
+		assert_eq(_receive(client).get("type"), "welcome", kind)
 
 
 func test_an_old_client_is_told_to_update() -> void:
