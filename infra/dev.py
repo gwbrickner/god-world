@@ -12,6 +12,7 @@ own, on ports that are free when it starts.
 
 import argparse
 import asyncio
+import contextlib
 import json
 import os
 import signal
@@ -21,6 +22,7 @@ import sys
 import time
 import urllib.error
 import urllib.request
+from collections.abc import Iterator
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
@@ -32,6 +34,9 @@ MODEL_HEALTH = "http://127.0.0.1:8080/health"
 # In the order they start. Where each starts looking for a free port.
 FIRST_PORTS = {"brain": 9100, "world": 9000, "panel": 9200}
 PORTS_TO_TRY = 100
+
+# The first character makes it a name in the kernel, not a file.
+LOCK = "\0godworld-dev-start"
 
 START_SECONDS = 60
 STOP_SECONDS = 30
@@ -52,6 +57,25 @@ class Program:
 
 def data_dir() -> Path:
     return Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / "godworld/dev"
+
+
+@contextlib.contextmanager
+def one_start_at_a_time(seconds: float = 3 * START_SECONDS) -> Iterator[None]:
+    """Waits while anyone on this machine is starting theirs. Otherwise two could pick the same free ports.
+
+    The lock is a socket name that only one process can have, and the kernel frees it when that process ends.
+    """
+    deadline = time.monotonic() + seconds
+    with socket.socket(socket.AF_UNIX) as lock:
+        while True:
+            try:
+                lock.bind(LOCK)
+                break
+            except OSError:
+                if time.monotonic() > deadline:
+                    raise Problem("someone else's `make dev` has been starting for minutes. Try again later") from None
+                time.sleep(0.2)
+        yield
 
 
 def free_port(first: int) -> int:
@@ -218,7 +242,8 @@ def main() -> None:
     args = parser.parse_args()
     try:
         if args.what == "start":
-            start(data_dir(), args.real)
+            with one_start_at_a_time():
+                start(data_dir(), args.real)
         elif args.what == "stop":
             stop(data_dir())
         else:

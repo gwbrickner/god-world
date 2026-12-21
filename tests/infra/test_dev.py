@@ -2,6 +2,7 @@
 
 import importlib.util
 import json
+import os
 import socket
 import subprocess
 import sys
@@ -41,6 +42,15 @@ def test_no_free_port_is_said(monkeypatch):
         taken.listen()
         with pytest.raises(dev.Problem, match="no free port"):
             dev.free_port(taken.getsockname()[1])
+
+
+def test_two_starts_take_turns(monkeypatch):
+    monkeypatch.setattr(dev, "LOCK", f"\0godworld-dev-test-{os.getpid()}")
+    with dev.one_start_at_a_time():
+        with pytest.raises(dev.Problem, match="someone else"), dev.one_start_at_a_time(seconds=0.3):
+            pass
+    with dev.one_start_at_a_time(seconds=0):
+        pass
 
 
 def test_a_program_is_found_again_and_stopped(folder):
