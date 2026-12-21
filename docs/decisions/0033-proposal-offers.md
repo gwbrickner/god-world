@@ -18,3 +18,7 @@ Real runs on #229: once the morning plan's answer always has a `propose` field (
 ## Open
 
 Graeson, asked live: "i think that for requests if they like imagine something they should be able to ask for it, maybe i should up the amount of requests", then "3 a morning" and "maybe like 8 requests max?". Asking for things that aren't in the game yet is the Phase 6 request board (design: Request board, inventions). Both numbers are his to tune; no code change needed.
+
+## One request per building
+
+A building that's already asked for, or going up, isn't offered to anyone else, so only one request per building is open at a time. With 4 buildings in Phase 5, that's at most 4 open, so `max_open` 8 only starts to matter as buildings are added. That's on purpose: in the real run 7 of 8 villagers asked for a drying rack, and 7 copies of it would only clutter the list. When the Phase 6 request board comes, several villagers asking for the same thing show as one request with a count ("petitions with support", decision 0026).
