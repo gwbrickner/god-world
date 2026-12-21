@@ -57,7 +57,8 @@
       "Bash(rg:*)",
       "Bash(grep:*)",
       "Bash(pwd)",
-      "Bash(which:*)"
+      "Bash(which:*)",
+      "Bash(infra/notify.sh:*)"
     ],
     "deny": [
       "Bash(git push --force:*)",
