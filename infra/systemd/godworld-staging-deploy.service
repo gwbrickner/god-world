@@ -1,0 +1,13 @@
+# Deploys main to the staging world if it has moved. Started by
+# godworld-staging-deploy.timer; see infra/README.md.
+[Unit]
+Description=Deploy main to the god-world staging world
+
+[Service]
+Type=oneshot
+ExecStart=%h/godworld-staging/repo/infra/auto-deploy-staging.sh
+TimeoutStartSec=5min
+# Keep a run with nothing to do to the script's own line in the log: it logs at
+# "notice", and systemd's "Starting" and "Finished" lines are below that.
+SyslogLevel=notice
+LogLevelMax=notice
