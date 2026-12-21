@@ -1,17 +1,19 @@
 extends SceneTree
 ## A small PC client for tests: connects, says hello, inspects two villagers,
-## fast-forwards to the next morning, gives a command, cancels its plan, and
-## prints every message it gets as one JSON line. Quits after the cancel (or,
-## without a brain, the failure) and the second snapshot, with exit code 1 if
-## that takes over 20 seconds.
+## fast-forwards to the next morning, gives a command and cancels its plan, gives
+## it again and confirms it, and prints every message it gets as one JSON line.
+## Quits once that's carried out (or, without a brain, the first one failed) and
+## the second snapshot is in, with exit code 1 if that takes over 20 seconds.
 ##
 ##   godot --headless --path sim -s <this file> -- <port>
 
 const GIVE_UP_MSEC := 20_000
+const COMMAND := {"text": "everyone go to the well", "scope": {"all": true}}
 
 var _peer := WebSocketPeer.new()
 var _greeted := false
 var _snapshots := 0
+var _has_cancelled := false
 var _is_command_over := false
 
 
@@ -27,7 +29,7 @@ func _process(_delta: float) -> bool:
 		_send("inspect", {"villager_id": "ana"})
 		_send("inspect", {"villager_id": "nobody"})
 		_send("set_speed", {"mode": "fast", "until": {"next": "morning"}})
-		_send("command", {"text": "everyone go to the well", "scope": {"all": true}})
+		_send("command", COMMAND)
 	while _peer.get_available_packet_count() > 0:
 		var text := _peer.get_packet().get_string_from_utf8()
 		print(text)
@@ -45,9 +47,16 @@ func _process(_delta: float) -> bool:
 
 
 func _on_status(body: Dictionary) -> void:
-	if body["status"] == "planned":
-		_send("command_confirm", {"command_id": body["command_id"], "confirmed": false})
-	_is_command_over = body["status"] in ["cancelled", "failed"]
+	match body["status"]:
+		"planned":
+			_send(
+				"command_confirm", {"command_id": body["command_id"], "confirmed": _has_cancelled}
+			)
+		"cancelled":
+			_has_cancelled = true
+			_send("command", COMMAND)
+		"carried_out", "failed":
+			_is_command_over = true
 
 
 func _send(type: String, body: Dictionary) -> void:

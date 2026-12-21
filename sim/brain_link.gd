@@ -78,13 +78,14 @@ func poll(delta: float, world: World) -> void:
 		_read(_dialer.next_text(), world)
 
 
-## Does nothing if the brain isn't connected.
-func send(type: String, body: Dictionary) -> void:
+## Does nothing if the brain isn't connected. `tick` is when it happened, if that
+## wasn't at the last poll: several ticks can run between two of them.
+func send(type: String, body: Dictionary, tick := _tick) -> void:
 	if not is_open():
 		return
 	_messages_sent += 1
 	var id := "sim-%06d" % _messages_sent
-	var message := {"v": VERSION, "type": type, "id": id, "tick": _tick, "body": body}
+	var message := {"v": VERSION, "type": type, "id": id, "tick": tick, "body": body}
 	_dialer.send_text(JSON.stringify(message))
 
 

@@ -115,6 +115,8 @@ func _give(order: Dictionary, villager: Villager, world: RefCounted) -> bool:
 		if not villager.order.is_empty():
 			villager.order = {}
 			villager.activity = "idle"
+			var cancel := {"id": id, "target": "", "until_tick": 0}
+			world.order_obeyed.emit(world, villager, cancel)
 		return true
 	# They set off from where they really are, on the way somewhere or not.
 	villager.settle(world)
@@ -137,4 +139,5 @@ func _give(order: Dictionary, villager: Villager, world: RefCounted) -> bool:
 		"target": "" if order["target"] == null else order["target"],
 		"until_tick": int(order.get("until_tick", 0)),
 	}
+	world.order_obeyed.emit(world, villager, villager.order)
 	return true

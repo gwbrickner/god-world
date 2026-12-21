@@ -2,6 +2,12 @@ extends RefCounted
 ## The simulated world. `step()` is the only thing that moves time forward,
 ## and it never reads real time (core rule 4).
 
+## Things villagers remember (see memories.gd). Each happens on the same tick at
+## both detail levels.
+signal talk_ended(world: RefCounted, a: Villager, b: Villager)
+signal need_got_urgent(world: RefCounted, villager: Villager, need: Dictionary)
+signal order_obeyed(world: RefCounted, villager: Villager, order: Dictionary)
+
 const Calendar := preload("res://calendar.gd")
 const Entity := preload("res://entity.gd")
 const PathFinder := preload("res://path_finder.gd")

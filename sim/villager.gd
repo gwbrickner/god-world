@@ -105,14 +105,22 @@ func stop_talking() -> void:
 	talk_until = 0
 
 
+## Ends their side of a talk. The first of the two to do so reports it.
+func end_talk(world: RefCounted) -> void:
+	var partner: Entity = world.entities.get(talk_partner)
+	if partner != null and partner.talk_partner == id:
+		world.talk_ended.emit(world, self, partner)
+	stop_talking()
+
+
 ## Ends their talk, if they're in one, for both of them.
 func leave_talk(world: RefCounted) -> void:
 	if activity != "talk":
 		return
 	var partner: Entity = world.entities.get(talk_partner)
+	end_talk(world)
 	if partner != null:
 		partner.stop_talking()
-	stop_talking()
 
 
 ## Sets off for a place. Returns false, and stays put, if there's no way there.
