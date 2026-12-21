@@ -14,9 +14,17 @@ DEFAULT_LLAMA_URL = "http://127.0.0.1:8080"
 DEFAULT_QUEUE_LIMIT = 20  # placeholder
 
 
+def _data_folder() -> Path:
+    """The user's own, so that nothing ends up in the repo."""
+    return Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / "godworld"
+
+
 def default_memory_db() -> Path:
-    """In the user's data folder, so it's never in the repo."""
-    return Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / "godworld/memory.sqlite"
+    return _data_folder() / "memory.sqlite"
+
+
+def default_thought_log() -> Path:
+    return _data_folder() / "thoughts.jsonl"
 
 
 @dataclass(frozen=True)
@@ -27,6 +35,7 @@ class Config:
     queue_limit: int = DEFAULT_QUEUE_LIMIT
     memory_db: Path = field(default_factory=default_memory_db)
     memory_rules: MemoryRules = MemoryRules()
+    thought_log: Path = field(default_factory=default_thought_log)
 
 
 def load(args: Sequence[str], env: Mapping[str, str]) -> Config:
@@ -63,6 +72,12 @@ def load(args: Sequence[str], env: Mapping[str, str]) -> Config:
         type=Path,
         default=env.get("GODWORLD_MEMORY_DB") or default_memory_db(),
         help="the file with the villagers' memories, made if it isn't there (GODWORLD_MEMORY_DB)",
+    )
+    parser.add_argument(
+        "--thought-log",
+        type=Path,
+        default=env.get("GODWORLD_THOUGHT_LOG") or default_thought_log(),
+        help="where to write down every thought, to play back later (GODWORLD_THOUGHT_LOG)",
     )
     return Config(**vars(parser.parse_args(args)))
 

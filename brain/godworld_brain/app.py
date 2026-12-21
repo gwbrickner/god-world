@@ -16,6 +16,7 @@ from godworld_brain.llm import LLM, LlamaServer
 from godworld_brain.memory import MemoryStore
 from godworld_brain.sim_link import SimLink
 from godworld_brain.stats import Stats
+from godworld_brain.thought_log import ThoughtLog
 from godworld_brain.thought_queue import ThoughtQueue
 
 log = logging.getLogger(__name__)
@@ -31,8 +32,9 @@ def create_app(config: Config, llm: LLM | None = None) -> FastAPI:
     @contextlib.asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         stats = Stats()
+        thought_log = ThoughtLog(config.thought_log)
         server = LlamaServer(config.llama_url, on_prompt=stats.add_prompt) if llm is None else None
-        queue = ThoughtQueue(llm or server, respond, config.queue_limit, stats=stats)
+        queue = ThoughtQueue(llm or server, respond, config.queue_limit, stats=stats, thought_log=thought_log)
         link.handlers["thought_request"] = queue.add
         interpreter = Interpreter(llm or server, content.load_orders(), content.load_start_minute())
         commands = Commands(interpreter, queue, link.send)
@@ -73,6 +75,7 @@ def create_app(config: Config, llm: LLM | None = None) -> FastAPI:
             with contextlib.suppress(asyncio.CancelledError):
                 await thinking
             memories.close()
+            thought_log.close()
             if server is not None:
                 await server.close()
 

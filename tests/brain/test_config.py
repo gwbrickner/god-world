@@ -22,6 +22,13 @@ def test_where_memories_are_kept(tmp_path):
     assert load(["--memory-db", "/b.sqlite"], env).memory_db == Path("/b.sqlite")
 
 
+def test_where_thoughts_are_logged(tmp_path):
+    assert load([], {}).thought_log == tmp_path / "data/godworld/thoughts.jsonl"
+    env = {"GODWORLD_THOUGHT_LOG": "/a.jsonl"}
+    assert load([], env).thought_log == Path("/a.jsonl")
+    assert load(["--thought-log", "/b.jsonl"], env).thought_log == Path("/b.jsonl")
+
+
 def test_memories_are_kept_out_of_the_repo_by_default(monkeypatch):
     monkeypatch.delenv("XDG_DATA_HOME")
     path = load([], {}).memory_db

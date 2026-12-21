@@ -3,8 +3,9 @@
 import json
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
+from pathlib import Path
 
-from godworld_brain.llm import Failure, check_answer
+from godworld_brain.llm import LLM, Failure, Reply, check_answer
 
 
 @dataclass(frozen=True)
@@ -13,7 +14,7 @@ class Asked:
     schema: dict
 
 
-class FakeLLM:
+class FakeLLM(LLM):
     """Answers from a list, in order, or by calling a function with each question.
 
     Answers are checked against the schema like a real one's, so a script that
@@ -24,11 +25,33 @@ class FakeLLM:
         self.asked: list[Asked] = []
         self._script = script if callable(script) else iter(script)
 
-    async def complete(self, messages: list[dict], schema: dict) -> dict | Failure:
+    @classmethod
+    def from_log(cls, path: Path) -> "FakeLLM":
+        """Gives the answers in a thought log (see thought_log.py), in the same order.
+
+        It has to be asked the same things. A different prompt is an error, because
+        its recorded answer would belong to something else.
+        """
+        with path.open(encoding="utf-8") as lines:
+            entries = iter([json.loads(line) for line in lines])
+
+        def play(messages: list[dict], schema: dict) -> dict | Failure:
+            entry = next(entries, None)
+            assert entry is not None, f"{path} has no more thoughts"
+            name = entry["request"]["request_id"]
+            assert messages == entry["messages"], f"the next thought in {path} is {name}, which had another prompt"
+            return entry["answer"] if entry["failure"] is None else Failure(entry["failure"])
+
+        return cls(play)
+
+    async def ask(self, messages: list[dict], schema: dict) -> Reply:
         self.asked.append(Asked(messages, schema))
         if callable(self._script):
             answer = self._script(messages, schema)
         else:
             answer = next(self._script, None)
             assert answer is not None, f"the script has no answer number {len(self.asked)}"
-        return answer if isinstance(answer, Failure) else check_answer(json.dumps(answer), schema)
+        if isinstance(answer, Failure):
+            return Reply(answer)
+        raw = json.dumps(answer)
+        return Reply(check_answer(raw, schema), raw)
