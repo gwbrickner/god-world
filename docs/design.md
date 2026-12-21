@@ -32,7 +32,7 @@ These are settled as of the first planning session.
 | Danger | Medium: people can die, but disasters are survivable and give warning |
 | Evolution | Tech tree in data files, plus villager inventions through the request board |
 | Starting era | Medieval |
-| Art style | Cute low-poly |
+| Art style | Cozy low-poly island with a storybook parchment panel, built to look like a real game, not AI-made (decision 0044) |
 | The god | Villagers know you exist |
 | God powers | Unlimited, with no energy or cooldowns |
 | Free will | Villagers can push back on commands, and you can punish them for it |
@@ -283,7 +283,7 @@ Each phase ends with something you can actually watch run. Save and load exist f
 6. **Request board and phone panel**, plus scholars and thinking by personality (decision 0034), the "while you were away" recap and a simple 2D map. The panel has a cozy game look from the start (decision 0035).
 7. **Life cycle:** aging, families, births, deaths, the chronicle.
 8. **Eras:** tech tree, inventions, first era change from Medieval to Renaissance.
-9. **Art pass:** free low-poly packs (Kenney, Quaternius), day and night, seasons, weather.
+9. **Art pass:** the art bible first (decision 0044), then free low-poly packs (Kenney, Quaternius) recoloured to its palette and AI-made models that follow it, plus day and night, seasons and weather.
 10. **Time skip:** abstract simulation for jumping years ahead.
 
 ## Open questions
