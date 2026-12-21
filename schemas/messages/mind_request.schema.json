@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/gwbrickner/god-world/schemas/messages/mind_request.schema.json",
+  "title": "mind_request (sim -> brain)",
+  "description": "Phase 4: the inspector is open on a villager, so the sim asks the brain for what's in their mind. Answered by mind_reply, never by the LLM.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "request_id",
+    "villager_id"
+  ],
+  "properties": {
+    "request_id": {
+      "$ref": "common.schema.json#/$defs/id"
+    },
+    "villager_id": {
+      "$ref": "common.schema.json#/$defs/id"
+    },
+    "max_memories": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 20
+    }
+  }
+}

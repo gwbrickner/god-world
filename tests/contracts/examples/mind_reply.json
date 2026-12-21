@@ -1,0 +1,25 @@
+{
+  "v": 1,
+  "type": "mind_reply",
+  "id": "brain-000310",
+  "tick": 3000,
+  "body": {
+    "re": "mr-000007",
+    "villager_id": "mira",
+    "thought": "Maybe Tom knows why the well water tastes off.",
+    "memories": [
+      {
+        "tick": 2890,
+        "text": "Mira and Tom talked at the well"
+      },
+      {
+        "tick": 2700,
+        "text": "Graeson told everyone to go to the well"
+      }
+    ],
+    "reflection": {
+      "tick": 1320,
+      "text": "A quiet first day. I like the Reeds; Ana laughs easily."
+    }
+  }
+}
