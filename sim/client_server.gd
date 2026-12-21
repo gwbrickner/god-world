@@ -78,15 +78,11 @@ func poll(world: RefCounted) -> void:
 
 ## Clients that have said hello and are still there.
 func _watching_count() -> int:
-	return (
-		_clients
-		. filter(
-			func(client: Client) -> bool:
-				var state := client.peer.get_ready_state()
-				return client.greeted and state == WebSocketPeer.STATE_OPEN
-		)
-		. size()
-	)
+	var count := 0
+	for client in _clients:
+		if client.greeted and client.peer.get_ready_state() == WebSocketPeer.STATE_OPEN:
+			count += 1
+	return count
 
 
 func _read(client: Client, world: RefCounted) -> void:
