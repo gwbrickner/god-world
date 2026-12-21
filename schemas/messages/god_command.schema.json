@@ -2,14 +2,16 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/gwbrickner/god-world/schemas/messages/god_command.schema.json",
   "title": "god_command (sim -> brain, or panel -> brain)",
-  "description": "A command as Graeson typed it.",
+  "description": "A command as Graeson typed it, with what the interpreter needs to read it: who's in the world and what they can be told to do.",
   "type": "object",
   "additionalProperties": false,
   "required": [
     "command_id",
     "text",
     "source",
-    "scope"
+    "scope",
+    "villagers",
+    "menu"
   ],
   "properties": {
     "command_id": {
@@ -28,6 +30,72 @@
     },
     "scope": {
       "$ref": "common.schema.json#/$defs/scope"
+    },
+    "villagers": {
+      "type": "array",
+      "minItems": 1,
+      "description": "everyone the command could be about, so the interpreter can resolve names and groups",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "family"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "common.schema.json#/$defs/id"
+          },
+          "name": {
+            "$ref": "common.schema.json#/$defs/line"
+          },
+          "family": {
+            "$ref": "common.schema.json#/$defs/content_id"
+          }
+        }
+      }
+    },
+    "menu": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "hint"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "common.schema.json#/$defs/content_id"
+          },
+          "hint": {
+            "$ref": "common.schema.json#/$defs/line"
+          },
+          "targets": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "label"
+              ],
+              "properties": {
+                "id": {
+                  "$ref": "common.schema.json#/$defs/id"
+                },
+                "label": {
+                  "$ref": "common.schema.json#/$defs/line"
+                }
+              }
+            }
+          }
+        }
+      },
+      "description": "the orders the sim can carry out right now, generated from content/ (same shape as a thought_request menu)"
     }
   }
 }
