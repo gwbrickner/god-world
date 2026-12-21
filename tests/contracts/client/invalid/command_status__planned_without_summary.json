@@ -1,0 +1,11 @@
+{
+  "v": 1,
+  "type": "command_status",
+  "id": "sim-1",
+  "tick": 1500,
+  "body": {
+    "re": "c-1",
+    "command_id": "cmd-1",
+    "status": "planned"
+  }
+}

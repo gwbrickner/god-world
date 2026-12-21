@@ -1,8 +1,8 @@
 # Sim-client contract (v1)
 
-Written by lead on 2026-12-21 (decision 0014), to match Graeson's Phase 1 design (decision 0009): a PC client with a free camera and an inspector, linked to the sim by WebSocket and JSON snapshots. Phase 2 adds speed control (`set_speed`, decision 0016). Commands to villagers come in phase 3 and will extend this contract.
+Written by lead on 2026-12-21 (decision 0014), to match Graeson's Phase 1 design (decision 0009): a PC client with a free camera and an inspector, linked to the sim by WebSocket and JSON snapshots. Phase 2 adds speed control (`set_speed`, decision 0016). Phase 3 adds the command box (`command`, `command_status`, `command_confirm`).
 
-The sim owns the world. The client draws it and can change only the world's speed. It never changes world state and holds nothing that the sim doesn't send.
+The sim owns the world. The client draws it. It can change the world's speed, and send commands for the villagers that the sim and brain then handle. It never changes world state and holds nothing that the sim doesn't send.
 
 ## Transport
 
@@ -33,6 +33,9 @@ The sim owns the world. The client draws it and can change only the world's spee
 | `inspect` | client → sim | Graeson clicked a villager: ask for their details. |
 | `villager_detail` | sim → client | The answer to one `inspect`. |
 | `set_speed` | client → sim | Graeson changed the speed (phase 2). |
+| `command` | client → sim | Graeson typed a command (phase 3). |
+| `command_status` | sim → client | Where that command stands: thinking, planned (with the read-back), carried out, cancelled or failed. |
+| `command_confirm` | client → sim | Graeson confirmed or cancelled the plan. |
 
 ### Connecting
 
@@ -62,6 +65,18 @@ The inspector asks only when Graeson opens it, and again each game minute while 
 - `until` can be `{"next": "morning"}` (06:00), `{"next": "season"}`, or `{"days": N}` (1 to 40). The sim works out `until_tick` and returns to normal when it gets there.
 - A client can't ask for idle. The world goes idle on its own when the last client disconnects, and that cancels any fast-forward. The first client to connect brings it back to normal.
 - With several clients connected, the last `set_speed` wins. Everyone sees the change in the next snapshot.
+
+### Commands (phase 3)
+
+The client never talks to the brain. The sim relays (docs/contracts/sim-brain.md, god_command):
+
+1. The client sends `command` (`text`, `scope`). The sim gives it a `command_id`, answers `command_status: thinking`, and sends the brain a `god_command` with the villagers and the order menu.
+2. When the brain's `command_plan` arrives, the sim sends `command_status: planned` with the `summary` read-back ("All 8 villagers walk to the well").
+3. The client shows it with confirm and cancel. `command_confirm` goes to the sim, which forwards it to the brain.
+4. When the orders have been handed out, the sim sends `carried_out`. A cancel gives `cancelled`.
+5. Anything that goes wrong (the brain isn't connected, the interpreter couldn't read it, a plan with nothing the sim can do) gives `failed`, with a one-line `detail` for Graeson.
+
+Every connected client gets the `command_status` messages, so a second window shows the same plan.
 
 ## Versioning
 
