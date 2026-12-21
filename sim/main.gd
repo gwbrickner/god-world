@@ -240,7 +240,10 @@ func _load_save() -> bool:
 		_fail("more than one save, so which world to run is unclear: %s" % ", ".join(saves))
 		return false
 	var saved := _store.read(saves[0])
-	var problem := _store.error if saved.is_empty() else _world.restore(saved)
+	var problem := _store.error
+	if not saved.is_empty():
+		NewWorld.upgrade(saved)
+		problem = _world.restore(saved)
 	if not problem.is_empty():
 		_fail("can't load the save: %s" % problem)
 		return false

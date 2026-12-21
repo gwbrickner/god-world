@@ -50,7 +50,7 @@ func ask(
 		"request_id": id,
 		"trigger": trigger,
 		"villager": _describe(villager, world),
-		"situation": {"time_text": world.time_text(), "stores": {}},
+		"situation": {"time_text": world.time_text(), "stores": world.stores.totals(world)},
 		"menu": menu,
 	}
 	if not others.is_empty():

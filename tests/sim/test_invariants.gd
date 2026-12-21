@@ -113,3 +113,23 @@ func test_a_goal_that_is_not_on_the_menu_is_caught() -> void:
 	assert_eq(_invariants.check(_world), PackedStringArray())
 	_tom.goals[0]["target"] = "tom"
 	_assert_caught(["tom plans"])
+
+
+func test_goods_that_do_not_add_up_are_caught() -> void:
+	_world.stores.make(_tom, "wood", 3)
+	assert_eq(_invariants.check(_world), PackedStringArray())
+	_tom.carrying["wood"] = 4
+	_assert_caught(["3 of wood were made"])
+	_tom.carrying["wood"] = -1
+	_assert_caught(["tom has -1 of wood"])
+
+
+func test_goods_promised_twice_are_caught() -> void:
+	var held := {"place": "food_store", "item": "wood", "count": 1, "until_tick": 60}
+	_world.stores.make(_tom, "wood", 1)
+	_tom.place = "food_store"
+	_world.stores.put(_tom, "wood", 1, _world)
+	_tom.reserved = held
+	assert_eq(_invariants.check(_world), PackedStringArray())
+	_world.entities["ana"].reserved = held
+	_assert_caught(["food_store has less wood than is reserved"])

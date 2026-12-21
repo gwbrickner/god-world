@@ -35,6 +35,18 @@ static func populate(world: World, content_dir := Content.default_dir()) -> Stri
 	return ""
 
 
+## Fills in what a save from an older version doesn't know, before World.restore().
+## Places from before #186 don't say whether they're stores. That comes from content/
+## this once, and is part of the save from then on.
+static func upgrade(saved: Dictionary, content_dir := Content.default_dir()) -> void:
+	var are_stores := {}
+	for data in Content.load_all("places", content_dir):
+		are_stores[data["id"]] = data.get("stores", false)
+	for row: Dictionary in saved["entities"]:
+		if row["kind"] == "place" and "stores" not in row["state"]:
+			row["state"]["stores"] = are_stores.get(row["id"], false)
+
+
 ## Adds the places that a loaded world doesn't have yet. What it has stays as it
 ## is, also if content/ says otherwise by now: the world is permanent. Returns an
 ## error message if a new place would break the island.

@@ -3,7 +3,7 @@ extends SceneTree
 ## every game hour, then carries on with the world it just saved and loaded.
 ## That's 240 restarts in a row, so anything a save leaves out shows up. In the
 ## second half, villagers get an order just before every second save, and a plan
-## every morning, and some of their talks go well or badly.
+## every morning, some of their talks go well or badly, and they carry goods around.
 ##
 ## Time comes from the server's own clock, fed made-up real seconds, so other
 ## speeds can be soaked the same way.
@@ -14,6 +14,7 @@ const Content := preload("res://content.gd")
 const Goals := preload("res://goals.gd")
 const Orders := preload("res://orders.gd")
 const NewWorld := preload("res://new_world.gd")
+const Place := preload("res://place.gd")
 const TickClock := preload("res://tick_clock.gd")
 const Villager := preload("res://villager.gd")
 const World := preload("res://world.gd")
@@ -70,12 +71,17 @@ func _soak(save_dir: String) -> bool:
 			if world.tick > TICKS / 2 and world.tick % 1440 == 5:
 				_give_plans(world)
 				_nudge_relationships(world)
+			if world.tick > TICKS / 2 and world.tick % 10 == 0:
+				_move_goods(world)
 			if world.tick % TICKS_PER_CHECK == 0:
 				var problems: PackedStringArray = invariants.check(world)
 				if not problems.is_empty():
 					_report(world, problems)
 					return false
 				world = invariants.reloaded
+	if world.stores.used.is_empty() or world.stores.totals(world).is_empty():
+		printerr("SOAK FAIL: no goods were used or stored, so that wasn't tested")
+		return false
 	var seconds := (Time.get_ticks_msec() - started) / 1000.0
 	print(
 		(
@@ -104,6 +110,29 @@ func _nudge_relationships(world: World) -> void:
 	for i in villagers.size():
 		var other: Villager = villagers[(i + 3) % villagers.size()]
 		world.relationships.nudge(villagers[i], other, "warm" if i % 2 == 0 else "tense")
+
+
+## Until villagers gather and build by themselves: whoever is at a store puts down
+## what they carry, or fetches something they reserved. The others get new goods, or
+## use up some of what they have.
+func _move_goods(world: World) -> void:
+	var stores := world.stores
+	for villager: Villager in world.entities_of("villager"):
+		var place := world.entities.get(villager.place) as Place
+		if place == null or not place.is_store:
+			if villager.carrying.is_empty():
+				stores.make(villager, "wood" if world.tick % 20 == 0 else "stone", 3)
+			elif world.tick % 100 == 0:
+				stores.use(villager, villager.carrying.keys()[0], 2)
+		elif not villager.reserved.is_empty():
+			stores.take(villager, world)
+		elif world.tick % 40 == 0:
+			for item: String in place.stock:
+				if stores.reserve(villager, place.id, item, 2, world) > 0:
+					break
+		else:
+			for item: String in villager.carrying.keys():
+				stores.put(villager, item, 5, world)
 
 
 func _give_order(world: World) -> String:

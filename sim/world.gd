@@ -25,6 +25,7 @@ const Place := preload("res://place.gd")
 const Pushback := preload("res://pushback.gd")
 const Relationships := preload("res://relationships.gd")
 const Routine := preload("res://routine.gd")
+const Stores := preload("res://stores.gd")
 const Villager := preload("res://villager.gd")
 
 ## Two villagers never choose to stand closer together than this, in meters.
@@ -46,6 +47,9 @@ var relationships: Relationships
 
 ## Decides which orders villagers think about first.
 var pushback: Pushback
+
+## The goods in the village.
+var stores: Stores
 
 ## Decides what villagers do. Without one they only finish walks they're on.
 var routine: Routine
@@ -81,6 +85,7 @@ func _init(config: Dictionary) -> void:
 	island_radius = config["island_radius"]
 	walk_speed = config["walk_speed"]
 	relationships = Relationships.new(config["relationships"])
+	stores = Stores.new(int(config["reservation_minutes"]))
 	pushback = Pushback.new(config["pushback"])
 	# Not `Place.new` itself: that doesn't compile in an exported release (#98).
 	register_kind("place", func() -> Entity: return Place.new())
@@ -217,6 +222,7 @@ func restore(saved: Dictionary) -> String:
 	for row: Dictionary in saved["entities"]:
 		spawn(row["kind"], row["id"]).load_state(row["state"])
 	relationships.load_rows(saved.get("relationships", []))
+	stores.load_rows(saved.get("goods", []))
 	return ""
 
 

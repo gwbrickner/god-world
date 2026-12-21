@@ -36,6 +36,13 @@ var goals := []
 ## orders.gd), as in `order`. {} otherwise.
 var considering := {}
 
+## Item id -> how many they carry. Change it through stores.gd only.
+var carrying: Dictionary[String, int] = {}
+
+## What a store holds for them: `place`, `item`, `count` and `until_tick`, when it
+## lets go of it. {} if nothing. See stores.gd.
+var reserved := {}
+
 ## The day (see Calendar.days_elapsed()) they last made a plan for, or -1.
 var planned_day := -1
 
@@ -82,6 +89,8 @@ func setup(content: Dictionary, starting_needs: Dictionary) -> void:
 
 
 func step(world: RefCounted) -> void:
+	if not reserved.is_empty() and world.tick >= reserved["until_tick"]:
+		reserved = {}
 	if arrival_tick == 0:
 		_walk(world.walk_speed * pace)
 	elif world.tick >= arrival_tick:
@@ -234,6 +243,8 @@ func save_state() -> Dictionary:
 		"fear": fear,
 		"pace": pace,
 		"goals": goals,
+		"carrying": carrying,
+		"reserved": reserved,
 		"planned_day": planned_day,
 		"reflected_day": reflected_day,
 		"talk_partner": talk_partner,
@@ -269,6 +280,13 @@ func load_state(state: Dictionary) -> void:
 	for goal: Dictionary in goals:
 		if "wait_until" in goal:
 			goal["wait_until"] = int(goal["wait_until"])
+	carrying.clear()  # these two: new in #186
+	for item: String in state.get("carrying", {}):
+		carrying[item] = int(state["carrying"][item])
+	reserved = state.get("reserved", {}).duplicate()
+	if not reserved.is_empty():
+		reserved["count"] = int(reserved["count"])
+		reserved["until_tick"] = int(reserved["until_tick"])
 	planned_day = int(state.get("planned_day", -1))
 	reflected_day = int(state.get("reflected_day", -1))  # new in #114
 	_path.clear()
