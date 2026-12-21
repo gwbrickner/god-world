@@ -1,0 +1,12 @@
+{
+  "v": 1,
+  "type": "command_status",
+  "id": "sim-000500-long",
+  "tick": 1500,
+  "body": {
+    "re": "client-000010",
+    "command_id": "cmd-000003",
+    "status": "planned",
+    "summary": "Everyone goes to the well now, the Fenn family waits there until noon, and Tom brings water to the food store on the way back. Everyone goes to the well now, the Fenn family waits there until noon, and Tom brings water to the food store on the way back. "
+  }
+}
