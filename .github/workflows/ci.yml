@@ -1,4 +1,5 @@
-# The single required check for main. Job name `ci` is what the ruleset requires.
+# The single required check for main is the `ci` job at the bottom, which the
+# ruleset requires. It passes only if the Linux checks and the Windows test pass.
 name: ci
 
 on:
@@ -22,9 +23,9 @@ env:
   GODOT_VERSION: 4.7.2-stable
 
 jobs:
-  ci:
+  linux:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7.0.1
 
@@ -108,3 +109,86 @@ jobs:
         run: |
           ~/godot/godot --headless --version
           make test-sim GODOT="$HOME/godot/godot"
+
+      # Decision 0023: Windows is tested automatically. Build the client here,
+      # where Godot already is, and hand it to the Windows job.
+      - name: Cache Godot export templates
+        uses: actions/cache@v6.1.0
+        with:
+          path: ~/.local/share/godot/export_templates
+          key: godot-templates-${{ env.GODOT_VERSION }}-windows-linux
+
+      - name: Export the Windows client
+        run: make export-windows GODOT="$HOME/godot/godot"
+
+      - name: Upload the Windows client
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: god-world-windows
+          path: sim/build/windows/
+          retention-days: 14
+
+  windows:
+    needs: linux
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - uses: astral-sh/setup-uv@v10.4.2
+
+      - name: Install Python tools
+        run: uv sync --frozen
+
+      - name: Cache Godot (Windows)
+        id: godot-win-cache
+        uses: actions/cache@v6.1.0
+        with:
+          path: ~/godot-win
+          key: godot-${{ env.GODOT_VERSION }}-win64
+
+      - name: Download Godot (Windows)
+        if: steps.godot-win-cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/godot-win && cd ~/godot-win
+          zip="Godot_v${GODOT_VERSION}_win64.exe.zip"
+          base="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}"
+          curl -fsSLO "$base/$zip"
+          curl -fsSLO "$base/SHA512-SUMS.txt"
+          grep " $zip\$" SHA512-SUMS.txt | sha512sum -c -
+          7z x -y "$zip" > /dev/null
+          rm "$zip"
+          ls
+
+      - name: Download the Windows client
+        uses: actions/download-artifact@v8.0.2
+        with:
+          name: god-world-windows
+          path: build/windows
+
+      - name: Windows test (exported client, server from source, contract)
+        run: |
+          godot="$(ls ~/godot-win/*console.exe 2>/dev/null | head -1)"
+          [ -n "$godot" ] || godot="$(ls ~/godot-win/*.exe | head -1)"
+          # The client's --self-test arrives with #21; run it once the code is there.
+          self_test=0; [ -f sim/client/self_test.gd ] && self_test=1
+          export GODOT="$godot" EXE="$PWD/build/windows/god-world.exe" CLIENT_SELF_TEST=$self_test
+          tests/windows/test_windows.sh
+
+  # The required check. It fails unless every job above passed.
+  ci:
+    needs: [linux, windows]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Linux and Windows both passed
+        env:
+          LINUX: ${{ needs.linux.result }}
+          WINDOWS: ${{ needs.windows.result }}
+        run: |
+          echo "linux: $LINUX, windows: $WINDOWS"
+          [ "$LINUX" = success ] && [ "$WINDOWS" = success ]

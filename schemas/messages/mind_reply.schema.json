@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/gwbrickner/god-world/schemas/messages/mind_reply.schema.json",
+  "title": "mind_reply (brain -> sim)",
+  "description": "Phase 4: a villager's latest thought, recent memories and last reflection, for the inspector.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "re",
+    "villager_id",
+    "memories"
+  ],
+  "properties": {
+    "re": {
+      "$ref": "common.schema.json#/$defs/id"
+    },
+    "villager_id": {
+      "$ref": "common.schema.json#/$defs/id"
+    },
+    "thought": {
+      "$ref": "common.schema.json#/$defs/line"
+    },
+    "memories": {
+      "type": "array",
+      "maxItems": 20,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "tick",
+          "text"
+        ],
+        "properties": {
+          "tick": {
+            "$ref": "common.schema.json#/$defs/tick"
+          },
+          "text": {
+            "$ref": "common.schema.json#/$defs/line"
+          }
+        }
+      }
+    },
+    "reflection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "tick",
+        "text"
+      ],
+      "properties": {
+        "tick": {
+          "$ref": "common.schema.json#/$defs/tick"
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 600
+        }
+      }
+    }
+  }
+}

@@ -34,6 +34,8 @@ The sim (Godot, headless) owns the world. The brain (Python) owns the thought qu
 | `god_orders` | brain → sim | The structured orders of a confirmed plan, for the sim to carry out. |
 | `request_post` | sim → brain | A villager posted to the request board. The sim owns the board as world state; the brain mirrors it for the panel. |
 | `memory_event` | sim → brain | Something villagers will remember (phase 4). The brain owns memory. |
+| `mind_request` | sim → brain | The inspector is open on a villager (phase 4): what's in their mind? |
+| `mind_reply` | brain → sim | Their latest thought, recent memories and last reflection. Straight from the memory store, no LLM call. |
 
 ### thought_request
 
@@ -78,6 +80,10 @@ The brain owns villager memory (design: Memory). The sim reports what happened, 
 - `event_id`, `villager_ids` (everyone who remembers it), `kind` (`talk`, `order`, `saw`, `did`, `need`, `god`), `text` (one line written by the sim's rules, not the LLM), `importance` (0 to 1, from the sim's rules, which sets how fast it fades) and optional `related_ids`.
 - The envelope's `tick` says when it happened.
 - **Crash safety:** the world autosaves every game hour, so after a crash the sim resumes from a save that can be up to an hour old. On every `hello`, the brain deletes memories (and reflections) newer than the hello's `tick`, so villagers never remember a future that was rolled back. The brain's memory database is backed up together with the world save.
+
+### mind_request and mind_reply (phase 4)
+
+While the inspector is open on a villager, the sim sends `mind_request` (`request_id`, `villager_id`, optional `max_memories`, default 5) at most once a game minute. The brain answers `mind_reply` from its memory store: `thought` (their latest `reason`), `memories` (newest first, each `tick` and `text`) and `reflection` (the last evening one). It never calls the LLM for this. The sim adds them to the client's `villager_detail`, with the relationships and trust and fear it keeps itself. If the brain isn't connected, those fields are left out.
 
 ### request_post
 

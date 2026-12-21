@@ -55,7 +55,7 @@ Each villager, every time: `id`, `x`, `z`, `place` (the place they're at, or `nu
 
 ### inspect and villager_detail
 
-The inspector asks only when Graeson opens it, and again each game minute while it stays open. The answer echoes the request's `id` in `re`. An unknown or departed villager comes back `found: false`, with no `villager`. The details are the snapshot fields plus `name`, `family`, `house`, `age` (in game years) and `traits` (0 to 1). Later phases add memories and relationships here.
+The inspector asks only when Graeson opens it, and again each game minute while it stays open. The answer echoes the request's `id` in `re`. An unknown or departed villager comes back `found: false`, with no `villager`. The details are the snapshot fields plus `name`, `family`, `house`, `age` (in game years) and `traits` (0 to 1). From phase 4 it can also carry `thought`, `memories` (newest first), `reflection`, `relationships` (each `villager_id` and a `score` from -1, rival, to 1, close friend) and `trust` and `fear` (0 to 1). Mind fields come from the brain and are left out while it's down.
 
 ### Speed (phase 2)
 
