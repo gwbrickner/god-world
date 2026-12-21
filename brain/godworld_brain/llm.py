@@ -3,9 +3,10 @@
 import asyncio
 import json
 import logging
+import time
+from abc import ABC, abstractmethod
 from collections.abc import Callable
-from dataclasses import dataclass
-from typing import Protocol
+from dataclasses import dataclass, field, replace
 
 import httpx2
 from jsonschema import Draft202012Validator, SchemaError
@@ -26,8 +27,21 @@ class Failure:
     reason: str
 
 
-class LLM(Protocol):
+@dataclass(frozen=True)
+class Reply:
+    answer: dict | Failure
+    raw: str | None = None  # what the model wrote, if it got that far
+    timings: dict = field(default_factory=dict)  # llama.cpp's own
+    seconds: float = 0.0
+
+
+class LLM(ABC):
     async def complete(self, messages: list[dict], schema: dict) -> dict | Failure:
+        """Just the answer of ask()."""
+        return (await self.ask(messages, schema)).answer
+
+    @abstractmethod
+    async def ask(self, messages: list[dict], schema: dict) -> Reply:
         """Answers chat messages with an object that matches the schema.
 
         The model never sees the schema, which only limits what it can write, so
@@ -35,7 +49,7 @@ class LLM(Protocol):
         """
 
 
-class LlamaServer:
+class LlamaServer(LLM):
     """llama.cpp's llama-server. One request at a time, since it runs on the CPU."""
 
     def __init__(
@@ -55,14 +69,16 @@ class LlamaServer:
     async def close(self) -> None:
         await self._client.aclose()
 
-    async def complete(self, messages: list[dict], schema: dict) -> dict | Failure:
+    async def ask(self, messages: list[dict], schema: dict) -> Reply:
         async with self._turn:
-            answer = await self._ask(messages, schema)
-        if isinstance(answer, Failure):
-            log.warning("no answer from the model: %s", answer.reason)
-        return answer
+            started = time.monotonic()
+            reply = await self._ask(messages, schema)
+            reply = replace(reply, seconds=time.monotonic() - started)
+        if isinstance(reply.answer, Failure):
+            log.warning("no answer from the model: %s", reply.answer.reason)
+        return reply
 
-    async def _ask(self, messages: list[dict], schema: dict) -> dict | Failure:
+    async def _ask(self, messages: list[dict], schema: dict) -> Reply:
         body = {
             "messages": messages,
             "temperature": TEMPERATURE,
@@ -74,29 +90,28 @@ class LlamaServer:
             async with asyncio.timeout(self._timeout_seconds):
                 response = await self._client.post("/v1/chat/completions", json=body)
         except TimeoutError:
-            return Failure(f"no answer within {self._timeout_seconds:g} s")
+            return Reply(Failure(f"no answer within {self._timeout_seconds:g} s"))
         except httpx2.HTTPError as e:
-            return Failure(f"can't reach the model server: {e or type(e).__name__}")
+            return Reply(Failure(f"can't reach the model server: {e or type(e).__name__}"))
         if response.status_code != 200:
-            return Failure(f"the model server said {response.status_code}: {response.text[:200]}")
+            return Reply(Failure(f"the model server said {response.status_code}: {response.text[:200]}"))
         try:
             reply = response.json()
             choice = reply["choices"][0]
             text = choice["message"]["content"]
             was_cut_off = choice["finish_reason"] == "length"
         except (ValueError, LookupError, TypeError):
-            return Failure("the model server's reply has no answer in it")
-        self._report_prompt(reply.get("timings"))
+            return Reply(Failure("the model server's reply has no answer in it"), response.text)
+        # llama.cpp adds these. Other servers may not.
+        timings = reply["timings"] if isinstance(reply.get("timings"), dict) else {}
+        self._report_prompt(timings)
         if was_cut_off:
-            return Failure(f"the answer was cut off at {MAX_TOKENS} tokens")
-        return check_answer(text, schema)
+            return Reply(Failure(f"the answer was cut off at {MAX_TOKENS} tokens"), text, timings)
+        return Reply(check_answer(text, schema), text, timings)
 
-    def _report_prompt(self, timings: object) -> None:
-        """llama.cpp adds `timings` to its replies. Other servers may not."""
-        if self._on_prompt is None or not isinstance(timings, dict):
-            return
+    def _report_prompt(self, timings: dict) -> None:
         reused, read = timings.get("cache_n"), timings.get("prompt_n")
-        if isinstance(reused, int) and isinstance(read, int):
+        if self._on_prompt is not None and isinstance(reused, int) and isinstance(read, int):
             self._on_prompt(reused, read)
 
 

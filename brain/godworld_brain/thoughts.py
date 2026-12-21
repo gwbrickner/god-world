@@ -8,6 +8,7 @@ from pathlib import Path
 from string import Template
 
 from godworld_brain.llm import LLM, Failure
+from godworld_brain.thought_log import ThoughtLog
 
 MAX_LINE = 160
 
@@ -32,12 +33,15 @@ COMMAND_RULES = """
 LINE = {"type": "string", "minLength": 1, "maxLength": MAX_LINE}
 
 
-async def think(request: dict, llm: LLM) -> dict:
-    """The action_response to a request. Costs one model call."""
-    answer = await llm.complete([{"role": "user", "content": build_prompt(request)}], answer_schema(request))
-    if isinstance(answer, Failure):
-        return failed(request, answer.reason)
-    return _response(request, "ok") | answer
+async def think(request: dict, llm: LLM, thought_log: ThoughtLog | None = None) -> dict:
+    """The action_response to a request. Costs one model call, which goes in the log."""
+    messages = [{"role": "user", "content": build_prompt(request)}]
+    reply = await llm.ask(messages, answer_schema(request))
+    if thought_log is not None:
+        thought_log.write(request, messages, reply)
+    if isinstance(reply.answer, Failure):
+        return failed(request, reply.answer.reason)
+    return _response(request, "ok") | reply.answer
 
 
 def dropped(request: dict) -> dict:
