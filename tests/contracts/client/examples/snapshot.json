@@ -36,6 +36,10 @@
           "purpose": 60
         }
       }
-    ]
+    ],
+    "speed": {
+      "mode": "normal",
+      "until_tick": null
+    }
   }
 }

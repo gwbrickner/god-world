@@ -7,6 +7,10 @@
     "world_id": "9f2c1a7be04d3e11",
     "sim_version": "0.1.0",
     "time_text": "spring day 2, year 1, 06:01",
-    "max_snapshots_per_second": 4
+    "max_snapshots_per_second": 4,
+    "speed": {
+      "mode": "normal",
+      "until_tick": null
+    }
   }
 }

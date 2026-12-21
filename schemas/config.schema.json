@@ -16,7 +16,8 @@
     "autosave_every_ticks",
     "max_catchup_ticks_per_frame",
     "client_port",
-    "max_snapshots_per_second"
+    "max_snapshots_per_second",
+    "seconds_per_tick"
   ],
   "properties": {
     "id": {
@@ -76,6 +77,30 @@
       "type": "number",
       "exclusiveMinimum": 0,
       "description": "cap on snapshots sent to each client (sim-client contract, decision 0014)"
+    },
+    "seconds_per_tick": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "idle",
+        "normal",
+        "fast"
+      ],
+      "description": "real seconds one tick lasts at each speed (decision 0016)",
+      "properties": {
+        "idle": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "normal": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "fast": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      }
     }
   }
 }
