@@ -41,7 +41,7 @@ var _mira: Villager
 var _ana: Villager
 
 
-## Tom and Mira aren't married here, so that there are three to tell apart.
+## Tom and Mira aren't married here and Ana is younger, so that any two of the three can court.
 func before_each() -> void:
 	_config = Content.load_object("config", "world")
 	_world = NewWorld.create(_config)
@@ -52,6 +52,7 @@ func before_each() -> void:
 	_tom = _world.entities["tom"]
 	_mira = _world.entities["mira"]
 	_ana = _world.entities["ana"]
+	_ana.age = 35.0  # close enough to both
 	_like("mira", "tom", 0.7)
 
 
@@ -112,6 +113,12 @@ func test_who_can_be_asked() -> void:
 	assert_eq(_asks(_tom), ["ana"], "nobody under 18")
 	assert_eq(_offer(_mira), {})
 	_mira.age = 27.0
+	_ana.age = _tom.age + 15.0
+	assert_eq(_asks(_tom), ["ana", "mira"])
+	_ana.age += 1.0
+	assert_eq(_asks(_tom), ["mira"], "nobody more than 15 years older or younger")
+	assert_eq(_asks(_ana), [])
+	_ana.age = 35.0
 	_world.relationships.set_stage("ana", "mira", "engaged")
 	assert_eq(_asks(_tom), [], "nobody who is engaged")
 	_world.relationships.set_stage("ana", "mira", "courting")

@@ -31,9 +31,6 @@ const FADED := "faded"
 const FORBIDDEN := "forbidden"
 const ALLOWED := "allowed"
 
-## Nobody younger courts or is courted, though villagers count as adults for work before that.
-const MIN_AGE := 18
-
 ## How many mornings someone has to answer. After that the question is forgotten.
 const MORNINGS_TO_ANSWER := 2
 
@@ -125,7 +122,7 @@ func date_of(villager: Villager, world: RefCounted) -> Villager:
 ## What they can do about it this morning, as `courtship` in a thought_request. {} for nothing.
 func offer(villager: Villager, world: RefCounted) -> Dictionary:
 	var made := {}
-	if villager.age < MIN_AGE:
+	if villager.age < _rules["courting_age"]:
 		return made
 	var ask := _whom_to_ask(villager, world)
 	if not ask.is_empty():
@@ -277,7 +274,8 @@ func _can_still_be(question: Dictionary, world: RefCounted) -> bool:
 	if question["step"] == PROPOSE:
 		return are_courting
 	return (
-		minf(from.age, to.age) >= MIN_AGE
+		minf(from.age, to.age) >= _rules["courting_age"]
+		and absf(from.age - to.age) <= _rules["max_age_gap"]
 		and world.relationships.stage_of(from.id).is_empty()
 		and world.relationships.stage_of(to.id) in ["", Relationships.COURTING]
 		and not Families.are_related(from, to, world)
