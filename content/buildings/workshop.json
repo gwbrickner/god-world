@@ -1,0 +1,28 @@
+{
+  "id": "workshop",
+  "label": "workshop",
+  "era": "medieval",
+  "requires_tech": [],
+  "cost": {
+    "wood": 30,
+    "stone": 15,
+    "clay": 10
+  },
+  "build_hours": 20,
+  "workers": 2,
+  "footprint": {
+    "w": 5,
+    "d": 5
+  },
+  "stages": [
+    "foundation",
+    "walls",
+    "roof"
+  ],
+  "place": {
+    "provides": [],
+    "recipes": [
+      "tool"
+    ]
+  }
+}

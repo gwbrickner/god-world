@@ -144,3 +144,50 @@ def test_a_forest_with_wood_is_valid(repo):
     write(content / "items/wood.json", {"id": "wood", "label": "log", "plural": "logs", "carry": 4})
     forest(content, {"item": "wood", "minutes_per_unit": 15, "amount": 200, "regrow_per_day": 5})
     assert validate(content, schemas) == []
+
+
+def building(content: Path, **over) -> None:
+    data = {
+        "id": "shed",
+        "label": "shed",
+        "era": "medieval",
+        "requires_tech": [],
+        "cost": {"wood": 10},
+        "build_hours": 4,
+        "workers": 2,
+        "footprint": {"w": 3, "d": 3},
+        "stages": ["walls", "roof"],
+        "place": {"provides": []},
+        **over,
+    }
+    write(content / "buildings/shed.json", data)
+
+
+def test_building_cost_must_be_items(repo):
+    content, schemas = repo
+    building(content, cost={"marble": 5})
+    assert any("cost has 'marble'" in e for e in validate(content, schemas))
+
+
+def test_building_recipes_must_exist(repo):
+    content, schemas = repo
+    write(content / "items/wood.json", {"id": "wood", "label": "log", "plural": "logs", "carry": 4})
+    building(content, place={"provides": [], "recipes": ["sword"]})
+    assert any("recipe 'sword'" in e for e in validate(content, schemas))
+
+
+def test_recipe_and_job_items_must_exist(repo):
+    content, schemas = repo
+    write(
+        content / "recipes/sword.json", {"id": "sword", "inputs": {"iron": 2}, "outputs": {"sword": 1}, "minutes": 30}
+    )
+    write(content / "jobs/miner.json", {"id": "miner", "label": "miner", "kind": "gather", "items": ["gold"]})
+    errors = validate(content, schemas)
+    assert any("inputs has 'iron'" in e for e in errors)
+    assert any("jobs/miner.json: items has 'gold'" in e for e in errors)
+
+
+def test_a_gather_job_needs_items(repo):
+    content, schemas = repo
+    write(content / "jobs/idler.json", {"id": "idler", "label": "idler", "kind": "gather"})
+    assert validate(content, schemas) != []
