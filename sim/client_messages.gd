@@ -5,7 +5,13 @@ extends RefCounted
 const Place := preload("res://place.gd")
 const Villager := preload("res://villager.gd")
 
-const DOING_TEXT := {"idle": "idle", "eat": "eating", "sleep": "sleeping", "talk": "talking"}
+const DOING_TEXT := {
+	"idle": "idle",
+	"wander": "idle",
+	"eat": "eating",
+	"sleep": "sleeping",
+	"talk": "talking",
+}
 
 ## The world only runs at normal speed until phase 2 adds the others.
 const NORMAL_SPEED := {"mode": "normal", "until_tick": null}
@@ -57,16 +63,27 @@ static func villager_detail(world: RefCounted, re: String, villager_id: String) 
 	return {"re": re, "found": true, "villager": details}
 
 
-## A short line for a label, such as "sleeping" or "walking to the food store".
+## A short line for a label, such as "sleeping", "walking to the food store",
+## "wandering to the well" or "at the well".
 static func activity_text(villager: Villager, world: RefCounted) -> String:
+	var is_wandering := villager.activity == "wander"
 	if villager.is_walking():
+		var verb := "wandering" if is_wandering else "walking"
 		if villager.destination == villager.house:
-			return "walking home"
-		var place: Place = world.entities[villager.destination]
-		return "walking to the %s" % place.label.to_lower().trim_prefix("the ")
+			return "%s home" % verb
+		return "%s to %s" % [verb, _place_text(villager.destination, world)]
+	if is_wandering and not villager.place.is_empty():
+		if villager.place == villager.house:
+			return "at home"
+		return "at %s" % _place_text(villager.place, world)
 	if villager.talk_partner in world.entities:
 		return "talking to %s" % world.entities[villager.talk_partner].name
 	return DOING_TEXT.get(villager.activity, villager.activity)
+
+
+static func _place_text(place_id: String, world: RefCounted) -> String:
+	var place: Place = world.entities[place_id]
+	return "the %s" % place.label.to_lower().trim_prefix("the ")
 
 
 static func _current_state(villager: Villager, world: RefCounted) -> Dictionary:

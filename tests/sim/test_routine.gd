@@ -75,7 +75,7 @@ func test_needs_go_down_by_their_hourly_rate() -> void:
 	assert_almost_eq(villager.needs["rest"], 74.0, 0.001)
 	assert_almost_eq(villager.needs["social"], 77.0, 0.001)
 	assert_eq(villager.needs["safety"], 80.0, "inactive needs never change")
-	assert_eq(villager.activity, "idle")
+	assert_eq(villager.activity, "wander")
 
 
 func test_needs_stay_between_0_and_100() -> void:
@@ -99,16 +99,15 @@ func test_hungry_villager_walks_to_the_store_and_eats_until_full() -> void:
 	_run(world, 10)
 	assert_almost_eq(villager.needs["hunger"], before + 20.0, 0.01, "2 per minute, no decay")
 	_run(world, 20)
-	assert_eq(villager.activity, "idle")
+	assert_eq(villager.activity, "wander")
 	assert_gt(villager.needs["hunger"], 98.0)
 
 
-func test_not_hungry_enough_stays_put() -> void:
+func test_not_hungry_enough_does_not_eat() -> void:
 	var world := _world(NOON)
 	var villager := _add_villager(world, "a", "home_a", {"hunger": 51})
 	world.step()
-	assert_eq(villager.activity, "idle")
-	assert_eq(villager.place, "home_a")
+	assert_eq(villager.activity, "wander")
 
 
 func test_each_need_has_its_own_threshold() -> void:
@@ -116,7 +115,7 @@ func test_each_need_has_its_own_threshold() -> void:
 	world.routine._needs[0]["act_below"] = 30
 	var villager := _add_villager(world, "a", "home_a", {"hunger": 30.15})
 	world.step()
-	assert_eq(villager.activity, "idle", "30.05 isn't below 30")
+	assert_eq(villager.activity, "wander", "30.05 isn't below 30")
 	world.step()
 	assert_eq(villager.activity, "eat", "29.95 is")
 
@@ -174,7 +173,7 @@ func test_two_lonely_villagers_nearby_talk() -> void:
 	assert_eq([a.activity, a.talk_partner], ["talk", "b"])
 	assert_eq([b.activity, b.talk_partner], ["talk", "a"])
 	_run(world, 20)
-	assert_eq([a.activity, b.activity], ["idle", "idle"])
+	assert_eq([a.activity, b.activity], ["wander", "wander"])
 	assert_eq([a.talk_partner, a.talk_until], ["", 0])
 	assert_almost_eq(a.needs["social"], 39.95 + 20.0, 0.001)
 	assert_almost_eq(b.needs["social"], 44.95 + 20.0, 0.001)
@@ -186,8 +185,7 @@ func test_no_talk_with_someone_busy_or_content() -> void:
 	_add_villager(world, "content", "home_a", {"social": 90})
 	_add_villager(world, "hungry", "home_a", {"social": 40, "hunger": 10})
 	_run(world, 2)
-	assert_eq(lonely.activity, "idle")
-	assert_eq(lonely.place, "home_a", "nobody to walk to either")
+	assert_eq([lonely.activity, lonely.talk_partner], ["wander", ""], "nobody to walk to either")
 
 
 func test_a_lonely_villager_walks_over_to_another_one() -> void:
@@ -239,7 +237,7 @@ func test_a_villager_saved_before_routines_existed_still_loads() -> void:
 	var world := _world(NOON)
 	var villager := _add_villager(world, "a", "home_a", {"hunger": 20})
 	var old_state := villager.save_state()
-	for key: String in ["activity", "talk_partner", "talk_until"]:
+	for key: String in ["activity", "talk_partner", "talk_until", "linger_until"]:
 		old_state.erase(key)
 	var loaded: Villager = world.spawn("villager", "old")
 	loaded.load_state(JSON.parse_string(JSON.stringify(old_state)))

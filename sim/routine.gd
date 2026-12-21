@@ -6,9 +6,13 @@ extends RefCounted
 const Place := preload("res://place.gd")
 const Villager := preload("res://villager.gd")
 
-## Activities. All but IDLE are also the ids content uses in a need's
-## `satisfied_by` and a place's `provides`.
+## Free time: strolling between places near home (decision 0021), or, for two
+## lonely villagers, one walking over while the other waits (decision 0019).
+const WANDER := "wander"
 const IDLE := "idle"
+
+## The other activities are also the ids content uses in a need's
+## `satisfied_by` and a place's `provides`.
 const EAT := "eat"
 const SLEEP := "sleep"
 const TALK := "talk"
@@ -17,8 +21,8 @@ const FULL := 100.0
 const MINUTES_PER_HOUR := 60.0
 
 ## A need scores by how far it is below its own `act_below` (content/needs/).
-## Doing nothing scores 0, so villagers act on a need once it's below that.
-const IDLE_SCORE := 0.0
+## Free time scores 0, so villagers act on a need once it's below that.
+const FREE_TIME_SCORE := 0.0
 
 ## Finishing a meal or a talk beats starting something else, but bedtime
 ## beats everything.
@@ -30,6 +34,8 @@ var _sleep_from := 0
 var _sleep_to := 0
 var _talk_radius := 0.0
 var _talk_minutes := 0
+var _wander_radius := 0.0
+var _wander_linger_minutes := 0
 
 
 ## Takes the parsed content/needs/, a content/schedules/ file and
@@ -40,6 +46,8 @@ func _init(needs: Array[Dictionary], schedule: Dictionary, config: Dictionary) -
 	_sleep_to = int(schedule["sleep_to"])
 	_talk_radius = config["talk_radius"]
 	_talk_minutes = int(config["talk_minutes"])
+	_wander_radius = config["wander_radius"]
+	_wander_linger_minutes = int(config["wander_linger_minutes"])
 
 
 ## Runs one tick. Everyone's needs change before anyone chooses, so the order
@@ -78,21 +86,39 @@ func _choose(villager: Villager, villagers: Array, world: RefCounted) -> void:
 	if villager.activity == TALK and world.tick >= villager.talk_until:
 		villager.stop_talking()
 
-	var best := IDLE
-	var best_score := IDLE_SCORE
 	var scores := {
 		SLEEP: BEDTIME_SCORE if is_bedtime(world.calendar.minute_of_day(world.tick)) else 0.0,
 		EAT: _score(villager, EAT),
 		TALK: _score(villager, TALK),
 	}
+	var is_lonely: bool = scores[TALK] > FREE_TIME_SCORE
+	var best := IDLE if is_lonely and _has_company(villager, villagers) else WANDER
+	var best_score := FREE_TIME_SCORE
 	for activity: String in scores:
 		if scores[activity] > best_score and _can_do(activity, villager, villagers, world):
 			best = activity
 			best_score = scores[activity]
 	if best != villager.activity:
 		_start(best, villager, villagers, world)
-	if best == IDLE and scores[TALK] > IDLE_SCORE and not villager.is_walking():
+	if best == IDLE and not villager.is_walking():
 		_seek_company(villager, villagers, world)
+	elif best == WANDER and not villager.is_walking():
+		_linger(villager, world)
+
+
+## Whether anyone else wants to talk too, even if they're still walking. If so,
+## it's worth waiting for them instead of wandering off.
+func _has_company(villager: Villager, villagers: Array) -> bool:
+	return villagers.any(
+		func(other: Villager) -> bool: return other != villager and _wants_company(other)
+	)
+
+
+## Has nothing to do, and wants to talk more than they want to eat.
+func _wants_company(villager: Villager) -> bool:
+	if villager.activity not in [IDLE, WANDER]:
+		return false
+	return _score(villager, TALK) > maxf(FREE_TIME_SCORE, _score(villager, EAT))
 
 
 ## Walks over to the closest villager who also wants to talk (decision 0019).
@@ -103,10 +129,39 @@ func _seek_company(villager: Villager, villagers: Array, world: RefCounted) -> v
 		villager.walk_beside(company, _talk_radius / 2.0, world)
 
 
+## Stays a while after arriving somewhere, then strolls on.
+func _linger(villager: Villager, world: RefCounted) -> void:
+	if villager.linger_until == 0:
+		villager.linger_until = world.tick + _wander_linger_minutes
+	elif world.tick >= villager.linger_until:
+		_stroll(villager, world)
+
+
+## Sets off for another place near home, or stays put if there isn't one.
+func _stroll(villager: Villager, world: RefCounted) -> void:
+	villager.linger_until = 0
+	var home: Place = world.entities.get(villager.house)
+	if home == null:
+		return
+	var nearby: Array[String] = []
+	for place: Place in world.entities_of("place"):
+		var distance := home.position.distance_to(place.position)
+		if place.id != villager.place and distance <= _wander_radius:
+			nearby.append(place.id)
+	if not nearby.is_empty():
+		villager.walk_to(nearby[_pick(villager.id, world.tick, nearby.size())], world)
+
+
+## A number from 0 to `count` - 1 that looks random but is always the same for
+## the same villager and tick, so a loaded world plays out like the original.
+func _pick(id: String, tick: int, count: int) -> int:
+	return ("%s %d" % [id, tick]).md5_buffer().decode_u32(0) % count
+
+
 ## How much a villager wants to do something: how far the need it fills is
 ## below the point where they act on it.
 func _score(villager: Villager, activity: String) -> float:
-	var score := IDLE_SCORE
+	var score := FREE_TIME_SCORE
 	var is_full := true
 	for need in _needs:
 		if need["active"] and need["satisfied_by"] == activity:
@@ -137,7 +192,10 @@ func _start(activity: String, villager: Villager, villagers: Array, world: RefCo
 		villager.start_talking(partner, world.tick + _talk_minutes)
 		partner.start_talking(villager, world.tick + _talk_minutes)
 		return
-	if activity == IDLE or villager.walk_to(_place_for(activity, villager, world), world):
+	if activity == WANDER:
+		villager.activity = activity
+		_stroll(villager, world)
+	elif activity == IDLE or villager.walk_to(_place_for(activity, villager, world), world):
 		villager.activity = activity
 
 
@@ -164,11 +222,10 @@ func _find_partner(villager: Villager, villagers: Array, reach: float) -> Villag
 	if villager.is_walking():
 		return null
 	for other: Villager in villagers:
-		if other == villager or other.activity != IDLE or other.is_walking():
+		if other == villager or other.is_walking() or not _wants_company(other):
 			continue
 		var distance := villager.position.distance_to(other.position)
-		var wants_to_talk := _score(other, TALK) > maxf(IDLE_SCORE, _score(other, EAT))
-		if distance > closest_distance or not wants_to_talk:
+		if distance > closest_distance:
 			continue
 		if closest == null or distance < closest_distance:
 			closest = other

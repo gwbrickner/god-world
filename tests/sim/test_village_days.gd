@@ -3,6 +3,7 @@ extends GutTest
 
 const Content := preload("res://content.gd")
 const NewWorld := preload("res://new_world.gd")
+const Place := preload("res://place.gd")
 const SaveStore := preload("res://save_store.gd")
 const Villager := preload("res://villager.gd")
 const World := preload("res://world.gd")
@@ -27,6 +28,13 @@ func _states(world: World) -> Dictionary:
 	for id in world.entities:
 		states[id] = world.entities[id].save_state()
 	return states
+
+
+func _is_on_open_ground(villager: Villager, world: World) -> bool:
+	for place: Place in world.entities_of("place"):
+		if villager.position.distance_to(place.position) < place.radius:
+			return false
+	return villager.position.length() <= world.island_radius
 
 
 func test_villagers_start_with_their_own_needs_or_the_default() -> void:
@@ -82,6 +90,7 @@ func test_saving_mid_decay_keeps_needs_exact() -> void:
 		if i % 3 == 0:
 			world = loaded  # and carry on from the loaded one
 	assert_true(seen.has("sleep"), "covered a night")
+	assert_true(seen.has("wander"), "covered free time")
 
 
 func test_a_loaded_world_makes_the_same_choices() -> void:
@@ -115,6 +124,9 @@ func test_three_days_with_the_real_content() -> void:
 		var minute := world.calendar.minute_of_day(world.tick)
 		for villager: Villager in villagers:
 			var where := "%s at %s" % [villager.id, world.time_text()]
+			if not _is_on_open_ground(villager, world):
+				fail_test("%s: standing at %s" % [where, villager.position])
+				return
 			if villager.doing() == "eat":
 				ate["%s %d" % [villager.id, world.calendar.day(world.tick)]] = true
 			if villager.doing() == "talk":
