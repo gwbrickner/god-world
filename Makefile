@@ -5,7 +5,7 @@ GODOT ?= godot
 PY    := $(UV) run --frozen
 
 .DEFAULT_GOAL := help
-.PHONY: help setup hooks lint test test-content test-contracts test-brain test-sim test-ci test-infra export-windows
+.PHONY: help setup hooks lint test test-content test-contracts test-brain test-sim test-soak test-ci test-infra export-windows
 
 help: ## List targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-14s %s\n", $$1, $$2}'
@@ -40,6 +40,10 @@ test-sim: ## Sim tests, headless: smoke test, command-line modes, PC client link
 	GODOT=$(GODOT) tests/sim/modes.sh
 	GODOT=$(GODOT) UV=$(UV) tests/sim/client.sh
 	GODOT=$(GODOT) tests/sim/unit.sh
+	$(MAKE) test-soak
+
+test-soak: ## 10 game days headless, checking the invariants every game hour (also part of test-sim)
+	GODOT=$(GODOT) tests/sim/soak.sh
 
 test-infra: ## Infra script tests (dry runs only)
 	$(PY) pytest -q tests/infra

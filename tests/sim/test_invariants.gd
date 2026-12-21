@@ -1,0 +1,92 @@
+extends GutTest
+## The soak test's checker has to notice a broken world.
+
+const Content := preload("res://content.gd")
+const NewWorld := preload("res://new_world.gd")
+const Villager := preload("res://villager.gd")
+const World := preload("res://world.gd")
+
+const DIR := "user://gut_invariant_saves"
+
+var _world: World
+var _tom: Villager
+var _invariants: RefCounted
+
+
+class Forgetful:
+	extends "res://villager.gd"
+
+	func load_state(state: Dictionary) -> void:
+		super(state)
+		age += 1
+
+
+func before_each() -> void:
+	var script: GDScript = load(get_script().resource_path.get_base_dir() + "/invariants.gd")
+	_world = _empty_world()
+	assert_eq(NewWorld.populate(_world), "")
+	_tom = _world.entities["tom"]
+	_invariants = script.new(DIR, _empty_world)
+
+
+func after_each() -> void:
+	for file in DirAccess.get_files_at(DIR):
+		DirAccess.remove_absolute(DIR.path_join(file))
+	DirAccess.remove_absolute(DIR)
+
+
+func _empty_world() -> World:
+	return NewWorld.create(Content.load_object("config", "world"))
+
+
+func _assert_caught(expected: Array[String]) -> void:
+	var problems: PackedStringArray = _invariants.check(_world)
+	assert_gt(problems.size(), 0)
+	for text in expected:
+		assert_string_contains("\n".join(problems), text)
+
+
+func test_a_healthy_world_passes() -> void:
+	for i in 5:
+		assert_eq(_invariants.check(_world), PackedStringArray())
+		assert_ne(_invariants.reloaded, _world, "a fresh copy to carry on with")
+		_world = _invariants.reloaded
+		for j in 60:
+			_world.step()
+
+
+func test_a_villager_off_the_island_is_caught() -> void:
+	_tom.position = Vector2(_world.island_radius + 1.0, 0.0)
+	_assert_caught(["tom", "outside the island"])
+
+
+func test_a_villager_inside_a_building_is_caught() -> void:
+	_tom.position = _world.entities["food_store"].position
+	_assert_caught(["tom", "inside food_store"])
+
+
+func test_needs_out_of_range_are_caught() -> void:
+	_tom.needs["hunger"] = 101.0
+	_assert_caught(["tom", "hunger"])
+
+
+func test_time_going_backward_is_caught() -> void:
+	_world.step()
+	_world.step()
+	_invariants.check(_world)
+	var earlier := _empty_world()
+	NewWorld.populate(earlier)
+	earlier.step()
+	_world = earlier
+	_assert_caught(["backward"])
+
+
+func test_a_save_that_loses_something_is_caught() -> void:
+	var forgetful_world := func() -> World:
+		var world := _empty_world()
+		world.register_kind("villager", Forgetful.new)
+		return world
+	_invariants._new_world = forgetful_world
+	var problems: PackedStringArray = _invariants.check(_world)
+	assert_eq(problems.size(), 8)
+	assert_string_contains("\n".join(problems), "save and load changed tom")
