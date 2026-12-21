@@ -9,6 +9,7 @@ const Content := preload("res://content.gd")
 const MessageSchemas := preload("res://message_schemas.gd")
 const NewWorld := preload("res://new_world.gd")
 const Speed := preload("res://speed.gd")
+const Thoughts := preload("res://thoughts.gd")
 const World := preload("res://world.gd")
 
 const TO_ALL := {"text": "everyone go to the well", "scope": {"all": true}}
@@ -350,3 +351,58 @@ func test_the_first_answer_wins() -> void:
 	assert_eq(_brain_got.size(), 2, "the brain hears one answer")
 	_brain_says("god_orders", {"command_id": id, "orders": [ORDER]})
 	assert_eq(_status(3)["status"], "carried_out")
+
+
+## Hands out ORDER while these villagers are eating, so that they think first.
+func _hand_out_to_eaters(ids: Array) -> String:
+	_commands._orders.thoughts = Thoughts.new(_link, Content.load_object("config", "world"))
+	var id := _confirmed_plan()
+	for villager_id: String in ids:
+		_world.entities[villager_id].activity = "eat"
+	_brain_says("god_orders", {"command_id": id, "orders": [ORDER]})
+	_wait_for_brain(2 + ids.size())
+	return id
+
+
+func _answer(villager_id: String, response: String) -> void:
+	for message: Dictionary in _brain_got:
+		var body: Dictionary = message["body"]
+		if message["type"] == "thought_request" and body["villager"]["id"] == villager_id:
+			var answer := {"re": body["request_id"], "villager_id": villager_id, "status": "ok"}
+			answer.merge({"action": "go_to", "target": "well", "reason": "Because."})
+			_brain_says("action_response", answer.merged({"response": response}))
+
+
+func test_carried_out_waits_and_says_who_pushed_back() -> void:
+	var id := _hand_out_to_eaters(["ana", "mira", "oskar", "tom"])
+	assert_eq(_status(3)["status"], "thinking", "nobody can answer the plan anymore")
+	_answer("tom", "refuse")
+	_answer("ana", "comply_grudgingly")
+	_answer("oskar", "comply")
+	for i in 50:
+		_pump()
+	assert_eq(_statuses[0].size(), 3, "Mira is still thinking")
+	_brain_says("command_plan", {"re": id, "summary": "Too old", "orders": []})
+	_answer("mira", "comply_grudgingly")
+	var status := _status(4)
+	assert_eq(status["status"], "carried_out")
+	assert_eq(status["summary"], "All 8 villagers walk to the well")
+	assert_eq(status["detail"], "Tom refused. Ana and Mira went grudgingly.")
+	assert_eq(_commands._open.size(), 0)
+
+
+func test_nothing_to_tell_when_everyone_complies() -> void:
+	_hand_out_to_eaters(["ana", "tom"])
+	_answer("ana", "comply")
+	_answer("tom", "comply")
+	var status := _status(4)
+	assert_eq(status["status"], "carried_out")
+	assert_does_not_have(status, "detail")
+
+
+func test_losing_the_brain_while_they_think_still_carries_it_out() -> void:
+	_hand_out_to_eaters(["tom"])
+	_status(3)
+	_brain.close()
+	assert_eq(_status(4)["status"], "carried_out")
+	assert_eq(_world.entities["tom"].order["id"], "go_to")

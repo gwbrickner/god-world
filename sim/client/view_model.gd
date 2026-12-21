@@ -152,7 +152,7 @@ func villager_on_line(from: Vector3, direction: Vector3, length := 1000.0) -> St
 func _apply_command_status(body: Dictionary) -> void:
 	var id: String = body["command_id"]
 	var is_over: bool = body["status"] in ["carried_out", "cancelled"]
-	# Carried out with a detail means that some of it didn't work.
+	# Carried out with a detail means that there's something to tell about it.
 	if is_over and "detail" not in body:
 		commands.erase(id)
 	else:

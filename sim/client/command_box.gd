@@ -94,7 +94,8 @@ func _text_for(command: Dictionary, is_answered: bool) -> String:
 			var note := "\nTelling the village…" if is_answered else ""
 			return command.get("summary", "") + note
 		"failed", "carried_out":
-			return command.get("detail", "That didn't work.")
+			var lines := [command.get("summary", ""), command.get("detail", "That didn't work.")]
+			return "\n".join(lines).strip_edges()
 	return ""
 
 

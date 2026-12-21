@@ -6,6 +6,7 @@ extends RefCounted
 
 const Content := preload("res://content.gd")
 const Menu := preload("res://menu.gd")
+const OrderReport := preload("res://order_report.gd")
 const Pushback := preload("res://pushback.gd")
 const Thoughts := preload("res://thoughts.gd")
 const Villager := preload("res://villager.gd")
@@ -35,6 +36,9 @@ const MAX_LINE := 160
 ## Asks villagers about orders that cost them. Without it everyone just obeys.
 var thoughts: Thoughts
 
+## Villager id -> the reports waiting for what they decide.
+var _waiting: Dictionary[String, Array] = {}
+
 var _kinds: Dictionary[String, Dictionary] = {}  # order id -> its content
 
 
@@ -50,15 +54,16 @@ func menu(world: RefCounted) -> Array:
 
 
 ## Gives one order from a god_orders message to everyone in its scope. Returns
-## why it can't be done, with nobody told, or "".
-func hand_out(order: Dictionary, world: RefCounted) -> String:
+## why it can't be done, with nobody told, or "". `report` hears from those who
+## think about it first.
+func hand_out(order: Dictionary, world: RefCounted, report: OrderReport = null) -> String:
 	var problem := _problem_with(order, world)
 	if not problem.is_empty():
 		return problem
 	var carried := _as_carried(order)
 	var stuck := PackedStringArray()
 	for villager: Villager in _scope(order, world):
-		if not _tell(carried.duplicate(), villager, world):
+		if not _tell(carried.duplicate(), villager, world, report):
 			stuck.append(villager.name)
 	return "" if stuck.is_empty() else "%s can't get there" % ", ".join(stuck)
 
@@ -140,18 +145,38 @@ func _as_carried(order: Dictionary) -> Dictionary:
 ## Has them think about it if it costs them enough and there's a brain to ask, and
 ## has them do it otherwise. Replaces any older order, also one they're still
 ## thinking about. Returns false, changing nothing, if they can't get there.
-func _tell(order: Dictionary, villager: Villager, world: RefCounted) -> bool:
+func _tell(order: Dictionary, villager: Villager, world: RefCounted, report: OrderReport) -> bool:
 	if order == villager.considering:
+		_wait_for(villager, report)
 		return true  # said again while they think
 	if _is_costly(order, villager, world) and _ask(order, villager, world):
+		_decided(villager.id, "")
 		villager.considering = order
+		_wait_for(villager, report)
 		return true
 	var before := villager.considering
 	villager.considering = {}
 	if _carry_out(order, villager, world, Pushback.JUST_OBEYED):
+		_decided(villager.id, "")
 		return true
 	villager.considering = before
 	return false
+
+
+func _wait_for(villager: Villager, report: OrderReport) -> void:
+	if report != null:
+		report.thinking += 1
+		_waiting.get_or_add(villager.id, []).append(report)
+
+
+## Tells whoever waits for them. `outcome` is "" if the order came to nothing.
+func _decided(villager_id: String, outcome: String, problem := "") -> void:
+	var reports: Array = _waiting.get(villager_id, [])
+	_waiting.erase(villager_id)
+	for report: OrderReport in reports:
+		if not problem.is_empty():
+			report.problems.append(problem)
+		report.decide(villager_id, outcome)
 
 
 func _is_costly(order: Dictionary, villager: Villager, world: RefCounted) -> bool:
@@ -223,7 +248,10 @@ func _on_answer(
 	world: RefCounted, body: Dictionary, villager_id: String, order: Dictionary
 ) -> void:
 	var villager := world.entities.get(villager_id) as Villager
-	if villager == null or villager.considering != order:
+	if villager == null:
+		_decided(villager_id, "")
+		return
+	if villager.considering != order:
 		return
 	villager.considering = {}
 	var outcome := Pushback.JUST_OBEYED
@@ -234,11 +262,14 @@ func _on_answer(
 
 func _settle_on(order: Dictionary, villager: Villager, world: RefCounted, outcome: String) -> void:
 	if order["until_tick"] > 0 and order["until_tick"] <= world.tick:
+		_decided(villager.id, "")
 		return
 	if outcome == Pushback.REFUSE:
 		_answered(order, villager, world, outcome)
 	elif not _carry_out(order, villager, world, outcome):
-		print("command: %s can't get there anymore" % villager.name)
+		_decided(villager.id, "", "%s can't get there anymore" % villager.name)
+		return
+	_decided(villager.id, outcome)
 
 
 func _answered(order: Dictionary, villager: Villager, world: RefCounted, outcome: String) -> void:
