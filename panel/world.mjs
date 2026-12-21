@@ -2,8 +2,14 @@
 
 import { noControls, requestAfter, withStatus } from "./controls.mjs";
 
+/** What only the map shows. `radius` is the island's, null until it's known. `resources` is
+ * how much is left at a place, and `stores` what's in one, both by place id. */
+function noMap() {
+  return { radius: null, places: [], projects: [], resources: {}, stores: {} };
+}
+
 export function emptyWorld() {
-  return { id: null, tick: 0, timeText: "", speed: null, names: new Map(), villagers: null, ...noControls() };
+  return { id: null, tick: 0, timeText: "", speed: null, names: new Map(), villagers: null, ...noMap(), ...noControls() };
 }
 
 /** The world after a message. Types this panel doesn't show change nothing. */
@@ -15,7 +21,12 @@ export function apply(world, { type, tick, body }) {
       return { ...known, ...noControls(), id: body.world_id, tick, timeText: body.time_text, speed: body.speed };
     }
     case "world_static":
-      return { ...world, names: new Map(body.villagers.map((v) => [v.id, { name: v.name, family: v.family }])) };
+      return {
+        ...world,
+        names: new Map(body.villagers.map((v) => [v.id, { name: v.name, family: v.family }])),
+        radius: body.island_radius,
+        places: body.places,
+      };
     case "snapshot":
       return {
         ...world,
@@ -23,6 +34,9 @@ export function apply(world, { type, tick, body }) {
         timeText: body.time_text,
         speed: body.speed,
         villagers: body.villagers,
+        projects: body.projects ?? [],
+        resources: body.resources ?? {},
+        stores: body.stores ?? {},
         requestedSpeed: requestAfter(world.requestedSpeed, body.speed),
       };
     case "command_status":
@@ -35,15 +49,18 @@ export function apply(world, { type, tick, body }) {
 /** One card per villager, in the order the sim lists them. null before the first snapshot. */
 export function cards(world) {
   if (world.villagers === null) return null;
-  const families = [...new Set([...world.names.values()].map((who) => who.family))].sort();
-  return world.villagers.map((villager) => {
-    const who = world.names.get(villager.id);
-    return {
-      id: villager.id,
-      name: who?.name ?? villager.id,
-      family: who === undefined ? 0 : families.indexOf(who.family),
-      activity: villager.activity,
-      job: villager.job ?? null,
-    };
-  });
+  return world.villagers.map((villager) => ({
+    id: villager.id,
+    ...whoIs(world, villager.id),
+    activity: villager.activity,
+    job: villager.job ?? null,
+  }));
+}
+
+/** A villager's name, and the number of their family, for its color. */
+export function whoIs(world, id) {
+  const who = world.names.get(id);
+  if (who === undefined) return { name: id, family: 0 };
+  const families = [...new Set([...world.names.values()].map((one) => one.family))].sort();
+  return { name: who.name, family: families.indexOf(who.family) };
 }
