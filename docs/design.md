@@ -323,6 +323,7 @@ Every feature idea so far, sorted by area. **Core** = needed for the first playa
 | Homes and households | Families share a house, own belongings and fix it up over time | Planned |
 | Relationships | Friends, rivals, crushes, marriages | Planned |
 | Kids and learning | Kids play, then apprentice under adults and inherit traits | Planned |
+| School | A building where kids learn from a teacher, so they grow up with a head start. Best when a villager asks for it: it comes through the request board (Graeson, 2026-12-21) | Idea |
 | Aging and death | Elders slow down and pass on, with funerals and graves | Planned |
 | Life goals | Each villager has an ambition (master smith, explorer) the AI works toward | Planned |
 | Illness and injury | Sick or hurt villagers rest, healers treat them | Planned |
