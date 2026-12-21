@@ -109,3 +109,7 @@ Adding an optional field isn't a breaking change. Removing or renaming a field, 
 ### Households and births (phase 7)
 
 #290. A snapshot carries `houses`: each place people live in, with its `beds` and `residents`. A villager with a child on the way carries `expecting` (`partner`, `due_tick`) in snapshots and details.
+
+### Fields (phase 7)
+
+#300, decision 0042. A snapshot carries `fields`: each field's `place` and `state` (`empty`, `planted`, `growing` or `ripe`), and `left` (food still to bring in) while it's ripe.

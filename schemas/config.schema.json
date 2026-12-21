@@ -25,7 +25,8 @@
     "ageing",
     "death",
     "courting",
-    "births"
+    "births",
+    "farming"
   ],
   "properties": {
     "id": {
@@ -812,6 +813,55 @@
           "type": "number",
           "minimum": 16,
           "maximum": 200
+        }
+      }
+    },
+    "farming": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "harvest",
+        "plant_minutes",
+        "tend_minutes",
+        "harvest_minutes_per_unit",
+        "untended_share",
+        "food_days"
+      ],
+      "description": "phase 7 (decision 0042, #300). Placeholders. `harvest` is the one number the tech tree will multiply.",
+      "properties": {
+        "harvest": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 100000,
+          "description": "food a fully tended field yields in a year"
+        },
+        "plant_minutes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000
+        },
+        "tend_minutes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1440,
+          "description": "work a field needs each summer day"
+        },
+        "harvest_minutes_per_unit": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 600
+        },
+        "untended_share": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "share of the harvest a field yields with no tending at all"
+        },
+        "food_days": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 365,
+          "description": "below this many days of eating in the stores, farmers are needed and villagers may ask for a field"
         }
       }
     }

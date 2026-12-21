@@ -344,6 +344,52 @@
           }
         }
       }
+    },
+    "fields": {
+      "type": "array",
+      "maxItems": 200,
+      "description": "phase 7 (#300): each field's state. `left` (food still to bring in) only while ripe. Left out when there are none.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "place",
+          "state"
+        ],
+        "properties": {
+          "place": {
+            "$ref": "../common.schema.json#/$defs/id"
+          },
+          "state": {
+            "enum": [
+              "empty",
+              "planted",
+              "growing",
+              "ripe"
+            ]
+          },
+          "left": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "required": [
+                "left"
+              ]
+            },
+            "then": {
+              "properties": {
+                "state": {
+                  "const": "ripe"
+                }
+              }
+            }
+          }
+        ]
+      }
     }
   }
 }
