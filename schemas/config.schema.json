@@ -21,7 +21,8 @@
     "wander_radius",
     "wander_linger_minutes",
     "urgent_need_below",
-    "thinking"
+    "thinking",
+    "drift"
   ],
   "properties": {
     "id": {
@@ -554,6 +555,27 @@
           "type": "number",
           "minimum": 1,
           "description": "how much bigger a deep thought's prompt and answer are"
+        }
+      }
+    },
+    "drift": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "every_days",
+        "max_step"
+      ],
+      "description": "phase 7 (decision 0026, #293): how often and how far traits move. Placeholders.",
+      "properties": {
+        "every_days": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 28
+        },
+        "max_step": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 0.5
         }
       }
     }

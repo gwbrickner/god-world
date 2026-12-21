@@ -376,6 +376,41 @@
         "deep"
       ],
       "description": "deep: a scholar's thought, with more memories and room for a longer answer (decision 0034). Left out means normal."
+    },
+    "drift": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "days"
+      ],
+      "description": "phase 7 (decision 0026, #293): only on an evening_reflection, on the evening this villager's reflection should also say how the last `days` changed them",
+      "properties": {
+        "days": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 28
+        }
+      }
     }
-  }
+  },
+  "allOf": [
+    {
+      "if": {
+        "required": [
+          "drift"
+        ]
+      },
+      "then": {
+        "properties": {
+          "trigger": {
+            "properties": {
+              "kind": {
+                "const": "evening_reflection"
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
 }
