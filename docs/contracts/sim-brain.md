@@ -83,7 +83,7 @@ The sim sends what the brain needs to build one prompt. The brain keeps no world
 
 **Deeper thoughts (Phase 6, decision 0034).** A request may carry `depth: deep` (a scholar's). The brain then puts in more memories and allows a longer answer, by `thinking.deep_factor`.
 
-**While you were away (Phase 6).** A `recap` request carries `recap`: `since_text` and `lines` (talk summaries, reflections and events since then, oldest first, at most 40). The answer has `recap`, a few plain sentences to Graeson (up to 600 characters), and no `action` or `target`. The brain doesn't store it as a villager's thought.
+**While you were away (Phase 6).** A `recap` request has no `villager` and no `menu`. It carries `recap`: `since_tick`, `since_text`, and `lines` from the sim's chronicle (talk summaries, finished buildings, answered and made requests since then, oldest first, at most 40). The brain adds the reflections it stored since `since_tick` (at most 8). The answer has `recap`, a few plain sentences to Graeson (up to 600 characters), and no `action` or `target`. The brain doesn't store it as a villager's thought.
 
 **From Phase 4** (decision 0020), for each order and villager, the sim runs the **pushback rule check** (no LLM; decision 0024, with its numbers in the `pushback` block of `content/config/world.json`). An easy order is carried out at once. A villager the order costs gets a `thought_request` with trigger `command`, and the LLM's `response` decides comply, grudging or refuse.
 
