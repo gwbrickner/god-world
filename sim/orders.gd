@@ -15,6 +15,7 @@ const Menu := preload("res://menu.gd")
 const OrderReport := preload("res://order_report.gd")
 const Place := preload("res://place.gd")
 const Pushback := preload("res://pushback.gd")
+const SelfBuild := preload("res://self_build.gd")
 const Thoughts := preload("res://thoughts.gd")
 const Villager := preload("res://villager.gd")
 const Wording := preload("res://wording.gd")
@@ -30,6 +31,9 @@ const ABOUT_JOBS := [WORK_AS, ANY_WORK]
 
 ## The orders about two villagers. They're nobody's to carry out either.
 const ABOUT_MATCHES := [Courting.FORBID, Courting.ALLOW]
+
+## The orders about what villagers build by themselves (decision 0043). Nobody carries them out.
+const ABOUT_BUILDING := [SelfBuild.CANCEL, SelfBuild.STOP, SelfBuild.ALLOW]
 
 const FOR_ADULTS := [WORK_AS, ANY_WORK, Construction.BUILD]
 
@@ -69,7 +73,11 @@ func _init(kinds := Content.load_all("orders")) -> void:
 
 ## What villagers can be told to do right now, as a god_command's menu.
 func menu(world: RefCounted) -> Array:
-	return Menu.entries(_kinds.values(), world, "", _is_possible.bind(world))
+	var useless := SelfBuild.ALLOW if world.self_build.is_on else SelfBuild.STOP
+	var kinds := _kinds.values().filter(
+		func(kind: Dictionary) -> bool: return kind["id"] != useless
+	)
+	return Menu.entries(kinds, world, "", _is_possible.bind(world))
 
 
 ## Gives one order from a god_orders message to everyone in its scope. Returns
@@ -83,6 +91,9 @@ func hand_out(order: Dictionary, world: RefCounted, report: OrderReport = null) 
 		return _start_building(order, world, report)
 	if order["action"] in ABOUT_MATCHES:
 		_rule_on_match(order, world)
+		return ""
+	if order["action"] in ABOUT_BUILDING:
+		_rule_on_building(order, world)
 		return ""
 	var carried := _as_carried(order)
 	var stuck := PackedStringArray()
@@ -153,7 +164,7 @@ func resume(world: RefCounted) -> void:
 ## Whether a villager's order is one that could have come from the menu.
 func is_valid(villager: Villager, world: RefCounted) -> bool:
 	var id: String = villager.order.get("id", "")
-	if id not in _kinds or id == CARRY_ON or id in ABOUT_JOBS + ABOUT_MATCHES:
+	if id not in _kinds or id == CARRY_ON or id in ABOUT_JOBS + ABOUT_MATCHES + ABOUT_BUILDING:
 		return false
 	var target: String = villager.order["target"]
 	if id == Construction.BUILD:
@@ -178,17 +189,20 @@ func _problem_with(order: Dictionary, world: RefCounted) -> String:
 	var id: String = order["action"]
 	if id not in _kinds:
 		return "there's no order called %s" % id
-	var problem := (
-		Construction.problem_with(order["target"], order.get("near"), world)
-		if id == Construction.BUILD
-		else _problem_with_target(id, order["target"], world)
-	)
+	var problem := ""
+	if id == Construction.BUILD:
+		problem = Construction.problem_with(order["target"], order.get("near"), world)
+	elif id == SelfBuild.CANCEL:
+		var sites := Construction.sites(world).map(func(site: Place) -> String: return site.id)
+		problem = "" if order["target"] in sites else "nobody is building that"
+	else:
+		problem = _problem_with_target(id, order["target"], world)
 	if problem.is_empty() and "until_tick" in order:
 		if not _kinds[id]["can_wait"]:
 			problem = "%s can't have an end time" % id
 		elif order["until_tick"] <= world.tick:
 			problem = "its end time has already passed"
-	if problem.is_empty():
+	if problem.is_empty() and id not in ABOUT_BUILDING:
 		problem = _problem_with_scope(order, world)
 	return problem
 
@@ -198,7 +212,11 @@ func _problem_with_target(id: String, target_id: Variant, world: RefCounted) -> 
 	if kind == "none":
 		if target_id != null:
 			return "%s takes no target" % id
-		return "" if id in [CARRY_ON, GO_HOME, ANY_WORK] else "villagers can't do %s yet" % id
+		return (
+			""
+			if id in [CARRY_ON, GO_HOME, ANY_WORK] + ABOUT_BUILDING
+			else "villagers can't do %s yet" % id
+		)
 	if kind == "job":
 		return "" if target_id != null and Jobs.exists(target_id) else "%s needs a job" % id
 	var target: RefCounted = null if target_id == null else world.entities.get(target_id)
@@ -246,6 +264,19 @@ func _rule_on_match(order: Dictionary, world: RefCounted) -> void:
 		world.courting.forbid(villager, other, world)
 	else:
 		world.courting.allow(villager, other, world)
+
+
+func _rule_on_building(order: Dictionary, world: RefCounted) -> void:
+	if order["action"] != SelfBuild.CANCEL:
+		world.self_build.is_on = order["action"] == SelfBuild.ALLOW
+		return
+	for villager: Villager in world.entities_of("villager"):
+		if villager.considering.get("target") == order["target"]:
+			_decided(villager.id, "")
+			villager.considering = {}
+	var site: Place = world.entities[order["target"]]
+	world.chronicle.add(world.tick, "Work on the %s was stopped" % site.label)
+	Construction.cancel(site, world)
 
 
 func _why_at_home(villager: Villager) -> String:

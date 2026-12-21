@@ -78,6 +78,7 @@ func _new_world(walk_speed := 0.0) -> World:
 	var config := Content.load_object("config", "world")
 	if walk_speed > 0.0:
 		config["walk_speed"] = walk_speed
+	config["self_build"]["on"] = false
 	var world := NewWorld.create(config)
 	assert_eq(NewWorld.populate(world), "")
 	return world

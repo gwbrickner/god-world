@@ -75,7 +75,9 @@ var meal := 0.0
 
 ## How much longer the tool they use lasts, or 0.0 without one. Change it through
 ## tools.gd only.
-var tool_uses := 0.0
+var tool_uses := 0.0:
+	set(value):
+		tool_uses = PackedFloat32Array([value])[0]  # the same after a save and load
 
 ## The last day (see Calendar.days_elapsed()) they went hungry because the stores had
 ## no food, or -1.

@@ -198,6 +198,7 @@ func test_a_couple_moves_in_together_with_the_child() -> void:
 func test_without_room_they_ask_for_a_house_and_move_in_when_its_there() -> void:
 	_no_births()
 	_fill_houses()
+	_world.self_build.is_on = false
 	Households.move_in(_ana, _tom, true, _world)
 	assert_eq([_ana.house, _tom.house], ["reed_house", "holt_house"])
 	var request: Dictionary = _world.requests.describe(_world)[0]

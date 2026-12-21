@@ -1,0 +1,11 @@
+{
+  "id": "cancel_building",
+  "label": "Cancel a building",
+  "hint": "Give up on a building that is still going up (\"stop building the storehouse\"). What was brought there goes back to a store.",
+  "target": "project",
+  "can_wait": false,
+  "readback": {
+    "many": "stop building {target}",
+    "one": "stops building {target}"
+  }
+}

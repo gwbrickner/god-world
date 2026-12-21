@@ -193,6 +193,23 @@ func put_away(villager: Villager, world: RefCounted) -> bool:
 	return true
 
 
+## Puts what was used at a place back into the store nearest to it.
+func give_back(from: Place, goods: Dictionary, world: RefCounted) -> void:
+	var nearest: Place = null
+	for place: Place in world.entities_of("place"):
+		var distance := place.position.distance_to(from.position)
+		if (
+			place.is_store
+			and (nearest == null or distance < nearest.position.distance_to(from.position))
+		):
+			nearest = place
+	if nearest == null:
+		return
+	for item: String in goods:
+		_change(used, item, -int(goods[item]))
+		_change(nearest.stock, item, int(goods[item]))
+
+
 ## The nearest store with some that nobody has reserved, or null.
 func nearest_with(item: String, villager: Villager, world: RefCounted) -> Place:
 	var has_some := func(place: Place) -> bool: return available(place.id, item, world) > 0

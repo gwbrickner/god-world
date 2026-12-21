@@ -33,13 +33,18 @@ static func kind(id: String) -> Dictionary:
 	return _kinds()[id]
 
 
+## The ids of everything they know how to build.
+static func known() -> Array:
+	return _kinds().keys().filter(
+		func(id: String) -> bool: return kind(id)["requires_tech"].is_empty()
+	)
+
+
 ## The build order as it is on a menu: what can be built, and near what.
 static func menu_entry(order: Dictionary, world: RefCounted) -> Dictionary:
 	var targets := []
-	for id in _kinds():
-		if _kinds()[id]["requires_tech"].is_empty():
-			var label: String = _kinds()[id]["label"]
-			targets.append({"id": id, "label": label, "detail": detail(id, world)})
+	for id: String in known():
+		targets.append({"id": id, "label": kind(id)["label"], "detail": detail(id, world)})
 	var near := []
 	for place: Place in world.entities_of("place"):
 		if place.is_built():
@@ -120,6 +125,33 @@ static func begin(id: String, site: Vector2, world: RefCounted) -> Place:
 	return place
 
 
+## Gives up on a site. What was brought there goes back to the nearest store, and everyone who
+## was there or on the way walks off.
+static func cancel(site: Place, world: RefCounted) -> void:
+	world.stores.give_back(site, site.project["delivered"], world)
+	var leaving := []
+	for villager: Villager in world.entities_of("villager"):
+		villager.settle(world)
+		if villager.order.get("target") == site.id:
+			villager.order = {}
+			villager.activity = "idle"
+			villager.reserved = {}
+		if villager.task.get("target") == site.id:
+			villager.task = {}
+			villager.reserved = {}
+		var is_there: bool = not villager.is_walking() and villager.place == site.id
+		if is_there or villager.is_walking() and villager.destination == site.id:
+			villager.leave_talk(world)
+			leaving.append(villager)
+	world.remove_place(site)
+	for villager: Villager in leaving:
+		var others: Array = world.entities_of("place").filter(
+			func(place: Place) -> bool: return place.is_built()
+		)
+		villager.walk_to(Place.nearest(others, villager, world).id, world)
+	world.routine.work.hand_out_again(world)
+
+
 static func sites(world: RefCounted) -> Array:
 	return world.entities_of("place").filter(func(p: Place) -> bool: return not p.is_built())
 
@@ -173,6 +205,8 @@ static func describe(site: Place, world: RefCounted) -> Dictionary:
 		"progress": progress(site),
 		"builders": builders_of(site, world).map(func(v: Villager) -> String: return v.id),
 	}
+	if site.project.get("self_started", false):
+		about["self_started"] = true
 	if not missing(site).is_empty():
 		about["missing"] = missing(site)
 	return about

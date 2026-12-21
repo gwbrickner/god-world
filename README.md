@@ -102,6 +102,10 @@ For now nothing changes families: the first families come from `content/villager
 
 A field is a building (`content/buildings/field.json`) that grows food through the year (`sim/farming.gd`, the numbers are `farming` in the config). Farmers plant it in spring, tend it for an hour a day in summer and bring in the harvest in autumn. What isn't harvested by winter is lost, and a crop that nobody tends gives half. `harvest` is what one well-tended field gives in a year. The morning hand-out makes one farmer for every 3 fields while the stores hold less than `food_days` of food for everyone, or when a crop is already in the ground. Villagers can ask for a field when food is short and there's less than one for every 3 of them.
 
+### Building on their own
+
+Every morning at 6 the sim looks at what the village lacks (`sim/village_needs.gd`: food, homes, keeping food, stores near the work, tools) and the villagers start one building that helps (`sim/self_build.gd`, decision 0043, `self_build` in the config). They only do that if they know how to build it, it costs no more than `max_cost` in all, the materials are in the stores or on the island, and fewer than `max_projects` of their own are going up. It costs no thought. What's too much for them they ask for on the board. You can stop a building ("stop building the storehouse", and what was brought there goes back), or have them stop starting any ("don't build on your own"), until you allow it again.
+
 ### While you were away
 
 The world keeps a chronicle (`sim/chronicle.gd`): one line for each talk with a known subject, finished building, and request that you answered or that got made, up to the newest 200. When a client says in its `hello` that it last saw a tick more than 6 game hours back, the sim asks the brain for a recap of what's in there since then (`sim/recaps.gd`), and sends the few sentences to that client only. Only one is written at a time. Without a brain there's no recap. The panel will show it with #254.

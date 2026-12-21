@@ -51,7 +51,7 @@ func setup(content: Dictionary) -> void:
 	spoil_factor = content.get("spoil_factor", 1.0)
 	label = content["label"]
 	position = Vector2(content["x"], content["z"])
-	radius = content["radius"]
+	radius = PackedFloat32Array([content["radius"]])[0]  # the same after a save and load
 	provides.assign(content["provides"])
 	is_store = content.get("stores", false)
 	_set_field(content.get("grows", ""), content.get("crop", {}))

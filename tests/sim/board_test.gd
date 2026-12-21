@@ -52,6 +52,7 @@ func _start(offers_per_day: int) -> void:
 	var config := Content.load_object("config", "world")
 	config["proposals"]["offers_per_day"] = offers_per_day
 	config["proposals"]["max_open"] = 3
+	config["self_build"]["on"] = false  # so that they ask
 	_world = NewWorld.create(config)
 	assert_eq(NewWorld.populate(_world), "")
 	_brain = PretendBrain.new()

@@ -55,6 +55,7 @@ const Requests := preload("res://requests.gd")
 const Relationships := preload("res://relationships.gd")
 const Routine := preload("res://routine.gd")
 const Tools := preload("res://tools.gd")
+const SelfBuild := preload("res://self_build.gd")
 const Stores := preload("res://stores.gd")
 const Villager := preload("res://villager.gd")
 
@@ -88,6 +89,7 @@ var deaths: Deaths
 var courting: Courting
 var births: Births
 var farming: Farming
+var self_build: SelfBuild
 
 var tools: Tools
 
@@ -132,6 +134,7 @@ func _init(config: Dictionary) -> void:
 	courting = Courting.new(config)
 	births = Births.new(config)
 	farming = Farming.new(config)
+	self_build = SelfBuild.new(config)
 	tools = Tools.new(config["economy"])
 	pushback = Pushback.new(config["pushback"])
 	# Not `Place.new` itself: that doesn't compile in an exported release (#98).
@@ -161,6 +164,7 @@ func step() -> void:
 	births.step(self)
 	stores.step(self)
 	farming.step(self)
+	self_build.step(self)
 	requests.step(self)
 	if routine != null:
 		routine.step(self)
@@ -198,6 +202,13 @@ func spawn(kind: String, id: String) -> Entity:
 	if entity is Place:
 		_new_places.append(entity)
 	return entity
+
+
+## Only for a site that nobody will finish. Villagers find their ways without it from now on.
+func remove_place(place: Place) -> void:
+	entities.erase(place.id)
+	_path_finder = null
+	_new_places.assign(entities_of("place"))
 
 
 func entities_of(kind: String) -> Array[Entity]:
@@ -289,6 +300,7 @@ func restore(saved: Dictionary) -> String:
 	var rows: Array = saved.get("requests", [])
 	requests.load_rows(rows, saved.get("requests_made", rows.size()))
 	chronicle.load_rows(saved.get("chronicle", []))
+	self_build.is_on = saved.get("self_build_on", self_build.is_on)  # new in #302
 	return ""
 
 

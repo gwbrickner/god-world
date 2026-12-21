@@ -61,6 +61,11 @@ static func farmer() -> String:
 	return _first_of(FARM)
 
 
+## The trait that suits a job, or "".
+static func trait_for(job: String) -> String:
+	return "" if job.is_empty() else _jobs()[job].get("trait", "")
+
+
 static func _first_of(kind: String) -> String:
 	for id: String in _jobs():
 		if _jobs()[id]["kind"] == kind:
@@ -185,8 +190,7 @@ func _match(villagers: Array, needed: Array) -> void:
 
 ## Traits come in steps of 0.1, so having had the job only decides ties.
 func _suits(villager: Villager, job: String) -> float:
-	var trait_id: String = "" if job.is_empty() else _jobs()[job].get("trait", "")
-	return villager.traits.get(trait_id, 0.0) + (0.001 if villager.job == job else 0.0)
+	return villager.traits.get(trait_for(job), 0.0) + (0.001 if villager.job == job else 0.0)
 
 
 static func _jobs() -> Dictionary[String, Dictionary]:
