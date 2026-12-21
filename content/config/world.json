@@ -420,5 +420,9 @@
       "storm": 0,
       "snow": 0.5
     }
+  },
+  "drift": {
+    "every_days": 7,
+    "max_step": 0.05
   }
 }

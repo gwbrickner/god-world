@@ -46,7 +46,8 @@
     "hearth",
     "talks",
     "happenings",
-    "weather"
+    "weather",
+    "drift"
   ],
   "properties": {
     "id": {
@@ -2215,6 +2216,27 @@
             }
           },
           "description": "how likely people come to the well in the evening, as a share of the usual"
+        }
+      }
+    },
+    "drift": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "every_days",
+        "max_step"
+      ],
+      "description": "phase 7 (decision 0026, #293): how often and how far traits move. Placeholders.",
+      "properties": {
+        "every_days": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 28
+        },
+        "max_step": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 0.5
         }
       }
     }
