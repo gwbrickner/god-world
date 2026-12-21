@@ -120,7 +120,7 @@ func hand_out(workers: Array, world: RefCounted) -> void:
 		_count_on(villager.job, stock, world)
 		at_trade.append(villager)
 		free.erase(villager)
-	var needed := _badly_needed(hands, workers, free, world)
+	var needed := _badly_needed(hands, stock, workers, free, world)
 	_call_in(free, at_trade, needed.size(), hands, workers.size() / 2)
 	needed = needed.slice(0, free.size())
 	for job: String in needed:
@@ -147,22 +147,25 @@ func _has_work(trade: String, hands: Dictionary, stock: Dictionary, world: RefCo
 
 ## The jobs that still need someone today: what buildings and fields need, what the village has
 ## none of but could make (tools), and food while it's short.
-func _badly_needed(hands: Dictionary, workers: Array, free: Array, world: RefCounted) -> Array:
+func _badly_needed(
+	hands: Dictionary, stock: Dictionary, workers: Array, free: Array, world: RefCounted
+) -> Array:
 	var needed := []
 	for job: String in hands:
 		for i in maxi(hands[job], 0):
 			needed.append(job)
 	for job: String in _jobs():
-		if kind_of(job) == CRAFT and shortage(job, world) >= 1.0:
+		var item := _lowest_item(job, stock, world) if kind_of(job) == CRAFT else ""
+		if not item.is_empty() and stock.get(item, 0) <= 0:
 			if not workers.any(func(v: Villager) -> bool: return v not in free and v.job == job):
 				needed.append(job)
 	var food_job := _quickest_food_job(world)
 	if food_job.is_empty() or not world.farming.is_food_short(world):
 		return needed
-	var item: String = items(food_job)[0]
+	var food: String = items(food_job)[0]
 	var people: int = world.entities_of("villager").size()
-	var eaten: float = world.routine.hunger_a_day() * people / Items.food(item)
-	var a_day := _work_minutes / float(_minutes_per_unit(item, food_job, world))
+	var eaten: float = world.routine.hunger_a_day() * people / Items.food(food)
+	var a_day := _work_minutes / float(_minutes_per_unit(food, food_job, world))
 	var wanted := ceili(eaten * SPARE_FOOD / a_day)
 	for villager: Villager in workers:
 		wanted -= int(villager not in free and _brings_food(villager.job))
