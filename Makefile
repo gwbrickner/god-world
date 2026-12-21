@@ -5,7 +5,7 @@ GODOT ?= godot
 PY    := $(UV) run --frozen
 
 .DEFAULT_GOAL := help
-.PHONY: help setup hooks lint test test-content test-contracts test-brain test-sim test-ci test-infra
+.PHONY: help setup hooks lint test test-content test-contracts test-brain test-sim test-ci test-infra export-windows
 
 help: ## List targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-14s %s\n", $$1, $$2}'
@@ -43,3 +43,6 @@ test-sim: ## Sim tests, headless: smoke test, command-line modes, PC client link
 
 test-infra: ## Infra script tests (dry runs only)
 	$(PY) pytest -q tests/infra
+
+export-windows: ## Build the Windows PC client into sim/build/windows/
+	GODOT=$(GODOT) infra/export-windows.sh

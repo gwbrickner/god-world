@@ -13,7 +13,8 @@
     "decay_per_hour",
     "decays_while_asleep",
     "satisfied_by",
-    "refill_per_hour"
+    "refill_per_hour",
+    "act_below"
   ],
   "properties": {
     "id": {
@@ -53,6 +54,12 @@
     "refill_per_hour": {
       "type": "number",
       "minimum": 0
+    },
+    "act_below": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100,
+      "description": "a villager starts acting on this need once it falls below this value (placeholder)"
     }
   }
 }
