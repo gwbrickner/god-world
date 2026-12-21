@@ -55,6 +55,13 @@ var speed := {"mode": "idle", "until_tick": null}
 ## The set_speed this client sent that no snapshot has confirmed yet, or {}.
 var requested_speed := {}
 
+## Command id -> its last command_status: the ones still open, and the ones that
+## went wrong until they're dismissed.
+var commands: Dictionary[String, Dictionary] = {}
+
+## Ids of the plans this client confirmed or cancelled.
+var answered_commands: Array[String] = []
+
 var _request_snapshots := 0
 var _who := {}  # villager id -> their entry in world_static
 var _slide_seconds := MIN_SLIDE_SECONDS
@@ -71,6 +78,8 @@ func apply(type: String, body: Dictionary, message_tick: int) -> void:
 			time_text = body["time_text"]
 			speed = body["speed"]
 			requested_speed = {}
+			commands.clear()  # the sim sends the open ones again
+			answered_commands.clear()
 			tick = -1  # the first snapshot places everyone without sliding
 		"world_static":
 			_apply_static(body)
@@ -78,6 +87,8 @@ func apply(type: String, body: Dictionary, message_tick: int) -> void:
 			_apply_snapshot(body, message_tick)
 		"villager_detail":
 			_apply_detail(body)
+		"command_status":
+			_apply_command_status(body)
 
 
 ## Where to draw a villager now, in meters from the island center (x, z).
@@ -89,6 +100,32 @@ func position_of(id: String) -> Vector2:
 func request_speed(body: Dictionary) -> void:
 	requested_speed = body
 	_request_snapshots = 0
+
+
+## The command to show: a plan waiting for an answer first, then what went wrong,
+## then what's being thought about. The oldest of each. "" if there are none.
+func shown_command() -> String:
+	for statuses: Array in [["planned"], ["failed", "carried_out"], ["thinking"]]:
+		for id in commands:
+			if commands[id]["status"] in statuses:
+				return id
+	return ""
+
+
+## Forgets the commands that are over.
+func dismiss_finished_commands() -> void:
+	for id: String in commands.keys():
+		if commands[id]["status"] in ["failed", "carried_out"]:
+			commands.erase(id)
+
+
+## Who a command goes to: the selected villager, or everyone.
+func command_scope() -> Dictionary:
+	return {"villagers": [selected]} if selected in villagers else {"all": true}
+
+
+func addressee() -> String:
+	return villagers[selected].name if selected in villagers else "everyone"
 
 
 func select(id: String) -> void:
@@ -110,6 +147,18 @@ func villager_on_line(from: Vector3, direction: Vector3, length := 1000.0) -> St
 			hit = id
 			hit_distance = distance
 	return hit
+
+
+func _apply_command_status(body: Dictionary) -> void:
+	var id: String = body["command_id"]
+	var is_over: bool = body["status"] in ["carried_out", "cancelled"]
+	# Carried out with a detail means that some of it didn't work.
+	if is_over and "detail" not in body:
+		commands.erase(id)
+	else:
+		commands[id] = body
+	if body["status"] != "planned":
+		answered_commands.erase(id)
 
 
 func _apply_static(body: Dictionary) -> void:

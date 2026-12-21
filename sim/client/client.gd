@@ -2,6 +2,7 @@ extends Node
 ## The PC client: shows the live world of a server and never runs one itself.
 ## Click a villager to inspect them, click elsewhere to close the inspector.
 
+const CommandBox := preload("res://client/command_box.gd")
 const Connection := preload("res://client/connection.gd")
 const Inspector := preload("res://client/inspector.gd")
 const IslandView := preload("res://client/island_view.gd")
@@ -13,13 +14,15 @@ const DEFAULT_ADDRESS := "godworld-dev:8770"
 const SETTINGS_PATH := "user://client.cfg"
 
 const HELP := (
-	"WASD fly · Q/E down, up · Shift faster · " + "right-drag look · wheel zoom · click a villager"
+	"WASD fly · Q/E down, up · Shift faster · right-drag look · wheel zoom\n"
+	+ "click a villager · Enter to give a command"
 )
 
 var model := ViewModel.new()
 var connection := Connection.new()
 var inspector := Inspector.new()
 var speed_panel := SpeedPanel.new()
+var command_box := CommandBox.new()
 var view := IslandView.new(model)
 
 var _settings_path: String
@@ -39,6 +42,9 @@ func _init(address := "", settings_path := SETTINGS_PATH) -> void:
 		address = settings.get_value("server", "address", DEFAULT_ADDRESS)
 	connection.received.connect(_on_received)
 	speed_panel.chosen.connect(_on_speed_chosen)
+	command_box.given.connect(_on_command_given)
+	command_box.answered.connect(_on_command_answered)
+	command_box.dismissed.connect(func(id: String) -> void: model.commands.erase(id))
 	if not connection.open(address):
 		_status.text = '"%s" isn\'t a server address' % address
 	_address.text = address
@@ -56,12 +62,24 @@ func _process(delta: float) -> void:
 	inspector.show_villager(model)
 	speed_panel.show_speed(model)
 	speed_panel.visible = connection.is_open()
+	command_box.show_commands(model)
+	command_box.visible = connection.is_open()
 	_address_row.visible = not connection.is_open()
 	if not connection.address.is_empty():
 		_status.text = status_text()
 
 
+## Escape has to be seen before the text box takes it.
+func _input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel") and command_box.input.visible:
+		command_box.close_input()
+
+
 func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode in [KEY_ENTER, KEY_KP_ENTER] and connection.is_open():
+			command_box.open()
+			get_viewport().set_input_as_handled()
 	if event is InputEventMouseButton and event.pressed:
 		get_viewport().gui_release_focus()  # so the keys fly the camera again
 		if event.button_index == MOUSE_BUTTON_LEFT:
@@ -105,6 +123,22 @@ func _on_speed_chosen(body: Dictionary) -> void:
 		model.request_speed(body)
 
 
+## Keeps the text if it couldn't be sent.
+func _on_command_given(text: String) -> void:
+	var body := {"text": text, "scope": model.command_scope()}
+	if connection.send("command", body).is_empty():
+		return
+	model.dismiss_finished_commands()
+	command_box.input.clear()
+	command_box.close_input()
+
+
+func _on_command_answered(id: String, confirmed: bool) -> void:
+	var body := {"command_id": id, "confirmed": confirmed}
+	if not connection.send("command_confirm", body).is_empty():
+		model.answered_commands.append(id)
+
+
 ## Asks when the inspector opens and again each game minute.
 func _ask_for_details() -> void:
 	if model.selected.is_empty() or _asked_at_tick == model.tick or not connection.is_open():
@@ -142,9 +176,17 @@ func _build_panels() -> CanvasLayer:
 	help.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	help.offset_left = 16.0
 	help.offset_bottom = -12.0
+	command_box.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	command_box.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	command_box.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	command_box.offset_left = -CommandBox.WIDTH / 2.0
+	command_box.offset_right = CommandBox.WIDTH / 2.0
+	command_box.offset_top = -76.0
+	command_box.offset_bottom = -76.0  # above the help, which it could overlap
+
 	for text: Label in [_status, help]:
 		text.add_theme_color_override("font_outline_color", Color.BLACK)
 		text.add_theme_constant_override("outline_size", 6)
-	for panel: Control in [top, inspector, help]:
+	for panel: Control in [top, inspector, command_box, help]:
 		layer.add_child(panel)
 	return layer
