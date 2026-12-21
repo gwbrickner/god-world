@@ -5,7 +5,6 @@ import shutil
 from pathlib import Path
 
 import pytest
-
 from validate_content import REPO_ROOT, validate
 
 

@@ -6,6 +6,7 @@ labels: ["villager-request"]
 ---
 
 ## Request
+
 <!-- The villager's words, as posted on the request board. -->
 
 ## Who asked
@@ -21,6 +22,7 @@ labels: ["villager-request"]
 ## Game date
 
 ## Spec (lead fills this in)
+
 - Data files:
 - New actions:
 - New art:

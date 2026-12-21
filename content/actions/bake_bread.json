@@ -1,7 +1,11 @@
 {
   "id": "bake_bread",
-  "inputs": { "flour": 2 },
-  "outputs": { "bread": 3 },
+  "inputs": {
+    "flour": 2
+  },
+  "outputs": {
+    "bread": 3
+  },
   "skill": "cooking",
   "minutes": 90,
   "llm_hint": "Bake bread at a bakery"

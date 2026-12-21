@@ -9,6 +9,7 @@ A persistent 3D god game. Little AI villagers live in a Godot world that runs 24
 **Graeson makes every design decision. You implement them.** This rule beats every other rule in this file, including speed.
 
 **What counts as a design decision.** It's anything that changes how the game plays, looks or feels, or how its systems fit together. That includes:
+
 - gameplay rules and numbers
 - what villagers can do or know
 - the sim-brain contract, data schemas and the save format
@@ -22,6 +23,7 @@ When in doubt, it's a design decision.
 **What isn't a design decision.** How you write code to meet an issue's acceptance criteria, once the design doc and the issue already settle the behavior: names, internal structure, how the tests are laid out.
 
 **How to ask:**
+
 - In a live session, stop and ask Graeson directly. Give 2 to 4 options, what each one costs, and which one you'd pick.
 - Outside a live session, comment on the issue with the same options, add the `question` label and switch to a different `ready` issue. Don't merge anything that depends on the answer.
 - Write every answer down in `docs/decisions/` (one short file per decision) so nobody asks twice.

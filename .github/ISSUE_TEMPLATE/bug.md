@@ -10,9 +10,11 @@ labels: []
 ## What I expected
 
 ## Steps to reproduce
-1.
+
+1. first step
 
 ## Where
+
 <!-- Commit or version, which world (dev / staging / live), game date and time if known. -->
 
 ## Logs or screenshots

@@ -5,13 +5,20 @@ GODOT ?= godot
 PY    := $(UV) run --frozen
 
 .DEFAULT_GOAL := help
-.PHONY: help setup test test-content test-brain test-sim test-ci
+.PHONY: help setup hooks lint test test-content test-brain test-sim test-ci
 
 help: ## List targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-14s %s\n", $$1, $$2}'
 
-setup: ## Create .venv with the pinned Python tools (uv.lock)
+setup: ## Create .venv with the pinned Python tools (uv.lock) and install git hooks
 	$(UV) sync --frozen
+	$(PY) pre-commit install
+
+hooks: ## Install the pre-commit git hook
+	$(PY) pre-commit install
+
+lint: ## Run every formatter and linter on all files (same as CI; fixes what it can)
+	$(PY) pre-commit run --all-files --show-diff-on-failure
 
 test: test-content test-brain test-sim test-ci ## Run every test suite
 

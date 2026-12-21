@@ -27,7 +27,8 @@ You need:
 - Godot 4.7.2 stable (Linux x86_64) in `~/.local/bin/godot`, the same version CI uses
 
 ```sh
-make setup   # creates .venv with the Python tools via uv
+make setup   # creates .venv with the Python tools via uv, installs git hooks
+make lint    # every formatter and linter, same as CI
 make test    # runs every test suite: content check, brain tests, sim smoke test
 ```
 
