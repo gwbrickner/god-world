@@ -28,6 +28,23 @@ VM setup notes, systemd units, and deploy and backup scripts. Agents never get a
 - **Ports:** the first free ones from 9000 (world), 9100 (brain) and 9200 (panel). Two people can each have a world. `make dev` prints the panel's address with the world's port in it.
 - **Files and logs:** `~/.local/share/godworld/dev`. A pid file per program notes when it started, so `make stop` only ever stops what `make dev` started.
 
+## Playing from Windows
+
+`infra/windows/play.cmd` gets the newest client and connects it to the staging world (decision 0038). CI publishes a build of every `main` as the `latest` pre-release.
+
+**The first time, on the PC:**
+
+1. Open [play.cmd](https://github.com/gwbrickner/god-world/blob/main/infra/windows/play.cmd) and [play.ps1](https://github.com/gwbrickner/god-world/blob/main/infra/windows/play.ps1) on GitHub. On each, click **Download raw file** (the arrow above the code).
+2. Put both in the same folder, for example on the desktop.
+3. Double-click `play.cmd`. If Windows warns about an unknown app, choose **More info**, then **Run anyway**.
+4. It asks for the staging world's address once: the dev VM's name in the Tailscale app. Tailscale has to be on.
+
+After that, double-click `play.cmd` to play. It only downloads a build that's newer than the one on the PC. Without a network, or if an update fails, it says so and starts the build that's there.
+
+- **Another address:** run `play.cmd -Address some-host:8770` in a terminal. It's remembered too.
+- **Files:** `%LOCALAPPDATA%\god-world`. Delete that folder to start over.
+- The launcher doesn't update itself. If it changes, download both files again.
+
 ## Staging world
 
 The staging world runs around the clock on `godworld-dev` as `lead`'s systemd user service. Everything is in `~/godworld-staging`: `repo/` is its own checkout of `main` and `saves/` holds the world. Don't edit either by hand.

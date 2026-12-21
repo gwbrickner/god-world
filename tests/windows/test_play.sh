@@ -1,0 +1,94 @@
+#!/usr/bin/env bash
+# The launcher (infra/windows/play.cmd and play.ps1) against a stand-in for the GitHub
+# release, in the PowerShell 5.1 that comes with Windows. Runs in Git Bash on the CI
+# runner; test_windows.sh calls it.
+set -uo pipefail
+
+ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+TMP="$(mktemp -d)"
+win() { cygpath -w "$1"; }
+SERVER_PID=""
+cleanup() { [ -n "$SERVER_PID" ] && kill "$SERVER_PID" 2>/dev/null; rm -rf "$TMP"; }
+trap cleanup EXIT
+fail() { echo "PLAY FAIL: $*" >&2; cat "$TMP"/*.log >&2; exit 1; }
+
+RELEASE="$TMP/release"
+GAME="$TMP/a folder/god-world" # a space, as in many user names
+mkdir -p "$RELEASE" "$TMP/a folder"
+"$ROOT/.venv/Scripts/python.exe" -u -m http.server 0 --bind 127.0.0.1 --directory "$(win "$RELEASE")" >"$TMP/server.log" 2>&1 &
+SERVER_PID=$!
+port=""
+for _ in $(seq 50); do
+  port="$(sed -n 's/.* port \([0-9]*\) .*/\1/p' "$TMP/server.log")"
+  [ -n "$port" ] && break
+  sleep 0.2
+done
+[ -n "$port" ] || fail "the stand-in for GitHub never started"
+
+# play <release URL> <more options>...
+play() {
+  local url="$1"
+  shift
+  powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$(win "$ROOT/infra/windows/play.ps1")" \
+    -ReleaseUrl "$url" -Folder "$(win "$GAME")" -NoStart "$@" >"$TMP/play.log" 2>&1 </dev/null
+}
+publish() { # <version> <what the exe says>
+  mkdir -p "$TMP/files"
+  echo "$2" >"$TMP/files/god-world.exe"
+  "$ROOT/.venv/Scripts/python.exe" -c 'import sys, zipfile; zipfile.ZipFile(sys.argv[1], "w").write(sys.argv[2], "god-world.exe")' \
+    "$(win "$RELEASE/god-world-windows.zip")" "$(win "$TMP/files/god-world.exe")" || fail "can't make a zip"
+  echo "$1" >"$RELEASE/version.txt"
+}
+said() { grep -qF -- "$1" "$TMP/play.log" || fail "it never said: $1"; }
+has() { grep -q "^$1" "$GAME/build/god-world.exe" || fail "the client here isn't the $1 one"; }
+UP="http://127.0.0.1:$port"
+DOWN="http://127.0.0.1:1"
+
+LC_ALL=C grep -n '[^ -~	]' "$ROOT/infra/windows/play.ps1" && fail "play.ps1 has more than plain ASCII"
+
+play "$UP" -Address some-host && fail "it worked without a release"
+said "no published build yet"
+play "$DOWN" -Address some-host && fail "it worked without a network"
+said "Is this PC online?"
+
+publish one first
+play "$UP" -Address "http://nope" && fail "it took a bad address"
+said "isn't an address"
+play "$UP" -Address some-host:8770 || fail "the first run failed"
+has first
+play "$UP" || fail "the second run failed"
+said "You have the newest version."
+said "-- --connect some-host:8770"
+
+rm "$RELEASE/god-world-windows.zip" # so that a download would fail
+play "$UP" -Address other-host || fail "it needed the zip again"
+said "You have the newest version."
+said "-- --connect other-host"
+
+publish two second
+play "$UP" || fail "the update failed"
+said "Updated."
+has second
+said "-- --connect other-host"
+
+echo three >"$RELEASE/version.txt"
+echo "not a zip" >"$RELEASE/god-world-windows.zip"
+play "$UP" || fail "a broken download stopped it"
+said "can't be unpacked"
+said "Starting the version you have."
+has second
+play "$DOWN" || fail "no network stopped it, with a client here"
+said "Starting the version you have."
+
+publish four fourth
+exec 9<"$GAME/build/god-world.exe" # as if the game is open
+play "$UP" || fail "a client in use stopped it"
+exec 9<&-
+[ -s "$GAME/build/god-world.exe" ] || fail "the client is gone"
+
+# Through play.cmd, as a double click does.
+cmd.exe //c "$(win "$ROOT/infra/windows/play.cmd")" -ReleaseUrl "$UP" -Folder "$(win "$GAME")" -NoStart \
+  >"$TMP/play.log" 2>&1 </dev/null || fail "play.cmd failed"
+has fourth
+said "-- --connect other-host"
+echo "PLAY OK"
