@@ -63,7 +63,8 @@ def refusal(reply: dict | Failure, body: dict | None = None) -> str:
 
 
 def test_the_sims_content_is_read():
-    assert ORDERS["go_to"] == Order("Go to", True)
+    go_to = json.loads((ROOT / "content/orders/go_to.json").read_text())
+    assert ORDERS["go_to"] == Order("Go to", True, go_to["readback"])
     assert not ORDERS["carry_on"].can_wait
     config = json.loads((ROOT / "content/config/world.json").read_text())
     assert content.load_start_minute() == config["start_minute_of_day"]
@@ -173,6 +174,15 @@ def test_an_order_without_its_own_wording_is_read_back_by_its_label():
         order(["tom"], "pray", None),
     )
     assert plan(given, command(menu=menu), orders=orders)[0] == "Ana: Clean up, the well until 08:00. Tom: pray"
+
+
+def test_the_wording_comes_from_the_orders_content():
+    wording = {"many": "dance around {target}", "one": "dances around {target} {alone}"}
+    orders = {"go_to": Order("Dance", True, wording)}
+    assert plan(answer(order(["ana", "tom"])), orders=orders)[0] == "Tom and Ana dance around the well"
+    assert plan(answer(order(["ana"])), orders=orders)[0] == "Ana dances around the well {alone}"
+    timed = order(["ana"], until={"amount": 1, "unit": "hours"})
+    assert plan(answer(timed), orders=orders)[0] == "Ana: Dance, the well until 08:00", "no wording for a timed one"
 
 
 def test_the_prompt_holds_what_the_model_needs():
