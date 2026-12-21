@@ -148,6 +148,7 @@ func _die(villager: Villager, cause: String, world: RefCounted) -> void:
 	for what: String in [world.requests.FOOD, world.requests.CARE]:
 		world.requests.close_help(villager.id, what)
 	world.requests.forget(villager.id)
+	world.courting.forget(villager.id)
 	world.relationships.set_stage(villager.id, world.relationships.partner_of(villager.id), "")
 	world.entities.erase(villager.id)
 	dead.append(one)

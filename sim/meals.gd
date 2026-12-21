@@ -13,6 +13,9 @@ const FORAGE := "forage"
 
 const FULL := 100.0
 
+## How close a couple sits at a meal, in meters.
+const SIDE_BY_SIDE := 1.0
+
 
 static func can_eat(villager: Villager, world: RefCounted) -> bool:
 	return not _held(villager).is_empty() or _store_with_food(villager, world) != null
@@ -40,8 +43,11 @@ static func set_off_to_eat(villager: Villager, hunger: float, world: RefCounted)
 	if not _held(villager).is_empty():
 		return true
 	var store := _store_with_food(villager, world)
-	if store == null or not villager.walk_to(store.id, world):
-		return false
+	if store == null or not _join_at_meal(villager, world):
+		if store == null or not villager.walk_to(store.id, world):
+			return false
+	else:
+		store = world.entities[villager.destination if villager.is_walking() else villager.place]
 	for item: String in Items.foods():
 		var units := ceili(maxf(FULL - hunger - villager.meal, 1.0) / Items.food(item))
 		if world.stores.reserve(villager, store.id, item, units, world) > 0:
@@ -116,13 +122,30 @@ static func _held(villager: Villager) -> String:
 	return ""
 
 
+## Goes to sit with the one they're courting or engaged to, if that one is eating at a store
+## that still has food.
+static func _join_at_meal(villager: Villager, world: RefCounted) -> bool:
+	var other: Villager = world.courting.sweetheart_of(villager, world)
+	if other == null or other.activity != EAT or other.order:
+		return false
+	var id := other.destination if other.is_walking() else other.place
+	if id not in world.entities or not _has_food(world.entities[id], world):
+		return false
+	if other.is_walking():
+		return villager.walk_to(id, world)
+	return villager.walk_beside(other, SIDE_BY_SIDE, world)
+
+
 ## The nearest one with food that nobody has reserved.
 static func _store_with_food(villager: Villager, world: RefCounted) -> Place:
-	var has_food := func(place: Place) -> bool:
-		return Items.foods().any(
-			func(item: String) -> bool: return world.stores.available(place.id, item, world) > 0
-		)
-	return Place.nearest(world.entities_of("place").filter(has_food), villager, world)
+	var stores: Array = world.entities_of("place").filter(_has_food.bind(world))
+	return Place.nearest(stores, villager, world)
+
+
+static func _has_food(place: Place, world: RefCounted) -> bool:
+	return Items.foods().any(
+		func(item: String) -> bool: return world.stores.available(place.id, item, world) > 0
+	)
 
 
 static func _food_spot(villager: Villager, world: RefCounted) -> Place:

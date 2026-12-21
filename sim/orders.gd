@@ -7,6 +7,7 @@ extends RefCounted
 const Ageing := preload("res://ageing.gd")
 const Construction := preload("res://construction.gd")
 const Content := preload("res://content.gd")
+const Courting := preload("res://courting.gd")
 const Families := preload("res://families.gd")
 const Gathering := preload("res://gathering.gd")
 const Jobs := preload("res://jobs.gd")
@@ -26,6 +27,9 @@ const ANY_WORK := "any_work"
 ## The orders about someone's job. They cost nothing, so everyone just obeys, and
 ## they don't replace the order someone is carrying out.
 const ABOUT_JOBS := [WORK_AS, ANY_WORK]
+
+## The orders about two villagers. They're nobody's to carry out either.
+const ABOUT_MATCHES := [Courting.FORBID, Courting.ALLOW]
 
 const FOR_ADULTS := [WORK_AS, ANY_WORK, Construction.BUILD]
 
@@ -77,6 +81,9 @@ func hand_out(order: Dictionary, world: RefCounted, report: OrderReport = null) 
 		return problem
 	if order["action"] == Construction.BUILD:
 		return _start_building(order, world, report)
+	if order["action"] in ABOUT_MATCHES:
+		_rule_on_match(order, world)
+		return ""
 	var carried := _as_carried(order)
 	var stuck := PackedStringArray()
 	for villager: Villager in _who_goes(order, world):
@@ -146,7 +153,7 @@ func resume(world: RefCounted) -> void:
 ## Whether a villager's order is one that could have come from the menu.
 func is_valid(villager: Villager, world: RefCounted) -> bool:
 	var id: String = villager.order.get("id", "")
-	if id not in _kinds or id == CARRY_ON or id in ABOUT_JOBS:
+	if id not in _kinds or id == CARRY_ON or id in ABOUT_JOBS + ABOUT_MATCHES:
 		return false
 	var target: String = villager.order["target"]
 	if id == Construction.BUILD:
@@ -162,6 +169,8 @@ func is_valid(villager: Villager, world: RefCounted) -> bool:
 func _is_possible(kind: Dictionary, target: RefCounted, world: RefCounted) -> bool:
 	if kind["id"] == Ageing.CARE_FOR:
 		return target.ill_until > 0
+	if kind["id"] == Courting.ALLOW:
+		return world.courting.has_forbidden_match(target)
 	return kind["id"] != Gathering.GATHER or Gathering.problem_with(target, world).is_empty()
 
 
@@ -202,6 +211,8 @@ func _problem_with_target(id: String, target_id: Variant, world: RefCounted) -> 
 
 
 func _problem_with_scope(order: Dictionary, world: RefCounted) -> String:
+	if order["action"] in ABOUT_MATCHES:
+		return _problem_with_match(order, world)
 	for villager_id: String in order["scope"].get("villagers", []):
 		if villager_id not in world.entities or world.entities[villager_id].kind != "villager":
 			return "nobody here is called %s" % villager_id
@@ -212,6 +223,29 @@ func _problem_with_scope(order: Dictionary, world: RefCounted) -> String:
 		if order["action"] in FOR_ADULTS and not _is_worker(world.entities[villager_id], world):
 			return "only adults work, and %s isn't one" % world.entities[villager_id].name
 	return ""
+
+
+## It takes one villager in the scope, and the other as the target.
+func _problem_with_match(order: Dictionary, world: RefCounted) -> String:
+	var ids: Array = order["scope"].get("villagers", [])
+	if ids.size() != 1:
+		return "say which one villager it's about"
+	var villager := world.entities.get(ids[0]) as Villager
+	if villager == null:
+		return "nobody here is called %s" % ids[0]
+	if ids[0] == order["target"]:
+		return "it takes two different villagers"
+	var other: Villager = world.entities[order["target"]]
+	return world.courting.problem_with(order["action"], villager, other, world)
+
+
+func _rule_on_match(order: Dictionary, world: RefCounted) -> void:
+	var villager: Villager = world.entities[order["scope"]["villagers"][0]]
+	var other: Villager = world.entities[order["target"]]
+	if order["action"] == Courting.FORBID:
+		world.courting.forbid(villager, other, world)
+	else:
+		world.courting.allow(villager, other, world)
 
 
 func _why_at_home(villager: Villager) -> String:

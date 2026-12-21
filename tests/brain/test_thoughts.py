@@ -562,3 +562,46 @@ def test_a_sim_that_leaves_takes_its_waiting_thoughts_along():
         assert queue.stats.report()["1"]["dropped"] == 1
 
     assert run_queue(scenario, FakeLLM([])) == []
+
+
+COURTSHIP = json.loads((EXAMPLES / "thought_request_courtship.json").read_text())["body"]
+ACCEPT = {"choice": "accept", "villager_id": "v-col"}
+
+
+def test_a_plan_says_what_they_do_about_courting():
+    for choice in ACCEPT, ACCEPT | {"choice": "decline"}, {"choice": "court", "villager_id": "v-wren"}:
+        assert answer_to(COURTSHIP, WELL | {"then": [], "courtship": choice})["courtship"] == choice
+    for bad in ({"choice": "court", "villager_id": "v-col"}, {"choice": "end", "villager_id": "v-col"}, {}):
+        assert answer_to(COURTSHIP, WELL | {"then": [], "courtship": bad})["status"] == "failed"
+    nothing = answer_to(COURTSHIP, WELL | {"then": [], "courtship": None})
+    assert nothing["status"] == "ok" and "courtship" not in nothing
+
+
+def test_a_courtship_choice_survives_a_goal_off_the_menu():
+    plan = WELL | {"then": [goal("fly")], "courtship": ACCEPT}
+    assert answer_to(COURTSHIP, plan)["courtship"] == ACCEPT
+
+
+def test_courting_is_always_answered_and_only_when_asked():
+    for option in answer_schema(COURTSHIP)["anyOf"]:
+        assert option["required"][-2:] == ["then", "courtship"]
+    for option in answer_schema(COURTSHIP | {"proposals": PROPOSALS["proposals"]})["anyOf"]:
+        assert option["required"][-3:] == ["then", "courtship", "propose"]
+    for option in answer_schema(REQUEST["body"])["anyOf"]:
+        assert "courtship" not in option["properties"]
+
+
+def test_the_prompt_explains_the_choices_about_courting():
+    prompt = build_prompt(COURTSHIP)
+    assert "Col Marsh asked them to court, and is waiting for an answer." in prompt
+    assert '{"choice": "accept", "villager_id": "v-col"} to become a couple with Col Marsh' in prompt
+    assert '{"choice": "court", "villager_id": "v-wren"} to ask Wren Ashby to court' in prompt
+    later = {
+        "ask": [{"id": "v-col", "name": "Col Marsh", "step": "propose"}],
+        "can_end": {"id": "v-col", "name": "Col Marsh"},
+    }
+    prompt = build_prompt(COURTSHIP | {"courtship": later})
+    assert "waiting for an answer" not in prompt
+    assert "to ask Col Marsh, whom they're courting, to marry them" in prompt
+    assert '{"choice": "end", "villager_id": "v-col"} to break up with Col Marsh' in prompt
+    assert "love life" not in build_prompt(REQUEST["body"])

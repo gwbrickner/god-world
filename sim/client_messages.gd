@@ -133,21 +133,23 @@ static func villager_detail(
 static func activity_text(villager: Villager, world: RefCounted) -> String:
 	if not villager.order.is_empty() or villager.activity in [Work.WORK, Meals.FORAGE]:
 		return _duty_text(villager, world)
-	if villager.is_ill or villager.activity == "funeral":
+	if villager.is_ill or villager.activity in ["funeral", "wedding"]:
 		return _special_text(villager, world)
 	if villager.activity == "wander" and not villager.goals.is_empty():
 		return _goal_text(villager, world)
-	if villager.activity == "wander" and Families.guide_of(villager, world) != null:
+	if villager.activity == "wander" and _company_of(villager, world) != null:
 		return _following_text(villager, world)
 	if villager.is_walking():
 		return _walking_text(villager, world)
 	return _standing_text(villager, world)
 
 
-## For who's in bed, and for who's at a funeral.
+## For who's in bed, and for who's at a funeral or a wedding.
 static func _special_text(villager: Villager, world: RefCounted) -> String:
 	if villager.activity == "funeral":
 		return _funeral_text(villager, world)
+	if villager.activity == "wedding":
+		return _wedding_text(villager, world)
 	if villager.is_walking() or villager.activity == "eat":
 		return _walking_text(villager, world) if villager.is_walking() else "eating"
 	return "sick from hunger" if villager.is_starving else "ill in bed"
@@ -159,6 +161,17 @@ static func _funeral_text(villager: Villager, world: RefCounted) -> String:
 	)
 	var whose := " and ".join(names)
 	return "%s the funeral of %s" % ["going to" if villager.is_walking() else "at", whose]
+
+
+static func _wedding_text(villager: Villager, world: RefCounted) -> String:
+	var whose := []
+	for pair: Array in world.courting.weddings(world):
+		if villager in pair:
+			var other: Villager = pair[1] if pair[0] == villager else pair[0]
+			return "%s marry %s" % ["going to" if villager.is_walking() else "about to", other.name]
+		whose.append("%s and %s" % [pair[0].name, pair[1].name])
+	var where := "going to" if villager.is_walking() else "at"
+	return "%s the wedding of %s" % [where, ", and of ".join(whose)]
 
 
 static func _standing_text(villager: Villager, world: RefCounted) -> String:
@@ -173,9 +186,15 @@ static func _standing_text(villager: Villager, world: RefCounted) -> String:
 	return DOING_TEXT.get(villager.activity, villager.activity)
 
 
-## A child with nothing else to do goes where a parent goes.
-static func _following_text(villager: Villager, world: RefCounted) -> String:
+## Who they go along with: a parent, or the one they're courting. Null for nobody.
+static func _company_of(villager: Villager, world: RefCounted) -> Villager:
 	var guide := Families.guide_of(villager, world)
+	return world.courting.date_of(villager, world) if guide == null else guide
+
+
+## A child with nothing else to do goes where a parent goes, and a couple goes together.
+static func _following_text(villager: Villager, world: RefCounted) -> String:
+	var guide := _company_of(villager, world)
 	if villager.is_walking():
 		return "following %s" % guide.name
 	if villager.place.is_empty() or villager.place != guide.place:

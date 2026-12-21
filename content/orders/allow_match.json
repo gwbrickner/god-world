@@ -1,0 +1,11 @@
+{
+  "id": "allow_match",
+  "label": "Allow a match",
+  "hint": "Take back an order that forbade one villager to court someone. Name one of the two and target the other.",
+  "target": "villager",
+  "can_wait": false,
+  "readback": {
+    "many": "may court {target} again",
+    "one": "may court {target} again"
+  }
+}
