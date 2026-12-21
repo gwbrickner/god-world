@@ -1,11 +1,15 @@
 extends PanelContainer
 ## The panel about the selected villager: who they are, what they're doing, all
-## their needs and what's on their mind.
+## their needs and what's on their mind. What doesn't fit scrolls, below the needs.
 
 const ViewModel := preload("res://client/view_model.gd")
 
 const WIDTH := 320.0
+const MARGIN := 16.0  # to the edge of the window
 const SMALL_FONT := 13
+
+## The most of the window's height it takes up. A placeholder.
+const MAX_HEIGHT := 0.7
 
 ## From this score up they're a friend, and below the other a rival. Placeholders,
 ## the same as in the brain's prompts.
@@ -19,24 +23,43 @@ var _about := Label.new()
 var _activity := Label.new()
 var _needs := GridContainer.new()
 var _bars: Dictionary[String, ProgressBar] = {}
+var _rows := VBoxContainer.new()
+var _scroll := ScrollContainer.new()
+var _scrolled := VBoxContainer.new()
 var _people := Label.new()
 var _mind := Label.new()
+var _shown_id := ""
 
 
 func _init() -> void:
 	visible = false
 	custom_minimum_size.x = WIDTH
-	var rows := VBoxContainer.new()
-	add_child(rows)
+	set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	offset_right = -MARGIN
+	offset_left = -MARGIN - WIDTH
+	offset_top = MARGIN
+	add_child(_rows)
 	_title.add_theme_font_size_override("font_size", 22)
-	_activity.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	for label: Label in [_title, _about, _activity]:
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_needs.columns = 2
 	for label: Label in [_people, _mind]:
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		label.add_theme_font_size_override("font_size", SMALL_FONT)
+		_scrolled.add_child(label)
+	_scrolled.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_scroll.add_child(_scrolled)
 	var parts := [_title, _about, _activity, HSeparator.new(), _needs]
-	for row: Control in parts + [HSeparator.new(), _people, _mind]:
-		rows.add_child(row)
+	for row: Control in parts + [HSeparator.new(), _scroll]:
+		_rows.add_child(row)
+
+
+## The wheel over the panel never zooms the camera, also at the end of the text.
+func _gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton:
+		accept_event()
 
 
 ## Uses the snapshot for what changes and the details for the rest.
@@ -58,6 +81,21 @@ func show_villager(model: ViewModel) -> void:
 	_people.visible = not _people.text.is_empty()
 	_mind.text = _mind_text(model.details)
 	_mind.visible = not _mind.text.is_empty()
+	if _shown_id != model.selected:
+		_shown_id = model.selected
+		_scroll.scroll_vertical = 0
+	_fit()
+
+
+## Makes the scrolling part as tall as its text, or as the window has room for.
+## Runs every frame, because text only knows its height once it's laid out.
+func _fit() -> void:
+	if not is_inside_tree():
+		return  # no window to fit
+	var rest := get_combined_minimum_size().y - _scroll.get_combined_minimum_size().y
+	var room := get_viewport_rect().size.y * MAX_HEIGHT - rest
+	var wanted := _scrolled.get_combined_minimum_size().y
+	_scroll.custom_minimum_size.y = clampf(room, 0.0, wanted)
 
 
 ## What's on the panel, for tests.
