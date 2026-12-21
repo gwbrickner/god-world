@@ -44,3 +44,14 @@ Both units are links into the staging checkout, so later deploys keep them up to
 | Turn it off | `systemctl --user disable --now godworld-staging-deploy.timer` (this also removes the link, so turn it on again with the full `enable` command above) |
 
 A failed deploy sends one phone push per commit. A deploy that was refused (local changes, say) is tried again every 10 minutes. If the new version was installed but the world didn't stay up, it isn't restarted again until `main` moves: fix it on `main`, or run `infra/deploy-staging.sh` by hand. Not reaching GitHub is only logged.
+
+## Agent watchdog
+
+`agent-watchdog.sh` starts an agent's Claude session again, detached in tmux (`tmux attach -t <user>-auto`), when that user has no `claude` process at all. A session that only hit a usage limit is still running, and its own check-in loop carries on once the limit resets, so the watchdog leaves it alone. Each agent installs it for their own user:
+
+```sh
+cp infra/systemd/godworld-agent-watchdog.* ~/.config/systemd/user/
+systemctl --user daemon-reload && systemctl --user enable --now godworld-agent-watchdog.timer
+```
+
+It expects the repo at `~/god-world`. To close an agent on purpose and keep it closed, `touch ~/.godworld-agent-stop` as that user (or disable the timer).

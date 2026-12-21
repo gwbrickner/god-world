@@ -1,0 +1,6 @@
+[Unit]
+Description=god-world: restart this agent's Claude session if none is running
+
+[Service]
+Type=oneshot
+ExecStart=%h/god-world/infra/agent-watchdog.sh
