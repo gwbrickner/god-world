@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/gwbrickner/god-world/schemas/messages/client/proposal_answer.schema.json",
+  "title": "proposal_answer (client -> sim)",
+  "description": "Graeson approves or turns down a villager's building proposal (decision 0031).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "proposal_id",
+    "approve"
+  ],
+  "properties": {
+    "proposal_id": {
+      "$ref": "../common.schema.json#/$defs/id"
+    },
+    "approve": {
+      "type": "boolean"
+    }
+  }
+}

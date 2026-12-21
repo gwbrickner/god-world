@@ -51,6 +51,18 @@
             "items": {
               "$ref": "../common.schema.json#/$defs/content_id"
             }
+          },
+          "building": {
+            "$ref": "../common.schema.json#/$defs/content_id",
+            "description": "the building it was built as (decision 0031), so the client draws it"
+          },
+          "w": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "d": {
+            "type": "number",
+            "exclusiveMinimum": 0
           }
         }
       }

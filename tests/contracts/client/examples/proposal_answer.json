@@ -1,0 +1,10 @@
+{
+  "v": 1,
+  "type": "proposal_answer",
+  "id": "pc-000031",
+  "tick": 0,
+  "body": {
+    "proposal_id": "prop-2",
+    "approve": true
+  }
+}

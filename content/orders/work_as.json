@@ -1,0 +1,11 @@
+{
+  "id": "work_as",
+  "label": "Work as",
+  "hint": "Give someone a job (\"be a builder\", \"cut wood from now on\"). It's their work every day until the god says otherwise. Only adults work.",
+  "target": "job",
+  "can_wait": false,
+  "readback": {
+    "many": "work as a {target} from now on",
+    "one": "works as a {target} from now on"
+  }
+}

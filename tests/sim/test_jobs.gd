@@ -3,9 +3,13 @@ extends GutTest
 
 const Content := preload("res://content.gd")
 const Jobs := preload("res://jobs.gd")
+const Messages := preload("res://client_messages.gd")
 const NewWorld := preload("res://new_world.gd")
+const Orders := preload("res://orders.gd")
 const Place := preload("res://place.gd")
+const Speed := preload("res://speed.gd")
 const Villager := preload("res://villager.gd")
+const Wording := preload("res://wording.gd")
 const World := preload("res://world.gd")
 
 const DAY := 1440
@@ -72,11 +76,105 @@ func test_jobs_stay_the_same_all_day() -> void:
 	assert_eq(_jobs(), before)
 
 
-func test_someone_keeps_their_job_while_it_is_needed() -> void:
+func test_traits_decide_who_gets_a_job() -> void:
+	_fill_stores({"stone": 0})
+	_villager("tom").job = "stonecutter"  # yesterday
+	for id: String in WORKERS:
+		_villager(id).traits["driven"] = 1.0 if id == "oskar" else 0.3
+	_villager("tom").traits["curious"] = 1.0
+	_world.step()
+	assert_eq(_villager("oskar").job, "stonecutter")
+
+
+func test_when_all_suit_it_as_well_they_keep_their_job() -> void:
+	for id: String in WORKERS:
+		_villager(id).traits = {"brave": 0.5, "driven": 0.5, "kind": 0.5, "curious": 0.5}
 	_fill_stores({"stone": 0})
 	_villager("tom").job = "stonecutter"
 	_world.step()
 	assert_eq(_villager("tom").job, "stonecutter")
+
+
+func _order(action: String, target: Variant, who: Array) -> String:
+	var scope := {"all": true} if who.is_empty() else {"villagers": who}
+	return Orders.new().hand_out({"scope": scope, "action": action, "target": target}, _world)
+
+
+func test_the_god_gives_a_job_and_takes_it_back() -> void:
+	_world.step()
+	var before := _jobs()
+	var tom := _villager("tom")
+	watch_signals(_world)
+	assert_eq(_order("work_as", "builder", ["tom"]), "")
+	assert_eq([tom.job, tom.has_fixed_job], ["builder", true])
+	assert_signal_emitted(_world, "order_answered")
+	assert_eq(tom.order, {}, "it isn't something to carry out")
+	_next_morning()
+	assert_eq(tom.job, "builder")
+	assert_eq(_order("any_work", null, ["tom"]), "")
+	_world.step()
+	assert_false(tom.has_fixed_job)
+	assert_has(["gatherer", "stonecutter", "woodcutter"], tom.job, "a new one the same day")
+	assert_eq(before.size(), 6)
+
+
+func test_a_new_job_does_not_end_the_order_they_are_on() -> void:
+	assert_eq(_order("go_to", "well", ["tom"]), "")
+	assert_eq(_order("work_as", "builder", ["tom"]), "")
+	assert_eq(_villager("tom").order["id"], "go_to")
+
+
+func test_at_work_they_switch_right_away() -> void:
+	var tom := _villager("tom")
+	assert_eq(_order("work_as", "stonecutter", ["tom"]), "")
+	while tom.activity != "work" and _world.tick < DAY:
+		_world.step()
+	assert_ne(_world.entities[tom.task["target"]].resource["item"], "wood")
+	assert_eq(_order("work_as", "woodcutter", ["tom"]), "")
+	_world.step()
+	assert_eq(tom.activity, "work")
+	assert_eq(_world.entities[tom.task["target"]].resource["item"], "wood")
+
+
+func test_only_adults_get_a_job() -> void:
+	assert_string_contains(_order("work_as", "builder", ["tom", "elsie"]), "only adults work")
+	assert_eq(_villager("tom").job, "")
+	assert_eq(_order("work_as", "builder", []), "")
+	assert_eq(_jobs(), ["builder", "builder", "builder", "builder", "builder", "builder"])
+	assert_eq([_villager("elsie").job, _villager("hanne").job], ["", ""])
+	assert_string_contains(_order("work_as", "king", ["tom"]), "needs a job")
+
+
+func test_who_gets_too_old_stops_working() -> void:
+	assert_eq(_order("work_as", "builder", ["tom"]), "")
+	_villager("tom").age = 60
+	_world.step()
+	assert_eq([_villager("tom").job, _villager("tom").has_fixed_job], ["", false])
+
+
+func test_leaving_work_costs_something() -> void:
+	var tom := _villager("tom")
+	var order := {"id": "go_to", "target": "well", "until_tick": 0}
+	assert_does_not_have(_world.pushback.costs(tom, order, "well", 10.0, _world), "leaves_work")
+	while tom.activity != "work" and _world.tick < DAY:
+		_world.step()
+	assert_eq(_world.pushback.costs(tom, order, "well", 10.0, _world)["leaves_work"], 0.2)
+
+
+func test_clients_see_the_job() -> void:
+	assert_eq(_order("work_as", "builder", ["tom"]), "")
+	assert_eq(Messages.villager_detail(_world, "x", "tom")["villager"]["job"], "builder")
+	assert_does_not_have(Messages.villager_detail(_world, "x", "elsie")["villager"], "job")
+	var speed := Speed.new({"idle": 15, "normal": 5, "fast": 0.8})
+	for entry: Dictionary in Messages.snapshot(_world, speed)["villagers"]:
+		if entry["id"] == "tom":
+			assert_eq(entry["job"], "builder")
+
+
+func test_they_remember_getting_a_job() -> void:
+	var order := {"id": "work_as", "target": "builder", "until_tick": 0}
+	var kind := Content.load_object("orders", "work_as")
+	assert_eq(Wording.task(order, kind, _world), "work as a builder from now on")
 
 
 func test_a_job_the_god_gave_stays() -> void:

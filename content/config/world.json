@@ -95,5 +95,9 @@
     "spoil_per_day": 0.05,
     "hungry_work_factor": 0.5,
     "hungry_trust_step": 0.02
+  },
+  "proposals": {
+    "max_open": 3,
+    "expire_days": 3
   }
 }

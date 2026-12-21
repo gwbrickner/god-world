@@ -1,0 +1,11 @@
+{
+  "id": "any_work",
+  "label": "Any work",
+  "hint": "Take back a job the god gave someone. Each morning they get whatever work the village needs most.",
+  "target": "none",
+  "can_wait": false,
+  "readback": {
+    "many": "do whatever work is needed again",
+    "one": "does whatever work is needed again"
+  }
+}

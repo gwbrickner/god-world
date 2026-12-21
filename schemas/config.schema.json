@@ -475,6 +475,27 @@
           "description": "trust lost each game day a villager's hunger was urgent (point 6)"
         }
       }
+    },
+    "proposals": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "max_open",
+        "expire_days"
+      ],
+      "description": "decision 0031: villagers' building proposals; placeholders",
+      "properties": {
+        "max_open": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "open proposals in the whole village"
+        },
+        "expire_days": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "game days before an unanswered proposal closes by itself"
+        }
+      }
     }
   }
 }

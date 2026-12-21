@@ -29,13 +29,14 @@ The sim owns the world. The client draws it. It can change the world's speed, an
 | `hello` | client → sim | First message after connecting: the client's version. |
 | `welcome` | sim → client | The answer to `hello`: world id, sim version, current time, the snapshot rate cap. |
 | `world_static` | sim → client | The parts that don't move (island size, places, who the villagers are). Sent right after `welcome`, and again whenever they change. |
-| `snapshot` | sim → client | Where every villager is and what they're doing, after a tick. From Phase 5 also `stores`: what each store place holds (#186). |
+| `snapshot` | sim → client | Where every villager is and what they're doing, after a tick. From Phase 5 also `stores`: what each store place holds (#186), and `projects` and `proposals` (decision 0031). |
 | `inspect` | client → sim | Graeson clicked a villager: ask for their details. |
 | `villager_detail` | sim → client | The answer to one `inspect`. |
 | `set_speed` | client → sim | Graeson changed the speed (phase 2). |
 | `command` | client → sim | Graeson typed a command (phase 3). |
 | `command_status` | sim → client | Where that command stands: thinking, planned (with the read-back), carried out, cancelled or failed. |
 | `command_confirm` | client → sim | Graeson confirmed or cancelled the plan. |
+| `proposal_answer` | client → sim | Graeson approved or turned down a villager's building proposal (phase 5). |
 
 ### Connecting
 
@@ -47,11 +48,17 @@ A client that sends anything before `hello`, or a message that fails its schema,
 
 ### Positions and smooth movement
 
-Positions are in metres on the island's ground plane (`x`, `z`, Godot's axes, Y up). The well is at 0,0. At normal speed a tick lasts 5 real seconds, so the client blends each villager between the last two snapshots it got. It therefore shows the world about one tick behind, and walking looks smooth without extra traffic. When a snapshot isn't 1 or 2 ticks after the one before it (a load, a catch-up, or time going backward), the client snaps everyone to their new spots instead of sliding. Distance can't be the test, because villagers walk 60 m a tick, so most walks fit inside one tick (measured on #21: 232 of 258 moves over 10 m). Snapshots carry only end points, so a villager sliding past a building can cut its corner. That's accepted for now.
+Positions are in metres on the island's ground plane (`x`, `z`, Godot's axes, Y up). The well is at 0,0. At normal speed a tick lasts 5 real seconds, so the client blends each villager between the last two snapshots it got. It therefore shows the world about one tick behind, and walking looks smooth without extra traffic. When a snapshot isn't 1 or 2 ticks after the one before it (a load, a catch-up, or time going backward), the client snaps everyone to their new spots instead of sliding. Distance can't be the test, because villagers walk `walk_speed` metres a tick (15 from Phase 5, 60 before), so a walk can cover most of the island in a tick or two (measured on #21 at 60: 232 of 258 moves over 10 m). Snapshots carry only end points, so a villager sliding past a building can cut its corner. That's accepted for now.
 
 ### snapshot
 
-Each villager, every time: `id`, `x`, `z`, `place` (the place they're at, or `null` on the way somewhere), `activity` (a short line for a label, such as "sleeping" or "walking to the food store"), and `needs` (every need, 0 to 100). With 30 villagers this is about 6 KB a snapshot.
+Each villager, every time: `id`, `x`, `z`, `place` (the place they're at, or `null` on the way somewhere), `activity` (a short line for a label, such as "sleeping" or "walking to the food store"), and `needs` (every need, 0 to 100). From Phase 5 also `job`, the label of their job (#198), left out for children and elders; `villager_detail` has it too. With 30 villagers this is about 6 KB a snapshot.
+
+### Buildings (phase 5)
+
+Decision 0031. A snapshot carries `projects`, the buildings going up: `id`, `building`, `label`, `x`, `z`, `w`, `d` (the footprint, in metres), `stage` and `stage_label`, `progress` (0 to 1, of the whole building), `missing` (materials still to come from the stores, left out when none) and `builders`. When one is done it becomes a place. The sim sends `world_static` again to every client, and the new place has `building`, `w` and `d`, so the client can draw it (a box until phase 9).
+
+A snapshot also carries `proposals`, villagers' open building proposals: `id`, `villager_id`, `name`, `building`, `label`, `near` and `near_label` (or `null`), `reason` (in the villager's voice) and `detail` (the same read-back numbers as a build order). The client shows each with Approve and Turn down, and sends `proposal_answer` (`proposal_id`, `approve`). Approving makes a project as if Graeson had ordered it; builders work on it during work hours. Unanswered proposals close by themselves after `proposals.expire_days`, or when they no longer make sense. Both lists are left out when empty.
 
 ### inspect and villager_detail
 

@@ -42,8 +42,30 @@ func is_time(world: RefCounted) -> bool:
 
 ## Every morning, once they're up.
 func hand_out_jobs(world: RefCounted) -> void:
-	if not world.is_bedtime():
-		_jobs.hand_out(world.entities_of("villager").filter(is_worker), world)
+	if world.is_bedtime():
+		return
+	var workers := []
+	for villager: Villager in world.entities_of("villager"):
+		if is_worker(villager):
+			workers.append(villager)
+		elif not villager.job.is_empty():
+			villager.job = ""  # too old by now
+			villager.has_fixed_job = false
+	_jobs.hand_out(workers, world)
+
+
+## Makes this their job until the god says otherwise. With "" they get one by the
+## rule again, right away. They stop what they were gathering, but not a load they
+## already have in their hands.
+func set_job(villager: Villager, job: String) -> void:
+	villager.has_fixed_job = not job.is_empty()
+	if villager.has_fixed_job:
+		villager.job = job
+	else:
+		villager.job_day = -1
+	if villager.activity == WORK:
+		villager.activity = "idle"
+		villager.task = {}
 
 
 ## The minute that everyone at work goes off to eat.

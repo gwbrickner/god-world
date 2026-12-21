@@ -1,0 +1,13 @@
+{
+  "id": "gather",
+  "label": "Gather",
+  "hint": "Gather what a place gives (wood, stone, food) and carry it to the nearest store. With an end time, keep going until then; otherwise bring one load.",
+  "target": "place",
+  "can_wait": true,
+  "readback": {
+    "many": "gather at {target}",
+    "one": "gathers at {target}",
+    "many_until": "gather at {target}",
+    "one_until": "gathers at {target}"
+  }
+}

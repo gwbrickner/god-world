@@ -1,6 +1,7 @@
 extends RefCounted
 ## Words for people, places and orders, for what villagers remember and think about.
 
+const Jobs := preload("res://jobs.gd")
 const Messages := preload("res://client_messages.gd")
 const Villager := preload("res://villager.gd")
 
@@ -32,7 +33,11 @@ static func target(id: String, world: RefCounted) -> String:
 ## order's content, and `order` is as in Villager.order.
 static func task(order: Dictionary, kind: Dictionary, world: RefCounted) -> String:
 	var until: int = order["until_tick"]
-	var where := target(order["target"], world) if order["target"] in world.entities else ""
+	var where := ""
+	if kind["target"] == "job":
+		where = Jobs.label(order["target"])
+	elif order["target"] in world.entities:
+		where = target(order["target"], world)
 	# The plan's wording for several villagers fits after "to" as well.
 	var wording: Dictionary = kind.get("readback", {})
 	var text: String = wording.get("many_until" if until > 0 else "many", "")

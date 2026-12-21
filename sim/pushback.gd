@@ -61,6 +61,8 @@ func costs(
 	found["trip_weight"] = prices["trip_weight"] * meters / (2.0 * world.island_radius)
 	if villager.activity == Routine.WANDER and not villager.goals.is_empty():
 		found["replaces_plan_goal"] = prices["replaces_plan_goal"]
+	if villager.activity == Routine.Work.WORK:
+		found["leaves_work"] = prices["leaves_work"]
 	for part: String in found.keys():
 		if found[part] <= 0.0:
 			found.erase(part)

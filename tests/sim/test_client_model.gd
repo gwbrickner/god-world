@@ -136,6 +136,10 @@ func _inspect(fields: Dictionary) -> String:
 	return inspector.text()
 
 
+func test_the_inspector_shows_their_job() -> void:
+	assert_string_contains(_inspect({"job": "woodcutter"}), "age 41, woodcutter")
+
+
 func test_the_inspector_shows_what_is_on_their_mind() -> void:
 	var memories := [{"tick": 9, "text": "Newest"}, {"tick": 2, "text": "Oldest"}]
 	var text := _inspect(

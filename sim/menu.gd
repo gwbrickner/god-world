@@ -2,6 +2,8 @@ extends RefCounted
 ## Menus for the AI to choose from (core rule 1), made from content and from
 ## what's in the world right now.
 
+const Jobs := preload("res://jobs.gd")
+
 
 ## One entry per kind of thing to do, each with what it can be about. A kind with
 ## nothing to be about is left out. `except` is an entity nobody can choose, and
@@ -12,6 +14,9 @@ static func entries(
 	var menu := []
 	for kind: Dictionary in kinds:
 		var targets := []
+		if kind["target"] == "job":
+			menu.append({"id": kind["id"], "hint": kind["hint"], "targets": Jobs.choices()})
+			continue
 		if kind["target"] != "none":
 			targets = world.entities_of(kind["target"]).filter(
 				func(entity: RefCounted) -> bool:

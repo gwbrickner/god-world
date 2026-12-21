@@ -27,6 +27,11 @@ static func label(id: String) -> String:
 	return _jobs()[id]["label"]
 
 
+## Every job there is, as targets on a menu.
+static func choices() -> Array:
+	return _jobs().keys().map(func(id: String) -> Dictionary: return {"id": id, "label": label(id)})
+
+
 static func exists(id: String) -> bool:
 	return id in _jobs()
 
@@ -36,7 +41,7 @@ static func items(id: String) -> Array:
 	return _jobs()[id].get("items", []) if exists(id) else []
 
 
-## Once a day: gives each of these villagers their job for today.
+## Gives each of these villagers who has none yet their job for today.
 func hand_out(workers: Array, world: RefCounted) -> void:
 	var today: int = world.calendar.days_elapsed(world.tick)
 	if workers.all(func(villager: Villager) -> bool: return villager.job_day == today):
@@ -44,11 +49,11 @@ func hand_out(workers: Array, world: RefCounted) -> void:
 	var stock: Dictionary = world.stores.totals(world).duplicate()
 	var free := []
 	for villager: Villager in workers:
-		villager.job_day = today
-		if villager.has_fixed_job:
+		if villager.has_fixed_job or villager.job_day == today:
 			_count_on(villager.job, stock, world)
 		else:
 			free.append(villager)
+		villager.job_day = today
 	var needed := []
 	for i in free.size():
 		var job := _most_needed(stock, world)
@@ -102,16 +107,23 @@ func _minutes_per_unit(item: String, world: RefCounted) -> int:
 	return fewest
 
 
-## Whoever had a job yesterday keeps it if it's needed again. The rest go in order.
+## Whoever has most of the trait that suits a job gets it. If that's a tie, whoever
+## had it yesterday, and then the first in order.
 func _match(villagers: Array, needed: Array) -> void:
-	var left := []
-	for villager: Villager in villagers:
-		if villager.job in needed:
-			needed.erase(villager.job)
-		else:
-			left.append(villager)
-	for villager: Villager in left:
-		villager.job = needed.pop_front()
+	var left := villagers.duplicate()
+	for job: String in needed:
+		var best: Villager = left[0]
+		for villager: Villager in left:
+			if _suits(villager, job) > _suits(best, job):
+				best = villager
+		best.job = job
+		left.erase(best)
+
+
+## Traits come in steps of 0.1, so having had the job only decides ties.
+func _suits(villager: Villager, job: String) -> float:
+	var trait_id: String = "" if job.is_empty() else _jobs()[job].get("trait", "")
+	return villager.traits.get(trait_id, 0.0) + (0.001 if villager.job == job else 0.0)
 
 
 static func _jobs() -> Dictionary[String, Dictionary]:

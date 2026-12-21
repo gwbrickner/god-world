@@ -161,8 +161,8 @@ class Interpreter:
         is_all = "all" in order["scope"] and len(villagers) > 1
         who = f"All {len(villagers)} villagers" if is_all else _names(villagers, command)
         end = f" until {self._end_text(order['until_tick'], tick)}" if "until_tick" in order else ""
-        target = _target_text(order, command)
         kind = self._orders.get(order["action"], Order(order["action"], False))
+        target = _target_text(order, command, needs_article=kind.target != "job")
         wording = kind.readback.get(("one" if len(villagers) == 1 else "many") + ("_until" if end else ""))
         if wording is None:
             return f"{who}: {kind.label}" + (f", {target}" if target else "") + end
@@ -196,8 +196,8 @@ def _names(villagers: list[dict], command: dict) -> str:
     return names[0] if len(names) == 1 else f"{', '.join(names[:-1])} and {names[-1]}"
 
 
-def _target_text(order: dict, command: dict) -> str:
-    """ "The well" as "the well", but "Holt house" as "the Holt house"."""
+def _target_text(order: dict, command: dict, needs_article: bool) -> str:
+    """ "The well" as "the well", but "Holt house" as "the Holt house". A job is just "builder"."""
     if order["target"] is None:
         return ""
     entry = next(e for e in command["menu"] if e["id"] == order["action"])
@@ -205,7 +205,7 @@ def _target_text(order: dict, command: dict) -> str:
     label = label.removeprefix("The ").removeprefix("the ")
     if label.split()[0].lower() not in {v["family"] for v in command["villagers"]}:
         label = label[0].lower() + label[1:]
-    return f"the {label}"
+    return f"the {label}" if needs_article else label
 
 
 def _clock_text(minute: int) -> str:
