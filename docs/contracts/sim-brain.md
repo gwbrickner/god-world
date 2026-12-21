@@ -59,7 +59,7 @@ The sim sends what the brain needs to build one prompt. The brain keeps no world
   - `action`: an id from the request's menu
   - `target`: an id from that action's targets, or `null`
   - `reason`: one line in the villager's voice, at most 160 characters, shown in the inspector as the current thought
-- For `command` triggers, also `response`: `comply`, `comply_grudgingly`, `negotiate` or `refuse`. `negotiate` carries `counter_offer` text, which the sim turns into a `request_post`.
+- For `command` triggers, also `response`: `comply`, `comply_grudgingly` or `refuse`. `negotiate` (with `counter_offer` text, which the sim would turn into a `request_post`) stays in the schema but isn't offered until the request board (phase 6).
 - For `morning_plan` triggers (phase 4, decision 0022), optionally `then`: up to two more free-time goals (`action` and `target`, each from the menu) done in order after the first. Together they replace wandering for the day while they last.
 - For `meeting` triggers (phase 4), `summary` (one line on what the talk was about) and `tone` (`warm`, `neutral` or `tense`), always together. The sim stores the summary as the talk's one `talk` memory for both villagers ("Mira and Tom talked at the well: (the summary)") and nudges their relationship by the tone. A talk with a meeting thought waits for its answer before sending that memory; if the answer is `failed` or `dropped`, or the brain is gone, it sends the plain line instead. So each talk is remembered once.
 
@@ -72,7 +72,7 @@ The sim sends what the brain needs to build one prompt. The brain keeps no world
 3. `command_confirm`: `command_id` and `confirmed` (true or false).
 4. `god_orders`: `command_id` and `orders`. Each order has `scope`, `action` (an order id from `content/orders/`, as listed in the command's `menu`), `target` (or `null`) and, for a timed order, `until_tick`. Without `until_tick` an order ends once it's carried out, and the routine takes over. With it, the villager stays at it until that tick, unless a need falls below `urgent_need_below` or bedtime comes (decision 0020).
 
-**From Phase 4** (decision 0020), for each order and villager, the sim runs the **pushback rule check** (no LLM; the formula and its numbers are still an open question, which will get its own `question` issue). An easy order is carried out at once. A villager the order costs gets a `thought_request` with trigger `command`, and the LLM's `response` decides comply, grudging, negotiate or refuse.
+**From Phase 4** (decision 0020), for each order and villager, the sim runs the **pushback rule check** (no LLM; decision 0024, with its numbers in the `pushback` block of `content/config/world.json`). An easy order is carried out at once. A villager the order costs gets a `thought_request` with trigger `command`, and the LLM's `response` decides comply, grudging or refuse.
 
 ### memory_event (phase 4)
 
