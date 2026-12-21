@@ -275,7 +275,8 @@ Each phase ends with something you can actually watch run. Save and load exist f
    - Done when: a full game day passes at each speed without anything breaking.
 3. **Brain hookup:** Python brain service, llama.cpp, the command box and the interpreter.
    - Done when: “everyone go to the well” works, and thoughts per minute are measured.
-4. **Minds:** thought queue, daily plans, memory and reflections, villagers talking to each other. Done when, on staging with the real model, over 3 game days every villager plans and follows the plan, talks leave summaries, evenings bring reflections, the inspector shows minds, an unreasonable order gets pushback, and thoughts stay within budget (decision 0025).
+4. **Minds:** thought queue, daily plans, memory and reflections, villagers talking to each other.
+   - Done when: on staging with the real model, over 3 game days every villager plans and follows the plan, talks leave summaries, evenings bring reflections, the inspector shows minds, an unreasonable order gets pushback, and thoughts stay within budget (decision 0025).
 5. **Economy and building:** resources, gathering, data-driven buildings and construction projects.
 6. **Request board and phone panel.**
 7. **Life cycle:** aging, families, births, deaths, the chronicle.
