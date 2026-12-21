@@ -4,9 +4,11 @@ extends GutTest
 const BrainLink := preload("res://brain_link.gd")
 const Content := preload("res://content.gd")
 const Memories := preload("res://memories.gd")
+const Meetings := preload("res://meetings.gd")
 const MessageSchemas := preload("res://message_schemas.gd")
 const NewWorld := preload("res://new_world.gd")
 const Orders := preload("res://orders.gd")
+const Thoughts := preload("res://thoughts.gd")
 const Villager := preload("res://villager.gd")
 const World := preload("res://world.gd")
 
@@ -32,6 +34,7 @@ class PretendBrain:
 var _world: World
 var _brain: PretendBrain
 var _memories: Memories
+var _meetings: Array[Meetings] = []
 var _orders := Orders.new()
 var _tom: Villager
 var _mira: Villager
@@ -51,8 +54,14 @@ func _new_world() -> World:
 	return world
 
 
+## What talks were about is tested in test_meetings.gd. Here nobody asks.
 func _watch(world: World, brain: BrainLink) -> Memories:
-	return Memories.new(world, brain, Content.load_object("config", "world")["memory_importance"])
+	var config := Content.load_object("config", "world")
+	var memories := Memories.new(world, brain, config["memory_importance"])
+	var nobody := PretendBrain.new()
+	nobody.is_there = false
+	_meetings.append(Meetings.new(world, Thoughts.new(nobody, config), memories))
+	return memories
 
 
 func _order(action: String, target: Variant, until := 0) -> void:

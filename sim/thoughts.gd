@@ -1,7 +1,7 @@
 extends RefCounted
 ## Asks the brain for villagers' thoughts (docs/contracts/sim-brain.md,
-## thought_request), and passes each answer on to whoever asked. If the brain goes
-## away, its questions are forgotten: nobody gets an answer.
+## thought_request), and passes each answer on to whoever asked. Everyone who asked
+## gets one answer: if the brain goes away, it's "dropped".
 
 const BrainLink := preload("res://brain_link.gd")
 const Messages := preload("res://client_messages.gd")
@@ -13,7 +13,7 @@ const MAX_OTHERS := 12
 
 var _brain: BrainLink
 var _config: Dictionary
-var _waiting: Dictionary[String, Callable] = {}  # request id -> who asked
+var _waiting: Dictionary[String, Callable] = {}  # request id -> who asked, with the world
 var _requests_sent := 0
 
 ## Keeps ids from being used again after a restart.
@@ -31,8 +31,8 @@ func _init(brain: BrainLink, config: Dictionary) -> void:
 
 ## `others` are the villagers it's about, or who matter for it. `on_answer` gets
 ## the world and the action_response, whatever its status. It can't be a lambda
-## that uses its own object, for the same reason as above. Does nothing without a
-## brain.
+## that uses its own object, for the same reason as above. Without a brain
+## it does nothing and returns false.
 func ask(
 	world: World,
 	villager: Villager,
@@ -40,12 +40,12 @@ func ask(
 	menu: Array,
 	on_answer: Callable,
 	others: Array
-) -> void:
+) -> bool:
 	if not _brain.is_open():
-		return
+		return false
 	_requests_sent += 1
 	var id := "%s-%d" % [_id_prefix, _requests_sent]
-	_waiting[id] = on_answer
+	_waiting[id] = _answer.bind(world, on_answer)
 	var body := {
 		"request_id": id,
 		"trigger": trigger,
@@ -57,18 +57,26 @@ func ask(
 		var listed := _most_important(others, villager, world)
 		body["others"] = listed.map(_describe_other.bind(villager, world))
 	_brain.send("thought_request", body, world.tick)
+	return true
 
 
-func _on_brain_message(world: World, type: String, body: Dictionary) -> void:
+func _on_brain_message(_world: World, type: String, body: Dictionary) -> void:
 	if type != "action_response" or body["re"] not in _waiting:
 		return
 	var on_answer := _waiting[body["re"]]
 	_waiting.erase(body["re"])
-	on_answer.call(world, body)
+	on_answer.call(body)
 
 
 func _on_brain_lost() -> void:
+	var left := _waiting.values()
 	_waiting.clear()
+	for on_answer: Callable in left:
+		on_answer.call({"status": "dropped"})
+
+
+func _answer(body: Dictionary, world: World, on_answer: Callable) -> void:
+	on_answer.call(world, body)
 
 
 func _describe(villager: Villager, world: World) -> Dictionary:

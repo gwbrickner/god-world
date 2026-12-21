@@ -21,7 +21,7 @@ $weather- Place: $place
 - Doing: $activity
 - Village stores: $stores
 - Why you are thinking now: $trigger
-
+$people
 ## Action menu
 
 $menu

@@ -4,6 +4,7 @@ extends GutTest
 const BrainLink := preload("res://brain_link.gd")
 const Content := preload("res://content.gd")
 const Meetings := preload("res://meetings.gd")
+const Memories := preload("res://memories.gd")
 const MessageSchemas := preload("res://message_schemas.gd")
 const NewWorld := preload("res://new_world.gd")
 const Plans := preload("res://plans.gd")
@@ -28,8 +29,17 @@ class PretendBrain:
 
 	func meetings() -> Array:
 		return got.filter(
-			func(m: Dictionary) -> bool: return m["body"]["trigger"]["kind"] == "meeting"
+			func(m: Dictionary) -> bool:
+				return m["type"] == "thought_request" and m["body"]["trigger"]["kind"] == "meeting"
 		)
+
+	## What the talks are remembered as, each with its tick.
+	func talks() -> Array:
+		var found := []
+		for message in got:
+			if message["type"] == "memory_event" and message["body"]["kind"] == "talk":
+				found.append([message["tick"], message["body"]["text"]])
+		return found
 
 	## With a `tone`, or "" for a failure.
 	func answer(world: World, request: Dictionary, tone: String) -> void:
@@ -68,8 +78,10 @@ func _new_world(walk_speed := 0.0) -> World:
 
 func _add_brain(world: World) -> PretendBrain:
 	var brain := PretendBrain.new()
-	var thoughts := Thoughts.new(brain, Content.load_object("config", "world"))
-	_listeners.append(Meetings.new(world, thoughts))
+	var config := Content.load_object("config", "world")
+	var thoughts := Thoughts.new(brain, config)
+	var memories := Memories.new(world, brain, config["memory_importance"])
+	_listeners.append(Meetings.new(world, thoughts, memories))
 	_listeners.append(Plans.new(world, thoughts))
 	return brain
 
@@ -122,6 +134,49 @@ func test_without_a_brain_they_still_talk() -> void:
 	assert_gt(talks.size(), 0)
 	assert_eq(_brain.got.size(), 0)
 	assert_eq(_world.relationships.save_rows(), [])
+
+
+## Runs until the talk is over, and returns its last tick.
+func _finish_talk(request: Dictionary) -> int:
+	var villager: Villager = _world.entities[request["villager"]["id"]]
+	while villager.activity == "talk":
+		_world.step()
+	return _world.tick
+
+
+func test_a_talk_is_remembered_once_with_what_it_was_about() -> void:
+	var request := _meeting()
+	_brain.answer(_world, request, "warm")
+	assert_eq(_brain.talks(), [], "they're still talking")
+	var ended := _finish_talk(request)
+	_world.step()
+	assert_eq(_brain.talks().size(), 1)
+	assert_eq(_brain.talks()[0][0], ended)
+	assert_string_ends_with(_brain.talks()[0][1], ": They talked about the rain")
+	assert_string_contains(_brain.talks()[0][1], " talked at the ")
+
+
+func test_a_slow_answer_is_waited_for() -> void:
+	for tone: String in ["warm", ""]:
+		before_each()
+		var request := _meeting()
+		var ended := _finish_talk(request)
+		for i in 5:
+			_world.step()
+		assert_eq(_brain.talks(), [], "no answer yet")
+		_brain.answer(_world, request, tone)
+		assert_eq(_brain.talks().size(), 1)
+		assert_eq(_brain.talks()[0][0], ended, "when they talked, not when it was answered")
+		assert_eq(": They talked" in _brain.talks()[0][1], tone == "warm")
+
+
+func test_a_talk_is_remembered_even_if_the_brain_restarts_during_it() -> void:
+	var request := _meeting()
+	_brain.lost.emit()
+	_brain.answer(_world, request, "warm")  # nobody is waiting for it any more
+	_finish_talk(request)
+	assert_eq(_brain.talks().size(), 1)
+	assert_false(": " in _brain.talks()[0][1])
 
 
 func test_a_morning_plan_lists_everyone_else() -> void:
@@ -186,8 +241,10 @@ func test_days_of_talks_are_the_same_at_both_detail_levels() -> void:
 		assert_eq(schemas.check(JSON.parse_string(JSON.stringify(message))), "")
 
 
-## Request ids don't have to match, only the rest.
+## Request and event ids don't have to match, only the rest.
 func _with_ids_of(messages: Array, others: Array) -> Array:
 	for i in mini(messages.size(), others.size()):
-		messages[i]["body"]["request_id"] = others[i]["body"]["request_id"]
+		for key: String in ["request_id", "event_id"]:
+			if key in messages[i]["body"] and key in others[i]["body"]:
+				messages[i]["body"][key] = others[i]["body"][key]
 	return messages

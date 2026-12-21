@@ -38,10 +38,12 @@ class ThoughtQueue:
         clock: Callable[[], float] = time.monotonic,
         stats: Stats | None = None,
         thought_log: ThoughtLog | None = None,
+        recall: thoughts.Recall = thoughts.no_memories,
     ) -> None:
         self.stats = stats or Stats(clock)
         self._llm = llm
         self._thought_log = thought_log
+        self._recall = recall
         self._respond = respond
         self._limit = limit
         self._clock = clock
@@ -100,7 +102,7 @@ class ThoughtQueue:
 
     async def _think(self, request: dict) -> str:
         try:
-            response = await thoughts.think(request, self._llm, self._thought_log)
+            response = await thoughts.think(request, self._llm, self._thought_log, self._recall)
         except Exception:
             # One bad thought mustn't stop all the others.
             log.exception("bug: couldn't think about %s", request["request_id"])
