@@ -120,6 +120,241 @@
       "minimum": 0,
       "maximum": 100,
       "description": "a need below this ends a timed order early so the villager can see to it (decision 0020)"
+    },
+    "memory_importance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "talk",
+        "order",
+        "saw",
+        "did",
+        "need",
+        "god"
+      ],
+      "properties": {
+        "talk": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "order": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "saw": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "did": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "need": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "god": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      "description": "phase 4: importance the sim gives each memory_event kind (decides how fast it fades). Placeholders."
+    },
+    "relationships": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "start_family",
+        "start_other",
+        "warm_step",
+        "tense_step"
+      ],
+      "properties": {
+        "start_family": {
+          "type": "number",
+          "minimum": -1,
+          "maximum": 1
+        },
+        "start_other": {
+          "type": "number",
+          "minimum": -1,
+          "maximum": 1
+        },
+        "warm_step": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "tense_step": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      "description": "phase 4 (decision 0022): starting scores and how much a warm or tense talk moves one. Placeholders."
+    },
+    "pushback": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "start_trust",
+        "start_fear",
+        "cost",
+        "willingness",
+        "think_above",
+        "trust_step",
+        "grudging_walk_speed",
+        "memory_importance"
+      ],
+      "properties": {
+        "start_trust": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "start_fear": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "cost": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "interrupts_eating_or_talking",
+            "interrupts_sleep",
+            "ignored_need_weight",
+            "trip_weight",
+            "replaces_plan_goal"
+          ],
+          "properties": {
+            "interrupts_eating_or_talking": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "interrupts_sleep": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "ignored_need_weight": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "trip_weight": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "replaces_plan_goal": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          },
+          "description": "decision 0024: the parts of an order's cost"
+        },
+        "willingness": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "trust",
+            "fear",
+            "traits"
+          ],
+          "properties": {
+            "trust": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "fear": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "traits": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          },
+          "description": "decision 0024: weights, summing to 1"
+        },
+        "think_above": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "trust_step": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "obeyed_without_thought",
+            "comply",
+            "comply_grudgingly",
+            "refuse"
+          ],
+          "properties": {
+            "obeyed_without_thought": {
+              "type": "number",
+              "minimum": -1,
+              "maximum": 1
+            },
+            "comply": {
+              "type": "number",
+              "minimum": -1,
+              "maximum": 1
+            },
+            "comply_grudgingly": {
+              "type": "number",
+              "minimum": -1,
+              "maximum": 1
+            },
+            "refuse": {
+              "type": "number",
+              "minimum": -1,
+              "maximum": 1
+            }
+          },
+          "description": "decision 0024: trust change per outcome"
+        },
+        "grudging_walk_speed": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "memory_importance": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "comply_grudgingly",
+            "refuse"
+          ],
+          "properties": {
+            "comply_grudgingly": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "refuse": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          },
+          "description": "decision 0024"
+        }
+      },
+      "description": "phase 4 (decisions 0015, 0024): who just obeys and who thinks about an order. A thought happens when cost > think_above × willingness. Placeholders Graeson can tune."
     }
   }
 }
