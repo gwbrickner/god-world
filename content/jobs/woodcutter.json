@@ -4,5 +4,6 @@
   "kind": "gather",
   "items": [
     "wood"
-  ]
+  ],
+  "trait": "brave"
 }

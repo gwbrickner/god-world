@@ -1,0 +1,11 @@
+{
+  "id": "build",
+  "label": "Build",
+  "hint": "Build a building near a place. Builders fetch what it needs from the stores and work on it until it's done.",
+  "target": "building",
+  "can_wait": false,
+  "readback": {
+    "many": "build a {target}",
+    "one": "builds a {target}"
+  }
+}

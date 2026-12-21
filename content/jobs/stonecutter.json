@@ -6,5 +6,6 @@
     "stone",
     "clay",
     "ore"
-  ]
+  ],
+  "trait": "driven"
 }

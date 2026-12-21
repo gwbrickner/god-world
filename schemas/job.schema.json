@@ -51,6 +51,11 @@
       "type": "string",
       "pattern": "^[a-z][a-z0-9_]*$",
       "description": "the villager skill that makes someone a better pick (phase 5 has none yet; traits decide)"
+    },
+    "trait": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "description": "the villager trait that suits this job: once the village's needs decide which jobs to fill, the people highest in it get them (decision 0030)"
     }
   },
   "allOf": [
