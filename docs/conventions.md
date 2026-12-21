@@ -21,7 +21,9 @@ Written by `lead` and approved by Graeson on 2026-12-21. Every agent follows thi
 | --- | --- |
 | After every Status-issue report | `infra/notify.sh report "<who>: <one-line summary>" <comment URL>` |
 | A new `question` issue, or `question` added to one | `infra/notify.sh question "<issue title>" <issue URL>` |
-| You get blocked, or lead puts `hold` on a PR for a real problem | `infra/notify.sh blocked "<one line>" <issue or PR URL>` |
+| You're blocked and only Graeson can unblock it (a decision, a manual step, money, the live world) | `infra/notify.sh blocked "<one line>" <issue or PR URL>` |
+
+Graeson's phone should only buzz when it's worth it. Review holds, CI fixes and other agent-to-agent business go in the next report, not in their own push.
 
 If the script says "push NOT sent", say so in the report. Don't retry in a loop.
 
