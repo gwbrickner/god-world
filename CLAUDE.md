@@ -34,6 +34,16 @@ When in doubt whether something is game design, lead asks Graeson.
 - Write every answer down in `docs/decisions/` (one short file per decision) so nobody asks twice.
 - Issues written by `lead` may only contain behavior that's already decided. Anything open in game design becomes a `question` issue first.
 
+## Keep working on your own
+
+Graeson wants lead and builder to work autonomously. He stays high-level and only answers design questions.
+
+- **Don't wait for him.** Stay active: when one task is done or blocked, pick up the next one without being asked. An open question blocks only the work that depends on its answer.
+- **Questions for Graeson** go in a `question` issue with 2 to 4 numbered options, what each costs and a recommendation, plus `infra/notify.sh question`. Then carry on with other work. In a live session, lead can ask him directly instead.
+- **After a context reset or a new session, start again by yourself.** Rebuild where things stand from GitHub (the Status issue, your `in-progress` issues and their handoff comments, open PRs, `question` issues), not from memory, and continue.
+- **Lead checks on builder regularly** (about every 15 minutes in a session) and looks for problems: `@lead:` questions, `blocked` or failing CI, PRs on `hold`, work that drifts from its issue or goes beyond scope. Lead fixes or redirects early, so builder never gets far down a wrong path.
+- **Builder** takes the next `ready` issue as soon as the last one is done or waiting on review, and asks lead (`@lead:`) rather than guessing.
+
 ## Don't make things up
 
 - If you don't know something (an API, how Godot or llama.cpp behaves, a version number, a figure), check the docs or the source, or test it. If you still can't confirm it, say "I don't know" and ask.
