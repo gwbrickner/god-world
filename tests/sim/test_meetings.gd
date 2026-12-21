@@ -134,6 +134,30 @@ func test_a_morning_plan_lists_everyone_else() -> void:
 	)
 
 
+func test_with_many_others_only_the_strongest_feelings_are_listed() -> void:
+	var tom: Villager = _world.entities["tom"]
+	for i in 10:
+		var extra: Villager = _world.spawn("villager", "extra_%d" % i)
+		extra.load_state(_world.entities["ana"].save_state())
+	_world.relationships.load_rows([["extra_9", "tom", -0.9], ["extra_8", "tom", 0.1]])
+	_listeners.append(Thoughts.new(_brain, Content.load_object("config", "world")))
+	var others := _world.entities_of("villager")
+	others.erase(tom)
+	assert_eq(others.size(), 17)
+	_listeners[-1].ask(_world, tom, {"kind": "morning_plan"}, [], _ignore, others)
+	var ids: Array = _brain.got[-1]["body"]["others"].map(
+		func(o: Dictionary) -> String: return o["id"]
+	)
+	assert_eq(ids.size(), 12)
+	assert_eq(ids[0], "extra_9", "a rival matters most here")
+	assert_has(ids, "mira", "family")
+	assert_has(ids, "extra_8")
+
+
+func _ignore(_answered_world: World, _body: Dictionary) -> void:
+	pass
+
+
 func test_days_of_talks_are_the_same_at_both_detail_levels() -> void:
 	var worlds := [_new_world(2.3), _new_world(2.3)]
 	var brains := [_add_brain(worlds[0]), _add_brain(worlds[1])]

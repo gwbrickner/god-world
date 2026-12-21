@@ -8,6 +8,9 @@ const Messages := preload("res://client_messages.gd")
 const Villager := preload("res://villager.gd")
 const World := preload("res://world.gd")
 
+## The most others a request can list.
+const MAX_OTHERS := 12
+
 var _brain: BrainLink
 var _config: Dictionary
 var _waiting: Dictionary[String, Callable] = {}  # request id -> who asked
@@ -51,7 +54,8 @@ func ask(
 		"menu": menu,
 	}
 	if not others.is_empty():
-		body["others"] = others.map(_describe_other.bind(villager, world))
+		var listed := _most_important(others, villager, world)
+		body["others"] = listed.map(_describe_other.bind(villager, world))
 	_brain.send("thought_request", body, world.tick)
 
 
@@ -86,6 +90,18 @@ func _describe(villager: Villager, world: World) -> Dictionary:
 		"place": where,
 		"activity": Messages.activity_text(villager, world),
 	}
+
+
+## All of them if they fit, else the ones they feel most strongly about, good or bad.
+func _most_important(others: Array, villager: Villager, world: World) -> Array:
+	if others.size() <= MAX_OTHERS:
+		return others
+	var ranked := others.map(
+		func(other: Villager) -> Array:
+			return [-absf(world.relationships.score(villager, other)), other.id, other]
+	)
+	ranked.sort_custom(func(a: Array, b: Array) -> bool: return a.slice(0, 2) < b.slice(0, 2))
+	return ranked.slice(0, MAX_OTHERS).map(func(row: Array) -> Villager: return row[2])
 
 
 func _describe_other(other: Villager, villager: Villager, world: World) -> Dictionary:
