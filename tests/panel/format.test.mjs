@@ -17,6 +17,7 @@ test("the speed reads as on the PC client", () => {
   const until = { mode: "fast", until_tick: 90 };
   assert.equal(speedText({ ...until, until_text: "spring day 3" }, 60), "Fast-forward until spring day 3");
   assert.equal(speedText(until, 60), "Fast-forward until 30 game minutes from now");
+  assert.equal(speedText({ mode: "normal", until_tick: null }, 0, "fast"), "Normal speed (fast-forward requested…)");
 });
 
 test("every season and job in content/ has its own icon", () => {

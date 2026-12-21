@@ -109,3 +109,16 @@ test("trying now skips the wait, and never opens a second link", () => {
   assert.equal(sockets.length, 2);
   assert.equal(timer.ms, WELCOME_MS);
 });
+
+test("it only sends while the world is there", () => {
+  last().onopen();
+  assert.equal(connection.send("set_speed", { mode: "fast" }), false, "not welcomed yet");
+  last().get("welcome");
+  last().get("snapshot", 7);
+  assert.equal(connection.send("set_speed", { mode: "fast" }), true);
+  assert.deepEqual(last().sent[1], { v: 1, type: "set_speed", id: "client-000002", tick: 7, body: { mode: "fast" } });
+  last().onclose({ reason: "" });
+  assert.equal(connection.send("set_speed", { mode: "fast" }), false);
+  timer.run();
+  assert.equal(connection.send("set_speed", { mode: "fast" }), false, "the new link isn't welcomed either");
+});
