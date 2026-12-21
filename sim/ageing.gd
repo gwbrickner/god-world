@@ -10,6 +10,9 @@ extends RefCounted
 const Calendar := preload("res://calendar.gd")
 const Villager := preload("res://villager.gd")
 
+## The order to look after someone who is ill.
+const CARE_FOR := "care_for"
+
 ## Ages are kept to this many years, so that adding a tenth ten times makes one whole year.
 const PRECISION := 0.001
 
@@ -30,7 +33,7 @@ func _init(config: Dictionary) -> void:
 func step(world: RefCounted) -> void:
 	for villager: Villager in world.entities_of("villager"):
 		if villager.ill_until > 0 and world.tick >= villager.ill_until:
-			villager.is_dying = true
+			_end_illness(villager, world)
 	if world.calendar.seasons_elapsed(world.tick) == world.calendar.seasons_elapsed(world.tick - 1):
 		return
 	for villager: Villager in world.entities_of("villager"):
@@ -106,6 +109,28 @@ func death_chance(age: int) -> float:
 	return clampf(years * _rules["death_chance_per_year"], 0.0, 1.0)
 
 
+## Who is at their side right now, on the god's order (decision 0041), or null.
+static func carer_of(villager: Villager, world: RefCounted) -> Villager:
+	for other: Villager in world.entities_of("villager"):
+		var is_theirs: bool = (
+			other.order.get("id") == CARE_FOR and other.order["target"] == villager.id
+		)
+		if is_theirs and not other.is_walking():
+			return other
+	return null
+
+
+func _end_illness(villager: Villager, world: RefCounted) -> void:
+	var carer := carer_of(villager, world)
+	var luck := _roll(villager, "recovers %d" % villager.ill_until, world)
+	if carer == null or luck >= _rules["recover_chance"]:
+		villager.is_dying = true
+		return
+	villager.ill_until = 0
+	world.requests.close_help(villager.id, world.requests.CARE)
+	world.recovered.emit(world, villager, carer)
+
+
 ## They drop whatever they were doing. The routine sends them home.
 static func take_to_bed(villager: Villager, world: RefCounted) -> void:
 	villager.leave_talk(world)
@@ -125,7 +150,7 @@ func _grow_older(villager: Villager, world: RefCounted) -> void:
 		return
 	world.birthday.emit(world, villager)
 	for age in range(before + 1, floori(villager.age) + 1):
-		if villager.ill_until == 0 and _roll(villager, age, world) < death_chance(age):
+		if villager.ill_until == 0 and _roll(villager, str(age), world) < death_chance(age):
 			_fall_ill(villager, world)
 
 
@@ -133,10 +158,11 @@ func _grow_older(villager: Villager, world: RefCounted) -> void:
 func _fall_ill(villager: Villager, world: RefCounted) -> void:
 	take_to_bed(villager, world)
 	villager.ill_until = world.tick + int(_rules["ill_minutes"])
+	world.requests.ask_for_help(villager, world.requests.CARE, world)
 	print("world: %s fell ill at %d" % [villager.name, floori(villager.age)])
 
 
-## From 0 to 1, and always the same for the same world, villager and age.
-func _roll(villager: Villager, age: int, world: RefCounted) -> float:
-	var seed_text := "%s %s %d" % [world.world_id, villager.id, age]
+## From 0 to 1, and always the same for the same world, villager and question.
+func _roll(villager: Villager, about: String, world: RefCounted) -> float:
+	var seed_text := "%s %s %s" % [world.world_id, villager.id, about]
 	return seed_text.md5_buffer().decode_u32(0) / float(1 << 32)

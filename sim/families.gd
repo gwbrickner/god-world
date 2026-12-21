@@ -105,6 +105,18 @@ static func parents_of(villager: Villager, world: RefCounted) -> Array:
 	return ranked.map(func(row: Array) -> Villager: return row[2])
 
 
+## Their living family who are grown up and well, a partner first.
+static func adults_of(villager: Villager, world: RefCounted) -> Array:
+	var found := []
+	for one: Dictionary in kin(villager, world):
+		var relative := world.entities.get(one["villager_id"]) as Villager
+		if relative == null or world.ageing.stays_home(relative):
+			continue
+		if world.ageing.thinks_freely(relative):
+			found.append(relative)
+	return found
+
+
 ## Who a child spends the day with: a parent who is up and about. Null for anyone else.
 static func guide_of(villager: Villager, world: RefCounted) -> Villager:
 	if world.ageing.stage_of(villager) != "child" or world.ageing.stays_home(villager):

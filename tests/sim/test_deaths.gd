@@ -163,6 +163,58 @@ func test_an_answer_about_an_order_to_visit_the_dead_comes_to_nothing() -> void:
 	assert_eq([_tom.order, _tom.considering], [{}, {}])
 
 
+func test_an_ill_elder_can_be_saved_by_someone_at_their_side() -> void:
+	var saved := 0
+	for i in 12:
+		before_each()
+		_world.world_id = "care %d" % i
+		_world.routine.work.hand_out_again(_world)
+		_run(60)
+		_world.ageing._fall_ill(_hanne, _world)
+		var request: Dictionary = _world.requests.describe(_world)[0]
+		assert_eq([request["title"], request["kind"]], ["Care for Hanne Fenn", "help"])
+		assert_eq(request["askers"][0]["villager_id"], "oskar", "their family asks")
+		var order := {"scope": {"all": true}, "action": "care_for", "target": "hanne"}
+		var orders := Orders.new()
+		assert_eq(orders.hand_out(order, _world), "")
+		var carer: Villager = _world.entities["oskar"]
+		assert_eq(carer.order["id"], "care_for", "one of the family")
+		assert_eq(_tom.order, {}, "and only one")
+		_run(DAY - 60)
+		assert_true(orders.is_valid(carer, _world))
+		assert_eq(Messages.activity_text(carer, _world), "looking after Hanne Fenn (ordered)")
+		for need: String in ["hunger", "rest"]:
+			assert_gt(carer.needs[need], 5.0, need)
+		_run(61)
+		assert_eq(carer.order, {}, "over either way")
+		assert_eq(_world.requests.board, [])
+		saved += int("hanne" in _world.entities)
+		if "hanne" in _world.entities:
+			assert_false(_hanne.is_ill)
+			assert_string_contains(_world.chronicle.lines_since(-1, 9)[-1], "Oskar")
+	assert_between(saved, 2, 10, "about half the time")
+
+
+func test_without_care_they_die() -> void:
+	_world.ageing._fall_ill(_hanne, _world)
+	_run(DAY + 1)
+	assert_does_not_have(_world.entities, "hanne")
+	assert_eq(_world.requests.board, [])
+
+
+func test_only_the_ill_can_be_cared_for() -> void:
+	var orders := Orders.new()
+	var has_order := func() -> bool:
+		return orders.menu(_world).any(func(e: Dictionary) -> bool: return e["id"] == "care_for")
+	assert_false(has_order.call())
+	var order := {"scope": {"villagers": ["tom"]}, "action": "care_for", "target": "hanne"}
+	assert_eq(orders.hand_out(order, _world), "Hanne Fenn isn't ill")
+	_world.ageing._fall_ill(_hanne, _world)
+	assert_true(has_order.call())
+	assert_eq(orders.hand_out(order, _world), "")
+	assert_eq(_tom.order["id"], "care_for", "whoever the god names")
+
+
 func test_family_and_close_friends_mourn_for_some_days() -> void:
 	_world.relationships.load_rows([["hanne", "tom", 0.7], ["hanne", "jory", 0.5]])
 	_die(_hanne)

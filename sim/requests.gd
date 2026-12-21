@@ -3,7 +3,8 @@ extends RefCounted
 ## A `building` comes from a morning plan (decisions 0031 and 0033), so it costs no
 ## thought of its own. An `idea` is something new that the game doesn't have.
 ##
-## `help` is about someone who is starving: it goes when they eat or die.
+## `help` is for someone sick (`about`), who needs food or care (`what`). It goes when
+## they're better or dead.
 ##
 ## A request is a Dictionary, and that's also how it's saved: `id`, `kind`, `title`,
 ## `reason`, `askers` (who asked first, then who backed it, each `villager_id` and
@@ -11,6 +12,7 @@ extends RefCounted
 ## has `building`, `near` (a place id, or null), and how many there were of it (`count`).
 
 const Construction := preload("res://construction.gd")
+const Families := preload("res://families.gd")
 const Jobs := preload("res://jobs.gd")
 const Place := preload("res://place.gd")
 const Villager := preload("res://villager.gd")
@@ -19,6 +21,11 @@ const VillageNeeds := preload("res://village_needs.gd")
 const BUILDING := "building"
 const IDEA := "idea"
 const HELP := "help"
+
+## What a `help` request can be about.
+const FOOD := "food"
+const CARE := "care"
+
 const OPEN := "open"
 const BEING_MADE := "being_made"
 
@@ -139,15 +146,25 @@ func post_idea(villager: Villager, title: String, reason: String, world: RefCoun
 	return true
 
 
-## Asks for food for someone who's sick from hunger, also when the board is full.
-func ask_for_help(villager: Villager, world: RefCounted) -> void:
+## Asks for `what` someone who's sick needs, also when the board is full. The starving ask
+## themselves, and for care it's the family, if there is any.
+func ask_for_help(villager: Villager, what: String, world: RefCounted) -> void:
+	var asker := villager
+	var title := "Food for %s" % villager.name
 	var reason := "%s hasn't eaten for days and is sick from hunger." % villager.name
-	_post(villager, HELP, "Food for %s" % villager.name, reason, world)
+	if what == CARE:
+		title = "Care for %s" % villager.name
+		reason = (
+			"%s is old and very ill. With someone at their side they might live." % villager.name
+		)
+		var family := Families.adults_of(villager, world)
+		asker = villager if family.is_empty() else family[0]
+	_post(asker, HELP, title, reason, world, {"about": villager.id, "what": what})
 
 
-func close_help(villager_id: String) -> void:
+func close_help(villager_id: String, what: String) -> void:
 	for request: Dictionary in _open(HELP):
-		if request["askers"][0]["villager_id"] == villager_id:
+		if request["about"] == villager_id and request["what"] == what:
 			board.erase(request)
 
 
