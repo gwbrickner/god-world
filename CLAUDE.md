@@ -16,6 +16,8 @@ A persistent 3D god game. Little AI villagers live in a Godot world that runs 24
 - big one-way or costly choices: the model, hardware, anything that costs money, anything that touches the live world
 - anything that would change `docs/design.md`
 
+One exception: once Graeson accepts a villager's request (**build it**), lead designs its details without asking him again (decision 0038).
+
 **Lead decides (everything else), and records each call in `docs/decisions/`:**
 
 - the contracts, data schemas and save format, built to match Graeson's design

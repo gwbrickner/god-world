@@ -84,7 +84,6 @@ func test_an_idea_says_all_that_its_issue_needs() -> void:
 	var idea: Dictionary = _open()[0]
 	assert_eq([idea["kind"], idea["status"], idea["can_grant"]], ["idea", "open", false])
 	assert_does_not_have(idea, "building")
-	assert_eq(_open("proposals"), [], "older clients don't know ideas")
 	var lines := [
 		"Ana Reed (builder) asked for: a windmill to grind grain",
 		"Why: My arms hurt.",

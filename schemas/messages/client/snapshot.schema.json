@@ -183,60 +183,6 @@
         }
       }
     },
-    "proposals": {
-      "type": "array",
-      "description": "villagers' open building proposals for Graeson (decision 0031); left out when there are none",
-      "items": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "id",
-          "villager_id",
-          "name",
-          "building",
-          "label",
-          "reason",
-          "detail"
-        ],
-        "properties": {
-          "id": {
-            "$ref": "../common.schema.json#/$defs/id"
-          },
-          "villager_id": {
-            "$ref": "../common.schema.json#/$defs/id"
-          },
-          "name": {
-            "$ref": "../common.schema.json#/$defs/line"
-          },
-          "building": {
-            "$ref": "../common.schema.json#/$defs/content_id"
-          },
-          "label": {
-            "$ref": "../common.schema.json#/$defs/line"
-          },
-          "near": {
-            "oneOf": [
-              {
-                "$ref": "../common.schema.json#/$defs/id"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "near_label": {
-            "$ref": "../common.schema.json#/$defs/line"
-          },
-          "reason": {
-            "$ref": "../common.schema.json#/$defs/line"
-          },
-          "detail": {
-            "$ref": "../common.schema.json#/$defs/line",
-            "description": "the same read-back numbers as a build order's"
-          }
-        }
-      }
-    },
     "resources": {
       "type": "object",
       "propertyNames": {
@@ -250,7 +196,7 @@
     },
     "requests": {
       "type": "array",
-      "description": "the request board (decision 0036): open and being-made requests, all kinds. Left out when there are none. `proposals` stays for older clients until the PC client moves to this.",
+      "description": "the request board (decision 0036): open and being-made requests, all kinds. Left out when there are none.",
       "items": {
         "type": "object",
         "additionalProperties": false,

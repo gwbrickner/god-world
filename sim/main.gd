@@ -161,10 +161,6 @@ func _start_server(save_dir: String) -> void:
 	_thoughts = Thoughts.new(_brain, _config)
 	_commands = Commands.new(_client_server, _brain, _thoughts)
 	_commands.resume(_world)
-	_client_server.proposal_answered.connect(
-		func(world: World, id: String, is_approved: bool) -> void:
-			world.requests.answer(id, "yes" if is_approved else "no", world)
-	)
 	_client_server.request_answered.connect(
 		func(world: World, id: String, reply: String) -> void:
 			world.requests.answer(id, reply, world)

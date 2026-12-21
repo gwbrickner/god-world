@@ -4,6 +4,10 @@ How Graeson tries the staging world from Windows. About 15 minutes. Nothing you 
 
 ## Get the client
 
+**The short way:** `play.cmd` gets the newest client, keeps it up to date and connects it. How to set it up once: [Playing from Windows](../infra/README.md#playing-from-windows).
+
+**By hand:**
+
 1. Open the repo's **Actions** tab, then **ci**, and click the newest run on `main` with a green tick.
 2. At the bottom, under **Artifacts**, download **god-world-windows**. It's a zip with three files.
 3. Unzip all three into one folder and run the `.exe`. Windows may warn about an unknown app: choose **More info → Run anyway**.

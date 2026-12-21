@@ -176,6 +176,15 @@ func test_messages_that_break_the_contract_disconnect_only_that_client() -> void
 	assert_eq(_receive(good)["type"], "snapshot", "the good client carries on")
 
 
+func test_an_old_client_that_answers_a_proposal_is_disconnected() -> void:
+	var client := _connect()
+	_greet(client)
+	_send(client, "proposal_answer", {"proposal_id": "request-1", "approve": true})
+	_pump(client, func() -> bool: return client.get_ready_state() == WebSocketPeer.STATE_CLOSED)
+	assert_eq(client.get_close_code(), 1008)
+	assert_eq(client.get_close_reason(), "unknown message type")
+
+
 func test_the_panel_is_welcome_too() -> void:
 	for kind: String in ["pc", "panel"]:
 		var client := _connect()
