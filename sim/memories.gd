@@ -62,6 +62,7 @@ func remember_talk(world: World, talk: Dictionary, summary: String) -> void:
 	var line: String = talk["line"]
 	if not summary.is_empty():
 		line += ": %s" % summary
+		world.chronicle.add(talk["tick"], line)
 	_send(world, "talk", talk["who"], line, talk["related"], talk["tick"])
 
 
@@ -103,6 +104,7 @@ func _on_request_made(world: World, request: Dictionary, line: String) -> void:
 
 
 func _tell_askers(world: World, request: Dictionary, line: String) -> void:
+	world.chronicle.add(world.tick, line)
 	var askers := []
 	for asker: Dictionary in request["askers"]:
 		if asker["villager_id"] in world.entities:

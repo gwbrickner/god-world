@@ -10,6 +10,8 @@ log = logging.getLogger(__name__)
 
 DEFAULT_MEMORIES = 5  # in a mind_reply (sim-brain.md)
 
+MAX_REFLECTIONS = 8  # in a recap. A placeholder.
+
 
 class Minds:
     """Nobody remembers anything. StoredMinds has the real memories."""
@@ -21,6 +23,10 @@ class Minds:
     def reflection(self, villager_id: str) -> str | None:
         """What they thought about their last day, at its end."""
         return None
+
+    def reflections_since(self, tick: int, villager_ids: list[str]) -> list[tuple[str, str]]:
+        """The newest few of these villagers from after a tick, oldest first: whose it is, and the text."""
+        return []
 
     def keep_reflection(self, villager_id: str, text: str) -> None:
         """Remembers how they saw their day."""
@@ -61,6 +67,13 @@ class StoredMinds(Minds):
             log.exception("couldn't read the last reflection of %s", villager_id)
             return None
         return last[1] if last else None
+
+    def reflections_since(self, tick: int, villager_ids: list[str]) -> list[tuple[str, str]]:
+        try:
+            return self._store.reflections_since(self._world_id, tick, villager_ids, MAX_REFLECTIONS)
+        except sqlite3.Error:
+            log.exception("couldn't read the reflections since tick %d", tick)
+            return []
 
     def keep_reflection(self, villager_id: str, text: str) -> None:
         if self._is_over():

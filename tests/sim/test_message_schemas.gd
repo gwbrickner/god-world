@@ -58,6 +58,13 @@ func test_says_what_is_wrong_and_where() -> void:
 		assert_string_starts_with(schemas.check(cases[expected]), expected)
 
 
+func test_too_many_fields() -> void:
+	var message: Dictionary = _examples("examples")["thought_request_recap.json"]
+	for i in 201:
+		message["body"]["recap"]["names"]["v-%d" % i] = "Someone"
+	assert_string_contains(MessageSchemas.new().check(message), "names breaks maxProperties: 200")
+
+
 func test_schemas_it_cannot_fully_check_are_refused() -> void:
 	assert_string_contains(MessageSchemas.new("user://nowhere").problem, "no message schemas")
 	DirAccess.make_dir_absolute(DIR)

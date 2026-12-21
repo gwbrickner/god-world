@@ -81,6 +81,10 @@ The server dials the brain service (`brain/README.md`) at `ws://localhost:8765/v
 
 What villagers want from you waits on the board (`sim/requests.gd`, decision 0036): buildings that they ask for in their morning plan, and ideas for things the game doesn't have. Others can back a request. You can say yes to a building, no to anything, or "build it" to an idea, which then stays up as being made until its content is in the game (`content/fulfilments/`). Everyone who asked or backed it remembers your answer. Unanswered buildings close after `proposals.expire_days`, and at most `proposals.max_open` requests can wait at once (`content/config/world.json`). Clients get the board in every snapshot. Both the PC client and the phone panel show it. "Build it" also opens a filled-in GitHub issue for you to submit.
 
+### While you were away
+
+The world keeps a chronicle (`sim/chronicle.gd`): one line for each talk with a known subject, finished building, and request that you answered or that got made, up to the newest 200. When a client says in its `hello` that it last saw a tick more than 6 game hours back, the sim asks the brain for a recap of what's in there since then (`sim/recaps.gd`), and sends the few sentences to that client only. Only one is written at a time. Without a brain there's no recap. The panel will show it with #254.
+
 ### Saves
 
 The server saves every game hour (`autosave_every_ticks` in `content/config/world.json`) and when it stops, and picks up the save when it starts again. Saves are SQLite files named `<world_id>.sqlite` in Godot's `user://saves/`, or in the folder given by `--save-dir PATH`. `--run-ticks` only loads and saves when it's given `--save-dir`.

@@ -7,7 +7,6 @@
   "additionalProperties": false,
   "required": [
     "re",
-    "villager_id",
     "status"
   ],
   "properties": {
@@ -15,7 +14,8 @@
       "$ref": "common.schema.json#/$defs/id"
     },
     "villager_id": {
-      "$ref": "common.schema.json#/$defs/id"
+      "$ref": "common.schema.json#/$defs/id",
+      "description": "Left out only in the answer to a `recap` request, which is about no one villager; the sim matches answers by `re`."
     },
     "status": {
       "enum": [

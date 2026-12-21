@@ -25,6 +25,7 @@ signal day_started(world: RefCounted, villager: Villager)
 signal day_ended(world: RefCounted, villager: Villager)
 
 const Calendar := preload("res://calendar.gd")
+const Chronicle := preload("res://chronicle.gd")
 const Entity := preload("res://entity.gd")
 const PathFinder := preload("res://path_finder.gd")
 const Place := preload("res://place.gd")
@@ -60,6 +61,7 @@ var pushback: Pushback
 var stores: Stores
 
 var requests: Requests
+var chronicle := Chronicle.new()
 
 var tools: Tools
 
@@ -242,6 +244,7 @@ func restore(saved: Dictionary) -> String:
 	stores.has_starting_stock = saved.get("has_starting_stock", false)
 	var rows: Array = saved.get("requests", [])
 	requests.load_rows(rows, saved.get("requests_made", rows.size()))
+	chronicle.load_rows(saved.get("chronicle", []))
 	return ""
 
 

@@ -246,6 +246,7 @@ static func _build(villager: Villager, site: Place, world: RefCounted) -> bool:
 	if site.project["minutes"] < _minutes(site):
 		return true
 	site.finish(kind(site.building)["place"])
+	world.chronicle.add(world.tick, "The %s was finished" % site.label)
 	print("world: the %s is finished" % site.label)
 	return false
 

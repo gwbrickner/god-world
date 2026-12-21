@@ -158,6 +158,9 @@ func test_messages_that_break_the_contract_disconnect_only_that_client() -> void
 		"empty version": hello.merged({"body": {"client_version": ""}}, true),
 		"no version": hello.merged({"body": {}}, true),
 		"unknown kind": hello.merged({"body": HELLO.merged({"kind": "tv"})}, true),
+		"last seen before time": hello.merged({"body": HELLO.merged({"last_seen_tick": -1})}, true),
+		"last seen isn't a tick":
+		hello.merged({"body": HELLO.merged({"last_seen_tick": 1.5})}, true),
 		"extra in the body": hello.merged({"body": HELLO.merged({"color": "red"})}, true),
 	}
 	for case: String in broken:

@@ -154,15 +154,21 @@ async def think(request: dict, llm: LLM, thought_log: ThoughtLog | None = None, 
         if "request_id" in answer.get("propose", {}):
             answer["back"] = answer.pop("propose")
     minds.keep_thought(request["villager"]["id"], answer["reason"])
-    return _response(request, "ok") | answer
+    return response_to(request, "ok") | answer
+
+
+def response_to(request: dict, status: str) -> dict:
+    """What every action_response has. A recap is nobody's thought, so its answer names no villager."""
+    whose = {"villager_id": request["villager"]["id"]} if "villager" in request else {}
+    return {"re": request["request_id"], **whose, "status": status}
 
 
 def dropped(request: dict) -> dict:
-    return _response(request, "dropped")
+    return response_to(request, "dropped")
 
 
 def failed(request: dict, reason: str) -> dict:
-    return _response(request, "failed") | {"error": " ".join(reason.split())[:MAX_LINE] or "unknown"}
+    return response_to(request, "failed") | {"error": " ".join(reason.split())[:MAX_LINE] or "unknown"}
 
 
 def _what_is_left_of_plan(request: dict, raw: str, failure: Failure) -> dict | Failure:
