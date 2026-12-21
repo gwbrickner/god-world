@@ -453,7 +453,7 @@ Two new Proxmox VMs keep the agents’ playground away from the world that’s a
 
 - Both VMs run Ubuntu Server 24.04 LTS and are reached over Tailscale only. The panel isn’t exposed to the internet.
 - CPU limits on both VMs keep mailcow, Immich and the websites responsive while the LLM is busy.
-- Agents get SSH to the dev VM and a deploy script for staging. They never get a shell on the live VM.
+- Agents get SSH to the dev VM and a deploy script for staging. Only lead gets a shell on the live VM, under the guardrails in decision 0037; the builder never does.
 
 ### Repo layout
 
@@ -511,7 +511,7 @@ These go in CLAUDE.md at the repo root so every session, Claude or Gemini, start
 6. Only the lead changes `docs/contracts/` and `schemas/`, matching Graeson’s design. Builders who need a change ask the lead on their issue.
 7. New content is data files, not code, whenever the engine already supports it.
 8. The LLM never gets direct control. Anything it returns goes through the action menu and gets validated.
-9. Never touch the live VM or the live world’s save data.
+9. Never edit the live world’s save data by hand. Only lead works on the live VM, under decision 0037.
 10. Update the docs in the same PR when behavior changes, and record every answered question in `docs/decisions/`.
 11. Leave a short handoff note on the issue when you stop, so the other account can pick it up.
 
