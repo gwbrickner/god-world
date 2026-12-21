@@ -101,6 +101,29 @@ func test_eating_in_time_ends_it() -> void:
 	assert_eq(_world.requests.board, [])
 
 
+func test_a_famine_ends_when_food_grows_back() -> void:
+	var spots := _world.entities_of("place").filter(
+		func(place: Place) -> bool: return place.resource.get("item") == "food"
+	)
+	_no_food(false)
+	for villager: Villager in _world.entities_of("villager"):
+		villager.set_need("hunger", 0.0)
+	_run(3 * DAY + 60)
+	for villager: Villager in _world.entities_of("villager"):
+		assert_true(villager.is_starving, villager.id)
+	for spot: Place in spots:
+		spot.left = 20.0
+	var has_foraged := false
+	for i in 20 * 60:
+		_world.step()
+		has_foraged = has_foraged or (_tom.is_starving and _tom.activity == "forage")
+	assert_true(has_foraged)
+	assert_eq(_world.deaths.dead, [])
+	for villager: Villager in _world.entities_of("villager"):
+		assert_false(villager.is_starving, villager.id)
+	assert_eq(_world.requests.board, [], "nobody needs help anymore")
+
+
 func test_a_hungry_hour_kills_nobody() -> void:
 	_tom.set_need("hunger", 0.0)
 	_world.step()
@@ -138,6 +161,58 @@ func test_an_answer_about_an_order_to_visit_the_dead_comes_to_nothing() -> void:
 	_die(_hanne)
 	orders.resume(_world)
 	assert_eq([_tom.order, _tom.considering], [{}, {}])
+
+
+func test_an_ill_elder_can_be_saved_by_someone_at_their_side() -> void:
+	var saved := 0
+	for i in 12:
+		before_each()
+		_world.world_id = "care %d" % i
+		_world.routine.work.hand_out_again(_world)
+		_run(60)
+		_world.ageing._fall_ill(_hanne, _world)
+		var request: Dictionary = _world.requests.describe(_world)[0]
+		assert_eq([request["title"], request["kind"]], ["Care for Hanne Fenn", "help"])
+		assert_eq(request["askers"][0]["villager_id"], "oskar", "their family asks")
+		var order := {"scope": {"all": true}, "action": "care_for", "target": "hanne"}
+		var orders := Orders.new()
+		assert_eq(orders.hand_out(order, _world), "")
+		var carer: Villager = _world.entities["oskar"]
+		assert_eq(carer.order["id"], "care_for", "one of the family")
+		assert_eq(_tom.order, {}, "and only one")
+		_run(DAY - 60)
+		assert_true(orders.is_valid(carer, _world))
+		assert_eq(Messages.activity_text(carer, _world), "looking after Hanne Fenn (ordered)")
+		for need: String in ["hunger", "rest"]:
+			assert_gt(carer.needs[need], 5.0, need)
+		_run(61)
+		assert_eq(carer.order, {}, "over either way")
+		assert_eq(_world.requests.board, [])
+		saved += int("hanne" in _world.entities)
+		if "hanne" in _world.entities:
+			assert_false(_hanne.is_ill)
+			assert_string_contains(_world.chronicle.lines_since(-1, 9)[-1], "Oskar")
+	assert_between(saved, 2, 10, "about half the time")
+
+
+func test_without_care_they_die() -> void:
+	_world.ageing._fall_ill(_hanne, _world)
+	_run(DAY + 1)
+	assert_does_not_have(_world.entities, "hanne")
+	assert_eq(_world.requests.board, [])
+
+
+func test_only_the_ill_can_be_cared_for() -> void:
+	var orders := Orders.new()
+	var has_order := func() -> bool:
+		return orders.menu(_world).any(func(e: Dictionary) -> bool: return e["id"] == "care_for")
+	assert_false(has_order.call())
+	var order := {"scope": {"villagers": ["tom"]}, "action": "care_for", "target": "hanne"}
+	assert_eq(orders.hand_out(order, _world), "Hanne Fenn isn't ill")
+	_world.ageing._fall_ill(_hanne, _world)
+	assert_true(has_order.call())
+	assert_eq(orders.hand_out(order, _world), "")
+	assert_eq(_tom.order["id"], "care_for", "whoever the god names")
 
 
 func test_family_and_close_friends_mourn_for_some_days() -> void:
@@ -263,13 +338,18 @@ func _run_to_clock(minute: int) -> void:
 
 
 ## No food in the stores, and nothing to forage.
-func _no_food() -> void:
+func _no_food(for_good := true) -> void:
 	for place: Place in _world.entities_of("place"):
 		if "food" in place.stock:
 			_world.stores.count_worn_out("food")  # so nothing counts as lost
 			place.stock.erase("food")
-		if place.resource.get("item") == "food":
+		if place.resource.get("item") != "food":
+			continue
+		if for_good:
 			place.resource = {}
+		else:
+			place.resource["regrow_per_day"] = 0.0
+			place.left = 0.0
 
 
 ## Time passes and nobody finds anything to eat.

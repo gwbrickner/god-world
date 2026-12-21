@@ -90,7 +90,8 @@ func _check_activity(villager: Villager, world: World) -> PackedStringArray:
 		return ["%s is doing %s with the task %s" % [villager.id, villager.activity, villager.task]]
 	if world.ageing.stays_home(villager):
 		var is_busy := not villager.order.is_empty() or not villager.goals.is_empty()
-		if is_busy or villager.activity not in ["idle", "eat", "sleep"]:
+		var allowed := ["idle", "eat", "sleep"] + (["forage"] if villager.is_starving else [])
+		if is_busy or villager.activity not in allowed:
 			return ["%s is doing %s instead of staying home" % [villager.id, villager.activity]]
 	if villager.order.is_empty():
 		if villager.activity not in ROUTINE:

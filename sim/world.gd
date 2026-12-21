@@ -8,6 +8,8 @@ signal talk_started(world: RefCounted, a: Villager, b: Villager)
 signal talk_ended(world: RefCounted, a: Villager, b: Villager)
 ## A new season made them a year older, or more (see ageing.gd).
 signal birthday(world: RefCounted, villager: Villager)
+## Someone was ill of old age, and `carer` pulled them through.
+signal recovered(world: RefCounted, villager: Villager, carer: Villager)
 ## Someone died (see deaths.gd). `one` is what's kept of them, and `mourners` who was close.
 signal died(world: RefCounted, one: Dictionary, mourners: Array)
 signal need_got_urgent(world: RefCounted, villager: Villager, need: Dictionary)

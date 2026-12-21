@@ -43,6 +43,7 @@ func _init(world: World, brain: BrainLink, importance: Dictionary) -> void:
 	world.need_got_urgent.connect(_on_need_got_urgent)
 	world.birthday.connect(_on_birthday)
 	world.died.connect(_on_died)
+	world.recovered.connect(_on_recovered)
 	world.order_answered.connect(_on_order_answered)
 	world.goal_reached.connect(_on_goal_reached)
 	world.request_answered.connect(_on_request_answered)
@@ -114,6 +115,13 @@ func _tell_askers(world: World, request: Dictionary, line: String) -> void:
 			askers.append(world.entities[asker["villager_id"]])
 	if not askers.is_empty():
 		_send(world, "god", askers, line)
+
+
+func _on_recovered(world: World, villager: Villager, carer: Villager) -> void:
+	var names := [Wording.name_of(carer, world), Wording.name_of(villager, world)]
+	var line := "%s cared for %s, who was very ill and got better" % names
+	world.chronicle.add(world.tick, line)
+	_send(world, "did", [carer, villager], line, [], world.tick, _importance["death"])
 
 
 func _on_died(world: World, one: Dictionary, mourners: Array) -> void:

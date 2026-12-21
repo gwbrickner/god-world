@@ -3,6 +3,7 @@ extends RefCounted
 ## each villager does whatever scores highest (utility scoring). The same world
 ## state always gives the same choices.
 
+const Ageing := preload("res://ageing.gd")
 const Construction := preload("res://construction.gd")
 const Deaths := preload("res://deaths.gd")
 const Families := preload("res://families.gd")
@@ -90,7 +91,7 @@ func is_bedtime(minute_of_day: int) -> bool:
 
 
 func _change_needs(villager: Villager, world: RefCounted) -> void:
-	var doing := villager.doing()
+	var doing := _doing_while_caring(villager, world) if _cares(villager) else villager.doing()
 	for need in _needs:
 		var id: String = need["id"]
 		if id not in villager.needs:
@@ -202,6 +203,8 @@ func _choose(villager: Villager, villagers: Array, world: RefCounted) -> void:
 	if world.ageing.stays_home(villager):
 		_stay_home(villager, world)
 		return
+	if _is_caring(villager, world):
+		return
 	if _is_under_orders(villager, world):
 		return
 	if _attends_funeral(villager, world):
@@ -234,6 +237,21 @@ func _choose(villager: Villager, villagers: Array, world: RefCounted) -> void:
 		_spend_free_time(villager, world)
 
 
+## Someone sick from hunger still gets up for food when the stores are empty, so that a famine
+## ends for everyone once something has grown back.
+func _finds_food_while_sick(villager: Villager, world: RefCounted) -> bool:
+	if not world.ageing.can_forage_while_sick(villager):
+		return false
+	if Meals.has_food(villager):
+		villager.task = {}
+		villager.activity = EAT
+		return true
+	if not Meals.is_famine(world) or not Meals.forage(villager, world):
+		return false
+	villager.activity = FORAGE
+	return true
+
+
 ## Everyone goes to the well while someone is buried, before anything else but an order.
 func _attends_funeral(villager: Villager, world: RefCounted) -> bool:
 	if world.deaths.funeral_of(world).is_empty():
@@ -252,9 +270,39 @@ func _attends_funeral(villager: Villager, world: RefCounted) -> bool:
 	return true
 
 
+static func _cares(villager: Villager) -> bool:
+	return villager.order.get("id") == Ageing.CARE_FOR and not villager.is_walking()
+
+
+## Whether they're at someone's bedside, or on the way. It takes a whole day, so food is
+## brought to them too, and nothing calls them away until it's over.
+func _is_caring(villager: Villager, world: RefCounted) -> bool:
+	if villager.order.get("id") != Ageing.CARE_FOR:
+		return false
+	if villager.is_walking():
+		return true
+	var ill := world.entities.get(villager.order["target"]) as Villager
+	if ill == null or ill.ill_until == 0:
+		return false  # over, see _is_under_orders()
+	if _score(villager, EAT) > FREE_TIME_SCORE and villager.meal <= 0.0:
+		Meals.bring_to(villager, FULL - _shortfall(villager, EAT, FULL), world)
+	return true
+
+
+## They eat what's in their hands, and doze at night.
+func _doing_while_caring(villager: Villager, world: RefCounted) -> String:
+	var has_food := Meals.has_food(villager) or villager.meal > 0.0
+	if has_food and _shortfall(villager, EAT, FULL) > 0.0:
+		return EAT
+	return SLEEP if world.is_bedtime() else villager.activity
+
+
 ## What small children and the ill do: sleep, and eat what's brought to them.
 func _stay_home(villager: Villager, world: RefCounted) -> void:
 	villager.goals.clear()
+	if not world.is_bedtime() and _finds_food_while_sick(villager, world):
+		return
+	villager.task = {}
 	if villager.place != villager.house or villager.is_walking():
 		villager.activity = IDLE
 		if villager.house in world.entities:

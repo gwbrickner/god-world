@@ -104,7 +104,7 @@ func _starve(villager: Villager, world: RefCounted) -> void:
 	if villager.needs.get("hunger", 1.0) > 0.0:
 		if villager.is_starving:
 			villager.is_starving = false
-			world.requests.close_help(villager.id)
+			world.requests.close_help(villager.id, world.requests.FOOD)
 		villager.starving_since = -1
 		return
 	if villager.starving_since == -1:
@@ -112,7 +112,7 @@ func _starve(villager: Villager, world: RefCounted) -> void:
 	if not villager.is_starving and _hungry_for(villager, world) >= _days("starving_days"):
 		Ageing.take_to_bed(villager, world)
 		villager.is_starving = true
-		world.requests.ask_for_help(villager, world)
+		world.requests.ask_for_help(villager, world.requests.FOOD, world)
 
 
 func _hungry_for(villager: Villager, world: RefCounted) -> int:
@@ -145,6 +145,8 @@ func _die(villager: Villager, cause: String, world: RefCounted) -> void:
 		one["partner"] = world.relationships.partner_of(villager.id)
 	var mourners := _close_to(villager, world)
 	world.stores.leave_everything(villager, world)
+	for what: String in [world.requests.FOOD, world.requests.CARE]:
+		world.requests.close_help(villager.id, what)
 	world.requests.forget(villager.id)
 	world.relationships.set_stage(villager.id, world.relationships.partner_of(villager.id), "")
 	world.entities.erase(villager.id)

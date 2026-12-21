@@ -219,6 +219,8 @@ static func _duty_text(villager: Villager, world: RefCounted) -> String:
 
 static func _order_text(villager: Villager, world: RefCounted) -> String:
 	var target: String = villager.order["target"]
+	if villager.order["id"] == "care_for" and not villager.is_walking():
+		return "looking after %s" % world.entities[target].name
 	if villager.order["id"] == Gathering.GATHER:
 		return _gathering_text(villager, villager.order, world)
 	if villager.order["id"] == Construction.BUILD:

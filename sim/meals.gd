@@ -18,6 +18,11 @@ static func can_eat(villager: Villager, world: RefCounted) -> bool:
 	return not _held(villager).is_empty() or _store_with_food(villager, world) != null
 
 
+## In their hands.
+static func has_food(villager: Villager) -> bool:
+	return not _held(villager).is_empty()
+
+
 static func can_forage(villager: Villager, world: RefCounted) -> bool:
 	return _food_spot(villager, world) != null
 
@@ -93,7 +98,8 @@ static func forage(villager: Villager, world: RefCounted) -> bool:
 		villager.task = {"id": Gathering.GATHER, "target": spot.id, "until_tick": 0}
 	if villager.place != spot.id:
 		return villager.walk_to(spot.id, world)
-	Gathering.work_a_minute(villager, villager.task, spot, 1.0, world)
+	var pace: float = world.ageing.forage_factor(villager)
+	Gathering.work_a_minute(villager, villager.task, spot, pace, world)
 	return _held(villager).is_empty()
 
 
