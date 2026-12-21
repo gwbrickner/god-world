@@ -32,6 +32,7 @@ MENU = [
     {"id": "go_to", "hint": "Walk to a place.", "targets": PLACES},
     {"id": "work_as", "hint": "Give a job.", "targets": [{"id": "builder", "label": "builder"}]},
     {"id": "any_work", "hint": "Take back a job."},
+    {"id": "build", "hint": "Build.", "targets": [{"id": "storehouse", "label": "storehouse"}]},
 ]
 ORDERS = content.load_orders()
 START_MINUTE = 360  # 06:00
@@ -89,6 +90,7 @@ def test_everyone_to_the_well():
         (order(["jory"], "carry_on", None), "Jory goes back to their own routine"),
         (order(["tom"], "work_as", "builder"), "Tom works as a builder from now on"),
         (order(["mira", "tom"], "work_as", "builder"), "Mira and Tom work as a builder from now on"),
+        (order(["tom"], "build", "storehouse"), "Tom builds a storehouse"),
         (order(["tom"], "any_work", None), "Tom does whatever work is needed again"),
     ],
 )

@@ -1,7 +1,8 @@
 extends RefCounted
-## What adults do during work hours (decision 0028): gather one load at a time of
-## what their job is about, or of what the village needs most if that has run out.
+## What adults do during work hours (decision 0028): build, or gather one load at a
+## time of what their job is about, or of what the village needs most if that has run out.
 
+const Construction := preload("res://construction.gd")
 const Gathering := preload("res://gathering.gd")
 const Items := preload("res://items.gd")
 const Jobs := preload("res://jobs.gd")
@@ -68,6 +69,10 @@ func set_job(villager: Villager, job: String) -> void:
 		villager.task = {}
 
 
+func day_minutes() -> int:
+	return _end - _start
+
+
 ## The minute that everyone at work goes off to eat.
 func is_meal(world: RefCounted) -> bool:
 	return world.calendar.minute_of_day(world.tick) == _meal
@@ -96,18 +101,27 @@ func step(villager: Villager, world: RefCounted) -> bool:
 	if villager.task.has("is_on_way") and villager.is_walking():
 		return true
 	villager.task["is_on_way"] = true
-	if Gathering.step(villager, villager.task, not is_time(world), false, world):
+	if _go_on(villager, world):
 		return true
 	villager.task = {}
-	return (
-		has_work(villager, world) and Gathering.step(villager, villager.task, false, false, world)
-	)
+	return has_work(villager, world) and _go_on(villager, world)
+
+
+func _go_on(villager: Villager, world: RefCounted) -> bool:
+	var task := villager.task
+	if task["id"] == Construction.BUILD:
+		return Construction.step(villager, task, not is_time(world), false, world)
+	return Gathering.step(villager, task, not is_time(world), false, world)
 
 
 ## A load of what's lowest compared with what the village wants of it, from the
 ## nearest place that has some. What they already hold comes first. {} if there's
 ## nothing to gather anywhere.
 func _next_task(villager: Villager, world: RefCounted) -> Dictionary:
+	if villager.job == Jobs.builder():
+		var site := Construction.task_for(villager, world)
+		if not site.is_empty():
+			return site
 	var task := _task_for(Jobs.items(villager.job), villager, world)
 	return _task_for(_stock_targets.keys(), villager, world) if task.is_empty() else task
 
@@ -123,7 +137,7 @@ func _task_for(items: Array, villager: Villager, world: RefCounted) -> Dictionar
 			continue
 		var share: float = float(_expected(item, villager, world)) / _stock_targets[item]
 		if item in villager.carrying:
-			share = -1.0
+			share = -INF
 		if share < lowest:
 			lowest = share
 			best = {"id": Gathering.GATHER, "target": spot.id, "until_tick": 0}
@@ -137,15 +151,19 @@ func _nearest_spot(item: String, villager: Villager, world: RefCounted) -> Place
 
 
 ## How many the stores will have once the others bring in what they're fetching, so
-## they don't all go for the same thing.
+## they don't all go for the same thing. What buildings still need is taken off.
 func _expected(item: String, villager: Villager, world: RefCounted) -> int:
 	var count: int = world.stores.totals(world).get(item, 0)
+	count -= Construction.missing_everywhere(world).get(item, 0)
 	for other: Villager in world.entities_of("villager"):
 		if other == villager:
 			continue
 		var held: int = other.carrying.get(item, 0)
 		var job := other.order if other.order.get("id") == Gathering.GATHER else other.task
-		if not job.is_empty() and world.entities[job["target"]].resource["item"] == item:
+		if (
+			job.get("id") == Gathering.GATHER
+			and world.entities[job["target"]].resource["item"] == item
+		):
 			held = maxi(held, Items.carry(item))
 		count += held
 	return count

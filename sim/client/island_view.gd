@@ -10,6 +10,7 @@ const SEA := Color("3b7ea1")
 const SKY := Color("a9d3e8")
 const GRASS := Color("7fb069")
 const HOUSE := Color("c98b5e")
+const SITE := Color("d9c7a0")
 const OTHER_PLACE := Color("9aa0a6")
 const FAMILY_COLORS: Array[Color] = [
 	Color("d1495b"), Color("edae49"), Color("30638e"), Color("7b4b94"), Color("2f9c95")
@@ -18,15 +19,18 @@ const FAMILY_COLORS: Array[Color] = [
 const BODY_RADIUS := 0.35
 const PLACE_HEIGHT := 3.0
 const LOW_PLACE_HEIGHT := 1.0
+const SITE_HEIGHT := 0.2  # with nothing built yet
 
 ## What's drawn, by villager id and place id.
 var bodies: Dictionary[String, MeshInstance3D] = {}
 var place_shapes: Dictionary[String, MeshInstance3D] = {}
+var project_shapes: Dictionary[String, MeshInstance3D] = {}
 
 var _model: ViewModel
 var _camera := FlyCamera.new()
 var _island := Node3D.new()  # rebuilt when the places change
 var _drawn_static_version := 0
+var _drawn_projects := []
 
 
 func _init(model: ViewModel) -> void:
@@ -56,6 +60,9 @@ func _process(_delta: float) -> void:
 		_drawn_static_version = _model.static_version
 		_build_island()
 		_remove_bodies(func(_id: String) -> bool: return true)
+	if _drawn_projects != _model.projects:
+		_drawn_projects = _model.projects
+		_draw_projects()
 	_remove_bodies(func(id: String) -> bool: return id not in _model.villagers)
 	for id in _model.villagers:
 		if id not in bodies:
@@ -97,7 +104,11 @@ func _shape_of_place(place: Dictionary) -> MeshInstance3D:
 	var height := LOW_PLACE_HEIGHT if provides.is_empty() else PLACE_HEIGHT
 	var is_house := "sleep" in provides
 	var mesh: PrimitiveMesh
-	if is_house:
+	if "building" in place:
+		height = PLACE_HEIGHT
+		mesh = BoxMesh.new()
+		mesh.size = Vector3(place["w"], height, place["d"])
+	elif is_house:
 		mesh = BoxMesh.new()
 		mesh.size = Vector3(radius * sqrt(2.0), height, radius * sqrt(2.0))
 	else:
@@ -109,6 +120,23 @@ func _shape_of_place(place: Dictionary) -> MeshInstance3D:
 	var shape := _shape(mesh, HOUSE if is_house else OTHER_PLACE, spot)
 	shape.add_child(_label(place["label"], height / 2.0 + 1.2, 96))
 	return shape
+
+
+## Each one gets taller as the work goes on.
+func _draw_projects() -> void:
+	for id: String in project_shapes:
+		project_shapes[id].queue_free()
+	project_shapes.clear()
+	for project: Dictionary in _drawn_projects:
+		var height := maxf(PLACE_HEIGHT * project["progress"], SITE_HEIGHT)
+		var mesh := BoxMesh.new()
+		mesh.size = Vector3(project["w"], height, project["d"])
+		var shape := _shape(mesh, SITE, Vector3(project["x"], height / 2.0, project["z"]))
+		var percent := floori(project["progress"] * 100.0)
+		var text := "%s: %s, %d%%" % [project["label"], project["stage_label"], percent]
+		shape.add_child(_label(text, height / 2.0 + 1.2, 96))
+		project_shapes[project["id"]] = shape
+		add_child(shape)
 
 
 func _body_of(villager: ViewModel.Villager) -> MeshInstance3D:

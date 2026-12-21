@@ -2,6 +2,7 @@ extends RefCounted
 ## Message bodies of the sim-client contract (docs/contracts/sim-client.md).
 ## Only reads the world.
 
+const Construction := preload("res://construction.gd")
 const Gathering := preload("res://gathering.gd")
 const Goals := preload("res://goals.gd")
 const Items := preload("res://items.gd")
@@ -34,10 +35,14 @@ static func welcome(world: RefCounted, speed: Speed, max_snapshots_per_second: f
 static func world_static(world: RefCounted) -> Dictionary:
 	var places := []
 	for place: Place in world.entities_of("place"):
+		if not place.is_built():
+			continue  # it's in the snapshot
 		var known := {"id": place.id, "label": place.label, "radius": place.radius}
 		known["x"] = place.position.x
 		known["z"] = place.position.y
 		known["provides"] = place.provides
+		if not place.building.is_empty():
+			known.merge({"building": place.building, "w": place.w, "d": place.d})
 		places.append(known)
 	var villagers := []
 	for villager: Villager in world.entities_of("villager"):
@@ -56,12 +61,16 @@ static func snapshot(world: RefCounted, speed: Speed) -> Dictionary:
 		moving["x"] = villager.position.x
 		moving["z"] = villager.position.y
 		villagers.append(moving)
-	return {
+	var body := {
 		"time_text": world.time_text(),
 		"speed": speed.to_message(world.calendar),
 		"villagers": villagers,
 		"stores": stores,
 	}
+	var projects := Construction.sites(world).map(Construction.describe.bind(world))
+	if not projects.is_empty():
+		body["projects"] = projects
+	return body
 
 
 ## The answer to the `inspect` message with id `re`. `mind` is from minds.gd.
@@ -135,6 +144,8 @@ static func _goal_text(villager: Villager, world: RefCounted) -> String:
 
 static func _duty_text(villager: Villager, world: RefCounted) -> String:
 	if villager.order.is_empty():
+		if villager.task["id"] == Construction.BUILD:
+			return _building_text(villager, villager.task, world)
 		return _gathering_text(villager, villager.task, world)
 	return "%s (ordered)" % _order_text(villager, world)
 
@@ -143,6 +154,8 @@ static func _order_text(villager: Villager, world: RefCounted) -> String:
 	var target: String = villager.order["target"]
 	if villager.order["id"] == Gathering.GATHER:
 		return _gathering_text(villager, villager.order, world)
+	if villager.order["id"] == Construction.BUILD:
+		return _building_text(villager, villager.order, world)
 	if target.is_empty():
 		return "going home" if villager.is_walking() else "staying home"
 	var other := world.entities.get(target) as Villager
@@ -161,10 +174,27 @@ static func _gathering_text(villager: Villager, task: Dictionary, world: RefCoun
 	var where := place_text(villager.destination, world)
 	if villager.destination == spot.id or villager.carrying.is_empty():
 		return "going to %s" % where
+	return "carrying %s to %s" % [_goods_text(villager), where]
+
+
+static func _goods_text(villager: Villager) -> String:
 	var goods := PackedStringArray()
 	for item in villager.carrying:
 		goods.append(Items.count_text(item, villager.carrying[item]))
-	return "carrying %s to %s" % [" and ".join(goods), where]
+	return " and ".join(goods)
+
+
+## "fetching wood from the food store", then "carrying 4 logs to the storehouse", then
+## "building the storehouse".
+static func _building_text(villager: Villager, task: Dictionary, world: RefCounted) -> String:
+	if not villager.is_walking():
+		return "building %s" % place_text(task["target"], world)
+	var where := place_text(villager.destination, world)
+	if not villager.carrying.is_empty():
+		return "carrying %s to %s" % [_goods_text(villager), where]
+	if villager.destination == villager.reserved.get("place"):
+		return "fetching %s from %s" % [villager.reserved["item"], where]
+	return "going to build %s" % where
 
 
 static func place_text(place_id: String, world: RefCounted) -> String:

@@ -3,6 +3,7 @@ extends RefCounted
 ## each villager does whatever scores highest (utility scoring). The same world
 ## state always gives the same choices.
 
+const Construction := preload("res://construction.gd")
 const Gathering := preload("res://gathering.gd")
 const Meals := preload("res://meals.gd")
 const Place := preload("res://place.gd")
@@ -158,6 +159,9 @@ func _is_under_orders(villager: Villager, world: RefCounted) -> bool:
 		var until: int = villager.order["until_tick"]
 		var is_time_up: bool = until > 0 and world.tick >= until
 		if Gathering.step(villager, villager.order, is_time_up, is_interrupted, world):
+			return true
+	elif villager.order["id"] == Construction.BUILD:
+		if Construction.step(villager, villager.order, false, is_interrupted, world):
 			return true
 	elif world.tick < villager.order["until_tick"] and not is_interrupted:
 		return true

@@ -4,6 +4,7 @@ extends RefCounted
 ## first (decision 0024, pushback.gd). The routine then sees each one through (see
 ## routine.gd).
 
+const Construction := preload("res://construction.gd")
 const Content := preload("res://content.gd")
 const Gathering := preload("res://gathering.gd")
 const Jobs := preload("res://jobs.gd")
@@ -23,6 +24,8 @@ const ANY_WORK := "any_work"
 ## The orders about someone's job. They cost nothing, so everyone just obeys, and
 ## they don't replace the order someone is carrying out.
 const ABOUT_JOBS := [WORK_AS, ANY_WORK]
+
+const FOR_ADULTS := [WORK_AS, ANY_WORK, Construction.BUILD]
 
 ## How close to stand to someone, in meters.
 const BESIDE := 1.5
@@ -70,6 +73,8 @@ func hand_out(order: Dictionary, world: RefCounted, report: OrderReport = null) 
 	var problem := _problem_with(order, world)
 	if not problem.is_empty():
 		return problem
+	if order["action"] == Construction.BUILD:
+		return _start_building(order, world, report)
 	var carried := _as_carried(order)
 	var stuck := PackedStringArray()
 	for villager: Villager in _scope(order, world):
@@ -82,6 +87,29 @@ func hand_out(order: Dictionary, world: RefCounted, report: OrderReport = null) 
 			if not _is_worker(villager, world):
 				report.non_workers.append(villager.id)
 	return "" if stuck.is_empty() else "%s can't get there" % ", ".join(stuck)
+
+
+## Puts up a site near where the order says, and has as many as can work there start on
+## it: builders by job first, then whoever is closest.
+func _start_building(order: Dictionary, world: RefCounted, report: OrderReport) -> String:
+	var near: Place = null
+	if order.get("near") != null:
+		near = world.entities[order["near"]]
+	var spot := Construction.find_site(order["target"], near, world)
+	var building := Construction.kind(order["target"])
+	if spot == Vector2.INF:
+		var where := "" if near == null else " near %s" % Wording.place(near.id, world)
+		return "there's no room for a %s%s" % [building["label"], where]
+	var site := Construction.begin(order["target"], spot, world)
+	var able := _scope(order, world)
+	var rank := func(villager: Villager) -> Array:
+		var distance := villager.position.distance_to(site.position)
+		return [villager.job != Jobs.builder(), distance, villager.id]
+	able.sort_custom(func(a: Villager, b: Villager) -> bool: return rank.call(a) < rank.call(b))
+	for villager: Villager in able.slice(0, int(building["workers"])):
+		var carried := {"id": Construction.BUILD, "target": site.id, "until_tick": 0}
+		_tell(carried, villager, world, report)
+	return ""
 
 
 ## Has everyone who was thinking about an order when the world was saved obey it:
@@ -100,6 +128,8 @@ func is_valid(villager: Villager, world: RefCounted) -> bool:
 	if id not in _kinds or id == CARRY_ON or id in ABOUT_JOBS:
 		return false
 	var target: String = villager.order["target"]
+	if id == Construction.BUILD:
+		return target in world.entities and not world.entities[target].building.is_empty()
 	if _kinds[id]["target"] == "none":
 		return target.is_empty()
 	if target not in world.entities or world.entities[target].kind != _kinds[id]["target"]:
@@ -116,7 +146,11 @@ func _problem_with(order: Dictionary, world: RefCounted) -> String:
 	var id: String = order["action"]
 	if id not in _kinds:
 		return "there's no order called %s" % id
-	var problem := _problem_with_target(id, order["target"], world)
+	var problem := (
+		Construction.problem_with(order["target"], order.get("near"), world)
+		if id == Construction.BUILD
+		else _problem_with_target(id, order["target"], world)
+	)
 	if problem.is_empty() and "until_tick" in order:
 		if not _kinds[id]["can_wait"]:
 			problem = "%s can't have an end time" % id
@@ -136,7 +170,8 @@ func _problem_with_target(id: String, target_id: Variant, world: RefCounted) -> 
 	if kind == "job":
 		return "" if target_id != null and Jobs.exists(target_id) else "%s needs a job" % id
 	var target: RefCounted = null if target_id == null else world.entities.get(target_id)
-	if target == null or target.kind != kind:
+	var is_site: bool = target is Place and not target.is_built()
+	if target == null or target.kind != kind or is_site:
 		return "%s needs a %s to go to" % [id, kind]
 	return Gathering.problem_with(target as Place, world) if id == Gathering.GATHER else ""
 
@@ -147,7 +182,7 @@ func _problem_with_scope(order: Dictionary, world: RefCounted) -> String:
 			return "nobody here is called %s" % villager_id
 		if villager_id == order["target"]:
 			return "%s can't go to themselves" % world.entities[villager_id].name
-		if order["action"] in ABOUT_JOBS and not _is_worker(world.entities[villager_id], world):
+		if order["action"] in FOR_ADULTS and not _is_worker(world.entities[villager_id], world):
 			return "only adults work, and %s isn't one" % world.entities[villager_id].name
 	return ""
 
@@ -160,7 +195,7 @@ func _scope(order: Dictionary, world: RefCounted) -> Array:
 	return world.entities_of("villager").filter(
 		func(villager: Villager) -> bool:
 			var is_included: bool = villager.id in order["scope"].get("villagers", [villager.id])
-			if order["action"] in ABOUT_JOBS and not _is_worker(villager, world):
+			if order["action"] in FOR_ADULTS and not _is_worker(villager, world):
 				return false
 			return is_included and villager.id != order["target"]
 	)
@@ -263,6 +298,9 @@ func _ask(order: Dictionary, villager: Villager, world: RefCounted) -> bool:
 		"action": order["id"],
 		"target": null if targets.is_empty() else order["target"],
 	}
+	if order["id"] == Construction.BUILD:
+		asked["target"] = world.entities[order["target"]].building
+		asked["near"] = null  # it has its spot already
 	if order["until_tick"] > 0:
 		asked["until_tick"] = order["until_tick"]
 	var trigger := {"kind": "command", "order": asked, "detail": _detail(order, villager, world)}
@@ -350,6 +388,9 @@ func _carry_out(order: Dictionary, villager: Villager, world: RefCounted, outcom
 	villager.linger_until = 0
 	villager.activity = id
 	villager.order = order
+	if id == Construction.BUILD and not villager.has_fixed_job:
+		villager.job = Jobs.builder()  # so that they go on with it at work
+		villager.job_day = world.calendar.days_elapsed(world.tick)
 	villager.task = {}
 	_answered(order, villager, world, outcome)
 	return true

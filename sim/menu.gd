@@ -2,6 +2,7 @@ extends RefCounted
 ## Menus for the AI to choose from (core rule 1), made from content and from
 ## what's in the world right now.
 
+const Construction := preload("res://construction.gd")
 const Jobs := preload("res://jobs.gd")
 
 
@@ -17,11 +18,15 @@ static func entries(
 		if kind["target"] == "job":
 			menu.append({"id": kind["id"], "hint": kind["hint"], "targets": Jobs.choices()})
 			continue
+		if kind["target"] == "building":
+			menu.append(Construction.menu_entry(kind, world))
+			continue
 		if kind["target"] != "none":
 			targets = world.entities_of(kind["target"]).filter(
 				func(entity: RefCounted) -> bool:
 					return (
 						entity.id != except
+						and (entity.kind != "place" or entity.is_built())
 						and (not is_possible.is_valid() or is_possible.call(kind, entity))
 					)
 			)

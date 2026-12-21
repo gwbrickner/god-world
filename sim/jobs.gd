@@ -4,11 +4,17 @@ extends RefCounted
 ## village will be shortest of, over and over until everyone has one. A job the god
 ## gave someone stays theirs.
 
+const Construction := preload("res://construction.gd")
 const Content := preload("res://content.gd")
 const Place := preload("res://place.gd")
 const Villager := preload("res://villager.gd")
 
 const GATHER := "gather"
+const BUILD := "build"
+
+## At most this share of the workers build, so that someone still gathers. A
+## placeholder.
+const MAX_BUILDERS := 0.5
 
 static var _all: Dictionary[String, Dictionary] = {}
 
@@ -41,26 +47,47 @@ static func items(id: String) -> Array:
 	return _jobs()[id].get("items", []) if exists(id) else []
 
 
+## The job of putting up buildings, or "".
+static func builder() -> String:
+	for id: String in _jobs():
+		if _jobs()[id]["kind"] == BUILD:
+			return id
+	return ""
+
+
 ## Gives each of these villagers who has none yet their job for today.
 func hand_out(workers: Array, world: RefCounted) -> void:
 	var today: int = world.calendar.days_elapsed(world.tick)
 	if workers.all(func(villager: Villager) -> bool: return villager.job_day == today):
 		return
+	# What buildings still need isn't there for anything else.
 	var stock: Dictionary = world.stores.totals(world).duplicate()
+	var wanted := Construction.missing_everywhere(world)
+	for item: String in wanted:
+		stock[item] = stock.get(item, 0) - wanted[item]
+	var builders := _builders_needed(workers, world)
 	var free := []
 	for villager: Villager in workers:
 		if villager.has_fixed_job or villager.job_day == today:
 			_count_on(villager.job, stock, world)
+			builders -= int(villager.job == builder())
 		else:
 			free.append(villager)
 		villager.job_day = today
 	var needed := []
 	for i in free.size():
-		var job := _most_needed(stock, world)
+		var job := builder() if i < builders else _most_needed(stock, world)
 		if not job.is_empty():
 			_count_on(job, stock, world)
 		needed.append(job)
 	_match(free, needed)
+
+
+func _builders_needed(workers: Array, world: RefCounted) -> int:
+	var places := 0
+	for site: Place in Construction.sites(world):
+		places += int(Construction.kind(site.building)["workers"])
+	return mini(places, int(workers.size() * MAX_BUILDERS))
 
 
 ## The gathering job with the item that's lowest compared with what the village
