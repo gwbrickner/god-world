@@ -70,6 +70,9 @@ static func snapshot(world: RefCounted, speed: Speed) -> Dictionary:
 	var projects := Construction.sites(world).map(Construction.describe.bind(world))
 	if not projects.is_empty():
 		body["projects"] = projects
+	var proposals: Array = world.proposals.describe(world)
+	if not proposals.is_empty():
+		body["proposals"] = proposals
 	return body
 
 

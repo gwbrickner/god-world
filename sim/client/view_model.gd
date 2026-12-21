@@ -37,6 +37,10 @@ var time_text := ""
 var island_radius := 0.0
 var places: Array = []  # as in world_static
 var projects: Array = []  # buildings going up, as in a snapshot
+var proposals: Array = []  # buildings that villagers ask for, as in a snapshot
+
+## Ids of the proposals this client answered.
+var answered_proposals: Array[String] = []
 
 ## Goes up when the places or the villagers' names change.
 var static_version := 0
@@ -81,6 +85,7 @@ func apply(type: String, body: Dictionary, message_tick: int) -> void:
 			requested_speed = {}
 			commands.clear()  # the sim sends the open ones again
 			answered_commands.clear()
+			answered_proposals.clear()
 			tick = -1  # the first snapshot places everyone without sliding
 		"world_static":
 			_apply_static(body)
@@ -194,6 +199,7 @@ func _apply_snapshot(body: Dictionary, message_tick: int) -> void:
 		if id not in present:
 			villagers.erase(id)
 	projects = body.get("projects", [])
+	proposals = body.get("proposals", [])
 	time_text = body["time_text"]
 	_apply_speed(body["speed"])
 	tick = message_tick

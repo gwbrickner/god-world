@@ -50,6 +50,9 @@ var task := {}
 ## after a meal is the start of the next one. Change it through meals.gd only.
 var meal := 0.0
 
+## The building they ask their god for, or {}. See proposals.gd.
+var proposal := {}
+
 ## The last day (see Calendar.days_elapsed()) they went hungry because the stores had
 ## no food, or -1.
 var hungry_day := -1
@@ -271,6 +274,7 @@ func save_state() -> Dictionary:
 		"reserved": reserved,
 		"task": task,
 		"meal": meal,
+		"proposal": proposal,
 		"job": job,
 		"job_day": job_day,
 		"has_fixed_job": has_fixed_job,
@@ -322,6 +326,10 @@ func load_state(state: Dictionary) -> void:
 		reserved["until_tick"] = int(reserved["until_tick"])
 	meal = PackedFloat32Array([state.get("meal", 0.0)])[0]  # these two: new in #196
 	hungry_day = int(state.get("hungry_day", -1))
+	proposal = state.get("proposal", {}).duplicate()  # new in #201
+	for field: String in ["day", "count"]:
+		if field in proposal:
+			proposal[field] = int(proposal[field])
 	job = state.get("job", "")  # these three: new in #198
 	job_day = int(state.get("job_day", -1))
 	has_fixed_job = state.get("has_fixed_job", false)

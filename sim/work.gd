@@ -55,6 +55,14 @@ func hand_out_jobs(world: RefCounted) -> void:
 	_jobs.hand_out(workers, world)
 
 
+## Gives everyone but those with a job from the god a new one, for example because
+## there's something to build now.
+func hand_out_again(world: RefCounted) -> void:
+	for villager: Villager in world.entities_of("villager"):
+		if not villager.has_fixed_job:
+			villager.job_day = -1
+
+
 ## Makes this their job until the god says otherwise. With "" they get one by the
 ## rule again, right away. They stop what they were gathering, but not a load they
 ## already have in their hands.

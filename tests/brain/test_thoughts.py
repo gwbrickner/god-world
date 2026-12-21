@@ -226,6 +226,32 @@ def test_goals_off_the_menu_are_left_out_of_a_plan():
     assert "then" not in answer_to(REQUEST["body"], WELL | {"then": [goal("idle", "well")]})
 
 
+PROPOSALS = json.loads((EXAMPLES / "thought_request_proposals.json").read_text())["body"]
+STOREHOUSE = {"building": "storehouse", "near": "forest_1", "reason": "We have nowhere to put the logs."}
+
+
+def test_a_plan_can_ask_for_a_building_when_the_sim_offers_it():
+    plan = WELL | {"propose": STOREHOUSE}
+    assert answer_to(PROPOSALS, plan)["propose"] == STOREHOUSE
+    assert answer_to(PROPOSALS, WELL | {"propose": STOREHOUSE | {"near": None}})["propose"]["near"] is None
+    assert "propose" not in answer_to(PROPOSALS, WELL)
+    assert answer_to(REQUEST["body"], plan)["status"] == "failed", "not offered"
+    for bad in [{"building": "castle"}, {"near": "moon"}, {"reason": ""}]:
+        assert answer_to(PROPOSALS, WELL | {"propose": STOREHOUSE | bad})["status"] == "failed"
+
+
+def test_a_plan_keeps_its_building_when_a_goal_is_left_out():
+    plan = WELL | {"then": [goal("fly")], "propose": STOREHOUSE}
+    assert answer_to(PROPOSALS, plan)["propose"] == STOREHOUSE
+
+
+def test_the_prompt_says_what_can_be_asked_for():
+    prompt = build_prompt(PROPOSALS)
+    assert "- building storehouse: storehouse (2 builders, 30 wood, 10 stone, about 1 work day)" in prompt
+    assert "- near one of: forest_1" in prompt
+    assert '"propose"' not in build_prompt(REQUEST["body"])
+
+
 def test_a_plan_with_nothing_usable_fails():
     assert answer_to(REQUEST["body"], WELL | {"target": "moon", "then": [goal("fly")]})["status"] == "failed"
 

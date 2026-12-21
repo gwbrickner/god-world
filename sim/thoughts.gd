@@ -31,7 +31,8 @@ func _init(brain: BrainLink, config: Dictionary) -> void:
 
 
 ## `others` are the villagers it's about, or who matter for it. `on_answer` gets
-## the world and the action_response, whatever its status. It can't be a lambda
+## the world and the action_response, whatever its status. `extra` is anything else
+## the request has. It can't be a lambda
 ## that uses its own object, for the same reason as above. Without a brain
 ## it does nothing and returns false.
 func ask(
@@ -40,7 +41,8 @@ func ask(
 	trigger: Dictionary,
 	menu: Array,
 	on_answer: Callable,
-	others: Array
+	others: Array,
+	extra := {}
 ) -> bool:
 	if not _brain.is_open():
 		return false
@@ -54,6 +56,7 @@ func ask(
 		"situation": {"time_text": world.time_text(), "stores": _stores(world)},
 		"menu": menu,
 	}
+	body.merge(extra)
 	if not others.is_empty():
 		var listed := _most_important(others, villager, world)
 		var with_needs: bool = trigger["kind"] == "meeting"

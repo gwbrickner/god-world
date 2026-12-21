@@ -4,6 +4,7 @@ extends RefCounted
 ## comes from the AI. Without a brain they're lost: nothing waits for one.
 
 const BrainLink := preload("res://brain_link.gd")
+const Construction := preload("res://construction.gd")
 const Content := preload("res://content.gd")
 const Goals := preload("res://goals.gd")
 const Pushback := preload("res://pushback.gd")
@@ -34,6 +35,7 @@ func _init(world: World, brain: BrainLink, importance: Dictionary) -> void:
 	world.need_got_urgent.connect(_on_need_got_urgent)
 	world.order_answered.connect(_on_order_answered)
 	world.goal_reached.connect(_on_goal_reached)
+	world.proposal_answered.connect(_on_proposal_answered)
 
 
 ## A talk that just ended, for remember_talk() to send now or later.
@@ -78,6 +80,14 @@ func _on_order_answered(
 		world.tick,
 		world.pushback.memory_importance(outcome, _importance["order"])
 	)
+
+
+func _on_proposal_answered(
+	world: World, villager: Villager, proposal: Dictionary, is_approved: bool
+) -> void:
+	var answer := "approved" if is_approved else "turned down"
+	var label: String = Construction.kind(proposal["building"])["label"]
+	_send(world, "god", [villager], "The god %s my %s" % [answer, label])
 
 
 func _on_goal_reached(world: World, villager: Villager, goal: Dictionary) -> void:
