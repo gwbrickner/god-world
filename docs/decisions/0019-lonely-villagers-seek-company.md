@@ -1,4 +1,4 @@
-# 0018: Lonely villagers go and find company
+# 0019: Lonely villagers go and find company
 
 - **Date:** 2026-12-21
 - **Decided by:** Graeson

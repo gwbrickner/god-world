@@ -95,7 +95,7 @@ func _choose(villager: Villager, villagers: Array, world: RefCounted) -> void:
 		_seek_company(villager, villagers, world)
 
 
-## Walks over to the closest villager who also wants to talk (decision 0018).
+## Walks over to the closest villager who also wants to talk (decision 0019).
 ## They stay put, because someone who is walking isn't company to seek.
 func _seek_company(villager: Villager, villagers: Array, world: RefCounted) -> void:
 	var company := _find_partner(villager, villagers, INF)
