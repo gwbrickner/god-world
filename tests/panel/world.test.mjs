@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { apply, cards, emptyWorld } from "../../panel/world.mjs";
+import { apply, cards, emptyWorld, withoutRecap } from "../../panel/world.mjs";
 
 function example(name) {
   return JSON.parse(readFileSync(new URL(`../contracts/client/examples/${name}.json`, import.meta.url), "utf8"));
@@ -56,4 +56,15 @@ test("a restart keeps the same world's villagers, but not another world's", () =
 test("messages for other screens change nothing", () => {
   const world = after(example("welcome"));
   assert.equal(apply(world, example("villager_detail")), world);
+});
+
+test("a recap stays until it's closed, also when the link comes back", () => {
+  const { text } = example("recap").body;
+  assert.equal(emptyWorld().recap, null);
+  const world = after(example("welcome"), example("recap"), example("snapshot"), example("welcome"));
+  assert.equal(world.recap, text);
+  assert.equal(withoutRecap(world).recap, null);
+  const other = example("welcome");
+  other.body.world_id = "another";
+  assert.equal(apply(world, other).recap, null, "it was about another world");
 });

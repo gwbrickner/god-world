@@ -10,7 +10,7 @@ function noMap() {
 }
 
 export function emptyWorld() {
-  return { id: null, tick: 0, timeText: "", speed: null, names: new Map(), villagers: null, ...noMap(), ...noControls(), ...noRequests() };
+  return { id: null, tick: 0, timeText: "", speed: null, names: new Map(), villagers: null, recap: null, ...noMap(), ...noControls(), ...noRequests() };
 }
 
 /** The world after a message. Types this panel doesn't show change nothing. */
@@ -50,11 +50,18 @@ export function apply(world, { type, tick, body }) {
         requestedSpeed: requestAfter(world.requestedSpeed, body.speed),
         ...boardAfter(world, body.requests ?? []),
       };
+    case "recap":
+      return { ...world, recap: body.text };
     case "command_status":
       return withStatus(world, body);
     default:
       return world;
   }
+}
+
+/** Once the recap has been read. */
+export function withoutRecap(world) {
+  return { ...world, recap: null };
 }
 
 /** One card per villager, in the order the sim lists them. null before the first snapshot. */

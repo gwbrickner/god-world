@@ -122,3 +122,22 @@ test("it only sends while the world is there", () => {
   timer.run();
   assert.equal(connection.send("set_speed", { mode: "fast" }), false, "the new link isn't welcomed either");
 });
+
+test("hello says what this viewer saw last, fresh each time", () => {
+  let tick = null;
+  connection = new Connection("ws://village", {
+    onMessage() {},
+    onStatus() {},
+    lastSeenTick: () => tick,
+    makeSocket: (url) => new PretendSocket(url),
+    timers: { set: (run, ms) => (timer = { run, ms }), clear: () => (timer = null) },
+  });
+  connection.connect();
+  last().onopen();
+  assert.ok(!("last_seen_tick" in last().sent[0].body), "someone new");
+  last().onclose({ reason: "" });
+  tick = 500;
+  timer.run();
+  last().onopen();
+  assert.equal(last().sent[0].body.last_seen_tick, 500);
+});

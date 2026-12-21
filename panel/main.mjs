@@ -2,17 +2,24 @@
 
 import { Connection } from "./connection.mjs";
 import { commandBody, shownCommand, withAnswer, withoutFinished, withSpeedRequest } from "./controls.mjs";
+import { browserStorage, lastSeen } from "./last-seen.mjs";
 import { showMap } from "./map-view.mjs";
 import { worldUrl } from "./messages.mjs";
 import { withoutQuestion, withQuestion, withReply } from "./requests.mjs";
 import { showRequests } from "./requests-view.mjs";
 import { show, showLink } from "./view.mjs";
-import { apply, emptyWorld } from "./world.mjs";
+import { apply, emptyWorld, withoutRecap } from "./world.mjs";
 
 let world = emptyWorld();
 
-const connection = new Connection(worldUrl(window.location), {
+const url = worldUrl(window.location);
+const seen = lastSeen(browserStorage(window), url);
+
+const connection = new Connection(url, {
+  lastSeenTick: () => seen.read(),
   onMessage(message) {
+    // Nobody sees what a page in the background gets.
+    if (message.type === "snapshot" && document.visibilityState === "visible") seen.write(message.tick);
     update(apply(world, message));
   },
   onStatus: (isOpen, reason) => showLink(isOpen, reason, world.villagers !== null),
@@ -66,6 +73,7 @@ onClick("fast", () => askForSpeed({ mode: "fast" }));
 onClick("morning", () => askForSpeed({ mode: "fast", until: { next: "morning" } }));
 onClick("confirm", () => answer(true));
 onClick("cancel", () => answer(false));
+onClick("recap-close", () => update(withoutRecap(world)));
 onClick("close", () => update(withoutFinished(world, shownCommand(world)?.id)));
 
 document.getElementById("command").addEventListener("submit", (event) => {
