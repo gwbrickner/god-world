@@ -1,0 +1,12 @@
+{
+  "v": 1,
+  "type": "command",
+  "id": "client-000010",
+  "tick": 1500,
+  "body": {
+    "text": "everyone go to the well",
+    "scope": {
+      "all": true
+    }
+  }
+}

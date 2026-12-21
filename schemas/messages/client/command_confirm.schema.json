@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/gwbrickner/god-world/schemas/messages/client/command_confirm.schema.json",
+  "title": "command_confirm (client -> sim)",
+  "description": "Graeson confirmed or cancelled a planned command.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "command_id",
+    "confirmed"
+  ],
+  "properties": {
+    "command_id": {
+      "$ref": "../common.schema.json#/$defs/id"
+    },
+    "confirmed": {
+      "type": "boolean"
+    }
+  }
+}

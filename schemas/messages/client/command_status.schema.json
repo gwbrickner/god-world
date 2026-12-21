@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/gwbrickner/god-world/schemas/messages/client/command_status.schema.json",
+  "title": "command_status (sim -> client)",
+  "description": "Where a command stands. re is the id of the client's command message; command_id is the id the sim gave it.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "re",
+    "command_id",
+    "status"
+  ],
+  "properties": {
+    "re": {
+      "$ref": "../common.schema.json#/$defs/id"
+    },
+    "command_id": {
+      "$ref": "../common.schema.json#/$defs/id"
+    },
+    "status": {
+      "enum": [
+        "thinking",
+        "planned",
+        "carried_out",
+        "cancelled",
+        "failed"
+      ]
+    },
+    "summary": {
+      "$ref": "../common.schema.json#/$defs/line"
+    },
+    "detail": {
+      "$ref": "../common.schema.json#/$defs/line"
+    }
+  },
+  "if": {
+    "properties": {
+      "status": {
+        "const": "planned"
+      }
+    }
+  },
+  "then": {
+    "required": [
+      "summary"
+    ]
+  }
+}

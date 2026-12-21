@@ -1,0 +1,12 @@
+{
+  "v": 1,
+  "type": "command_status",
+  "id": "sim-000501",
+  "tick": 1500,
+  "body": {
+    "re": "client-000011",
+    "command_id": "cmd-000004",
+    "status": "failed",
+    "detail": "The brain isn't connected, so commands can't be read right now"
+  }
+}

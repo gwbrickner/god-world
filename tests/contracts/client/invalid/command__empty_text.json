@@ -1,0 +1,12 @@
+{
+  "v": 1,
+  "type": "command",
+  "id": "c-1",
+  "tick": 1500,
+  "body": {
+    "text": "",
+    "scope": {
+      "all": true
+    }
+  }
+}
