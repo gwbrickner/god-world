@@ -30,6 +30,10 @@ timeout 60 "$EXE" --headless --log-file "$(win "$TMP/smoke.log")" -- --smoke-tes
 grep -q '^smoke-test: main scene ready' "$TMP/smoke.log" || fail "exported exe never printed the smoke-test marker"
 
 # 2. A world from source, a test client, a clean stop that saves.
+# A fresh checkout has no class cache until it's imported once. The first import
+# after adding a GDExtension can abort at exit (tests/sim/unit.sh), so allow two.
+imp() { timeout 300 "$GODOT" --headless --path "$(win "$ROOT/sim")" --log-file "$(win "$TMP/import.log")" --import; }
+imp || imp || fail "the project doesn't import"
 "$GODOT" --headless --path "$(win "$ROOT/sim")" --log-file "$(win "$TMP/server.log")" -- \
   --server --client-port 0 --save-dir "$(win "$TMP/saves")" --stop-file "$(win "$TMP/stop")" &
 SERVER_PID=$!
@@ -51,7 +55,7 @@ if [ "${CLIENT_SELF_TEST:-0}" = 1 ]; then
   timeout 90 "$EXE" --headless --log-file "$(win "$TMP/self-test.log")" -- --self-test "ws://127.0.0.1:$port/v1/client" \
     || fail "exported client self-test failed"
 else
-  echo "windows: client self-test not enabled yet (#21 turns on CLIENT_SELF_TEST in ci.yml); skipped"
+  echo "windows: the client has no --self-test yet (#21); skipped"
 fi
 
 touch "$TMP/stop"
