@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/gwbrickner/god-world/schemas/item.schema.json",
+  "title": "Item",
+  "description": "Something villagers can gather, carry, store and use (content/items/<id>.json). Phase 5. Lead-designed placeholder; amounts are whole units.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "label",
+    "plural",
+    "carry"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "label": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40,
+      "description": "one of it, shown to Graeson and in prompts (\"log\")"
+    },
+    "plural": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40,
+      "description": "\"logs\""
+    },
+    "carry": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100,
+      "description": "how many one villager carries in one trip (placeholder)"
+    },
+    "food": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100,
+      "description": "hunger refilled by eating one; left out for things that aren't food"
+    }
+  }
+}

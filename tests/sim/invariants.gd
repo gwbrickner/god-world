@@ -41,7 +41,7 @@ func check(world: World) -> PackedStringArray:
 		for feeling: float in [villager.trust, villager.fear]:
 			if not (feeling >= 0.0 and feeling <= 1.0):
 				problems.append("%s has trust or fear at %s" % [villager.id, feeling])
-	# Resource counts join this check when phase 5 adds resources.
+	problems.append_array(_check_goods(world))
 	problems.append_array(_check_save_and_load(world))
 	return problems
 
@@ -81,6 +81,34 @@ func _check_activity(villager: Villager, world: World) -> PackedStringArray:
 	return []
 
 
+## Nothing is below 0, counted twice, lost or promised to two villagers.
+func _check_goods(world: World) -> PackedStringArray:
+	var problems := PackedStringArray()
+	var found := {}
+	var holders := world.entities_of("place") + world.entities_of("villager")
+	for holder: Entity in holders:
+		var counts: Dictionary = holder.stock if holder is Place else holder.carrying
+		for item: String in counts:
+			found[item] = found.get(item, 0) + counts[item]
+			if counts[item] < 0:
+				problems.append("%s has %d of %s" % [holder.id, counts[item], item])
+			if holder is Place and world.stores.available(holder.id, item, world) < 0:
+				problems.append("%s has less %s than is reserved" % [holder.id, item])
+	var items := found.duplicate()
+	items.merge(world.stores.made)
+	for item: String in items:
+		var made: int = world.stores.made.get(item, 0)
+		var used: int = world.stores.used.get(item, 0)
+		if made != found.get(item, 0) + used:
+			problems.append(
+				(
+					"%d of %s were made, but %d are in the village and %d used"
+					% [made, item, found.get(item, 0), used]
+				)
+			)
+	return problems
+
+
 func _check_save_and_load(world: World) -> PackedStringArray:
 	reloaded = null
 	if not _store.write(world):
@@ -100,6 +128,8 @@ func _check_save_and_load(world: World) -> PackedStringArray:
 		problems.append("save and load changed the tick or the world id")
 	if loaded.relationships.save_rows() != world.relationships.save_rows():
 		problems.append("save and load changed the relationships")
+	if loaded.stores.save_rows() != world.stores.save_rows():
+		problems.append("save and load changed how many goods were made or used")
 	if loaded.entities.keys() != world.entities.keys():
 		problems.append("save and load changed which entities there are, or their order")
 		return problems

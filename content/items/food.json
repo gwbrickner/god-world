@@ -1,0 +1,7 @@
+{
+  "id": "food",
+  "label": "basket of food",
+  "plural": "baskets of food",
+  "carry": 5,
+  "food": 40
+}

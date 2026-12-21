@@ -76,7 +76,7 @@ The server dials the brain service (`brain/README.md`) at `ws://localhost:8765/v
 
 The server saves every game hour (`autosave_every_ticks` in `content/config/world.json`) and when it stops, and picks up the save when it starts again. Saves are SQLite files named `<world_id>.sqlite` in Godot's `user://saves/`, or in the folder given by `--save-dir PATH`. `--run-ticks` only loads and saves when it's given `--save-dir`.
 
-Start the server with `infra/run-server.sh`, not `godot ... -- --server`: Godot dies on SIGTERM without running any script, so on its own it loses everything since the last autosave. A save folder holds one world. If a save can't be read, or there's more than one, the sim refuses to start instead of beginning a new world.
+Start the server with `infra/run-server.sh`, not `godot ... -- --server`: Godot dies on SIGTERM without running any script, so on its own it loses everything since the last autosave. A save folder holds one world. If a save can't be read, or there's more than one, the sim refuses to start instead of beginning a new world. A place that's new in `content/places/` is added when the world loads, and villagers in its way step aside. Places that are already in the world never change or disappear, whatever `content/` says. If a new place can't be reached, or cuts off part of another one, the sim refuses to start.
 
 ## Workflow
 
