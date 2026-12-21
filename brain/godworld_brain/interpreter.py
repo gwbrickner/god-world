@@ -1,0 +1,205 @@
+"""Reads a typed command into orders, and writes the line that Graeson confirms.
+
+The model only picks from what the command's own menu and villagers allow. The
+line is written from the orders, so it always says what will really happen.
+"""
+
+from pathlib import Path
+from string import Template
+
+from godworld_brain.content import Order
+from godworld_brain.llm import LLM, Failure
+
+MINUTES_PER_DAY = 1440
+UNIT_MINUTES = {"minutes": 1, "hours": 60, "days": MINUTES_PER_DAY}
+MAX_AMOUNT = 1000
+
+CLOCK_TIME = {"type": "string", "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"}
+
+MAX_ORDERS = 8
+MAX_SUMMARY = 300
+
+TEMPLATE = Template((Path(__file__).parent / "command_prompt.txt").read_text())
+
+# How an order reads for several villagers and for one, without and with an end.
+# An order that isn't here is read back by its label.
+PHRASES = {
+    "go_to": (("walk to {target}", "walks to {target}"), ("wait at {target}", "waits at {target}")),
+    "go_home": (("go home", "goes home"), ("stay home", "stays home")),
+    "carry_on": (("go back to their own routine", "goes back to their own routine"), None),
+}
+
+
+class CannotDo(Exception):
+    """No orders came of the command. The text tells Graeson why."""
+
+    def __init__(self, why: str, is_failure: bool = False) -> None:
+        super().__init__(why)
+        self.is_failure = is_failure  # the model gave no usable answer
+
+
+class Interpreter:
+    def __init__(self, llm: LLM, orders: dict[str, Order], start_minute: int) -> None:
+        self._llm = llm
+        self._orders = orders
+        self._start_minute = start_minute
+
+    async def plan(self, command: dict, tick: int) -> tuple[str, list[dict]]:
+        """The summary and orders of a command given at `tick`, or CannotDo. Costs one model call."""
+        prompt = self.build_prompt(command, tick)
+        answer = await self._llm.complete([{"role": "user", "content": prompt}], self.answer_schema(command))
+        if isinstance(answer, Failure):
+            raise CannotDo(f"I couldn't work that out: {answer.reason}", is_failure=True)
+        cannot = " ".join((answer["cannot"] or "").split()).rstrip(".")
+        if not answer["orders"]:
+            raise CannotDo(f"I can't do that yet: {cannot}" if cannot else "I couldn't tell what you want them to do")
+        orders = [self._order(o, command, tick) for o in answer["orders"]]
+        self._check_one_each(orders, command)
+        summary = ". ".join(self._sentence(o, command, tick) for o in orders)
+        if cannot:
+            summary += f". Left out: {cannot}"
+        if len(summary) > MAX_SUMMARY:
+            # Cutting it short would hide part of what gets confirmed.
+            raise CannotDo("That's too much for one command. Try fewer orders at once")
+        return summary, orders
+
+    def build_prompt(self, command: dict, tick: int) -> str:
+        families: dict[str, list[str]] = {}
+        for villager in _in_scope(command):
+            families.setdefault(villager["family"], []).append(f"{villager['id']} ({villager['name']})")
+        menu = []
+        for entry in command["menu"]:
+            menu.append(f"- {entry['id']}: {entry['hint']}")
+            menu += [f"  - target {t['id']}: {t['label']}" for t in entry.get("targets", [])]
+        return TEMPLATE.substitute(
+            villagers="\n".join(f"- The {name} family: {', '.join(them)}" for name, them in families.items()),
+            orders="\n".join(menu),
+            time=_clock_text(self._minute_of_day(tick)),
+            text=command["text"],
+        )
+
+    def answer_schema(self, command: dict) -> dict:
+        ids = [v["id"] for v in _in_scope(command)]
+        who = {"anyOf": [{"const": "everyone"}, {"type": "array", "minItems": 1, "items": {"enum": ids}}]}
+        until = {
+            "anyOf": [
+                {"type": "null"},
+                _object({"day": {"enum": ["today", "tomorrow"]}, "time": CLOCK_TIME}),
+                _object(
+                    {
+                        "amount": {"type": "integer", "minimum": 1, "maximum": MAX_AMOUNT},
+                        "unit": {"enum": list(UNIT_MINUTES)},
+                    }
+                ),
+            ]
+        }
+        options = []
+        for entry in command["menu"]:
+            targets = [t["id"] for t in entry.get("targets", [])]
+            fields = {
+                "who": who,
+                "action": {"const": entry["id"]},
+                "target": {"enum": targets} if targets else {"type": "null"},
+                "until": until if self._can_wait(entry["id"]) else {"type": "null"},
+            }
+            options.append(_object(fields))
+        cannot = {"anyOf": [{"type": "null"}, {"type": "string", "minLength": 1, "maxLength": 160}]}
+        orders = {"type": "array", "maxItems": MAX_ORDERS, "items": {"anyOf": options}}
+        # In this order, so that the model settles what can't be done before it picks orders.
+        return _object({"cannot": cannot, "orders": orders})
+
+    def _can_wait(self, action: str) -> bool:
+        return action in self._orders and self._orders[action].can_wait
+
+    def _minute_of_day(self, tick: int) -> int:
+        return (self._start_minute + tick) % MINUTES_PER_DAY
+
+    def _order(self, answer: dict, command: dict, tick: int) -> dict:
+        """One of the model's orders, as the contract writes it."""
+        everyone = [v["id"] for v in _in_scope(command)]
+        ids = everyone if answer["who"] == "everyone" else [i for i in everyone if i in answer["who"]]
+        is_all = "all" in command["scope"] and ids == everyone
+        order = {
+            "scope": {"all": True} if is_all else {"villagers": ids},
+            "action": answer["action"],
+            "target": answer["target"],
+        }
+        if answer["until"] is not None:
+            order["until_tick"] = self._until_tick(answer["until"], tick)
+        return order
+
+    def _until_tick(self, until: dict, tick: int) -> int:
+        if "amount" in until:
+            return tick + until["amount"] * UNIT_MINUTES[until["unit"]]
+        hours, minutes = until["time"].split(":")
+        end = tick - self._minute_of_day(tick) + int(hours) * 60 + int(minutes)
+        if until["day"] == "tomorrow" or end <= tick:  # "until 06:00", said in the evening
+            end += MINUTES_PER_DAY
+        return end
+
+    def _check_one_each(self, orders: list[dict], command: dict) -> None:
+        seen: set[str] = set()
+        for order in orders:
+            ids = {v["id"] for v in _ordered(order, command)}
+            if ids & seen:
+                raise CannotDo("I can only give each villager one order at a time")
+            seen |= ids
+
+    def _sentence(self, order: dict, command: dict, tick: int) -> str:
+        villagers = _ordered(order, command)
+        is_all = "all" in order["scope"] and len(villagers) > 1
+        who = f"All {len(villagers)} villagers" if is_all else _names(villagers, command)
+        end = f" until {self._end_text(order['until_tick'], tick)}" if "until_tick" in order else ""
+        target = _target_text(order, command)
+        phrases = PHRASES.get(order["action"], (None, None))[1 if end else 0]
+        if phrases is None:
+            label = self._orders[order["action"]].label if order["action"] in self._orders else order["action"]
+            return f"{who}: {label}" + (f", {target}" if target else "") + end
+        return f"{who} {phrases[len(villagers) == 1].format(target=target)}{end}"
+
+    def _end_text(self, end: int, tick: int) -> str:
+        days = (self._start_minute + end) // MINUTES_PER_DAY - (self._start_minute + tick) // MINUTES_PER_DAY
+        text = _clock_text(self._minute_of_day(end))
+        if days == 1:
+            text += " tomorrow"
+        elif days > 1:
+            text += f" in {days} days"
+        return text
+
+
+def _in_scope(command: dict) -> list[dict]:
+    """The villagers the command may be about."""
+    if "all" in command["scope"]:
+        return command["villagers"]
+    return [v for v in command["villagers"] if v["id"] in command["scope"]["villagers"]]
+
+
+def _ordered(order: dict, command: dict) -> list[dict]:
+    return _in_scope(command | {"scope": order["scope"]})
+
+
+def _names(villagers: list[dict], command: dict) -> str:
+    """First names, or full ones where two villagers share a first name."""
+    first_names = [v["name"].split()[0] for v in command["villagers"]]
+    names = [v["name"] if first_names.count(v["name"].split()[0]) > 1 else v["name"].split()[0] for v in villagers]
+    return names[0] if len(names) == 1 else f"{', '.join(names[:-1])} and {names[-1]}"
+
+
+def _target_text(order: dict, command: dict) -> str:
+    """ "The well" as "the well", but "Holt house" as "the Holt house"."""
+    if order["target"] is None:
+        return ""
+    entry = next(e for e in command["menu"] if e["id"] == order["action"])
+    label = next(t["label"] for t in entry["targets"] if t["id"] == order["target"])
+    label = label.removeprefix("The ").removeprefix("the ")
+    if label.split()[0].lower() not in {v["family"] for v in command["villagers"]}:
+        label = label[0].lower() + label[1:]
+    return f"the {label}"
+
+
+def _clock_text(minute: int) -> str:
+    return f"{minute // 60:02d}:{minute % 60:02d}"
+
+
+def _object(fields: dict) -> dict:
+    return {"type": "object", "additionalProperties": False, "required": list(fields), "properties": fields}

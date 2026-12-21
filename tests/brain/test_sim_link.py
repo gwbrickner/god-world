@@ -45,8 +45,8 @@ def assert_still_talking(client, sim) -> None:
 
 def closed(sim) -> tuple[int, str]:
     with pytest.raises(WebSocketDisconnect) as e:
-        while json.loads(sim.receive_text())["type"] == "action_response":
-            pass
+        while True:  # past any answers sent before it closed
+            sim.receive_text()
     return e.value.code, e.value.reason
 
 
