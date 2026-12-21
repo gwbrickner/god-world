@@ -280,7 +280,7 @@ Each phase ends with something you can actually watch run. Save and load exist f
 5. **Economy and building:** resources, gathering, data-driven buildings and construction projects.
    - Scope (decision 0028): wood, stone, clay, food, fibre and ore at spots that regrow slowly; food is eaten from the store, and an empty store sends villagers foraging; jobs by rule with Graeson's override; work hours; slower walking; house, storehouse, drying rack and workshop as projects, which villagers can also propose for Graeson to approve; the workshop makes tools.
    - Done when: over 7 game days on staging with the real model, everyone works their hours, stock rises and falls without going wrong, food runs low once and they forage, regrowth shows, an ordered building gets built and a villager proposal reaches Graeson (decision 0028).
-6. **Request board and phone panel**, plus scholars and thinking by personality (decision 0034), the "while you were away" recap and a simple 2D map. The panel is clean and simple until the art pass (decision 0035).
+6. **Request board and phone panel**, plus scholars and thinking by personality (decision 0034), the "while you were away" recap and a simple 2D map. The panel has a cozy game look from the start (decision 0035).
 7. **Life cycle:** aging, families, births, deaths, the chronicle.
 8. **Eras:** tech tree, inventions, first era change from Medieval to Renaissance.
 9. **Art pass:** free low-poly packs (Kenney, Quaternius), day and night, seasons, weather.

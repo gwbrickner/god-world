@@ -18,13 +18,21 @@ Phase 6 is the request board, plus scholars and thinking by personality (decisio
 4. **While you were away** (decision 0026): a short recap when he opens the panel, of what happened since he last looked, written from talk summaries and reflections.
 5. **A simple 2D map** on the panel: a top-down island with villagers, buildings and spots.
 
-**The look:** clean and simple. Plain, readable cards and big buttons that work one-handed. It gets a cozy restyle in the Phase 9 art pass.
+**The look:** cozy game style from the start. Graeson first picked "clean and simple", then corrected it the same day: "i meant to say the cozy feel for UI now". So: warm colors, little icons and a parchment notice-board feel, still with big buttons that work one-handed. Some of it may be redone in the Phase 9 art pass, so it shares colors and icons with the PC client where it can.
 
 ## Not in Phase 6
 
 - **Villagers bargain** (the `negotiate` pushback answer, design: Pushback). It waits for a later phase, so `negotiate` stays off the menu (decision 0024).
 - The village news and the chronicler are Phase 7 (life cycle).
 
-## Open
+## Done when (Graeson picked lead's recommendation, "requests you answer")
 
-When Phase 6 counts as done. Graeson skipped that question; lead asks again before the phase ends. Nothing before the check depends on it.
+On staging with the real model, over 3 game days:
+
+- villagers post requests to the board, at least one of them a scholar's invention
+- Graeson answers one with yes, one with no and one with **build it**, from his phone
+- the villagers who asked remember his answer
+- **build it** opens a `villager-request` GitHub issue with who asked, why, the village and the era
+- the "while you were away" recap and the 2D map work on the panel
+
+Lead runs the check and posts the result on the Phase 6 Status issue. The three answers need Graeson, so lead sends him a push when the requests are up.
