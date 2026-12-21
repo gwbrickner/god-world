@@ -82,10 +82,15 @@ func _state(world: World) -> Dictionary:
 func test_the_menu_lists_every_order_with_its_targets() -> void:
 	var menu := _orders.menu(_world)
 	assert_eq(
-		menu.map(func(e: Dictionary) -> String: return e["id"]), ["carry_on", "go_home", "go_to"]
+		menu.map(func(e: Dictionary) -> String: return e["id"]),
+		["carry_on", "gather", "go_home", "go_to"]
 	)
-	assert_false("targets" in menu[1])
-	assert_eq(menu[2]["targets"].size(), _world.entities_of("place").size())
+	assert_eq(
+		menu[1]["targets"].map(func(t: Dictionary) -> String: return t["id"]),
+		["forest_1", "quarry_1"]
+	)
+	assert_false("targets" in menu[2])
+	assert_eq(menu[3]["targets"].size(), _world.entities_of("place").size())
 
 
 func test_everyone_goes_to_the_well() -> void:

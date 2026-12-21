@@ -155,7 +155,7 @@ func test_a_command_goes_to_the_brain_with_what_it_needs() -> void:
 	var menu := {}
 	for entry: Dictionary in body["menu"]:
 		menu[entry["id"]] = entry.get("targets", [])
-	assert_eq(menu.keys(), ["carry_on", "go_home", "go_to"])
+	assert_eq(menu.keys(), ["carry_on", "gather", "go_home", "go_to"])
 	assert_eq(menu["go_home"], [])
 	assert_eq(menu["go_to"].size(), _world.entities_of("place").size())
 	assert_has(menu["go_to"], {"id": "well", "label": _world.entities["well"].label})

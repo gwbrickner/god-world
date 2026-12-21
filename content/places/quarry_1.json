@@ -1,0 +1,12 @@
+{
+  "id": "quarry_1",
+  "label": "The quarry",
+  "x": 30,
+  "z": -30,
+  "radius": 5,
+  "provides": [],
+  "resource": {
+    "item": "stone",
+    "minutes_per_unit": 20
+  }
+}

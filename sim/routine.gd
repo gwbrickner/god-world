@@ -3,6 +3,7 @@ extends RefCounted
 ## each villager does whatever scores highest (utility scoring). The same world
 ## state always gives the same choices.
 
+const Gathering := preload("res://gathering.gd")
 const Place := preload("res://place.gd")
 const Villager := preload("res://villager.gd")
 
@@ -103,17 +104,17 @@ func _plan_day(villager: Villager, world: RefCounted) -> void:
 
 ## Whether an order from the god keeps them from choosing for themselves. It's
 ## done once they get there, or, with an end time, at that tick. Waiting ends
-## early at bedtime or when a need gets urgent (decision 0020).
+## early at bedtime or when a need gets urgent (decision 0020), and so does gathering.
 func _is_under_orders(villager: Villager, world: RefCounted) -> bool:
 	if villager.order.is_empty():
 		return false
 	if villager.is_walking():
 		return true
-	if (
-		world.tick < villager.order["until_tick"]
-		and not is_bedtime(world.calendar.minute_of_day(world.tick))
-		and not _has_urgent_need(villager)
-	):
+	var is_interrupted: bool = world.is_bedtime() or _has_urgent_need(villager)
+	if villager.order["id"] == Gathering.GATHER:
+		if Gathering.step(villager, is_interrupted, world):
+			return true
+	elif world.tick < villager.order["until_tick"] and not is_interrupted:
 		return true
 	villager.order = {}
 	# As if they had strolled over: with nothing better to do, they stay a while.

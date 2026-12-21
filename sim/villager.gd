@@ -270,6 +270,8 @@ func load_state(state: Dictionary) -> void:
 	order = state.get("order", {}).duplicate()  # new in #75
 	if not order.is_empty():
 		order["until_tick"] = int(order["until_tick"])
+		if "work_until" in order:  # new in #190
+			order["work_until"] = int(order["work_until"])
 	considering = state.get("considering", {}).duplicate()  # these four: new in #115
 	if not considering.is_empty():
 		considering["until_tick"] = int(considering["until_tick"])
