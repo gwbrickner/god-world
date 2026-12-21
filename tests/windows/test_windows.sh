@@ -10,6 +10,7 @@
 #    through godot-sqlite's Windows DLL.
 # 3. With CLIENT_SELF_TEST=1 (once #21 lands), the exported client connects to
 #    that world and checks what it gets.
+# 4. The launcher gets, updates and starts the client (test_play.sh).
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -66,4 +67,5 @@ wait "$SERVER_PID"; status=$?; SERVER_PID=""
 grep -q '^server: stopped at tick' "$TMP/server.log" || fail "server didn't report a clean stop"
 ls "$TMP/saves"/*.sqlite >/dev/null 2>&1 || fail "no save written (godot-sqlite on Windows)"
 errors_in "$TMP/server.log" "$TMP/smoke.log" && fail "errors in the logs"
+"$ROOT/tests/windows/test_play.sh" || fail "the launcher failed"
 echo "WINDOWS OK"
