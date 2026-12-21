@@ -14,3 +14,7 @@
 - The inspector asks for one villager's details with `inspect` and gets `villager_detail`, both only while it's open.
 
 Watch-only, per Graeson's Phase 1 design (decision 0009). Phase 3 adds commands.
+
+## Amended
+
+2026-12-21: `set_speed` and the `speed` field were added for Phase 2 (decision 0016), before anything was built against v1, so `v` stays 1.

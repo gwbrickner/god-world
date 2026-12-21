@@ -7,7 +7,8 @@
   "additionalProperties": false,
   "required": [
     "time_text",
-    "villagers"
+    "villagers",
+    "speed"
   ],
   "properties": {
     "time_text": {
@@ -57,6 +58,34 @@
               "maximum": 100
             }
           }
+        }
+      }
+    },
+    "speed": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mode",
+        "until_tick"
+      ],
+      "description": "The world's speed (decision 0016). until_tick is when a fast-forward target ends it, or null.",
+      "properties": {
+        "mode": {
+          "enum": [
+            "idle",
+            "normal",
+            "fast"
+          ]
+        },
+        "until_tick": {
+          "oneOf": [
+            {
+              "$ref": "../common.schema.json#/$defs/tick"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       }
     }

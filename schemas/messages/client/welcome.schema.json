@@ -9,7 +9,8 @@
     "world_id",
     "sim_version",
     "time_text",
-    "max_snapshots_per_second"
+    "max_snapshots_per_second",
+    "speed"
   ],
   "properties": {
     "world_id": {
@@ -26,6 +27,34 @@
     "max_snapshots_per_second": {
       "type": "number",
       "exclusiveMinimum": 0
+    },
+    "speed": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mode",
+        "until_tick"
+      ],
+      "description": "The world's speed (decision 0016). until_tick is when a fast-forward target ends it, or null.",
+      "properties": {
+        "mode": {
+          "enum": [
+            "idle",
+            "normal",
+            "fast"
+          ]
+        },
+        "until_tick": {
+          "oneOf": [
+            {
+              "$ref": "../common.schema.json#/$defs/tick"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
     }
   }
 }

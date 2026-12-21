@@ -1,0 +1,12 @@
+{
+  "v": 1,
+  "type": "set_speed",
+  "id": "client-000006",
+  "tick": 1442,
+  "body": {
+    "mode": "fast",
+    "until": {
+      "days": 3
+    }
+  }
+}

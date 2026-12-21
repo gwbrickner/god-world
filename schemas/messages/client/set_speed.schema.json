@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/gwbrickner/god-world/schemas/messages/client/set_speed.schema.json",
+  "title": "set_speed (client -> sim)",
+  "description": "Change the world's speed (decision 0016). fast with no until is a toggle that stays on; until targets drop back to normal on their own.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mode"
+  ],
+  "properties": {
+    "mode": {
+      "enum": [
+        "normal",
+        "fast"
+      ]
+    },
+    "until": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "next"
+          ],
+          "properties": {
+            "next": {
+              "enum": [
+                "morning",
+                "season"
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "days"
+          ],
+          "properties": {
+            "days": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 40
+            }
+          }
+        }
+      ]
+    }
+  },
+  "if": {
+    "properties": {
+      "mode": {
+        "const": "normal"
+      }
+    }
+  },
+  "then": {
+    "not": {
+      "required": [
+        "until"
+      ]
+    }
+  }
+}
