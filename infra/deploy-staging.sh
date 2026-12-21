@@ -38,7 +38,7 @@ else
   run git clone --quiet --branch main "$source_url" "$REPO"
 fi
 
-run mkdir -p "$STAGING/saves" "$UNIT_DIR"
+run mkdir -p "$STAGING/saves" "$STAGING/memory" "$UNIT_DIR"
 # The brain first, so the world finds it when it starts. A checkout from
 # before the brain existed has only the world's unit.
 units=()
