@@ -83,7 +83,7 @@ The inspector asks only when Graeson opens it, and again each game minute while 
 
 - `set_speed` with `mode: fast` and no `until` is a toggle that stays on until a `set_speed` with `mode: normal`.
 - `until` can be `{"next": "morning"}` (06:00), `{"next": "season"}`, or `{"days": N}` (1 to 40). The sim works out `until_tick` and returns to normal when it gets there.
-- A client can't ask for idle. The world goes idle on its own when the last client disconnects, and that cancels any fast-forward. The first client to connect brings it back to normal.
+- A client can't ask for idle. The world goes idle on its own when the last client disconnects, and that cancels any fast-forward. The first client to connect brings it back to normal. Clients whose `hello` says `kind: "watcher"` (programs such as the phone-alert watcher, #294) don't count: with only watchers connected the world goes idle, and a watcher connecting doesn't wake it.
 - With several clients connected, the last `set_speed` wins. Everyone sees the change in the next snapshot.
 
 ### Commands (phase 3)
@@ -128,3 +128,7 @@ Adding an optional field isn't a breaking change. Removing or renaming a field, 
 
 - `history`: the village's permanent history, oldest first. Each entry has `tick`, `date`, `kind` (`birth`, `wedding`, `death`, `first` for the first finished building of a kind, `made` for a request built through build it), `text` and `villager_ids` (who it's about, who may be dead by now).
 - `news`: the daily news, the last 7 days at first. Each entry has `tick`, `date` and `text`.
+
+### Families (phase 7)
+
+#292. `families` lists everyone who ever lived in the world, for the panel's cards and family tree. It's sent after `world_static`, and again with the whole list whenever it changes: a birth, a death, a new stage or a birthday. The living come first in snapshot order, then the dead oldest first. Each person has `id`, `name`, `family`, `age` (whole years; at death for the dead), `parents` (0 to 2 ids, who may be dead), `partner` (`{villager_id, stage}` or null; for the dead, the one they had when they died) and, for the dead only, `died` (`tick`, `date`, `cause`). Children aren't listed: they're the people who name this one as a parent.

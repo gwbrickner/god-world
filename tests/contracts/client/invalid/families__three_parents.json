@@ -1,0 +1,60 @@
+{
+  "v": 1,
+  "type": "families",
+  "id": "sim-000500",
+  "tick": 90000,
+  "body": {
+    "people": [
+      {
+        "id": "v-oskar",
+        "name": "Oskar Fenn",
+        "family": "fenn",
+        "age": 41,
+        "parents": [
+          "a",
+          "b",
+          "c"
+        ],
+        "partner": {
+          "villager_id": "v-lise",
+          "stage": "married"
+        }
+      },
+      {
+        "id": "v-lise",
+        "name": "Lise Fenn",
+        "family": "fenn",
+        "age": 38,
+        "parents": [],
+        "partner": {
+          "villager_id": "v-oskar",
+          "stage": "married"
+        }
+      },
+      {
+        "id": "v-bram",
+        "name": "Bram Fenn",
+        "family": "fenn",
+        "age": 2,
+        "parents": [
+          "v-oskar",
+          "v-lise"
+        ],
+        "partner": null
+      },
+      {
+        "id": "v-hanne",
+        "name": "Hanne Fenn",
+        "family": "fenn",
+        "age": 74,
+        "parents": [],
+        "partner": null,
+        "died": {
+          "tick": 20160,
+          "date": "autumn day 6, year 2",
+          "cause": "old_age"
+        }
+      }
+    ]
+  }
+}

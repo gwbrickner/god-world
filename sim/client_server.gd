@@ -53,6 +53,7 @@ class Client:
 	var greeted := false
 	var static_text := ""  # the world_static body they have
 	var graves := 0  # how many they know of
+	var families_text := ""  # the families body they have
 	var history := -1  # how many entries of it they know of, or -1 before the first message
 	var news_tick := -1  # up to when they have the news, or -1 before the first message
 	var snapshot_tick := -1
@@ -327,9 +328,10 @@ func _is_until(value: Variant) -> bool:
 	)
 
 
-## Sends the static world, the graves, the history and the news if they're new to them,
-## and a snapshot if there's a tick they haven't seen, they aren't getting them too fast
-## and the last one is out the door. A slow client therefore skips to the newest.
+## Sends the static world, the graves, the families, the history and the news if they're
+## new to them, and a snapshot if there's a tick they haven't seen, they aren't getting
+## them too fast and the last one is out the door. A slow client therefore skips to the
+## newest.
 func _send_updates(client: Client, world: RefCounted) -> void:
 	var now := Time.get_ticks_msec()
 	if (
@@ -348,6 +350,11 @@ func _send_updates(client: Client, world: RefCounted) -> void:
 		client.graves = graves
 		send(client, "graves", Messages.graves(world))
 	_send_chronicle(client, world)
+	var families := Messages.families(world)
+	var families_text := JSON.stringify(families)
+	if families_text != client.families_text:
+		client.families_text = families_text
+		send(client, "families", families)
 	send(client, "snapshot", Messages.snapshot(world, _speed))
 	client.snapshot_tick = world.tick
 	client.next_snapshot_msec = now + ceili(1000.0 / _max_snapshots_per_second)

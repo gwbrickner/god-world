@@ -10,7 +10,7 @@ function noMap() {
 }
 
 export function emptyWorld() {
-  return { id: null, tick: 0, timeText: "", speed: null, names: new Map(), villagers: null, ...noMap(), ...noControls(), ...noRequests() };
+  return { id: null, tick: 0, timeText: "", speed: null, names: new Map(), villagers: null, villageEmpty: false, graves: [], people: [], history: [], news: [], ...noMap(), ...noControls(), ...noRequests() };
 }
 
 /** The world after a message. Types this panel doesn't show change nothing. */
@@ -28,6 +28,8 @@ export function apply(world, { type, tick, body }) {
         tick,
         timeText: body.time_text,
         speed: body.speed,
+        history: [], // the sim sends them again, whole
+        news: [],
       };
     }
     case "world_static":
@@ -44,12 +46,21 @@ export function apply(world, { type, tick, body }) {
         timeText: body.time_text,
         speed: body.speed,
         villagers: body.villagers,
+        villageEmpty: body.village_empty === true,
         projects: body.projects ?? [],
         resources: body.resources ?? {},
         stores: body.stores ?? {},
         requestedSpeed: requestAfter(world.requestedSpeed, body.speed),
         ...boardAfter(world, body.requests ?? []),
       };
+    case "families":
+      return { ...world, people: body.people };
+    case "graves":
+      return { ...world, graves: body.graves };
+    case "history":
+      return { ...world, history: [...world.history, ...body.entries] };
+    case "news":
+      return { ...world, news: [...world.news, ...body.entries] };
     case "command_status":
       return withStatus(world, body);
     default:
@@ -65,6 +76,7 @@ export function cards(world) {
     ...whoIs(world, villager.id),
     activity: villager.activity,
     job: villager.job ?? null,
+    health: villager.health ?? null,
   }));
 }
 
