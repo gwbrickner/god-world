@@ -1,0 +1,12 @@
+{
+  "v": 1,
+  "type": "welcome",
+  "id": "sim-000400",
+  "tick": 1441,
+  "body": {
+    "world_id": "9f2c1a7be04d3e11",
+    "sim_version": "0.1.0",
+    "time_text": "spring day 2, year 1, 06:01",
+    "max_snapshots_per_second": 4
+  }
+}

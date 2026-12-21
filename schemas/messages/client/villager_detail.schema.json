@@ -1,0 +1,96 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/gwbrickner/god-world/schemas/messages/client/villager_detail.schema.json",
+  "title": "villager_detail (sim -> client)",
+  "description": "One villager's details, in answer to inspect. found=false when the id is unknown.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "re",
+    "found"
+  ],
+  "properties": {
+    "re": {
+      "$ref": "../common.schema.json#/$defs/id"
+    },
+    "found": {
+      "type": "boolean"
+    },
+    "villager": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "family",
+        "house",
+        "age",
+        "traits",
+        "needs",
+        "activity",
+        "place"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "../common.schema.json#/$defs/id"
+        },
+        "name": {
+          "$ref": "../common.schema.json#/$defs/line"
+        },
+        "family": {
+          "$ref": "../common.schema.json#/$defs/content_id"
+        },
+        "house": {
+          "$ref": "../common.schema.json#/$defs/content_id"
+        },
+        "age": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "traits": {
+          "$ref": "../common.schema.json#/$defs/unit_map"
+        },
+        "needs": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          }
+        },
+        "activity": {
+          "$ref": "../common.schema.json#/$defs/line"
+        },
+        "place": {
+          "oneOf": [
+            {
+              "$ref": "../common.schema.json#/$defs/content_id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    }
+  },
+  "if": {
+    "properties": {
+      "found": {
+        "const": true
+      }
+    }
+  },
+  "then": {
+    "required": [
+      "villager"
+    ]
+  },
+  "else": {
+    "not": {
+      "required": [
+        "villager"
+      ]
+    }
+  }
+}

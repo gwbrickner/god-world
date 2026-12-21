@@ -1,6 +1,6 @@
 # Sim-brain contract (v1)
 
-Approved by Graeson on 2026-12-21 (decision 0008). This is the minimum that phases 1 to 3 need. Later phases extend it, and every change needs his approval.
+Approved by Graeson on 2026-12-21 (decision 0008). This is the minimum that phases 1 to 3 need. Later phases extend it. Changes are lead's call (decision 0013), matching Graeson's design.
 
 The sim (Godot, headless) owns the world. The brain (Python) owns the thought queue, prompts, LLM calls and, from phase 4, villager memory. The brain never changes world state: it sends choices and orders, and the sim validates and runs them (core rule 1).
 
