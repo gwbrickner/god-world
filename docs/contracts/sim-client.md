@@ -47,7 +47,7 @@ A client that sends anything before `hello`, or a message that fails its schema,
 
 ### Positions and smooth movement
 
-Positions are in metres on the island's ground plane (`x`, `z`, Godot's axes, Y up). The well is at 0,0. At normal speed a tick lasts 5 real seconds, so the client blends each villager between the last two snapshots it got. It therefore shows the world about one tick behind, and walking looks smooth without extra traffic. When a villager's position jumps by more than 10 m between two snapshots (a load or a catch-up, say), the client snaps them there instead of sliding.
+Positions are in metres on the island's ground plane (`x`, `z`, Godot's axes, Y up). The well is at 0,0. At normal speed a tick lasts 5 real seconds, so the client blends each villager between the last two snapshots it got. It therefore shows the world about one tick behind, and walking looks smooth without extra traffic. When a snapshot isn't 1 or 2 ticks after the one before it (a load, a catch-up, or time going backward), the client snaps everyone to their new spots instead of sliding. Distance can't be the test, because villagers walk 60 m a tick, so most walks fit inside one tick (measured on #21: 232 of 258 moves over 10 m). Snapshots carry only end points, so a villager sliding past a building can cut its corner. That's accepted for now.
 
 ### snapshot
 
