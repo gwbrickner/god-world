@@ -7,6 +7,8 @@
   "provides": [],
   "resource": {
     "item": "wood",
-    "minutes_per_unit": 15
+    "minutes_per_unit": 15,
+    "amount": 600,
+    "regrow_per_day": 30
   }
 }
