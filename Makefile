@@ -35,8 +35,10 @@ test-brain: ## Brain service tests
 test-ci: ## Tests for CI tooling (PR title and body checks)
 	$(PY) pytest -q tests/ci
 
-test-sim: ## Boot the Godot sim headless and require a clean exit
+test-sim: ## Sim tests, headless: smoke test, command-line modes, GUT unit tests
 	GODOT=$(GODOT) tests/sim/smoke.sh
+	GODOT=$(GODOT) tests/sim/modes.sh
+	GODOT=$(GODOT) tests/sim/unit.sh
 
 test-infra: ## Infra script tests (dry runs only)
 	$(PY) pytest -q tests/infra

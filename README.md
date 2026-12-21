@@ -29,10 +29,20 @@ You need:
 ```sh
 make setup   # creates .venv with the Python tools via uv, installs git hooks
 make lint    # every formatter and linter, same as CI
-make test    # runs every test suite: content check, brain tests, sim smoke test
+make test    # runs every test suite: content check, brain tests, sim tests
 ```
 
 Run `make help` to list every target.
+
+## Running the sim
+
+```sh
+godot --headless --path sim -- --server          # run the world at normal speed until stopped
+godot --headless --path sim -- --run-ticks 1440  # run one game day as fast as possible, then exit
+godot --headless --path sim -- --smoke-test      # check that the project boots, then exit
+```
+
+One tick is one game minute, and normal speed is one tick every 5 real seconds. The world's start time and the season names are placeholders to tune in `content/config/world.json`.
 
 ## Workflow
 
