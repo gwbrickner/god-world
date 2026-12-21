@@ -1,8 +1,9 @@
 extends SceneTree
 ## A small PC client for tests: connects, says hello, inspects two villagers,
 ## fast-forwards to the next morning, gives a command, cancels its plan, and
-## prints every message it gets as one JSON line. Quits after the cancel and the
-## second snapshot, with exit code 1 if that takes over 20 seconds.
+## prints every message it gets as one JSON line. Quits after the cancel (or,
+## without a brain, the failure) and the second snapshot, with exit code 1 if
+## that takes over 20 seconds.
 ##
 ##   godot --headless --path sim -s <this file> -- <port>
 
@@ -11,7 +12,7 @@ const GIVE_UP_MSEC := 20_000
 var _peer := WebSocketPeer.new()
 var _greeted := false
 var _snapshots := 0
-var _cancelled := false
+var _is_command_over := false
 
 
 func _initialize() -> void:
@@ -35,7 +36,7 @@ func _process(_delta: float) -> bool:
 			_snapshots += 1
 		elif message["type"] == "command_status":
 			_on_status(message["body"])
-	if _snapshots >= 2 and _cancelled:
+	if _snapshots >= 2 and _is_command_over:
 		quit(0)
 	elif Time.get_ticks_msec() > GIVE_UP_MSEC:
 		printerr("ERROR: gave up waiting for the server")
@@ -46,7 +47,7 @@ func _process(_delta: float) -> bool:
 func _on_status(body: Dictionary) -> void:
 	if body["status"] == "planned":
 		_send("command_confirm", {"command_id": body["command_id"], "confirmed": false})
-	_cancelled = body["status"] == "cancelled"
+	_is_command_over = body["status"] in ["cancelled", "failed"]
 
 
 func _send(type: String, body: Dictionary) -> void:

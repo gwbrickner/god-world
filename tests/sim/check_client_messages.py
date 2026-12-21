@@ -1,4 +1,7 @@
-"""Check messages the sim really sent (JSON lines on stdin) against the sim-client schemas."""
+"""Check messages the sim really sent (JSON lines on stdin) against the sim-client schemas.
+
+With --no-brain, the command in them has to fail for that reason.
+"""
 
 import json
 import sys
@@ -24,8 +27,9 @@ def main() -> int:
     if speeds[0] != normal or speeds[-1] != fast:
         problems.append(f"speed should go from normal to fast until tick 1440, got {speeds}")
     statuses = [m["body"]["status"] for m in messages if m.get("type") == "command_status"]
-    if statuses != ["thinking", "planned", "cancelled"]:
-        problems.append(f"the command should be thought about, planned and cancelled, got {statuses}")
+    expected = ["failed"] if "--no-brain" in sys.argv else ["thinking", "planned", "cancelled"]
+    if statuses != expected:
+        problems.append(f"the command should go through {expected}, got {statuses}")
     for problem in problems:
         print(f"FAIL {problem}")
     print(f"{len(messages)} messages checked, {len(problems)} problem(s)")
