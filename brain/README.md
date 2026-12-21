@@ -18,3 +18,5 @@ An option beats its environment variable.
 
 - `ws://<host>:<port>/v1/sim`: the sim connects here (`docs/contracts/sim-brain.md`), one at a time. A message that breaks the contract closes the connection with code 1008 and the reason. A second sim is closed with 1013.
 - `http://<host>:<port>/v1/health`: `{"ok": true, "sim_connected": false}`
+
+`llm.py` is the only way to the model: `LlamaServer.complete(messages, schema)` returns an object that matches the schema, or a `Failure` with the reason. Tests use `FakeLLM` instead. To ask the real model one question: `uv run python infra/check_llm.py --real` from the repo root.
