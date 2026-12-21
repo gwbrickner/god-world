@@ -1,0 +1,244 @@
+"""The prompt, what the model may answer, the queue and its stats."""
+
+import asyncio
+import json
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+from godworld_brain import messages
+from godworld_brain.app import create_app
+from godworld_brain.config import Config
+from godworld_brain.fake_llm import FakeLLM
+from godworld_brain.llm import Failure
+from godworld_brain.thought_queue import PRIORITY, ThoughtQueue
+from godworld_brain.thoughts import build_prompt, think
+
+EXAMPLES = Path(__file__).resolve().parents[1] / "contracts/examples"
+REQUEST = json.loads((EXAMPLES / "thought_request.json").read_text())
+ORDER = {"scope": {"all": True}, "action": "go_to", "target": "well"}
+IDLE = {"action": "idle", "target": None, "reason": "Rain again."}
+
+
+def request(name: str, kind: str = "morning_plan") -> dict:
+    trigger = {"kind": kind} | ({"order": ORDER} if kind == "command" else {})
+    return REQUEST["body"] | {"request_id": name, "trigger": trigger}
+
+
+def answer_to(body: dict, reply: dict | Failure) -> dict:
+    response = asyncio.run(think(body, FakeLLM([reply])))
+    envelope = {"v": 1, "type": "action_response", "id": "brain-1", "tick": 0, "body": response}
+    messages.check(envelope, messages.FROM_BRAIN)
+    return response
+
+
+def test_a_good_answer_becomes_a_response():
+    reply = {"action": "go_to", "target": "well", "reason": "I'm thirsty."}
+    assert (
+        answer_to(REQUEST["body"], reply)
+        == {
+            "re": "tr-000045",
+            "villager_id": "v-mira",
+            "status": "ok",
+        }
+        | reply
+    )
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"action": "fly"},
+        {"action": "go_to"},
+        {"action": "go_to", "target": "moon"},
+        {"target": "well"},
+        {"reason": "x" * 161},
+        {"reason": ""},
+        {"extra": 1},
+        {"response": "comply"},
+    ],
+)
+def test_anything_off_the_menu_fails(change):
+    assert answer_to(REQUEST["body"], IDLE | change)["status"] == "failed"
+
+
+def test_a_model_failure_says_why_on_one_short_line():
+    response = answer_to(REQUEST["body"], Failure("down\n" + "x" * 300))
+    assert response["status"] == "failed"
+    assert response["error"].startswith("down x")
+
+
+def test_commands_also_need_a_response():
+    body = request("a", "command")
+    assert answer_to(body, IDLE)["status"] == "failed"
+    assert answer_to(body, IDLE | {"response": "refuse"})["response"] == "refuse"
+    assert answer_to(body, IDLE | {"response": "negotiate"})["status"] == "failed"
+    deal = {"response": "negotiate", "counter_offer": "End the drought."}
+    assert answer_to(body, IDLE | deal)["counter_offer"] == "End the drought."
+    assert answer_to(body, IDLE | deal | {"response": "comply"})["status"] == "failed"
+
+
+def test_the_prompt_holds_the_whole_request():
+    prompt = build_prompt(REQUEST["body"])
+    for text in [
+        "Mira Holt",
+        "27 (adult)",
+        "curious 0.8",
+        "cooking 34",
+        "0.62",
+        "- hunger 41",
+        "autumn day 6, year 2, 07:10",
+        "light rain, cold north wind",
+        "Holt house",
+        "waking up",
+        "grain 64, flour 3, bread 0",
+        "you are planning your day: A new day begins",
+        "- bake_bread: Bake bread at a bakery",
+        "  - target mill: the mill",
+    ]:
+        assert text in prompt, text
+    assert "counter_offer" not in prompt
+    command = build_prompt(request("a", "command"))
+    assert "the god gave you an order (go_to, target well)" in command
+    assert "counter_offer" in command
+    assert "$" not in prompt + command
+
+
+def test_text_with_template_signs_is_left_as_it_is():
+    body = REQUEST["body"] | {"trigger": {"kind": "event", "detail": "$name owes ${age} {coins}"}}
+    assert "$name owes ${age} {coins}" in build_prompt(body)
+
+
+class Clock:
+    now = 1000.0
+
+    def __call__(self) -> float:
+        return self.now
+
+
+async def settle() -> None:
+    for _ in range(20):
+        await asyncio.sleep(0)
+
+
+def run_queue(scenario, llm, limit=20):
+    """Runs `scenario(queue, clock)` with the queue thinking, and returns the responses."""
+    responses = []
+
+    async def respond(response):
+        responses.append(response)
+
+    async def run():
+        clock = Clock()
+        queue = ThoughtQueue(llm, respond, limit, clock)
+        result = await scenario(queue, clock)
+        thinking = asyncio.create_task(queue.run())
+        await settle()
+        thinking.cancel()
+        return result
+
+    asyncio.run(run())
+    return [(r["re"], r["status"]) for r in responses]
+
+
+def test_priority_follows_the_contract():
+    kinds = json.loads((messages.SCHEMAS / "thought_request.schema.json").read_text())
+    assert list(PRIORITY) == kinds["properties"]["trigger"]["properties"]["kind"]["enum"]
+
+
+def test_most_important_first_then_oldest():
+    async def scenario(queue, clock):
+        for name, kind in [("e1", "evening_reflection"), ("m1", "meeting"), ("p1", "morning_plan")]:
+            await queue.add(request(name, kind))
+        for name, kind in [("p2", "morning_plan"), ("x1", "emergency"), ("c1", "command"), ("v1", "event")]:
+            await queue.add(request(name, kind))
+
+    llm = FakeLLM(lambda m, s: IDLE | ({"response": "comply"} if "response" in m[0]["content"] else {}))
+    answered = run_queue(scenario, llm)
+    assert answered == [(name, "ok") for name in ["c1", "x1", "v1", "p1", "p2", "m1", "e1"]]
+    assert len(llm.asked) == 7
+
+
+def test_a_full_queue_drops_the_least_important_and_says_so():
+    async def scenario(queue, clock):
+        for name, kind in [("m1", "meeting"), ("p1", "morning_plan"), ("m2", "meeting"), ("p2", "morning_plan")]:
+            await queue.add(request(name, kind))
+        await queue.add(request("e1", "evening_reflection"))
+        assert len(queue) == 3
+
+    answered = run_queue(scenario, FakeLLM(lambda m, s: IDLE), limit=3)
+    assert answered == [("m1", "dropped"), ("e1", "dropped"), ("p1", "ok"), ("p2", "ok"), ("m2", "ok")]
+
+
+def test_a_crash_in_one_thought_does_not_stop_the_rest():
+    def script(m, s):
+        if len(llm.asked) == 1:
+            raise RuntimeError("oops")
+        return IDLE
+
+    async def scenario(queue, clock):
+        await queue.add(request("a"))
+        await queue.add(request("b"))
+
+    llm = FakeLLM(script)
+    assert run_queue(scenario, llm) == [("a", "failed"), ("b", "ok")]
+
+
+def test_stats_over_a_driven_clock():
+    clock = Clock()
+
+    def script(m, s):
+        clock.now += 15
+        return IDLE if len(llm.asked) != 2 else Failure("down")
+
+    async def respond(response):
+        pass
+
+    async def run():
+        queue = ThoughtQueue(llm, respond, 3, clock)
+        thinking = asyncio.create_task(queue.run())
+        await settle()
+        for name in "abcd":  # one too many: "a" is dropped
+            await queue.add(request(name))
+        await settle()  # b, c (fails) and d take 45 s
+        first = queue.stats.report()
+        clock.now += 9 * 60
+        later = queue.stats.report()
+        clock.now += 60 * 60
+        thinking.cancel()
+        return first, later, queue.stats.report(), len(queue)
+
+    llm = FakeLLM(script)
+    first, later, much_later, waiting = asyncio.run(run())
+    counts = {"done": 2, "dropped": 1, "failed": 1}
+    assert first["1"] == counts | {"thoughts_per_minute": 2.0, "average_llm_seconds": 15.0}
+    nothing = {"done": 0, "dropped": 0, "failed": 0, "thoughts_per_minute": 0.0, "average_llm_seconds": None}
+    assert later["1"] == nothing
+    assert later["10"] == counts | {"thoughts_per_minute": 0.21, "average_llm_seconds": 15.0}, "2 in 9.75 minutes"
+    assert much_later["60"] == nothing
+    assert waiting == 0
+
+
+def test_over_the_socket_and_in_the_stats():
+    with TestClient(create_app(Config(), FakeLLM([IDLE, Failure("down")]))) as client:
+        with client.websocket_connect("/v1/sim") as sim:
+            sim.send_json(json.loads((EXAMPLES / "hello.json").read_text()))
+            for expected in ["ok", "failed"]:
+                sim.send_json(REQUEST)
+                response = sim.receive_json()
+                messages.check(response, messages.FROM_BRAIN)
+                assert response["body"]["re"] == "tr-000045"
+                assert response["body"]["status"] == expected
+            stats = client.get("/v1/stats").json()
+    assert stats["queue_length"] == 0
+    assert set(stats["last_minutes"]) == {"1", "10", "60"}
+    assert (stats["last_minutes"]["1"]["done"], stats["last_minutes"]["1"]["failed"]) == (1, 1)
+
+
+def test_a_sim_that_leaves_takes_its_waiting_thoughts_along():
+    async def scenario(queue, clock):
+        await queue.add(request("a"))
+        queue.clear()
+        assert queue.stats.report()["1"]["dropped"] == 1
+
+    assert run_queue(scenario, FakeLLM([])) == []
