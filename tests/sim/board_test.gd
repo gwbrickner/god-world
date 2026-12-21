@@ -76,9 +76,9 @@ func _ask(id: String, building := "storehouse", near: Variant = "forest_1") -> v
 
 
 ## The board, as clients get it.
-func _open(list := "requests") -> Array:
+func _open() -> Array:
 	var snapshot := Messages.snapshot(_world, Speed.new({"idle": 15, "normal": 5, "fast": 0.8}))
-	return snapshot.get(list, [])
+	return snapshot.get("requests", [])
 
 
 ## Answers this morning's plan of a villager by backing a request.

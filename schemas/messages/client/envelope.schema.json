@@ -28,7 +28,6 @@
         "command",
         "command_status",
         "command_confirm",
-        "proposal_answer",
         "request_answer",
         "recap"
       ]
