@@ -98,6 +98,7 @@ func hand_out(workers: Array, world: RefCounted) -> void:
 	var wanted := Construction.missing_everywhere(world)
 	for item: String in wanted:
 		stock[item] = stock.get(item, 0) - wanted[item]
+	var in_stores := stock.duplicate()
 	var hands := {
 		builder(): _builders_needed(workers, world),
 		farmer(): mini(world.farming.farmers_needed(world), workers.size() / 2),
@@ -120,7 +121,7 @@ func hand_out(workers: Array, world: RefCounted) -> void:
 		_count_on(villager.job, stock, world)
 		at_trade.append(villager)
 		free.erase(villager)
-	var needed := _badly_needed(hands, stock, workers, free, world)
+	var needed := _badly_needed(hands, in_stores, workers, free, world)
 	_call_in(free, at_trade, needed.size(), hands, workers.size() / 2)
 	needed = needed.slice(0, free.size())
 	for job: String in needed:
