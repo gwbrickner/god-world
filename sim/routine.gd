@@ -70,6 +70,7 @@ func step(world: RefCounted) -> void:
 	for villager: Villager in villagers:
 		_change_needs(villager, world)
 		_lose_trust_when_hungry(villager, world)
+	work.hand_out_jobs(world)
 	for villager: Villager in villagers:
 		_plan_day(villager, world)
 	for villager: Villager in villagers:

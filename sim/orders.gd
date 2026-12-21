@@ -6,6 +6,7 @@ extends RefCounted
 
 const Content := preload("res://content.gd")
 const Gathering := preload("res://gathering.gd")
+const Jobs := preload("res://jobs.gd")
 const Menu := preload("res://menu.gd")
 const OrderReport := preload("res://order_report.gd")
 const Place := preload("res://place.gd")
@@ -16,6 +17,12 @@ const Wording := preload("res://wording.gd")
 
 const CARRY_ON := "carry_on"
 const GO_HOME := "go_home"
+const WORK_AS := "work_as"
+const ANY_WORK := "any_work"
+
+## The orders about someone's job. They cost nothing, so everyone just obeys, and
+## they don't replace the order someone is carrying out.
+const ABOUT_JOBS := [WORK_AS, ANY_WORK]
 
 ## How close to stand to someone, in meters.
 const BESIDE := 1.5
@@ -30,6 +37,7 @@ const COST_WORDS := {
 	"ignored_need_weight": "putting off what you need",
 	"trip_weight": "a walk",
 	"replaces_plan_goal": "dropping your own plan",
+	"leaves_work": "leaving your work",
 }
 
 ## The longest line a message can have.
@@ -65,8 +73,14 @@ func hand_out(order: Dictionary, world: RefCounted, report: OrderReport = null) 
 	var carried := _as_carried(order)
 	var stuck := PackedStringArray()
 	for villager: Villager in _scope(order, world):
-		if not _tell(carried.duplicate(), villager, world, report):
+		if carried["id"] in ABOUT_JOBS:
+			_change_job(carried.duplicate(), villager, world)
+		elif not _tell(carried.duplicate(), villager, world, report):
 			stuck.append(villager.name)
+	if report != null and carried["id"] in ABOUT_JOBS and "all" in order["scope"]:
+		for villager: Villager in world.entities_of("villager"):
+			if not _is_worker(villager, world):
+				report.non_workers.append(villager.id)
 	return "" if stuck.is_empty() else "%s can't get there" % ", ".join(stuck)
 
 
@@ -83,7 +97,7 @@ func resume(world: RefCounted) -> void:
 ## Whether a villager's order is one that could have come from the menu.
 func is_valid(villager: Villager, world: RefCounted) -> bool:
 	var id: String = villager.order.get("id", "")
-	if id not in _kinds or id == CARRY_ON:
+	if id not in _kinds or id == CARRY_ON or id in ABOUT_JOBS:
 		return false
 	var target: String = villager.order["target"]
 	if _kinds[id]["target"] == "none":
@@ -118,7 +132,9 @@ func _problem_with_target(id: String, target_id: Variant, world: RefCounted) -> 
 	if kind == "none":
 		if target_id != null:
 			return "%s takes no target" % id
-		return "" if id in [CARRY_ON, GO_HOME] else "villagers can't do %s yet" % id
+		return "" if id in [CARRY_ON, GO_HOME, ANY_WORK] else "villagers can't do %s yet" % id
+	if kind == "job":
+		return "" if target_id != null and Jobs.exists(target_id) else "%s needs a job" % id
 	var target: RefCounted = null if target_id == null else world.entities.get(target_id)
 	if target == null or target.kind != kind:
 		return "%s needs a %s to go to" % [id, kind]
@@ -131,13 +147,21 @@ func _problem_with_scope(order: Dictionary, world: RefCounted) -> String:
 			return "nobody here is called %s" % villager_id
 		if villager_id == order["target"]:
 			return "%s can't go to themselves" % world.entities[villager_id].name
+		if order["action"] in ABOUT_JOBS and not _is_worker(world.entities[villager_id], world):
+			return "only adults work, and %s isn't one" % world.entities[villager_id].name
 	return ""
+
+
+func _is_worker(villager: Villager, world: RefCounted) -> bool:
+	return world.routine != null and world.routine.work.is_worker(villager)
 
 
 func _scope(order: Dictionary, world: RefCounted) -> Array:
 	return world.entities_of("villager").filter(
 		func(villager: Villager) -> bool:
 			var is_included: bool = villager.id in order["scope"].get("villagers", [villager.id])
+			if order["action"] in ABOUT_JOBS and not _is_worker(villager, world):
+				return false
 			return is_included and villager.id != order["target"]
 	)
 
@@ -149,6 +173,12 @@ func _as_carried(order: Dictionary) -> Dictionary:
 		"target": "" if order["target"] == null else order["target"],
 		"until_tick": int(order.get("until_tick", 0)),
 	}
+
+
+func _change_job(order: Dictionary, villager: Villager, world: RefCounted) -> void:
+	world.routine.work.set_job(villager, order["target"])
+	villager.set_trust(world.pushback.trust_after(villager, Pushback.JUST_OBEYED))
+	world.order_answered.emit(world, villager, order, Pushback.JUST_OBEYED)
 
 
 ## Has them think about it if it costs them enough and there's a brain to ask, and

@@ -122,7 +122,10 @@ func test_with_an_end_time_they_go_on_and_bring_in_what_they_have() -> void:
 	_run_until(_is_done)
 	assert_between(_world.tick, NOON, NOON + 5)
 	assert_eq(_tom.carrying, {}, "the last load may be a small one")
-	assert_eq(_world.stores.made["wood"], _in_store())
+	var held := 0  # by woodcutters at work
+	for villager: Villager in _world.entities_of("villager"):
+		held += villager.carrying.get("wood", 0)
+	assert_eq(_world.stores.made["wood"], _in_store() + held)
 
 
 func test_bed_ends_it_and_they_keep_what_they_have() -> void:

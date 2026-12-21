@@ -77,3 +77,13 @@ func test_a_newer_order_ends_the_wait_for_the_older_one() -> void:
 	assert_eq(orders.hand_out(order, _world), "")
 	assert_eq([_report.thinking, again.thinking], [0, 0])
 	assert_eq(_report.detail(_world), "")
+
+
+func test_a_job_for_everyone_says_who_does_not_work() -> void:
+	var order := {"scope": {"all": true}, "action": "work_as", "target": "woodcutter"}
+	assert_eq(Orders.new().hand_out(order, _world, _report), "")
+	assert_eq(_report.detail(_world), "Elsie and Hanne are too young or too old to work.")
+	_world.entities["hanne"].age = 40
+	var second := OrderReport.new()
+	assert_eq(Orders.new().hand_out(order, _world, second), "")
+	assert_eq(second.detail(_world), "Elsie is too young or too old to work.")

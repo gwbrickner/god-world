@@ -5,6 +5,7 @@ extends RefCounted
 const Gathering := preload("res://gathering.gd")
 const Goals := preload("res://goals.gd")
 const Items := preload("res://items.gd")
+const Jobs := preload("res://jobs.gd")
 const Meals := preload("res://meals.gd")
 const Place := preload("res://place.gd")
 const Speed := preload("res://speed.gd")
@@ -170,9 +171,12 @@ static func place_text(place_id: String, world: RefCounted) -> String:
 
 
 static func _current_state(villager: Villager, world: RefCounted) -> Dictionary:
-	return {
+	var state := {
 		"id": villager.id,
 		"place": null if villager.place.is_empty() else villager.place,
 		"activity": activity_text(villager, world),
 		"needs": villager.needs,
 	}
+	if Jobs.exists(villager.job):
+		state["job"] = Jobs.label(villager.job)
+	return state

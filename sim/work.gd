@@ -1,14 +1,16 @@
 extends RefCounted
 ## What adults do during work hours (decision 0028): gather one load at a time of
-## what the village needs most. Jobs (#198) will decide who gathers what.
+## what their job is about, or of what the village needs most if that has run out.
 
 const Gathering := preload("res://gathering.gd")
 const Items := preload("res://items.gd")
+const Jobs := preload("res://jobs.gd")
 const Place := preload("res://place.gd")
 const Villager := preload("res://villager.gd")
 
 const WORK := "work"
 
+var _jobs: Jobs
 var _hours: Dictionary
 var _start := 0
 var _end := 0
@@ -25,6 +27,7 @@ func _init(config: Dictionary) -> void:
 	_meal = _minute(_hours["meal"])
 	_stock_targets = config["economy"]["stock_targets"]
 	_life_stages = config["life_stages"]
+	_jobs = Jobs.new(_stock_targets, _end - _start)
 
 
 ## Children and elders don't work.
@@ -35,6 +38,34 @@ func is_worker(villager: Villager) -> bool:
 func is_time(world: RefCounted) -> bool:
 	var minute: int = world.calendar.minute_of_day(world.tick)
 	return minute >= _start and minute < _end
+
+
+## Every morning, once they're up.
+func hand_out_jobs(world: RefCounted) -> void:
+	if world.is_bedtime():
+		return
+	var workers := []
+	for villager: Villager in world.entities_of("villager"):
+		if is_worker(villager):
+			workers.append(villager)
+		elif not villager.job.is_empty():
+			villager.job = ""  # too old by now
+			villager.has_fixed_job = false
+	_jobs.hand_out(workers, world)
+
+
+## Makes this their job until the god says otherwise. With "" they get one by the
+## rule again, right away. They stop what they were gathering, but not a load they
+## already have in their hands.
+func set_job(villager: Villager, job: String) -> void:
+	villager.has_fixed_job = not job.is_empty()
+	if villager.has_fixed_job:
+		villager.job = job
+	else:
+		villager.job_day = -1
+	if villager.activity == WORK:
+		villager.activity = "idle"
+		villager.task = {}
 
 
 ## The minute that everyone at work goes off to eat.
@@ -77,9 +108,16 @@ func step(villager: Villager, world: RefCounted) -> bool:
 ## nearest place that has some. What they already hold comes first. {} if there's
 ## nothing to gather anywhere.
 func _next_task(villager: Villager, world: RefCounted) -> Dictionary:
+	var task := _task_for(Jobs.items(villager.job), villager, world)
+	return _task_for(_stock_targets.keys(), villager, world) if task.is_empty() else task
+
+
+func _task_for(items: Array, villager: Villager, world: RefCounted) -> Dictionary:
 	var best := {}
 	var lowest := INF
-	for item: String in _stock_targets:
+	for item: String in items:
+		if item not in _stock_targets:
+			continue
 		var spot := _nearest_spot(item, villager, world)
 		if spot == null:
 			continue

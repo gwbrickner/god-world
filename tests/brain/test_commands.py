@@ -30,6 +30,8 @@ MENU = [
     {"id": "carry_on", "hint": "Back to their routine."},
     {"id": "go_home", "hint": "Walk home."},
     {"id": "go_to", "hint": "Walk to a place.", "targets": PLACES},
+    {"id": "work_as", "hint": "Give a job.", "targets": [{"id": "builder", "label": "builder"}]},
+    {"id": "any_work", "hint": "Take back a job."},
 ]
 ORDERS = content.load_orders()
 START_MINUTE = 360  # 06:00
@@ -64,7 +66,7 @@ def refusal(reply: dict | Failure, body: dict | None = None) -> str:
 
 def test_the_sims_content_is_read():
     go_to = json.loads((ROOT / "content/orders/go_to.json").read_text())
-    assert ORDERS["go_to"] == Order("Go to", True, go_to["readback"])
+    assert ORDERS["go_to"] == Order("Go to", True, go_to["readback"], "place")
     assert not ORDERS["carry_on"].can_wait
     config = json.loads((ROOT / "content/config/world.json").read_text())
     assert content.load_start_minute() == config["start_minute_of_day"]
@@ -85,6 +87,9 @@ def test_everyone_to_the_well():
         (order(["jory"], "go_home", None), "Jory goes home"),
         (order("everyone", "carry_on", None), "All 4 villagers go back to their own routine"),
         (order(["jory"], "carry_on", None), "Jory goes back to their own routine"),
+        (order(["tom"], "work_as", "builder"), "Tom works as a builder from now on"),
+        (order(["mira", "tom"], "work_as", "builder"), "Mira and Tom work as a builder from now on"),
+        (order(["tom"], "any_work", None), "Tom does whatever work is needed again"),
     ],
 )
 def test_the_summary_reads_the_orders_back(given, summary):

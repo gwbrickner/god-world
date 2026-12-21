@@ -54,6 +54,12 @@ var meal := 0.0
 ## no food, or -1.
 var hungry_day := -1
 
+## Their work, an id from content/jobs/, and the day they got it. "" and -1 if they
+## have none. With has_fixed_job the god gave it to them, and it stays. See jobs.gd.
+var job := ""
+var job_day := -1
+var has_fixed_job := false
+
 ## The day (see Calendar.days_elapsed()) they last made a plan for, or -1.
 var planned_day := -1
 
@@ -265,6 +271,9 @@ func save_state() -> Dictionary:
 		"reserved": reserved,
 		"task": task,
 		"meal": meal,
+		"job": job,
+		"job_day": job_day,
+		"has_fixed_job": has_fixed_job,
 		"hungry_day": hungry_day,
 		"planned_day": planned_day,
 		"reflected_day": reflected_day,
@@ -312,6 +321,9 @@ func load_state(state: Dictionary) -> void:
 		reserved["until_tick"] = int(reserved["until_tick"])
 	meal = PackedFloat32Array([state.get("meal", 0.0)])[0]  # these two: new in #196
 	hungry_day = int(state.get("hungry_day", -1))
+	job = state.get("job", "")  # these three: new in #198
+	job_day = int(state.get("job_day", -1))
+	has_fixed_job = state.get("has_fixed_job", false)
 	task = state.get("task", {}).duplicate()  # new in #197
 	for field: String in ["until_tick", "work_until"]:
 		if field in task:

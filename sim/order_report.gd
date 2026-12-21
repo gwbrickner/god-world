@@ -18,6 +18,9 @@ var thinking := 0
 ## What didn't work, a line each.
 var problems := PackedStringArray()
 
+## Villagers an order for everyone left out, because only adults work.
+var non_workers := PackedStringArray()
+
 var _outcomes: Dictionary[String, String] = {}  # villager id -> how they took it
 
 
@@ -29,17 +32,25 @@ func decide(villager_id: String, outcome: String) -> void:
 	decided.emit()
 
 
-## Who refused, who went grudgingly and what didn't work. "" if all went well.
+## Who refused, who went grudgingly, who can't work and what didn't work. "" if all went well.
 func detail(world: RefCounted) -> String:
 	var refused := _names(Pushback.REFUSE, world)
 	var grudging := _names(Pushback.GRUDGING, world)
+	var left_out := PackedStringArray()
+	for villager: Villager in world.entities_of("villager"):
+		if villager.id in non_workers:
+			left_out.append(Wording.name_of(villager, world))
 	var line := ""
-	for most in range(maxi(refused.size(), grudging.size()), 0, -1):
+	var longest := maxi(maxi(refused.size(), grudging.size()), left_out.size())
+	for most in range(longest, 0, -1):
 		var parts := PackedStringArray()
 		if not refused.is_empty():
 			parts.append("%s refused." % _list(refused, most))
 		if not grudging.is_empty():
 			parts.append("%s went grudgingly." % _list(grudging, most))
+		if not left_out.is_empty():
+			var verb := "is" if left_out.size() == 1 else "are"
+			parts.append("%s %s too young or too old to work." % [_list(left_out, most), verb])
 		line = " ".join(parts)
 		if line.length() <= MAX_DETAIL:
 			break

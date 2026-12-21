@@ -14,6 +14,7 @@ class Order:
     label: str
     can_wait: bool  # may have an end time
     readback: Mapping[str, str] = field(default_factory=dict)  # how a plan words it (see order.schema.json)
+    target: str = ""  # what kind of thing it's about, such as "place" or "job"
 
 
 @dataclass(frozen=True)
@@ -40,7 +41,7 @@ def load_need_limits(folder: Path) -> NeedLimits:
 def load_orders() -> dict[str, Order]:
     """The things villagers can be ordered to do, by id."""
     orders = [json.loads(path.read_text()) for path in sorted((CONTENT / "orders").glob("*.json"))]
-    return {o["id"]: Order(o["label"], o["can_wait"], o.get("readback", {})) for o in orders}
+    return {o["id"]: Order(o["label"], o["can_wait"], o.get("readback", {}), o["target"]) for o in orders}
 
 
 def load_start_minute() -> int:
