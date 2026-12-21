@@ -1,25 +1,15 @@
 extends GutTest
 ## Needs and the daily routine. The rules here are fixed test values, so tuning
-## content/ can't break them. The full-day tests at the end use the real content.
+## content/ can't break them. test_village_days.gd uses the real content.
 
 const Content := preload("res://content.gd")
-const NewWorld := preload("res://new_world.gd")
 const Place := preload("res://place.gd")
 const Routine := preload("res://routine.gd")
-const SaveStore := preload("res://save_store.gd")
 const Villager := preload("res://villager.gd")
 const World := preload("res://world.gd")
 
-const DIR := "user://gut_routine_saves"
 const NOON := 12 * 60
 const NIGHT := 23 * 60
-
-
-func after_each() -> void:
-	if DirAccess.dir_exists_absolute(DIR):
-		for file in DirAccess.get_files_at(DIR):
-			DirAccess.remove_absolute(DIR.path_join(file))
-		DirAccess.remove_absolute(DIR)
 
 
 func _need(id: String, satisfied_by: String, decay: float, refill: float) -> Dictionary:
@@ -31,6 +21,7 @@ func _need(id: String, satisfied_by: String, decay: float, refill: float) -> Dic
 		"decays_while_asleep": id == "hunger",
 		"satisfied_by": satisfied_by,
 		"refill_per_hour": refill,
+		"act_below": 50,
 	}
 
 
@@ -76,13 +67,6 @@ func _run(world: World, ticks: int) -> void:
 		world.step()
 
 
-func _states(world: World) -> Dictionary:
-	var states := {}
-	for id in world.entities:
-		states[id] = world.entities[id].save_state()
-	return states
-
-
 func test_needs_go_down_by_their_hourly_rate() -> void:
 	var world := _world(NOON)
 	var villager := _add_villager(world, "a", "home_a")
@@ -125,6 +109,25 @@ func test_not_hungry_enough_stays_put() -> void:
 	world.step()
 	assert_eq(villager.activity, "idle")
 	assert_eq(villager.place, "home_a")
+
+
+func test_each_need_has_its_own_threshold() -> void:
+	var world := _world(NOON)
+	world.routine._needs[0]["act_below"] = 30
+	var villager := _add_villager(world, "a", "home_a", {"hunger": 30.15})
+	world.step()
+	assert_eq(villager.activity, "idle", "30.05 isn't below 30")
+	world.step()
+	assert_eq(villager.activity, "eat", "29.95 is")
+
+
+func test_the_need_furthest_below_its_threshold_wins() -> void:
+	var world := _world(NOON)
+	world.routine._needs[0]["act_below"] = 90  # hunger
+	var a := _add_villager(world, "a", "home_a", {"hunger": 60, "social": 40})
+	_add_villager(world, "b", "home_a", {"hunger": 100, "social": 40})
+	world.step()
+	assert_eq(a.activity, "eat", "30 below for hunger, 10 below for social")
 
 
 func test_bedtime_beats_hunger_and_a_talk() -> void:
@@ -232,46 +235,6 @@ func test_a_third_villager_does_not_join_a_talk() -> void:
 		assert_eq(world.entities[villager.talk_partner].talk_partner, villager.id)
 
 
-func test_saving_mid_decay_keeps_needs_exact() -> void:
-	var world := NewWorld.create(Content.load_object("config", "world"))
-	assert_eq(NewWorld.populate(world), "")
-	var store := SaveStore.new(DIR)
-	var seen := {}
-	# Save at uneven moments, so eating, talking and sleeping are all covered.
-	for i in 20:
-		_run(world, 97 if i % 2 == 0 else 53)
-		assert_true(store.write(world), store.error)
-		var loaded := NewWorld.create(Content.load_object("config", "world"))
-		assert_eq(loaded.restore(store.read(store.path_for(world.world_id))), "")
-		if _states(loaded) != _states(world):
-			assert_eq_deep(_states(loaded), _states(world))
-			return
-		for villager: Villager in world.entities_of("villager"):
-			seen[villager.activity] = true
-		if i % 3 == 0:
-			world = loaded  # and carry on from the loaded one
-	assert_true(seen.has("sleep"), "covered a night")
-
-
-func test_a_loaded_world_makes_the_same_choices() -> void:
-	var world := NewWorld.create(Content.load_object("config", "world"))
-	NewWorld.populate(world)
-	while not world.entities_of("villager").any(
-		func(v: Villager) -> bool: return v.activity == "talk"
-	):
-		if world.tick > 2000:
-			fail_test("nobody ever talked")
-			return
-		world.step()
-	var store := SaveStore.new(DIR)
-	store.write(world)
-	var loaded := NewWorld.create(Content.load_object("config", "world"))
-	loaded.restore(store.read(store.path_for(world.world_id)))
-	_run(world, 1440)
-	_run(loaded, 1440)
-	assert_eq_deep(_states(loaded), _states(world))
-
-
 func test_a_villager_saved_before_routines_existed_still_loads() -> void:
 	var world := _world(NOON)
 	var villager := _add_villager(world, "a", "home_a", {"hunger": 20})
@@ -283,31 +246,3 @@ func test_a_villager_saved_before_routines_existed_still_loads() -> void:
 	assert_eq(loaded.save_state(), villager.save_state())
 	world.step()
 	assert_eq(loaded.activity, "eat")
-
-
-func test_three_days_with_the_real_content() -> void:
-	var world := NewWorld.create(Content.load_object("config", "world"))
-	assert_eq(NewWorld.populate(world), "")
-	var villagers := world.entities_of("villager")
-	var ate := {}
-	var talked := {}
-	var at_zero := {}
-	for i in 3 * 1440:
-		world.step()
-		var minute := world.calendar.minute_of_day(world.tick)
-		for villager: Villager in villagers:
-			var where := "%s at %s" % [villager.id, world.time_text()]
-			if villager.doing() == "eat":
-				ate["%s %d" % [villager.id, world.calendar.day(world.tick)]] = true
-			if villager.doing() == "talk":
-				talked[villager.id] = true
-			if minute == 3 * 60:
-				assert_eq([villager.doing(), villager.place], ["sleep", villager.house], where)
-			for need: String in villager.needs:
-				var key := "%s %s" % [villager.id, need]
-				at_zero[key] = at_zero.get(key, 0) + 1 if villager.needs[need] == 0.0 else 0
-				if at_zero[key] > 60:
-					fail_test("%s: %s at 0 for over an hour" % [where, need])
-					return
-	assert_eq(ate.size(), 3 * villagers.size(), "everyone eats every day")
-	assert_eq(talked.size(), villagers.size(), "everyone talks")
