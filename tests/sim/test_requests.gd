@@ -91,6 +91,7 @@ func test_an_idea_says_all_that_its_issue_needs() -> void:
 		"Backed by: Tom Holt",
 		"Village: the first village",
 		"Era: medieval",
+		"request: %s/request-1" % _world.world_id,
 	]
 	assert_eq(idea["issue_text"], "\n\n".join(lines))
 
@@ -137,3 +138,36 @@ func test_the_board_survives_a_save() -> void:
 	assert_eq(loaded.requests.save_rows().size(), 2)
 	loaded.requests.post_idea(loaded.entities["ana"], "a tower", REASON, loaded)
 	assert_eq(loaded.requests.board[-1]["id"], "request-4", "no id is used twice")
+
+
+func _fulfilment(request: String, more := {}) -> Dictionary:
+	var line := "The god made the windmill"
+	var made := {"world": _world.world_id, "request": request, "made": ["windmill"], "line": line}
+	return made.merged(more, true)
+
+
+func test_what_is_made_leaves_the_board_and_the_askers_hear_once() -> void:
+	_post_idea()
+	_back("tom", "request-1")
+	_world.requests.answer("request-1", "build_it", _world)
+	var before := _memories().size()
+	assert_true(_world.requests.close_made([_fulfilment("request-1")], _world))
+	assert_eq(_open(), [])
+	assert_eq(_memories().slice(before), [[["ana", "tom"], "The god made the windmill"]])
+	assert_false(_world.requests.close_made([_fulfilment("request-1")], _world), "a later start")
+	assert_eq(_memories().size(), before + 1)
+
+
+func test_a_fulfilment_that_matches_nothing_does_nothing() -> void:
+	_post_idea("ana", "a windmill")
+	_post_idea("tom", "a boat")
+	_world.requests.answer("request-1", "build_it", _world)
+	var before := _memories().size()
+	var others := [
+		_fulfilment("request-1", {"world": "another"}),
+		_fulfilment("request-2"),  # nobody has said "build it" yet
+		_fulfilment("request-9"),
+	]
+	assert_false(_world.requests.close_made(others, _world))
+	assert_eq(_open().size(), 2)
+	assert_eq(_memories().size(), before)

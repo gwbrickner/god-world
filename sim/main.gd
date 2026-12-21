@@ -78,6 +78,7 @@ var _plans: Plans
 var _meetings: Meetings
 var _reflections: Reflections
 var _minds: Minds
+var _fulfilments: Array[Dictionary] = []  # until the requests they're for are closed
 var _client_port := ""  # "" = the one in the world settings
 
 
@@ -119,6 +120,7 @@ func _process(delta: float) -> void:
 	_client_server.poll(_world)
 	_brain.poll(delta, _world)
 	_minds.poll()
+	_close_made_requests()
 	_clock.set_seconds_per_tick(_speed.seconds_per_tick())
 	if not _stop_file.is_empty() and FileAccess.file_exists(_stop_file):
 		set_process(false)
@@ -170,6 +172,7 @@ func _start_server(save_dir: String) -> void:
 	_reflections = Reflections.new(_world, _thoughts)
 	_minds = Minds.new(_brain)
 	_client_server.minds = _minds
+	_fulfilments = Content.load_all_if_any("fulfilments")
 	# A new world is saved right away, so its id lasts from the first start.
 	if not _save():
 		return
@@ -180,6 +183,16 @@ func _start_server(save_dir: String) -> void:
 	print("server: clients can connect on port %d" % _client_server.port())
 	if _brain_url != NO_BRAIN:
 		_brain.start(_brain_url)
+
+
+## Once per start, and only when the brain can hear about it: the askers' memories would
+## be lost otherwise. Saved right away, so that another start doesn't tell them again.
+func _close_made_requests() -> void:
+	if _fulfilments.is_empty() or not (_brain.is_open() or _brain_url == NO_BRAIN):
+		return
+	if _world.requests.close_made(_fulfilments, _world) and not _store.write(_world):
+		printerr("ERROR: can't save the closed requests: %s" % _store.error)
+	_fulfilments = []
 
 
 func _listen_for_clients() -> bool:

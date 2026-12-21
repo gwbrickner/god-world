@@ -43,6 +43,7 @@ func _init(world: World, brain: BrainLink, importance: Dictionary) -> void:
 	world.order_answered.connect(_on_order_answered)
 	world.goal_reached.connect(_on_goal_reached)
 	world.request_answered.connect(_on_request_answered)
+	world.request_made.connect(_on_request_made)
 
 
 ## A talk that just ended, for remember_talk() to send now or later.
@@ -91,16 +92,23 @@ func _on_order_answered(
 
 ## Everyone who asked for it or backed it remembers the answer.
 func _on_request_answered(world: World, request: Dictionary, reply: String) -> void:
+	var title: String = request["title"]
+	if "building" in request:
+		title = "the %s" % Construction.kind(request["building"])["label"]
+	_tell_askers(world, request, REPLIES[reply] % title)
+
+
+func _on_request_made(world: World, request: Dictionary, line: String) -> void:
+	_tell_askers(world, request, line)
+
+
+func _tell_askers(world: World, request: Dictionary, line: String) -> void:
 	var askers := []
 	for asker: Dictionary in request["askers"]:
 		if asker["villager_id"] in world.entities:
 			askers.append(world.entities[asker["villager_id"]])
-	if askers.is_empty():
-		return
-	var title: String = request["title"]
-	if "building" in request:
-		title = "the %s" % Construction.kind(request["building"])["label"]
-	_send(world, "god", askers, REPLIES[reply] % title)
+	if not askers.is_empty():
+		_send(world, "god", askers, line)
 
 
 func _on_goal_reached(world: World, villager: Villager, goal: Dictionary) -> void:

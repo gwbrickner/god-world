@@ -11,6 +11,9 @@ signal need_got_urgent(world: RefCounted, villager: Villager, need: Dictionary)
 ## The god answered a request on the board (see requests.gd): "yes", "no" or "build_it".
 signal request_answered(world: RefCounted, request: Dictionary, reply: String)
 
+## The game now has what a request asked for. `line` is what the askers remember.
+signal request_made(world: RefCounted, request: Dictionary, line: String)
+
 ## `order` is as in Villager.order, and `outcome` is one from pushback.gd.
 signal order_answered(world: RefCounted, villager: Villager, order: Dictionary, outcome: String)
 signal goal_reached(world: RefCounted, villager: Villager, goal: Dictionary)
