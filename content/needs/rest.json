@@ -6,5 +6,6 @@
   "decay_per_hour": 5,
   "decays_while_asleep": false,
   "satisfied_by": "sleep",
-  "refill_per_hour": 12
+  "refill_per_hour": 12,
+  "act_below": 50
 }

@@ -98,7 +98,13 @@ def check_references(content_dir: Path) -> list[str]:
     """Rules a single-file schema can't express."""
     errors = []
     places = load_folder(content_dir, "places")
+    needs = load_folder(content_dir, "needs")
     for vid, villager in load_folder(content_dir, "villagers").items():
+        for need in villager.get("start_needs", {}):
+            if need not in needs:
+                errors.append(
+                    f"content/villagers/{vid}.json: start_needs has {need!r}, which is not a need in content/needs/"
+                )
         house = villager.get("house")
         if house not in places:
             errors.append(f"content/villagers/{vid}.json: house {house!r} is not a place in content/places/")
