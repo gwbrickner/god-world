@@ -13,17 +13,18 @@ extends RefCounted
 ## buildings that villagers asked for were part of the villagers, and move to the board.
 ## In v5 (before #249) there was no chronicle, so it starts empty.
 ## In v6 (before #286) villagers had an age that stayed the same, and no parents or partners.
-## All still load, and the next save turns the file into v10.
+## In v10 (before #291) there was no history and no news, so both start empty.
+## All still load, and the next save turns the file into v11.
 ##
 ## Every save is one transaction, so an interrupted save leaves the previous
 ## one intact. Changing the format needs a migration and an old-save test.
 
 const Requests := preload("res://requests.gd")
 
-const SAVE_VERSION := 10
+const SAVE_VERSION := 11
 
 ## Older versions this build can load.
-const READABLE_VERSIONS := [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+const READABLE_VERSIONS := [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
 
 const DEFAULT_DIR := "user://saves"
 const EXTENSION := "sqlite"
@@ -75,7 +76,7 @@ func write(world: RefCounted) -> bool:
 ## score]],
 ## goods: [[item, made, used]], has_starting_stock, requests, requests_made,
 ## chronicle: [[tick, line]], dead (see deaths.gd), courting (see courting.gd),
-## births (see births.gd)}, and since v7
+## births (see births.gd), history, news (see chronicle.gd)}, and since v7
 ## stages: [[a, b, stage]], or an empty
 ## Dictionary with `error` set.
 func read(path: String) -> Dictionary:
@@ -115,6 +116,8 @@ func _write_rows(db: Object, world: RefCounted) -> bool:
 		and _run(db, "CREATE TABLE IF NOT EXISTS births(data TEXT)")
 		and _run(db, "CREATE TABLE IF NOT EXISTS courting(what TEXT, ids TEXT, number INTEGER)")
 		and _run(db, "CREATE TABLE IF NOT EXISTS chronicle(tick INTEGER, line TEXT)")
+		and _run(db, "CREATE TABLE IF NOT EXISTS history(data TEXT)")
+		and _run(db, "CREATE TABLE IF NOT EXISTS news(data TEXT)")
 		and _run(db, "SELECT value FROM meta WHERE key = 'tick'")
 	):
 		return false
@@ -156,7 +159,11 @@ func _write_relationships(db: Object, world: RefCounted) -> bool:
 	for row: Array in world.relationships.save_stage_rows():
 		if not _run(db, "INSERT INTO stages VALUES (?, ?, ?)", row):
 			return false
-	return _write_dead(db, world) and _write_courting(db, world) and _write_births(db, world)
+	return (
+		_write_dead(db, world)
+		and _write_courting(db, world)
+		and _write_json(db, "births", world.births.save_rows())
+	)
 
 
 func _write_courting(db: Object, world: RefCounted) -> bool:
@@ -168,11 +175,13 @@ func _write_courting(db: Object, world: RefCounted) -> bool:
 	return true
 
 
-func _write_births(db: Object, world: RefCounted) -> bool:
-	if not _run(db, "DELETE FROM births"):
+## For a table with a Dictionary in each row, as _read_json() reads it.
+func _write_json(db: Object, table: String, rows: Array) -> bool:
+	if not _run(db, "DELETE FROM %s" % table):
 		return false
-	for child: Dictionary in world.births.save_rows():
-		if not _run(db, "INSERT INTO births VALUES (?)", [JSON.stringify(child, "", true, true)]):
+	for row: Dictionary in rows:
+		var data := JSON.stringify(row, "", true, true)
+		if not _run(db, "INSERT INTO %s VALUES (?)" % table, [data]):
 			return false
 	return true
 
@@ -212,7 +221,10 @@ func _write_chronicle(db: Object, world: RefCounted) -> bool:
 	for row: Array in world.chronicle.save_rows():
 		if not _run(db, "INSERT INTO chronicle VALUES (?, ?)", row):
 			return false
-	return true
+	return (
+		_write_json(db, "history", world.chronicle.history)
+		and _write_json(db, "news", world.chronicle.news)
+	)
 
 
 func _read_rows(db: Object) -> Dictionary:
@@ -238,6 +250,8 @@ func _read_rows(db: Object) -> Dictionary:
 	var dead := _read_json(db, "dead") if version >= 8 else []
 	var courting := _read_courting(db) if version >= 9 else []
 	var births := _read_json(db, "births") if version >= 10 else []
+	var history := _read_json(db, "history") if version >= 11 else []
+	var news := _read_json(db, "news") if version >= 11 else []
 	if not error.is_empty():
 		return {}
 	var saved := {
@@ -250,6 +264,8 @@ func _read_rows(db: Object) -> Dictionary:
 		"requests": requests,
 		"requests_made": int(meta.get("requests_made", requests.size())),
 		"chronicle": chronicle,
+		"history": history,
+		"news": news,
 		"dead": dead,
 		"courting": courting,
 		"births": births,

@@ -118,8 +118,7 @@ func test_a_building_goes_in_when_its_done() -> void:
 	while _world.tick < 5 * DAY and _world.chronicle.save_rows().is_empty():
 		_world.step()
 	assert_eq(_world.chronicle.save_rows().size(), 1)
-	assert_string_starts_with(_world.chronicle.save_rows()[0][1], "The storehouse")
-	assert_string_ends_with(_world.chronicle.save_rows()[0][1], " was finished")
+	assert_eq(_world.chronicle.save_rows()[0][1], "The first storehouse was finished")
 
 
 func test_who_was_away_gets_a_recap_and_nobody_else() -> void:

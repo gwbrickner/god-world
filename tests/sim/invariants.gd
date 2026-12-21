@@ -165,7 +165,11 @@ func _check_save_and_load(world: World) -> PackedStringArray:
 		or loaded.requests.made != world.requests.made
 	):
 		problems.append("save and load changed the request board")
-	if loaded.chronicle.save_rows() != world.chronicle.save_rows():
+	if (
+		loaded.chronicle.save_rows() != world.chronicle.save_rows()
+		or loaded.chronicle.history != world.chronicle.history
+		or loaded.chronicle.news != world.chronicle.news
+	):
 		problems.append("save and load changed the chronicle")
 	if loaded.entities.keys() != world.entities.keys():
 		problems.append("save and load changed which entities there are, or their order")

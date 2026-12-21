@@ -39,6 +39,9 @@ signal day_started(world: RefCounted, villager: Villager)
 ## A villager goes to bed. Once per villager and day.
 signal day_ended(world: RefCounted, villager: Villager)
 
+## A new day starts, at 0:00.
+signal midnight(world: RefCounted)
+
 const Ageing := preload("res://ageing.gd")
 const Births := preload("res://births.gd")
 const Calendar := preload("res://calendar.gd")
@@ -168,6 +171,8 @@ func step() -> void:
 	requests.step(self)
 	if routine != null:
 		routine.step(self)
+	if calendar.minute_of_day(_tick) == 0:
+		midnight.emit(self)
 
 
 ## Also right after loading a save, which may have been made at either level.
@@ -300,6 +305,8 @@ func restore(saved: Dictionary) -> String:
 	var rows: Array = saved.get("requests", [])
 	requests.load_rows(rows, saved.get("requests_made", rows.size()))
 	chronicle.load_rows(saved.get("chronicle", []))
+	chronicle.load_history(saved.get("history", []))
+	chronicle.load_news(saved.get("news", []))
 	self_build.is_on = saved.get("self_build_on", self_build.is_on)  # new in #302
 	return ""
 

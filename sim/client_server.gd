@@ -17,6 +17,7 @@ signal client_joined(client: Client)
 ## The same, for one that has been here before. The tick is what it says it saw last.
 signal client_returned(world: RefCounted, client: Client, last_seen_tick: int)
 
+const Calendar := preload("res://calendar.gd")
 const Messages := preload("res://client_messages.gd")
 const Minds := preload("res://minds.gd")
 const Speed := preload("res://speed.gd")
@@ -24,6 +25,9 @@ const Speed := preload("res://speed.gd")
 const VERSION := 1
 const PATH := "/v1/client"
 const HEARTBEAT_SECONDS := 10.0
+
+## How far back a new client gets the news.
+const NEWS_DAYS := 7
 
 ## What a hello can say it is (decision 0036). Left out means the PC client.
 const KINDS := ["pc", "panel"]
@@ -49,6 +53,8 @@ class Client:
 	var greeted := false
 	var static_text := ""  # the world_static body they have
 	var graves := 0  # how many they know of
+	var history := -1  # how many entries of it they know of, or -1 before the first message
+	var news_tick := -1  # up to when they have the news, or -1 before the first message
 	var snapshot_tick := -1
 	var next_snapshot_msec := 0
 
@@ -321,9 +327,9 @@ func _is_until(value: Variant) -> bool:
 	)
 
 
-## Sends the static world and the graves if they're new to them, and a snapshot if there's a tick
-## they haven't seen, they aren't getting them too fast and the last one is out
-## the door. A slow client therefore skips to the newest.
+## Sends the static world, the graves, the history and the news if they're new to them,
+## and a snapshot if there's a tick they haven't seen, they aren't getting them too fast
+## and the last one is out the door. A slow client therefore skips to the newest.
 func _send_updates(client: Client, world: RefCounted) -> void:
 	var now := Time.get_ticks_msec()
 	if (
@@ -341,9 +347,28 @@ func _send_updates(client: Client, world: RefCounted) -> void:
 	if graves != client.graves:
 		client.graves = graves
 		send(client, "graves", Messages.graves(world))
+	_send_chronicle(client, world)
 	send(client, "snapshot", Messages.snapshot(world, _speed))
 	client.snapshot_tick = world.tick
 	client.next_snapshot_msec = now + ceili(1000.0 / _max_snapshots_per_second)
+
+
+## Once everything they need, and after that what's new.
+func _send_chronicle(client: Client, world: RefCounted) -> void:
+	var count: int = world.chronicle.history.size()
+	if count != client.history:
+		send(client, "history", Messages.history(world, maxi(client.history, 0)))
+		client.history = count
+	var is_first := client.news_tick < 0
+	var since: int = world.tick - NEWS_DAYS * Calendar.MINUTES_PER_DAY
+	if not is_first:
+		since = client.news_tick
+	var news := Messages.news(world, since)
+	if is_first or not news["entries"].is_empty():
+		send(client, "news", news)
+		client.news_tick = (
+			0 if world.chronicle.news.is_empty() else world.chronicle.news[-1]["tick"]
+		)
 
 
 func _has_exactly(object: Dictionary, keys: Array) -> bool:

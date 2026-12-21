@@ -189,7 +189,7 @@ async def think(request: dict, llm: LLM, thought_log: ThoughtLog | None = None, 
 
 
 def response_to(request: dict, status: str) -> dict:
-    """What every action_response has. A recap is nobody's thought, so its answer names no villager."""
+    """What every action_response has. Recaps and news are nobody's thoughts, so their answers name no villager."""
     whose = {"villager_id": request["villager"]["id"]} if "villager" in request else {}
     return {"re": request["request_id"], **whose, "status": status}
 

@@ -105,6 +105,21 @@ static func _describe_grave(one: Dictionary) -> Dictionary:
 	return grave
 
 
+## What the chronicle keeps for good, without the first `known` entries.
+static func history(world: RefCounted, known: int) -> Dictionary:
+	return {"entries": world.chronicle.history.slice(known).map(_with_date.bind(world))}
+
+
+## The news from after a tick.
+static func news(world: RefCounted, since: int) -> Dictionary:
+	var is_new := func(one: Dictionary) -> bool: return one["tick"] > since
+	return {"entries": world.chronicle.news.filter(is_new).map(_with_date.bind(world))}
+
+
+static func _with_date(entry: Dictionary, world: RefCounted) -> Dictionary:
+	return entry.merged({"date": world.calendar.date_text(entry["tick"])})
+
+
 ## The answer to the `inspect` message with id `re`. `mind` is from minds.gd.
 static func villager_detail(
 	world: RefCounted, re: String, villager_id: String, mind := {}
