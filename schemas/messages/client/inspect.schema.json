@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/gwbrickner/god-world/schemas/messages/client/inspect.schema.json",
+  "title": "inspect (client -> sim)",
+  "description": "Ask for one villager's details (the inspector).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "villager_id"
+  ],
+  "properties": {
+    "villager_id": {
+      "$ref": "../common.schema.json#/$defs/id"
+    }
+  }
+}

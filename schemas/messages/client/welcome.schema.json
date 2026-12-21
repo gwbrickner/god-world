@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/gwbrickner/god-world/schemas/messages/client/welcome.schema.json",
+  "title": "welcome (sim -> client)",
+  "description": "The sim's answer to hello.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "world_id",
+    "sim_version",
+    "time_text",
+    "max_snapshots_per_second"
+  ],
+  "properties": {
+    "world_id": {
+      "$ref": "../common.schema.json#/$defs/id"
+    },
+    "sim_version": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "time_text": {
+      "$ref": "../common.schema.json#/$defs/line"
+    },
+    "max_snapshots_per_second": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    }
+  }
+}

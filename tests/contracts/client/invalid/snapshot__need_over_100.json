@@ -1,0 +1,41 @@
+{
+  "v": 1,
+  "type": "snapshot",
+  "id": "sim-000401",
+  "tick": 1442,
+  "body": {
+    "time_text": "spring day 2, year 1, 06:02",
+    "villagers": [
+      {
+        "id": "mira",
+        "x": -12.5,
+        "z": 4.0,
+        "place": null,
+        "activity": "walking to the food store",
+        "needs": {
+          "hunger": 120,
+          "rest": 88,
+          "warmth": 70,
+          "safety": 80,
+          "social": 64,
+          "purpose": 60
+        }
+      },
+      {
+        "id": "tom",
+        "x": -18.0,
+        "z": 6.0,
+        "place": "holt_house",
+        "activity": "sleeping",
+        "needs": {
+          "hunger": 52,
+          "rest": 71,
+          "warmth": 70,
+          "safety": 80,
+          "social": 58,
+          "purpose": 60
+        }
+      }
+    ]
+  }
+}
