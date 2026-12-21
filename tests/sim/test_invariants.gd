@@ -49,6 +49,8 @@ func _assert_caught(expected: Array[String]) -> void:
 func test_a_healthy_world_passes() -> void:
 	for i in 5:
 		assert_eq(_invariants.check(_world), PackedStringArray())
+		assert_ne(_invariants.reloaded, _world, "a fresh copy to carry on with")
+		_world = _invariants.reloaded
 		for j in 60:
 			_world.step()
 

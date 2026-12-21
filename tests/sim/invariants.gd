@@ -8,6 +8,10 @@ const SaveStore := preload("res://save_store.gd")
 const Villager := preload("res://villager.gd")
 const World := preload("res://world.gd")
 
+## The copy of the world that the last check() loaded from its save. The soak
+## carries on with it, as the server does after a restart.
+var reloaded: World
+
 var _store: SaveStore
 var _new_world: Callable
 var _last_tick := -1
@@ -55,6 +59,7 @@ func _check_needs(villager: Villager) -> PackedStringArray:
 
 
 func _check_save_and_load(world: World) -> PackedStringArray:
+	reloaded = null
 	if not _store.write(world):
 		return ["the world can't be saved: %s" % _store.error]
 	var saved := _store.read(_store.path_for(world.world_id))
@@ -64,6 +69,8 @@ func _check_save_and_load(world: World) -> PackedStringArray:
 	var error := loaded.restore(saved)
 	if not error.is_empty():
 		return ["the save can't be loaded: %s" % error]
+
+	reloaded = loaded
 
 	var problems := PackedStringArray()
 	if loaded.tick != world.tick or loaded.world_id != world.world_id:

@@ -1,7 +1,10 @@
 extends SceneTree
 ## Fast-forwards the real world for 10 game days and checks the invariants after
-## every game hour. Time comes from the server's own clock, fed made-up real
-## seconds, so other speeds can be soaked the same way.
+## every game hour, then carries on with the world it just saved and loaded.
+## That's 240 restarts in a row, so anything a save leaves out shows up.
+##
+## Time comes from the server's own clock, fed made-up real seconds, so other
+## speeds can be soaked the same way.
 ##
 ##   godot --headless --path sim -s <this file> -- <save folder>
 
@@ -45,8 +48,14 @@ func _soak(save_dir: String) -> bool:
 				if not problems.is_empty():
 					_report(world, problems)
 					return false
+				world = invariants.reloaded
 	var seconds := (Time.get_ticks_msec() - started) / 1000.0
-	print("soak: %d ticks, %d checks in %.1f s" % [world.tick, TICKS / TICKS_PER_CHECK, seconds])
+	print(
+		(
+			"soak: %d ticks, %d checks and reloads in %.1f s"
+			% [world.tick, TICKS / TICKS_PER_CHECK, seconds]
+		)
+	)
 	return true
 
 
