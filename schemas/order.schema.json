@@ -40,6 +40,37 @@
     "can_wait": {
       "type": "boolean",
       "description": "whether a timed version (\"wait there until noon\") makes sense"
+    },
+    "readback": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "many",
+        "one"
+      ],
+      "properties": {
+        "many": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "one": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "many_until": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "one_until": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        }
+      },
+      "description": "How the command read-back words this order, for several villagers and for one; the _until forms are for a timed order. {target} is replaced by the target's label. Without it the label is used."
     }
   }
 }
