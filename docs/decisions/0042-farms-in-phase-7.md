@@ -15,4 +15,4 @@ The builder found the island can't feed a growing village. Wild food grows back 
   - A **field** is a building that villagers can ask for and the god can grant, like any building.
   - A **farmer** job tends the fields: planting, tending and harvesting, through the seasons the calendar already has. The harvest goes into a store as food.
   - The numbers are placeholders, sized so that fields plus wild food can feed 30 villagers.
-- **Later:** crop rotation, soil that wears out, weather and blight, and farming skills (design rows Farming, Seasons and Weather) come with the eras and danger systems.
+- **Later:** farming gets better through the tech tree (Phase 8). Graeson: "phase 7 should get very basic farming and movin up with efficiency based off scientists learning stuff and the tech tree". So Phase 7's fields stay deliberately plain, with low yields. Techs such as crop rotation, the plough and irrigation raise them. They're learned by farmers doing the work, by scholars studying, and by scholars' ideas that match a tech. Soil that wears out, weather and blight come with the danger systems.
