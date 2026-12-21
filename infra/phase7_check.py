@@ -49,7 +49,7 @@ ADULT_AGE = 16  # life_stages.child_below in content/config/world.json
 # her first one, and dies if she doesn't get better.
 STARTING_AGES = {"elsie": 15, "hanne": 79}
 TICK_SECONDS = 0.005
-MAX_DAYS = 80
+MAX_DAYS = 150  # Elsie and Jory took 80 days to get to 0.5 of the 0.6 that courting needs
 START_SECONDS = 120
 
 STAGING = Path.home() / "godworld-staging"
