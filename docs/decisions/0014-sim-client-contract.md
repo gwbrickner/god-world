@@ -18,3 +18,5 @@ Watch-only, per Graeson's Phase 1 design (decision 0009). Phase 3 adds commands.
 ## Amended
 
 2026-12-21: `set_speed` and the `speed` field were added for Phase 2 (decision 0016), before anything was built against v1, so `v` stays 1.
+
+2026-12-21: the snap rule now tests the tick gap (snap unless the new snapshot is 1 or 2 ticks later), not a 10 m distance, which made about 90% of walks teleport (builder's measurement on #21).
