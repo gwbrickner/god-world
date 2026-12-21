@@ -1,0 +1,25 @@
+{
+  "v": 1,
+  "type": "thought_request",
+  "id": "sim-000123",
+  "tick": 18240,
+  "body": {
+    "request_id": "tr-000045",
+    "trigger": {
+      "kind": "news"
+    },
+    "situation": {
+      "time_text": "spring day 3, year 1, 00:00",
+      "weather": "light rain, cold north wind",
+      "stores": {
+        "grain": 64,
+        "flour": 3,
+        "bread": 0
+      }
+    },
+    "news": {
+      "date_text": "spring day 2, year 1",
+      "lines": []
+    }
+  }
+}

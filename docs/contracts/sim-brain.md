@@ -114,3 +114,7 @@ Not used. Decision 0036 has the panel read the board from the sim (sim-client: `
 **Courting (Phase 7, decision 0040, #289).** A `morning_plan` request may carry `courtship`. `ask` lists whom they may ask to court, or propose to (`step`). `answer` is who asked them and what. `can_end` is whom they're courting or engaged to. Each part is left out when it doesn't apply. The answer may carry `courtship` (`choice`: `court`, `propose`, `accept`, `decline` or `end`, and `villager_id`). It isn't a goal and takes no free time. `memory_event` gains kinds `courtship` and `wedding`. The god forbids or allows a match with the orders `forbid_match` and `allow_match` (content), which target a villager.
 
 **Births (Phase 7, #290).** While a couple is expecting, their `morning_plan` requests carry `name_child` (`names`: up to `births.names_offered` free names from `content/names/first.json`). The answer may carry `child_name`, one of them. `memory_event` gains kind `birth`.
+
+### News (phase 7)
+
+#291, decision 0040. At midnight the sim asks for one `news` thought on the day just ended, queued like `evening_reflection`. Like `recap`, it has no `villager` and no `menu`. It carries `news.date_text` and `news.lines`, the day's chronicle lines (1 to 40, oldest first). A day with no lines gets no thought. The answer is `news`, one or two sentences of at most 240 characters, with no `villager_id`.
