@@ -349,7 +349,9 @@ func _on_answer(
 
 func _settle_on(order: Dictionary, villager: Villager, world: RefCounted, outcome: String) -> void:
 	var is_over: bool = order["until_tick"] > 0 and order["until_tick"] <= world.tick
-	var is_target_gone: bool = not order["target"].is_empty() and order["target"] not in world.entities
+	var is_target_gone: bool = (
+		not order["target"].is_empty() and order["target"] not in world.entities
+	)
 	if is_over or is_target_gone or world.ageing.stays_home(villager):
 		_decided(villager.id, "")
 		return

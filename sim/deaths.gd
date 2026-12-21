@@ -92,6 +92,10 @@ func load_rows(rows: Array) -> void:
 		var one := row.duplicate(true)
 		for field: String in ["age", "birth_tick", "tick", "funeral_tick"]:
 			one[field] = int(one[field])
+		if "x" in one:  # as 32-bit floats, see entity.gd
+			var spot := Vector2(one["x"], one["z"])
+			one["x"] = spot.x
+			one["z"] = spot.y
 		dead.append(one)
 
 
@@ -202,6 +206,5 @@ func _is_free(at: Vector2, world: RefCounted) -> bool:
 ## Whether anyone is buried within so many meters. Nothing gets built there.
 func has_grave(at: Vector2, within: float) -> bool:
 	return buried().any(
-		func(one: Dictionary) -> bool:
-			return at.distance_to(Vector2(one["x"], one["z"])) < within
+		func(one: Dictionary) -> bool: return at.distance_to(Vector2(one["x"], one["z"])) < within
 	)

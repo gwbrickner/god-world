@@ -133,10 +133,8 @@ static func villager_detail(
 static func activity_text(villager: Villager, world: RefCounted) -> String:
 	if not villager.order.is_empty() or villager.activity in [Work.WORK, Meals.FORAGE]:
 		return _duty_text(villager, world)
-	if villager.is_ill and not villager.is_walking() and villager.activity != "eat":
-		return "sick from hunger" if villager.is_starving else "ill in bed"
-	if villager.activity == "funeral":
-		return _funeral_text(villager, world)
+	if villager.is_ill or villager.activity == "funeral":
+		return _special_text(villager, world)
 	if villager.activity == "wander" and not villager.goals.is_empty():
 		return _goal_text(villager, world)
 	if villager.activity == "wander" and Families.guide_of(villager, world) != null:
@@ -144,6 +142,15 @@ static func activity_text(villager: Villager, world: RefCounted) -> String:
 	if villager.is_walking():
 		return _walking_text(villager, world)
 	return _standing_text(villager, world)
+
+
+## For who's in bed, and for who's at a funeral.
+static func _special_text(villager: Villager, world: RefCounted) -> String:
+	if villager.activity == "funeral":
+		return _funeral_text(villager, world)
+	if villager.is_walking() or villager.activity == "eat":
+		return _walking_text(villager, world) if villager.is_walking() else "eating"
+	return "sick from hunger" if villager.is_starving else "ill in bed"
 
 
 static func _funeral_text(villager: Villager, world: RefCounted) -> String:

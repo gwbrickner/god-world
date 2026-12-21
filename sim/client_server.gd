@@ -48,6 +48,7 @@ class Client:
 	var peer := WebSocketPeer.new()
 	var greeted := false
 	var static_text := ""  # the world_static body they have
+	var graves := 0  # how many they know of
 	var snapshot_tick := -1
 	var next_snapshot_msec := 0
 
@@ -320,7 +321,7 @@ func _is_until(value: Variant) -> bool:
 	)
 
 
-## Sends the static world if it's new to them, and a snapshot if there's a tick
+## Sends the static world and the graves if they're new to them, and a snapshot if there's a tick
 ## they haven't seen, they aren't getting them too fast and the last one is out
 ## the door. A slow client therefore skips to the newest.
 func _send_updates(client: Client, world: RefCounted) -> void:
@@ -336,6 +337,10 @@ func _send_updates(client: Client, world: RefCounted) -> void:
 	if static_text != client.static_text:
 		client.static_text = static_text
 		send(client, "world_static", static_body)
+	var graves: int = world.deaths.buried().size()
+	if graves != client.graves:
+		client.graves = graves
+		send(client, "graves", Messages.graves(world))
 	send(client, "snapshot", Messages.snapshot(world, _speed))
 	client.snapshot_tick = world.tick
 	client.next_snapshot_msec = now + ceili(1000.0 / _max_snapshots_per_second)

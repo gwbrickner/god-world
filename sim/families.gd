@@ -54,21 +54,18 @@ static func _was(relation: String, one: Dictionary, villager: Villager) -> bool:
 static func home_for(child: Villager, world: RefCounted) -> String:
 	if not parents_of(child, world).is_empty():
 		return child.house
-	var close := []  # brothers and sisters, grandparents, then their parents' own
 	var grandparents := []
 	for id in child.parents:
 		grandparents.append_array(_parents_of_id(id, world))
 	var adults: Array = world.entities_of("villager").filter(world.ageing.thinks_freely)
-	for shared: Array in [child.parents, grandparents]:
-		if shared == grandparents:
-			close.append_array(adults.filter(func(v: Villager) -> bool: return v.id in shared))
-		close.append_array(
-			adults.filter(
-				func(v: Villager) -> bool:
-					return v.parents.any(func(id: String) -> bool: return id in shared)
-			)
-		)
-	return _roomiest_house(child, world) if close.is_empty() else close[0].house
+	var relatives := adults.filter(_has_parent_in.bind(child.parents))  # brothers and sisters
+	relatives.append_array(adults.filter(func(v: Villager) -> bool: return v.id in grandparents))
+	relatives.append_array(adults.filter(_has_parent_in.bind(grandparents)))  # uncles and aunts
+	return _roomiest_house(child, world) if relatives.is_empty() else relatives[0].house
+
+
+static func _has_parent_in(villager: Villager, ids: Array) -> bool:
+	return villager.parents.any(func(id: String) -> bool: return id in ids)
 
 
 static func _parents_of_id(id: String, world: RefCounted) -> Array:
@@ -95,7 +92,6 @@ static func _roomiest_house(child: Villager, world: RefCounted) -> String:
 static func beds_in(house: RefCounted) -> int:
 	var id: String = "house" if house.building.is_empty() else house.building
 	return int(Construction.kind(id)["place"].get("beds", 0))
-
 
 
 ## The ones who are here, the one they like most first.
