@@ -29,7 +29,7 @@ The sim owns the world. The client draws it. It can change the world's speed, an
 | `hello` | client → sim | First message after connecting: the client's version. |
 | `welcome` | sim → client | The answer to `hello`: world id, sim version, current time, the snapshot rate cap. |
 | `world_static` | sim → client | The parts that don't move (island size, places, who the villagers are). Sent right after `welcome`, and again whenever they change. |
-| `snapshot` | sim → client | Where every villager is and what they're doing, after a tick. |
+| `snapshot` | sim → client | Where every villager is and what they're doing, after a tick. From Phase 5 also `stores`: what each store place holds (#186). |
 | `inspect` | client → sim | Graeson clicked a villager: ask for their details. |
 | `villager_detail` | sim → client | The answer to one `inspect`. |
 | `set_speed` | client → sim | Graeson changed the speed (phase 2). |

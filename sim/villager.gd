@@ -36,6 +36,13 @@ var goals := []
 ## orders.gd), as in `order`. {} otherwise.
 var considering := {}
 
+## Item id -> how many they carry. Change it through stores.gd only.
+var carrying: Dictionary[String, int] = {}
+
+## What a store holds for them: `place`, `item`, `count` and `until_tick`, when it
+## lets go of it. {} if nothing. See stores.gd.
+var reserved := {}
+
 ## The day (see Calendar.days_elapsed()) they last made a plan for, or -1.
 var planned_day := -1
 
@@ -82,6 +89,8 @@ func setup(content: Dictionary, starting_needs: Dictionary) -> void:
 
 
 func step(world: RefCounted) -> void:
+	if not reserved.is_empty() and world.tick >= reserved["until_tick"]:
+		reserved = {}
 	if arrival_tick == 0:
 		_walk(world.walk_speed * pace)
 	elif world.tick >= arrival_tick:
@@ -176,6 +185,33 @@ func walk_beside(other: RefCounted, distance: float, world: RefCounted) -> bool:
 	return spot.is_finite() and _set_off(other.place, spot, world)
 
 
+## After new places appeared: gets out from under one if they have to, and walks
+## around them on the way to where they were going. NewWorld checked that every
+## place's first spot can be reached from all the others.
+func make_way(world: RefCounted) -> void:
+	settle(world)
+	var places: Array = world.entities_of("place")
+	var goal: Vector2 = world.spots_at(places[0].id)[0]
+	if not world.can_stand_on(position) or world.find_path(position, goal).is_empty():
+		var is_at_place: bool = not is_walking() and place in world.entities
+		var ids: Array = [place] if is_at_place else places.map(_id_of)
+		position = world.free_spot_near(ids, self, goal)
+	var from := position
+	var is_blocked := false
+	for point in _path:
+		is_blocked = is_blocked or not world.is_clear(from, point)
+		from = point
+	if not is_blocked:
+		return
+	var way: PackedVector2Array = world.find_path(position, _path[-1])
+	if way.is_empty():
+		way = world.find_path(position, world.free_spot_near([destination], self, goal))
+	_path = way
+	arrival_tick = 0
+	_position_tick = 0
+	settle(world)
+
+
 func is_walking() -> bool:
 	return not _path.is_empty()
 
@@ -207,6 +243,8 @@ func save_state() -> Dictionary:
 		"fear": fear,
 		"pace": pace,
 		"goals": goals,
+		"carrying": carrying,
+		"reserved": reserved,
 		"planned_day": planned_day,
 		"reflected_day": reflected_day,
 		"talk_partner": talk_partner,
@@ -242,11 +280,22 @@ func load_state(state: Dictionary) -> void:
 	for goal: Dictionary in goals:
 		if "wait_until" in goal:
 			goal["wait_until"] = int(goal["wait_until"])
+	carrying.clear()  # these two: new in #186
+	for item: String in state.get("carrying", {}):
+		carrying[item] = int(state["carrying"][item])
+	reserved = state.get("reserved", {}).duplicate()
+	if not reserved.is_empty():
+		reserved["count"] = int(reserved["count"])
+		reserved["until_tick"] = int(reserved["until_tick"])
 	planned_day = int(state.get("planned_day", -1))
 	reflected_day = int(state.get("reflected_day", -1))  # new in #114
 	_path.clear()
 	for point: Array in state["path"]:
 		_path.append(Vector2(point[0], point[1]))
+
+
+static func _id_of(entity: Entity) -> String:
+	return entity.id
 
 
 func _set_off(place_id: String, spot: Vector2, world: RefCounted) -> bool:

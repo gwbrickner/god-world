@@ -382,6 +382,11 @@
       },
       "description": "ages that make a villager a child or an elder, for life_stage in thought requests. Placeholders until Phase 7 (life cycle)."
     },
+    "reservation_minutes": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "game minutes a villager may hold goods they reserved before the hold lapses (#186, placeholder)"
+    },
     "starting_stock": {
       "type": "object",
       "additionalProperties": {

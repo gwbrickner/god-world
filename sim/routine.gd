@@ -304,6 +304,8 @@ func _start(activity: String, villager: Villager, villagers: Array, world: RefCo
 		_move_on(villager, world)
 	elif activity == IDLE or villager.walk_to(_place_for(activity, villager, world), world):
 		villager.activity = activity
+		if activity in [EAT, SLEEP]:
+			villager.reserved = {}
 		if activity == SLEEP:
 			_end_day(villager, world)
 
