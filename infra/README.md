@@ -107,3 +107,4 @@ These run against the staging world with the real model, never in CI.
 
 - `infra/phase3_check.py`: "everyone go to the well", plus `--readbacks N` (#77).
 - `infra/phase4_check.py --days 3`: decision 0025's done-when. It stays connected for about 6 real hours, inspects everyone each noon, gives one unreasonable order at bedtime, samples `/v1/stats`, and prints a Markdown report from the thought log and the memory file.
+- `infra/phase5_check.py --days 7`: decision 0028's done-when, about 10 real hours. Days run at normal speed, nights fast-forward. It orders a storehouse on the second morning and leaves proposals for Graeson. The report has one row per part: work hours, stock, low food and foraging, regrowth, the building and a proposal. Its bookkeeping is tested in `tests/infra/test_phase5_check.py`.
