@@ -64,7 +64,7 @@ class Interpreter:
         cannot = " ".join((answer["cannot"] or "").split()).rstrip(".")
         if not answer["orders"]:
             raise CannotDo(f"I can't do that yet: {cannot}" if cannot else "I couldn't tell what you want them to do")
-        orders = [self._order(o, command, tick) for o in answer["orders"]]
+        orders = _together([self._order(o, command, tick) for o in answer["orders"]], command)
         self._check_one_each(orders, command)
         summary = ". ".join(self._sentence(o, command, tick) for o in orders)
         if cannot:
@@ -201,6 +201,25 @@ class Interpreter:
         elif days > 1:
             text += f" in {days} days"
         return text
+
+
+def _together(orders: list[dict], command: dict) -> list[dict]:
+    """The model often writes "Tom and Ana build a house" as an order for each, which would be two houses. Different
+    villagers with the same order get it together."""
+    joined: list[dict] = []
+    for order in orders:
+        what = {name: value for name, value in order.items() if name != "scope"}
+        new = order["scope"].get("villagers", [])
+        for i, earlier in enumerate(joined):
+            ids = earlier["scope"].get("villagers", [])
+            is_same = {name: value for name, value in earlier.items() if name != "scope"} == what
+            if new and ids and is_same and not set(ids) & set(new):
+                everyone = [v["id"] for v in command["villagers"] if v["id"] in ids + new]
+                joined[i] = {"scope": {"villagers": everyone}} | what
+                break
+        else:
+            joined.append(order)
+    return joined
 
 
 def _in_scope(command: dict) -> list[dict]:

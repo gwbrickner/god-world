@@ -158,6 +158,16 @@ def test_several_buildings_in_one_command():
     assert len(orders) == 3
 
 
+def test_the_same_order_for_two_villagers_is_one_order():
+    summary, orders = plan(answer(build(["ana"]), build(["tom"])))
+    assert orders == [plan(answer(build(["tom", "ana"])))[1][0]], "one storehouse, not two"
+    assert summary == plan(answer(build(["tom", "ana"])))[0]
+    summary, orders = plan(answer(build(["ana"]), build(["tom"], target="house")))
+    assert len(orders) == 2, "these really are two"
+    assert len(plan(answer(build(), build()))[1]) == 2, "two for everyone can be meant"
+    assert "one order at a time" in refusal(answer(order(["tom"]), order(["tom"])))
+
+
 def test_staying_home_for_a_while():
     given = order(["ana"], "go_home", None, {"amount": 1, "unit": "hours"})
     assert plan(answer(given))[0] == "Ana stays home until 08:00"
