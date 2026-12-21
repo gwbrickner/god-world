@@ -109,7 +109,7 @@ func death_chance(age: int) -> float:
 	return clampf(years * _rules["death_chance_per_year"], 0.0, 1.0)
 
 
-## Who is at their side right now, on the god's order (decision 0041), or null.
+## Who is at their side right now, on the god's order (decision 0041) or as a healer, or null.
 static func carer_of(villager: Villager, world: RefCounted) -> Villager:
 	for other: Villager in world.entities_of("villager"):
 		var is_theirs: bool = (
@@ -123,7 +123,10 @@ static func carer_of(villager: Villager, world: RefCounted) -> Villager:
 func _end_illness(villager: Villager, world: RefCounted) -> void:
 	var carer := carer_of(villager, world)
 	var luck := roll(villager.id, "recovers %d" % villager.ill_until, world)
-	if carer == null or luck >= _rules["recover_chance"]:
+	var chance: float = _rules["recover_chance"]
+	if carer != null and world.routine != null:
+		chance += world.routine.work.trades.healer_bonus(carer)
+	if carer == null or luck >= chance:
 		villager.is_dying = true
 		return
 	villager.ill_until = 0

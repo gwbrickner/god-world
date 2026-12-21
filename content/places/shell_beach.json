@@ -9,6 +9,7 @@
     "item": "food",
     "minutes_per_unit": 25,
     "amount": 70,
-    "regrow_per_day": 12
+    "regrow_per_day": 12,
+    "job": "fisher"
   }
 }

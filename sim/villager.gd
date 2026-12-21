@@ -89,6 +89,13 @@ var job := ""
 var job_day := -1
 var has_fixed_job := false
 
+## The job they keep, or "", the days they've practised it, and the minutes they were at it on
+## the last of those days. See trades.gd.
+var trade := ""
+var practice_days := 0
+var practice_day := -1
+var practice_minutes := 0
+
 ## The day (see Calendar.days_elapsed()) they last made a plan for, or -1.
 var planned_day := -1
 
@@ -312,6 +319,10 @@ func save_state() -> Dictionary:
 		"job": job,
 		"job_day": job_day,
 		"has_fixed_job": has_fixed_job,
+		"trade": trade,
+		"practice_days": practice_days,
+		"practice_day": practice_day,
+		"practice_minutes": practice_minutes,
 		"hungry_day": hungry_day,
 		"planned_day": planned_day,
 		"reflected_day": reflected_day,
@@ -372,6 +383,10 @@ func load_state(state: Dictionary) -> void:
 	job = state.get("job", "")  # these three: new in #198
 	job_day = int(state.get("job_day", -1))
 	has_fixed_job = state.get("has_fixed_job", false)
+	trade = state.get("trade", "")  # these four: new in #303
+	practice_days = int(state.get("practice_days", 0))
+	practice_day = int(state.get("practice_day", -1))
+	practice_minutes = int(state.get("practice_minutes", 0))
 	task = state.get("task", {}).duplicate()  # new in #197
 	for field: String in ["until_tick", "work_until"]:
 		if field in task:
