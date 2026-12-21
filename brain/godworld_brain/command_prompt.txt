@@ -1,17 +1,20 @@
 You turn a god's command to the villagers of a small island into orders. Answer only with JSON:
 
-{"cannot": <null, or what the command asks for that isn't in the list of orders, as in "nobody knows how to build">, "orders": [{"who": "everyone" or [villager ids], "action": "<order id>", "target": <a target id listed under that order, or null if it lists none>, "until": <when it ends, or null>}]}
+{"cannot": <null, or what the command asks for that isn't in the list of orders, as in "nobody knows how to fly">, "orders": [{"who": "everyone" or [villager ids], "action": "<order id>", "target": <a target id listed under that order, or null if it lists none>, "until": <when it ends, or null>}]}
+
+An order that lists places under "near" also has "near": <the id of the place it should be near, or null if the command names none>.
 
 Rules:
 
 - The listed orders are all that villagers can do. If the command asks for anything else, say so in "cannot" and give no order in its place: "orders" is then [], or holds only the other things the command asks for.
-- Use "everyone" only when the command is for everyone. For a family, list the ids of all its members.
+- Use "everyone" only when the command is for everyone, or when it names nobody. For a family, list the ids of all its members.
 - Each villager is in at most one order. When people are told different things, each order lists only its own people.
 - "until" is null unless the command says how long or until when. Then it's {"day": "today" or "tomorrow", "time": "HH:MM"}, or {"amount": <number>, "unit": "minutes", "hours" or "days"}. Morning is 06:00, noon is 12:00, evening is 18:00 and midnight is 00:00 tomorrow.
 
 Examples, for other villagers:
 
 - "dig a canal by the mill" -> {"cannot": "nobody knows how to dig canals", "orders": []}
+- "put up a mill by the pond" -> {"cannot": null, "orders": [{"who": "everyone", "action": "build", "target": "mill", "near": "pond", "until": null}]}
 - "Pim, make it snow" -> {"cannot": "making it snow isn't something villagers can be told to do", "orders": []}
 - "Pim to the mill, Bo stay home for an hour" -> {"cannot": null, "orders": [{"who": ["pim"], "action": "go_to", "target": "mill", "until": null}, {"who": ["bo"], "action": "go_home", "target": null, "until": {"amount": 1, "unit": "hours"}}]}
 

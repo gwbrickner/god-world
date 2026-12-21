@@ -82,6 +82,8 @@ class Interpreter:
         for entry in command["menu"]:
             menu.append(f"- {entry['id']}: {entry['hint']}")
             menu += [f"  - target {t['id']}: {t['label']}" for t in entry.get("targets", [])]
+            if "near" in entry:
+                menu.append(f"  - near one of: {', '.join(p['id'] for p in entry['near'])}")
         return TEMPLATE.substitute(
             villagers="\n".join(f"- The {name} family: {', '.join(them)}" for name, them in families.items()),
             orders="\n".join(menu),
@@ -113,6 +115,8 @@ class Interpreter:
                 "target": {"enum": targets} if targets else {"type": "null"},
                 "until": until if self._can_wait(entry["id"]) else {"type": "null"},
             }
+            if "near" in entry:
+                fields["near"] = {"anyOf": [{"type": "null"}, {"enum": [p["id"] for p in entry["near"]]}]}
             options.append(_object(fields))
         cannot = {"anyOf": [{"type": "null"}, {"type": "string", "minLength": 1, "maxLength": 160}]}
         orders = {"type": "array", "maxItems": MAX_ORDERS, "items": {"anyOf": options}}
@@ -135,6 +139,8 @@ class Interpreter:
             "action": answer["action"],
             "target": answer["target"],
         }
+        if "near" in answer:
+            order["near"] = answer["near"]
         if answer["until"] is not None:
             order["until_tick"] = self._until_tick(answer["until"], tick)
         return order
@@ -151,12 +157,16 @@ class Interpreter:
     def _check_one_each(self, orders: list[dict], command: dict) -> None:
         seen: set[str] = set()
         for order in orders:
+            if "near" in order and "all" in order["scope"]:
+                continue  # the sim picks who builds, so there can be several
             ids = {v["id"] for v in _ordered(order, command)}
             if ids & seen:
                 raise CannotDo("I can only give each villager one order at a time")
             seen |= ids
 
     def _sentence(self, order: dict, command: dict, tick: int) -> str:
+        if "near" in order:
+            return self._building_sentence(order, command)
         villagers = _ordered(order, command)
         is_all = "all" in order["scope"] and len(villagers) > 1
         who = f"All {len(villagers)} villagers" if is_all else _names(villagers, command)
@@ -167,6 +177,21 @@ class Interpreter:
         if wording is None:
             return f"{who}: {kind.label}" + (f", {target}" if target else "") + end
         return f"{who} {wording.replace('{target}', target)}{end}"
+
+    def _building_sentence(self, order: dict, command: dict) -> str:
+        """Ends with the sim's own numbers, as they are (decision 0031). When it's for
+        everyone, the sim picks who builds."""
+        entry = _entry(order, command)
+        building = next(t for t in entry["targets"] if t["id"] == order["target"])
+        place = next((p["label"] for p in entry["near"] if p["id"] == order["near"]), "")
+        near = f" near {_place_text(place, command)}" if place else ""
+        what = f"a {building['label']}{near}"
+        villagers = _ordered(order, command)
+        if "all" in order["scope"]:
+            line = f"Build {what}"
+        else:
+            line = f"{_names(villagers, command)} {'builds' if len(villagers) == 1 else 'build'} {what}"
+        return f"{line}: {building['detail']}" if "detail" in building else line
 
     def _end_text(self, end: int, tick: int) -> str:
         days = (self._start_minute + end) // MINUTES_PER_DAY - (self._start_minute + tick) // MINUTES_PER_DAY
@@ -201,12 +226,19 @@ def _target_text(order: dict, command: dict, needs_article: bool) -> str:
     building just "storehouse"."""
     if order["target"] is None:
         return ""
-    entry = next(e for e in command["menu"] if e["id"] == order["action"])
-    label = next(t["label"] for t in entry["targets"] if t["id"] == order["target"])
+    label = next(t["label"] for t in _entry(order, command)["targets"] if t["id"] == order["target"])
+    return _place_text(label, command) if needs_article else label
+
+
+def _entry(order: dict, command: dict) -> dict:
+    return next(e for e in command["menu"] if e["id"] == order["action"])
+
+
+def _place_text(label: str, command: dict) -> str:
     label = label.removeprefix("The ").removeprefix("the ")
     if label.split()[0].lower() not in {v["family"] for v in command["villagers"]}:
         label = label[0].lower() + label[1:]
-    return f"the {label}" if needs_article else label
+    return f"the {label}"
 
 
 def _clock_text(minute: int) -> str:
