@@ -340,6 +340,12 @@ input::placeholder {
   stroke-width: 1.5px;
 }
 
+.map .grave {
+  fill: var(--other-place);
+  stroke: var(--ink);
+  stroke-width: 1.5px;
+}
+
 .map .site {
   fill: var(--paper-edge);
   stroke: var(--ink-soft);
@@ -477,6 +483,36 @@ input::placeholder {
 .name {
   font-size: 1.25rem;
   font-weight: bold;
+}
+
+.health {
+  color: var(--pin);
+  font-weight: bold;
+}
+
+.card.is-unwell {
+  border-color: var(--pin);
+  box-shadow: 0 0 0 2px var(--pin), 0 3px 6px var(--shadow);
+}
+
+.entry {
+  align-items: flex-start;
+}
+
+.entry > .icon {
+  flex: none;
+  width: 1.75rem;
+  height: 1.75rem;
+  color: var(--ink-soft);
+}
+
+.date-line {
+  color: var(--ink-soft);
+  font-size: 0.9375rem;
+}
+
+#news-screen h1:not(:first-child) {
+  margin-top: 1.75rem;
 }
 
 .job {

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { test } from "node:test";
-import { jobIcon, seasonIcon, speedText, splitTime, villagerCount } from "../../panel/format.mjs";
+import { deathText, healthText, jobIcon, seasonIcon, speedText, splitTime, villagerCount } from "../../panel/format.mjs";
 
 const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
 const icons = read("panel/icons.svg");
@@ -38,4 +38,11 @@ test("a new job or season still shows", () => {
 
 test("one villager isn't several", () => {
   assert.deepEqual([0, 1, 8].map(villagerCount), ["0 villagers", "1 villager", "8 villagers"]);
+});
+
+test("what shows for someone who isn't well, and for the dead", () => {
+  assert.equal(healthText(null), "");
+  assert.equal(healthText("ill"), "Very ill");
+  assert.equal(healthText("starving"), "Sick from hunger");
+  assert.equal(deathText({ cause: "hunger", age: 41.75 }), "Died of hunger at 41");
 });

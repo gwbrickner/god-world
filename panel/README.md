@@ -31,8 +31,9 @@ Then open `http://<the machine>:9001/?port=9000`.
 | `world.mjs` | What's known about the world, from the sim's messages |
 | `controls.mjs` | Commands and the speed: what was asked for, and what the sim made of it |
 | `map.mjs` | The map's maths: positions, zooming, what a tap hits and what its card says |
+| `chronicle.mjs` | The News screen: the days' news and the history, newest first |
 | `requests.mjs` | The request board: what a card says, which answers it takes, and the GitHub link (`REPO_URL`) |
 | `format.mjs` | The sim's words, made ready to show |
-| `view.mjs`, `map-view.mjs`, `requests-view.mjs`, `main.mjs` | Drawing the page, the map and the board, and putting it all together |
+| `view.mjs`, `map-view.mjs`, `requests-view.mjs`, `chronicle-view.mjs`, `main.mjs` | Drawing the page, the map, the board and the news, and putting it all together |
 
 `make test-panel` tests everything except the last row, with Node 18 or later. The panel's `hello` has to equal the example in `tests/contracts/client/examples/hello_panel.json`, which the contract tests check against `schemas/`.

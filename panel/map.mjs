@@ -1,7 +1,7 @@
 // The map's maths: what's where, what part of the island shows, and what a tap hits.
 // Everything is in the world's meters: x to the right, z down.
 
-import { capitalize } from "./format.mjs";
+import { capitalize, deathText } from "./format.mjs";
 import { whoIs } from "./world.mjs";
 
 export const MAX_ZOOM = 6;
@@ -60,7 +60,10 @@ function clamp(value, low, high) {
   return Math.min(Math.max(value, low), high);
 }
 
-/** Places and building sites. `w` and `d` are the footprint of what's drawn as a box. */
+/** A grave on the map, in meters. */
+const GRAVE_RADIUS = 0.8;
+
+/** Places, building sites and graves. `w` and `d` are the footprint of what's drawn as a box. */
 export function shapes(world) {
   const places = world.places.map((place) => ({
     type: "place",
@@ -76,7 +79,14 @@ export function shapes(world) {
     label: capitalize(site.label),
     radius: Math.hypot(site.w, site.d) / 2,
   }));
-  return [...places, ...sites];
+  const graves = world.graves.map((grave) => ({
+    ...grave,
+    type: "grave",
+    look: "grave",
+    label: grave.name,
+    radius: GRAVE_RADIUS,
+  }));
+  return [...places, ...sites, ...graves];
 }
 
 function lookOf(place, world) {
@@ -151,6 +161,7 @@ export function cardFor(world, chosen) {
   }
   const shape = shapes(world).find((one) => one.type === chosen.type && one.id === chosen.id);
   if (shape === undefined) return null;
+  if (chosen.type === "grave") return { title: shape.label, lines: [deathText(shape)] };
   return { title: shape.label, lines: chosen.type === "site" ? siteLines(shape) : placeLines(shape, world) };
 }
 
