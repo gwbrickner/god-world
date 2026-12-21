@@ -6,6 +6,7 @@ const CommandBox := preload("res://client/command_box.gd")
 const Connection := preload("res://client/connection.gd")
 const Inspector := preload("res://client/inspector.gd")
 const IslandView := preload("res://client/island_view.gd")
+const RequestPanel := preload("res://client/request_panel.gd")
 const SpeedPanel := preload("res://client/speed_panel.gd")
 const VillageColumn := preload("res://client/village_column.gd")
 const ViewModel := preload("res://client/view_model.gd")
@@ -27,6 +28,9 @@ var command_box := CommandBox.new()
 var village_column := VillageColumn.new()
 var view := IslandView.new(model)
 
+## Opens a web page. A test puts its own here.
+var open_page: Callable = OS.shell_open
+
 var _settings_path: String
 var _status := Label.new()
 var _address := LineEdit.new()
@@ -44,7 +48,7 @@ func _init(address := "", settings_path := SETTINGS_PATH) -> void:
 		address = settings.get_value("server", "address", DEFAULT_ADDRESS)
 	connection.received.connect(_on_received)
 	speed_panel.chosen.connect(_on_speed_chosen)
-	village_column.proposals.answered.connect(_on_proposal_answered)
+	village_column.requests.answered.connect(_on_request_answered)
 	command_box.given.connect(_on_command_given)
 	command_box.answered.connect(_on_command_answered)
 	command_box.dismissed.connect(func(id: String) -> void: model.commands.erase(id))
@@ -144,10 +148,14 @@ func _on_command_answered(id: String, confirmed: bool) -> void:
 		model.answered_commands.append(id)
 
 
-func _on_proposal_answered(id: String, is_approved: bool) -> void:
-	var body := {"proposal_id": id, "approve": is_approved}
-	if not connection.send("proposal_answer", body).is_empty():
-		model.answered_proposals.append(id)
+## Build it also opens the issue in the browser, for the person here to submit.
+func _on_request_answered(request: Dictionary, reply: String) -> void:
+	var body := {"request_id": request["id"], "answer": reply}
+	if connection.send("request_answer", body).is_empty():
+		return
+	model.answered_requests.append(request["id"])
+	if reply == "build_it":
+		open_page.call(RequestPanel.issue_url(request))
 
 
 ## Asks when the inspector opens and again each game minute.
