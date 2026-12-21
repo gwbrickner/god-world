@@ -17,11 +17,17 @@ PROMPT="The agent watchdog restarted this session because no Claude session was 
 
 say() { echo "agent-watchdog: $*"; }
 
-# A person closed this agent on purpose: `touch ~/.godworld-agent-stop` keeps it closed.
-if [ -e "$HOME/.godworld-agent-stop" ]; then
-  say "~/.godworld-agent-stop is there; not starting anything"
-  exit 0
-fi
+# Graeson closed this agent on purpose: a lock keeps it closed. Lead sets
+# another agent's lock in the shared folder when Graeson asks to shut it off
+# (`touch /srv/godworld/stop/builder`); removing it lets the watchdog bring
+# the agent back. ~/.godworld-agent-stop works too, for the agent's own user.
+LOCKS="${GODWORLD_STOP_DIR:-/srv/godworld/stop}"
+for lock in "$LOCKS/$USER" "$HOME/.godworld-agent-stop"; do
+  if [ -e "$lock" ]; then
+    say "$lock is there; not starting anything"
+    exit 0
+  fi
+done
 
 if pgrep -u "$USER" -x claude >/dev/null; then
   say "a session is running; nothing to do"
