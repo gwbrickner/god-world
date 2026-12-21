@@ -120,7 +120,8 @@
     "elder_walk_factor": 0.7,
     "death_chance_from": 70,
     "death_chance_per_year": 0.1,
-    "ill_minutes": 1440
+    "ill_minutes": 1440,
+    "recover_chance": 0.5
   },
   "death": {
     "starving_days": 3,
