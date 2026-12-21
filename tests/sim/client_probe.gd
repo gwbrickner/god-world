@@ -1,7 +1,8 @@
 extends SceneTree
 ## A small PC client for tests: connects, says hello, inspects two villagers,
-## and prints every message it gets as one JSON line. Quits after the second
-## snapshot, with exit code 1 if that takes over 20 seconds.
+## fast-forwards to the next morning, and prints every message it gets as one
+## JSON line. Quits after the second snapshot, with exit code 1 if that takes
+## over 20 seconds.
 ##
 ##   godot --headless --path sim -s <this file> -- <port>
 
@@ -23,6 +24,7 @@ func _process(_delta: float) -> bool:
 		_send("hello", {"client_version": "probe"})
 		_send("inspect", {"villager_id": "ana"})
 		_send("inspect", {"villager_id": "nobody"})
+		_send("set_speed", {"mode": "fast", "until": {"next": "morning"}})
 	while _peer.get_available_packet_count() > 0:
 		var text := _peer.get_packet().get_string_from_utf8()
 		print(text)

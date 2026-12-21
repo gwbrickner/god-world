@@ -7,19 +7,22 @@ const Connection := preload("res://client/connection.gd")
 const Content := preload("res://content.gd")
 const NewWorld := preload("res://new_world.gd")
 const SelfTest := preload("res://client/self_test.gd")
+const Speed := preload("res://speed.gd")
 const World := preload("res://world.gd")
 
 const SETTINGS := "user://gut_client.cfg"
 
 var _world: World
+var _speed: Speed
 var _server: ClientServer
 var _client: Client
 
 
 func before_each() -> void:
+	_speed = Speed.new({"idle": 15, "normal": 5, "fast": 0.8})
 	_world = NewWorld.create(Content.load_object("config", "world"))
 	assert_eq(NewWorld.populate(_world), "")
-	_server = ClientServer.new(1000.0)
+	_server = ClientServer.new(1000.0, _speed)
 	assert_eq(_server.listen(0), OK)
 	_client = add_child_autofree(Client.new("127.0.0.1:%d" % _server.port(), SETTINGS))
 
@@ -99,7 +102,7 @@ func test_comes_back_after_the_server_restarts() -> void:
 	await _until(func() -> bool: return not _client.connection.is_open(), "losing the server")
 	assert_string_contains(_client.status_text(), "Connecting to")
 	_world.step()
-	_server = ClientServer.new(1000.0)
+	_server = ClientServer.new(1000.0, _speed)
 	assert_eq(_server.listen(port), OK)
 	_client.connection.poll(Connection.RETRY_SECONDS)
 	await _until(_is_showing.bind(1), "a snapshot from the new server")

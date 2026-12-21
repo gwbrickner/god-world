@@ -37,12 +37,20 @@ Run `make help` to list every target.
 ## Running the sim
 
 ```sh
-infra/run-server.sh                              # run the world at normal speed; Ctrl+C or SIGTERM saves and stops
+infra/run-server.sh                              # run the world; Ctrl+C or SIGTERM saves and stops
 godot --headless --path sim -- --run-ticks 1440  # run one game day as fast as possible, then exit
 godot --headless --path sim -- --smoke-test      # check that the project boots, then exit
 ```
 
-One tick is one game minute, and normal speed is one tick every 5 real seconds. The world's start time and the season names are placeholders to tune in `content/config/world.json`.
+One tick is one game minute. Speed only changes how often ticks run (`seconds_per_tick` in `content/config/world.json`, decision 0016):
+
+| Speed | When | Real seconds per tick |
+| --- | --- | --- |
+| Idle | no client is connected, and always right after a start | 15 |
+| Normal | a client is connected | 5 |
+| Fast | a client asked for it: until it says stop, or until morning, the next season or N days. It ends when the last client leaves | 0.8 |
+
+The world's start time and the season names are placeholders to tune in `content/config/world.json`.
 
 ### PC client
 

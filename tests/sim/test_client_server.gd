@@ -6,6 +6,7 @@ const ClientServer := preload("res://client_server.gd")
 const Content := preload("res://content.gd")
 const Messages := preload("res://client_messages.gd")
 const NewWorld := preload("res://new_world.gd")
+const Speed := preload("res://speed.gd")
 const Villager := preload("res://villager.gd")
 const World := preload("res://world.gd")
 
@@ -13,9 +14,11 @@ const HELLO := {"client_version": "test"}
 
 var _server: ClientServer
 var _world: World
+var _speed: Speed
 
 
 func before_each() -> void:
+	_speed = Speed.new({"idle": 15, "normal": 5, "fast": 0.8})
 	_world = _new_world()
 	_server = _listen(1000.0)
 
@@ -27,7 +30,7 @@ func _new_world() -> World:
 
 
 func _listen(rate: float) -> ClientServer:
-	var server := ClientServer.new(rate)
+	var server := ClientServer.new(rate, _speed)
 	assert_eq(server.listen(0), OK)
 	return server
 
