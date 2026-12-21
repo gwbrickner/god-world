@@ -186,6 +186,13 @@ func test_never_more_builders_than_fit_and_builders_by_job_come_first() -> void:
 		assert_lt(Construction.builders_of(site, _world).size(), 3)
 
 
+func test_a_second_building_gets_its_own_builders() -> void:
+	var first := _build("storehouse")
+	var second := _build("workshop")
+	assert_eq(Construction.builders_of(first, _world).size(), 2)
+	assert_eq(Construction.builders_of(second, _world).size(), 2)
+
+
 func test_the_morning_rule_finds_builders() -> void:
 	var spot := Construction.find_site("house", null, _world)
 	Construction.begin("house", spot, _world)

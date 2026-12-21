@@ -26,13 +26,18 @@ PLACES = [
     {"id": "food_store", "label": "Food store"},
     {"id": "holt_house", "label": "Holt house"},
 ]
+STOREHOUSE = "2 builders, 30 wood, 10 stone, about 1 work day"
+BUILDINGS = [
+    {"id": "storehouse", "label": "storehouse", "detail": STOREHOUSE},
+    {"id": "house", "label": "house", "detail": "3 builders"},
+]
 MENU = [
     {"id": "carry_on", "hint": "Back to their routine."},
     {"id": "go_home", "hint": "Walk home."},
     {"id": "go_to", "hint": "Walk to a place.", "targets": PLACES},
     {"id": "work_as", "hint": "Give a job.", "targets": [{"id": "builder", "label": "builder"}]},
     {"id": "any_work", "hint": "Take back a job."},
-    {"id": "build", "hint": "Build.", "targets": [{"id": "storehouse", "label": "storehouse"}]},
+    {"id": "build", "hint": "Build.", "targets": BUILDINGS, "near": PLACES},
 ]
 ORDERS = content.load_orders()
 START_MINUTE = 360  # 06:00
@@ -90,7 +95,6 @@ def test_everyone_to_the_well():
         (order(["jory"], "carry_on", None), "Jory goes back to their own routine"),
         (order(["tom"], "work_as", "builder"), "Tom works as a builder from now on"),
         (order(["mira", "tom"], "work_as", "builder"), "Mira and Tom work as a builder from now on"),
-        (order(["tom"], "build", "storehouse"), "Tom builds a storehouse"),
         (order(["tom"], "any_work", None), "Tom does whatever work is needed again"),
     ],
 )
@@ -128,6 +132,42 @@ def test_gathering_until_noon():
     assert plan(answer(order(["ana"], "gather", "forest_1")), body)[0] == "Ana gathers at the forest"
 
 
+def build(who="everyone", target="storehouse", near=None) -> dict:
+    return order(who, "build", target) | {"near": near}
+
+
+@pytest.mark.parametrize(
+    ("given", "summary"),
+    [
+        (build(near="well"), f"Build a storehouse near the well: {STOREHOUSE}"),
+        (build(), f"Build a storehouse: {STOREHOUSE}"),
+        (build(["tom"], near="holt_house"), f"Tom builds a storehouse near the Holt house: {STOREHOUSE}"),
+        (build(["ana", "tom"], near="well"), f"Tom and Ana build a storehouse near the well: {STOREHOUSE}"),
+    ],
+)
+def test_a_building_is_read_back_with_the_sims_numbers(given, summary):
+    read_back, orders = plan(answer(given))
+    assert read_back == summary
+    assert orders[0]["near"] == given["near"]
+    assert orders[0]["target"] == "storehouse"
+
+
+def test_several_buildings_in_one_command():
+    summary, orders = plan(answer(build(), build(target="house"), order(["tom"], "go_home", None)))
+    assert summary == f"Build a storehouse: {STOREHOUSE}. Build a house: 3 builders. Tom goes home"
+    assert len(orders) == 3
+
+
+def test_the_same_order_for_two_villagers_is_one_order():
+    summary, orders = plan(answer(build(["ana"]), build(["tom"])))
+    assert orders == [plan(answer(build(["tom", "ana"])))[1][0]], "one storehouse, not two"
+    assert summary == plan(answer(build(["tom", "ana"])))[0]
+    summary, orders = plan(answer(build(["ana"]), build(["tom"], target="house")))
+    assert len(orders) == 2, "these really are two"
+    assert len(plan(answer(build(), build()))[1]) == 2, "two for everyone can be meant"
+    assert "one order at a time" in refusal(answer(order(["tom"]), order(["tom"])))
+
+
 def test_staying_home_for_a_while():
     given = order(["ana"], "go_home", None, {"amount": 1, "unit": "hours"})
     assert plan(answer(given))[0] == "Ana stays home until 08:00"
@@ -158,7 +198,11 @@ def test_a_summary_that_would_not_fit_is_not_cut_short():
     [
         order(["nobody"]),
         order([]),
-        order(action="build"),
+        order(action="dance"),
+        build(target="castle"),
+        build(near="moon"),
+        order(action="build", target="storehouse"),
+        order() | {"near": "well"},
         order(target="moon"),
         order(target=None),
         order(action="go_home", target="well"),
@@ -209,6 +253,8 @@ def test_the_prompt_holds_what_the_model_needs():
         "- The holt family: mira (Mira Holt), tom (Tom Holt)",
         "- go_to: Walk to a place.",
         "  - target food_store: Food store",
+        "  - target storehouse: storehouse",
+        "  - near one of: well, food_store, holt_house",
         "It is 07:00.",
         "wait $here {now}",
     ]:

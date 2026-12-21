@@ -90,7 +90,7 @@ func hand_out(order: Dictionary, world: RefCounted, report: OrderReport = null) 
 
 
 ## Puts up a site near where the order says, and has as many as can work there start on
-## it: builders by job first, then whoever is closest.
+## it: those without another order first, then builders by job, then whoever is closest.
 func _start_building(order: Dictionary, world: RefCounted, report: OrderReport) -> String:
 	var near: Place = null
 	if order.get("near") != null:
@@ -104,7 +104,8 @@ func _start_building(order: Dictionary, world: RefCounted, report: OrderReport) 
 	var able := _scope(order, world)
 	var rank := func(villager: Villager) -> Array:
 		var distance := villager.position.distance_to(site.position)
-		return [villager.job != Jobs.builder(), distance, villager.id]
+		var is_busy := not villager.order.is_empty()
+		return [is_busy, villager.job != Jobs.builder(), distance, villager.id]
 	able.sort_custom(func(a: Villager, b: Villager) -> bool: return rank.call(a) < rank.call(b))
 	for villager: Villager in able.slice(0, int(building["workers"])):
 		var carried := {"id": Construction.BUILD, "target": site.id, "until_tick": 0}
