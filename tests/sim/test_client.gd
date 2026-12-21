@@ -1,0 +1,132 @@
+extends GutTest
+## The whole PC client against the sim's real client server, in one process.
+
+const Client := preload("res://client/client.gd")
+const ClientServer := preload("res://client_server.gd")
+const Connection := preload("res://client/connection.gd")
+const Content := preload("res://content.gd")
+const NewWorld := preload("res://new_world.gd")
+const World := preload("res://world.gd")
+
+const SETTINGS := "user://gut_client.cfg"
+
+var _world: World
+var _server: ClientServer
+var _client: Client
+
+
+func before_each() -> void:
+	_world = NewWorld.create(Content.load_object("config", "world"))
+	assert_eq(NewWorld.populate(_world), "")
+	_server = ClientServer.new(1000.0)
+	assert_eq(_server.listen(0), OK)
+	_client = add_child_autofree(Client.new("127.0.0.1:%d" % _server.port(), SETTINGS))
+
+
+func after_each() -> void:
+	DirAccess.remove_absolute(SETTINGS)
+
+
+## Runs frames until the condition holds. Fails the test after 5 seconds.
+func _until(condition: Callable, what: String) -> bool:
+	var deadline := Time.get_ticks_msec() + 5000
+	while not condition.call():
+		if Time.get_ticks_msec() > deadline:
+			fail_test("never happened: %s" % what)
+			return false
+		if _server != null:
+			_server.poll(_world)
+		await get_tree().process_frame
+	return true
+
+
+func _is_showing(tick: int) -> bool:
+	return _client.model.tick == tick and _client.model.villagers.size() == 8
+
+
+func test_shows_the_servers_villagers_as_they_live() -> void:
+	assert_string_contains(_client.status_text(), "Connecting to 127.0.0.1")
+	if not await _until(_is_showing.bind(0), "first snapshot"):
+		return
+	for i in 3:
+		_world.step()
+	await _until(_is_showing.bind(3), "newest snapshot")
+	assert_eq(_client.status_text(), _world.time_text())
+	for id: String in _client.model.villagers:
+		var where: Vector2 = _world.entities[id].position
+		assert_almost_eq(_client.model.villagers[id].to, where, Vector2(0.001, 0.001), id)
+
+
+func test_clicking_a_villager_opens_the_inspector_and_keeps_it_current() -> void:
+	if not await _until(_is_showing.bind(0), "first snapshot"):
+		return
+	await get_tree().process_frame
+	var camera := get_viewport().get_camera_3d()
+	var spot := _client.model.position_of("tom")
+	camera.position = Vector3(spot.x, 1.0, spot.y) + Vector3(0.0, 40.0, 0.1)
+	camera.look_at(Vector3(spot.x, 1.0, spot.y))
+	_click(camera.unproject_position(Vector3(spot.x, 0.9, spot.y)))
+	assert_eq(_client.model.selected, "tom")
+	var has_details := func() -> bool: return not _client.model.details.is_empty()
+	await _until(has_details, "the details")
+	var tom: Object = _world.entities["tom"]
+	await get_tree().process_frame
+	assert_string_contains(_client.inspector.text(), "age %d" % tom.age)
+
+	tom.set_need("hunger", 33.0)
+	_world.step()
+	await _until(_is_showing.bind(1), "the next tick")
+	await get_tree().process_frame
+	assert_string_contains(_client.inspector.text(), "hunger %d" % roundi(tom.needs["hunger"]))
+	_click(camera.unproject_position(Vector3(spot.x + 12.0, 0.0, spot.y + 12.0)))
+	assert_eq(_client.model.selected, "", "a click on the grass closes it")
+
+
+func _click(at: Vector2) -> void:
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	click.position = at
+	_client._unhandled_input(click)
+
+
+func test_comes_back_after_the_server_restarts() -> void:
+	if not await _until(_is_showing.bind(0), "first snapshot"):
+		return
+	var port := _server.port()
+	_server = null
+	await _until(func() -> bool: return not _client.connection.is_open(), "losing the server")
+	assert_string_contains(_client.status_text(), "Connecting to")
+	_world.step()
+	_server = ClientServer.new(1000.0)
+	assert_eq(_server.listen(port), OK)
+	_client.connection.poll(Connection.RETRY_SECONDS)
+	await _until(_is_showing.bind(1), "a snapshot from the new server")
+
+
+func test_opening_and_closing_changes_nothing_in_the_world() -> void:
+	var alone := NewWorld.create(Content.load_object("config", "world"))
+	NewWorld.populate(alone)
+	if not await _until(_is_showing.bind(0), "first snapshot"):
+		return
+	_client.select("ana")
+	for i in 50:
+		_world.step()
+		alone.step()
+	await _until(_is_showing.bind(50), "tick 50")
+	_client.connection.close()
+	for i in 50:
+		_world.step()
+		alone.step()
+	for id in alone.entities:
+		assert_eq(_world.entities[id].save_state(), alone.entities[id].save_state(), id)
+
+
+func test_a_typed_address_is_remembered() -> void:
+	_client.use_address("not an address")
+	assert_false(FileAccess.file_exists(SETTINGS))
+	_client.use_address("127.0.0.1:%d" % _server.port())
+	var next: Client = add_child_autofree(Client.new("", SETTINGS))
+	assert_eq(next.connection.address, "127.0.0.1:%d" % _server.port())
+	var first: Client = add_child_autofree(Client.new("", "user://no_such_file.cfg"))
+	assert_eq(first.connection.address, Client.DEFAULT_ADDRESS)

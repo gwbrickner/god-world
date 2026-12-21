@@ -1,7 +1,13 @@
 extends Node
 ## Entry point for both the headless server and the PC client.
 ##
+## Without --server, --run-ticks or --smoke-test this is the PC client, which
+## shows a server's world and has none of its own.
+##
 ## Arguments go after `--`:
+##   --connect ADDRESS the client's server, as host or host:port, for this run.
+##                     Otherwise it's the one typed into the window last time, or
+##                     the staging world.
 ##   --smoke-test      print a marker and quit with exit code 0
 ##   --server          run the world at normal speed until stopped
 ##   --run-ticks N     run N ticks as fast as possible, then quit with exit code 0
@@ -14,6 +20,7 @@ extends Node
 ##                     infra/run-server.sh uses it to pass on SIGTERM, which
 ##                     kills Godot without telling any script.
 
+const Client := preload("res://client/client.gd")
 const ClientServer := preload("res://client_server.gd")
 const Content := preload("res://content.gd")
 const NewWorld := preload("res://new_world.gd")
@@ -27,6 +34,7 @@ const RUN_TICKS_ARG := "--run-ticks"
 const SAVE_DIR_ARG := "--save-dir"
 const STOP_FILE_ARG := "--stop-file"
 const CLIENT_PORT_ARG := "--client-port"
+const CONNECT_ARG := "--connect"
 
 ## The server draws nothing, and ticks are seconds apart. Without a cap the
 ## headless main loop would run far more often than it needs to.
@@ -63,6 +71,8 @@ func _ready() -> void:
 			_fail("%s needs a port number" % CLIENT_PORT_ARG)
 			return
 		_start_server(SaveStore.DEFAULT_DIR if save_dir.is_empty() else save_dir)
+	else:
+		add_child(Client.new(_value_of(CONNECT_ARG, args)))
 
 
 func _process(delta: float) -> void:

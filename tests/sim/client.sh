@@ -29,9 +29,14 @@ timeout 60 "$GODOT" --headless --path "$ROOT/sim" -s "$ROOT/tests/sim/client_pro
   || fail "client failed"
 (cd "$ROOT" && "$UV" run --frozen python tests/sim/check_client_messages.py) <"$TMP/client.log" || fail "messages break the contract"
 
+# The real client app shows that server's villagers.
+timeout 60 "$GODOT" --headless --path "$ROOT/sim" -s "$ROOT/tests/sim/client_app_probe.gd" -- --connect "127.0.0.1:$port" >"$TMP/app.log" 2>&1 \
+  || fail "client app failed"
+grep -q '^client app: 8 villagers, inspecting Ana ' "$TMP/app.log" || fail "client app didn't show the villagers"
+
 # A second server can't take the same port.
 timeout 60 "$GODOT" --headless --path "$ROOT/sim" -- --server --client-port "$port" --save-dir "$TMP/other" >"$TMP/second.log" 2>&1 \
   && fail "two servers on one port"
 kill -0 "$SERVER_PID" 2>/dev/null || fail "server stopped on its own"
-grep -hE '(^|[^A-Z_])(ERROR|SCRIPT ERROR|USER ERROR):' "$TMP/server.log" && fail "errors in the server log"
+grep -hE '(^|[^A-Z_])(ERROR|SCRIPT ERROR|USER ERROR):' "$TMP/server.log" "$TMP/app.log" && fail "errors in the log"
 echo "CLIENT OK"

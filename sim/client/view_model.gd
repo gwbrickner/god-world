@@ -1,0 +1,146 @@
+extends RefCounted
+## What the client knows about the world, built only from the sim's messages.
+## Draws nothing, so tests can check it without a window.
+
+## The contract's snap rule: a villager who moved further than this between two
+## snapshots is put there instead of sliding.
+const SNAP_DISTANCE := 10.0
+
+## How long a slide takes: as long as the gap between the last two snapshots,
+## within these limits.
+const MIN_SLIDE_SECONDS := 0.05
+const MAX_SLIDE_SECONDS := 15.0
+
+## A villager as a capsule standing on the ground, for clicks. Wider than what's
+## drawn, so they're easy to hit from far away.
+const CLICK_RADIUS := 0.9
+const HEIGHT := 1.7
+
+
+class Villager:
+	extends RefCounted
+	var name := ""
+	var family := ""
+	var activity := ""
+	var needs := {}
+	var from := Vector2.ZERO
+	var to := Vector2.ZERO
+
+
+var time_text := ""
+var island_radius := 0.0
+var places: Array = []  # as in world_static
+
+## Goes up when the places or the villagers' names change.
+var static_version := 0
+
+var tick := -1
+var villagers: Dictionary[String, Villager] = {}
+
+## Id of the villager the inspector shows, or "".
+var selected := ""
+
+## Their latest villager_detail, or {} until it arrives.
+var details := {}
+
+var _who := {}  # villager id -> their entry in world_static
+var _slide_seconds := MIN_SLIDE_SECONDS
+var _since_snapshot := 0.0
+
+
+func advance(real_seconds: float) -> void:
+	_since_snapshot += real_seconds
+
+
+func apply(type: String, body: Dictionary, message_tick: int) -> void:
+	match type:
+		"welcome":
+			time_text = body["time_text"]
+			tick = -1  # the first snapshot places everyone without sliding
+		"world_static":
+			_apply_static(body)
+		"snapshot":
+			_apply_snapshot(body, message_tick)
+		"villager_detail":
+			_apply_detail(body)
+
+
+## Where to draw a villager now, in meters from the island center (x, z).
+func position_of(id: String) -> Vector2:
+	var villager := villagers[id]
+	return villager.from.lerp(villager.to, minf(_since_snapshot / _slide_seconds, 1.0))
+
+
+func select(id: String) -> void:
+	selected = id
+	details = {}
+
+
+## The villager a line from the camera hits first, or "".
+func villager_on_line(from: Vector3, direction: Vector3, length := 1000.0) -> String:
+	var hit := ""
+	var hit_distance := INF
+	for id in villagers:
+		var feet := Vector3(position_of(id).x, 0.0, position_of(id).y)
+		var points := Geometry3D.get_closest_points_between_segments(
+			from, from + direction * length, feet, feet + Vector3.UP * HEIGHT
+		)
+		var distance := from.distance_to(points[0])
+		if points[0].distance_to(points[1]) <= CLICK_RADIUS and distance < hit_distance:
+			hit = id
+			hit_distance = distance
+	return hit
+
+
+func _apply_static(body: Dictionary) -> void:
+	island_radius = body["island_radius"]
+	places = body["places"]
+	_who.clear()
+	for entry: Dictionary in body["villagers"]:
+		_who[entry["id"]] = entry
+	for id in villagers:
+		_introduce(id)
+	static_version += 1
+
+
+func _apply_snapshot(body: Dictionary, message_tick: int) -> void:
+	var present := {}
+	for entry: Dictionary in body["villagers"]:
+		var id: String = entry["id"]
+		present[id] = true
+		var to := Vector2(entry["x"], entry["z"])
+		var is_new := id not in villagers
+		if is_new:
+			villagers[id] = Villager.new()
+			_introduce(id)
+		var villager := villagers[id]
+		# Slide on from where they're drawn, so an early snapshot can't jerk them.
+		villager.from = to if is_new or _snaps(villager.to, to) else position_of(id)
+		villager.to = to
+		villager.activity = entry["activity"]
+		villager.needs = entry["needs"]
+	for id: String in villagers.keys():
+		if id not in present:
+			villagers.erase(id)
+	time_text = body["time_text"]
+	tick = message_tick
+	_slide_seconds = clampf(_since_snapshot, MIN_SLIDE_SECONDS, MAX_SLIDE_SECONDS)
+	_since_snapshot = 0.0
+
+
+## Whether to put a villager at their new position instead of sliding there.
+func _snaps(before: Vector2, after: Vector2) -> bool:
+	return tick < 0 or before.distance_to(after) > SNAP_DISTANCE
+
+
+func _apply_detail(body: Dictionary) -> void:
+	if not body["found"]:
+		select("")
+	elif body["villager"]["id"] == selected:
+		details = body["villager"]
+
+
+func _introduce(id: String) -> void:
+	var entry: Dictionary = _who.get(id, {})
+	villagers[id].name = entry.get("name", id)
+	villagers[id].family = entry.get("family", "")
