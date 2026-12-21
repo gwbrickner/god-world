@@ -355,6 +355,25 @@
         }
       },
       "description": "phase 4 (decisions 0015, 0024): who just obeys and who thinks about an order. A thought happens when cost > think_above × willingness. Placeholders Graeson can tune."
+    },
+    "life_stages": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "child_below",
+        "elder_from"
+      ],
+      "properties": {
+        "child_below": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "elder_from": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "description": "ages that make a villager a child or an elder, for life_stage in thought requests. Placeholders until Phase 7 (life cycle)."
     }
   }
 }

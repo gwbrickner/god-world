@@ -64,5 +64,9 @@
       "comply_grudgingly": 0.5,
       "refuse": 0.7
     }
+  },
+  "life_stages": {
+    "child_below": 16,
+    "elder_from": 60
   }
 }

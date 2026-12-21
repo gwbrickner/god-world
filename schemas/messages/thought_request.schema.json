@@ -131,7 +131,6 @@
       "additionalProperties": false,
       "required": [
         "time_text",
-        "weather",
         "stores"
       ],
       "properties": {
@@ -139,7 +138,8 @@
           "$ref": "common.schema.json#/$defs/line"
         },
         "weather": {
-          "$ref": "common.schema.json#/$defs/line"
+          "$ref": "common.schema.json#/$defs/line",
+          "description": "left out while the world has no weather (until a later phase), so villagers never think about weather that didn't happen"
         },
         "stores": {
           "$ref": "common.schema.json#/$defs/count_map"

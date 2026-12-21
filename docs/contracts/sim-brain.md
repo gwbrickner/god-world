@@ -44,7 +44,7 @@ The sim sends what the brain needs to build one prompt. The brain keeps no world
 - `request_id`
 - `trigger`: `kind` is one of `command`, `emergency`, `event`, `morning_plan`, `meeting`, `evening_reflection`. That is the design's priority order, highest first, and the brain sets the queue priority from it. `detail` is one line ("the grindstone cracked"). `order` is attached when `kind` is `command`.
 - `villager`: `id`, `name`, `age`, `life_stage`, `traits` (name → 0..1), `needs` (name → 0..100), `skills` (name → number), `trust` and `fear` (0..1), `place` (a named place, not coordinates), `activity`
-- `situation`: `time_text` ("autumn day 6, year 2, 07:10"), `weather`, `stores` (item → count)
+- `situation`: `time_text` ("autumn day 6, year 2, 07:10"), `weather` (left out while the world has none, so a prompt never mentions weather that didn't happen), `stores` (item → count; empty until Phase 5)
 - `menu`: the actions this villager can take right now, generated from `content/`. Each entry has `id`, `hint` (the action's `llm_hint`) and optional `targets` (`id` plus `label`).
 
 ### action_response
