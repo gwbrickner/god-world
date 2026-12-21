@@ -4,9 +4,13 @@ Written by `lead` and approved by Graeson on 2026-12-21. Every agent follows thi
 
 ## Progress reports
 
-**Where:** a comment on the pinned **Status** issue. There's one Status issue per phase (`Status: Phase N`). When a phase ends, lead closes it and opens and pins the next one. GitHub notifications deliver every comment to Graeson's phone.
+**Where:** a comment on the **Status issue of the phase the work belongs to** (`Status: Phase N`, one per phase, Phases 0 to 10). Work in two phases gets a report on each.
 
-**When:** at the end of every session, every 2 hours or so during a long session, and right away whenever you get blocked. Lead and builder each post their own.
+**Short updates are automatic:** `.github/workflows/status.yml` posts one line on the phase's Status issue whenever a PR merges, or an issue in that phase is filed, closed or reopened. That needs the right milestone on the issue or PR. Don't post these by hand.
+
+**Full summaries (when):** at the end of every session, every 2 hours or so during a long session, and right away whenever you get blocked. Lead and builder each post their own.
+
+**Check-ins:** in a long session, lead and builder each check GitHub about every 15 minutes for comments addressed to them (`@lead:` or `lead:` for lead, `builder:` for builder), and answer or act on them. That's how the two agents talk: they can't message each other directly.
 
 **Rules:**
 
