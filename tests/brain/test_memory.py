@@ -80,7 +80,7 @@ def test_rolling_back_forgets_the_future(store):
         store.add_reflection(W, "mira", f"day {tick}", tick)
     assert store.roll_back(W, 20) == 2
     assert names(store.newest(W, "mira", 10)) == ["e20", "e10"]
-    assert store.last_reflection(W, "mira") == "day 20"
+    assert store.last_reflection(W, "mira") == (20, "day 20")
     store.add_event(W, event("e30", text="It went differently"), 25)
     again = store.newest(W, "mira", 1)[0]
     assert (again.text, again.related_ids) == ("It went differently", ())
@@ -92,7 +92,7 @@ def test_each_world_has_its_own_memories(store):
     store.add_event("island-2", event("a", text="Elsewhere"), 3)
     assert store.roll_back("island-2", 0) == 1
     assert names(store.newest(W, "mira", 10)) == ["a"]
-    assert store.last_reflection(W, "mira") == "a day"
+    assert store.last_reflection(W, "mira")[1] == "a day"
     assert store.last_reflection("island-2", "mira") is None
 
 
@@ -232,7 +232,7 @@ def test_a_sim_that_left_gets_no_reflection(store):
     minds[0].keep_reflection("mira", "Too late")
     assert store.last_reflection(W, "mira") is None
     minds[1].keep_reflection("mira", "In time")
-    assert store.last_reflection(W, "mira") == "In time"
+    assert store.last_reflection(W, "mira") == (5, "In time")
 
 
 def test_a_broken_disk_only_costs_the_memories(store):

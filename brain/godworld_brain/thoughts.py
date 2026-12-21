@@ -107,6 +107,7 @@ async def think(request: dict, llm: LLM, thought_log: ThoughtLog | None = None, 
             return failed(request, "the reflection is empty")
         minds.keep_reflection(request["villager"]["id"], text)
         answer = {name: value for name, value in answer.items() if name != "reflection"}
+    minds.keep_thought(request["villager"]["id"], answer["reason"])
     return _response(request, "ok") | answer
 
 

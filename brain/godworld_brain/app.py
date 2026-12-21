@@ -14,7 +14,7 @@ from godworld_brain.config import Config
 from godworld_brain.interpreter import Interpreter
 from godworld_brain.llm import LLM, LlamaServer
 from godworld_brain.memory import MemoryStore
-from godworld_brain.minds import StoredMinds
+from godworld_brain.minds import StoredMinds, describe_mind
 from godworld_brain.sim_link import SimLink
 from godworld_brain.stats import Stats
 from godworld_brain.thought_log import ThoughtLog
@@ -60,6 +60,9 @@ def create_app(config: Config, llm: LLM | None = None) -> FastAPI:
             visit = sims_gone
             await queue.add(request, StoredMinds(memories, link.world_id, link.tick, lambda: sims_gone != visit))
 
+        async def on_mind_request(request: dict) -> None:
+            await link.send("mind_reply", describe_mind(memories, link.world_id, request))
+
         async def on_command(command: dict) -> None:
             await commands.on_command(command, link.tick)
 
@@ -72,6 +75,7 @@ def create_app(config: Config, llm: LLM | None = None) -> FastAPI:
         link.handlers["hello"] = on_hello
         link.handlers["thought_request"] = on_thought
         link.handlers["memory_event"] = on_memory
+        link.handlers["mind_request"] = on_mind_request
         link.handlers["god_command"] = on_command
         link.handlers["command_confirm"] = commands.on_confirm
         link.on_lost = on_lost
