@@ -17,7 +17,9 @@
     "max_catchup_ticks_per_frame",
     "client_port",
     "max_snapshots_per_second",
-    "seconds_per_tick"
+    "seconds_per_tick",
+    "wander_radius",
+    "wander_linger_minutes"
   ],
   "properties": {
     "id": {
@@ -101,6 +103,16 @@
           "exclusiveMinimum": 0
         }
       }
+    },
+    "wander_radius": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "idle villagers wander to places within this many meters of their house (decision 0021)"
+    },
+    "wander_linger_minutes": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "how long an idle villager stays at a place before wandering on (decision 0021)"
     }
   }
 }
