@@ -21,5 +21,6 @@
     "fast": 0.8
   },
   "wander_radius": 30,
-  "wander_linger_minutes": 30
+  "wander_linger_minutes": 30,
+  "urgent_need_below": 15
 }

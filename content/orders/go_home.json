@@ -1,0 +1,7 @@
+{
+  "id": "go_home",
+  "label": "Go home",
+  "hint": "Walk to their own house. With an end time, stay home until then.",
+  "target": "none",
+  "can_wait": true
+}

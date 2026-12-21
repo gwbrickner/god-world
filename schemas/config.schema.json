@@ -19,7 +19,8 @@
     "max_snapshots_per_second",
     "seconds_per_tick",
     "wander_radius",
-    "wander_linger_minutes"
+    "wander_linger_minutes",
+    "urgent_need_below"
   ],
   "properties": {
     "id": {
@@ -113,6 +114,12 @@
       "type": "integer",
       "minimum": 1,
       "description": "how long an idle villager stays at a place before wandering on (decision 0021)"
+    },
+    "urgent_need_below": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100,
+      "description": "a need below this ends a timed order early so the villager can see to it (decision 0020)"
     }
   }
 }
