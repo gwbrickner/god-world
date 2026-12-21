@@ -12,7 +12,7 @@ from godworld_brain.config import Config
 from godworld_brain.fake_llm import FakeLLM
 from godworld_brain.llm import LLM, MAX_TOKENS, Failure, Reply, check_answer
 from godworld_brain.minds import Minds
-from godworld_brain.stats import Stats
+from godworld_brain.stats import Stats, Thinker
 from godworld_brain.thought_queue import PRIORITY, ThoughtQueue
 from godworld_brain.thoughts import TEMPLATE, answer_schema, build_prompt, think
 
@@ -529,22 +529,40 @@ def test_stats_over_a_driven_clock():
 
     llm = FakeLLM(script)
     first, later, much_later, waiting = asyncio.run(run())
+    normal, none = ({"average_llm_seconds_by_depth": {"normal": s, "deep": None}} for s in (15.0, None))
     counts = {"done": 2, "dropped": 1, "failed": 1}
     no_prompts = {"average_prompt_tokens_reused": None, "average_prompt_tokens_processed": None}
-    assert first["1"] == counts | {"thoughts_per_minute": 2.0, "average_llm_seconds": 15.0} | no_prompts
+    assert first["1"] == counts | {"thoughts_per_minute": 2.0, "average_llm_seconds": 15.0} | normal | no_prompts
     nothing = {
         "done": 0,
         "dropped": 0,
         "failed": 0,
         "thoughts_per_minute": 0.0,
         "average_llm_seconds": None,
-    } | no_prompts
+    }
+    nothing |= none | no_prompts
     assert later["1"] == nothing
-    assert later["10"] == counts | {"thoughts_per_minute": 0.21, "average_llm_seconds": 15.0} | no_prompts, (
-        "2 in 9.75 minutes"
-    )
+    assert later["10"] == counts | {"thoughts_per_minute": 0.21, "average_llm_seconds": 15.0} | normal | no_prompts
     assert much_later["60"] == nothing
     assert waiting == 0
+
+
+def test_stats_by_depth_and_per_villager_a_day():
+    stats = Stats(Clock())
+    for villager, day, depth, status, seconds in [
+        ("tom", 1, "normal", "ok", 10),
+        ("mira", 2, "deep", "ok", 30),
+        ("mira", 2, "deep", "ok", 40),
+        ("mira", 2, "normal", "failed", 20),
+        ("tom", 2, "normal", "ok", 12),
+    ]:
+        stats.add(status, seconds, Thinker(villager, day, depth))
+    stats.add("ok", 99)  # a command that was read isn't anyone's thought
+    assert stats.report()["1"]["average_llm_seconds_by_depth"] == {"normal": 14, "deep": 35}
+    assert stats.report_days() == {"1": {"tom": 1}, "2": {"mira": 2, "tom": 1}}, "only those that were done"
+    for day in (3, 4):
+        stats.add("ok", 1, Thinker("tom", day))
+    assert list(stats.report_days()) == ["2", "3", "4"], "the older ones are forgotten"
 
 
 def test_prompt_tokens_are_averaged_per_window():
@@ -573,6 +591,8 @@ def test_over_the_socket_and_in_the_stats():
                 assert response["body"]["status"] == expected
             stats = client.get("/v1/stats").json()
     assert stats["queue_length"] == 0
+    day = (REQUEST["tick"] + 6 * 60) // 1440 + 1  # worlds start at 6:00
+    assert stats["days"] == {str(day): {REQUEST["body"]["villager"]["id"]: 1}}
     assert set(stats["last_minutes"]) == {"1", "10", "60"}
     assert (stats["last_minutes"]["1"]["done"], stats["last_minutes"]["1"]["failed"]) == (1, 1)
 

@@ -5,6 +5,7 @@ extends RefCounted
 
 const BrainLink := preload("res://brain_link.gd")
 const Items := preload("res://items.gd")
+const Jobs := preload("res://jobs.gd")
 const Messages := preload("res://client_messages.gd")
 const Villager := preload("res://villager.gd")
 const World := preload("res://world.gd")
@@ -56,6 +57,8 @@ func ask(
 		"situation": {"time_text": world.time_text(), "stores": _stores(world)},
 		"menu": menu,
 	}
+	if villager.job == Jobs.scholar():
+		body["depth"] = "deep"  # scholars think harder about everything (decision 0034)
 	body.merge(extra)
 	if not others.is_empty():
 		var listed := _most_important(others, villager, world)

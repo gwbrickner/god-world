@@ -91,7 +91,31 @@ func test_the_thoughts_are_spread_over_the_day() -> void:
 	assert_eq(Thinking.times(0, 480, 960), [] as Array[int])
 	for i in DAY:
 		_world.step()
-	assert_eq(_requests().size(), 2)
+	assert_eq(_requests().size(), 3, "Mira is curious and driven, so one more than the usual 2")
+
+
+func test_a_scholar_who_is_lazy_and_set_in_their_ways_gets_fewer() -> void:
+	_villager("mira").traits.merge({"curious": 0.0, "driven": 0.0}, true)
+	_world.routine.work.set_job(_villager("mira"), "scholar")
+	for i in DAY:
+		_world.step()
+	assert_eq(_requests().size(), 1)
+
+
+func test_everything_a_scholar_thinks_is_deep() -> void:
+	for i in DAY + 1:
+		_world.step()
+	assert_eq(_villager("mira").job, "scholar")
+	var thoughts := Thoughts.new(_brain, Content.load_object("config", "world"))
+	thoughts.ask(_world, _villager("mira"), {"kind": "morning_plan"}, [], _ignore, [])
+	thoughts.ask(_world, _villager("tom"), {"kind": "morning_plan"}, [], _ignore, [])
+	var asked := _brain.got.slice(-2)
+	assert_eq(asked[0]["body"]["depth"], "deep")
+	assert_does_not_have(asked[1]["body"], "depth")
+
+
+func _ignore(_w: World, _body: Dictionary) -> void:
+	pass
 
 
 func test_the_request_says_what_is_wrong_and_what_is_known() -> void:

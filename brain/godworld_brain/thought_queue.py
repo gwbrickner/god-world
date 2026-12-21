@@ -11,7 +11,7 @@ from godworld_brain import thoughts
 from godworld_brain.config import DEFAULT_QUEUE_LIMIT
 from godworld_brain.llm import LLM
 from godworld_brain.minds import NO_MINDS, Minds
-from godworld_brain.stats import Stats
+from godworld_brain.stats import Stats, Thinker
 from godworld_brain.thought_log import ThoughtLog
 
 log = logging.getLogger(__name__)
@@ -26,6 +26,7 @@ class _Job:
     number: int  # goes up with each job
     think: Callable[[], Awaitable[str]]
     drop: Callable[[], Awaitable[object]]
+    thinker: Thinker | None
 
 
 class ThoughtQueue:
@@ -54,8 +55,8 @@ class ThoughtQueue:
         """Jobs waiting, without the one being thought about."""
         return len(self._waiting)
 
-    async def add(self, request: dict, minds: Minds = NO_MINDS) -> None:
-        """Queues a thought_request, which is answered exactly once through `respond`."""
+    async def add(self, request: dict, minds: Minds = NO_MINDS, day: int = 1) -> None:
+        """Queues a thought_request, which is answered exactly once through `respond`. `day` is for the stats."""
 
         async def think() -> str:
             return await self._think(request, minds)
@@ -63,15 +64,22 @@ class ThoughtQueue:
         async def drop() -> None:
             await self._respond(thoughts.dropped(request))
 
-        await self.put(request["trigger"]["kind"], think, drop)
+        thinker = Thinker(request["villager"]["id"], day, request.get("depth", "normal"))
+        await self.put(request["trigger"]["kind"], think, drop, thinker)
 
-    async def put(self, kind: str, think: Callable[[], Awaitable[str]], drop: Callable[[], Awaitable[object]]) -> None:
+    async def put(
+        self,
+        kind: str,
+        think: Callable[[], Awaitable[str]],
+        drop: Callable[[], Awaitable[object]],
+        thinker: Thinker | None = None,
+    ) -> None:
         """Queues a job as important as that trigger kind.
 
         `think` calls the model once and returns "ok" or "failed". When there's one
         job too many, the least important, oldest first, gets its `drop` called instead.
         """
-        self._waiting.append(_Job(PRIORITY.index(kind), next(self._numbers), think, drop))
+        self._waiting.append(_Job(PRIORITY.index(kind), next(self._numbers), think, drop, thinker))
         self._has_work.set()
         if len(self._waiting) > self._limit:
             least = min(self._waiting, key=lambda job: (-job.rank, job.number))
@@ -97,7 +105,7 @@ class ThoughtQueue:
             self._waiting.remove(first)
             started = self._clock()
             status = await first.think()
-            self.stats.add(status, self._clock() - started)
+            self.stats.add(status, self._clock() - started, first.thinker)
 
     async def _think(self, request: dict, minds: Minds) -> str:
         try:

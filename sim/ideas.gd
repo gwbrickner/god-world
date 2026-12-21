@@ -41,9 +41,8 @@ func _on_idea_due(world: World, villager: Villager) -> void:
 		"problems": VillageNeeds.lines(_building_ids, _stock_targets, world),
 		"known": _known(world),
 	}
-	var extra := {"idea": about, "depth": "deep"}
 	var on_answer := _on_answer.bind(villager.id)
-	_thoughts.ask(world, villager, {"kind": "idea"}, MENU, on_answer, [], extra)
+	_thoughts.ask(world, villager, {"kind": "idea"}, MENU, on_answer, [], {"idea": about})
 
 
 ## What the village has or could make already, and what's on the board, so that the idea

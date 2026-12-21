@@ -13,7 +13,7 @@ from godworld_brain.commands import Commands
 from godworld_brain.config import Config
 from godworld_brain.interpreter import Interpreter
 from godworld_brain.llm import LLM, LlamaServer
-from godworld_brain.memory import MemoryStore
+from godworld_brain.memory import DAY, MemoryStore
 from godworld_brain.minds import StoredMinds, describe_mind
 from godworld_brain.sim_link import SimLink
 from godworld_brain.stats import Stats
@@ -54,11 +54,14 @@ def create_app(config: Config, llm: LLM | None = None) -> FastAPI:
             except sqlite3.Error:
                 log.exception("couldn't store the memory %s", event["event_id"])
 
+        start_minute = content.load_start_minute()
         sims_gone = 0
 
         async def on_thought(request: dict) -> None:
             visit = sims_gone
-            await queue.add(request, StoredMinds(memories, link.world_id, link.tick, lambda: sims_gone != visit))
+            minds = StoredMinds(memories, link.world_id, link.tick, lambda: sims_gone != visit)
+            day = (link.tick + start_minute) // DAY + 1
+            await queue.add(request, minds, day)
 
         async def on_mind_request(request: dict) -> None:
             await link.send("mind_reply", describe_mind(memories, link.world_id, request))
@@ -107,6 +110,6 @@ def create_app(config: Config, llm: LLM | None = None) -> FastAPI:
     @app.get("/v1/stats")
     async def stats() -> dict:
         queue: ThoughtQueue = app.state.queue
-        return {"queue_length": len(queue), "last_minutes": queue.stats.report()}
+        return {"queue_length": len(queue), "last_minutes": queue.stats.report(), "days": queue.stats.report_days()}
 
     return app
