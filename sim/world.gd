@@ -6,7 +6,14 @@ const Calendar := preload("res://calendar.gd")
 const Entity := preload("res://entity.gd")
 const PathFinder := preload("res://path_finder.gd")
 const Place := preload("res://place.gd")
+const Routine := preload("res://routine.gd")
 const Villager := preload("res://villager.gd")
+
+## Two villagers never choose to stand closer together than this, in meters.
+const PERSONAL_SPACE := 0.5
+
+## How many spots around a villager to consider when joining them.
+const SPOTS_BESIDE := 16
 
 ## Game minutes since the world began. Read-only outside this class.
 var tick: int:
@@ -16,6 +23,9 @@ var tick: int:
 ## Names the save file. Never changes for the life of the world.
 var world_id := ""
 var calendar: Calendar
+
+## Decides what villagers do. Without one they only finish walks they're on.
+var routine: Routine
 var island_radius := 0.0  # meters
 var walk_speed := 0.0  # meters per tick
 
@@ -45,6 +55,8 @@ func step() -> void:
 	_tick += 1
 	for id in entities:
 		entities[id].step(self)
+	if routine != null:
+		routine.step(self)
 
 
 func time_text() -> String:
@@ -84,17 +96,20 @@ func spots_at(place_id: String) -> PackedVector2Array:
 ## The spot at a place closest to `near` that nobody else stands on or is
 ## walking to. If the place is full, the closest one.
 func free_spot_at(place_id: String, near: Vector2, villager: Villager) -> Vector2:
-	var taken := PackedVector2Array()
-	for other: Villager in entities_of("villager"):
-		if other != villager:
-			taken.append(other.standing_spot())
 	var spots := spots_at(place_id)
-	var free := Array(spots).filter(func(spot: Vector2) -> bool: return not taken.has(spot))
-	var best := Vector2.INF
-	for spot: Vector2 in spots if free.is_empty() else free:
-		if near.distance_squared_to(spot) < near.distance_squared_to(best):
-			best = spot
-	return best
+	var free := _free_spots(spots, villager)
+	return _closest(spots if free.is_empty() else free, near)
+
+
+## A free spot `distance` meters from another villager, on the side closest to
+## this one. Vector2.INF if there's no room.
+func free_spot_beside(other: Villager, distance: float, villager: Villager) -> Vector2:
+	var spots := PackedVector2Array()
+	for i in SPOTS_BESIDE:
+		var spot := other.position + Vector2.from_angle(TAU * i / SPOTS_BESIDE) * distance
+		if _paths().can_stand_on(spot):
+			spots.append(spot)
+	return _closest(_free_spots(spots, villager), villager.position)
 
 
 ## The points to walk through between two points. Empty if there's no way.
@@ -117,6 +132,27 @@ func restore(saved: Dictionary) -> String:
 	for row: Dictionary in saved["entities"]:
 		spawn(row["kind"], row["id"]).load_state(row["state"])
 	return ""
+
+
+## The spots with nobody else on them or on their way there.
+func _free_spots(spots: PackedVector2Array, villager: Villager) -> PackedVector2Array:
+	var free := PackedVector2Array()
+	var others := entities_of("villager")
+	others.erase(villager)
+	for spot in spots:
+		var is_free := func(other: Villager) -> bool:
+			return other.standing_spot().distance_to(spot) >= PERSONAL_SPACE
+		if others.all(is_free):
+			free.append(spot)
+	return free
+
+
+func _closest(spots: PackedVector2Array, near: Vector2) -> Vector2:
+	var best := Vector2.INF
+	for spot in spots:
+		if near.distance_squared_to(spot) < near.distance_squared_to(best):
+			best = spot
+	return best
 
 
 func _paths() -> PathFinder:

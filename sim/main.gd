@@ -116,7 +116,7 @@ func _open_world() -> bool:
 		_fail("no world settings")
 		return false
 	_autosave_every_ticks = int(_config["autosave_every_ticks"])
-	_world = World.new(_config)
+	_world = NewWorld.create(_config)
 	return _load_save() and _populate_if_empty()
 
 
