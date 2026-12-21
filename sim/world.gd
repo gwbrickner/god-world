@@ -45,8 +45,9 @@ func _init(config: Dictionary) -> void:
 	calendar = Calendar.new(config)
 	island_radius = config["island_radius"]
 	walk_speed = config["walk_speed"]
-	register_kind("place", Place.new)
-	register_kind("villager", Villager.new)
+	# Not `Place.new` itself: that doesn't compile in an exported release (#98).
+	register_kind("place", func() -> Entity: return Place.new())
+	register_kind("villager", func() -> Entity: return Villager.new())
 	world_id = Crypto.new().generate_random_bytes(8).hex_encode()
 
 
