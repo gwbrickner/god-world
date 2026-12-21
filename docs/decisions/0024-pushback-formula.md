@@ -8,7 +8,7 @@
 
 For each villager an order reaches, the sim works out a **cost** and a **willingness**, both 0 to 1:
 
-**cost** = the larger of 1 and the sum of:
+**cost** = the smaller of 1 and the sum of (corrected 2026-12-21: the first version said "larger", a typo found in #171):
 
 | Part | Value |
 | --- | --- |
@@ -38,3 +38,9 @@ Fear doesn't move until punishments exist (decision 0022). Starting values: trus
 ## Where the numbers live
 
 All of these go into `content/config/world.json` (a `pushback` block) when Phase 4 is built, so they can be tuned without code. These are guesses meant to make roughly 1 order in 5 cost someone something. The Phase 4 playtest will tell.
+
+## How #171 read it (lead agreed)
+
+- Going home at bedtime doesn't count as interrupting sleep.
+- "Replaces a goal from their morning plan" counts only while they're busy with their plan.
+- `carry_on` never costs anything.
