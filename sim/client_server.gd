@@ -162,19 +162,19 @@ func _on_inspect(client: Client, message: Dictionary, world: RefCounted) -> Stri
 func _on_set_speed(client: Client, body: Dictionary, world: RefCounted) -> String:
 	if not client.greeted:
 		return "say hello first"
-	if _has_exactly(body, ["mode"]) and body["mode"] == Speed.NORMAL:
-		_speed.go_normal()
-	elif _has_exactly(body, ["mode"]) and body["mode"] == Speed.FAST:
-		_speed.go_fast()
-	elif (
-		_has_exactly(body, ["mode", "until"])
-		and body["mode"] == Speed.FAST
-		and _is_until(body["until"])
-	):
-		_speed.go_fast(Speed.target_tick(body["until"], world.tick, world.calendar))
-	else:
+	var mode: Variant = body.get("mode")
+	if not mode is String or mode not in [Speed.NORMAL, Speed.FAST]:
 		return "bad set_speed"
-	return ""
+	if _has_exactly(body, ["mode"]):
+		if mode == Speed.FAST:
+			_speed.go_fast()
+		else:
+			_speed.go_normal()
+		return ""
+	if mode == Speed.FAST and _has_exactly(body, ["mode", "until"]) and _is_until(body["until"]):
+		_speed.go_fast(Speed.target_tick(body["until"], world.tick, world.calendar))
+		return ""
+	return "bad set_speed"
 
 
 ## {"next": "morning"}, {"next": "season"} or {"days": 1 to 40}.

@@ -1,8 +1,8 @@
 extends SceneTree
 ## A small PC client for tests: connects, says hello, inspects two villagers,
-## fast-forwards to the next morning,
-## and prints every message it gets as one JSON line. Quits after the second
-## snapshot, with exit code 1 if that takes over 20 seconds.
+## fast-forwards to the next morning, and prints every message it gets as one
+## JSON line. Quits after the second snapshot, with exit code 1 if that takes
+## over 20 seconds.
 ##
 ##   godot --headless --path sim -s <this file> -- <port>
 
