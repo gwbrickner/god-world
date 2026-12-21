@@ -22,6 +22,13 @@ static func load_all(type_dir: String, content_dir := default_dir()) -> Array[Di
 	return objects
 
 
+## Like load_all(), for a type that may have no folder yet.
+static func load_all_if_any(type_dir: String, content_dir := default_dir()) -> Array[Dictionary]:
+	if not DirAccess.dir_exists_absolute(content_dir.path_join(type_dir)):
+		return []
+	return load_all(type_dir, content_dir)
+
+
 ## Returns the parsed object, or an empty Dictionary (with an error logged)
 ## if the file is missing or isn't a JSON object.
 static func load_object(type_dir: String, id: String, content_dir := default_dir()) -> Dictionary:

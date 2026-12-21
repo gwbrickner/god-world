@@ -10,6 +10,9 @@ signal command_confirmed(command_id: String, confirmed: bool)
 
 signal proposal_answered(world: RefCounted, proposal_id: String, is_approved: bool)
 
+## `reply` is "yes", "no" or "build_it".
+signal request_answered(world: RefCounted, request_id: String, reply: String)
+
 ## A client has just been welcomed. Use send() for what it needs to catch up on.
 signal client_joined(client: Client)
 
@@ -33,6 +36,8 @@ const POLICY_VIOLATION := 1008
 const MAX_FAST_FORWARD_DAYS := 40
 
 const MAX_COMMAND_LENGTH := 500
+
+const REPLIES := ["yes", "no", "build_it"]
 
 const UPDATE_REASON := "update your client: this server speaks contract version %d"
 
@@ -158,6 +163,8 @@ func _handle(client: Client, text: String, world: RefCounted) -> String:
 			problem = _on_command_confirm(client, message["body"])
 		"proposal_answer":
 			problem = _on_proposal_answer(client, message["body"], world)
+		"request_answer":
+			problem = _on_request_answer(client, message["body"], world)
 		_:
 			problem = "unknown message type"
 	return problem
@@ -272,6 +279,19 @@ func _on_proposal_answer(client: Client, body: Dictionary, world: RefCounted) ->
 	):
 		return "bad proposal_answer"
 	proposal_answered.emit(world, body["proposal_id"], body["approve"])
+	return ""
+
+
+func _on_request_answer(client: Client, body: Dictionary, world: RefCounted) -> String:
+	if not client.greeted:
+		return "say hello first"
+	if (
+		not _has_exactly(body, ["request_id", "answer"])
+		or not _is_id(body["request_id"])
+		or body["answer"] not in REPLIES
+	):
+		return "bad request_answer"
+	request_answered.emit(world, body["request_id"], body["answer"])
 	return ""
 
 

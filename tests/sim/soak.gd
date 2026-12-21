@@ -105,6 +105,7 @@ func _soak(save_dir: String) -> bool:
 					return false
 			if world.tick > TICKS / 2 and world.tick % 1440 == 5:
 				_give_plans(world)
+				_use_board(world)
 				_nudge_relationships(world)
 			if world.tick > TICKS / 2 and world.tick % 10 == 0:
 				_move_goods(world)
@@ -115,17 +116,19 @@ func _soak(save_dir: String) -> bool:
 					return false
 				world = invariants.reloaded
 				_count_talks(world)
+	print("soak: %d requests, %d on the board" % [world.requests.made, world.requests.board.size()])
 	print("soak: made %s, used %s" % [world.stores.made, world.stores.used])
 	if (
 		world.stores.made.size() < 2
 		or world.stores.totals(world).is_empty()
 		or _spoiled * _loads == 0
 		or world.stores.used.get("tool", 0) == 0
+		or world.requests.board.is_empty()
 	):
 		printerr(
 			(
-				"SOAK FAIL: no wood, stone, stored goods, spoiled food, worn-out tools "
-				+ "or free-time loads, so that wasn't tested"
+				"SOAK FAIL: no wood, stone, stored goods, spoiled food, worn-out tools, "
+				+ "free-time loads or requests, so that wasn't tested"
 			)
 		)
 		return false
@@ -201,6 +204,22 @@ func _give_plans(world: World) -> void:
 			{"action": "go_to", "target": places[(i + 2) % places.size()].id},
 		]
 		villagers[i].goals = Goals.from_choices(choices, villagers[i], world)
+
+
+## Each morning a house and an idea go on the board and someone backs them. A day later
+## the god says no to the house, and that he'll make every other idea.
+func _use_board(world: World) -> void:
+	var board := world.requests
+	var today: int = world.calendar.days_elapsed(world.tick)
+	for request: Dictionary in board.save_rows():
+		var reply := "build_it" if request["kind"] == "idea" and today % 2 == 0 else "no"
+		board.answer(request["id"], reply, world)
+	var villagers := world.entities_of("villager")
+	var first: Villager = villagers[today % villagers.size()]
+	board.ask_for(first, {"building": "house", "near": null, "reason": "It's crowded."}, world)
+	board.post_idea(first, "a windmill", "Grinding takes all day.", world)
+	for request: Dictionary in board.save_rows():
+		board.back(villagers[(today + 1) % villagers.size()], request["id"])
 
 
 func _nudge_relationships(world: World) -> void:

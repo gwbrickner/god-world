@@ -9,7 +9,7 @@ VM setup notes, systemd units, and deploy and backup scripts. Agents never get a
 - `auto-deploy-staging.sh` and `systemd/godworld-staging-deploy.{service,timer}`: deploy `main` to staging on their own, below.
 - `backup-staging.sh`, `restore-staging.sh` and `systemd/godworld-staging-backup.{service,timer}`: backups of the staging world, below.
 - `systemd/godworld-model.service`: the shared dev model server on `127.0.0.1:8080` (Gemma 4 E4B, the decision 0001 settings), run by `lead`. Check it with `curl localhost:8080/health`. The brain's real-model checks and the staging world use it. CI never does.
-- `panel-server.py`: serves the phone panel (`panel/README.md`) on port 8771 with Python's standard library. No login, so only on the Tailscale network.
+- `panel-server.py` and `systemd/godworld-panel.service`: serve the phone panel (`panel/README.md`) on port 8771 with Python's standard library. No login, so only on the Tailscale network. See The staging panel, below.
 - `export-windows.sh` (`make export-windows`): builds the Windows PC client into `sim/build/windows/`. The first run downloads Godot's 1.3 GB export templates, checks them against the published checksum and keeps only the Windows and Linux release ones. It then runs the exported package in the Linux release build, which catches scripts that only work in the editor.
 
 ## Staging world
@@ -27,6 +27,15 @@ The staging world runs around the clock on `godworld-dev` as `lead`'s systemd us
 
 A deploy stops the world, which saves it, and the new version resumes that save. It refuses to run if the staging checkout has local changes, isn't on `main` or can't be fast-forwarded. If the world can't start 5 times within 5 minutes, systemd gives up: read the logs, then run `systemctl --user reset-failed godworld-staging` before starting it again.
 
+### The staging panel
+
+`godworld-panel.service` serves the phone panel for the staging world. `deploy-staging.sh` installs it with the world.
+
+**To open it on a phone:** connect the phone to Tailscale, find the dev VM's name in the Tailscale app, and open `http://<that name>:8771/`. The page connects to the staging world on the same machine, port 8770. Don't put the name or an address in the repo. The browser's "Add to Home Screen" keeps it at hand.
+
+- **It controls the staging world:** anyone on the Tailscale network who opens it can send commands and change the speed. Leave it alone during a phase check.
+- **Logs:** `journalctl --user -u godworld-panel`
+
 ### Deploying on its own
 
 `godworld-staging-deploy.timer` checks every 10 minutes whether `main` has moved, and deploys it if so. Install the staging world first, then run this once as `lead`:
@@ -35,6 +44,8 @@ A deploy stops the world, which saves it, and the new version resumes that save.
 systemctl --user link ~/godworld-staging/repo/infra/systemd/godworld-staging-deploy.service
 systemctl --user enable --now ~/godworld-staging/repo/infra/systemd/godworld-staging-deploy.timer
 ```
+
+A change to only the panel (`panel/` or `infra/panel-server.py`) restarts the panel and leaves the world running.
 
 Both units are links into the staging checkout, so later deploys keep them up to date.
 

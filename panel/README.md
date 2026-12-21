@@ -1,6 +1,6 @@
 # panel
 
-The phone and web panel (decisions 0035 and 0036). It connects to the world like the PC client does, and shows the game time, the speed and a card for each villager. Commands, speed buttons, the request board, the map and the recap come next.
+The phone and web panel (decisions 0035 and 0036). It connects to the world like the PC client does, and shows the game time, the speed and a card for each villager. You can send the village a command, read what it understood, and confirm or cancel it, and set the speed to normal, fast, or fast until the next morning. The request board, the map and the recap come next.
 
 It's plain HTML, CSS and JavaScript modules, with no build step and no packages. Nothing comes from other sites, so it works on the Tailscale network alone.
 
@@ -19,6 +19,7 @@ Then open `http://<the machine>:9001/?port=9000`.
 - **The panel's own port** is 8771 unless `--port` says otherwise. There's no login, so keep it on the Tailscale network.
 - **When the world is away,** the panel tries again after 1, 2 and then every 5 seconds, and shows how the village last looked. It also connects again when nothing has arrived for 30 seconds, or when you come back to the page.
 - **An open panel counts as someone watching,** as the PC client does, so the world runs at normal speed instead of idle.
+- **There's no idle button:** the world goes idle by itself when every client is closed (decision 0016).
 
 ## Files
 
@@ -28,6 +29,7 @@ Then open `http://<the machine>:9001/?port=9000`.
 | `messages.mjs` | The message envelope, the `hello` and the world's address |
 | `connection.mjs` | The link: hello, waiting, trying again |
 | `world.mjs` | What's known about the world, from the sim's messages |
+| `controls.mjs` | Commands and the speed: what was asked for, and what the sim made of it |
 | `format.mjs` | The sim's words, made ready to show |
 | `view.mjs`, `main.mjs` | Drawing the page, and putting it all together |
 

@@ -1,6 +1,7 @@
 // Connects the panel to the world and shows it.
 
 import { Connection } from "./connection.mjs";
+import { commandBody, shownCommand, withAnswer, withoutFinished, withSpeedRequest } from "./controls.mjs";
 import { worldUrl } from "./messages.mjs";
 import { show, showLink } from "./view.mjs";
 import { apply, emptyWorld } from "./world.mjs";
@@ -9,13 +10,48 @@ let world = emptyWorld();
 
 const connection = new Connection(worldUrl(window.location), {
   onMessage(message) {
-    world = apply(world, message);
-    show(world);
+    update(apply(world, message));
   },
   onStatus: (isOpen, reason) => showLink(isOpen, reason, world.villagers !== null),
 });
 
-document.getElementById("retry").addEventListener("click", () => connection.connect());
+function update(newWorld) {
+  world = newWorld;
+  show(world);
+}
+
+function onClick(id, run) {
+  document.getElementById(id).addEventListener("click", run);
+}
+
+function askForSpeed(body) {
+  if (connection.send("set_speed", body)) update(withSpeedRequest(world, body));
+}
+
+/** For the plan on the page, which is the one that was read. */
+function answer(confirmed) {
+  const command = shownCommand(world);
+  if (!command?.canAnswer) return;
+  if (connection.send("command_confirm", { command_id: command.id, confirmed })) update(withAnswer(world, command.id));
+}
+
+onClick("retry", () => connection.connect());
+onClick("normal", () => askForSpeed({ mode: "normal" }));
+onClick("fast", () => askForSpeed({ mode: "fast" }));
+onClick("morning", () => askForSpeed({ mode: "fast", until: { next: "morning" } }));
+onClick("confirm", () => answer(true));
+onClick("cancel", () => answer(false));
+onClick("close", () => update(withoutFinished(world, shownCommand(world)?.id)));
+
+document.getElementById("command").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const input = document.getElementById("command-text");
+  const body = commandBody(input.value);
+  if (body === null || !connection.send("command", body)) return; // what was typed stays
+  input.value = "";
+  input.blur(); // puts the phone's keyboard away
+  update(withoutFinished(world));
+});
 
 // A phone drops the link when it sleeps, so look again as soon as the panel is back.
 document.addEventListener("visibilitychange", () => {

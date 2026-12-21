@@ -55,5 +55,5 @@ test("a restart keeps the same world's villagers, but not another world's", () =
 
 test("messages for other screens change nothing", () => {
   const world = after(example("welcome"));
-  assert.equal(apply(world, example("command_status")), world);
+  assert.equal(apply(world, example("villager_detail")), world);
 });

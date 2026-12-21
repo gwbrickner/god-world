@@ -21,7 +21,9 @@
 - **Answers:** **yes** (only if the game has it: a building becomes a project, as in Phase 5), **no**, and **build it** (for anything the game doesn't have yet). Build it marks the request "being made" on the board. The panel then opens a prefilled GitHub new-issue page on Graeson's phone with the label `villager-request`, who asked, why, the village and the era, and he taps Submit. No GitHub token sits on any server.
 - **Memories:** everyone who asked or backed it remembers the answer, as Phase 5's proposals do ("The god said yes to the storehouse", "The god will make the windmill").
 - **Closing:** unanswered building requests close after `expire_days` (0031). Ideas stay up until they're answered. A build-it request stays as "being made" until the content for it merges. Then lead closes it, and the askers get told.
-- **Limits:** `max_open` (0033) counts all kinds together.
+- **Limits:** `max_open` (0033) counts the `open` requests of all kinds together. Being-made ones don't count, so ideas waiting for a new feature never fill the board.
+- **An offer just to back:** a villager also gets the morning offer when there's an open request they haven't asked for or backed, even if `village_needs` is empty. Then `buildings` may be empty, and backing is the only choice besides neither. This adds to decision 0033's turns.
+- **Village and era in `issue_text`:** "the first village" and "medieval" as constants in the sim until villages get names and eras exist (Phase 8).
 
 ## While you were away
 

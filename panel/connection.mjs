@@ -22,6 +22,7 @@ export class Connection {
   #makeSocket;
   #timers;
   #socket = null;
+  #isWelcomed = false;
   #timer = null;
   #failures = 0;
   #sent = 0;
@@ -54,6 +55,13 @@ export class Connection {
     socket.onclose = (event) => this.#lose(socket, event.reason ?? "");
   }
 
+  /** Returns whether it was sent: nothing is before the world's welcome, or while it's away. */
+  send(type, body) {
+    if (!this.#isWelcomed) return false;
+    this.#send(this.#socket, type, body);
+    return true;
+  }
+
   #send(socket, type, body) {
     if (socket !== this.#socket) return;
     this.#sent += 1;
@@ -71,6 +79,7 @@ export class Connection {
     if (message.type === "snapshot") this.#tick = message.tick;
     if (message.type === "welcome") {
       this.#failures = 0;
+      this.#isWelcomed = true;
       this.#onStatus(true, "");
     }
     this.#onMessage(message);
@@ -79,6 +88,7 @@ export class Connection {
   #lose(socket, reason) {
     if (socket !== this.#socket) return;
     this.#socket = null;
+    this.#isWelcomed = false;
     socket.close();
     const wait = RETRY_MS[Math.min(this.#failures, RETRY_MS.length - 1)];
     this.#failures += 1;

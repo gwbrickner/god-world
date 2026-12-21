@@ -54,9 +54,6 @@ var meal := 0.0
 ## tools.gd only.
 var tool_uses := 0.0
 
-## The building they ask their god for, or {}. See proposals.gd.
-var proposal := {}
-
 ## The last day (see Calendar.days_elapsed()) they went hungry because the stores had
 ## no food, or -1.
 var hungry_day := -1
@@ -278,7 +275,6 @@ func save_state() -> Dictionary:
 		"reserved": reserved,
 		"task": task,
 		"meal": meal,
-		"proposal": proposal,
 		"tool_uses": tool_uses,
 		"job": job,
 		"job_day": job_day,
@@ -332,10 +328,6 @@ func load_state(state: Dictionary) -> void:
 	meal = PackedFloat32Array([state.get("meal", 0.0)])[0]  # these two: new in #196
 	hungry_day = int(state.get("hungry_day", -1))
 	tool_uses = state.get("tool_uses", 0.0)  # new in #203
-	proposal = state.get("proposal", {}).duplicate()  # new in #201
-	for field: String in ["day", "count"]:
-		if field in proposal:
-			proposal[field] = int(proposal[field])
 	job = state.get("job", "")  # these three: new in #198
 	job_day = int(state.get("job_day", -1))
 	has_fixed_job = state.get("has_fixed_job", false)

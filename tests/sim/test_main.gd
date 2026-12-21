@@ -5,6 +5,26 @@ const Main := preload("res://main.gd")
 
 const DIR := "user://gut_main_saves"
 
+
+class LateBrain:
+	extends Main.BrainLink
+	var is_there := false
+	var memories: Array[Dictionary] = []
+
+	func start(_url: String) -> void:
+		pass
+
+	func poll(_delta: float, _world: Main.World) -> void:
+		pass
+
+	func is_open() -> bool:
+		return is_there
+
+	func send(type: String, body: Dictionary, _tick := 0) -> void:
+		if type == "memory_event":
+			memories.append(body)
+
+
 var _saved_max_fps: int
 
 
@@ -57,6 +77,30 @@ func test_autosaves_every_game_hour() -> void:
 	assert_eq(main._store.read(path)["tick"], 0, "only the save from the start")
 	main._process(_idle(main))
 	assert_eq(main._store.read(path)["tick"], 60)
+
+
+func test_made_requests_close_once_the_brain_can_hear_about_it() -> void:
+	var brain := LateBrain.new()
+	var main: Main = add_child_autofree(Main.new())
+	main._client_port = "0"
+	main._brain = brain
+	main._brain_url = "ws://pretend"
+	main._start_server(DIR)
+	main.set_process(false)
+	var world := main._world
+	world.requests.post_idea(world.entities["ana"], "a windmill", "My arms hurt.", world)
+	world.requests.answer("request-1", "build_it", world)
+	var line := "The god made the windmill"
+	var about := {"world": world.world_id, "request": "request-1", "made": ["windmill"]}
+	main._fulfilments.assign([about.merged({"line": line})])
+	main._process(0.0)
+	assert_eq(world.requests.board.size(), 1, "nobody would remember it yet")
+	brain.is_there = true
+	main._process(0.0)
+	main._process(0.0)
+	assert_eq(brain.memories.map(func(m: Dictionary) -> String: return m["text"]), [line])
+	var saved := main._store.read(main._store.path_for(world.world_id))
+	assert_eq(saved["requests"], [], "saved at once, so the next start doesn't tell them again")
 
 
 func test_an_empty_save_gets_its_island() -> void:

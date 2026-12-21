@@ -17,6 +17,13 @@ const MAX_LINE := 160
 ## How an order was taken, if it wasn't simply obeyed.
 const ORDER_ANSWERS := {Pushback.GRUDGING: "obeyed grudgingly", Pushback.REFUSE: "refused"}
 
+## How the askers remember the god's answer to a request.
+const REPLIES := {
+	"yes": "The god said yes to %s",
+	"no": "The god said no to %s",
+	"build_it": "The god will make %s",
+}
+
 var _brain: BrainLink
 var _importance: Dictionary
 var _orders: Dictionary[String, Dictionary] = {}  # order id -> its content
@@ -35,7 +42,8 @@ func _init(world: World, brain: BrainLink, importance: Dictionary) -> void:
 	world.need_got_urgent.connect(_on_need_got_urgent)
 	world.order_answered.connect(_on_order_answered)
 	world.goal_reached.connect(_on_goal_reached)
-	world.proposal_answered.connect(_on_proposal_answered)
+	world.request_answered.connect(_on_request_answered)
+	world.request_made.connect(_on_request_made)
 
 
 ## A talk that just ended, for remember_talk() to send now or later.
@@ -82,12 +90,25 @@ func _on_order_answered(
 	)
 
 
-func _on_proposal_answered(
-	world: World, villager: Villager, proposal: Dictionary, is_approved: bool
-) -> void:
-	var answer := "approved" if is_approved else "turned down"
-	var label: String = Construction.kind(proposal["building"])["label"]
-	_send(world, "god", [villager], "The god %s my %s" % [answer, label])
+## Everyone who asked for it or backed it remembers the answer.
+func _on_request_answered(world: World, request: Dictionary, reply: String) -> void:
+	var title: String = request["title"]
+	if "building" in request:
+		title = "the %s" % Construction.kind(request["building"])["label"]
+	_tell_askers(world, request, REPLIES[reply] % title)
+
+
+func _on_request_made(world: World, request: Dictionary, line: String) -> void:
+	_tell_askers(world, request, line)
+
+
+func _tell_askers(world: World, request: Dictionary, line: String) -> void:
+	var askers := []
+	for asker: Dictionary in request["askers"]:
+		if asker["villager_id"] in world.entities:
+			askers.append(world.entities[asker["villager_id"]])
+	if not askers.is_empty():
+		_send(world, "god", askers, line)
 
 
 func _on_goal_reached(world: World, villager: Villager, goal: Dictionary) -> void:

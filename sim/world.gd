@@ -8,12 +8,13 @@ signal talk_started(world: RefCounted, a: Villager, b: Villager)
 signal talk_ended(world: RefCounted, a: Villager, b: Villager)
 signal need_got_urgent(world: RefCounted, villager: Villager, need: Dictionary)
 
-## `order` is as in Villager.order, and `outcome` is one from pushback.gd.
-## The god approved or turned down a building this villager asked for.
-signal proposal_answered(
-	world: RefCounted, villager: Villager, proposal: Dictionary, is_approved: bool
-)
+## The god answered a request on the board (see requests.gd): "yes", "no" or "build_it".
+signal request_answered(world: RefCounted, request: Dictionary, reply: String)
 
+## The game now has what a request asked for. `line` is what the askers remember.
+signal request_made(world: RefCounted, request: Dictionary, line: String)
+
+## `order` is as in Villager.order, and `outcome` is one from pushback.gd.
 signal order_answered(world: RefCounted, villager: Villager, order: Dictionary, outcome: String)
 signal goal_reached(world: RefCounted, villager: Villager, goal: Dictionary)
 
@@ -28,7 +29,7 @@ const Entity := preload("res://entity.gd")
 const PathFinder := preload("res://path_finder.gd")
 const Place := preload("res://place.gd")
 const Pushback := preload("res://pushback.gd")
-const Proposals := preload("res://proposals.gd")
+const Requests := preload("res://requests.gd")
 const Relationships := preload("res://relationships.gd")
 const Routine := preload("res://routine.gd")
 const Tools := preload("res://tools.gd")
@@ -58,7 +59,7 @@ var pushback: Pushback
 ## The goods in the village.
 var stores: Stores
 
-var proposals: Proposals
+var requests: Requests
 
 var tools: Tools
 
@@ -97,7 +98,7 @@ func _init(config: Dictionary) -> void:
 	walk_speed = config["walk_speed"]
 	relationships = Relationships.new(config["relationships"])
 	stores = Stores.new(config)
-	proposals = Proposals.new(config)
+	requests = Requests.new(config)
 	tools = Tools.new(config["economy"])
 	pushback = Pushback.new(config["pushback"])
 	# Not `Place.new` itself: that doesn't compile in an exported release (#98).
@@ -121,7 +122,7 @@ func step() -> void:
 	for id in entities:
 		entities[id].step(self)
 	stores.step(self)
-	proposals.step(self)
+	requests.step(self)
 	if routine != null:
 		routine.step(self)
 
@@ -239,6 +240,8 @@ func restore(saved: Dictionary) -> String:
 	relationships.load_rows(saved.get("relationships", []))
 	stores.load_rows(saved.get("goods", []))
 	stores.has_starting_stock = saved.get("has_starting_stock", false)
+	var rows: Array = saved.get("requests", [])
+	requests.load_rows(rows, saved.get("requests_made", rows.size()))
 	return ""
 
 

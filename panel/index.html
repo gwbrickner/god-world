@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
     <meta name="theme-color" content="#6b4528" />
     <title>The village</title>
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
@@ -26,5 +26,27 @@
       <h1 id="count" hidden></h1>
       <ul id="villagers" class="cards"></ul>
     </main>
+    <footer class="dock">
+      <fieldset id="controls" disabled>
+        <section id="plan" class="note plan" hidden>
+          <p id="plan-text" role="status"></p>
+          <div id="plan-answers" class="row">
+            <button id="cancel" class="quiet" type="button">Cancel</button>
+            <button id="confirm" type="button">Confirm</button>
+          </div>
+          <button id="close" class="quiet" type="button">Close</button>
+        </section>
+        <div class="row" role="group" aria-label="Speed">
+          <button id="normal" class="quiet" type="button" aria-pressed="false">Normal</button>
+          <button id="fast" class="quiet" type="button" aria-pressed="false">Fast</button>
+          <button id="morning" class="quiet" type="button">To morning</button>
+        </div>
+        <form id="command" class="row">
+          <input id="command-text" type="text" maxlength="500" autocomplete="off" enterkeyhint="send"
+            aria-label="A command for the village" placeholder="Tell everyone to…" />
+          <button class="send" type="submit">Send</button>
+        </form>
+      </fieldset>
+    </footer>
   </body>
 </html>

@@ -30,9 +30,11 @@ export function jobIcon(job) {
   return JOB_ICONS[job] ?? "person";
 }
 
-/** For example "Fast-forward until spring day 3, year 1, 06:00", as on the PC client. */
-export function speedText(speed, tick) {
+/** For example "Fast-forward until spring day 3, year 1, 06:00", as on the PC client.
+ * `requested` is the mode that was asked for and isn't there yet, or null. */
+export function speedText(speed, tick, requested = null) {
   if (speed === null) return "";
+  if (requested !== null) return `${speedText(speed, tick)} (${SPEEDS[requested].toLowerCase()} requested…)`;
   const line = SPEEDS[speed.mode] ?? capitalize(speed.mode);
   if (speed.until_tick === null) return line;
   const until = speed.until_text ?? `${Math.max(speed.until_tick - tick, 0)} game minutes from now`;
