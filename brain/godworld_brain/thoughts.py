@@ -57,6 +57,19 @@ This is a plan for the villager's free time. Work, meals and sleep happen anyway
 what they remember.
 """
 
+# Follows PLAN_RULES when the villager may ask for a building (decision 0031).
+PROPOSE_RULES = """
+Once in a while, a villager asks the god for a building. Only if the village really needs one, add:
+
+- "propose": {"building": "<building id>", "near": <a place id from below, or null>, "reason": "<one short sentence to
+  the god in the villager's own voice: why the village needs it>"}
+
+Leave "propose" out on most days. What can be asked for:
+
+$buildings
+- near one of: $near
+"""
+
 # How many goals can follow a plan's first one.
 MAX_THEN = 2
 
@@ -134,7 +147,7 @@ def _what_is_left_of_plan(request: dict, raw: str, failure: Failure) -> dict | F
     """The plan without the goals that aren't on the menu. llama.cpp can't write those, but another server may."""
     goal = {"action": {"type": "string"}, "target": {"type": ["string", "null"]}}
     then = {"type": "array", "maxItems": MAX_THEN, "items": _object(goal)}
-    plan = check_answer(raw, _object(goal | {"reason": LINE}, {"then": then}))
+    plan = check_answer(raw, _object(goal | {"reason": LINE}, {"then": then} | _propose_choice(request)))
     if isinstance(plan, Failure):
         return failure
     goals = [{"action": plan["action"], "target": plan["target"]}, *plan.get("then", [])]
@@ -142,7 +155,8 @@ def _what_is_left_of_plan(request: dict, raw: str, failure: Failure) -> dict | F
     left = [goal for goal in goals if (goal["action"], goal["target"]) in allowed]
     if not left:
         return failure
-    return left[0] | {"reason": plan["reason"]} | ({"then": left[1:]} if left[1:] else {})
+    propose = {"propose": plan["propose"]} if "propose" in plan else {}
+    return left[0] | {"reason": plan["reason"]} | ({"then": left[1:]} if left[1:] else {}) | propose
 
 
 def answer_schema(request: dict) -> dict:
@@ -163,7 +177,7 @@ def answer_schema(request: dict) -> dict:
         elif request["trigger"]["kind"] == "morning_plan":
             goal = {"anyOf": [_object(other) for other in choices]}
             then = {"type": "array", "minItems": 1, "maxItems": MAX_THEN, "items": goal}
-            options.append(_object(fields, {"then": then}))
+            options.append(_object(fields, {"then": then} | _propose_choice(request)))
         else:
             options.append(_object(fields))
     return {"anyOf": options}
@@ -210,6 +224,15 @@ def _choice(entry: dict) -> dict:
     return {"action": {"const": entry["id"]}, "target": {"enum": targets} if targets else {"type": "null"}}
 
 
+def _propose_choice(request: dict) -> dict:
+    if "proposals" not in request:
+        return {}
+    buildings = [building["id"] for building in request["proposals"]["buildings"]]
+    near = [place["id"] for place in request["proposals"]["near"]]
+    fields = {"building": {"enum": buildings}, "near": {"enum": [*near, None]}, "reason": LINE}
+    return {"propose": _object(fields)}
+
+
 def _object(fields: dict, optional: dict | None = None) -> dict:
     properties = fields | (optional or {})
     return {"type": "object", "additionalProperties": False, "required": list(fields), "properties": properties}
@@ -225,13 +248,23 @@ def _extra_rules(request: dict) -> str:
             fear=_in_words(villager["fear"], FEAR, NO_FEAR),
         )
     if kind == "morning_plan":
-        return PLAN_RULES
+        return PLAN_RULES + _propose_rules(request)
     if kind == "evening_reflection":
         return REFLECTION_RULES
     if kind == "meeting":
         partners = " and ".join(other["name"] for other in request.get("others", []))
         return Template(MEETING_RULES).substitute(name=request["villager"]["name"], partner=partners or "the other")
     return ""
+
+
+def _propose_rules(request: dict) -> str:
+    if "proposals" not in request:
+        return ""
+    offer = request["proposals"]
+    return Template(PROPOSE_RULES).substitute(
+        buildings="\n".join(f"- building {b['id']}: {b['label']} ({b['detail']})" for b in offer["buildings"]),
+        near=", ".join(place["id"] for place in offer["near"]),
+    )
 
 
 def _reflection_section(request: dict, reflection: str | None) -> str:

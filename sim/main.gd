@@ -157,6 +157,10 @@ func _start_server(save_dir: String) -> void:
 	_thoughts = Thoughts.new(_brain, _config)
 	_commands = Commands.new(_client_server, _brain, _thoughts)
 	_commands.resume(_world)
+	_client_server.proposal_answered.connect(
+		func(world: World, id: String, is_approved: bool) -> void:
+			world.proposals.answer(id, is_approved, world)
+	)
 	_plans = Plans.new(_world, _thoughts)
 	_meetings = Meetings.new(_world, _thoughts, _memories)
 	_reflections = Reflections.new(_world, _thoughts)

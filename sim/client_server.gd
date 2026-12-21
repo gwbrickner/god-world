@@ -8,6 +8,8 @@ signal command_given(world: RefCounted, re: String, text: String, scope: Diction
 
 signal command_confirmed(command_id: String, confirmed: bool)
 
+signal proposal_answered(world: RefCounted, proposal_id: String, is_approved: bool)
+
 ## A client has just been welcomed. Use send() for what it needs to catch up on.
 signal client_joined(client: Client)
 
@@ -151,6 +153,8 @@ func _handle(client: Client, text: String, world: RefCounted) -> String:
 			problem = _on_command(client, message, world)
 		"command_confirm":
 			problem = _on_command_confirm(client, message["body"])
+		"proposal_answer":
+			problem = _on_proposal_answer(client, message["body"], world)
 		_:
 			problem = "unknown message type"
 	return problem
@@ -247,6 +251,19 @@ func _on_command_confirm(client: Client, body: Dictionary) -> String:
 	):
 		return "bad command_confirm"
 	command_confirmed.emit(body["command_id"], body["confirmed"])
+	return ""
+
+
+func _on_proposal_answer(client: Client, body: Dictionary, world: RefCounted) -> String:
+	if not client.greeted:
+		return "say hello first"
+	if (
+		not _has_exactly(body, ["proposal_id", "approve"])
+		or not _is_id(body["proposal_id"])
+		or not body["approve"] is bool
+	):
+		return "bad proposal_answer"
+	proposal_answered.emit(world, body["proposal_id"], body["approve"])
 	return ""
 
 

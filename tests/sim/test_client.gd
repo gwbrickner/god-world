@@ -183,6 +183,33 @@ func test_a_building_site_is_drawn_and_then_the_building() -> void:
 	assert_eq(_client.view.project_shapes.size(), 0)
 
 
+func test_a_proposal_can_be_answered() -> void:
+	if not await _until(_is_showing.bind(0), "first snapshot"):
+		return
+	var asked := {"building": "storehouse", "near": "forest_1", "reason": "Logs everywhere!"}
+	assert_true(_world.proposals.open(_world.entities["mira"], asked, _world))
+	var answers := []
+	_server.proposal_answered.connect(
+		func(_w: World, id: String, is_approved: bool) -> void: answers.append([id, is_approved])
+	)
+	_world.step()
+	var panel := _client.proposal_panel
+	if not await _until(func() -> bool: return not panel.approve.is_empty(), "the proposal"):
+		return
+	assert_string_contains(panel.text(), "Mira Holt asks for a storehouse, near The forest")
+	assert_string_contains(panel.text(), "Logs everywhere!")
+	assert_string_contains(panel.text(), "2 builders, 30 wood")
+	var id := "proposal-mira-0"
+	panel.approve[id].pressed.emit()
+	await _until(func() -> bool: return not answers.is_empty(), "the answer")
+	assert_eq(answers, [[id, true]])
+	await get_tree().process_frame
+	assert_false(panel.approve[id].visible, "only once")
+	_world.entities["mira"].proposal = {}
+	_world.step()
+	await _until(func() -> bool: return panel.approve.is_empty(), "an empty panel")
+
+
 func test_the_speed_buttons_change_the_worlds_speed() -> void:
 	if not await _until(_is_showing.bind(0), "first snapshot"):
 		return
