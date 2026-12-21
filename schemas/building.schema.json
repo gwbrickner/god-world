@@ -20,20 +20,35 @@
       "type": "string",
       "pattern": "^[a-z][a-z0-9_]*$"
     },
-    "era": { "type": "string" },
+    "era": {
+      "type": "string"
+    },
     "requires_tech": {
       "type": "array",
-      "items": { "type": "string" }
+      "items": {
+        "type": "string"
+      }
     },
     "cost": {
       "type": "object",
-      "additionalProperties": { "type": "integer", "minimum": 0 }
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 0
+      }
     },
-    "build_hours": { "type": "integer", "minimum": 1 },
-    "workers": { "type": "integer", "minimum": 1 },
+    "build_hours": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "workers": {
+      "type": "integer",
+      "minimum": 1
+    },
     "provides_actions": {
       "type": "array",
-      "items": { "type": "string" }
+      "items": {
+        "type": "string"
+      }
     },
     "model": {
       "type": "string",

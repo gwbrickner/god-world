@@ -1,0 +1,62 @@
+# Same hooks locally (`make hooks` installs them) and in the `ci` job.
+# Every tool is pinned in uv.lock (decision 0007), so hooks run through
+# `uv run --frozen` and pre-commit downloads nothing.
+default_install_hook_types: [pre-commit]
+exclude: ^(uv\.lock|sim/\.godot/.*)$
+
+repos:
+  - repo: local
+    hooks:
+      - id: end-of-file-fixer
+        name: end of file
+        entry: uv run --frozen end-of-file-fixer
+        language: system
+        types: [text]
+        exclude: \.(uid|tscn|tres|godot)$
+      - id: trailing-whitespace
+        name: trailing whitespace
+        entry: uv run --frozen trailing-whitespace-fixer
+        language: system
+        types: [text]
+        exclude: \.(uid|tscn|tres|godot)$
+      - id: check-json
+        name: json syntax
+        entry: uv run --frozen check-json
+        language: system
+        types: [json]
+      - id: pretty-format-json
+        name: json format
+        entry: uv run --frozen pretty-format-json --autofix --indent 2 --no-sort-keys --no-ensure-ascii
+        language: system
+        types: [json]
+      - id: gdformat
+        name: gdscript format
+        entry: uv run --frozen gdformat
+        language: system
+        types: [gdscript]
+      - id: gdlint
+        name: gdscript lint
+        entry: uv run --frozen gdlint
+        language: system
+        types: [gdscript]
+      - id: ruff-format
+        name: python format
+        entry: uv run --frozen ruff format
+        language: system
+        types: [python]
+      - id: ruff-check
+        name: python lint
+        entry: uv run --frozen ruff check --fix
+        language: system
+        types: [python]
+      - id: yamllint
+        name: yaml lint
+        entry: uv run --frozen yamllint --strict
+        language: system
+        types: [yaml]
+      - id: pymarkdown
+        name: markdown lint
+        entry: uv run --frozen pymarkdown --config .pymarkdown.json scan
+        language: system
+        types: [markdown]
+        exclude: ^docs/design\.md$  # export of the Claude Doc; don't hand-reformat

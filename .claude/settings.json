@@ -41,7 +41,7 @@
       "Bash(make setup)",
       "Bash(make test:*)",
       "Bash(make lint)",
-      "Bash(make format)",
+      "Bash(make hooks)",
       "Bash(uv sync --frozen)",
       "Bash(uv run --frozen pytest:*)",
       "Bash(uv run --frozen python tests/:*)",

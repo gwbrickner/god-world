@@ -37,6 +37,7 @@ Written by `lead` and approved by Graeson on 2026-12-21. Every agent follows thi
 
 🧪 **Tests and numbers**
 - `make test`: green (N passed)
+
 ```
 
 ## Commit messages and PR titles
@@ -78,6 +79,26 @@ Markdown templates in `.github/ISSUE_TEMPLATE/`. Agents file issues with `gh iss
 | `villager-request.md` | the panel's "build it" button, or lead by hand | `villager-request` |
 
 A feature issue may only be marked `ready` when its "Open questions" section says "none".
+
+## Formatting and linting
+
+[pre-commit](https://pre-commit.com/) runs the same hooks on every commit (installed by `make setup` or `make hooks`) and in the `ci` job (`make lint`, all files). Every tool is pinned in `uv.lock` and runs through `uv run --frozen`, with no Node and no downloads from pre-commit. Run `make lint` before you push. It fixes what it can, so re-stage and commit the changes.
+
+| Language | Tool (version) | What it does |
+| --- | --- | --- |
+| GDScript | gdtoolkit 4.8.0: `gdformat`, `gdlint` | format, lint (default rules) |
+| Python | ruff 0.17.8: `ruff format`, `ruff check --fix` | format, lint (rules E, F, W, I, B, UP; line length 120) |
+| JSON | pre-commit-hooks 6.0.0: `check-json`, `pretty-format-json` | syntax, 2-space indent, key order kept |
+| YAML | yamllint 1.38.0 (`.yamllint.yaml`) | lint, `--strict`, line length 120 |
+| Markdown | pymarkdownlnt 0.9.43 (`.pymarkdown.json`) | lint only (no line-length rule; one line per paragraph) |
+| All text | pre-commit-hooks 6.0.0 | final newline, no trailing whitespace |
+
+Not checked:
+
+- `docs/design.md` skips Markdown lint, because it's an export of the Claude Doc.
+- Godot-written files (`.tscn`, `.tres`, `.uid`, `project.godot`) are left as Godot writes them.
+
+**Godot 4.7 caveat:** gdtoolkit has no 4.7 release. 4.8.0 is the newest, and its grammar was not checked line by line against 4.7. It parsed our scripts and a sample of 4.x syntax (typed arrays and dictionaries, lambdas, `match`, `await`, annotations, signals). If gdformat or gdlint rejects valid 4.7 code, open an issue rather than reformatting around it. Godot's own parser (the smoke test) is the final word.
 
 ## Editor settings
 

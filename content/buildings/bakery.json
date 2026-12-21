@@ -1,10 +1,17 @@
 {
   "id": "bakery",
   "era": "medieval",
-  "requires_tech": ["milling"],
-  "cost": { "wood": 40, "stone": 20 },
+  "requires_tech": [
+    "milling"
+  ],
+  "cost": {
+    "wood": 40,
+    "stone": 20
+  },
   "build_hours": 30,
   "workers": 2,
-  "provides_actions": ["bake_bread"],
+  "provides_actions": [
+    "bake_bread"
+  ],
   "model": "res://models/medieval/bakery.glb"
 }
