@@ -65,6 +65,18 @@ systemctl --user enable --now ~/godworld-staging/repo/infra/systemd/godworld-sta
 
 A failed nightly backup sends a phone push. To put one back, run `infra/restore-staging.sh <backup folder>`. It checks the copy, stops the world and the brain, swaps the files and starts both. What was there before goes to `backups/before-restore/`, which is never cleaned up. An older version of the game can't read a newer save, so a backup goes with the version it was made on or a later one.
 
+## Weekly usage limit
+
+Decision 0029: an agent stops at 80% of its account's weekly usage. Each agent sets its own status line once:
+
+```sh
+cp ~/god-world/infra/usage-snapshot.sh ~/.local/bin/godworld-usage-snapshot
+# then in ~/.claude/settings.json:
+#   "statusLine": {"type": "command", "command": "/home/<user>/.local/bin/godworld-usage-snapshot", "refreshInterval": 60}
+```
+
+`infra/usage-check.sh` prints the figure and exits 0 (under), 3 (at or over, so stop) or 4 (unknown). The watchdog won't start a session at 3.
+
 ## Agent watchdog
 
 `agent-watchdog.sh` starts an agent's Claude session again, detached in tmux (`tmux attach -t <user>-auto`), when that user has no `claude` process at all. A session that only hit a usage limit is still running, and its own check-in loop carries on once the limit resets, so the watchdog leaves it alone. Each agent installs it for their own user:
@@ -76,7 +88,7 @@ systemctl --user daemon-reload && systemctl --user enable --now godworld-agent-w
 
 It expects the repo at `~/god-world`. To shut an agent off on purpose and keep it off, lead runs `touch /srv/godworld/stop/<agent>` (for example when Graeson says "shut the builder off"), then tells that agent to exit. `rm` the lock to let it come back. As the agent's own user, `~/.godworld-agent-stop` does the same.
 
-The builder's user has no systemd, so it runs the watchdog in a detached tmux loop: `tmux new -d -s builder-watchdog 'while true; do ~/god-world/infra/agent-watchdog.sh; sleep 600; done'`.
+The builder's user has no systemd, so it runs the watchdog in a detached tmux loop: `tmux new -d -s builder-watchdog 'while true; do ~/god-world/infra/agent-watchdog.sh; sleep 600; done'`. So that the loop comes back after a reboot, the same line goes in that user's crontab as `@reboot tmux new -d -s builder-watchdog '…'` (`crontab -e`). Untested across a real reboot.
 
 ## The staging brain
 
@@ -95,3 +107,4 @@ These run against the staging world with the real model, never in CI.
 
 - `infra/phase3_check.py`: "everyone go to the well", plus `--readbacks N` (#77).
 - `infra/phase4_check.py --days 3`: decision 0025's done-when. It stays connected for about 6 real hours, inspects everyone each noon, gives one unreasonable order at bedtime, samples `/v1/stats`, and prints a Markdown report from the thought log and the memory file.
+- `infra/phase5_check.py --days 7`: decision 0028's done-when, about 10 real hours. Days run at normal speed, nights fast-forward. It orders a storehouse on the second morning and leaves proposals for Graeson. The report has one row per part: work hours, stock, low food and foraging, regrowth, the building and a proposal. Its bookkeeping is tested in `tests/infra/test_phase5_check.py`.
