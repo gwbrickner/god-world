@@ -487,6 +487,27 @@
           }
         }
       }
+    },
+    "name_child": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "names"
+      ],
+      "description": "phase 7 (#290): morning_plan only, while they're expecting: the names they may pick from",
+      "properties": {
+        "names": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 50,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 20
+          }
+        }
+      }
     }
   },
   "allOf": [
@@ -518,6 +539,24 @@
       "if": {
         "required": [
           "courtship"
+        ]
+      },
+      "then": {
+        "properties": {
+          "trigger": {
+            "properties": {
+              "kind": {
+                "const": "morning_plan"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "name_child"
         ]
       },
       "then": {

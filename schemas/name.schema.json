@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/gwbrickner/god-world/schemas/name.schema.json",
+  "title": "A list of names",
+  "description": "phase 7 (#290): names the sim offers for a newborn. `first` is the first names; none is given to two living villagers at once.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "names"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "names": {
+      "type": "array",
+      "minItems": 10,
+      "maxItems": 2000,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Z][a-z]+$",
+        "maxLength": 20
+      }
+    }
+  }
+}
