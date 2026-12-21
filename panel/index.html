@@ -26,10 +26,17 @@
       <nav class="row screens" aria-label="Screens">
         <button id="open-village" class="quiet" type="button" aria-pressed="true">Village</button>
         <button id="open-map" class="quiet" type="button" aria-pressed="false">Map</button>
+        <button id="open-requests" class="quiet" type="button" aria-pressed="false">
+          Requests <span id="badge" class="badge" hidden></span>
+        </button>
       </nav>
       <section id="village-screen">
         <h1 id="count" hidden></h1>
         <ul id="villagers" class="cards"></ul>
+      </section>
+      <section id="requests-screen" hidden>
+        <p id="no-requests" class="note empty" hidden>Nobody is asking for anything right now.</p>
+        <ul id="requests" class="cards"></ul>
       </section>
       <section id="map-screen" hidden>
         <div class="map-frame">
