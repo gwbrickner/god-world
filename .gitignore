@@ -7,6 +7,9 @@
 # --- World saves and databases ---
 *.sqlite
 *.sqlite3
+*.sqlite-journal
+*.sqlite-wal
+*.sqlite-shm
 *.db
 *.db-journal
 *.db-wal
