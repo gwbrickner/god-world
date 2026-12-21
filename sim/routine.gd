@@ -36,6 +36,7 @@ var _talk_radius := 0.0
 var _talk_minutes := 0
 var _wander_radius := 0.0
 var _wander_linger_minutes := 0
+var _urgent_need_below := 0.0
 
 
 ## Takes the parsed content/needs/, a content/schedules/ file and
@@ -48,6 +49,7 @@ func _init(needs: Array[Dictionary], schedule: Dictionary, config: Dictionary) -
 	_talk_minutes = int(config["talk_minutes"])
 	_wander_radius = config["wander_radius"]
 	_wander_linger_minutes = int(config["wander_linger_minutes"])
+	_urgent_need_below = config["urgent_need_below"]
 
 
 ## Runs one tick. Everyone's needs change before anyone chooses, so the order
@@ -82,7 +84,36 @@ func _change_needs(villager: Villager) -> void:
 		villager.set_need(id, villager.needs[id] + per_hour / MINUTES_PER_HOUR)
 
 
+## Whether an order from the god keeps them from choosing for themselves. It's
+## done once they get there, or, with an end time, at that tick. Waiting ends
+## early at bedtime or when a need gets urgent (decision 0020).
+func _is_under_orders(villager: Villager, world: RefCounted) -> bool:
+	if villager.order.is_empty():
+		return false
+	if villager.is_walking():
+		return true
+	if (
+		world.tick < villager.order["until_tick"]
+		and not is_bedtime(world.calendar.minute_of_day(world.tick))
+		and not _has_urgent_need(villager)
+	):
+		return true
+	villager.order = {}
+	# As if they had strolled over: with nothing better to do, they stay a while.
+	villager.activity = WANDER
+	return false
+
+
+func _has_urgent_need(villager: Villager) -> bool:
+	return _needs.any(
+		func(need: Dictionary) -> bool:
+			return need["active"] and villager.needs[need["id"]] < _urgent_need_below
+	)
+
+
 func _choose(villager: Villager, villagers: Array, world: RefCounted) -> void:
+	if _is_under_orders(villager, world):
+		return
 	if villager.activity == TALK and world.tick >= villager.talk_until:
 		villager.stop_talking()
 
@@ -184,11 +215,7 @@ func _can_do(activity: String, villager: Villager, villagers: Array, world: RefC
 func _start(activity: String, villager: Villager, villagers: Array, world: RefCounted) -> void:
 	# What they do next can depend on where they are on the way.
 	villager.settle(world)
-	if villager.activity == TALK:
-		var partner: Villager = world.entities.get(villager.talk_partner)
-		if partner != null:
-			partner.stop_talking()
-		villager.stop_talking()
+	villager.leave_talk(world)
 	if activity == TALK:
 		var partner := _find_partner(villager, villagers, _talk_radius)
 		villager.start_talking(partner, world.tick + _talk_minutes)

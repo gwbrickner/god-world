@@ -270,3 +270,53 @@ func test_messages_that_break_the_contract_disconnect_the_client() -> void:
 			_until(func() -> bool: return not client.is_open(), "a disconnect for %s" % body)
 			assert_eq(client.close_reason, "bad %s" % type)
 			client.close()
+
+
+func _confirmed_plan() -> String:
+	_connect_brain()
+	_add_client()
+	var id := _plan()
+	_clients[0].send("command_confirm", {"command_id": id, "confirmed": true})
+	_wait_for_brain(2)
+	return id
+
+
+func test_confirmed_orders_are_carried_out() -> void:
+	var id := _confirmed_plan()
+	_brain_says("god_orders", {"command_id": id, "orders": [ORDER]})
+	assert_eq(_status(3), {"re": _statuses[0][0]["re"], "command_id": id, "status": "carried_out"})
+	for villager in _world.entities_of("villager"):
+		assert_eq(villager.order["id"], "go_to")
+	assert_eq(_commands._open.size(), 0)
+
+
+func test_a_bad_order_is_dropped_and_the_rest_still_run() -> void:
+	var id := _confirmed_plan()
+	var bad := ORDER.merged({"target": "moon"}, true)
+	var good := {"scope": {"villagers": ["ana"]}, "action": "go_to", "target": "well"}
+	_brain_says("god_orders", {"command_id": id, "orders": [bad, good]})
+	var status := _status(3)
+	assert_eq(status["status"], "carried_out")
+	assert_eq(status["detail"], "Not everything worked: go_to needs a place to go to")
+	assert_eq(_world.entities["ana"].order["target"], "well")
+	assert_eq(_world.entities["tom"].order, {})
+
+
+func test_only_bad_orders_fail_the_command() -> void:
+	var id := _confirmed_plan()
+	var bad := ORDER.merged({"target": "moon"}, true)
+	_brain_says("god_orders", {"command_id": id, "orders": [bad]})
+	assert_eq(_status(3)["status"], "failed")
+
+
+func test_orders_nobody_confirmed_are_ignored() -> void:
+	_connect_brain()
+	_add_client()
+	var id := _plan()
+	_brain_says("god_orders", {"command_id": id, "orders": [ORDER]})
+	_brain_says("god_orders", {"command_id": "cmd-9", "orders": [ORDER]})
+	for i in 50:
+		_pump()
+	assert_eq(_statuses[0].size(), 2)
+	for villager in _world.entities_of("villager"):
+		assert_eq(villager.order, {})

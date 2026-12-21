@@ -4,7 +4,7 @@ extends RefCounted
 ## world (core rule 1).
 
 ## A message from the brain that follows the contract.
-signal received(type: String, body: Dictionary)
+signal received(world: World, type: String, body: Dictionary)
 
 ## The connection ended, or couldn't be made.
 signal lost
@@ -75,7 +75,7 @@ func poll(delta: float, world: World) -> void:
 	if _open_seconds >= STEADY_SECONDS:
 		_log("connected to %s" % _url)
 	while _dialer.has_text():
-		_read(_dialer.next_text())
+		_read(_dialer.next_text(), world)
 
 
 ## Does nothing if the brain isn't connected.
@@ -88,7 +88,7 @@ func send(type: String, body: Dictionary) -> void:
 	_dialer.send_text(JSON.stringify(message))
 
 
-func _read(text: String) -> void:
+func _read(text: String, world: World) -> void:
 	var json := JSON.new()
 	var wrong := "not JSON"
 	if json.parse(text) == OK:
@@ -101,7 +101,7 @@ func _read(text: String) -> void:
 	if not wrong.is_empty():
 		print("brain: ignored an invalid message: %s" % wrong)
 		return
-	received.emit(json.data["type"], json.data["body"])
+	received.emit(world, json.data["type"], json.data["body"])
 
 
 static func _is_other_version(message: Variant) -> bool:

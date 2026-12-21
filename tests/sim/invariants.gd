@@ -3,10 +3,13 @@ extends RefCounted
 ## checks it after every game hour.
 
 const Entity := preload("res://entity.gd")
+const Orders := preload("res://orders.gd")
 const Place := preload("res://place.gd")
 const SaveStore := preload("res://save_store.gd")
 const Villager := preload("res://villager.gd")
 const World := preload("res://world.gd")
+
+const ROUTINE := ["idle", "wander", "eat", "sleep", "talk"]
 
 ## The copy of the world that the last check() loaded from its save. The soak
 ## carries on with it, as the server does after a restart.
@@ -15,6 +18,7 @@ var reloaded: World
 var _store: SaveStore
 var _new_world: Callable
 var _last_tick := -1
+var _orders := Orders.new()
 
 
 ## `new_world` returns an empty world with the same rules, to load saves into.
@@ -32,8 +36,8 @@ func check(world: World) -> PackedStringArray:
 	for villager: Villager in world.entities_of("villager"):
 		problems.append_array(_check_position(villager, world))
 		problems.append_array(_check_needs(villager))
+		problems.append_array(_check_activity(villager, world))
 	# Resource counts join this check when phase 5 adds resources.
-	# TODO(phase 3): every villager action came from the generated action menu.
 	problems.append_array(_check_save_and_load(world))
 	return problems
 
@@ -56,6 +60,18 @@ func _check_needs(villager: Villager) -> PackedStringArray:
 		if not (value >= 0.0 and value <= 100.0):
 			problems.append("%s has %s at %s, outside 0 to 100" % [villager.id, need, value])
 	return problems
+
+
+## Everything they do comes from the routine, or from an order on the menu.
+func _check_activity(villager: Villager, world: World) -> PackedStringArray:
+	if villager.order.is_empty():
+		if villager.activity not in ROUTINE:
+			return ["%s is doing %s, which nobody told them to" % [villager.id, villager.activity]]
+	elif villager.activity != villager.order["id"] or not _orders.is_valid(villager, world):
+		return [
+			"%s is doing %s under the order %s" % [villager.id, villager.activity, villager.order]
+		]
+	return []
 
 
 func _check_save_and_load(world: World) -> PackedStringArray:
