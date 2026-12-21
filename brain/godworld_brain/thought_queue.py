@@ -65,7 +65,8 @@ class ThoughtQueue:
         async def drop() -> None:
             await self._respond(thoughts.dropped(request))
 
-        thinker = Thinker(request["villager"]["id"], day, request.get("depth", "normal"))
+        villager = request.get("villager")  # some thoughts are about the whole village
+        thinker = Thinker(villager["id"], day, request.get("depth", "normal")) if villager else None
         await self.put(request["trigger"]["kind"], think, drop, thinker)
 
     async def put(
