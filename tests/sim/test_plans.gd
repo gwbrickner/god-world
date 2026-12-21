@@ -145,7 +145,7 @@ func test_what_a_request_says() -> void:
 		var targets: Array = entry.get("targets", [])
 		menu[entry["id"]] = targets.map(func(t: Dictionary) -> String: return t["id"])
 	assert_eq(menu["carry_on"], [])
-	assert_eq(menu["go_to"].size(), 5)
+	assert_eq(menu["go_to"].size(), _world.entities_of("place").size())
 	assert_eq(menu["talk_to"].size(), 7)
 	assert_does_not_have(menu["talk_to"], "elsie")
 
