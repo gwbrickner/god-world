@@ -1,0 +1,169 @@
+extends GutTest
+## Asking the brain how a talk went, and what that does to the two (decision 0022).
+
+const BrainLink := preload("res://brain_link.gd")
+const Content := preload("res://content.gd")
+const Meetings := preload("res://meetings.gd")
+const MessageSchemas := preload("res://message_schemas.gd")
+const NewWorld := preload("res://new_world.gd")
+const Plans := preload("res://plans.gd")
+const Thoughts := preload("res://thoughts.gd")
+const Villager := preload("res://villager.gd")
+const World := preload("res://world.gd")
+
+const DAY := 1440
+
+
+class PretendBrain:
+	extends BrainLink
+	var is_there := true
+	var got: Array[Dictionary] = []  # whole messages
+
+	func is_open() -> bool:
+		return is_there
+
+	func send(type: String, body: Dictionary, tick := -1) -> void:
+		var id := "sim-%d" % got.size()
+		got.append({"v": 1, "type": type, "id": id, "tick": tick, "body": body})
+
+	func meetings() -> Array:
+		return got.filter(
+			func(m: Dictionary) -> bool: return m["body"]["trigger"]["kind"] == "meeting"
+		)
+
+	## With a `tone`, or "" for a failure.
+	func answer(world: World, request: Dictionary, tone: String) -> void:
+		var body := {
+			"re": request["request_id"],
+			"villager_id": request["villager"]["id"],
+			"status": "failed"
+		}
+		if not tone.is_empty():
+			var partner: String = request["others"][0]["id"]
+			body.merge({"action": "talk_to", "target": partner, "reason": "It's nice to talk."})
+			body.merge({"summary": "They talked about the rain", "tone": tone})
+			body["status"] = "ok"
+		received.emit(world, "action_response", body)
+
+
+var _world: World
+var _brain: PretendBrain
+var _listeners: Array
+
+
+func before_each() -> void:
+	_listeners = []
+	_world = _new_world()
+	_brain = _add_brain(_world)
+
+
+func _new_world(walk_speed := 0.0) -> World:
+	var config := Content.load_object("config", "world")
+	if walk_speed > 0.0:
+		config["walk_speed"] = walk_speed
+	var world := NewWorld.create(config)
+	assert_eq(NewWorld.populate(world), "")
+	return world
+
+
+func _add_brain(world: World) -> PretendBrain:
+	var brain := PretendBrain.new()
+	var thoughts := Thoughts.new(brain, Content.load_object("config", "world"))
+	_listeners.append(Meetings.new(world, thoughts))
+	_listeners.append(Plans.new(world, thoughts))
+	return brain
+
+
+## Runs until two villagers talk, and returns the request about it.
+func _meeting() -> Dictionary:
+	for i in DAY:
+		_world.step()
+		if not _brain.meetings().is_empty():
+			return _brain.meetings()[0]["body"]
+	fail_test("nobody talked all day")
+	return {}
+
+
+func test_a_talk_asks_once_about_the_two_of_them() -> void:
+	var request := _meeting()
+	assert_eq(_brain.meetings().size(), 1)
+	var a: Villager = _world.entities[request["villager"]["id"]]
+	var b: Villager = _world.entities[a.talk_partner]
+	assert_eq(request["others"].size(), 1)
+	var other: Dictionary = request["others"][0]
+	assert_eq([other["id"], other["name"], other["traits"]], [b.id, b.name, b.traits])
+	assert_eq(other["relationship"], _world.relationships.score(a, b))
+	assert_string_starts_with(request["trigger"]["detail"], "talking with %s at the " % b.name)
+	assert_eq(request["menu"].size(), 1)
+	assert_eq(request["menu"][0]["targets"], [{"id": b.id, "label": b.name}])
+
+
+func test_how_it_went_changes_how_they_feel() -> void:
+	for tone: String in ["warm", "tense", "neutral", ""]:
+		before_each()
+		var request := _meeting()
+		var a: Villager = _world.entities[request["villager"]["id"]]
+		var b: Villager = _world.entities[request["others"][0]["id"]]
+		var before := _world.relationships.score(a, b)
+		_brain.answer(_world, request, tone)
+		_brain.answer(_world, request, tone)  # only the first counts
+		var step: float = {"warm": 0.05, "tense": -0.08}.get(tone, 0.0)
+		assert_almost_eq(_world.relationships.score(b, a), before + step, 0.0001, tone)
+
+
+func test_without_a_brain_they_still_talk() -> void:
+	_brain.is_there = false
+	var talks := []
+	_world.talk_started.connect(
+		func(_w: World, a: Villager, b: Villager) -> void: talks.append([a.id, b.id])
+	)
+	for i in DAY:
+		_world.step()
+	assert_gt(talks.size(), 0)
+	assert_eq(_brain.got.size(), 0)
+	assert_eq(_world.relationships.save_rows(), [])
+
+
+func test_a_morning_plan_lists_everyone_else() -> void:
+	_world.step()
+	var others: Array = _brain.got[0]["body"]["others"]
+	assert_eq(others.size(), 7)
+	assert_does_not_have(
+		others.map(func(o: Dictionary) -> String: return o["id"]),
+		_brain.got[0]["body"]["villager"]["id"]
+	)
+
+
+func test_days_of_talks_are_the_same_at_both_detail_levels() -> void:
+	var worlds := [_new_world(2.3), _new_world(2.3)]
+	var brains := [_add_brain(worlds[0]), _add_brain(worlds[1])]
+	worlds[1].set_light(true)
+	var answered := [0, 0]
+	for i in 3 * DAY:
+		for w in 2:
+			worlds[w].step()
+			var asked: Array = brains[w].meetings() if i % 7 == 0 else []
+			while answered[w] < asked.size():
+				var tone: String = ["warm", "tense", "warm", ""][answered[w] % 4]
+				brains[w].answer(worlds[w], asked[answered[w]]["body"], tone)
+				answered[w] += 1
+		for villager: Villager in worlds[0].entities_of("villager"):
+			var other: Villager = worlds[1].entities[villager.id]
+			if villager.activity != other.activity or villager.needs != other.needs:
+				fail_test("%s differs at tick %d" % [villager.id, i])
+				return
+	assert_eq(brains[0].got, _with_ids_of(brains[1].got, brains[0].got))
+	var scores: Array = worlds[0].relationships.save_rows()
+	assert_eq(scores, worlds[1].relationships.save_rows())
+	assert_gt(scores.size(), 0)
+	gut.p("%d talks in 3 days, scores now: %s" % [answered[0], scores])
+	var schemas := MessageSchemas.new()
+	for message: Dictionary in brains[0].got:
+		assert_eq(schemas.check(JSON.parse_string(JSON.stringify(message))), "")
+
+
+## Request ids don't have to match, only the rest.
+func _with_ids_of(messages: Array, others: Array) -> Array:
+	for i in mini(messages.size(), others.size()):
+		messages[i]["body"]["request_id"] = others[i]["body"]["request_id"]
+	return messages

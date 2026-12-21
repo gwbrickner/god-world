@@ -18,7 +18,9 @@ func _init(world: World, thoughts: Thoughts) -> void:
 func _on_day_started(world: World, villager: Villager) -> void:
 	var on_answer := _on_answer.bind(villager.id, villager.planned_day)
 	var menu := Goals.menu(villager, world)
-	_thoughts.ask(world, villager, {"kind": "morning_plan"}, menu, on_answer)
+	var others := world.entities_of("villager")
+	others.erase(villager)
+	_thoughts.ask(world, villager, {"kind": "morning_plan"}, menu, on_answer, others)
 
 
 func _on_answer(world: World, body: Dictionary, villager_id: String, day: int) -> void:

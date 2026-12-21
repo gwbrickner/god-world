@@ -26,11 +26,17 @@ func _init(brain: BrainLink, config: Dictionary) -> void:
 	brain.lost.connect(_on_brain_lost)
 
 
-## `on_answer` gets the world and the action_response, whatever its status. Not a
-## lambda that uses its own object, for the same reason as above. Does nothing
-## without a brain.
+## `others` are the villagers it's about, or who matter for it. `on_answer` gets
+## the world and the action_response, whatever its status. It can't be a lambda
+## that uses its own object, for the same reason as above. Does nothing without a
+## brain.
 func ask(
-	world: World, villager: Villager, trigger: Dictionary, menu: Array, on_answer: Callable
+	world: World,
+	villager: Villager,
+	trigger: Dictionary,
+	menu: Array,
+	on_answer: Callable,
+	others: Array
 ) -> void:
 	if not _brain.is_open():
 		return
@@ -44,6 +50,8 @@ func ask(
 		"situation": {"time_text": world.time_text(), "stores": {}},
 		"menu": menu,
 	}
+	if not others.is_empty():
+		body["others"] = others.map(_describe_other.bind(villager, world))
 	_brain.send("thought_request", body, world.tick)
 
 
@@ -77,6 +85,15 @@ func _describe(villager: Villager, world: World) -> Dictionary:
 		"fear": _config["pushback"]["start_fear"],
 		"place": where,
 		"activity": Messages.activity_text(villager, world),
+	}
+
+
+func _describe_other(other: Villager, villager: Villager, world: World) -> Dictionary:
+	return {
+		"id": other.id,
+		"name": other.name,
+		"traits": other.traits,
+		"relationship": world.relationships.score(villager, other),
 	}
 
 
