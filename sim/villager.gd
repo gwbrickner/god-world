@@ -22,6 +22,11 @@ var destination := ""
 ## What they've decided to do (see routine.gd), including on the way there.
 var activity := "idle"
 
+## The order from the god they're carrying out: `id`, `target` ("" for none) and
+## `until_tick` (0 to stop on arrival). {} without one. While it lasts, `activity`
+## is its id. Handed out by orders.gd.
+var order := {}
+
 ## Who they're talking to, and the tick the talk ends. "" and 0 otherwise.
 var talk_partner := ""
 var talk_until := 0
@@ -100,6 +105,16 @@ func stop_talking() -> void:
 	talk_until = 0
 
 
+## Ends their talk, if they're in one, for both of them.
+func leave_talk(world: RefCounted) -> void:
+	if activity != "talk":
+		return
+	var partner: Entity = world.entities.get(talk_partner)
+	if partner != null:
+		partner.stop_talking()
+	stop_talking()
+
+
 ## Sets off for a place. Returns false, and stays put, if there's no way there.
 func walk_to(place_id: String, world: RefCounted) -> bool:
 	if place_id == (destination if is_walking() else place):
@@ -138,6 +153,7 @@ func save_state() -> Dictionary:
 		"destination": destination,
 		"path": path,
 		"activity": activity,
+		"order": order,
 		"talk_partner": talk_partner,
 		"talk_until": talk_until,
 		"linger_until": linger_until,
@@ -158,6 +174,9 @@ func load_state(state: Dictionary) -> void:
 	linger_until = int(state.get("linger_until", 0))  # new in #68
 	arrival_tick = int(state.get("arrival_tick", 0))  # new in #46
 	_position_tick = int(state.get("position_tick", 0))
+	order = state.get("order", {}).duplicate()  # new in #75
+	if not order.is_empty():
+		order["until_tick"] = int(order["until_tick"])
 	_path.clear()
 	for point: Array in state["path"]:
 		_path.append(Vector2(point[0], point[1]))

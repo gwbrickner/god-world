@@ -64,7 +64,7 @@ func before_each() -> void:
 	_brain = FakeBrain.new()
 	_link = BrainLink.new()
 	_link.received.connect(
-		func(type: String, body: Dictionary) -> void: _received.append([type, body])
+		func(_w: World, type: String, body: Dictionary) -> void: _received.append([type, body])
 	)
 	_world = NewWorld.create(Content.load_object("config", "world"))
 
@@ -229,7 +229,7 @@ func test_the_world_is_the_same_with_or_without_a_brain() -> void:
 		mains.append(main)
 	var heard: Array = []
 	mains[1]._brain.received.connect(
-		func(type: String, _body: Dictionary) -> void: heard.append(type)
+		func(_w: World, type: String, _body: Dictionary) -> void: heard.append(type)
 	)
 
 	for speed: String in ["idle", "normal", "fast"]:

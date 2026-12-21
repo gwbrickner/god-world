@@ -90,3 +90,19 @@ func test_a_save_that_loses_something_is_caught() -> void:
 	var problems: PackedStringArray = _invariants.check(_world)
 	assert_eq(problems.size(), 8)
 	assert_string_contains("\n".join(problems), "save and load changed tom")
+
+
+func test_an_activity_nobody_chose_is_caught() -> void:
+	_tom.activity = "fly"
+	_assert_caught(["tom is doing fly"])
+
+
+func test_an_order_that_is_not_on_the_menu_is_caught() -> void:
+	_tom.activity = "go_to"
+	_tom.order = {"id": "go_to", "target": "well", "until_tick": 0}
+	assert_eq(_invariants.check(_world), PackedStringArray())
+	_tom.order["target"] = "moon"
+	_assert_caught(["tom is doing go_to under the order"])
+	_tom.order["target"] = "well"
+	_tom.activity = "eat"
+	_assert_caught(["tom is doing eat under the order"])
