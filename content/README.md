@@ -15,3 +15,7 @@ See `docs/decisions/0004-content-layout.md`. The files here now are design-doc *
 | `config/` | `world.json`: island size, walk speed, talk rules, start time, season names, autosave | |
 
 Every number and name here is a **tunable placeholder** (decision 0009). Graeson tunes them by playtesting.
+
+## Requests that were made
+
+`fulfilments/` (from Phase 6) says that a request from the board has been made: `<world id>-<request id>.json`, added by the pull request that adds the content. The ids are on the `request:` line of the request's GitHub issue. When that world starts, the request leaves the board and everyone who asked for it or backed it remembers `line` (decision 0036).

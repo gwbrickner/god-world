@@ -174,6 +174,22 @@ func answer(id: String, reply: String, world: RefCounted) -> void:
 	world.request_answered.emit(world, request, reply)
 
 
+## Takes down the requests of this world that the game now has what they asked for, and
+## tells whoever listens. `fulfilments` are the files in content/fulfilments/, for any
+## world. Returns whether there were any.
+func close_made(fulfilments: Array, world: RefCounted) -> bool:
+	var is_any := false
+	for fulfilment: Dictionary in fulfilments:
+		if fulfilment["world"] != world.world_id:
+			continue
+		for request: Dictionary in board.duplicate():
+			if request["id"] == fulfilment["request"] and request["status"] == BEING_MADE:
+				board.erase(request)
+				world.request_made.emit(world, request, fulfilment["line"])
+				is_any = true
+	return is_any
+
+
 ## The whole board, as in a snapshot.
 func describe(world: RefCounted) -> Array:
 	return board.map(_describe.bind(world))
@@ -327,6 +343,8 @@ static func _issue_text(request: Dictionary, world: RefCounted) -> String:
 		lines.append("Backed by: %s" % ", ".join(names.slice(1)))
 	lines.append("Village: %s" % VILLAGE)
 	lines.append("Era: %s" % ERA)
+	# Whoever makes it puts these in content/fulfilments/, see close_made().
+	lines.append("request: %s/%s" % [world.world_id, request["id"]])
 	return "\n\n".join(lines)
 
 
