@@ -6,6 +6,7 @@ const Calendar := preload("res://calendar.gd")
 const Entity := preload("res://entity.gd")
 const PathFinder := preload("res://path_finder.gd")
 const Place := preload("res://place.gd")
+const Routine := preload("res://routine.gd")
 const Villager := preload("res://villager.gd")
 
 ## Game minutes since the world began. Read-only outside this class.
@@ -16,6 +17,9 @@ var tick: int:
 ## Names the save file. Never changes for the life of the world.
 var world_id := ""
 var calendar: Calendar
+
+## Decides what villagers do. Without one they only finish walks they're on.
+var routine: Routine
 var island_radius := 0.0  # meters
 var walk_speed := 0.0  # meters per tick
 
@@ -45,6 +49,8 @@ func step() -> void:
 	_tick += 1
 	for id in entities:
 		entities[id].step(self)
+	if routine != null:
+		routine.step(self)
 
 
 func time_text() -> String:

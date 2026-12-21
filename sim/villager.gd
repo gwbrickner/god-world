@@ -1,12 +1,16 @@
 extends "res://entity.gd"
 ## One villager: who they are, how they're doing and where they're going.
 
+const Entity := preload("res://entity.gd")
+
 var name := ""
 var family := ""
 var house := ""  # id of the place they live in
 var age := 0
 var traits := {}  # trait id -> 0 to 1
-var needs := {}  # need id -> 0 (desperate) to 100 (fully met)
+
+## Need id -> 0 (desperate) to 100 (fully met). Change it with set_need() only.
+var needs := {}
 var position := Vector2.ZERO  # meters from the island center (x, z)
 
 ## Id of the place they're standing at, or "" while walking.
@@ -14,6 +18,13 @@ var place := ""
 
 ## Id of the place they're walking to, or "" when standing still.
 var destination := ""
+
+## What they've decided to do (see routine.gd), including on the way there.
+var activity := "idle"
+
+## Who they're talking to, and the tick the talk ends. "" and 0 otherwise.
+var talk_partner := ""
+var talk_until := 0
 
 ## Points still to walk through. The last one is where they'll stand.
 var _path := PackedVector2Array()
@@ -25,11 +36,36 @@ func setup(content: Dictionary, starting_needs: Dictionary) -> void:
 	house = content["house"]
 	age = int(content["age"])
 	traits = content["traits"].duplicate()
-	needs = starting_needs.duplicate()
+	needs = {}
+	for id: String in starting_needs:
+		set_need(id, starting_needs[id])
 
 
 func step(world: RefCounted) -> void:
 	_walk(world.walk_speed)
+
+
+## Keeps the value between 0 and 100, and as a 32-bit float so that it's exactly
+## the same after a save and load (see entity.gd).
+func set_need(id: String, value: float) -> void:
+	needs[id] = PackedFloat32Array([clampf(value, 0.0, 100.0)])[0]
+
+
+## The activity they're busy with right now, or "" while walking to it.
+func doing() -> String:
+	return "" if is_walking() else activity
+
+
+func start_talking(partner: Entity, until_tick: int) -> void:
+	activity = "talk"
+	talk_partner = partner.id
+	talk_until = until_tick
+
+
+func stop_talking() -> void:
+	activity = "idle"
+	talk_partner = ""
+	talk_until = 0
 
 
 ## Sets off for a place. Returns false, and stays put, if there's no way there.
@@ -70,6 +106,9 @@ func save_state() -> Dictionary:
 		"place": place,
 		"destination": destination,
 		"path": path,
+		"activity": activity,
+		"talk_partner": talk_partner,
+		"talk_until": talk_until,
 	}
 
 
@@ -78,6 +117,10 @@ func load_state(state: Dictionary) -> void:
 	position = Vector2(state["position"][0], state["position"][1])
 	place = state["place"]
 	destination = state["destination"]
+	# Saves from before #17 don't have these.
+	activity = state.get("activity", "idle")
+	talk_partner = state.get("talk_partner", "")
+	talk_until = int(state.get("talk_until", 0))
 	_path.clear()
 	for point: Array in state["path"]:
 		_path.append(Vector2(point[0], point[1]))

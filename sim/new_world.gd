@@ -2,7 +2,16 @@ extends RefCounted
 ## Fills a new world from content/: the places and the starting villagers.
 
 const Content := preload("res://content.gd")
+const Routine := preload("res://routine.gd")
 const World := preload("res://world.gd")
+
+
+## An empty world that follows the rules in content/.
+static func create(config: Dictionary, content_dir := Content.default_dir()) -> World:
+	var world := World.new(config)
+	var schedule := Content.load_object("schedules", "default", content_dir)
+	world.routine = Routine.new(Content.load_all("needs", content_dir), schedule, config)
+	return world
 
 
 ## Returns an error message if the content can't make a working island.
