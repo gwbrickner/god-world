@@ -5,6 +5,7 @@ VM setup notes, systemd units, and deploy and backup scripts. Agents never get a
 - `notify.sh`: phone pushes through ntfy.sh (decision 0011, docs/conventions.md). The topic lives in `/srv/godworld/ntfy-topic` (group `godworld`, mode 640), never in the repo.
 - `run-server.sh`: runs the headless world and turns SIGTERM or SIGINT into a save and a clean exit. A systemd unit that runs it needs `KillMode=mixed`, because the default also signals Godot directly and kills it before it can save.
 - `deploy-staging.sh` and `systemd/godworld-staging.service`: the staging world, below.
+- `export-windows.sh` (`make export-windows`): builds the Windows PC client into `sim/build/windows/`. The first run downloads Godot's 1.3 GB export templates, checks them against the published checksum and keeps only the Windows one.
 
 ## Staging world
 
