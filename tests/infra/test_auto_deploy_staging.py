@@ -55,9 +55,9 @@ def test_a_new_main_is_deployed_once(staging):
     r = staging.check()
     assert r.returncode == 0, r.stderr
     assert staging.git(staging.repo, "rev-parse", "HEAD") == staging.main()
-    assert staging.systemctl_calls().count("restart") == 1
+    assert staging.systemctl_calls().count("restart godworld-staging") == 1
     staging.check()
-    assert staging.systemctl_calls().count("restart") == 1
+    assert staging.systemctl_calls().count("restart godworld-staging") == 1
     assert staging.sent() == []
 
 
@@ -70,7 +70,7 @@ def test_a_change_outside_the_world_moves_the_checkout_without_a_restart(staging
     assert staging.systemctl_calls() == ""
     staging.commit("more")  # then a world change still deploys
     assert staging.check().returncode == 0
-    assert staging.systemctl_calls().count("restart") == 1
+    assert staging.systemctl_calls().count("restart godworld-staging") == 1
 
 
 def test_a_checkout_ahead_of_main_is_not_restarted(staging):
@@ -98,7 +98,7 @@ def test_a_world_that_does_not_start_is_pushed_once(staging):
     assert staging.check(FAKE_ACTIVE="3").returncode == 1
     assert staging.check(FAKE_ACTIVE="3").returncode == 0
     assert len(staging.sent()) == 1
-    assert staging.systemctl_calls().count("restart") == 1
+    assert staging.systemctl_calls().count("restart godworld-staging") == 1
 
 
 def test_each_failing_commit_gets_its_own_push(staging):
@@ -145,4 +145,4 @@ def test_a_schema_change_restarts_the_world(staging):
     # The sim checks brain messages against schemas/ (#123).
     staging.commit("x.schema.json", folder="schemas")
     assert staging.check().returncode == 0
-    assert staging.systemctl_calls().count("restart") == 1
+    assert staging.systemctl_calls().count("restart godworld-staging") == 1

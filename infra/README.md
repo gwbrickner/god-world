@@ -58,3 +58,12 @@ systemctl --user daemon-reload && systemctl --user enable --now godworld-agent-w
 It expects the repo at `~/god-world`. To shut an agent off on purpose and keep it off, lead runs `touch /srv/godworld/stop/<agent>` (for example when Graeson says "shut the builder off"), then tells that agent to exit. `rm` the lock to let it come back. As the agent's own user, `~/.godworld-agent-stop` does the same.
 
 The builder's user has no systemd, so it runs the watchdog in a detached tmux loop: `tmux new -d -s builder-watchdog 'while true; do ~/god-world/infra/agent-watchdog.sh; sleep 600; done'`.
+
+## The staging brain
+
+`godworld-brain.service` runs the brain (`brain/`) for the staging world, on lead's user. `deploy-staging.sh` installs it and restarts it before the world on every deploy. It listens on `127.0.0.1:8765`, the address the world dials by default, and thinks with the dev model server on `:8080` (`godworld-model.service`).
+
+- **Logs:** `journalctl --user -u godworld-brain`
+- **Health:** `curl -s localhost:8765/v1/health`. `sim_connected` is true once the world has said hello.
+- **Thoughts:** `curl -s localhost:8765/v1/stats`: done, dropped and failed, thoughts per minute and model seconds over 1, 10 and 60 minutes, and the queue.
+- **Phase 3 check:** `uv run --frozen python infra/phase3_check.py` gives "everyone go to the well" as a PC client, confirms it and times how long until everyone is there. `--readbacks N` sends each of a list of commands N times and cancels them, to see how often the read-back is what was meant. Neither runs in CI: they need the real model.
