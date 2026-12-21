@@ -1,0 +1,7 @@
+{
+  "id": "carry_on",
+  "label": "Carry on",
+  "hint": "Cancel earlier orders and go back to their own routine.",
+  "target": "none",
+  "can_wait": false
+}

@@ -1,0 +1,7 @@
+{
+  "id": "go_to",
+  "label": "Go to",
+  "hint": "Walk to a place. With an end time, wait there until then.",
+  "target": "place",
+  "can_wait": true
+}

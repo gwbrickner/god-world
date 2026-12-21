@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/gwbrickner/god-world/schemas/order.schema.json",
+  "title": "Order",
+  "description": "Something Graeson can order villagers to do (content/orders/<id>.json). The sim lists these, with their current targets, as the menu in a god_command (decision 0020). Lead-designed placeholder.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "label",
+    "hint",
+    "target",
+    "can_wait"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "label": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40,
+      "description": "shown to Graeson in the plan read-back"
+    },
+    "hint": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 160,
+      "description": "what it does, for the interpreter's prompt"
+    },
+    "target": {
+      "enum": [
+        "place",
+        "villager",
+        "none"
+      ],
+      "description": "what the order's target is chosen from"
+    },
+    "can_wait": {
+      "type": "boolean",
+      "description": "whether a timed version (\"wait there until noon\") makes sense"
+    }
+  }
+}

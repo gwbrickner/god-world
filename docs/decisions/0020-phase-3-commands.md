@@ -11,5 +11,6 @@
 
 ## What it means for the build
 
-- Orders in `god_orders` gain an optional end (the tick a timed order ends). Lead adds it to the contract when the Phase 3 command issues are filed.
+- Orders in `god_orders` have an optional `until_tick`. Order kinds are content (`content/orders/`): `go_to` a place, `go_home`, `carry_on` (back to the routine).
+- Lead's call: a timed order also ends early when a need falls below `urgent_need_below` (placeholder 15) or at bedtime.
 - Phase 3's "thoughts per minute measured" comes from the interpreter's calls and the thought queue's monitor (#56), not from pushback thoughts.

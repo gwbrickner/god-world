@@ -78,6 +78,10 @@
               "type": "null"
             }
           ]
+        },
+        "until_tick": {
+          "$ref": "#/$defs/tick",
+          "description": "for a timed order (\"wait at the well until noon\"): the tick it ends at. Without it, the order ends once carried out (decision 0020)."
         }
       }
     },
