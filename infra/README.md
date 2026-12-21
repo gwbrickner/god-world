@@ -88,3 +88,10 @@ The builder's user has no systemd, so it runs the watchdog in a detached tmux lo
 - **Health:** `curl -s localhost:8765/v1/health`. `sim_connected` is true once the world has said hello.
 - **Thoughts:** `curl -s localhost:8765/v1/stats`: done, dropped and failed, thoughts per minute and model seconds over 1, 10 and 60 minutes, and the queue.
 - **Phase 3 check:** `uv run --frozen python infra/phase3_check.py` gives "everyone go to the well" as a PC client, confirms it and times how long until everyone is there. `--readbacks N` sends each of a list of commands N times and cancels them, to see how often the read-back is what was meant. Neither runs in CI: they need the real model.
+
+## Phase checks
+
+These run against the staging world with the real model, never in CI.
+
+- `infra/phase3_check.py`: "everyone go to the well", plus `--readbacks N` (#77).
+- `infra/phase4_check.py --days 3`: decision 0025's done-when. It stays connected for about 6 real hours, inspects everyone each noon, gives one unreasonable order at bedtime, samples `/v1/stats`, and prints a Markdown report from the thought log and the memory file.
