@@ -41,6 +41,10 @@ var calendar: Calendar
 
 var relationships: Relationships
 
+## How everyone feels about the god at first.
+var start_trust := 0.0
+var start_fear := 0.0
+
 ## Decides what villagers do. Without one they only finish walks they're on.
 var routine: Routine
 var island_radius := 0.0  # meters
@@ -71,6 +75,8 @@ func _init(config: Dictionary) -> void:
 	island_radius = config["island_radius"]
 	walk_speed = config["walk_speed"]
 	relationships = Relationships.new(config["relationships"])
+	start_trust = config["pushback"]["start_trust"]
+	start_fear = config["pushback"]["start_fear"]
 	# Not `Place.new` itself: that doesn't compile in an exported release (#98).
 	register_kind("place", func() -> Entity: return Place.new())
 	register_kind("villager", func() -> Entity: return Villager.new())

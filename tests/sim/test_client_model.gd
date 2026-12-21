@@ -123,6 +123,43 @@ func test_the_inspector_follows_the_messages() -> void:
 	assert_false(inspector.visible, "closes when they're gone")
 
 
+## Shows Tom's details with these fields, and returns the panel's text.
+func _inspect(fields: Dictionary) -> String:
+	var inspector: Inspector = autofree(Inspector.new())
+	_snapshot(1, Vector2.ZERO)
+	_model.select("tom")
+	inspector.show_villager(_model)
+	assert_false(Inspector.NO_MIND in inspector.text(), "not before the details are in")
+	var villager := {"id": "tom", "age": 41}.merged(fields)
+	_model.apply("villager_detail", {"re": "x", "found": true, "villager": villager}, 1)
+	inspector.show_villager(_model)
+	return inspector.text()
+
+
+func test_the_inspector_shows_what_is_on_their_mind() -> void:
+	var memories := [{"tick": 9, "text": "Newest"}, {"tick": 2, "text": "Oldest"}]
+	var text := _inspect(
+		{"thought": "I'm thirsty.", "memories": memories, "reflection": "A good day."}
+	)
+	for line: String in ['"I\'m thirsty."', "- Newest\n- Oldest", '"A good day."']:
+		assert_string_contains(text, line)
+	assert_string_contains(_inspect({"memories": []}), "Nothing on their mind yet")
+
+
+func test_the_inspector_says_when_the_mind_is_not_available() -> void:
+	assert_string_contains(_inspect({}), Inspector.NO_MIND)
+
+
+func test_the_inspector_names_friends_and_rivals() -> void:
+	var cases := {0.5: "Friends: Ana Reed", 0.2: "Friends: Ana Reed", -0.3: "Rivals: Ana Reed"}
+	for score: float in cases:
+		var feelings := [{"villager_id": "ana", "score": score}, {"villager_id": "x", "score": 1.0}]
+		assert_string_contains(_inspect({"relationships": feelings}), cases[score])
+	for score: float in [0.19, 0.0, -0.2]:
+		var text := _inspect({"relationships": [{"villager_id": "ana", "score": score}]})
+		assert_false("Friends" in text or "Rivals" in text)
+
+
 func test_an_answer_about_someone_else_is_ignored() -> void:
 	_snapshot(1, Vector2.ZERO)
 	_model.select("tom")

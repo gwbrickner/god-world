@@ -27,6 +27,8 @@ async def main() -> None:
             print(json.dumps(message), flush=True)
             if message["type"] == "god_command":
                 await sim.send(json.dumps(plan(message["body"])))
+            if message["type"] == "mind_request":
+                await sim.send(json.dumps(mind(message["body"])))
             if message["type"] == "command_confirm" and message["body"]["confirmed"]:
                 await sim.send(json.dumps(orders(message["body"])))
         done.set()
@@ -39,6 +41,17 @@ async def main() -> None:
 def plan(command: dict) -> dict:
     body = {"re": command["command_id"], "summary": "All 8 villagers walk to the well", "orders": [ORDER]}
     return {"v": 1, "type": "command_plan", "id": "brain-1", "tick": 0, "body": body}
+
+
+def mind(request: dict) -> dict:
+    body = {
+        "re": request["request_id"],
+        "villager_id": request["villager_id"],
+        "thought": "I could use a walk",
+        "memories": [{"tick": 0, "text": "Woke up early"}],
+        "reflection": {"tick": 0, "text": "Yesterday was a good day."},
+    }
+    return {"v": 1, "type": "mind_reply", "id": "brain-3", "tick": 0, "body": body}
 
 
 def orders(confirm: dict) -> dict:

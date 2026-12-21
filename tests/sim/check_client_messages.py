@@ -32,6 +32,13 @@ def main() -> int:
         expected = ["failed"]
     if statuses != expected:
         problems.append(f"the commands should go through {expected}, got {statuses}")
+    ana = next(
+        (m["body"]["villager"] for m in messages if m.get("type") == "villager_detail" and m["body"]["found"]), {}
+    )
+    mind = {name: ana.get(name) for name in ("thought", "reflection")}
+    known = {"thought": "I could use a walk", "reflection": "Yesterday was a good day."}
+    if mind != (dict.fromkeys(known) if "--no-brain" in sys.argv else known):
+        problems.append(f"wrong mind for ana: {mind}")
     for problem in problems:
         print(f"FAIL {problem}")
     print(f"{len(messages)} messages checked, {len(problems)} problem(s)")

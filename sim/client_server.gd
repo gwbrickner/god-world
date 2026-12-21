@@ -12,6 +12,7 @@ signal command_confirmed(command_id: String, confirmed: bool)
 signal client_joined(client: Client)
 
 const Messages := preload("res://client_messages.gd")
+const Minds := preload("res://minds.gd")
 const Speed := preload("res://speed.gd")
 
 const VERSION := 1
@@ -39,6 +40,9 @@ class Client:
 	var snapshot_tick := -1
 	var next_snapshot_msec := 0
 
+
+## Where the inspector's mind fields come from. Without it they're left out.
+var minds: Minds
 
 var _listener := TCPServer.new()
 var _clients: Array[Client] = []
@@ -187,9 +191,19 @@ func _on_inspect(client: Client, message: Dictionary, world: RefCounted) -> Stri
 	var body: Dictionary = message["body"]
 	if not _has_exactly(body, ["villager_id"]) or not _is_id(body["villager_id"]):
 		return "bad inspect"
-	var detail := Messages.villager_detail(world, message["id"], body["villager_id"])
-	send(client, "villager_detail", detail)
+	var on_mind := _send_detail.bind(client, message["id"], body["villager_id"], world)
+	if minds == null or body["villager_id"] not in world.entities:
+		on_mind.call({})
+	else:
+		minds.fetch(world, body["villager_id"], on_mind)
 	return ""
+
+
+func _send_detail(
+	mind: Dictionary, client: Client, re: String, villager_id: String, world: RefCounted
+) -> void:
+	if client.peer.get_ready_state() == WebSocketPeer.STATE_OPEN:
+		send(client, "villager_detail", Messages.villager_detail(world, re, villager_id, mind))
 
 
 func _on_set_speed(client: Client, body: Dictionary, world: RefCounted) -> String:
