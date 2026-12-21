@@ -35,12 +35,12 @@
           {
             "id": "storehouse",
             "label": "storehouse",
-            "detail": "2 builders, 30 wood, 10 stone, about 1 game day"
+            "detail": "2 builders, 30 wood, 10 stone, about 1 work day"
           },
           {
             "id": "house",
             "label": "house",
-            "detail": "3 builders, 40 wood, 10 stone, about 1 game day"
+            "detail": "3 builders, 40 wood, 10 stone, about 1 work day"
           }
         ],
         "near": [
