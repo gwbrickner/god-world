@@ -68,5 +68,6 @@
   "life_stages": {
     "child_below": 16,
     "elder_from": 60
-  }
+  },
+  "reservation_minutes": 60
 }

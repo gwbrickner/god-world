@@ -142,7 +142,8 @@
           "description": "left out while the world has no weather (until a later phase), so villagers never think about weather that didn't happen"
         },
         "stores": {
-          "$ref": "common.schema.json#/$defs/count_map"
+          "$ref": "common.schema.json#/$defs/count_map",
+          "description": "village totals, item -> count, leaving out items with none (#186), so a prompt never lists empty stock"
         }
       }
     },
