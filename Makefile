@@ -6,7 +6,7 @@ NODE  ?= node
 PY    := $(UV) run --frozen
 
 .DEFAULT_GOAL := help
-.PHONY: help setup hooks lint test test-content test-contracts test-brain test-sim test-soak test-panel test-ci test-infra export-windows
+.PHONY: help setup hooks lint test test-content test-contracts test-brain test-sim test-soak test-panel test-ci test-infra export-windows dev stop status
 
 help: ## List targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-14s %s\n", $$1, $$2}'
@@ -20,6 +20,15 @@ hooks: ## Install the pre-commit git hook
 
 lint: ## Run every formatter and linter on all files (same as CI; fixes what it can)
 	$(PY) pre-commit run --all-files --show-diff-on-failure
+
+dev: ## Your own world, brain and phone panel, with made-up thoughts (REAL=1: the shared model)
+	@GODOT=$(GODOT) $(PY) python infra/dev.py start $(if $(filter 1,$(REAL)),--real)
+
+stop: ## Stop what `make dev` started; the world saves first
+	@$(PY) python infra/dev.py stop
+
+status: ## What `make dev` started, the ports, the game time, and the shared model's health
+	@$(PY) python infra/dev.py status
 
 test: test-content test-contracts test-brain test-panel test-sim test-ci test-infra ## Run every test suite
 
