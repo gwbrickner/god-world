@@ -34,7 +34,7 @@ test-brain: ## Brain service tests
 	$(PY) pytest -q tests/brain
 
 test-panel: ## Phone panel tests (Node 18 or later, no packages)
-	$(NODE) --test tests/panel/
+	$(NODE) --test tests/panel/*.test.mjs
 
 test-ci: ## Tests for CI tooling (PR title and body checks)
 	$(PY) pytest -q tests/ci
