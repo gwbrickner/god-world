@@ -193,6 +193,18 @@ func test_a_plan_without_orders_failed_and_says_why() -> void:
 	assert_eq(status["detail"], "Nobody here can fly")
 
 
+func test_the_brain_can_still_give_up_after_the_confirm() -> void:
+	_connect_brain()
+	_add_client()
+	var id := _plan()
+	_clients[0].send("command_confirm", {"command_id": id, "confirmed": true})
+	_wait_for_brain(2)
+	_brain_says("command_plan", {"re": id, "summary": "That plan is too old", "orders": []})
+	var status := _status(3)
+	assert_eq(status["status"], "failed")
+	assert_eq(status["detail"], "That plan is too old")
+
+
 func test_without_a_brain_a_command_fails_at_once() -> void:
 	_add_client()
 	_clients[0].send("command", TO_ALL)

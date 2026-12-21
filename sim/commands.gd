@@ -71,10 +71,13 @@ func _on_confirm(id: String, confirmed: bool) -> void:
 
 
 func _on_brain_message(type: String, body: Dictionary) -> void:
-	if type != "command_plan" or not _is_waiting_as(body["re"], "thinking", type):
+	if type != "command_plan":
 		return
-	if body["orders"].is_empty():
+	# The brain can give up at any time, such as when a plan was confirmed too late.
+	if body["orders"].is_empty() and body["re"] in _open:
 		_finish(body["re"], "failed", body["summary"])
+		return
+	if not _is_waiting_as(body["re"], "thinking", type):
 		return
 	_open[body["re"]].status = "planned"
 	_tell(body["re"], "planned", {"summary": body["summary"]})
