@@ -13,6 +13,13 @@
       "type": "string",
       "minLength": 1,
       "maxLength": 64
+    },
+    "kind": {
+      "enum": [
+        "pc",
+        "panel"
+      ],
+      "description": "which viewer this is (decision 0036). Left out means pc."
     }
   }
 }
