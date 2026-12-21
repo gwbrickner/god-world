@@ -202,6 +202,11 @@ func test_clients_never_change_the_world() -> void:
 	assert_eq_deep(_states(_world), _states(alone))
 
 
+func _walk_there(villager: Villager) -> void:
+	while villager.is_walking():
+		villager.step(_world)
+
+
 func test_activity_text() -> void:
 	var tom: Villager = _world.entities["tom"]
 	assert_eq(Messages.activity_text(tom, _world), "idle")
@@ -213,6 +218,15 @@ func test_activity_text() -> void:
 	assert_eq(Messages.activity_text(tom, _world), "walking to the well")
 	tom.walk_to("holt_house", _world)
 	assert_eq(Messages.activity_text(tom, _world), "walking home")
+	tom.activity = "wander"
+	assert_eq(Messages.activity_text(tom, _world), "wandering home")
+	tom.walk_to("well", _world)
+	assert_eq(Messages.activity_text(tom, _world), "wandering to the well")
+	_walk_there(tom)
+	assert_eq(Messages.activity_text(tom, _world), "at the well")
+	tom.walk_to("holt_house", _world)
+	_walk_there(tom)
+	assert_eq(Messages.activity_text(tom, _world), "at home")
 	var ana: Villager = _world.entities["ana"]
 	ana.start_talking(tom, 10)
 	assert_eq(Messages.activity_text(ana, _world), "talking to Tom Holt")

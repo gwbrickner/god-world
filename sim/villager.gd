@@ -26,6 +26,10 @@ var activity := "idle"
 var talk_partner := ""
 var talk_until := 0
 
+## While wandering, the tick they move on from where they stand. 0 until they
+## get there.
+var linger_until := 0
+
 ## Points still to walk through. The last one is where they'll stand.
 var _path := PackedVector2Array()
 
@@ -108,6 +112,7 @@ func save_state() -> Dictionary:
 		"activity": activity,
 		"talk_partner": talk_partner,
 		"talk_until": talk_until,
+		"linger_until": linger_until,
 	}
 
 
@@ -120,6 +125,7 @@ func load_state(state: Dictionary) -> void:
 	activity = state.get("activity", "idle")
 	talk_partner = state.get("talk_partner", "")
 	talk_until = int(state.get("talk_until", 0))
+	linger_until = int(state.get("linger_until", 0))  # new in #68
 	_path.clear()
 	for point: Array in state["path"]:
 		_path.append(Vector2(point[0], point[1]))
