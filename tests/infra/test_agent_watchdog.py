@@ -25,11 +25,22 @@ def run(tmp_path: Path):
     home = tmp_path / "home"
     home.mkdir()
 
-    def go(*args: str, running: bool = False, has_session: bool = False, stopped: bool = False):
+    locks = tmp_path / "stop"
+    locks.mkdir()
+
+    def go(*args: str, running: bool = False, has_session: bool = False, stopped: bool = False, locked: bool = False):
         fake(bin_dir, "pgrep", "exit 0" if running else "exit 1")
         if stopped:
             (home / ".godworld-agent-stop").touch()
-        env = {**os.environ, "PATH": f"{bin_dir}:{os.environ['PATH']}", "USER": "lead", "HOME": str(home)}
+        if locked:
+            (locks / "lead").touch()
+        env = {
+            **os.environ,
+            "PATH": f"{bin_dir}:{os.environ['PATH']}",
+            "USER": "lead",
+            "HOME": str(home),
+            "GODWORLD_STOP_DIR": str(locks),
+        }
         if has_session:
             env["FAKE_TMUX_HAS"] = "1"
         r = subprocess.run([ROOT / "infra/agent-watchdog.sh", *args], env=env, capture_output=True, text=True)
@@ -68,4 +79,11 @@ def test_dry_run_starts_nothing(run):
 def test_the_stop_file_keeps_a_closed_agent_closed(run):
     r, started = run(stopped=True)
     assert r.returncode == 0, r.stderr
+    assert started == []
+
+
+def test_the_shared_lock_keeps_an_agent_shut_off(run):
+    r, started = run(locked=True)
+    assert r.returncode == 0, r.stderr
+    assert "not starting" in r.stdout
     assert started == []

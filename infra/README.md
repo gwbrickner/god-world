@@ -55,4 +55,6 @@ cp infra/systemd/godworld-agent-watchdog.* ~/.config/systemd/user/
 systemctl --user daemon-reload && systemctl --user enable --now godworld-agent-watchdog.timer
 ```
 
-It expects the repo at `~/god-world`. To close an agent on purpose and keep it closed, `touch ~/.godworld-agent-stop` as that user (or disable the timer).
+It expects the repo at `~/god-world`. To shut an agent off on purpose and keep it off, lead runs `touch /srv/godworld/stop/<agent>` (for example when Graeson says "shut the builder off"), then tells that agent to exit. `rm` the lock to let it come back. As the agent's own user, `~/.godworld-agent-stop` does the same.
+
+The builder's user has no systemd, so it runs the watchdog in a detached tmux loop: `tmux new -d -s builder-watchdog 'while true; do ~/god-world/infra/agent-watchdog.sh; sleep 600; done'`.
