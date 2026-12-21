@@ -1,7 +1,7 @@
 extends RefCounted
 ## Tells the brain what villagers will remember (docs/contracts/sim-brain.md,
-## memory_event). The lines are written here by rules, never by the AI. Without
-## a brain they're lost: nothing waits for one.
+## memory_event). The lines are written here by rules. Only what a talk was about
+## comes from the AI. Without a brain they're lost: nothing waits for one.
 
 const BrainLink := preload("res://brain_link.gd")
 const Content := preload("res://content.gd")
@@ -27,20 +27,28 @@ func _init(world: World, brain: BrainLink, importance: Dictionary) -> void:
 	_importance = importance
 	for order in Content.load_all("orders"):
 		_orders[order["id"]] = order
-	world.talk_ended.connect(_on_talk_ended)
 	world.need_got_urgent.connect(_on_need_got_urgent)
 	world.order_obeyed.connect(_on_order_obeyed)
 	world.goal_reached.connect(_on_goal_reached)
 
 
-func _on_talk_ended(world: World, a: Villager, b: Villager) -> void:
+## A talk that just ended, for remember_talk() to send now or later.
+func describe_talk(world: World, a: Villager, b: Villager) -> Dictionary:
 	var line := "%s and %s talked" % [_name(a, world), _name(b, world)]
 	# One of them may have just set off.
 	var place := b.place if a.place.is_empty() else a.place
-	if place.is_empty():
-		_send(world, "talk", [a, b], line)
-	else:
-		_send(world, "talk", [a, b], "%s at %s" % [line, _place(place, world)], [place])
+	var related := [] if place.is_empty() else [place]
+	if not place.is_empty():
+		line += " at %s" % _place(place, world)
+	return {"who": [a, b], "line": line, "related": related, "tick": world.tick}
+
+
+## `talk` is from describe_talk(). `summary` is what it was about, if anyone knows.
+func remember_talk(world: World, talk: Dictionary, summary: String) -> void:
+	var line: String = talk["line"]
+	if not summary.is_empty():
+		line += ": %s" % summary
+	_send(world, "talk", talk["who"], line, talk["related"], talk["tick"])
 
 
 func _on_need_got_urgent(world: World, villager: Villager, need: Dictionary) -> void:
@@ -86,7 +94,8 @@ func _task(order: Dictionary, world: World) -> String:
 	return "%s until %s" % [task, end if until - world.tick >= 1440 else end.right(5)]
 
 
-func _send(world: World, kind: String, who: Array, line: String, related := []) -> void:
+## `tick` is when it happened, if that wasn't just now.
+func _send(world: World, kind: String, who: Array, line: String, related := [], tick := -1) -> void:
 	if not _brain.is_open():
 		return
 	_events_sent += 1
@@ -99,7 +108,7 @@ func _send(world: World, kind: String, who: Array, line: String, related := []) 
 	}
 	if not related.is_empty():
 		body["related_ids"] = related
-	_brain.send("memory_event", body, world.tick)
+	_brain.send("memory_event", body, world.tick if tick < 0 else tick)
 
 
 ## Their first name, or the full one if someone else has the same first name.

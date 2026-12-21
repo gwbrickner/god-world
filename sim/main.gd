@@ -152,7 +152,7 @@ func _start_server(save_dir: String) -> void:
 	_memories = Memories.new(_world, _brain, _config["memory_importance"])
 	_thoughts = Thoughts.new(_brain, _config)
 	_plans = Plans.new(_world, _thoughts)
-	_meetings = Meetings.new(_world, _thoughts)
+	_meetings = Meetings.new(_world, _thoughts, _memories)
 	# A new world is saved right away, so its id lasts from the first start.
 	if not _save():
 		return

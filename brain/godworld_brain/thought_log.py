@@ -22,11 +22,15 @@ class ThoughtLog:
         # Used for its files only. If one can't be written, it says so on stderr and the brain goes on.
         self._file = RotatingFileHandler(path, maxBytes=max_bytes, backupCount=max_files - 1, encoding="utf-8")
 
-    def write(self, request: dict, messages: list[dict], reply: Reply) -> None:
+    def write(
+        self, request: dict, messages: list[dict], reply: Reply, memories: dict[str, list[str]] | None = None
+    ) -> None:
+        """`memories` are the ones in the prompt, by villager id. They aren't in the request."""
         is_failure = isinstance(reply.answer, Failure)
         entry = {
             "at": datetime.now(UTC).isoformat(timespec="milliseconds"),
             "request": request,
+            "memories": memories or {},
             "messages": messages,
             "raw": reply.raw,
             "answer": None if is_failure else reply.answer,

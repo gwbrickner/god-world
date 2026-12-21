@@ -53,6 +53,10 @@ class MemoryRules:
     fades_after_ticks: int = 7 * 1440
 
 
+# A talk has two people's memories in its prompt, so each gets fewer. Placeholders too.
+TALK_RULES = MemoryRules(newest=2, most_important=1, max_characters=300)
+
+
 @dataclass(frozen=True)
 class Memory:
     event_id: str
@@ -127,12 +131,12 @@ class MemoryStore:
         """Newest first."""
         return self._select(world_id, villager_id, "tick DESC, rowid DESC", count)
 
-    def for_prompt(self, world_id: str, villager_id: str) -> list[Memory]:
+    def for_prompt(self, world_id: str, villager_id: str, rules: MemoryRules | None = None) -> list[Memory]:
         """The newest few and the most important of the rest, newest first.
 
         If they don't all fit, the important ones go first and long ones are skipped.
         """
-        rules = self._rules
+        rules = rules or self._rules
         newest = self.newest(world_id, villager_id, rules.newest)
         ranked = self._select(
             world_id, villager_id, "importance DESC, tick DESC, rowid DESC", rules.newest + rules.most_important

@@ -1,5 +1,6 @@
 """What villagers remember, on its own and over the sim's socket."""
 
+import asyncio
 import json
 import sqlite3
 from pathlib import Path
@@ -10,6 +11,7 @@ from godworld_brain.app import create_app
 from godworld_brain.config import Config
 from godworld_brain.fake_llm import FakeLLM
 from godworld_brain.memory import Memory, MemoryRules, MemoryStore
+from godworld_brain.thoughts import think
 
 EXAMPLES = Path(__file__).resolve().parents[1] / "contracts/examples"
 HELLO = json.loads((EXAMPLES / "hello.json").read_text())
@@ -146,6 +148,33 @@ def test_over_the_socket():
         assert connect(2900) == ["ev-000042", "ev-000041"]
         assert connect(2899) == ["ev-000041"]
         assert connect(2880) == []
+
+
+def test_a_talk_is_thought_about_with_what_both_remember(tmp_path):
+    request = json.loads((EXAMPLES / "thought_request.json").read_text())
+    tom = {"id": "tom", "name": "Tom Holt", "traits": {}, "relationship": 0.5}
+    menu = [{"id": "talk_to", "hint": "Talk.", "targets": [{"id": "tom", "label": "Tom Holt"}]}]
+    request["body"] |= {"trigger": {"kind": "meeting"}, "others": [tom], "menu": menu}
+    talk = {"action": "talk_to", "target": "tom", "reason": "Hi", "summary": "They made up", "tone": "warm"}
+    config = Config(thought_log=tmp_path / "log.jsonl")
+
+    def talk_with(llm: FakeLLM) -> None:
+        with TestClient(create_app(config, llm)) as client, client.websocket_connect("/v1/sim") as sim:
+            sim.send_json(HELLO)
+            for i, who in enumerate(["v-mira", "tom", "ana"]):
+                body = event(f"ev-{i}", text=f"{who} saw a gull", who=(who,))
+                sim.send_json(EVENT | {"tick": HELLO["tick"], "body": body})
+            sim.send_json(request)
+            assert sim.receive_json()["body"]["summary"] == "They made up"
+
+    llm = FakeLLM([talk])
+    talk_with(llm)
+    prompt = llm.asked[0].messages[0]["content"]
+    assert "- v-mira saw a gull" in prompt and "- tom saw a gull" in prompt
+    assert "ana saw a gull" not in prompt
+    entry = json.loads(config.thought_log.read_text())
+    assert entry["memories"] == {"v-mira": ["v-mira saw a gull"], "tom": ["tom saw a gull"]}
+    assert asyncio.run(think(entry["request"], FakeLLM.from_log(config.thought_log), recall=entry["memories"].get))
 
 
 def test_an_event_that_breaks_the_contract_is_not_stored():

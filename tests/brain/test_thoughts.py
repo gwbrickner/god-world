@@ -15,10 +15,20 @@ from godworld_brain.stats import Stats
 from godworld_brain.thought_queue import PRIORITY, ThoughtQueue
 from godworld_brain.thoughts import TEMPLATE, build_prompt, think
 
+TOM = {"id": "tom", "name": "Tom Holt", "traits": {"kind": 0.9}, "relationship": -0.25}
+TALK = {"action": "talk_to", "target": "tom", "reason": "I like Tom.", "summary": "Mira asked Tom about lunch"}
+
 EXAMPLES = Path(__file__).resolve().parents[1] / "contracts/examples"
 REQUEST = json.loads((EXAMPLES / "thought_request.json").read_text())
 ORDER = {"scope": {"all": True}, "action": "go_to", "target": "well"}
 IDLE = {"action": "idle", "target": None, "reason": "Rain again."}
+
+
+def any_good_answer(messages: list[dict], schema: dict) -> dict:
+    prompt = messages[0]["content"]
+    if '"counter_offer"' in prompt:
+        return IDLE | {"response": "comply"}
+    return IDLE | ({"summary": "The rain", "tone": "neutral"} if '"summary"' in prompt else {})
 
 
 def request(name: str, kind: str = "morning_plan") -> dict:
@@ -128,6 +138,51 @@ def test_text_with_template_signs_is_left_as_it_is():
     assert "$name owes ${age} {coins}" in build_prompt(body)
 
 
+def meeting(name: str = "meet") -> dict:
+    menu = [{"id": "talk_to", "hint": "Find someone and talk.", "targets": [{"id": "tom", "label": "Tom Holt"}]}]
+    return request(name, "meeting") | {"menu": menu, "others": [TOM]}
+
+
+def test_a_talk_gets_a_summary_and_a_tone():
+    good = TALK | {"tone": "warm"}
+    assert answer_to(meeting(), good) == {"re": "meet", "villager_id": "v-mira", "status": "ok"} | good
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [
+        TALK,
+        {k: v for k, v in TALK.items() if k != "summary"} | {"tone": "warm"},
+        TALK | {"tone": "furious"},
+        TALK | {"tone": "warm", "summary": "x" * 101},
+    ],
+)
+def test_a_talk_without_a_proper_summary_and_tone_fails(answer):
+    assert answer_to(meeting(), answer)["status"] == "failed"
+
+
+def test_other_thoughts_have_no_summary():
+    assert answer_to(REQUEST["body"], IDLE | {"summary": "Hm", "tone": "warm"})["status"] == "failed"
+
+
+def test_a_talk_prompt_is_about_both_of_them():
+    memories = {"v-mira": ["Both saw a gull", "Mira ate"], "tom": ["Tom slept", "Both saw a gull"]}
+    llm = FakeLLM([TALK | {"tone": "warm"}])
+    asyncio.run(think(meeting(), llm, recall=memories.get))
+    prompt = llm.asked[0].messages[0]["content"]
+    for text in [
+        "how Mira Holt and Tom Holt got along",
+        "## Tom Holt\n\n- Traits: kind 0.9",
+        "Mira Holt and Tom Holt don't like each other.",
+    ]:
+        assert text in prompt, text
+    assert "## What Mira Holt remembers, newest first\n\n- Both saw a gull\n- Mira ate\n" in prompt
+    assert "## What Tom Holt remembers, newest first\n\n- Tom slept\n" in prompt
+    assert prompt.count("Both saw a gull") == 1
+    assert "$" not in prompt
+    assert "remembers" not in build_prompt(meeting()), "nothing to remember yet"
+
+
 class Clock:
     now = 1000.0
 
@@ -172,7 +227,7 @@ def test_most_important_first_then_oldest():
         for name, kind in [("p2", "morning_plan"), ("x1", "emergency"), ("c1", "command"), ("v1", "event")]:
             await queue.add(request(name, kind))
 
-    llm = FakeLLM(lambda m, s: IDLE | ({"response": "comply"} if "response" in m[0]["content"] else {}))
+    llm = FakeLLM(any_good_answer)
     answered = run_queue(scenario, llm)
     assert answered == [(name, "ok") for name in ["c1", "x1", "v1", "p1", "p2", "m1", "e1"]]
     assert len(llm.asked) == 7
@@ -185,7 +240,7 @@ def test_a_full_queue_drops_the_least_important_and_says_so():
         await queue.add(request("e1", "evening_reflection"))
         assert len(queue) == 3
 
-    answered = run_queue(scenario, FakeLLM(lambda m, s: IDLE), limit=3)
+    answered = run_queue(scenario, FakeLLM(any_good_answer), limit=3)
     assert answered == [("m1", "dropped"), ("e1", "dropped"), ("p1", "ok"), ("p2", "ok"), ("m2", "ok")]
 
 
