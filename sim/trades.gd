@@ -66,7 +66,7 @@ func pick(workers: Array, world: RefCounted) -> void:
 			var taken := _count(id, world)
 			if Jobs.kind_of(id) == Jobs.HEAL and taken * VILLAGERS_PER_HEALER >= _people(world):
 				continue
-			var fits: float = SHORT_WEIGHT * short[id] - TAKEN_WEIGHT * taken
+			var fits: float = SHORT_WEIGHT * short[id] / (1 + taken) - TAKEN_WEIGHT * taken
 			for villager: Villager in without:
 				var score := fits + _likes(villager, id, world)
 				if score > most:

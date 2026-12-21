@@ -80,9 +80,10 @@ static func _married_in_content(content_dir: String) -> Array:
 	return rows
 
 
-## Adds the places that a loaded world doesn't have yet. What it has stays as it
-## is, also if content/ says otherwise by now: the world is permanent. Only whose job a
-## place is, is always as in content/. Returns an error message if a new place would break the island.
+## Adds the places that a loaded world doesn't have yet. What it has stays as it is, also if
+## content/ says otherwise by now: the world is permanent. Only whose job it is to gather
+## somewhere always comes from content/. Returns an error message if a new place would break
+## the island.
 static func add_new_places(world: World, content_dir := Content.default_dir()) -> String:
 	var added := PackedStringArray()
 	for data in Content.load_all("places", content_dir):

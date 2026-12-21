@@ -216,6 +216,8 @@ func test_who_falls_ill_follows_from_the_world() -> void:
 
 
 func test_the_ill_stay_in_bed_for_a_day_and_are_then_dying() -> void:
+	for villager: Villager in _world.entities_of("villager"):
+		villager.trade = "gatherer"  # with a healer they might live
 	_hanne.age = 78.0
 	_hanne.goals = [{"id": "go_to", "target": "well", "is_reached": false}]
 	while not _hanne.is_ill:

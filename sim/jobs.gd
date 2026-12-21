@@ -145,13 +145,17 @@ func _has_work(trade: String, hands: Dictionary, stock: Dictionary, world: RefCo
 	return kind_of(trade) != CRAFT or _share(item, stock, world) < 1.0
 
 
-## The jobs that still need someone today: what buildings and fields need, and food while it's
-## short.
+## The jobs that still need someone today: what buildings and fields need, what the village has
+## none of but could make (tools), and food while it's short.
 func _badly_needed(hands: Dictionary, workers: Array, free: Array, world: RefCounted) -> Array:
 	var needed := []
 	for job: String in hands:
 		for i in maxi(hands[job], 0):
 			needed.append(job)
+	for job: String in _jobs():
+		if kind_of(job) == CRAFT and shortage(job, world) >= 1.0:
+			if not workers.any(func(v: Villager) -> bool: return v not in free and v.job == job):
+				needed.append(job)
 	var food_job := _quickest_food_job(world)
 	if food_job.is_empty() or not world.farming.is_food_short(world):
 		return needed
@@ -206,7 +210,7 @@ static func _call_in(
 func shortage(job: String, world: RefCounted) -> float:
 	match kind_of(job):
 		BUILD:
-			return float(not Construction.sites(world).is_empty())
+			return 0.5 if Construction.sites(world).is_empty() else 1.0
 		FARM:
 			return float(world.farming.is_food_short(world))
 		HEAL:

@@ -106,6 +106,12 @@ A field is a building (`content/buildings/field.json`) that grows food through t
 
 Every morning at 6 the sim looks at what the village lacks (`sim/village_needs.gd`: food, homes, keeping food, stores near the work, tools) and the villagers start one building that helps (`sim/self_build.gd`, decision 0043, `self_build` in the config). They only do that if they know how to build it, it costs no more than `max_cost` in all, the materials are in the stores or on the island, and fewer than `max_projects` of their own are going up. It costs no thought. What's too much for them they ask for on the board. You can stop a building ("stop building the storehouse", and what was brought there goes back), or have them stop starting any ("don't build on your own"), until you allow it again.
 
+### Trades
+
+Every adult keeps a trade (`sim/trades.gd`, the numbers are `trades` in the config): a job from `content/jobs/`, picked once from their traits, what the village is short of, what others do already and what their parents do. The first villagers and those in older saves get theirs on the next morning, children when they turn 16. The morning hand-out (`sim/jobs.gd`) sends them to it. When it has no work today they do something else that's needed, and when a building, the fields or the food stores badly need hands, up to half of them help out for the day. A job you give someone still wins.
+
+A day with 2 hours at their trade counts as practice, and after `days_to_master` days they're `max_speed` times as fast at it. Fishers have spots of their own (`job` in a place's `resource`). A healer goes to whoever is ill by themselves, day or night, and adds `healer_bonus` to the chance that they get better.
+
 ### While you were away
 
 The world keeps a chronicle (`sim/chronicle.gd`): one line for each talk with a known subject, finished building, and request that you answered or that got made, up to the newest 200. When a client says in its `hello` that it last saw a tick more than 6 game hours back, the sim asks the brain for a recap of what's in there since then (`sim/recaps.gd`), and sends the few sentences to that client only. Only one is written at a time. Without a brain there's no recap. The panel will show it with #254.
