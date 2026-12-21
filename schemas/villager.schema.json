@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/gwbrickner/god-world/schemas/villager.schema.json",
+  "title": "Villager",
+  "description": "One starting villager (content/villagers/<id>.json). Phase 1 placeholder (decision 0009): lead-designed, numbers tunable by playtest.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "name",
+    "family",
+    "house",
+    "age",
+    "traits"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40
+    },
+    "family": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "house": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "description": "a place id that provides sleep"
+    },
+    "age": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 120
+    },
+    "traits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "brave",
+        "driven",
+        "kind",
+        "curious"
+      ],
+      "description": "design doc sliders, 0 = the opposite (cautious, lazy, greedy, set in their ways), 1 = strong",
+      "properties": {
+        "brave": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "driven": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "kind": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "curious": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
+    }
+  }
+}

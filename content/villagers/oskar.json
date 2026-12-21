@@ -1,0 +1,13 @@
+{
+  "id": "oskar",
+  "name": "Oskar Fenn",
+  "family": "fenn",
+  "house": "fenn_house",
+  "age": 38,
+  "traits": {
+    "brave": 0.8,
+    "driven": 0.6,
+    "kind": 0.4,
+    "curious": 0.3
+  }
+}

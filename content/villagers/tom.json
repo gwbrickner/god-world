@@ -1,0 +1,13 @@
+{
+  "id": "tom",
+  "name": "Tom Holt",
+  "family": "holt",
+  "house": "holt_house",
+  "age": 31,
+  "traits": {
+    "brave": 0.6,
+    "driven": 0.8,
+    "kind": 0.7,
+    "curious": 0.3
+  }
+}

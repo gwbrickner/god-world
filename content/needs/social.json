@@ -1,0 +1,10 @@
+{
+  "id": "social",
+  "label": "Social",
+  "active": true,
+  "start": 70,
+  "decay_per_hour": 3,
+  "decays_while_asleep": false,
+  "satisfied_by": "talk",
+  "refill_per_hour": 60
+}

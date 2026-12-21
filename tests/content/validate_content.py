@@ -10,6 +10,7 @@ Rules checked:
   - its folder has a matching schema
   - it parses as JSON and passes the schema
   - its "id" equals its filename (without .json)
+  - cross-file references hold (see check_references)
 
 Usage: python tests/content/validate_content.py [--content DIR] [--schemas DIR]
 Exits 0 when everything passes, 1 otherwise.
@@ -76,6 +77,33 @@ def validate(content_dir: Path, schemas_dir: Path) -> list[str]:
         if isinstance(data, dict) and data.get("id") != path.stem:
             errors.append(f"{path}: id {data.get('id')!r} must match filename {path.stem!r}")
 
+    errors.extend(check_references(content_dir))
+    return errors
+
+
+def load_folder(content_dir: Path, folder: str) -> dict[str, dict]:
+    """All parseable objects in content/<folder>/, by id. Bad files are reported elsewhere."""
+    found = {}
+    for path in sorted((content_dir / folder).glob("*.json")):
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError:
+            continue
+        if isinstance(data, dict):
+            found[path.stem] = data
+    return found
+
+
+def check_references(content_dir: Path) -> list[str]:
+    """Rules a single-file schema can't express."""
+    errors = []
+    places = load_folder(content_dir, "places")
+    for vid, villager in load_folder(content_dir, "villagers").items():
+        house = villager.get("house")
+        if house not in places:
+            errors.append(f"content/villagers/{vid}.json: house {house!r} is not a place in content/places/")
+        elif "sleep" not in places[house].get("provides", []):
+            errors.append(f"content/villagers/{vid}.json: house {house!r} doesn't provide 'sleep'")
     return errors
 
 

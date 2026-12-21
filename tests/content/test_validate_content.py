@@ -85,3 +85,19 @@ def test_invalid_schema_fails(repo):
     write(schemas / "action.schema.json", {"type": "not-a-type"})
     errors = validate(content, schemas)
     assert any("invalid schema" in e for e in errors)
+
+
+def test_villager_house_must_exist(repo):
+    content, schemas = repo
+    data = json.loads((content / "villagers/mira.json").read_text())
+    data["house"] = "castle"
+    write(content / "villagers/mira.json", data)
+    assert any("is not a place" in e for e in validate(content, schemas))
+
+
+def test_villager_house_must_provide_sleep(repo):
+    content, schemas = repo
+    data = json.loads((content / "villagers/mira.json").read_text())
+    data["house"] = "well"
+    write(content / "villagers/mira.json", data)
+    assert any("doesn't provide 'sleep'" in e for e in validate(content, schemas))
