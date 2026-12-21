@@ -1,0 +1,79 @@
+extends RefCounted
+## What must always be true of the world (CLAUDE.md, Testing). The soak test
+## checks it after every game hour.
+
+const Entity := preload("res://entity.gd")
+const Place := preload("res://place.gd")
+const SaveStore := preload("res://save_store.gd")
+const Villager := preload("res://villager.gd")
+const World := preload("res://world.gd")
+
+var _store: SaveStore
+var _new_world: Callable
+var _last_tick := -1
+
+
+## `new_world` returns an empty world with the same rules, to load saves into.
+func _init(save_dir: String, new_world: Callable) -> void:
+	_store = SaveStore.new(save_dir)
+	_new_world = new_world
+
+
+## Returns every broken invariant, each naming the villager if there is one.
+func check(world: World) -> PackedStringArray:
+	var problems := PackedStringArray()
+	if world.tick < _last_tick:
+		problems.append("time went backward: tick %d after %d" % [world.tick, _last_tick])
+	_last_tick = world.tick
+	for villager: Villager in world.entities_of("villager"):
+		problems.append_array(_check_position(villager, world))
+		problems.append_array(_check_needs(villager))
+	# Resource counts join this check when phase 5 adds resources.
+	# TODO(phase 3): every villager action came from the generated action menu.
+	problems.append_array(_check_save_and_load(world))
+	return problems
+
+
+func _check_position(villager: Villager, world: World) -> PackedStringArray:
+	var problems := PackedStringArray()
+	# Written so that a position that isn't a number fails too.
+	if not villager.position.length() <= world.island_radius:
+		problems.append("%s is outside the island at %s" % [villager.id, villager.position])
+	for place: Place in world.entities_of("place"):
+		if villager.position.distance_to(place.position) < place.radius:
+			problems.append("%s is inside %s at %s" % [villager.id, place.id, villager.position])
+	return problems
+
+
+func _check_needs(villager: Villager) -> PackedStringArray:
+	var problems := PackedStringArray()
+	for need: String in villager.needs:
+		var value: float = villager.needs[need]
+		if not (value >= 0.0 and value <= 100.0):
+			problems.append("%s has %s at %s, outside 0 to 100" % [villager.id, need, value])
+	return problems
+
+
+func _check_save_and_load(world: World) -> PackedStringArray:
+	if not _store.write(world):
+		return ["the world can't be saved: %s" % _store.error]
+	var saved := _store.read(_store.path_for(world.world_id))
+	if saved.is_empty():
+		return ["the save can't be read: %s" % _store.error]
+	var loaded: World = _new_world.call()
+	var error := loaded.restore(saved)
+	if not error.is_empty():
+		return ["the save can't be loaded: %s" % error]
+
+	var problems := PackedStringArray()
+	if loaded.tick != world.tick or loaded.world_id != world.world_id:
+		problems.append("save and load changed the tick or the world id")
+	if loaded.entities.keys() != world.entities.keys():
+		problems.append("save and load changed which entities there are, or their order")
+		return problems
+	for id in world.entities:
+		var before: Entity = world.entities[id]
+		var after: Entity = loaded.entities[id]
+		if before.kind != after.kind or before.save_state() != after.save_state():
+			problems.append("save and load changed %s" % id)
+	return problems
