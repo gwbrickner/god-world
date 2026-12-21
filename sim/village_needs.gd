@@ -101,7 +101,7 @@ static func _short_of_food(id: String, world: RefCounted) -> String:
 	if fields * VILLAGERS_PER_FIELD >= world.entities_of("villager").size():
 		return ""
 	var label: String = Construction.kind(id)["label"]
-	var days := floori(world.stores.days_of_food(world))
+	var days := floori(world.farming.days_of_food(world))
 	var have := "there's no %s" % label
 	if fields > 0:
 		have = "there's only %d %s%s" % [fields, label, "" if fields == 1 else "s"]

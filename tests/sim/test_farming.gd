@@ -144,7 +144,7 @@ func test_a_world_saved_in_the_middle_of_the_work_goes_on_the_same() -> void:
 
 func test_villagers_notice_when_food_is_short_and_there_are_few_fields() -> void:
 	var line := "The stores hold food for %d days, and there's only 1 field to grow more"
-	line = line % floori(_world.stores.days_of_food(_world))
+	line = line % floori(_world.farming.days_of_food(_world))
 	assert_eq(VillageNeeds.lines(["field"], _world), [line])
 	for i in 2:
 		_add_field()
