@@ -139,6 +139,11 @@
         "job": {
           "$ref": "../common.schema.json#/$defs/line",
           "description": "the label of their job (#198); left out for children and elders"
+        },
+        "tool": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "uses left on the tool they work with (#203); left out when they have none"
         }
       }
     }
