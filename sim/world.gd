@@ -97,7 +97,7 @@ func _init(config: Dictionary) -> void:
 	walk_speed = config["walk_speed"]
 	relationships = Relationships.new(config["relationships"])
 	stores = Stores.new(config)
-	proposals = Proposals.new(config["proposals"])
+	proposals = Proposals.new(config)
 	tools = Tools.new(config["economy"])
 	pushback = Pushback.new(config["pushback"])
 	# Not `Place.new` itself: that doesn't compile in an exported release (#98).

@@ -43,7 +43,13 @@ var _listeners: Array
 
 
 func before_each() -> void:
+	_start(100)  # so everyone's plan can ask
+
+
+## A new world on its first morning.
+func _start(offers_per_day: int) -> void:
 	var config := Content.load_object("config", "world")
+	config["proposals"]["offers_per_day"] = offers_per_day
 	config["proposals"]["max_open"] = 3
 	_world = NewWorld.create(config)
 	assert_eq(NewWorld.populate(_world), "")
@@ -200,3 +206,91 @@ func test_an_open_one_survives_a_save() -> void:
 	state.erase("proposal")
 	loaded.load_state(state)
 	assert_eq(loaded.proposal, {})
+
+
+func _needs() -> Array:
+	return _world.proposals.offer(_villager("tom"), _world).get("village_needs", [])
+
+
+func _stock(item: String, count: int) -> void:
+	_world.entities["food_store"].stock[item] = count
+
+
+func _finish(building: String) -> void:
+	var spot := Construction.find_site(building, _world.entities["forest_1"], _world)
+	Construction.begin(building, spot, _world).finish(Construction.kind(building)["place"])
+
+
+## Who could ask in the last plan they made.
+func _offered() -> Array:
+	var ids: Array = _world.entities_of("villager").map(func(v: Villager) -> String: return v.id)
+	return ids.filter(func(id: String) -> bool: return "proposals" in _brain.request_of(id))
+
+
+func test_the_adults_take_turns_one_a_morning() -> void:
+	_start(1)
+	var had_one := []
+	var adults: Array = _world.entities_of("villager").filter(_world.routine.work.is_worker)
+	for day in adults.size():
+		assert_eq(_offered().size(), 1, "day %d" % day)
+		had_one.append_array(_offered())
+		for i in DAY:
+			_world.step()
+	had_one.sort()
+	assert_eq(had_one, adults.map(func(v: Villager) -> String: return v.id))
+	assert_eq(_offered(), [had_one[0]], "and then from the start")
+
+
+func test_three_a_morning_are_three_different_ones() -> void:
+	_start(3)
+	var first := _offered()
+	for i in DAY:
+		_world.step()
+	var second := _offered()
+	assert_eq(first.size(), 3)
+	assert_eq(second.size(), 3)
+	for id: String in second:
+		assert_does_not_have(first, id)
+
+
+func test_children_and_elders_get_no_offer() -> void:
+	_villager("tom").age = 8
+	assert_eq(_world.proposals.offer(_villager("tom"), _world), {})
+	assert_ne(_world.proposals.offer(_villager("ana"), _world), {})
+
+
+func test_no_offer_when_the_village_lacks_nothing() -> void:
+	for building: String in ["drying_rack", "house", "storehouse", "workshop"]:
+		_finish(building)
+	assert_eq(_world.proposals.offer(_villager("tom"), _world), {})
+
+
+func test_the_offer_says_what_the_village_lacks() -> void:
+	_stock("wood", 156)
+	_stock("stone", 74)  # the quarry is close by
+	assert_eq(
+		_needs(),
+		[
+			"Food in the stores spoils, and there's no drying rack",
+			"Every house has a family in it, and none is free",
+			(
+				"There are plenty of logs (156), but the nearest store, the food store, "
+				+ "is a long walk from the forest"
+			),
+			"There's no workshop, so nobody can make tools",
+		]
+	)
+
+
+func test_a_need_goes_once_the_building_is_there() -> void:
+	_stock("wood", 156)
+	for building: String in ["drying_rack", "house", "storehouse", "workshop"]:
+		_finish(building)
+	assert_eq(_needs(), [])
+
+
+func test_only_what_is_true_and_can_be_asked_for_is_a_need() -> void:
+	_stock("wood", 30)  # less than the village wants
+	_world.entities["food_store"].stock.erase("food")
+	_ask("mira", "workshop", null)
+	assert_eq(_needs(), ["Every house has a family in it, and none is free"])
