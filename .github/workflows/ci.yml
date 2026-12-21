@@ -195,3 +195,36 @@ jobs:
         run: |
           echo "linux: $LINUX, windows: $WINDOWS"
           [ "$LINUX" = success ] && [ "$WINDOWS" = success ]
+
+  # After a green run on main: the Windows client as the `latest` pre-release, which
+  # anyone can download without signing in (decision 0038). Never on pull requests.
+  publish:
+    needs: ci
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.ci.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    concurrency:
+      group: publish-latest
+      cancel-in-progress: false
+    steps:
+      - name: Download the Windows client
+        uses: actions/download-artifact@v8.0.2
+        with:
+          name: god-world-windows
+          path: build/windows
+
+      - name: Replace the latest pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          short="${GITHUB_SHA:0:7}"
+          (cd build/windows && zip -qr "$OLDPWD/god-world-windows.zip" .)
+          echo "$GITHUB_SHA" > version.txt
+          gh release delete latest --repo "$REPO" --cleanup-tag --yes || true
+          gh release create latest --repo "$REPO" --prerelease --target "$GITHUB_SHA" \
+            --title "Latest build ($short)" \
+            --notes "The Windows client from main at $short, built by CI. The launcher fetches it." \
+            god-world-windows.zip version.txt
