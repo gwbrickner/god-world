@@ -9,6 +9,7 @@ from string import Template
 
 from godworld_brain.content import Order
 from godworld_brain.llm import LLM, Failure
+from godworld_brain.thought_log import ThoughtLog
 
 MINUTES_PER_DAY = 1440
 UNIT_MINUTES = {"minutes": 1, "hours": 60, "days": MINUTES_PER_DAY}
@@ -31,15 +32,33 @@ class CannotDo(Exception):
 
 
 class Interpreter:
-    def __init__(self, llm: LLM, orders: dict[str, Order], start_minute: int) -> None:
+    def __init__(
+        self, llm: LLM, orders: dict[str, Order], start_minute: int, thought_log: ThoughtLog | None = None
+    ) -> None:
         self._llm = llm
+        self._thought_log = thought_log
         self._orders = orders
         self._start_minute = start_minute
 
     async def plan(self, command: dict, tick: int) -> tuple[str, list[dict]]:
-        """The summary and orders of a command given at `tick`, or CannotDo. Costs one model call."""
-        prompt = self.build_prompt(command, tick)
-        answer = await self._llm.complete([{"role": "user", "content": prompt}], self.answer_schema(command))
+        """The summary and orders of a command given at `tick`, or CannotDo.
+
+        Costs one model call, which goes in the log.
+        """
+        messages = [{"role": "user", "content": self.build_prompt(command, tick)}]
+        reply = await self._llm.ask(messages, self.answer_schema(command))
+        read_back = None  # stays that way if there's a bug
+        try:
+            read_back, orders = self._read(reply.answer, command, tick)
+            return read_back, orders
+        except CannotDo as e:
+            read_back = str(e)
+            raise
+        finally:
+            if self._thought_log is not None:
+                self._thought_log.write_command(command, tick, messages, reply, read_back)
+
+    def _read(self, answer: dict | Failure, command: dict, tick: int) -> tuple[str, list[dict]]:
         if isinstance(answer, Failure):
             raise CannotDo(f"I couldn't work that out: {answer.reason}", is_failure=True)
         cannot = " ".join((answer["cannot"] or "").split()).rstrip(".")

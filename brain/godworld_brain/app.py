@@ -39,7 +39,7 @@ def create_app(config: Config, llm: LLM | None = None) -> FastAPI:
         app.state.memories = memories
 
         queue = ThoughtQueue(llm or server, respond, config.queue_limit, stats=stats, thought_log=thought_log)
-        interpreter = Interpreter(llm or server, content.load_orders(), content.load_start_minute())
+        interpreter = Interpreter(llm or server, content.load_orders(), content.load_start_minute(), thought_log)
         commands = Commands(interpreter, queue, link.send)
 
         async def on_hello(hello: dict) -> None:

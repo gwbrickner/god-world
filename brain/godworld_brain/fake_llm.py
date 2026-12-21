@@ -38,7 +38,8 @@ class FakeLLM(LLM):
         def play(messages: list[dict], schema: dict) -> dict | Failure:
             entry = next(entries, None)
             assert entry is not None, f"{path} has no more thoughts"
-            name = entry["request"]["request_id"]
+            request = entry["request"]
+            name = request.get("request_id") or request["command_id"]
             assert messages == entry["messages"], f"the next thought in {path} is {name}, which had another prompt"
             return entry["answer"] if entry["failure"] is None else Failure(entry["failure"])
 
