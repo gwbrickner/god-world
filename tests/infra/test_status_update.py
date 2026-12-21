@@ -66,3 +66,31 @@ def test_status_issues_other_actions_and_strangers_are_skipped():
     assert status_update.line_for("issues", issue(title="Status: Phase 2")) == (None, None)
     assert status_update.line_for("issues", issue("labeled")) == (None, None)
     assert status_update.line_for("issues", issue(user=STRANGER)) == (None, None)
+
+
+def test_what_changed_takes_the_first_paragraph_of_what_and_why():
+    body = (
+        "## What and why\n\nThe brain now answers thoughts.\nOne at a time.\n\n- more detail\n\n## Issue\nCloses #56\n"
+    )
+    assert status_update.what_changed(body) == "The brain now answers thoughts. One at a time."
+    assert status_update.what_changed("## Issue\nCloses #1") is None
+    assert status_update.what_changed("## What and why\n" + "x" * 400).endswith("…")
+
+
+def test_phase_state_counts_and_groups_issues():
+    def i(n, state="open", labels=(), title="engine: x"):
+        return {"number": n, "state": state, "title": title, "labels": [{"name": x} for x in labels]}
+
+    issues = [
+        i(85, title="Status: Phase 3"),
+        i(54, "closed"),
+        i(55, "closed"),
+        i(75, labels=["in-progress"]),
+        i(76, labels=["ready"]),
+        i(77),
+        {"number": 130, "state": "closed", "title": "a PR", "pull_request": {}, "labels": []},
+    ]
+    assert status_update.phase_state(issues, "Phase 3") == (
+        "**Phase 3 now:** 2 of 5 issues done. In progress: #75. Up next: #76. Waiting: #77."
+    )
+    assert "Nothing left" in status_update.phase_state([i(54, "closed")], "Phase 3")
