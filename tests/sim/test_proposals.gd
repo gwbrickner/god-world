@@ -43,7 +43,13 @@ var _listeners: Array
 
 
 func before_each() -> void:
+	_start(100)  # so everyone's plan can ask
+
+
+## A new world on its first morning.
+func _start(offers_per_day: int) -> void:
 	var config := Content.load_object("config", "world")
+	config["proposals"]["offers_per_day"] = offers_per_day
 	_world = NewWorld.create(config)
 	assert_eq(NewWorld.populate(_world), "")
 	_brain = PretendBrain.new()
@@ -212,6 +218,38 @@ func _stock(item: String, count: int) -> void:
 func _finish(building: String) -> void:
 	var spot := Construction.find_site(building, _world.entities["forest_1"], _world)
 	Construction.begin(building, spot, _world).finish(Construction.kind(building)["place"])
+
+
+## Who could ask in the last plan they made.
+func _offered() -> Array:
+	var ids: Array = _world.entities_of("villager").map(func(v: Villager) -> String: return v.id)
+	return ids.filter(func(id: String) -> bool: return "proposals" in _brain.request_of(id))
+
+
+func test_the_adults_take_turns_one_a_morning() -> void:
+	_start(1)
+	var had_one := []
+	var adults: Array = _world.entities_of("villager").filter(_world.routine.work.is_worker)
+	for day in adults.size():
+		assert_eq(_offered().size(), 1, "day %d" % day)
+		had_one.append_array(_offered())
+		for i in DAY:
+			_world.step()
+	had_one.sort()
+	assert_eq(had_one, adults.map(func(v: Villager) -> String: return v.id))
+	assert_eq(_offered(), [had_one[0]], "and then from the start")
+
+
+func test_children_and_elders_get_no_offer() -> void:
+	_villager("tom").age = 8
+	assert_eq(_world.proposals.offer(_villager("tom"), _world), {})
+	assert_ne(_world.proposals.offer(_villager("ana"), _world), {})
+
+
+func test_no_offer_when_the_village_lacks_nothing() -> void:
+	for building: String in ["drying_rack", "house", "storehouse", "workshop"]:
+		_finish(building)
+	assert_eq(_world.proposals.offer(_villager("tom"), _world), {})
 
 
 func test_the_offer_says_what_the_village_lacks() -> void:

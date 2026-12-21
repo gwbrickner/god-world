@@ -13,6 +13,7 @@ const MINUTES_PER_HOUR := 60
 
 var _max_open := 0
 var _expire_days := 0
+var _offers_per_day := 0
 var _stock_targets: Dictionary
 
 
@@ -20,6 +21,7 @@ var _stock_targets: Dictionary
 func _init(config: Dictionary) -> void:
 	_max_open = int(config["proposals"]["max_open"])
 	_expire_days = int(config["proposals"]["expire_days"])
+	_offers_per_day = int(config["proposals"]["offers_per_day"])
 	_stock_targets = config["economy"]["stock_targets"]
 
 
@@ -34,8 +36,32 @@ func step(world: RefCounted) -> void:
 
 
 ## What a villager can ask for in this morning's plan, as in a thought_request. {} if
-## it's nothing. What's going up or asked for already isn't in it.
+## it isn't their turn, or if the village lacks nothing (decision 0033).
 func offer(villager: Villager, world: RefCounted) -> Dictionary:
+	if not _has_turn(villager, world):
+		return {}
+	var offered := _choices(villager, world)
+	if offered.is_empty():
+		return {}
+	var ids: Array = offered["buildings"].map(
+		func(target: Dictionary) -> String: return target["id"]
+	)
+	var needs := VillageNeeds.lines(ids, _stock_targets, world)
+	return {} if needs.is_empty() else offered.merged({"village_needs": needs})
+
+
+## The adults take turns by the day, so nothing about it needs saving.
+func _has_turn(villager: Villager, world: RefCounted) -> bool:
+	var adults: Array = world.entities_of("villager").filter(world.routine.work.is_worker)
+	var turn := adults.find(villager)
+	if turn == -1:
+		return false
+	var first: int = world.calendar.days_elapsed(world.tick) * _offers_per_day
+	return posmod(turn - first, adults.size()) < _offers_per_day
+
+
+## The buildings and places. What's going up or asked for already isn't in it.
+func _choices(villager: Villager, world: RefCounted) -> Dictionary:
 	var asking := _open(world)
 	if villager in asking or asking.size() >= _max_open:
 		return {}
@@ -46,20 +72,13 @@ func offer(villager: Villager, world: RefCounted) -> Dictionary:
 	var buildings: Array = menu["targets"].filter(
 		func(target: Dictionary) -> bool: return target["id"] not in taken
 	)
-	if buildings.is_empty():
-		return {}
-	var offered := {"buildings": buildings, "near": menu["near"]}
-	var ids := buildings.map(func(target: Dictionary) -> String: return target["id"])
-	var needs := VillageNeeds.lines(ids, _stock_targets, world)
-	if not needs.is_empty():
-		offered["village_needs"] = needs
-	return offered
+	return {} if buildings.is_empty() else {"buildings": buildings, "near": menu["near"]}
 
 
 ## Opens the one from a plan. Returns whether it's still one they can make.
 func open(villager: Villager, asked: Dictionary, world: RefCounted) -> bool:
 	var building: String = asked["building"]
-	var is_offered: bool = offer(villager, world).get("buildings", []).any(
+	var is_offered: bool = _choices(villager, world).get("buildings", []).any(
 		func(target: Dictionary) -> bool: return target["id"] == building
 	)
 	if not is_offered or not _has_room(building, asked["near"], world):
