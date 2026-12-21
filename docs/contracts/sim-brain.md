@@ -45,6 +45,7 @@ The sim sends what the brain needs to build one prompt. The brain keeps no world
 - `trigger`: `kind` is one of `command`, `emergency`, `event`, `morning_plan`, `meeting`, `evening_reflection`. That is the design's priority order, highest first, and the brain sets the queue priority from it. `detail` is one line ("the grindstone cracked"). `order` is attached when `kind` is `command`.
 - `villager`: `id`, `name`, `age`, `life_stage`, `traits` (name → 0..1), `needs` (name → 0..100), `skills` (name → number), `trust` and `fear` (0..1), `place` (a named place, not coordinates), `activity`
 - `situation`: `time_text` ("autumn day 6, year 2, 07:10"), `weather` (left out while the world has none, so a prompt never mentions weather that didn't happen), `stores` (item → count; empty until Phase 5)
+- `others` (optional, Phase 4): the other villagers the thought is about, each `id`, `name`, `traits` and `relationship` (-1 to 1, how this villager feels about them). A `meeting` lists the partner; a `morning_plan` lists the people the villager knows. Left out when there are none.
 - `menu`: the actions this villager can take right now, generated from `content/`. Each entry has `id`, `hint` (the action's `llm_hint`) and optional `targets` (`id` plus `label`).
 
 ### action_response
@@ -60,7 +61,7 @@ The sim sends what the brain needs to build one prompt. The brain keeps no world
   - `reason`: one line in the villager's voice, at most 160 characters, shown in the inspector as the current thought
 - For `command` triggers, also `response`: `comply`, `comply_grudgingly`, `negotiate` or `refuse`. `negotiate` carries `counter_offer` text, which the sim turns into a `request_post`.
 - For `morning_plan` triggers (phase 4, decision 0022), optionally `then`: up to two more free-time goals (`action` and `target`, each from the menu) done in order after the first. Together they replace wandering for the day while they last.
-- For `meeting` triggers (phase 4), `summary` (one line on what the talk was about) and `tone` (`warm`, `neutral` or `tense`), always together. The sim stores the summary as a `talk` memory for both villagers and nudges their relationship by the tone.
+- For `meeting` triggers (phase 4), `summary` (one line on what the talk was about) and `tone` (`warm`, `neutral` or `tense`), always together. The sim stores the summary as the talk's one `talk` memory for both villagers ("Mira and Tom talked at the well: (the summary)") and nudges their relationship by the tone. A talk with a meeting thought waits for its answer before sending that memory; if the answer is `failed` or `dropped`, or the brain is gone, it sends the plain line instead. So each talk is remembered once.
 
 **On arrival the sim re-validates** (no age limit). The villager must be alive, not busy with something higher priority, have the action still on their current menu, and the target must still exist. Anything that fails, or any status other than `ok`, falls back to the routine. The sim counts fallbacks for the thought monitor.
 
