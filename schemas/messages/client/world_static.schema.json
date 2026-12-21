@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/gwbrickner/god-world/schemas/messages/client/world_static.schema.json",
+  "title": "world_static (sim -> client)",
+  "description": "The parts of the world that don't move. Sent once after welcome, and again if they change.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "island_radius",
+    "places",
+    "villagers"
+  ],
+  "properties": {
+    "island_radius": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "places": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "label",
+          "x",
+          "z",
+          "radius",
+          "provides"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "../common.schema.json#/$defs/content_id"
+          },
+          "label": {
+            "$ref": "../common.schema.json#/$defs/line"
+          },
+          "x": {
+            "type": "number"
+          },
+          "z": {
+            "type": "number"
+          },
+          "radius": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "provides": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "$ref": "../common.schema.json#/$defs/content_id"
+            }
+          }
+        }
+      }
+    },
+    "villagers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "family"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "../common.schema.json#/$defs/id"
+          },
+          "name": {
+            "$ref": "../common.schema.json#/$defs/line"
+          },
+          "family": {
+            "$ref": "../common.schema.json#/$defs/content_id"
+          }
+        }
+      }
+    }
+  }
+}

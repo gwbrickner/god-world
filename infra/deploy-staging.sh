@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# Update the staging world to the latest main and restart it.
+#
+#   infra/deploy-staging.sh [--dry-run]
+#
+# Works on its own checkout, ~/godworld-staging/repo, never on the working copy
+# it's run from. Saves live next to it in ~/godworld-staging/saves.
+# --dry-run runs every check and prints what would happen, changing nothing.
+set -euo pipefail
+
+UNIT=godworld-staging.service
+STAGING="$HOME/godworld-staging"
+REPO="$STAGING/repo"
+UNIT_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
+
+fail() { echo "deploy-staging: $*" >&2; exit 1; }
+run() {
+  if [ "$dry" = 1 ]; then echo "would run: $*"; else "$@"; fi
+}
+
+dry=0
+case "${1:-}" in
+  "") ;;
+  --dry-run) dry=1 ;;
+  *) echo "usage: $0 [--dry-run]" >&2; exit 2 ;;
+esac
+
+if [ -d "$REPO/.git" ]; then
+  [ -z "$(git -C "$REPO" status --porcelain)" ] || fail "$REPO has local changes; not deploying"
+  [ "$(git -C "$REPO" branch --show-current)" = main ] || fail "$REPO isn't on main; not deploying"
+  run git -C "$REPO" fetch --quiet origin main
+  # Fast-forward only: stops if the checkout has commits that main doesn't.
+  run git -C "$REPO" merge --quiet --ff-only origin/main
+else
+  source_url="$(git -C "$(dirname "$0")" remote get-url origin)"
+  run mkdir -p "$STAGING"
+  run git clone --quiet --branch main "$source_url" "$REPO"
+fi
+
+run mkdir -p "$STAGING/saves" "$UNIT_DIR"
+run cp "$REPO/infra/systemd/$UNIT" "$UNIT_DIR/$UNIT"
+run systemctl --user daemon-reload
+run systemctl --user enable --quiet "$UNIT"
+# Stopping saves the world, and the new version resumes that save.
+run systemctl --user restart "$UNIT"
+[ "$dry" = 1 ] && exit 0
+
+# A world that can't start (a bad save, say) exits within a second or two.
+sleep "${GODWORLD_DEPLOY_WAIT:-5}"
+systemctl --user is-active --quiet "$UNIT" || fail "$UNIT isn't running; see journalctl --user -u godworld-staging"
+echo "deploy-staging: running $(git -C "$REPO" log -1 --format='%h %s')"

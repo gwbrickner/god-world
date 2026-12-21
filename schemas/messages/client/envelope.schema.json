@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/gwbrickner/god-world/schemas/messages/client/envelope.schema.json",
+  "title": "Sim-client message envelope",
+  "description": "Every sim-client WebSocket frame (docs/contracts/sim-client.md). body is checked by <type>.schema.json in this folder.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "v",
+    "type",
+    "id",
+    "tick",
+    "body"
+  ],
+  "properties": {
+    "v": {
+      "const": 1
+    },
+    "type": {
+      "enum": [
+        "hello",
+        "welcome",
+        "world_static",
+        "snapshot",
+        "inspect",
+        "villager_detail"
+      ]
+    },
+    "id": {
+      "$ref": "../common.schema.json#/$defs/id"
+    },
+    "tick": {
+      "$ref": "../common.schema.json#/$defs/tick"
+    },
+    "body": {
+      "type": "object"
+    }
+  }
+}
