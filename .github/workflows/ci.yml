@@ -25,19 +25,11 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7.0.1
-        with:
-          fetch-depth: 0
 
       - uses: astral-sh/setup-uv@v10.4.2
 
       - name: Install Python tools
         run: uv sync --frozen
-
-      - name: PR size limit
-        if: github.event_name == 'pull_request'
-        run: >-
-          uv run --frozen python tests/ci/check_pr_size.py
-          "${{ github.event.pull_request.base.sha }}" "${{ github.event.pull_request.head.sha }}"
 
       - name: PR title and template sections
         if: github.event_name == 'pull_request'

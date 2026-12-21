@@ -480,7 +480,7 @@ With nobody approving merges, the tests are the reviewer. These guardrails make 
 - **Branch protection:** nobody, agents included, pushes straight to main. CI has to pass.
 - **Invariant tests:** the sim soak checks things that must always be true, like no villager outside the map, no negative resources, the save file loading back identically, and time never going backward.
 - **Fake LLM in CI:** a scripted stand-in gives the same answers every run, so tests are repeatable and free. The real model is only tested on staging.
-- **Small PRs:** one issue per PR, with a size limit CI enforces, so a bad change is easy to find and revert.
+- **Small PRs:** one issue per PR, so a bad change is easy to find and revert. No line-count limit (Graeson, 2026-12-21).
 - **Save migrations:** any change to the save format ships with a migration and a test that loads an old save.
 - **Backups before every live update:** they exist for bug recovery only. The world itself still has no rewind.
 - **Kill switch:** one command on your phone panel freezes live updates until you lift it.

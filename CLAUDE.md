@@ -87,7 +87,7 @@ Until Gemini is set up, `builder` also writes villager content and `lead` does a
 - Add or update tests. A feature without a test isn't done.
 - Keep `make test` green locally before pushing.
 - Update `docs/` in the same PR if behavior changes.
-- Stay small. CI enforces a size limit; split big work into several issues.
+- Stay small: one issue per PR. Split big work into several issues. There's no line limit (decision 0006).
 - Ship a save migration plus an old-save load test if it changes the save format.
 
 ## Testing
