@@ -2,7 +2,9 @@ extends RefCounted
 ## Message bodies of the sim-client contract (docs/contracts/sim-client.md).
 ## Only reads the world.
 
+const Gathering := preload("res://gathering.gd")
 const Goals := preload("res://goals.gd")
+const Items := preload("res://items.gd")
 const Place := preload("res://place.gd")
 const Speed := preload("res://speed.gd")
 const Villager := preload("res://villager.gd")
@@ -31,8 +33,8 @@ static func world_static(world: RefCounted) -> Dictionary:
 	for place: Place in world.entities_of("place"):
 		var state := place.save_state()
 		state["id"] = place.id
-		state.erase("stores")
-		state.erase("stock")  # it changes often, so it's in the snapshot
+		for field: String in ["stores", "stock", "resource", "left"]:
+			state.erase(field)  # stock changes often, so it's in the snapshot
 		places.append(state)
 	var villagers := []
 	for villager: Villager in world.entities_of("villager"):
@@ -128,6 +130,8 @@ static func _goal_text(villager: Villager, world: RefCounted) -> String:
 
 static func _order_text(villager: Villager, world: RefCounted) -> String:
 	var target: String = villager.order["target"]
+	if villager.order["id"] == Gathering.GATHER:
+		return _gathering_text(villager, world)
 	if target.is_empty():
 		return "going home" if villager.is_walking() else "staying home"
 	var other := world.entities.get(target) as Villager
@@ -135,6 +139,21 @@ static func _order_text(villager: Villager, world: RefCounted) -> String:
 	if villager.is_walking():
 		return "going to %s" % where
 	return "waiting %s %s" % ["at" if other == null else "with", where]
+
+
+## "going to the forest", then "gathering wood at the forest", then "carrying 4 logs to
+## the food store".
+static func _gathering_text(villager: Villager, world: RefCounted) -> String:
+	var spot: Place = world.entities[villager.order["target"]]
+	if not villager.is_walking():
+		return "gathering %s at %s" % [spot.resource["item"], place_text(spot.id, world)]
+	var where := place_text(villager.destination, world)
+	if villager.destination == spot.id or villager.carrying.is_empty():
+		return "going to %s" % where
+	var goods := PackedStringArray()
+	for item in villager.carrying:
+		goods.append(Items.count_text(item, villager.carrying[item]))
+	return "carrying %s to %s" % [" and ".join(goods), where]
 
 
 static func place_text(place_id: String, world: RefCounted) -> String:

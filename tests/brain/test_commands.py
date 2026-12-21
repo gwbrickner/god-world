@@ -110,6 +110,17 @@ def test_end_times_become_ticks(until, tick, minutes, text):
     assert summary == f"Mira and Tom wait at the well {text}"
 
 
+def test_gathering_until_noon():
+    gather = {"id": "gather", "hint": "Gather.", "targets": [{"id": "forest_1", "label": "The forest"}]}
+    body = command("Tom and Ana gather wood until noon", menu=[*MENU, gather])
+    given = order(["tom", "ana"], "gather", "forest_1", {"day": "today", "time": "12:00"})
+    summary, orders = plan(answer(given), body)
+    assert summary == "Tom and Ana gather at the forest until 12:00"
+    who = {"villagers": ["tom", "ana"]}
+    assert orders == [{"scope": who, "action": "gather", "target": "forest_1", "until_tick": 360}]
+    assert plan(answer(order(["ana"], "gather", "forest_1")), body)[0] == "Ana gathers at the forest"
+
+
 def test_staying_home_for_a_while():
     given = order(["ana"], "go_home", None, {"amount": 1, "unit": "hours"})
     assert plan(answer(given))[0] == "Ana stays home until 08:00"

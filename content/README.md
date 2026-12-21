@@ -9,7 +9,7 @@ See `docs/decisions/0004-content-layout.md`. The files here now are design-doc *
 | Folder | What | Notes |
 | --- | --- | --- |
 | `needs/` | The six needs | `active: false` needs stay at `start` until their systems exist |
-| `places/` | Well, food store, 3 family houses | Positions in meters from the island center |
+| `places/` | Well, food store, 3 family houses, a forest and a quarry (Phase 5) | Positions in meters from the island center |
 | `villagers/` | The 8 starting villagers in 3 families | `house` must be a place that provides `sleep` |
 | `schedules/` | Daily schedule (`default`) | Minutes from midnight |
 | `config/` | `world.json`: island size, walk speed, talk rules, start time, season names, autosave | |

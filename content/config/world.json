@@ -71,6 +71,10 @@
     "elder_from": 60
   },
   "reservation_minutes": 60,
+  "proposals": {
+    "max_open": 3,
+    "expire_days": 3
+  },
   "starting_stock": {
     "food_store": {
       "food": 90

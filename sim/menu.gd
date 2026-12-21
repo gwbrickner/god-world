@@ -4,14 +4,21 @@ extends RefCounted
 
 
 ## One entry per kind of thing to do, each with what it can be about. A kind with
-## nothing to be about is left out. `except` is an entity nobody can choose.
-static func entries(kinds: Array, world: RefCounted, except := "") -> Array:
+## nothing to be about is left out. `except` is an entity nobody can choose, and
+## `is_possible`, if given, says whether a kind can be about an entity.
+static func entries(
+	kinds: Array, world: RefCounted, except := "", is_possible := Callable()
+) -> Array:
 	var menu := []
 	for kind: Dictionary in kinds:
 		var targets := []
 		if kind["target"] != "none":
 			targets = world.entities_of(kind["target"]).filter(
-				func(entity: RefCounted) -> bool: return entity.id != except
+				func(entity: RefCounted) -> bool:
+					return (
+						entity.id != except
+						and (not is_possible.is_valid() or is_possible.call(kind, entity))
+					)
 			)
 			if targets.is_empty():
 				continue
