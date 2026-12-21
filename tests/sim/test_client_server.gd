@@ -260,3 +260,16 @@ func test_activity_text() -> void:
 	var ana: Villager = _world.entities["ana"]
 	ana.start_talking(tom, 10)
 	assert_eq(Messages.activity_text(ana, _world), "talking to Tom Holt")
+
+
+func test_a_watcher_does_not_keep_the_world_awake() -> void:
+	var watcher := _connect()
+	_send(watcher, "hello", {"client_version": "test", "kind": "watcher", "last_seen_tick": 0})
+	assert_eq(_receive(watcher)["type"], "welcome")
+	assert_eq(_speed.mode, "idle", "a watcher connecting doesn't wake it")
+	var pc := _connect()
+	_greet(pc)
+	assert_eq(_speed.mode, "normal")
+	pc.close()
+	_pump(pc, func() -> bool: return _server.client_count() == 1)
+	assert_eq(_speed.mode, "idle", "only a watcher is left")
