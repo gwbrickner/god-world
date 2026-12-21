@@ -11,6 +11,7 @@ const NewWorld := preload("res://new_world.gd")
 const Orders := preload("res://orders.gd")
 const Plans := preload("res://plans.gd")
 const SaveStore := preload("res://save_store.gd")
+const Thoughts := preload("res://thoughts.gd")
 const Villager := preload("res://villager.gd")
 const World := preload("res://world.gd")
 
@@ -85,7 +86,7 @@ func _new_world(walk_speed := 0.0) -> World:
 func _add_brain(world: World) -> PretendBrain:
 	var brain := PretendBrain.new()
 	var config := Content.load_object("config", "world")
-	_listeners.append(Plans.new(world, brain, config))
+	_listeners.append(Plans.new(world, Thoughts.new(brain, config)))
 	_listeners.append(Memories.new(world, brain, config["memory_importance"]))
 	return brain
 

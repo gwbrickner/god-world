@@ -100,21 +100,24 @@ func test_saving_again_replaces_the_old_state() -> void:
 	assert_eq(saved["entities"].size(), 19)
 
 
-func test_save_format_v1() -> void:
+func test_save_format_v2() -> void:
 	var world := _world_with_critters(5, 1)
+	world.relationships.load_rows([["ana", "tom", -0.4]])
 	_store.write(world)
 	var db := _store._open(_store.path_for(world.world_id))
 	db.query("SELECT key, value, typeof(value) AS type FROM meta ORDER BY key")
 	assert_eq_deep(
 		db.query_result,
 		[
-			{"key": "save_version", "value": "1", "type": "text"},
+			{"key": "save_version", "value": "2", "type": "text"},
 			{"key": "tick", "value": "5", "type": "text"},
 			{"key": "world_id", "value": world.world_id, "type": "text"},
 		]
 	)
 	db.query("SELECT id, kind, typeof(data) AS type FROM entities")
 	assert_eq_deep(db.query_result, [{"id": "critter_0", "kind": "critter", "type": "text"}])
+	db.query("SELECT a, b, score, typeof(score) AS type FROM relationships")
+	assert_eq_deep(db.query_result, [{"a": "ana", "b": "tom", "score": -0.4, "type": "real"}])
 	db.close_db()
 
 
@@ -164,9 +167,30 @@ func test_unknown_kind_is_refused() -> void:
 func test_other_save_version_is_refused() -> void:
 	var world := _world_with_critters(1, 1)
 	_store.write(world)
-	_execute(world, "UPDATE meta SET value = '2' WHERE key = 'save_version'")
+	_execute(world, "UPDATE meta SET value = '3' WHERE key = 'save_version'")
 	assert_eq(_store.read(_store.path_for(world.world_id)), {})
-	assert_string_contains(_store.error, "save version 2")
+	assert_string_contains(_store.error, "save version 3")
+
+
+func test_a_v1_save_loads_and_is_saved_as_v2() -> void:
+	var world := _world_with_critters(5)
+	_store.write(world)
+	# As the last build before relationships left it.
+	_execute(world, "DROP TABLE relationships")
+	_execute(world, "UPDATE meta SET value = '1' WHERE key = 'save_version'")
+	var path := _store.path_for(world.world_id)
+	var loaded := _new_world()
+	assert_eq(loaded.restore(_store.read(path)), "")
+	assert_eq(loaded.tick, 5)
+	assert_eq_deep(_states(loaded), _states(world))
+	assert_eq(loaded.relationships.save_rows(), [])
+
+	loaded.step()
+	loaded.relationships.load_rows([["ana", "tom", 0.25]])
+	assert_true(_store.write(loaded), _store.error)
+	var again := _new_world()
+	assert_eq(again.restore(_store.read(path)), "")
+	assert_eq(again.relationships.save_rows(), [["ana", "tom", 0.25]])
 
 
 func test_incomplete_save_is_refused() -> void:

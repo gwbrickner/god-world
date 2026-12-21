@@ -95,6 +95,8 @@ func _check_save_and_load(world: World) -> PackedStringArray:
 	var problems := PackedStringArray()
 	if loaded.tick != world.tick or loaded.world_id != world.world_id:
 		problems.append("save and load changed the tick or the world id")
+	if loaded.relationships.save_rows() != world.relationships.save_rows():
+		problems.append("save and load changed the relationships")
 	if loaded.entities.keys() != world.entities.keys():
 		problems.append("save and load changed which entities there are, or their order")
 		return problems
