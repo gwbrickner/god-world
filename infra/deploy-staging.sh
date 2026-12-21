@@ -31,6 +31,10 @@ if [ -d "$REPO/.git" ]; then
   [ "$(git -C "$REPO" branch --show-current)" = main ] || fail "$REPO isn't on main; not deploying"
   run git -C "$REPO" fetch --quiet origin main
   # Fast-forward only: stops if the checkout has commits that main doesn't.
+  git -C "$REPO" merge-base --is-ancestor HEAD origin/main || fail "$REPO has commits that main doesn't; not deploying"
+  # The new version may change the save format, which older ones can't read. Made
+  # before the checkout moves, so that a deploy without a backup is tried again.
+  run "$(dirname "$0")/backup-staging.sh" pre-deploy
   run git -C "$REPO" merge --quiet --ff-only origin/main
 else
   source_url="$(git -C "$(dirname "$0")" remote get-url origin)"
