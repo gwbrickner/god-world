@@ -26,7 +26,7 @@ The sim owns the world. The client draws it. It can change the world's speed, an
 
 | Type | Direction | When |
 | --- | --- | --- |
-| `hello` | client → sim | First message after connecting: the client's version. |
+| `hello` | client → sim | First message after connecting: the client's version, and `kind` (`pc` or `panel`; left out means `pc`, decision 0036). |
 | `welcome` | sim → client | The answer to `hello`: world id, sim version, current time, the snapshot rate cap. |
 | `world_static` | sim → client | The parts that don't move (island size, places, who the villagers are). Sent right after `welcome`, and again whenever they change. |
 | `snapshot` | sim → client | Where every villager is and what they're doing, after a tick. From Phase 5 also `stores`: what each store place holds (#186), and `projects` and `proposals` (decision 0031). |
