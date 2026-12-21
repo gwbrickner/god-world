@@ -3,6 +3,8 @@ extends RefCounted
 ## A `building` comes from a morning plan (decisions 0031 and 0033), so it costs no
 ## thought of its own. An `idea` is something new that the game doesn't have.
 ##
+## `help` is about someone who is starving: it goes when they eat or die.
+##
 ## A request is a Dictionary, and that's also how it's saved: `id`, `kind`, `title`,
 ## `reason`, `askers` (who asked first, then who backed it, each `villager_id` and
 ## `name`), `status` ("open" or "being_made") and the `day` it was made. A building also
@@ -16,6 +18,7 @@ const VillageNeeds := preload("res://village_needs.gd")
 
 const BUILDING := "building"
 const IDEA := "idea"
+const HELP := "help"
 const OPEN := "open"
 const BEING_MADE := "being_made"
 
@@ -134,6 +137,29 @@ func post_idea(villager: Villager, title: String, reason: String, world: RefCoun
 		return false
 	_post(villager, IDEA, title, reason, world)
 	return true
+
+
+## Asks for food for someone who's sick from hunger, also when the board is full.
+func ask_for_help(villager: Villager, world: RefCounted) -> void:
+	var reason := "%s hasn't eaten for days and is sick from hunger." % villager.name
+	_post(villager, HELP, "Food for %s" % villager.name, reason, world)
+
+
+func close_help(villager_id: String) -> void:
+	for request: Dictionary in _open(HELP):
+		if request["askers"][0]["villager_id"] == villager_id:
+			board.erase(request)
+
+
+## Someone died: what they asked for goes, and others' requests have one backer less. What
+## the god is already making stays.
+func forget(villager_id: String) -> void:
+	for request: Dictionary in _open():
+		if request["askers"][0]["villager_id"] == villager_id:
+			board.erase(request)
+		request["askers"] = request["askers"].filter(
+			func(asker: Dictionary) -> bool: return asker["villager_id"] != villager_id
+		)
 
 
 ## Adds a villager to those who want an open request. Returns false if it isn't open
@@ -295,7 +321,7 @@ func _describe(request: Dictionary, world: RefCounted) -> Dictionary:
 		about[field] = request[field]
 	if request["kind"] == BUILDING:
 		about.merge(_describe_building(request, world))
-	else:
+	elif request["kind"] == IDEA:
 		about["issue_text"] = _issue_text(request, world)
 	return about
 

@@ -1,6 +1,7 @@
 extends RefCounted
 ## Who a villager belongs to: their partner, parents, children and siblings (decision 0040).
 
+const Construction := preload("res://construction.gd")
 const Villager := preload("res://villager.gd")
 
 ## What the contract allows.
@@ -19,7 +20,82 @@ static func kin(villager: Villager, world: RefCounted) -> Array:
 		for other: Villager in others:
 			if other != villager and _is(relation, other, villager):
 				found.append(_kin(other, relation))
+	found.append_array(_dead_kin(villager, world))
 	return found.slice(0, MAX_KIN)
+
+
+## The late partner first here too. A widow who has a new partner still has them.
+static func _dead_kin(villager: Villager, world: RefCounted) -> Array:
+	var found := []
+	for relation: String in ["partner", "parent", "child", "sibling"]:
+		for one: Dictionary in world.deaths.dead:
+			if not _was(relation, one, villager):
+				continue
+			var about := {"villager_id": one["id"], "name": one["name"], "relation": relation}
+			if relation == "partner":
+				about["stage"] = world.relationships.MARRIED
+			found.append(about.merged({"dead": true}))
+	return found
+
+
+static func _was(relation: String, one: Dictionary, villager: Villager) -> bool:
+	match relation:
+		"partner":
+			return one["partner"] == villager.id
+		"parent":
+			return one["id"] in villager.parents
+		"child":
+			return villager.id in one["parents"]
+	return villager.parents.any(func(id: String) -> bool: return id in one["parents"])
+
+
+## Where a child lives after a parent died: at home while the other one is there, else with
+## the nearest relative, or in the house with the most free beds.
+static func home_for(child: Villager, world: RefCounted) -> String:
+	if not parents_of(child, world).is_empty():
+		return child.house
+	var close := []  # brothers and sisters, grandparents, then their parents' own
+	var grandparents := []
+	for id in child.parents:
+		grandparents.append_array(_parents_of_id(id, world))
+	var adults: Array = world.entities_of("villager").filter(world.ageing.thinks_freely)
+	for shared: Array in [child.parents, grandparents]:
+		if shared == grandparents:
+			close.append_array(adults.filter(func(v: Villager) -> bool: return v.id in shared))
+		close.append_array(
+			adults.filter(
+				func(v: Villager) -> bool:
+					return v.parents.any(func(id: String) -> bool: return id in shared)
+			)
+		)
+	return _roomiest_house(child, world) if close.is_empty() else close[0].house
+
+
+static func _parents_of_id(id: String, world: RefCounted) -> Array:
+	var villager := world.entities.get(id) as Villager
+	return world.deaths.find(id).get("parents", []) if villager == null else villager.parents
+
+
+static func _roomiest_house(child: Villager, world: RefCounted) -> String:
+	var best := child.house
+	var most := -INF
+	for house: RefCounted in world.entities_of("place"):
+		if "sleep" not in house.provides or not house.is_built():
+			continue
+		var free: int = beds_in(house)
+		for villager: Villager in world.entities_of("villager"):
+			free -= int(villager != child and villager.house == house.id)
+		if free > most:
+			most = free
+			best = house.id
+	return best
+
+
+## The houses that were always there have as many as one that villagers build.
+static func beds_in(house: RefCounted) -> int:
+	var id: String = "house" if house.building.is_empty() else house.building
+	return int(Construction.kind(id)["place"].get("beds", 0))
+
 
 
 ## The ones who are here, the one they like most first.

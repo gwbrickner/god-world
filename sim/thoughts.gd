@@ -107,7 +107,7 @@ func _describe(villager: Villager, world: World) -> Dictionary:
 		where = "on the way to %s" % Messages.place_text(villager.destination, world)
 	elif not villager.place.is_empty():
 		where = Messages.place_text(villager.place, world)
-	return {
+	var described := {
 		"id": villager.id,
 		"name": villager.name,
 		"age": floori(villager.age),
@@ -121,6 +121,9 @@ func _describe(villager: Villager, world: World) -> Dictionary:
 		"activity": Messages.activity_text(villager, world),
 		"kin": Families.kin(villager, world),
 	}
+	if not villager.mourning.is_empty():
+		described["mourning"] = villager.mourning.keys()
+	return described
 
 
 ## All of them if they fit, else the ones they feel most strongly about, good or bad.

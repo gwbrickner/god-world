@@ -110,6 +110,7 @@ func _write_rows(db: Object, world: RefCounted) -> bool:
 		and _run(
 			db, "CREATE TABLE IF NOT EXISTS stages(a TEXT PRIMARY KEY, b TEXT UNIQUE, stage TEXT)"
 		)
+		and _run(db, "CREATE TABLE IF NOT EXISTS dead(id TEXT PRIMARY KEY, data TEXT)")
 		and _run(db, "CREATE TABLE IF NOT EXISTS chronicle(tick INTEGER, line TEXT)")
 		and _run(db, "SELECT value FROM meta WHERE key = 'tick'")
 	):
@@ -150,6 +151,16 @@ func _write_relationships(db: Object, world: RefCounted) -> bool:
 		return false
 	for row: Array in world.relationships.save_stage_rows():
 		if not _run(db, "INSERT INTO stages VALUES (?, ?, ?)", row):
+			return false
+	return _write_dead(db, world)
+
+
+func _write_dead(db: Object, world: RefCounted) -> bool:
+	if not _run(db, "DELETE FROM dead"):
+		return false
+	for one: Dictionary in world.deaths.save_rows():
+		var data := JSON.stringify(one, "", true, true)
+		if not _run(db, "INSERT INTO dead VALUES (?, ?)", [one["id"], data]):
 			return false
 	return true
 
@@ -260,7 +271,15 @@ func _read_stages(db: Object) -> Dictionary:
 	var rows: Array = db.query_result.map(
 		func(row: Dictionary) -> Array: return [row["a"], row["b"], row["stage"]]
 	)
-	return {"stages": rows}
+	if not _run(db, "SELECT data FROM dead ORDER BY rowid"):
+		return {}
+	var dead: Array = db.query_result.map(
+		func(row: Dictionary) -> Variant: return JSON.parse_string(row["data"])
+	)
+	if dead.any(func(one: Variant) -> bool: return not one is Dictionary):
+		error = "the dead have unreadable data"
+		return {}
+	return {"stages": rows, "dead": dead}
 
 
 ## Sets `error` if it can't be read.

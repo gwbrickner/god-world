@@ -8,6 +8,8 @@ signal talk_started(world: RefCounted, a: Villager, b: Villager)
 signal talk_ended(world: RefCounted, a: Villager, b: Villager)
 ## A new season made them a year older, or more (see ageing.gd).
 signal birthday(world: RefCounted, villager: Villager)
+## Someone died (see deaths.gd). `one` is what's kept of them, and `mourners` who was close.
+signal died(world: RefCounted, one: Dictionary, mourners: Array)
 signal need_got_urgent(world: RefCounted, villager: Villager, need: Dictionary)
 
 ## The god answered a request on the board (see requests.gd): "yes", "no" or "build_it".
@@ -32,6 +34,7 @@ const Chronicle := preload("res://chronicle.gd")
 const Entity := preload("res://entity.gd")
 const PathFinder := preload("res://path_finder.gd")
 const Place := preload("res://place.gd")
+const Deaths := preload("res://deaths.gd")
 const Pushback := preload("res://pushback.gd")
 const Requests := preload("res://requests.gd")
 const Relationships := preload("res://relationships.gd")
@@ -66,6 +69,7 @@ var stores: Stores
 var requests: Requests
 var chronicle := Chronicle.new()
 var ageing: Ageing
+var deaths: Deaths
 
 var tools: Tools
 
@@ -106,6 +110,7 @@ func _init(config: Dictionary) -> void:
 	stores = Stores.new(config)
 	requests = Requests.new(config)
 	ageing = Ageing.new(config)
+	deaths = Deaths.new(config)
 	tools = Tools.new(config["economy"])
 	pushback = Pushback.new(config["pushback"])
 	# Not `Place.new` itself: that doesn't compile in an exported release (#98).
@@ -129,6 +134,7 @@ func step() -> void:
 	for id in entities:
 		entities[id].step(self)
 	ageing.step(self)
+	deaths.step(self)
 	stores.step(self)
 	requests.step(self)
 	if routine != null:
@@ -250,6 +256,7 @@ func restore(saved: Dictionary) -> String:
 			ageing.set_birth_tick(entity, self)
 	relationships.load_rows(saved.get("relationships", []))
 	relationships.load_stage_rows(saved.get("stages", []))
+	deaths.load_rows(saved.get("dead", []))
 	stores.load_rows(saved.get("goods", []))
 	stores.has_starting_stock = saved.get("has_starting_stock", false)
 	var rows: Array = saved.get("requests", [])

@@ -80,7 +80,21 @@ static func snapshot(world: RefCounted, speed: Speed) -> Dictionary:
 	var requests: Array = world.requests.describe(world)
 	if not requests.is_empty():
 		body["requests"] = requests
+	if villagers.is_empty():
+		body["village_empty"] = true
 	return body
+
+
+## Everyone who is buried. Sent once and when there's a new one, because it only grows.
+static func graves(world: RefCounted) -> Dictionary:
+	return {"graves": world.deaths.buried().map(_describe_grave)}
+
+
+static func _describe_grave(one: Dictionary) -> Dictionary:
+	var grave := {}
+	for field: String in ["id", "name", "age", "tick", "cause", "x", "z"]:
+		grave[field] = one[field]
+	return grave
 
 
 ## The answer to the `inspect` message with id `re`. `mind` is from minds.gd.
@@ -120,7 +134,9 @@ static func activity_text(villager: Villager, world: RefCounted) -> String:
 	if not villager.order.is_empty() or villager.activity in [Work.WORK, Meals.FORAGE]:
 		return _duty_text(villager, world)
 	if villager.is_ill and not villager.is_walking() and villager.activity != "eat":
-		return "ill in bed"
+		return "sick from hunger" if villager.is_starving else "ill in bed"
+	if villager.activity == "funeral":
+		return _funeral_text(villager, world)
 	if villager.activity == "wander" and not villager.goals.is_empty():
 		return _goal_text(villager, world)
 	if villager.activity == "wander" and Families.guide_of(villager, world) != null:
@@ -128,6 +144,14 @@ static func activity_text(villager: Villager, world: RefCounted) -> String:
 	if villager.is_walking():
 		return _walking_text(villager, world)
 	return _standing_text(villager, world)
+
+
+static func _funeral_text(villager: Villager, world: RefCounted) -> String:
+	var names: Array = world.deaths.funeral_of(world).map(
+		func(one: Dictionary) -> String: return one["name"]
+	)
+	var whose := " and ".join(names)
+	return "%s the funeral of %s" % ["going to" if villager.is_walking() else "at", whose]
 
 
 static func _standing_text(villager: Villager, world: RefCounted) -> String:
@@ -262,5 +286,5 @@ static func _current_state(villager: Villager, world: RefCounted) -> Dictionary:
 	if Jobs.exists(villager.job):
 		state["job"] = Jobs.label(villager.job)
 	if villager.is_ill:
-		state["health"] = "ill"
+		state["health"] = "starving" if villager.is_starving else "ill"
 	return state

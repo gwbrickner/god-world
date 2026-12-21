@@ -86,7 +86,7 @@ static func find_site(id: String, near: Place, world: RefCounted) -> Vector2:
 		for i in SEARCH_DIRECTIONS:
 			var turn := TAU * i / SEARCH_DIRECTIONS
 			var site := center + Vector2.from_angle(towards + turn) * distance
-			if _fits(site, radius, world):
+			if _fits(site, radius, world) and not world.deaths.has_grave(site, radius + 1.0):
 				return site
 		distance += SEARCH_STEP
 	return Vector2.INF

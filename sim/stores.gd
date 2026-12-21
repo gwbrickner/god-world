@@ -143,6 +143,24 @@ func count_worn_out(item: String) -> void:
 	_change(used, item, 1)
 
 
+## When someone is gone: what they carried is in the nearest store, and their tool is used up.
+func leave_everything(villager: Villager, world: RefCounted) -> void:
+	var stores: Array = world.entities_of("place").filter(
+		func(place: Place) -> bool: return place.is_store
+	)
+	var store: Place = Place.nearest(stores, villager, world)
+	for item: String in villager.carrying.keys():
+		var count: int = villager.carrying[item]
+		if store == null:
+			use(villager, item, count)
+			continue
+		_change(villager.carrying, item, -count)
+		_change(store.stock, item, count)
+	if villager.tool_uses > 0.0:
+		villager.tool_uses = 0.0
+		count_worn_out("tool")
+
+
 ## Brings everything they carry to the nearest store. Returns false if there's no way.
 func put_away(villager: Villager, world: RefCounted) -> bool:
 	var stores: Array = world.entities_of("place").filter(

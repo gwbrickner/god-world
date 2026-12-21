@@ -18,8 +18,16 @@ var birth_tick := 0
 var ill_until := 0
 var is_ill: bool:
 	get:
-		return ill_until > 0
+		return ill_until > 0 or is_starving
 var is_dying := false
+
+## The tick their hunger got to 0, or -1, and whether that has made them sick (see
+## deaths.gd).
+var starving_since := -1
+var is_starving := false
+
+## The names of the dead they mourn -> the tick that ends.
+var mourning: Dictionary[String, int] = {}
 
 var parents: Array[String] = []  # ids; whoever isn't known isn't in it
 var traits := {}  # trait id -> 0 to 1
@@ -278,6 +286,9 @@ func save_state() -> Dictionary:
 		"parents": parents,
 		"ill_until": ill_until,
 		"is_dying": is_dying,
+		"starving_since": starving_since,
+		"is_starving": is_starving,
+		"mourning": mourning,
 		"traits": traits,
 		"needs": needs,
 		"position": [position.x, position.y],
@@ -315,6 +326,11 @@ func load_state(state: Dictionary) -> void:
 	birth_tick = int(state.get("birth_tick", 0))  # new in #286: see world.gd
 	ill_until = int(state.get("ill_until", 0))  # these two: new in #287
 	is_dying = state.get("is_dying", false)
+	starving_since = int(state.get("starving_since", -1))  # these three: new in #288
+	is_starving = state.get("is_starving", false)
+	mourning.clear()
+	for name_of_dead: String in state.get("mourning", {}):
+		mourning[name_of_dead] = int(state["mourning"][name_of_dead])
 	position = Vector2(state["position"][0], state["position"][1])
 	place = state["place"]
 	destination = state["destination"]

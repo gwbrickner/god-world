@@ -4,6 +4,7 @@ extends RefCounted
 ## state always gives the same choices.
 
 const Construction := preload("res://construction.gd")
+const Deaths := preload("res://deaths.gd")
 const Families := preload("res://families.gd")
 const Gathering := preload("res://gathering.gd")
 const Meals := preload("res://meals.gd")
@@ -15,6 +16,9 @@ const Work := preload("res://work.gd")
 ## lonely villagers, one walking over while the other waits (decision 0019).
 const WANDER := "wander"
 const IDLE := "idle"
+
+## While someone is being buried (see deaths.gd).
+const FUNERAL := "funeral"
 
 ## The other activities are also the ids content uses in a need's `satisfied_by`.
 const EAT := Meals.EAT
@@ -200,6 +204,8 @@ func _choose(villager: Villager, villagers: Array, world: RefCounted) -> void:
 		return
 	if _is_under_orders(villager, world):
 		return
+	if _attends_funeral(villager, world):
+		return
 	if villager.activity == TALK and world.tick >= villager.talk_until:
 		villager.end_talk(world)
 	if _works(villager, villagers, world):
@@ -226,6 +232,24 @@ func _choose(villager: Villager, villagers: Array, world: RefCounted) -> void:
 		_seek_company(villager, villagers, world)
 	elif best == WANDER and not villager.is_walking():
 		_spend_free_time(villager, world)
+
+
+## Everyone goes to the well while someone is buried, before anything else but an order.
+func _attends_funeral(villager: Villager, world: RefCounted) -> bool:
+	if world.deaths.funeral_of(world).is_empty():
+		if villager.activity == FUNERAL:
+			villager.activity = IDLE
+		return false
+	if villager.activity != FUNERAL:
+		villager.settle(world)
+		villager.leave_talk(world)
+		villager.task = {}
+		villager.reserved = {}
+		villager.linger_until = 0
+		villager.activity = FUNERAL
+		if Deaths.MEETING_PLACE in world.entities:
+			villager.walk_to(Deaths.MEETING_PLACE, world)
+	return true
 
 
 ## What small children and the ill do: sleep, and eat what's brought to them.

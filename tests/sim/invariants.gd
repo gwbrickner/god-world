@@ -10,7 +10,7 @@ const SaveStore := preload("res://save_store.gd")
 const Villager := preload("res://villager.gd")
 const World := preload("res://world.gd")
 
-const ROUTINE := ["idle", "wander", "eat", "sleep", "talk", "work", "forage"]
+const ROUTINE := ["idle", "wander", "eat", "sleep", "talk", "work", "forage", "funeral"]
 
 ## The copy of the world that the last check() loaded from its save. The soak
 ## carries on with it, as the server does after a restart.
@@ -150,6 +150,8 @@ func _check_save_and_load(world: World) -> PackedStringArray:
 	var problems := PackedStringArray()
 	if loaded.tick != world.tick or loaded.world_id != world.world_id:
 		problems.append("save and load changed the tick or the world id")
+	if loaded.deaths.save_rows() != world.deaths.save_rows():
+		problems.append("save and load changed who is dead")
 	if (
 		loaded.relationships.save_rows() != world.relationships.save_rows()
 		or loaded.relationships.save_stage_rows() != world.relationships.save_stage_rows()

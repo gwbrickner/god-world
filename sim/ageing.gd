@@ -29,7 +29,7 @@ func _init(config: Dictionary) -> void:
 ## Once a tick, after everyone has moved.
 func step(world: RefCounted) -> void:
 	for villager: Villager in world.entities_of("villager"):
-		if villager.is_ill and world.tick >= villager.ill_until:
+		if villager.ill_until > 0 and world.tick >= villager.ill_until:
 			villager.is_dying = true
 	if world.calendar.seasons_elapsed(world.tick) == world.calendar.seasons_elapsed(world.tick - 1):
 		return
@@ -96,6 +96,16 @@ func death_chance(age: int) -> float:
 	return clampf(years * _rules["death_chance_per_year"], 0.0, 1.0)
 
 
+## They drop whatever they were doing. The routine sends them home.
+static func take_to_bed(villager: Villager, world: RefCounted) -> void:
+	villager.leave_talk(world)
+	villager.order = {}
+	villager.task = {}
+	villager.reserved = {}
+	villager.goals.clear()
+	villager.activity = "idle"
+
+
 func _grow_older(villager: Villager, world: RefCounted) -> void:
 	var before := floori(villager.age)
 	villager.settle(world)  # an elder walks on at another speed
@@ -105,19 +115,14 @@ func _grow_older(villager: Villager, world: RefCounted) -> void:
 		return
 	world.birthday.emit(world, villager)
 	for age in range(before + 1, floori(villager.age) + 1):
-		if not villager.is_ill and _roll(villager, age, world) < death_chance(age):
+		if villager.ill_until == 0 and _roll(villager, age, world) < death_chance(age):
 			_fall_ill(villager, world)
 
 
-## They drop everything, and don't get up again.
+## They don't get up again.
 func _fall_ill(villager: Villager, world: RefCounted) -> void:
-	villager.leave_talk(world)
+	take_to_bed(villager, world)
 	villager.ill_until = world.tick + int(_rules["ill_minutes"])
-	villager.order = {}
-	villager.task = {}
-	villager.reserved = {}
-	villager.goals.clear()
-	villager.activity = "idle"
 	print("world: %s fell ill at %d" % [villager.name, floori(villager.age)])
 
 
