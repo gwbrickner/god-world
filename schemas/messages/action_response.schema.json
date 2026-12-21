@@ -173,6 +173,48 @@
       "minLength": 1,
       "maxLength": 600,
       "description": "recap triggers only: a few sentences to Graeson, plain and warm"
+    },
+    "drift": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "changes",
+        "reason"
+      ],
+      "description": "phase 7 (#293): how the week changed them, in words. The sim turns `less`/`more` into half of `drift.max_step` and `much_less`/`much_more` into all of it, clamped to 0..1, and drops a trait named twice. Left out when nothing changed.",
+      "properties": {
+        "changes": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 2,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "trait",
+              "change"
+            ],
+            "properties": {
+              "trait": {
+                "$ref": "common.schema.json#/$defs/id"
+              },
+              "change": {
+                "enum": [
+                  "much_less",
+                  "less",
+                  "more",
+                  "much_more"
+                ]
+              }
+            }
+          }
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        }
+      }
     }
   },
   "allOf": [

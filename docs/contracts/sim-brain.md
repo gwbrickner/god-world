@@ -108,3 +108,5 @@ Not used. Decision 0036 has the panel read the board from the sim (sim-client: `
 - Schemas: `schemas/messages/<type>.schema.json` for each `body`, plus `envelope.schema.json`.
 - Example messages in `tests/contracts/examples/` must pass their schemas (`make test-contracts`). Both the sim and the brain test against the same examples.
 - A breaking change bumps `v` and needs Graeson's approval, like any contract change.
+
+**Personality drift (Phase 7, decision 0026, #293).** On one evening every `drift.every_days` per villager, the `evening_reflection` request carries `drift` (`days`). The answer may then carry `drift`: 1 or 2 `changes` (`trait`, and `change`: `much_less`, `less`, `more` or `much_more`) and a `reason`, or leave it out. Words, not numbers, because the model is poor with numbers. The sim turns them into half of `drift.max_step` or all of it, clamped to 0..1, and the change becomes a memory.

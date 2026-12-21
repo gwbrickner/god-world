@@ -110,5 +110,9 @@
     "scholar_extra_thoughts": 2,
     "villagers_per_scholar": 8,
     "deep_factor": 2
+  },
+  "drift": {
+    "every_days": 7,
+    "max_step": 0.05
   }
 }
