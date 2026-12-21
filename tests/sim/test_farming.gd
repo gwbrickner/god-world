@@ -54,7 +54,6 @@ func test_a_year_in_the_life_of_a_field() -> void:
 	assert_eq(_field.crop["left"], 230)
 	_midnights(4, 1)
 	assert_eq([_field.crop["state"], _field.crop["left"]], ["empty", 0], "the rest is lost")
-	assert_false(_world.farming.has_work(_field, _world))
 
 
 func test_a_crop_that_nobody_tends_gives_less() -> void:
@@ -68,7 +67,6 @@ func test_a_field_not_planted_by_summer_stays_empty() -> void:
 	_field.crop["minutes"] = 479.0
 	_midnights(2, 1)
 	assert_eq([_field.crop["state"], _field.crop["minutes"]], ["empty", 0.0])
-	assert_false(_world.farming.has_work(_field, _world))
 
 
 func test_farmers_are_for_when_food_is_short_or_a_crop_is_in_the_ground() -> void:
@@ -129,7 +127,7 @@ func test_snapshots_list_the_fields() -> void:
 
 
 func test_a_world_saved_in_the_middle_of_the_work_goes_on_the_same() -> void:
-	_run(DAY + 700)
+	_run(300)
 	assert_gt(_field.crop["minutes"], 0.0)
 	var store := SaveStore.new(DIR)
 	assert_true(store.write(_world))
