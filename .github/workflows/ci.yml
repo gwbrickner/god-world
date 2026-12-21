@@ -1,0 +1,72 @@
+# The single required check for main. Job name `ci` is what the ruleset requires.
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Keep in step with the dev VM (~/.local/bin/godot) and CLAUDE.md.
+  GODOT_VERSION: 4.7.2-stable
+
+jobs:
+  ci:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+
+      - uses: astral-sh/setup-uv@v10.4.2
+
+      - name: Install Python tools
+        run: uv sync --frozen
+
+      - name: PR size limit
+        if: github.event_name == 'pull_request'
+        run: >-
+          uv run --frozen python tests/ci/check_pr_size.py
+          "${{ github.event.pull_request.base.sha }}" "${{ github.event.pull_request.head.sha }}"
+
+      - name: Content vs schemas
+        run: make test-content
+
+      - name: Brain tests
+        run: make test-brain
+
+      - name: CI tooling tests
+        run: make test-ci
+
+      - name: Cache Godot
+        id: godot-cache
+        uses: actions/cache@v6.1.0
+        with:
+          path: ~/godot
+          key: godot-${{ env.GODOT_VERSION }}-linux-x86_64
+
+      - name: Download Godot
+        if: steps.godot-cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/godot && cd ~/godot
+          zip="Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          base="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}"
+          curl -fsSLO "$base/$zip"
+          curl -fsSLO "$base/SHA512-SUMS.txt"
+          grep " $zip\$" SHA512-SUMS.txt | sha512sum -c -
+          unzip -q "$zip"
+          mv "Godot_v${GODOT_VERSION}_linux.x86_64" godot
+          rm "$zip"
+
+      - name: Sim headless smoke test
+        run: |
+          ~/godot/godot --headless --version
+          make test-sim GODOT="$HOME/godot/godot"
