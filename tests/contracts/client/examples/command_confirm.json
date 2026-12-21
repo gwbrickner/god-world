@@ -1,0 +1,10 @@
+{
+  "v": 1,
+  "type": "command_confirm",
+  "id": "client-000012",
+  "tick": 1500,
+  "body": {
+    "command_id": "cmd-000003",
+    "confirmed": true
+  }
+}

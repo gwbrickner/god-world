@@ -35,9 +35,10 @@ test-brain: ## Brain service tests
 test-ci: ## Tests for CI tooling (PR title and body checks)
 	$(PY) pytest -q tests/ci
 
-test-sim: ## Sim tests, headless: smoke test, command-line modes, GUT unit tests
+test-sim: ## Sim tests, headless: smoke test, command-line modes, PC client link, GUT unit tests
 	GODOT=$(GODOT) tests/sim/smoke.sh
 	GODOT=$(GODOT) tests/sim/modes.sh
+	GODOT=$(GODOT) UV=$(UV) tests/sim/client.sh
 	GODOT=$(GODOT) tests/sim/unit.sh
 	$(MAKE) test-soak
 

@@ -8,10 +8,13 @@ extends Node
 ##   --save-dir PATH   folder for the world's save (default user://saves).
 ##                     --run-ticks only loads and saves when this is given, so a
 ##                     quick test can't move the real world forward.
+##   --client-port N   with --server: listen for PC clients here instead of on
+##                     client_port in content/config/world.json. 0 = any free port.
 ##   --stop-file PATH  with --server: save and quit once this file exists.
 ##                     infra/run-server.sh uses it to pass on SIGTERM, which
 ##                     kills Godot without telling any script.
 
+const ClientServer := preload("res://client_server.gd")
 const Content := preload("res://content.gd")
 const NewWorld := preload("res://new_world.gd")
 const SaveStore := preload("res://save_store.gd")
@@ -23,6 +26,7 @@ const SERVER_ARG := "--server"
 const RUN_TICKS_ARG := "--run-ticks"
 const SAVE_DIR_ARG := "--save-dir"
 const STOP_FILE_ARG := "--stop-file"
+const CLIENT_PORT_ARG := "--client-port"
 
 ## The server draws nothing, and ticks are seconds apart. Without a cap the
 ## headless main loop would run far more often than it needs to.
@@ -34,6 +38,8 @@ var _config: Dictionary
 var _store: SaveStore  # null when this run doesn't save
 var _autosave_every_ticks := 0
 var _stop_file := ""
+var _client_server: ClientServer
+var _client_port := ""  # "" = the one in the world settings
 
 
 func _ready() -> void:
@@ -52,12 +58,17 @@ func _ready() -> void:
 		_run_ticks(_value_of(RUN_TICKS_ARG, args), save_dir)
 	elif SERVER_ARG in args:
 		_stop_file = _value_of(STOP_FILE_ARG, args)
+		_client_port = _value_of(CLIENT_PORT_ARG, args)
+		if CLIENT_PORT_ARG in args and not _client_port.is_valid_int():
+			_fail("%s needs a port number" % CLIENT_PORT_ARG)
+			return
 		_start_server(SaveStore.DEFAULT_DIR if save_dir.is_empty() else save_dir)
 
 
 func _process(delta: float) -> void:
 	for i in _clock.advance(delta):
 		_step()
+	_client_server.poll(_world)
 	if not _stop_file.is_empty() and FileAccess.file_exists(_stop_file):
 		set_process(false)
 		_finish("server: stopped")
@@ -65,13 +76,25 @@ func _process(delta: float) -> void:
 
 func _start_server(save_dir: String) -> void:
 	_store = SaveStore.new(save_dir)
+	if not _open_world() or not _listen_for_clients():
+		return
 	# A new world is saved right away, so its id lasts from the first start.
-	if not _open_world() or not _save():
+	if not _save():
 		return
 	_clock = TickClock.new(int(_config["max_catchup_ticks_per_frame"]))
 	Engine.max_fps = SERVER_MAX_FPS
 	set_process(true)
 	print("server: started at tick %d (%s)" % [_world.tick, _world.time_text()])
+	print("server: clients can connect on port %d" % _client_server.port())
+
+
+func _listen_for_clients() -> bool:
+	_client_server = ClientServer.new(_config["max_snapshots_per_second"])
+	var port := int(_config["client_port"]) if _client_port.is_empty() else _client_port.to_int()
+	if port < 0 or port > 65535 or _client_server.listen(port) != OK:
+		_fail("can't listen for clients on port %d; is another server running?" % port)
+		return false
+	return true
 
 
 func _run_ticks(count: String, save_dir: String) -> void:

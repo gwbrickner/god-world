@@ -24,7 +24,10 @@
         "snapshot",
         "inspect",
         "villager_detail",
-        "set_speed"
+        "set_speed",
+        "command",
+        "command_status",
+        "command_confirm"
       ]
     },
     "id": {
