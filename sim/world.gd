@@ -107,6 +107,7 @@ func step() -> void:
 	_tick += 1
 	for id in entities:
 		entities[id].step(self)
+	stores.step(self)
 	if routine != null:
 		routine.step(self)
 
