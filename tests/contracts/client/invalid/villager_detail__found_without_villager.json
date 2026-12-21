@@ -1,0 +1,10 @@
+{
+  "v": 1,
+  "type": "villager_detail",
+  "id": "sim-1",
+  "tick": 1,
+  "body": {
+    "re": "c-1",
+    "found": true
+  }
+}

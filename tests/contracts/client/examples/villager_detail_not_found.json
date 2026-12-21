@@ -1,0 +1,10 @@
+{
+  "v": 1,
+  "type": "villager_detail",
+  "id": "sim-000403",
+  "tick": 1442,
+  "body": {
+    "re": "client-000003",
+    "found": false
+  }
+}
