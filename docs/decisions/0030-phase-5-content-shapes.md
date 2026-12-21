@@ -14,6 +14,7 @@
 - **`work_hours`** in world.json: 08:00 to 16:00, meal at 12:00.
 - **`economy`** in world.json: `stock_targets` (jobs go to what's furthest below its target), `tool_speed` 1.5, `tool_uses` 40, `spoil_per_day` 0.05, `hungry_work_factor` 0.5, `hungry_trust_step` 0.02.
 
+- **Builders** (#199): the morning rule makes at most `economy.max_builder_share` (0.5) of the adults builders, so someone still gathers.
 - **Food balance** (measured on #205: 8 villagers eat about 27 food a day): the berry bushes regrow 10 a day and the fishing spot 18, so 28 in all. With 5% spoilage the store should settle near 20, less than a day's meals, so villagers forage at times. A drying rack's 0.2 lifts that to about 100. That makes the rack worth building, and food tight until then. These are calculations, to be checked in the Phase 5 run.
 
 All numbers are placeholders Graeson can tune.
