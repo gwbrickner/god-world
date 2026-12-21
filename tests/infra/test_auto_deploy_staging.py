@@ -73,6 +73,24 @@ def test_a_change_outside_the_world_moves_the_checkout_without_a_restart(staging
     assert staging.systemctl_calls().count("restart godworld-staging") == 1
 
 
+@pytest.mark.parametrize("name, folder", [("style.css", "panel"), ("panel-server.py", "infra")])
+def test_a_panel_change_restarts_only_the_panel(staging, name, folder):
+    staging.commit(name, folder=folder)
+    assert "restart only the panel" in staging.check("--dry-run").stdout
+    assert staging.systemctl_calls() == ""
+    r = staging.check()
+    assert r.returncode == 0, r.stderr
+    assert staging.git(staging.repo, "rev-parse", "HEAD") == staging.main()
+    assert staging.systemctl_calls().splitlines() == ["--user restart godworld-panel.service"]
+
+
+def test_a_panel_that_does_not_restart_is_pushed_once(staging):
+    staging.commit("style.css", folder="panel")
+    assert staging.check(FAKE_PANEL="1").returncode == 1
+    assert staging.check().returncode == 0
+    assert len(staging.sent()) == 1
+
+
 def test_a_checkout_ahead_of_main_is_not_restarted(staging):
     staging.git(staging.repo, "commit", "-q", "--allow-empty", "-m", "local")
     assert staging.check().returncode == 0

@@ -10,6 +10,7 @@ set -euo pipefail
 
 UNIT=godworld-staging.service
 BRAIN=godworld-brain.service # the world dials it; started first
+PANEL=godworld-panel.service
 STAGING="$HOME/godworld-staging"
 REPO="$STAGING/repo"
 UNIT_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
@@ -43,10 +44,10 @@ else
 fi
 
 run mkdir -p "$STAGING/saves" "$STAGING/memory" "$STAGING/thoughts" "$UNIT_DIR"
-# The brain first, so the world finds it when it starts. A checkout from
-# before the brain existed has only the world's unit.
+# The brain first, so the world finds it when it starts. An older checkout may not
+# have the brain's or the panel's unit yet.
 units=()
-for unit in "$BRAIN" "$UNIT"; do
+for unit in "$BRAIN" "$UNIT" "$PANEL"; do
   if [ -f "$REPO/infra/systemd/$unit" ] || [ "$dry" = 1 ]; then units+=("$unit"); fi
 done
 for unit in "${units[@]}"; do run cp "$REPO/infra/systemd/$unit" "$UNIT_DIR/$unit"; done
@@ -63,5 +64,8 @@ sleep "${GODWORLD_DEPLOY_WAIT:-5}"
 systemctl --user is-active --quiet "$UNIT" || fail "$UNIT isn't running; see journalctl --user -u godworld-staging"
 if [ -f "$UNIT_DIR/$BRAIN" ]; then
   systemctl --user is-active --quiet "$BRAIN" || fail "$BRAIN isn't running; see journalctl --user -u godworld-brain"
+fi
+if [ -f "$UNIT_DIR/$PANEL" ]; then
+  systemctl --user is-active --quiet "$PANEL" || fail "$PANEL isn't running; see journalctl --user -u godworld-panel"
 fi
 echo "deploy-staging: running $(git -C "$REPO" log -1 --format='%h %s')"

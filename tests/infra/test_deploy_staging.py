@@ -31,14 +31,16 @@ class Staging:
             folder.mkdir(parents=True)
         systemctl = fake_bin / "systemctl"
         systemctl.write_text(
-            f'#!/bin/sh\necho "$@" >> {self.calls}\ncase "$*" in *is-active*) exit "${{FAKE_ACTIVE:-0}}" ;; esac\n'
+            f'#!/bin/sh\necho "$@" >> {self.calls}\ncase "$*" in\n'
+            '*is-active*"$FAKE_DOWN"*) exit "${FAKE_ACTIVE:-0}" ;;\n'
+            '*restart*panel*) exit "${FAKE_PANEL:-0}" ;;\nesac\n'
         )
         systemctl.chmod(0o755)
         self.env = {"PATH": f"{fake_bin}:/usr/bin:/bin", "HOME": str(self.home), "GODWORLD_DEPLOY_WAIT": "0", **GIT_ENV}
 
         for script in ("deploy-staging.sh", "backup-staging.sh"):
             shutil.copy(ROOT / "infra" / script, self.origin / "infra")
-        for unit in ("godworld-staging.service", "godworld-brain.service"):
+        for unit in ("godworld-staging.service", "godworld-brain.service", "godworld-panel.service"):
             shutil.copy(ROOT / "infra/systemd" / unit, self.origin / "infra/systemd")
         self.git(self.origin, "init", "-q", "-b", "main")
         self.commit("first")
@@ -75,6 +77,8 @@ def test_first_deploy_installs_and_starts(staging):
     assert "--user restart godworld-staging.service" in calls
     assert (staging.home / ".config/systemd/user/godworld-brain.service").is_file()
     assert calls.index("restart godworld-brain.service") < calls.index("restart godworld-staging.service")
+    assert (staging.home / ".config/systemd/user/godworld-panel.service").is_file()
+    assert "--user enable --quiet godworld-panel.service" in calls and "--user restart godworld-panel.service" in calls
 
 
 def test_second_deploy_updates_to_the_latest_main(staging):
@@ -128,6 +132,11 @@ def test_a_world_that_does_not_stay_up_fails_the_deploy(staging):
     assert r.returncode == 1 and "isn't running" in r.stderr
 
 
+def test_a_panel_that_does_not_stay_up_fails_the_deploy(staging):
+    r = staging.deploy(FAKE_ACTIVE="3", FAKE_DOWN="godworld-panel")
+    assert r.returncode == 1 and "godworld-panel.service isn't running" in r.stderr
+
+
 def test_unknown_option_is_rejected(staging):
     assert staging.deploy("--force").returncode == 2
 
@@ -138,3 +147,10 @@ def test_unit_stops_only_the_launcher_so_the_world_is_saved():
     command = next(line for line in unit if line.startswith("ExecStart="))
     assert "infra/run-server.sh --save-dir" in command
     assert os.access(ROOT / "infra/run-server.sh", os.X_OK)
+
+
+def test_the_panel_unit_says_where_it_listens():
+    unit = (ROOT / "infra/systemd/godworld-panel.service").read_text().splitlines()
+    command = next(line for line in unit if line.startswith("ExecStart="))
+    assert command == "ExecStart=%h/godworld-staging/repo/infra/panel-server.py --port 8771 --bind 0.0.0.0"
+    assert os.access(ROOT / "infra/panel-server.py", os.X_OK)

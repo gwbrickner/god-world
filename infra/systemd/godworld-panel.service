@@ -1,0 +1,14 @@
+# The phone panel for the staging world, as a systemd *user* service on lead's
+# user. infra/deploy-staging.sh installs it with the world; see infra/README.md.
+[Unit]
+Description=god-world staging panel
+
+[Service]
+# Every address, so that a phone can reach it. The page has no login, which is
+# fine only because this VM is reached over Tailscale alone.
+ExecStart=%h/godworld-staging/repo/infra/panel-server.py --port 8771 --bind 0.0.0.0
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

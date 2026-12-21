@@ -47,16 +47,30 @@ if git -C "$REPO" merge-base --is-ancestor "$main" HEAD 2>/dev/null; then
 fi
 
 # A restart drops every connected client, so only restart for changes the
-# world runs on. Docs, tests and CI just move the checkout forward.
+# world runs on. The panel only needs its own restart. Docs, tests and CI just
+# move the checkout forward.
 WORLD_PATHS='^(sim/|content/|schemas/|brain/|infra/run-server\.sh$|infra/deploy-staging\.sh$|infra/systemd/)'
+PANEL_PATHS='^(panel/|infra/panel-server\.py$)'
 if git -C "$REPO" fetch --quiet origin main 2>/dev/null \
   && ! git -C "$REPO" diff --name-only HEAD FETCH_HEAD | grep -Eq "$WORLD_PATHS"; then
+  panel=0
+  if git -C "$REPO" diff --name-only HEAD FETCH_HEAD | grep -Eq "$PANEL_PATHS"; then panel=1; fi
   if [ "$dry" = 1 ]; then
     say "main moved to ${main:0:7} without touching the world; would move the checkout, no restart"
+    if [ "$panel" = 1 ]; then say "would restart only the panel"; fi
     exit 0
   fi
   if git -C "$REPO" merge --quiet --ff-only FETCH_HEAD 2>/dev/null; then
+    if [ "$panel" = 1 ] && ! systemctl --user restart godworld-panel.service; then
+      echo "$main" > "$FAILED"
+      notify_once "$main"
+      exit 1
+    fi
     rm -f "$FAILED" "$NOTIFIED"
+    if [ "$panel" = 1 ]; then
+      say "main moved to ${main:0:7}; restarted only the panel"
+      exit 0
+    fi
     say "main moved to ${main:0:7} without touching the world; checkout moved, no restart"
     exit 0
   fi
