@@ -119,6 +119,29 @@ def check_references(content_dir: Path) -> list[str]:
             errors.append(f"content/places/{pid}.json: resource item {resource.get('item')!r} is not in content/items/")
         if "regrow_per_day" in resource and "amount" not in resource:
             errors.append(f"content/places/{pid}.json: regrow_per_day needs an amount")
+    recipes = load_folder(content_dir, "recipes")
+
+    def need_items(where: str, field: str, ids) -> None:
+        for item in ids:
+            if item not in items:
+                errors.append(f"{where}: {field} has {item!r}, which is not in content/items/")
+
+    def need_recipes(where: str, ids) -> None:
+        for rid in ids:
+            if rid not in recipes:
+                errors.append(f"{where}: recipe {rid!r} is not in content/recipes/")
+
+    for bid, building in load_folder(content_dir, "buildings").items():
+        need_items(f"content/buildings/{bid}.json", "cost", building.get("cost", {}))
+        need_recipes(f"content/buildings/{bid}.json", building.get("place", {}).get("recipes", []))
+    for rid, recipe in recipes.items():
+        need_items(f"content/recipes/{rid}.json", "inputs", recipe.get("inputs", {}))
+        need_items(f"content/recipes/{rid}.json", "outputs", recipe.get("outputs", {}))
+    for jid, job in load_folder(content_dir, "jobs").items():
+        need_items(f"content/jobs/{jid}.json", "items", job.get("items", []))
+        need_recipes(f"content/jobs/{jid}.json", job.get("recipes", []))
+    config = load_folder(content_dir, "config").get("world", {})
+    need_items("content/config/world.json", "economy.stock_targets", config.get("economy", {}).get("stock_targets", {}))
     return errors
 
 

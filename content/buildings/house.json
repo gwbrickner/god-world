@@ -1,0 +1,27 @@
+{
+  "id": "house",
+  "label": "house",
+  "era": "medieval",
+  "requires_tech": [],
+  "cost": {
+    "wood": 40,
+    "stone": 10
+  },
+  "build_hours": 24,
+  "workers": 3,
+  "footprint": {
+    "w": 6,
+    "d": 5
+  },
+  "stages": [
+    "foundation",
+    "walls",
+    "roof"
+  ],
+  "place": {
+    "provides": [
+      "sleep"
+    ],
+    "beds": 4
+  }
+}

@@ -73,5 +73,25 @@
     "food_store": {
       "food": 90
     }
+  },
+  "work_hours": {
+    "start": "08:00",
+    "end": "16:00",
+    "meal": "12:00"
+  },
+  "economy": {
+    "stock_targets": {
+      "food": 60,
+      "wood": 40,
+      "stone": 20,
+      "clay": 10,
+      "fibre": 10,
+      "tool": 4
+    },
+    "tool_speed": 1.5,
+    "tool_uses": 40,
+    "spoil_per_day": 0.05,
+    "hungry_work_factor": 0.5,
+    "hungry_trust_step": 0.02
   }
 }
