@@ -8,8 +8,8 @@ yes, no and build it reach everyone who asked, that a build it has all its GitHu
 needs, and that the map has what the panel draws. With --recap it also comes back once, as
 someone who was away for 7 game hours, and waits for the recap.
 
-It only reads: the world as a client, the brain's memory file and thought log, and GitHub's
-issues. The recap costs one thought. It never answers a request, since those are Graeson's.
+It only reads: the world as a client, the brain's memory file, thought log and /v1/stats, and
+GitHub's issues. The recap costs one thought. It never answers a request, since those are Graeson's.
 When the board has what he needs for the answers that are left, it prints a line that starts
 with "<!-- READY FOR GRAESON". At the end it prints a Markdown report, and exits with 1 if
 any part failed.
@@ -25,6 +25,7 @@ import sqlite3
 import subprocess
 import sys
 import time
+import urllib.request
 from collections import Counter
 from contextlib import closing
 from datetime import UTC, datetime
@@ -34,6 +35,8 @@ import websockets
 
 HOME = Path.home() / "godworld-staging"
 CLIENT = "ws://127.0.0.1:8770/v1/client"
+STATS = "http://127.0.0.1:8765/v1/stats"
+STATS_EVERY_S = 60
 REPO = "gwbrickner/god-world"
 OWNER = "gwbrickner"
 LABEL = "villager-request"
@@ -326,6 +329,8 @@ class Run:
         self.seen = Tracker()
         self.reconnects = 0
         self.recap: dict | None = {} if args.recap else None
+        self.stats: list[dict] = []  # 10-minute windows
+        self.days: dict[str, dict[str, int]] = {}  # game day -> villager id -> thoughts done
 
     def finished(self) -> bool:
         start = self.seen.start_tick
@@ -374,8 +379,49 @@ async def come_back(run: Run) -> None:
         run.recap["problem"] = f"lost the connection: {e!r}"
 
 
+async def sample_stats(run: Run) -> None:
+    def read() -> dict:
+        with urllib.request.urlopen(run.args.stats, timeout=10) as response:
+            return json.load(response)
+
+    while True:
+        try:
+            stats = await asyncio.to_thread(read)
+            run.stats.append(stats["last_minutes"]["10"])
+            run.days |= stats["days"]
+        except (OSError, ValueError, KeyError):
+            pass  # the brain may be restarting
+        await asyncio.sleep(STATS_EVERY_S)
+
+
+def thinking(stats: list[dict], days: dict[str, dict[str, int]]) -> list[str]:
+    """How long thoughts waited and took, and who thought how often (decision 0034)."""
+    if not stats:
+        return ["- **Thinking:** /v1/stats couldn't be read."]
+
+    def average(values: list[float | None]) -> str:
+        known = [value for value in values if value is not None]
+        return f"{sum(known) / len(known):.1f} s" if known else "none"
+
+    longest = max((s["longest_wait_seconds"] or 0 for s in stats), default=0)
+    lines = [
+        f"- **Waiting for a turn** ({len(stats)} samples of 10-minute windows): average "
+        f"{average([s['average_wait_seconds'] for s in stats])}, longest {longest:.1f} s",
+        "- **Seconds per thought:** "
+        + ", ".join(
+            f"{depth} {average([s['average_llm_seconds_by_depth'][depth] for s in stats])}"
+            for depth in ("normal", "deep")
+        ),
+    ]
+    for day, counts in sorted(days.items(), key=lambda entry: int(entry[0])):
+        who = ", ".join(f"{villager} {count}" for villager, count in sorted(counts.items()))
+        lines.append(f"- **Thoughts on day {day}:** {who}")
+    return lines
+
+
 async def drive(run: Run) -> None:
     recap = asyncio.create_task(come_back(run))
+    stats = asyncio.create_task(sample_stats(run))
     while not run.finished():
         try:
             await session(run)
@@ -388,6 +434,7 @@ async def drive(run: Run) -> None:
             note(f"connection lost at {run.seen.time_text or '?'}: {reason}; reconnecting")
             await asyncio.sleep(run.args.retry_seconds)
     await recap
+    stats.cancel()
 
 
 def report(run: Run, rows: list[Row]) -> str:
@@ -407,6 +454,7 @@ def report(run: Run, rows: list[Row]) -> str:
     if run.recap is None:
         out.append("\n- **Recap:** not checked (no `--recap`).")
     out.append(f"\n- **Scholars' thoughts:** {idea_thoughts(run.args.thought_log, run.started_at)}")
+    out += thinking(run.stats, run.days)
     return "\n".join(out)
 
 
@@ -416,6 +464,7 @@ def main() -> None:
     parser.add_argument("--recap", action="store_true", help="also come back once after 7 game hours away")
     parser.add_argument("--recap-wait", type=float, default=RECAP_WAIT_S, help="real seconds to wait for the recap")
     parser.add_argument("--client", default=CLIENT, help="the world's client address")
+    parser.add_argument("--stats", default=STATS, help="the brain's stats address")
     parser.add_argument("--retry-seconds", type=float, default=10, help="between tries to reconnect")
     parser.add_argument("--memory-db", type=Path, default=HOME / "memory/memory.sqlite")
     parser.add_argument("--thought-log", type=Path, default=HOME / "thoughts/thoughts.jsonl")

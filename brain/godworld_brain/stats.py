@@ -24,6 +24,7 @@ class Stats:
         self._clock = clock
         self._started = clock()
         self._thoughts: deque[tuple[float, str, float | None, str | None]] = deque()  # and LLM seconds, depth
+        self._waits: deque[tuple[float, float]] = deque()  # when it got its turn, seconds in the queue
         self._prompts: deque[tuple[float, int, int]] = deque()  # when, tokens reused, tokens read
         self._days: dict[int, Counter[str]] = {}  # day -> villager id -> thoughts done
 
@@ -37,6 +38,11 @@ class Stats:
             self._days.setdefault(thinker.day, Counter())[thinker.villager_id] += 1
             for day in sorted(self._days)[:-DAYS]:
                 del self._days[day]
+        self._forget_old()
+
+    def add_wait(self, seconds: float) -> None:
+        """How long something waited for its turn. What was dropped doesn't count."""
+        self._waits.append((self._clock(), seconds))
         self._forget_old()
 
     def add_prompt(self, reused: int, read: int) -> None:
@@ -58,6 +64,7 @@ class Stats:
         recent = [t for t in self._thoughts if t[0] > now - minutes * 60]
         counts = Counter(status for _, status, _, _ in recent)
         prompts = [p for p in self._prompts if p[0] > now - minutes * 60]
+        waits = [seconds for when, seconds in self._waits if when > now - minutes * 60]
         seconds = [s for _, _, s, _ in recent if s is not None]
         # A brain that just started hasn't had the whole window yet.
         minutes_so_far = min(minutes, max(1.0, (now - self._started) / 60))
@@ -70,13 +77,15 @@ class Stats:
             "average_llm_seconds_by_depth": {
                 depth: _average([s for _, _, s, d in recent if d == depth and s is not None], 2) for depth in DEPTHS
             },
+            "average_wait_seconds": _average(waits, 2),
+            "longest_wait_seconds": round(max(waits), 2) if waits else None,
             "average_prompt_tokens_reused": _average([reused for _, reused, _ in prompts], 0),
             "average_prompt_tokens_processed": _average([read for _, _, read in prompts], 0),
         }
 
     def _forget_old(self) -> None:
         oldest = self._clock() - max(WINDOWS_MINUTES) * 60
-        for entries in (self._thoughts, self._prompts):
+        for entries in (self._thoughts, self._waits, self._prompts):
             while entries and entries[0][0] <= oldest:
                 entries.popleft()
 

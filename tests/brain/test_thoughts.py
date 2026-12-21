@@ -531,8 +531,12 @@ def test_stats_over_a_driven_clock():
     first, later, much_later, waiting = asyncio.run(run())
     normal, none = ({"average_llm_seconds_by_depth": {"normal": s, "deep": None}} for s in (15.0, None))
     counts = {"done": 2, "dropped": 1, "failed": 1}
+    waits = {"average_wait_seconds": 15.0, "longest_wait_seconds": 30.0}  # 0, 15 and 30 s
+    no_waits = dict.fromkeys(waits)
     no_prompts = {"average_prompt_tokens_reused": None, "average_prompt_tokens_processed": None}
-    assert first["1"] == counts | {"thoughts_per_minute": 2.0, "average_llm_seconds": 15.0} | normal | no_prompts
+    assert (
+        first["1"] == counts | {"thoughts_per_minute": 2.0, "average_llm_seconds": 15.0} | normal | waits | no_prompts
+    )
     nothing = {
         "done": 0,
         "dropped": 0,
@@ -540,9 +544,11 @@ def test_stats_over_a_driven_clock():
         "thoughts_per_minute": 0.0,
         "average_llm_seconds": None,
     }
-    nothing |= none | no_prompts
+    nothing |= none | no_waits | no_prompts
     assert later["1"] == nothing
-    assert later["10"] == counts | {"thoughts_per_minute": 0.21, "average_llm_seconds": 15.0} | normal | no_prompts
+    assert (
+        later["10"] == counts | {"thoughts_per_minute": 0.21, "average_llm_seconds": 15.0} | normal | waits | no_prompts
+    )
     assert much_later["60"] == nothing
     assert waiting == 0
 

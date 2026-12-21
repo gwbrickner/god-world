@@ -216,6 +216,7 @@ def run_against_a_world(tmp_path, memory_db, recap_text: str | None):
         async with websockets.serve(play, "127.0.0.1", 0) as server:
             port = server.sockets[0].getsockname()[1]
             args = argparse.Namespace(days=1, recap=True, recap_wait=0.5, retry_seconds=0.01)
+            args.stats = "http://127.0.0.1:1/v1/stats"  # nobody's there
             args.client, args.thought_log = f"ws://127.0.0.1:{port}", tmp_path / "thoughts.jsonl"
             run = phase6.Run(args)
             async with asyncio.timeout(20):
@@ -236,6 +237,35 @@ def test_a_run_over_two_connections(tmp_path, memory_db, capsys, monkeypatch):
     text = phase6.report(run, rows)
     assert "**Phase 6 check: passed.**" in text
     assert "It / was quiet." in text
+    assert "/v1/stats couldn't be read" in text
+
+
+def test_how_the_thoughts_went():
+    def window(wait: float | None, longest: float | None, normal: float | None, deep: float | None) -> dict:
+        return {
+            "average_wait_seconds": wait,
+            "longest_wait_seconds": longest,
+            "average_llm_seconds_by_depth": {"normal": normal, "deep": deep},
+        }
+
+    stats = [window(10, 40, 15, None), window(None, None, None, None), window(20, 90.25, 17, 33)]
+    lines = phase6.thinking(stats, {"10": {"tom": 4}, "9": {"tom": 5, "ana": 6}})
+    assert "average 15.0 s, longest 90.2 s" in lines[0]
+    assert "normal 16.0 s, deep 33.0 s" in lines[1]
+    assert lines[2:] == ["- **Thoughts on day 9:** ana 6, tom 5", "- **Thoughts on day 10:** tom 4"]
+    assert "normal none, deep none" in phase6.thinking([stats[1]], {})[1]
+
+
+def test_the_stats_it_reads_are_the_brains():
+    from godworld_brain.stats import Stats, Thinker
+
+    stats = Stats()
+    stats.add_wait(2)
+    stats.add("ok", 3, Thinker("mira", 1, "deep"))
+    lines = phase6.thinking([stats.report()["10"]], stats.report_days())
+    assert "longest 2.0 s" in lines[0]
+    assert "deep 3.0 s" in lines[1]
+    assert lines[2].endswith("mira 1")
 
 
 def test_no_recap_fails(tmp_path, memory_db):

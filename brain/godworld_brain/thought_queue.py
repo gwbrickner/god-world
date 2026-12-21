@@ -27,6 +27,7 @@ class _Job:
     think: Callable[[], Awaitable[str]]
     drop: Callable[[], Awaitable[object]]
     thinker: Thinker | None
+    since: float
 
 
 class ThoughtQueue:
@@ -79,7 +80,7 @@ class ThoughtQueue:
         `think` calls the model once and returns "ok" or "failed". When there's one
         job too many, the least important, oldest first, gets its `drop` called instead.
         """
-        self._waiting.append(_Job(PRIORITY.index(kind), next(self._numbers), think, drop, thinker))
+        self._waiting.append(_Job(PRIORITY.index(kind), next(self._numbers), think, drop, thinker, self._clock()))
         self._has_work.set()
         if len(self._waiting) > self._limit:
             least = min(self._waiting, key=lambda job: (-job.rank, job.number))
@@ -104,6 +105,7 @@ class ThoughtQueue:
             first = min(self._waiting, key=lambda job: (job.rank, job.number))
             self._waiting.remove(first)
             started = self._clock()
+            self.stats.add_wait(started - first.since)
             status = await first.think()
             self.stats.add(status, self._clock() - started, first.thinker)
 
