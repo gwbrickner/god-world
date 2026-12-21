@@ -83,7 +83,7 @@ What villagers want from you waits on the board (`sim/requests.gd`, decision 003
 
 ### While you were away
 
-The world keeps a chronicle (`sim/chronicle.gd`): one line for each talk with a known subject, finished building, and request that you answered or that got made, up to the newest 200. When a client says in its `hello` that it last saw a tick more than a game hour back, the sim asks the brain for a recap of what's in there since then (`sim/recaps.gd`), and sends the few sentences to that client only. Without a brain there's no recap. The panel will show it with #254.
+The world keeps a chronicle (`sim/chronicle.gd`): one line for each talk with a known subject, finished building, and request that you answered or that got made, up to the newest 200. When a client says in its `hello` that it last saw a tick more than 6 game hours back, the sim asks the brain for a recap of what's in there since then (`sim/recaps.gd`), and sends the few sentences to that client only. Only one is written at a time. Without a brain there's no recap. The panel will show it with #254.
 
 ### Saves
 

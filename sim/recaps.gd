@@ -8,14 +8,16 @@ const Thoughts := preload("res://thoughts.gd")
 const Villager := preload("res://villager.gd")
 const World := preload("res://world.gd")
 
-## Ticks. Whoever was away for this long or less missed too little.
-const SHORT_BREAK := 60
+## Ticks. Whoever was away for this long or less missed too little. A placeholder, long
+## enough that a phone doesn't cost a thought each time its screen was locked.
+const SHORT_BREAK := 360
 
 ## The most lines in a request (thought_request.schema.json).
 const MAX_LINES := 40
 
 var _server: ClientServer
 var _thoughts: Thoughts
+var _is_waiting := false  # for one that's being written
 
 
 func _init(server: ClientServer, thoughts: Thoughts) -> void:
@@ -26,7 +28,7 @@ func _init(server: ClientServer, thoughts: Thoughts) -> void:
 
 ## A tick ahead of the world's is from before it went back to an older save.
 func _on_client_returned(world: World, client: ClientServer.Client, last_seen_tick: int) -> void:
-	if world.tick - last_seen_tick <= SHORT_BREAK:
+	if _is_waiting or world.tick - last_seen_tick <= SHORT_BREAK:
 		return
 	var names := {}
 	for villager: Villager in world.entities_of("villager"):
@@ -37,7 +39,7 @@ func _on_client_returned(world: World, client: ClientServer.Client, last_seen_ti
 		"lines": world.chronicle.lines_since(last_seen_tick, MAX_LINES),
 		"names": names,
 	}
-	_thoughts.ask_about_village(
+	_is_waiting = _thoughts.ask_about_village(
 		world, {"kind": "recap"}, _on_answer.bind(client, last_seen_tick), {"recap": recap}
 	)
 
@@ -45,5 +47,6 @@ func _on_client_returned(world: World, client: ClientServer.Client, last_seen_ti
 func _on_answer(
 	_world: World, body: Dictionary, client: ClientServer.Client, last_seen_tick: int
 ) -> void:
+	_is_waiting = false
 	if body["status"] == "ok" and body.has("recap"):
 		_server.send_if_open(client, "recap", {"since_tick": last_seen_tick, "text": body["recap"]})

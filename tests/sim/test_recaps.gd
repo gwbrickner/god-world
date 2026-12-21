@@ -125,7 +125,7 @@ func test_who_was_away_gets_a_recap_and_nobody_else() -> void:
 	_run_to(30)
 	_world.chronicle.add(5, "too long ago")
 	_world.chronicle.add(20, "The storehouse was finished")
-	_run_to(100)
+	_run_to(400)
 	_listen()
 	var other := _open_panel(-1)
 	assert_eq(_asked(), [])
@@ -150,10 +150,10 @@ func test_who_was_away_gets_a_recap_and_nobody_else() -> void:
 
 
 func test_no_recap_after_a_short_break_or_from_the_future() -> void:
-	_run_to(100)
+	_run_to(400)
 	_listen()
 	_open_panel(40)
-	_open_panel(100)
+	_open_panel(400)
 	_open_panel(5000)
 	assert_eq(_asked(), [])
 	_open_panel(39)
@@ -161,18 +161,36 @@ func test_no_recap_after_a_short_break_or_from_the_future() -> void:
 
 
 func test_no_answer_means_no_recap() -> void:
-	_run_to(100)
+	_run_to(400)
 	_listen()
 	var client := _open_panel(0)
 	_answer_recap("failed")
 	assert_eq(_recaps_of(client), [])
 	client = _open_panel(0)
+	assert_eq(_asked().size(), 2, "a failed one doesn't block the next")
 	_brain.lost.emit()
 	assert_eq(_recaps_of(client), [])
+	client = _open_panel(0)
+	assert_eq(_asked().size(), 3, "and neither does a dropped one")
+	_answer_recap()
+	assert_eq(_recaps_of(client).size(), 1)
+
+
+func test_only_one_is_written_at_a_time() -> void:
+	_run_to(400)
+	_listen()
+	var first := _open_panel(0)
+	var second := _open_panel(0)
+	assert_eq(_asked().size(), 1)
+	_answer_recap()
+	assert_eq(_recaps_of(first).size(), 1)
+	assert_eq(_recaps_of(second), [])
+	_open_panel(0)
+	assert_eq(_asked().size(), 2)
 
 
 func test_a_client_that_left_meanwhile_is_no_problem() -> void:
-	_run_to(100)
+	_run_to(400)
 	_listen()
 	var client := _open_panel(0)
 	client.close()
@@ -186,7 +204,7 @@ func test_a_client_that_left_meanwhile_is_no_problem() -> void:
 
 
 func test_without_a_brain_nothing_is_asked() -> void:
-	_run_to(100)
+	_run_to(400)
 	_listen()
 	var config := Content.load_object("config", "world")
 	_recaps = Recaps.new(_server, Thoughts.new(BrainLink.new(), config))
