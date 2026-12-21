@@ -5,6 +5,7 @@ extends RefCounted
 
 const BrainLink := preload("res://brain_link.gd")
 const ClientServer := preload("res://client_server.gd")
+const OrderReport := preload("res://order_report.gd")
 const Orders := preload("res://orders.gd")
 const Thoughts := preload("res://thoughts.gd")
 const Villager := preload("res://villager.gd")
@@ -17,7 +18,11 @@ const LOST_BRAIN := "the brain disconnected"
 class Command:
 	extends RefCounted
 	var re := ""  # the id of the client's message
-	var status := "thinking"  # or "planned", or "confirmed" while waiting for the orders
+	# Or "planned", then "confirmed" while waiting for the orders, then "deciding"
+	# while villagers think about them.
+	var status := "thinking"
+	var summary := ""
+	var report := OrderReport.new()
 	var told := {}  # the last command_status sent about it
 
 
@@ -92,11 +97,14 @@ func _on_brain_message(world: World, type: String, body: Dictionary) -> void:
 		return
 	# The brain can give up at any time, such as when a plan was confirmed too late.
 	if body["orders"].is_empty() and body["re"] in _open:
+		if _open[body["re"]].status == "deciding":
+			return
 		_finish(body["re"], "failed", body["summary"])
 		return
 	if not _is_waiting_as(body["re"], "thinking", type):
 		return
 	_open[body["re"]].status = "planned"
+	_open[body["re"]].summary = body["summary"]
 	_tell(body["re"], "planned", {"summary": body["summary"]})
 
 
@@ -104,21 +112,41 @@ func _on_orders(world: World, body: Dictionary) -> void:
 	var id: String = body["command_id"]
 	if not _is_waiting_as(id, "confirmed", "god_orders"):
 		return
-	var problems := PackedStringArray()
+	var report := _open[id].report
 	for order: Dictionary in body["orders"]:
-		var problem := _orders.hand_out(order, world)
+		var problem := _orders.hand_out(order, world, report)
 		if not problem.is_empty():
 			print("command: dropped an order of %s: %s" % [id, problem])
-			problems.append(problem)
-	var is_carried_out: bool = problems.size() < body["orders"].size()
-	var detail := "" if problems.is_empty() else "Not everything worked: %s" % problems[0]
-	_finish(id, "carried_out" if is_carried_out else "failed", detail)
+			report.problems.append(problem)
+	if report.problems.size() >= body["orders"].size():
+		_finish(id, "failed", report.detail(world))
+	elif report.thinking == 0:
+		_carried_out(id, world)
+	else:
+		_open[id].status = "deciding"
+		_tell(id, "thinking")
+		report.decided.connect(_on_decided.bind(id, world))
+
+
+func _on_decided(id: String, world: World) -> void:
+	if id in _open and _open[id].report.thinking == 0:
+		_carried_out(id, world)
+
+
+## With the plan again if there's something to say about it, since by now it may
+## be a while ago.
+func _carried_out(id: String, world: World) -> void:
+	var detail := _open[id].report.detail(world)
+	var summary := _open[id].summary
+	_finish(id, "carried_out", detail, {} if detail.is_empty() else {"summary": summary})
 
 
 ## The brain forgets its commands when the link drops, so nobody will answer.
+## Orders that were handed out go on: whoever was thinking about one just obeys.
 func _on_brain_lost() -> void:
 	for id: String in _open.keys():
-		_finish(id, "failed", LOST_BRAIN)
+		if id in _open and _open[id].status != "deciding":
+			_finish(id, "failed", LOST_BRAIN)
 
 
 func _is_waiting_as(id: String, status: String, message_type: String) -> bool:
@@ -128,8 +156,8 @@ func _is_waiting_as(id: String, status: String, message_type: String) -> bool:
 	return false
 
 
-func _finish(id: String, status: String, detail := "") -> void:
-	_tell(id, status, {} if detail.is_empty() else {"detail": detail})
+func _finish(id: String, status: String, detail := "", more := {}) -> void:
+	_tell(id, status, more if detail.is_empty() else more.merged({"detail": detail}))
 	_open.erase(id)
 
 

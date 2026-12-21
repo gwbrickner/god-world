@@ -178,6 +178,16 @@ func test_what_did_not_work_is_shown_after_carrying_out_the_rest() -> void:
 	assert_true(_clients[0].command_box.close.visible)
 
 
+func test_who_pushed_back_is_shown_under_the_plan() -> void:
+	await _tell("planned", {"summary": SUMMARY})
+	await _tell("thinking")
+	assert_false(_clients[1].command_box.confirm.visible, "it's too late to cancel")
+	await _tell("carried_out", {"summary": SUMMARY, "detail": "Tom refused."})
+	for client in _clients:
+		assert_eq(client.command_box.text(), SUMMARY + "\nTom refused.")
+		assert_true(client.command_box.close.visible)
+
+
 func test_a_plan_comes_before_other_commands() -> void:
 	await _tell("thinking", {}, "cmd-1")
 	await _tell("failed", {"detail": "no"}, "cmd-2")
