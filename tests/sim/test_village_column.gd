@@ -54,10 +54,10 @@ func test_a_little_needs_no_scrolling() -> void:
 
 
 func test_a_lot_stays_in_the_window_and_scrolls() -> void:
-	await _show(12, 3)
+	await _show(12, 8)
 	assert_lte(_column.get_global_rect().end.y, 720.0 - VillageColumn.ROOM_BELOW + 1.0)
 	assert_almost_eq(_column.size.x, VillageColumn.VillagePanel.WIDTH + 12.0, 1.0)
-	var last: Button = _column.proposals.turn_down["p2"]
+	var last: Button = _column.proposals.turn_down["p7"]
 	assert_gt(last.get_global_rect().end.y, 720.0, "below the window at first")
 	for i in 60:
 		_wheel_down()
