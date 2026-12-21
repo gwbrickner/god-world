@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/gwbrickner/god-world/schemas/building.schema.json",
+  "title": "Building",
+  "description": "EXAMPLE schema, copied field-for-field from the design doc's bakery example. Not final: the real building schema gets designed with Graeson in phase 5.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "era",
+    "requires_tech",
+    "cost",
+    "build_hours",
+    "workers",
+    "provides_actions",
+    "model"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "era": { "type": "string" },
+    "requires_tech": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "cost": {
+      "type": "object",
+      "additionalProperties": { "type": "integer", "minimum": 0 }
+    },
+    "build_hours": { "type": "integer", "minimum": 1 },
+    "workers": { "type": "integer", "minimum": 1 },
+    "provides_actions": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "model": {
+      "type": "string",
+      "pattern": "^res://"
+    }
+  }
+}

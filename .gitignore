@@ -1,0 +1,55 @@
+# --- Models (live in /srv/models, never in the repo) ---
+*.gguf
+*.safetensors
+*.ggml
+/models/
+
+# --- World saves and databases ---
+*.sqlite
+*.sqlite3
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+saves/
+/backups/
+
+# --- Godot ---
+.godot/
+*.import.tmp
+/android/
+# Export output
+sim/build/
+sim/export/
+*.pck
+*.x86_64
+*.exe
+*.apk
+
+# --- Python ---
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.egg-info/
+
+# --- Node (panel, later) ---
+node_modules/
+
+# --- Secrets ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+credentials.json
+
+# --- Local tool state ---
+.claude/settings.local.json
+.DS_Store
+*.swp
+*~

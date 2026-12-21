@@ -1,0 +1,19 @@
+[project]
+name = "god-world"
+version = "0.0.0"
+description = "Python tooling for god-world: brain service and test suites"
+requires-python = ">=3.12,<3.13"
+dependencies = []
+
+[dependency-groups]
+dev = [
+    "jsonschema>=4.26.0",
+    "pytest>=9.2.0",
+]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"

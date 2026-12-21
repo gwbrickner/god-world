@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/gwbrickner/god-world/schemas/action.schema.json",
+  "title": "Action",
+  "description": "EXAMPLE schema, copied field-for-field from the design doc's bake_bread example. Not final: the real action schema gets designed with Graeson before phase 3/5 relies on it.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "inputs", "outputs", "skill", "minutes", "llm_hint"],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "inputs": {
+      "type": "object",
+      "additionalProperties": { "type": "integer", "minimum": 0 }
+    },
+    "outputs": {
+      "type": "object",
+      "additionalProperties": { "type": "integer", "minimum": 0 }
+    },
+    "skill": { "type": "string" },
+    "minutes": { "type": "integer", "minimum": 1 },
+    "llm_hint": { "type": "string", "minLength": 1 }
+  }
+}
