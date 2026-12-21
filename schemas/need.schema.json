@@ -60,6 +60,13 @@
       "minimum": 0,
       "maximum": 100,
       "description": "a villager starts acting on this need once it falls below this value (placeholder)"
+    },
+    "urgent_memory": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 160,
+      "pattern": "\\{name\\}",
+      "description": "The memory line when this need gets urgent; {name} is the villager's name. Phase 4 (#108)."
     }
   }
 }

@@ -57,7 +57,7 @@ func _init(needs: Array[Dictionary], schedule: Dictionary, config: Dictionary) -
 func step(world: RefCounted) -> void:
 	var villagers: Array = world.entities_of("villager")
 	for villager: Villager in villagers:
-		_change_needs(villager)
+		_change_needs(villager, world)
 	for villager: Villager in villagers:
 		_choose(villager, villagers, world)
 
@@ -68,7 +68,7 @@ func is_bedtime(minute_of_day: int) -> bool:
 	return minute_of_day >= _sleep_from or minute_of_day < _sleep_to
 
 
-func _change_needs(villager: Villager) -> void:
+func _change_needs(villager: Villager, world: RefCounted) -> void:
 	var doing := villager.doing()
 	for need in _needs:
 		var id: String = need["id"]
@@ -81,7 +81,10 @@ func _change_needs(villager: Villager) -> void:
 			per_hour = need["refill_per_hour"]
 		elif doing != SLEEP or need["decays_while_asleep"]:
 			per_hour = -need["decay_per_hour"]
-		villager.set_need(id, villager.needs[id] + per_hour / MINUTES_PER_HOUR)
+		var before: float = villager.needs[id]
+		villager.set_need(id, before + per_hour / MINUTES_PER_HOUR)
+		if before >= _urgent_need_below and villager.needs[id] < _urgent_need_below:
+			world.need_got_urgent.emit(world, villager, need)
 
 
 ## Whether an order from the god keeps them from choosing for themselves. It's
@@ -115,7 +118,7 @@ func _choose(villager: Villager, villagers: Array, world: RefCounted) -> void:
 	if _is_under_orders(villager, world):
 		return
 	if villager.activity == TALK and world.tick >= villager.talk_until:
-		villager.stop_talking()
+		villager.end_talk(world)
 
 	var scores := {
 		SLEEP: BEDTIME_SCORE if is_bedtime(world.calendar.minute_of_day(world.tick)) else 0.0,

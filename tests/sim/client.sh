@@ -45,7 +45,7 @@ timeout 60 "$GODOT" --headless --path "$ROOT/sim" -s "$ROOT/tests/sim/client_pro
   || fail "client failed"
 (cd "$ROOT" && "$UV" run --frozen python tests/sim/check_client_messages.py) <"$TMP/client.log" || fail "messages break the contract"
 grep -q '^FAIL' "$TMP/brain.log" && fail "messages to the brain break the contract"
-for expected in '"type": "god_command"' '"confirmed": false'; do
+for expected in '"type": "god_command"' '"confirmed": false' '"type": "memory_event"'; do
   grep -q "$expected" "$TMP/brain.log" || fail "the brain never got $expected"
 done
 
