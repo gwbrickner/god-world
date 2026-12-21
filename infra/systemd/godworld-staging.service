@@ -1,0 +1,20 @@
+# The staging world, as a systemd *user* service. infra/deploy-staging.sh
+# installs it; see infra/README.md. Assumes the default ~/godworld-staging.
+[Unit]
+Description=god-world staging world
+# A save that can't be loaded fails every start, so give up after 5 tries.
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
+[Service]
+Environment=GODOT=%h/.local/bin/godot
+ExecStart=%h/godworld-staging/repo/infra/run-server.sh --save-dir %h/godworld-staging/saves
+Restart=on-failure
+RestartSec=5
+# SIGTERM only the launcher, which saves the world before Godot exits. The
+# default would also signal Godot directly and kill it before it can save.
+KillMode=mixed
+TimeoutStopSec=60
+
+[Install]
+WantedBy=default.target
