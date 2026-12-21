@@ -50,6 +50,7 @@ func before_each() -> void:
 func _start(offers_per_day: int) -> void:
 	var config := Content.load_object("config", "world")
 	config["proposals"]["offers_per_day"] = offers_per_day
+	config["proposals"]["max_open"] = 3
 	_world = NewWorld.create(config)
 	assert_eq(NewWorld.populate(_world), "")
 	_brain = PretendBrain.new()
@@ -238,6 +239,18 @@ func test_the_adults_take_turns_one_a_morning() -> void:
 	had_one.sort()
 	assert_eq(had_one, adults.map(func(v: Villager) -> String: return v.id))
 	assert_eq(_offered(), [had_one[0]], "and then from the start")
+
+
+func test_three_a_morning_are_three_different_ones() -> void:
+	_start(3)
+	var first := _offered()
+	for i in DAY:
+		_world.step()
+	var second := _offered()
+	assert_eq(first.size(), 3)
+	assert_eq(second.size(), 3)
+	for id: String in second:
+		assert_does_not_have(first, id)
 
 
 func test_children_and_elders_get_no_offer() -> void:
