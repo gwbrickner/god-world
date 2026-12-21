@@ -374,6 +374,17 @@
         }
       },
       "description": "ages that make a villager a child or an elder, for life_stage in thought requests. Placeholders until Phase 7 (life cycle)."
+    },
+    "starting_stock": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "description": "store place id -> item -> count a world starts with; a world that gets this from an update gets it once (decision 0028, point 6; placeholder)"
     }
   }
 }

@@ -1,0 +1,14 @@
+{
+  "id": "berry_bushes",
+  "label": "Berry bushes",
+  "x": -42,
+  "z": -6,
+  "radius": 3,
+  "provides": [],
+  "resource": {
+    "item": "food",
+    "minutes_per_unit": 20,
+    "amount": 60,
+    "regrow_per_day": 12
+  }
+}

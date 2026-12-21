@@ -68,5 +68,10 @@
   "life_stages": {
     "child_below": 16,
     "elder_from": 60
+  },
+  "starting_stock": {
+    "food_store": {
+      "food": 90
+    }
   }
 }
