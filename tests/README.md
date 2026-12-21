@@ -5,8 +5,10 @@
 | `content/` | Content files vs schemas, plus tests of the checker | `make test-content` |
 | `contracts/` | Sim-brain message examples vs `schemas/messages/` | `make test-contracts` |
 | `brain/` | Brain service unit tests (fake LLM only, never a real model) | `make test-brain` |
-| `sim/` | Godot headless smoke and soak tests | `make test-sim` |
+| `sim/` | Godot headless: `smoke.sh` (boots cleanly), `modes.sh` (command-line modes), `test_*.gd` (GUT unit tests, run by `unit.sh`) | `make test-sim` |
 | `infra/` | Infra script tests (dry runs, never a real push) | `make test-infra` |
 | `ci/` | CI tooling (PR title and template check) | `make test-ci` |
 
 `make test` runs all of them.
+
+GUT 9.6.1 is vendored in `sim/addons/gut` (decision 0010), exactly as released. `unit.sh` also fails the run when a test script doesn't parse or no test ran, because GUT itself exits 0 in both cases.

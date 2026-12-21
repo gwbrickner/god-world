@@ -2,7 +2,8 @@
 # Every tool is pinned in uv.lock (decision 0007), so hooks run through
 # `uv run --frozen` and pre-commit downloads nothing.
 default_install_hook_types: [pre-commit]
-exclude: ^(uv\.lock|sim/\.godot/.*)$
+# sim/addons/ is vendored third-party code, kept exactly as released.
+exclude: ^(uv\.lock|sim/\.godot/.*|sim/addons/.*)$
 
 repos:
   - repo: local
