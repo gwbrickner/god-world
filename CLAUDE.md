@@ -49,7 +49,7 @@ Graeson wants lead and builder to work autonomously. He stays high-level and onl
 ### At the start of every session (both agents)
 
 1. **Watch your mailbox.** Start Claude Code's Monitor tool on `infra/agent-msg.sh watch` (persistent). Each `MAIL` line means a message for you: run `infra/agent-msg.sh read` and act on it right away. Send with `infra/agent-msg.sh send <lead|builder> "<message>"`. Use it for questions, directions and heads-ups between lead and builder. Anything decided still gets written on the issue or in `docs/decisions/`, because the mailbox isn't the record.
-2. **Start your check-in loop** (every 15 minutes): GitHub comments addressed to you, your PRs' CI and `hold`, and your issues.
+2. **Start your check-in loop** (every 15 minutes): GitHub comments addressed to you, your PRs' CI and `hold`, and your issues. **Each check-in starts with `infra/usage-check.sh`.** At exit 3 (80% of your account's week, decision 0029): leave handoffs, report, stop your loops, and schedule one restart at the reset time.
 3. **Full summaries** on the phase's Status issue every 2 hours or so and at the end of the session (docs/conventions.md, Progress reports). Short updates are posted automatically.
 4. Then pick up where GitHub says things stand, and keep going.
 
