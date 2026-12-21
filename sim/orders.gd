@@ -320,5 +320,6 @@ func _carry_out(order: Dictionary, villager: Villager, world: RefCounted, outcom
 	villager.linger_until = 0
 	villager.activity = id
 	villager.order = order
+	villager.task = {}
 	_answered(order, villager, world, outcome)
 	return true

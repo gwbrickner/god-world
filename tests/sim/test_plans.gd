@@ -124,7 +124,12 @@ func test_everyone_asks_for_one_plan_a_day() -> void:
 	assert_eq(asked.size(), 16, "8 villagers, 2 days")
 	for i in 16:
 		assert_eq(schemas.check(JSON.parse_string(JSON.stringify(asked[i]))), "")
-		assert_eq(asked[i]["body"]["trigger"], {"kind": "morning_plan"})
+		var trigger: Dictionary = asked[i]["body"]["trigger"]
+		assert_eq(trigger["kind"], "morning_plan")
+		var is_adult: bool = asked[i]["body"]["villager"]["life_stage"] == "adult"
+		assert_eq(trigger.has("detail"), is_adult, "only adults have work to plan around")
+		if is_adult:
+			assert_string_contains(trigger["detail"], "from 08:00 to 16:00, with a meal at 12:00")
 		assert_eq(asked[i]["tick"], 1 if i < 8 else DAY, "06:01 on the first day, then 06:00")
 
 
@@ -175,7 +180,7 @@ func test_a_plan_is_followed_in_order_and_then_they_wander() -> void:
 	)
 	_run(40)
 	assert_eq(_tom.goals, [])
-	assert_eq(_tom.activity, "wander")
+	assert_eq(_tom.activity, "work", "the plan is done and it's past 08:00")
 
 
 func test_what_the_client_shows_on_the_way() -> void:

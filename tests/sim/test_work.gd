@@ -1,0 +1,197 @@
+extends GutTest
+## Work hours (decision 0028): adults gather what the village needs from 08:00 to
+## 16:00, with a meal at 12:00.
+
+const Content := preload("res://content.gd")
+const Messages := preload("res://client_messages.gd")
+const NewWorld := preload("res://new_world.gd")
+const Orders := preload("res://orders.gd")
+const Place := preload("res://place.gd")
+const SaveStore := preload("res://save_store.gd")
+const Villager := preload("res://villager.gd")
+const World := preload("res://world.gd")
+
+const DIR := "user://gut_work_saves"
+
+## Ticks. The world starts at 06:00.
+const START := 2 * 60
+const MEAL := 6 * 60
+const END := 10 * 60
+const DAY := 1440
+
+var _world: World
+var _tom: Villager
+
+
+func before_each() -> void:
+	_world = _new_world()
+	_tom = _world.entities["tom"]
+
+
+func after_each() -> void:
+	if DirAccess.dir_exists_absolute(DIR):
+		for file in DirAccess.get_files_at(DIR):
+			DirAccess.remove_absolute(DIR.path_join(file))
+		DirAccess.remove_absolute(DIR)
+
+
+func _new_world(changes := {}) -> World:
+	var config := Content.load_object("config", "world")
+	config.merge(changes, true)
+	var world := NewWorld.create(config)
+	assert_eq(NewWorld.populate(world), "")
+	return world
+
+
+## Runs to a tick, with everyone fed and not lonely on the way.
+func _run_well_to(tick: int) -> void:
+	while _world.tick < tick:
+		for villager: Villager in _world.entities_of("villager"):
+			for need: String in villager.needs:
+				villager.set_need(need, 100.0)
+		_world.step()
+
+
+func _workers() -> Array:
+	return _world.entities_of("villager").filter(
+		func(villager: Villager) -> bool: return villager.activity == "work"
+	)
+
+
+func _ids(villagers: Array) -> Array:
+	return villagers.map(func(villager: Villager) -> String: return villager.id)
+
+
+func test_adults_work_from_eight_to_four() -> void:
+	_run_well_to(START - 1)
+	assert_eq(_workers(), [])
+	_run_well_to(START)
+	assert_eq(
+		_ids(_workers()), ["ana", "jory", "lise", "mira", "oskar", "tom"], "not a child or an elder"
+	)
+	assert_string_contains(Messages.activity_text(_tom, _world), "going to the ")
+	_run_well_to(END - 1)
+	assert_eq(_workers().size(), 6)
+	_run_well_to(END + 20)
+	assert_eq(_workers(), [], "the last loads are in")
+	for villager: Villager in _world.entities_of("villager"):
+		assert_eq(villager.carrying, {})
+		assert_eq(villager.task, {})
+
+
+func test_they_all_go_and_eat_at_noon_and_then_work_on() -> void:
+	_run_well_to(MEAL - 1)
+	for villager: Villager in _workers():
+		villager.set_need("hunger", 80.0)
+	_world.step()
+	assert_eq(_workers(), [])
+	assert_eq(_tom.activity, "eat")
+	for i in 40:
+		_world.step()
+	assert_eq(_workers().size(), 6)
+	assert_gt(_tom.needs["hunger"], 80.0)
+
+
+func test_the_lowest_stock_first_and_not_everyone_for_the_same() -> void:
+	_run_well_to(START)
+	var targets := {}
+	for villager: Villager in _workers():
+		targets[_world.entities[villager.task["target"]].resource["item"]] = true
+	assert_gt(targets.size(), 3)
+
+	before_each()
+	var stock: Dictionary = _world.entities["food_store"].stock
+	for item: String in ["food", "wood", "stone", "clay"]:
+		stock[item] = 1000
+	_run_well_to(START)
+	for villager: Villager in _workers():
+		assert_eq(villager.task["target"], "reed_bed", "fibre is what's missing")
+
+
+func test_what_the_village_has_plenty_of_is_still_gathered() -> void:
+	var stock: Dictionary = _world.entities["food_store"].stock
+	for item: String in ["food", "wood", "stone", "clay", "fibre"]:
+		stock[item] = 1000
+	_run_well_to(START)
+	assert_eq(_workers().size(), 6)
+
+
+func test_with_nothing_to_gather_they_have_free_time() -> void:
+	for place: Place in _world.entities_of("place"):
+		place.resource = {}
+	_run_well_to(START + 60)
+	assert_eq(_workers(), [])
+	assert_has(["wander", "idle"], _tom.activity)
+
+
+func test_an_urgent_need_comes_first_if_they_can_do_something_about_it() -> void:
+	_run_well_to(START + 30)
+	_tom.set_need("social", 5.0)
+	_world.step()
+	assert_eq(_tom.activity, "work", "nobody to talk to")
+	_tom.set_need("hunger", 40.0)
+	_world.step()
+	assert_eq(_tom.activity, "work", "hungry, but it can wait")
+	_tom.set_need("hunger", 5.0)
+	_world.step()
+	assert_eq([_tom.activity, _tom.task], ["eat", {}])
+	for i in 80:
+		_world.step()
+	assert_eq(_tom.activity, "work")
+
+
+func test_an_order_comes_first_and_then_they_work_on() -> void:
+	_run_well_to(START + 30)
+	var order := {"scope": {"villagers": ["tom"]}, "action": "go_to", "target": "well"}
+	order["until_tick"] = float(_world.tick + 60)
+	assert_eq(Orders.new().hand_out(order, _world), "")
+	assert_eq([_tom.activity, _tom.task], ["go_to", {}])
+	_run_well_to(START + 89)
+	assert_eq(_tom.place, "well")
+	_run_well_to(START + 90)
+	assert_eq(_tom.activity, "work")
+
+
+func test_a_talk_is_finished_before_work() -> void:
+	_run_well_to(START - 5)
+	var hanne: Villager = _world.entities["hanne"]
+	_tom.start_talking(hanne, _world.tick + 20)
+	hanne.start_talking(_tom, _world.tick + 20)
+	_run_well_to(START + 14)
+	assert_eq(_tom.activity, "talk")
+	_run_well_to(START + 15)
+	assert_eq(_tom.activity, "work")
+
+
+func test_the_same_on_every_tick_at_both_detail_levels_and_after_a_save() -> void:
+	var slow := {"walk_speed": 3.3}
+	var full := _new_world(slow)
+	var light := _new_world(slow)
+	light.set_light(true)
+	var store := SaveStore.new(DIR)
+	for i in 3 * DAY:
+		full.step()
+		light.step()
+		if i % 500 == 0:
+			assert_true(store.write(light), store.error)
+			var config := Content.load_object("config", "world")
+			config.merge(slow, true)
+			var loaded := NewWorld.create(config)
+			assert_eq(loaded.restore(store.read(store.path_for(light.world_id))), "")
+			loaded.set_light(true)
+			light = loaded
+		for id in full.entities:
+			var one: RefCounted = full.entities[id]
+			var other: RefCounted = light.entities[id]
+			var is_same: bool = (
+				(
+					[one.activity, one.task, one.carrying, one.place, one.needs]
+					== [other.activity, other.task, other.carrying, other.place, other.needs]
+				)
+				if one is Villager
+				else [one.stock, one.left] == [other.stock, other.left]
+			)
+			if not is_same:
+				fail_test("%s differs at tick %d" % [id, full.tick])
+				return
+	assert_gt(full.stores.totals(full).size(), 4)

@@ -90,7 +90,7 @@ func _describe(villager: Villager, world: World) -> Dictionary:
 		"id": villager.id,
 		"name": villager.name,
 		"age": villager.age,
-		"life_stage": _life_stage(villager.age),
+		"life_stage": villager.life_stage(_config["life_stages"]),
 		"traits": villager.traits,
 		"needs": villager.needs,
 		"skills": {},  # until there are any
@@ -125,9 +125,3 @@ func _describe_other(
 	if with_needs:
 		described["needs"] = other.needs
 	return described
-
-
-func _life_stage(age: int) -> String:
-	if age < _config["life_stages"]["child_below"]:
-		return "child"
-	return "elder" if age >= _config["life_stages"]["elder_from"] else "adult"

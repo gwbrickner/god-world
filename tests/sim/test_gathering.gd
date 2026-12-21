@@ -189,6 +189,7 @@ func test_it_stops_when_there_is_nothing_left() -> void:
 
 func test_it_grows_back_once_a_day_up_to_the_amount() -> void:
 	_limit(3, 0.75)
+	_world.routine = null  # so nobody comes to gather
 	for i in 3:
 		assert_true(_forest.take_one())
 	assert_false(_forest.take_one())

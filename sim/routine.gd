@@ -6,6 +6,7 @@ extends RefCounted
 const Gathering := preload("res://gathering.gd")
 const Place := preload("res://place.gd")
 const Villager := preload("res://villager.gd")
+const Work := preload("res://work.gd")
 
 ## Free time: strolling between places near home (decision 0021), or, for two
 ## lonely villagers, one walking over while the other waits (decision 0019).
@@ -30,6 +31,9 @@ const FREE_TIME_SCORE := 0.0
 const BUSY_SCORE := 200.0
 const BEDTIME_SCORE := 300.0
 
+## Work hours, and what there is to do.
+var work: Work
+
 var _needs: Array[Dictionary] = []
 var _sleep_from := 0
 var _sleep_to := 0
@@ -44,6 +48,7 @@ var _urgent_need_below := 0.0
 ## content/config/world.json.
 func _init(needs: Array[Dictionary], schedule: Dictionary, config: Dictionary) -> void:
 	_needs = needs
+	work = Work.new(config)
 	_sleep_from = int(schedule["sleep_from"])
 	_sleep_to = int(schedule["sleep_to"])
 	_talk_radius = config["talk_radius"]
@@ -112,7 +117,9 @@ func _is_under_orders(villager: Villager, world: RefCounted) -> bool:
 		return true
 	var is_interrupted: bool = world.is_bedtime() or _has_urgent_need(villager)
 	if villager.order["id"] == Gathering.GATHER:
-		if Gathering.step(villager, is_interrupted, world):
+		var until: int = villager.order["until_tick"]
+		var is_time_up: bool = until > 0 and world.tick >= until
+		if Gathering.step(villager, villager.order, is_time_up, is_interrupted, world):
 			return true
 	elif world.tick < villager.order["until_tick"] and not is_interrupted:
 		return true
@@ -146,6 +153,8 @@ func _choose(villager: Villager, villagers: Array, world: RefCounted) -> void:
 		return
 	if villager.activity == TALK and world.tick >= villager.talk_until:
 		villager.end_talk(world)
+	if _works(villager, villagers, world):
+		return
 
 	var scores := {
 		SLEEP: BEDTIME_SCORE if is_bedtime(world.calendar.minute_of_day(world.tick)) else 0.0,
@@ -165,6 +174,40 @@ func _choose(villager: Villager, villagers: Array, world: RefCounted) -> void:
 		_seek_company(villager, villagers, world)
 	elif best == WANDER and not villager.is_walking():
 		_spend_free_time(villager, world)
+
+
+## Has them work, if that's what comes first now. A meal or a talk they're in the
+## middle of is finished first, and so is an urgent need they can do something about.
+func _works(villager: Villager, villagers: Array, world: RefCounted) -> bool:
+	if villager.activity != Work.WORK and _score(villager, villager.activity) == BUSY_SCORE:
+		return false
+	if world.is_bedtime() or not work.has_work(villager, world):
+		return false
+	if work.is_meal(world) and _score_below(villager, EAT, FULL) > 0.0:
+		if _can_do(EAT, villager, villagers, world):
+			_start(EAT, villager, villagers, world)
+			return true
+	for activity: String in [EAT, TALK]:
+		if (
+			_score_below(villager, activity, _urgent_need_below) > 0.0
+			and _can_do(activity, villager, villagers, world)
+		):
+			return false
+	if villager.activity != Work.WORK:
+		villager.settle(world)
+		villager.leave_talk(world)
+		villager.linger_until = 0
+		villager.activity = Work.WORK
+	return work.step(villager, world)
+
+
+## How far the lowest need that an activity fills is below `level`, or 0.
+func _score_below(villager: Villager, activity: String, level: float) -> float:
+	var most := 0.0
+	for need in _needs:
+		if need["active"] and need["satisfied_by"] == activity:
+			most = maxf(most, level - villager.needs[need["id"]])
+	return most
 
 
 ## Whether anyone else wants to talk too, even if they're still walking. If so,
@@ -294,8 +337,10 @@ func _start(activity: String, villager: Villager, villagers: Array, world: RefCo
 	# What they do next can depend on where they are on the way.
 	villager.settle(world)
 	villager.leave_talk(world)
+	villager.task = {}
 	if activity == TALK:
 		var partner := _find_partner(villager, villagers, _talk_radius, world)
+		partner.task = {}
 		villager.start_talking(partner, world.tick + _talk_minutes)
 		partner.start_talking(villager, world.tick + _talk_minutes)
 		world.talk_started.emit(world, villager, partner)

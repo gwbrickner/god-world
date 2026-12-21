@@ -10,7 +10,7 @@ const SaveStore := preload("res://save_store.gd")
 const Villager := preload("res://villager.gd")
 const World := preload("res://world.gd")
 
-const ROUTINE := ["idle", "wander", "eat", "sleep", "talk"]
+const ROUTINE := ["idle", "wander", "eat", "sleep", "talk", "work"]
 
 ## The copy of the world that the last check() loaded from its save. The soak
 ## carries on with it, as the server does after a restart.
@@ -71,6 +71,8 @@ func _check_activity(villager: Villager, world: World) -> PackedStringArray:
 	for goal: Dictionary in villager.goals:
 		if not Goals.is_valid(goal, villager, world):
 			return ["%s plans %s, which isn't on the menu" % [villager.id, goal]]
+	if (villager.activity == "work") == villager.task.is_empty():
+		return ["%s is doing %s with the task %s" % [villager.id, villager.activity, villager.task]]
 	if villager.order.is_empty():
 		if villager.activity not in ROUTINE:
 			return ["%s is doing %s, which nobody told them to" % [villager.id, villager.activity]]
