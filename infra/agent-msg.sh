@@ -20,7 +20,10 @@ POLL="${GODWORLD_MAIL_POLL:-5}"
 
 fail() { echo "agent-msg: $*" >&2; exit 1; }
 is_agent() { case " $AGENTS " in *" $1 "*) return 0 ;; esac; return 1; }
-owner_ok() { is_agent "$(stat -c %U "$1")"; }
+# Only files the agents' own users wrote count. Tests run as another user, so
+# they can name who else may write (GODWORLD_MAIL_OWNERS); nothing else does.
+OWNERS="${GODWORLD_MAIL_OWNERS:-$AGENTS}"
+owner_ok() { case " $OWNERS " in *" $(stat -c %U "$1") "*) return 0 ;; esac; return 1; }
 setup() {
   for a in $AGENTS; do mkdir -p "$MAILBOX/$a/new" "$MAILBOX/$a/cur" "$MAILBOX/$a/tmp"; done
   chmod -R g+rwX "$MAILBOX" 2>/dev/null || true
