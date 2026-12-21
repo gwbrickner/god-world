@@ -75,6 +75,11 @@
         "reason": "Half the berries rot before we eat them",
         "detail": "2 builders, 10 wood, 10 fibre, about 2 game hours"
       }
-    ]
+    ],
+    "resources": {
+      "berry_bushes": 12,
+      "fishing_spot": 80,
+      "clay_pit": 150
+    }
   }
 }
