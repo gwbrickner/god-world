@@ -14,6 +14,8 @@
 6. **A. An empty food store:** hungry villagers forage instead of waiting at the store. While hunger stays urgent they work slower and their trust drops a little each day. Each world starts with a few days of food. Nobody dies until Phase 7.
 7. **A. Slower walking:** about 4 times slower (crossing the island takes about 8 game minutes), so where things stand matters.
 
+8. **The workshop makes tools** (asked live afterwards): workers there turn wood and stone into tools. A villager with a tool gathers and builds about 1.5 times faster, and tools wear out. The drying rack makes food keep longer, so food left in the store slowly spoils without one.
+
 All numbers are lead's placeholders until Graeson tunes them.
 
 ## Lead's brief
@@ -21,4 +23,4 @@ All numbers are lead's placeholders until Graeson tunes them.
 - **Goal:** a village that gathers, stores, eats and builds by itself during work hours, and that Graeson steers with jobs, building orders and approving proposals.
 - **In:** the seven points above, the engineering in #87, and a Phase 5 done-when check on staging.
 - **Out:** trade and coins, techs, deaths, the phone panel and the rest of the request board (Phase 6).
-- **Done when:** to be set by lead in the Phase 5 plan and shown to Graeson.
+- **Done when** (Graeson, live): over 7 game days on staging with the real model, everyone works their hours, stock goes up and down without ever going wrong, food runs low at least once and they forage, regrowth shows, one building Graeson orders gets built, and one villager proposal reaches him.
