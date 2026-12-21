@@ -138,7 +138,7 @@ Until Gemini is set up, `builder` also writes villager content and `lead` does a
 ## Never
 
 - Push to `main` directly or bypass CI.
-- Touch the `godworld-live` VM or live save data.
+- Touch the `godworld-live` VM (builder), or edit live save data by hand (anyone). Lead has a shell there under the guardrails in decision 0037.
 - Edit `docs/contracts/` or `schemas/` unless you are `lead`. Builders open an issue instead.
 - Commit secrets, tokens, model weights, save files or build output. Models live in `/srv/models` (shared, outside the repo).
 - Fix unrelated things in a PR. File a new issue.
