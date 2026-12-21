@@ -92,7 +92,7 @@
                 },
                 "detail": {
                   "$ref": "common.schema.json#/$defs/line",
-                  "description": "for a building: the sim's read-back numbers (\"2 builders, 30 wood, 10 stone, about 1 game day\"), which the plan's summary quotes as they are (decision 0031)"
+                  "description": "for a building: the sim's read-back numbers (\"2 builders, 30 wood, 10 stone, about 1 work day\"), which the plan's summary quotes as they are (decision 0031)"
                 }
               }
             }
