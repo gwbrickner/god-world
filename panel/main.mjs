@@ -4,6 +4,8 @@ import { Connection } from "./connection.mjs";
 import { commandBody, shownCommand, withAnswer, withoutFinished, withSpeedRequest } from "./controls.mjs";
 import { showMap } from "./map-view.mjs";
 import { worldUrl } from "./messages.mjs";
+import { withoutQuestion, withQuestion, withReply } from "./requests.mjs";
+import { showRequests } from "./requests-view.mjs";
 import { show, showLink } from "./view.mjs";
 import { apply, emptyWorld } from "./world.mjs";
 
@@ -19,6 +21,7 @@ const connection = new Connection(worldUrl(window.location), {
 function update(newWorld) {
   world = newWorld;
   show(world);
+  showRequests(world, boardButtons);
   if (!document.getElementById("map-screen").hidden) showMap(world);
 }
 
@@ -26,14 +29,22 @@ function onClick(id, run) {
   document.getElementById(id).addEventListener("click", run);
 }
 
-/** The page is "village" or "map". */
+/** The page is "village", "map" or "requests". */
 function openScreen(name) {
-  for (const screen of ["village", "map"]) {
+  for (const screen of ["village", "map", "requests"]) {
     document.getElementById(`${screen}-screen`).hidden = screen !== name;
     document.getElementById(`open-${screen}`).setAttribute("aria-pressed", String(screen === name));
   }
   if (name === "map") showMap(world);
 }
+
+const boardButtons = {
+  ask: (id, reply) => update(withQuestion(world, id, reply)),
+  cancel: () => update(withoutQuestion(world)),
+  send(id, reply) {
+    if (connection.send("request_answer", { request_id: id, answer: reply })) update(withReply(world, id));
+  },
+};
 
 function askForSpeed(body) {
   if (connection.send("set_speed", body)) update(withSpeedRequest(world, body));
@@ -49,6 +60,7 @@ function answer(confirmed) {
 onClick("retry", () => connection.connect());
 onClick("open-village", () => openScreen("village"));
 onClick("open-map", () => openScreen("map"));
+onClick("open-requests", () => openScreen("requests"));
 onClick("normal", () => askForSpeed({ mode: "normal" }));
 onClick("fast", () => askForSpeed({ mode: "fast" }));
 onClick("morning", () => askForSpeed({ mode: "fast", until: { next: "morning" } }));

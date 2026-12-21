@@ -8,6 +8,7 @@ const Gathering := preload("res://gathering.gd")
 const Items := preload("res://items.gd")
 const Jobs := preload("res://jobs.gd")
 const Place := preload("res://place.gd")
+const Thinking := preload("res://thinking.gd")
 const Tools := preload("res://tools.gd")
 const Villager := preload("res://villager.gd")
 
@@ -20,6 +21,7 @@ var _end := 0
 var _meal := 0
 var _stock_targets: Dictionary
 var _life_stages: Dictionary
+var _idea_times: Array[int] = []  # minutes of the day
 
 
 ## Takes the parsed content/config/world.json.
@@ -30,7 +32,8 @@ func _init(config: Dictionary) -> void:
 	_meal = _minute(_hours["meal"])
 	_stock_targets = config["economy"]["stock_targets"]
 	_life_stages = config["life_stages"]
-	_jobs = Jobs.new(config["economy"], _end - _start)
+	_jobs = Jobs.new(config, _end - _start)
+	_idea_times = Thinking.times(int(config["thinking"]["scholar_extra_thoughts"]), _start, _end)
 
 
 ## Children and elders don't work.
@@ -55,6 +58,15 @@ func hand_out_jobs(world: RefCounted) -> void:
 			villager.job = ""  # too old by now
 			villager.has_fixed_job = false
 	_jobs.hand_out(workers, world)
+
+
+## The scholars' extra thoughts, each at its time of the day.
+func hand_out_thoughts(world: RefCounted) -> void:
+	if world.calendar.minute_of_day(world.tick) not in _idea_times:
+		return
+	for villager: Villager in world.entities_of("villager"):
+		if is_worker(villager) and villager.job == Jobs.scholar():
+			world.idea_due.emit(world, villager)
 
 
 ## Gives everyone but those with a job from the god a new one, for example because
@@ -123,6 +135,8 @@ func _go_on(villager: Villager, world: RefCounted) -> bool:
 		return Construction.step(villager, task, not is_time(world), false, world)
 	if task["id"] == Crafting.CRAFT:
 		return Crafting.step(villager, task, not is_time(world), world)
+	if task["id"] == Thinking.THINK:
+		return Thinking.step(villager, task, not is_time(world), world)
 	if task["id"] == Tools.FETCH:
 		return world.tools.step(villager, task, world)
 	return Gathering.step(villager, task, not is_time(world), false, world)
@@ -132,6 +146,8 @@ func _go_on(villager: Villager, world: RefCounted) -> bool:
 ## nearest place that has some. What they already hold comes first. {} if there's
 ## nothing to gather anywhere.
 func _next_task(villager: Villager, world: RefCounted) -> Dictionary:
+	if villager.job == Jobs.scholar():
+		return Thinking.task_for(villager, world)
 	for recipe: String in Jobs.recipes(villager.job):
 		if _is_wanted(recipe, villager, world):
 			var craft := Crafting.task_for(recipe, villager, world)

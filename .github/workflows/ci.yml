@@ -79,6 +79,9 @@ jobs:
       - name: Brain tests
         run: make test-brain
 
+      - name: Panel tests
+        run: make test-panel
+
       - name: CI tooling tests
         run: make test-ci
 

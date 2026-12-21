@@ -41,6 +41,7 @@ export function showLink(isOpen, reason, hasShown) {
   document.body.classList.toggle("is-away", !isOpen);
   find("away").hidden = isOpen;
   find("controls").disabled = !isOpen;
+  find("requests").toggleAttribute("inert", !isOpen); // an answer would get lost
   find("retry").hidden = false;
   const lost = hasShown ? "The village is out of reach. This is how it last looked." : "Can't reach the village.";
   write(find("away-text"), `${lost} Trying again… ${capitalize(reason)}`.trim());
@@ -84,7 +85,7 @@ function newCard() {
   return { item, face, name, activity, job, jobIcon: jobIconPart, jobLabel };
 }
 
-function make(tag, className = "") {
+export function make(tag, className = "") {
   const element = document.createElement(tag);
   element.className = className;
   return element;

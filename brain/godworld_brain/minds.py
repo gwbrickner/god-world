@@ -14,8 +14,8 @@ DEFAULT_MEMORIES = 5  # in a mind_reply (sim-brain.md)
 class Minds:
     """Nobody remembers anything. StoredMinds has the real memories."""
 
-    def memories(self, villager_id: str, kind: str) -> list[str]:
-        """The ones for a thought with that trigger kind."""
+    def memories(self, villager_id: str, kind: str, factor: int = 1) -> list[str]:
+        """The ones for a thought with that trigger kind. A deep one gets `factor` times as many."""
         return []
 
     def reflection(self, villager_id: str) -> str | None:
@@ -42,13 +42,13 @@ class StoredMinds(Minds):
         self._tick = tick
         self._is_over = is_over
 
-    def memories(self, villager_id: str, kind: str) -> list[str]:
+    def memories(self, villager_id: str, kind: str, factor: int = 1) -> list[str]:
         try:
             if kind == "evening_reflection":
                 memories = self._store.last_day(self._world_id, villager_id, self._tick)
             else:
                 rules = TALK_RULES if kind == "meeting" else None
-                memories = self._store.for_prompt(self._world_id, villager_id, rules)
+                memories = self._store.for_prompt(self._world_id, villager_id, rules, factor)
         except sqlite3.Error:
             log.exception("couldn't read what %s remembers", villager_id)
             return []

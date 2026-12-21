@@ -1,6 +1,7 @@
 // What the panel knows about the world. All of it comes from the sim.
 
 import { noControls, requestAfter, withStatus } from "./controls.mjs";
+import { boardAfter, noRequests } from "./requests.mjs";
 
 /** What only the map shows. `radius` is the island's, null until it's known. `resources` is
  * how much is left at a place, and `stores` what's in one, both by place id. */
@@ -9,7 +10,7 @@ function noMap() {
 }
 
 export function emptyWorld() {
-  return { id: null, tick: 0, timeText: "", speed: null, names: new Map(), villagers: null, ...noMap(), ...noControls() };
+  return { id: null, tick: 0, timeText: "", speed: null, names: new Map(), villagers: null, ...noMap(), ...noControls(), ...noRequests() };
 }
 
 /** The world after a message. Types this panel doesn't show change nothing. */
@@ -18,7 +19,16 @@ export function apply(world, { type, tick, body }) {
     case "welcome": {
       const known = body.world_id === world.id ? world : emptyWorld();
       // The sim sends the open commands again.
-      return { ...known, ...noControls(), id: body.world_id, tick, timeText: body.time_text, speed: body.speed };
+      return {
+        ...known,
+        ...noControls(),
+        asking: null,
+        sent: new Map(), // an answer may have been lost with the link
+        id: body.world_id,
+        tick,
+        timeText: body.time_text,
+        speed: body.speed,
+      };
     }
     case "world_static":
       return {
@@ -38,6 +48,7 @@ export function apply(world, { type, tick, body }) {
         resources: body.resources ?? {},
         stores: body.stores ?? {},
         requestedSpeed: requestAfter(world.requestedSpeed, body.speed),
+        ...boardAfter(world, body.requests ?? []),
       };
     case "command_status":
       return withStatus(world, body);

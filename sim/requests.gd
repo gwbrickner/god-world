@@ -100,7 +100,7 @@ func _buildings_for(villager: Villager, menu: Dictionary, world: RefCounted) -> 
 	var is_waiting := asked.any(
 		func(request: Dictionary) -> bool: return request["askers"][0]["villager_id"] == villager.id
 	)
-	if is_waiting or _open().size() >= _max_open:
+	if is_waiting or is_full():
 		return []
 	var taken := asked.map(func(request: Dictionary) -> String: return request["building"])
 	for site: Place in Construction.sites(world):
@@ -128,9 +128,17 @@ func ask_for(villager: Villager, asked: Dictionary, world: RefCounted) -> bool:
 	return true
 
 
-## Posts something new. Returns false if the board is full.
+## Whether there's no room for another request.
+func is_full() -> bool:
+	return _open().size() >= _max_open
+
+
+## Posts something new. Returns false if the board is full, or has one with that title.
 func post_idea(villager: Villager, title: String, reason: String, world: RefCounted) -> bool:
-	if _open().size() >= _max_open:
+	var is_there := board.any(
+		func(request: Dictionary) -> bool: return request["title"].to_lower() == title.to_lower()
+	)
+	if is_there or is_full():
 		return false
 	_post(villager, IDEA, title, reason, world)
 	return true

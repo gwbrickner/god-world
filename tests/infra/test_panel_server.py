@@ -46,4 +46,6 @@ def test_the_panel_uses_nothing_from_other_sites():
     for path in (ROOT / "panel").iterdir():
         if path.suffix in {".html", ".css", ".mjs", ".svg"}:
             links = set(re.findall(r"(?:https?:)?//[\w.-]+\.\w+", path.read_text()))
-            assert links <= {"http://www.w3.org"}, path.name
+            # Build it links to GitHub's new-issue page. Nothing is loaded from there.
+            allowed = {"http://www.w3.org"} | ({"https://github.com"} if path.name == "requests.mjs" else set())
+            assert links <= allowed, path.name
