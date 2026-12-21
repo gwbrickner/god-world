@@ -35,6 +35,9 @@ var goals := []
 ## The day (see Calendar.days_elapsed()) they last made a plan for, or -1.
 var planned_day := -1
 
+## The planned_day they last looked back on, at bedtime.
+var reflected_day := -1
+
 ## Who they're talking to, and the tick the talk ends. "" and 0 otherwise.
 var talk_partner := ""
 var talk_until := 0
@@ -172,6 +175,7 @@ func save_state() -> Dictionary:
 		"order": order,
 		"goals": goals,
 		"planned_day": planned_day,
+		"reflected_day": reflected_day,
 		"talk_partner": talk_partner,
 		"talk_until": talk_until,
 		"linger_until": linger_until,
@@ -200,6 +204,7 @@ func load_state(state: Dictionary) -> void:
 		if "wait_until" in goal:
 			goal["wait_until"] = int(goal["wait_until"])
 	planned_day = int(state.get("planned_day", -1))
+	reflected_day = int(state.get("reflected_day", -1))  # new in #114
 	_path.clear()
 	for point: Array in state["path"]:
 		_path.append(Vector2(point[0], point[1]))

@@ -13,6 +13,9 @@ signal goal_reached(world: RefCounted, villager: Villager, goal: Dictionary)
 ## A villager is up and has no plan for the day yet. Once per villager and day.
 signal day_started(world: RefCounted, villager: Villager)
 
+## A villager goes to bed. Once per villager and day.
+signal day_ended(world: RefCounted, villager: Villager)
+
 const Calendar := preload("res://calendar.gd")
 const Entity := preload("res://entity.gd")
 const PathFinder := preload("res://path_finder.gd")
