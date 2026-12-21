@@ -22,9 +22,14 @@ def run(tmp_path: Path):
     log = tmp_path / "tmux.log"
     fake(bin_dir, "tmux", f'echo "$@" >> {log}\n[ "$1" != has-session ] || [ -n "$FAKE_TMUX_HAS" ]')
 
-    def go(*args: str, running: bool = False, has_session: bool = False):
+    home = tmp_path / "home"
+    home.mkdir()
+
+    def go(*args: str, running: bool = False, has_session: bool = False, stopped: bool = False):
         fake(bin_dir, "pgrep", "exit 0" if running else "exit 1")
-        env = {**os.environ, "PATH": f"{bin_dir}:{os.environ['PATH']}", "USER": "lead"}
+        if stopped:
+            (home / ".godworld-agent-stop").touch()
+        env = {**os.environ, "PATH": f"{bin_dir}:{os.environ['PATH']}", "USER": "lead", "HOME": str(home)}
         if has_session:
             env["FAKE_TMUX_HAS"] = "1"
         r = subprocess.run([ROOT / "infra/agent-watchdog.sh", *args], env=env, capture_output=True, text=True)
@@ -57,4 +62,10 @@ def test_a_leftover_tmux_session_is_left_alone(run):
 def test_dry_run_starts_nothing(run):
     r, started = run("--dry-run")
     assert "would start" in r.stdout
+    assert started == []
+
+
+def test_the_stop_file_keeps_a_closed_agent_closed(run):
+    r, started = run(stopped=True)
+    assert r.returncode == 0, r.stderr
     assert started == []

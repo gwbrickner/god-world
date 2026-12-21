@@ -17,6 +17,12 @@ PROMPT="The agent watchdog restarted this session because no Claude session was 
 
 say() { echo "agent-watchdog: $*"; }
 
+# A person closed this agent on purpose: `touch ~/.godworld-agent-stop` keeps it closed.
+if [ -e "$HOME/.godworld-agent-stop" ]; then
+  say "~/.godworld-agent-stop is there; not starting anything"
+  exit 0
+fi
+
 if pgrep -u "$USER" -x claude >/dev/null; then
   say "a session is running; nothing to do"
   exit 0

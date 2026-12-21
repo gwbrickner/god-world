@@ -54,4 +54,4 @@ cp infra/systemd/godworld-agent-watchdog.* ~/.config/systemd/user/
 systemctl --user daemon-reload && systemctl --user enable --now godworld-agent-watchdog.timer
 ```
 
-It expects the repo at `~/god-world`.
+It expects the repo at `~/god-world`. To close an agent on purpose and keep it closed, `touch ~/.godworld-agent-stop` as that user (or disable the timer).
