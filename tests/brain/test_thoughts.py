@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
-from godworld_brain import messages
+from godworld_brain import content, messages
 from godworld_brain.app import create_app
 from godworld_brain.config import Config
 from godworld_brain.fake_llm import FakeLLM
@@ -15,7 +15,7 @@ from godworld_brain.stats import Stats
 from godworld_brain.thought_queue import PRIORITY, ThoughtQueue
 from godworld_brain.thoughts import TEMPLATE, build_prompt, think
 
-TOM = {"id": "tom", "name": "Tom Holt", "traits": {"kind": 0.9}, "needs": {"rest": 21}, "relationship": -0.25}
+TOM = {"id": "tom", "name": "Tom Holt", "traits": {"kind": 0.9}, "needs": {"rest": 12}, "relationship": -0.25}
 TALK = {"action": "talk_to", "target": "tom", "reason": "I like Tom.", "summary": "Mira asked Tom about lunch"}
 
 EXAMPLES = Path(__file__).resolve().parents[1] / "contracts/examples"
@@ -113,6 +113,25 @@ def test_the_prompt_holds_the_whole_request():
     assert "the god gave you an order (go_to, target well)" in command
     assert "counter_offer" in command
     assert "$" not in prompt + command
+
+
+def test_need_words_change_where_the_sim_acts(tmp_path, monkeypatch):
+    def words(act_below: int, urgent_below: int) -> str:
+        folder = tmp_path / f"{act_below}-{urgent_below}"
+        for name, text in [
+            ("needs/hunger.json", {"id": "hunger", "act_below": act_below}),
+            ("config/world.json", {"urgent_need_below": urgent_below}),
+        ]:
+            (folder / name).parent.mkdir(parents=True)
+            (folder / name).write_text(json.dumps(text))
+        monkeypatch.setattr(content, "CONTENT", folder)
+        prompt = build_prompt(REQUEST["body"] | {"villager": REQUEST["body"]["villager"] | {"needs": {"hunger": 40}}})
+        return prompt.split("is fine)\n\n")[1].splitlines()[0]
+
+    assert words(40, 15) == "hunger fine", "acts below it, not at it"
+    assert words(41, 15) == "hunger a problem"
+    assert words(41, 40) == "hunger a problem"
+    assert words(50, 41) == "hunger urgent"
 
 
 def test_every_prompt_starts_with_the_same_text():

@@ -1,5 +1,6 @@
 """What the brain needs from the repo's content/ folder, the same files the sim reads."""
 
+import functools
 import json
 from collections.abc import Mapping
 from dataclasses import dataclass, field
@@ -13,6 +14,27 @@ class Order:
     label: str
     can_wait: bool  # may have an end time
     readback: Mapping[str, str] = field(default_factory=dict)  # how a plan words it (see order.schema.json)
+
+
+@dataclass(frozen=True)
+class NeedLimits:
+    """Where the sim starts to care about a need. The same comparisons as in sim/routine.gd."""
+
+    act_below: Mapping[str, float]  # by need id
+    urgent_below: float
+
+    def describe(self, need: str, value: float) -> str:
+        if value < self.urgent_below:
+            return "urgent"
+        return "a problem" if value < self.act_below.get(need, self.urgent_below) else "fine"
+
+
+@functools.cache
+def load_need_limits(folder: Path) -> NeedLimits:
+    """From a content folder, which is read only once."""
+    needs = [json.loads(path.read_text()) for path in sorted((folder / "needs").glob("*.json"))]
+    urgent_below = json.loads((folder / "config/world.json").read_text())["urgent_need_below"]
+    return NeedLimits({need["id"]: need["act_below"] for need in needs}, urgent_below)
 
 
 def load_orders() -> dict[str, Order]:

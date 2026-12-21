@@ -7,6 +7,7 @@ from collections.abc import Callable, Mapping
 from pathlib import Path
 from string import Template
 
+from godworld_brain import content
 from godworld_brain.llm import LLM, Failure, check_answer
 from godworld_brain.thought_log import ThoughtLog
 
@@ -63,9 +64,6 @@ FEELINGS = (
     (-0.2, "have no strong feelings about each other"),
     (-0.6, "don't like each other"),
 )
-
-# The same for needs, from 0 to 100.
-NEED_WORDS = ((50, "fine"), (25, "a problem"), (0, "urgent"))
 
 LINE = {"type": "string", "minLength": 1, "maxLength": MAX_LINE}
 
@@ -224,9 +222,8 @@ def _people(request: dict, memories: Mapping[str, list[str]]) -> str:
 
 def _needs_in_words(needs: Mapping[str, float]) -> str:
     """For example "hunger fine, rest a problem". As a number, the model took a hunger of 100 for very hungry."""
-    return ", ".join(
-        f"{name} {next(words for least, words in NEED_WORDS if value >= least)}" for name, value in needs.items()
-    )
+    limits = content.load_need_limits(content.CONTENT)
+    return ", ".join(f"{name} {limits.describe(name, value)}" for name, value in needs.items())
 
 
 def _feeling(score: float) -> str:
