@@ -85,13 +85,13 @@ func village_problem() -> String:
 		expected.append("%s: %s" % [project["label"], project["stage_label"]])
 		if project["id"] not in client.view.project_shapes:
 			return "%s isn't drawn" % project["id"]
-	var shown := client.village_panel.text()
+	var shown := client.village_column.village.text()
 	for text: String in expected:
 		if text.to_lower() not in shown.to_lower():
 			return "the village panel doesn't show: %s" % text
 	for proposal: Dictionary in _village.get("proposals", []):
 		for text: String in [proposal["name"], proposal["reason"], proposal["detail"]]:
-			if text not in client.proposal_panel.text():
+			if text not in client.village_column.proposals.text():
 				return "the proposals don't show: %s" % text
 	return ""
 

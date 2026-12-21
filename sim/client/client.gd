@@ -6,9 +6,8 @@ const CommandBox := preload("res://client/command_box.gd")
 const Connection := preload("res://client/connection.gd")
 const Inspector := preload("res://client/inspector.gd")
 const IslandView := preload("res://client/island_view.gd")
-const ProposalPanel := preload("res://client/proposal_panel.gd")
 const SpeedPanel := preload("res://client/speed_panel.gd")
-const VillagePanel := preload("res://client/village_panel.gd")
+const VillageColumn := preload("res://client/village_column.gd")
 const ViewModel := preload("res://client/view_model.gd")
 
 ## The staging world, on the dev VM.
@@ -25,8 +24,7 @@ var connection := Connection.new()
 var inspector := Inspector.new()
 var speed_panel := SpeedPanel.new()
 var command_box := CommandBox.new()
-var village_panel := VillagePanel.new()
-var proposal_panel := ProposalPanel.new()
+var village_column := VillageColumn.new()
 var view := IslandView.new(model)
 
 var _settings_path: String
@@ -46,7 +44,7 @@ func _init(address := "", settings_path := SETTINGS_PATH) -> void:
 		address = settings.get_value("server", "address", DEFAULT_ADDRESS)
 	connection.received.connect(_on_received)
 	speed_panel.chosen.connect(_on_speed_chosen)
-	proposal_panel.answered.connect(_on_proposal_answered)
+	village_column.proposals.answered.connect(_on_proposal_answered)
 	command_box.given.connect(_on_command_given)
 	command_box.answered.connect(_on_command_answered)
 	command_box.dismissed.connect(func(id: String) -> void: model.commands.erase(id))
@@ -67,10 +65,8 @@ func _process(delta: float) -> void:
 	inspector.show_villager(model)
 	speed_panel.show_speed(model)
 	speed_panel.visible = connection.is_open()
-	village_panel.show_village(model)
-	village_panel.visible = connection.is_open() and not village_panel.text().is_empty()
-	proposal_panel.show_proposals(model)
-	proposal_panel.visible = connection.is_open()
+	village_column.visible = connection.is_open()
+	village_column.show_village(model)
 	command_box.show_commands(model)
 	command_box.visible = connection.is_open()
 	_address_row.visible = not connection.is_open()
@@ -178,10 +174,7 @@ func _build_panels() -> CanvasLayer:
 	top.add_child(_status)
 	top.add_child(_address_row)
 	top.add_child(speed_panel)
-	village_panel.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	top.add_child(village_panel)
-	proposal_panel.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	top.add_child(proposal_panel)
+	top.add_child(village_column)
 
 	inspector.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	inspector.grow_horizontal = Control.GROW_DIRECTION_BEGIN
