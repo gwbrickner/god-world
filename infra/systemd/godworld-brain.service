@@ -1,0 +1,20 @@
+# The brain for the staging world, as a systemd *user* service on lead's user.
+# infra/deploy-staging.sh installs it with the world; see infra/README.md.
+# It listens on 127.0.0.1:8765 (the sim's default) and thinks with the dev
+# model server on :8080 (godworld-model.service).
+[Unit]
+Description=god-world staging brain
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
+[Service]
+WorkingDirectory=%h/godworld-staging/repo/brain
+Environment=GODWORLD_LLAMA_URL=http://127.0.0.1:8080
+# Next to the world saves, so a backup takes the world and its memories together.
+Environment=GODWORLD_MEMORY_DB=%h/godworld-staging/memory/memory.sqlite
+ExecStart=%h/.local/bin/uv run --frozen --quiet python -m godworld_brain
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

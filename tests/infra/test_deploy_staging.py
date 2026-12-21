@@ -37,7 +37,8 @@ class Staging:
         self.env = {"PATH": f"{fake_bin}:/usr/bin:/bin", "HOME": str(self.home), "GODWORLD_DEPLOY_WAIT": "0", **GIT_ENV}
 
         shutil.copy(ROOT / "infra/deploy-staging.sh", self.origin / "infra")
-        shutil.copy(ROOT / "infra/systemd/godworld-staging.service", self.origin / "infra/systemd")
+        for unit in ("godworld-staging.service", "godworld-brain.service"):
+            shutil.copy(ROOT / "infra/systemd" / unit, self.origin / "infra/systemd")
         self.git(self.origin, "init", "-q", "-b", "main")
         self.commit("first")
         self.git(tmp, "clone", "-q", str(self.origin), str(self.dev))
@@ -69,7 +70,10 @@ def test_first_deploy_installs_and_starts(staging):
     assert r.returncode == 0, r.stderr
     assert (staging.home / "godworld-staging/saves").is_dir()
     assert (staging.home / ".config/systemd/user/godworld-staging.service").is_file()
-    assert "--user restart godworld-staging.service" in staging.systemctl_calls()
+    calls = staging.systemctl_calls()
+    assert "--user restart godworld-staging.service" in calls
+    assert (staging.home / ".config/systemd/user/godworld-brain.service").is_file()
+    assert calls.index("restart godworld-brain.service") < calls.index("restart godworld-staging.service")
 
 
 def test_second_deploy_updates_to_the_latest_main(staging):
