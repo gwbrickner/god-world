@@ -6,6 +6,9 @@ extends RefCounted
 ## A message from the brain that follows the contract.
 signal received(type: String, body: Dictionary)
 
+## The connection ended, or couldn't be made.
+signal lost
+
 const Dialer := preload("res://dialer.gd")
 const MessageSchemas := preload("res://message_schemas.gd")
 const World := preload("res://world.gd")
@@ -28,6 +31,7 @@ var _url := ""
 var _open_seconds := 0.0
 var _last_log := ""
 var _messages_sent := 0
+var _tick := 0  # the world's, as of the last poll
 
 
 func _init() -> void:
@@ -58,6 +62,7 @@ func is_open() -> bool:
 ## Call once per frame with the real seconds since the last call. Does nothing
 ## before start().
 func poll(delta: float, world: World) -> void:
+	_tick = world.tick
 	var was_open := is_open()
 	_dialer.poll(delta)
 	if not is_open():
@@ -65,7 +70,7 @@ func poll(delta: float, world: World) -> void:
 	if not was_open:
 		_open_seconds = 0.0
 		var version := str(ProjectSettings.get_setting("application/config/version"))
-		_send("hello", {"world_id": world.world_id, "sim_version": version}, world)
+		send("hello", {"world_id": world.world_id, "sim_version": version})
 	_open_seconds += delta
 	if _open_seconds >= STEADY_SECONDS:
 		_log("connected to %s" % _url)
@@ -73,10 +78,13 @@ func poll(delta: float, world: World) -> void:
 		_read(_dialer.next_text())
 
 
-func _send(type: String, body: Dictionary, world: World) -> void:
+## Does nothing if the brain isn't connected.
+func send(type: String, body: Dictionary) -> void:
+	if not is_open():
+		return
 	_messages_sent += 1
 	var id := "sim-%06d" % _messages_sent
-	var message := {"v": VERSION, "type": type, "id": id, "tick": world.tick, "body": body}
+	var message := {"v": VERSION, "type": type, "id": id, "tick": _tick, "body": body}
 	_dialer.send_text(JSON.stringify(message))
 
 
@@ -103,6 +111,7 @@ static func _is_other_version(message: Variant) -> bool:
 func _on_lost(reason: String) -> void:
 	var why := "" if reason.is_empty() else ": %s" % reason
 	_log("not connected to %s%s (trying every %d s)" % [_url, why, Dialer.RETRY_SECONDS])
+	lost.emit()
 
 
 ## Leaves out repeats, so retrying doesn't fill the log.

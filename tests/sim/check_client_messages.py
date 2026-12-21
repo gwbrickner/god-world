@@ -7,7 +7,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "contracts"))
 from test_messages import SCHEMAS, errors  # noqa: E402
 
-EXPECTED = ["welcome", "world_static", "snapshot", "villager_detail"]
+EXPECTED = ["welcome", "world_static", "snapshot", "villager_detail", "command_status"]
 
 
 def main() -> int:
@@ -23,6 +23,9 @@ def main() -> int:
     fast = {"mode": "fast", "until_tick": 1440, "until_text": "spring day 2, year 1, 06:00"}
     if speeds[0] != normal or speeds[-1] != fast:
         problems.append(f"speed should go from normal to fast until tick 1440, got {speeds}")
+    statuses = [m["body"]["status"] for m in messages if m.get("type") == "command_status"]
+    if statuses != ["thinking", "planned", "cancelled"]:
+        problems.append(f"the command should be thought about, planned and cancelled, got {statuses}")
     for problem in problems:
         print(f"FAIL {problem}")
     print(f"{len(messages)} messages checked, {len(problems)} problem(s)")
