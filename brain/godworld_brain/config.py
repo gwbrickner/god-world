@@ -1,13 +1,22 @@
 """Settings from the command line, or else the environment, or else the defaults."""
 
 import argparse
+import os
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from godworld_brain.memory import MemoryRules
 
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 8765
 DEFAULT_LLAMA_URL = "http://127.0.0.1:8080"
 DEFAULT_QUEUE_LIMIT = 20  # placeholder
+
+
+def default_memory_db() -> Path:
+    """In the user's data folder, so it's never in the repo."""
+    return Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / "godworld/memory.sqlite"
 
 
 @dataclass(frozen=True)
@@ -16,6 +25,8 @@ class Config:
     port: int = DEFAULT_PORT
     llama_url: str = DEFAULT_LLAMA_URL
     queue_limit: int = DEFAULT_QUEUE_LIMIT
+    memory_db: Path = field(default_factory=default_memory_db)
+    memory_rules: MemoryRules = MemoryRules()
 
 
 def load(args: Sequence[str], env: Mapping[str, str]) -> Config:
@@ -46,6 +57,12 @@ def load(args: Sequence[str], env: Mapping[str, str]) -> Config:
         type=_limit,
         default=env.get("GODWORLD_QUEUE_LIMIT", str(DEFAULT_QUEUE_LIMIT)),
         help="thoughts that can wait before the least important are dropped (GODWORLD_QUEUE_LIMIT)",
+    )
+    parser.add_argument(
+        "--memory-db",
+        type=Path,
+        default=env.get("GODWORLD_MEMORY_DB") or default_memory_db(),
+        help="the file with the villagers' memories, made if it isn't there (GODWORLD_MEMORY_DB)",
     )
     return Config(**vars(parser.parse_args(args)))
 
