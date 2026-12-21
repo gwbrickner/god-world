@@ -109,7 +109,7 @@ func _describe(villager: Villager, world: World) -> Dictionary:
 	return {
 		"id": villager.id,
 		"name": villager.name,
-		"age": villager.age,
+		"age": floori(villager.age),
 		"life_stage": villager.life_stage(_config["life_stages"]),
 		"traits": villager.traits,
 		"needs": villager.needs,
@@ -118,6 +118,7 @@ func _describe(villager: Villager, world: World) -> Dictionary:
 		"fear": villager.fear,
 		"place": where,
 		"activity": Messages.activity_text(villager, world),
+		"kin": Families.kin(villager, world),
 	}
 
 

@@ -93,7 +93,8 @@ static func villager_detail(
 	details["name"] = villager.name
 	details["family"] = villager.family
 	details["house"] = villager.house
-	details["age"] = villager.age
+	details["age"] = floori(villager.age)
+	details["kin"] = Families.kin(villager, world)
 	details["traits"] = villager.traits
 	details["relationships"] = []
 	for other: Villager in world.entities_of("villager"):

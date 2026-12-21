@@ -6,6 +6,8 @@ extends RefCounted
 ## both detail levels.
 signal talk_started(world: RefCounted, a: Villager, b: Villager)
 signal talk_ended(world: RefCounted, a: Villager, b: Villager)
+## A new season made them a year older, or more (see ageing.gd).
+signal birthday(world: RefCounted, villager: Villager)
 signal need_got_urgent(world: RefCounted, villager: Villager, need: Dictionary)
 
 ## The god answered a request on the board (see requests.gd): "yes", "no" or "build_it".
@@ -24,6 +26,7 @@ signal day_started(world: RefCounted, villager: Villager)
 ## A villager goes to bed. Once per villager and day.
 signal day_ended(world: RefCounted, villager: Villager)
 
+const Ageing := preload("res://ageing.gd")
 const Calendar := preload("res://calendar.gd")
 const Chronicle := preload("res://chronicle.gd")
 const Entity := preload("res://entity.gd")
@@ -62,6 +65,7 @@ var stores: Stores
 
 var requests: Requests
 var chronicle := Chronicle.new()
+var ageing: Ageing
 
 var tools: Tools
 
@@ -101,6 +105,7 @@ func _init(config: Dictionary) -> void:
 	relationships = Relationships.new(config["relationships"])
 	stores = Stores.new(config)
 	requests = Requests.new(config)
+	ageing = Ageing.new(config["ageing"])
 	tools = Tools.new(config["economy"])
 	pushback = Pushback.new(config["pushback"])
 	# Not `Place.new` itself: that doesn't compile in an exported release (#98).
@@ -121,6 +126,7 @@ static func _new_villager(feelings: Dictionary) -> Entity:
 ## Runs exactly one tick (one game minute).
 func step() -> void:
 	_tick += 1
+	ageing.step(self)
 	for id in entities:
 		entities[id].step(self)
 	stores.step(self)
@@ -238,8 +244,12 @@ func restore(saved: Dictionary) -> String:
 	_path_finder = null
 	_new_places.clear()
 	for row: Dictionary in saved["entities"]:
-		spawn(row["kind"], row["id"]).load_state(row["state"])
+		var entity := spawn(row["kind"], row["id"])
+		entity.load_state(row["state"])
+		if entity is Villager and "birth_tick" not in row["state"]:
+			ageing.set_birth_tick(entity, self)
 	relationships.load_rows(saved.get("relationships", []))
+	relationships.load_stage_rows(saved.get("stages", []))
 	stores.load_rows(saved.get("goods", []))
 	stores.has_starting_stock = saved.get("has_starting_stock", false)
 	var rows: Array = saved.get("requests", [])

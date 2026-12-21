@@ -178,12 +178,12 @@ func test_unknown_kind_is_refused() -> void:
 func test_other_save_version_is_refused() -> void:
 	var world := _world_with_critters(1, 1)
 	_store.write(world)
-	_execute(world, "UPDATE meta SET value = '7' WHERE key = 'save_version'")
+	_execute(world, "UPDATE meta SET value = '8' WHERE key = 'save_version'")
 	assert_eq(_store.read(_store.path_for(world.world_id)), {})
-	assert_string_contains(_store.error, "save version 7")
+	assert_string_contains(_store.error, "save version 8")
 
 
-func test_a_v1_save_loads_and_is_saved_as_v6() -> void:
+func test_a_v1_save_loads_and_is_saved_as_v7() -> void:
 	var world := _world_with_critters(5)
 	_store.write(world)
 	# As the last build before relationships left it.
@@ -301,6 +301,49 @@ func test_a_v5_save_starts_the_chronicle_empty() -> void:
 	var again := _new_world()
 	assert_eq(again.restore(_store.read(path)), "")
 	assert_eq(again.chronicle.save_rows(), [[4, "Ana and Tom talked: the rain"]])
+
+
+func test_a_v6_save_gets_birth_seasons_and_the_first_families() -> void:
+	var config := Content.load_object("config", "world")
+	var world := NewWorld.create(config)
+	assert_eq(NewWorld.populate(world), "")
+	for i in 11 * 1440:  # past the first season
+		world.step()
+	assert_true(_store.write(world), _store.error)
+	# As the last build before families left it: an age that never changed.
+	_execute(world, "DROP TABLE stages")
+	_execute(world, "DELETE FROM meta WHERE key = 'years_per_season'")
+	for field: String in ["birth_season", "parents"]:
+		_execute(world, "UPDATE entities SET data = json_remove(data, '$.%s')" % field)
+	_execute(
+		world, "UPDATE entities SET data = json_set(data, '$.age', 40) WHERE kind = 'villager'"
+	)
+	_execute(world, "UPDATE entities SET data = json_set(data, '$.age', 6) WHERE id = 'elsie'")
+	_execute(world, "UPDATE meta SET value = '6' WHERE key = 'save_version'")
+	var path := _store.path_for(world.world_id)
+	var saved := _store.read(path)
+	assert_does_not_have(saved, "stages")
+	NewWorld.upgrade(saved)
+	var loaded := NewWorld.create(config)
+	assert_eq(loaded.restore(saved), "")
+	var elsie: RefCounted = loaded.entities["elsie"]
+	assert_eq([elsie.age, elsie.birth_season], [6, -5], "6 years old in the second season")
+	assert_eq(elsie.parents, ["tom", "mira"] as Array[String])
+	assert_eq(loaded.entities["oskar"].parents, ["hanne"] as Array[String])
+	assert_eq(loaded.entities["jory"].parents, ["ana"] as Array[String])
+	var couples := [["lise", "oskar", "married"], ["mira", "tom", "married"]]
+	assert_eq(loaded.relationships.save_stage_rows(), couples)
+
+	# What's saved from now on is kept, also if it's no longer what content/ says.
+	loaded.relationships.set_stage("mira", "tom", "")
+	assert_true(_store.write(loaded), _store.error)
+	saved = _store.read(path)
+	NewWorld.upgrade(saved)
+	var again := NewWorld.create(config)
+	assert_eq(again.restore(saved), "")
+	assert_eq(again.relationships.save_stage_rows(), [couples[0]])
+	assert_eq_deep(_states(again), _states(loaded))
+	assert_eq(again.entities["elsie"].age, 6)
 
 
 func test_incomplete_save_is_refused() -> void:

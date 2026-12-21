@@ -12,17 +12,18 @@ extends RefCounted
 ## #186) there were no goods, so every store starts empty. In v4 (before #246) the
 ## buildings that villagers asked for were part of the villagers, and move to the board.
 ## In v5 (before #249) there was no chronicle, so it starts empty.
-## All still load, and the next save turns the file into v6.
+## In v6 (before #286) villagers had an age that stayed the same, and no parents or partners.
+## All still load, and the next save turns the file into v7.
 ##
 ## Every save is one transaction, so an interrupted save leaves the previous
 ## one intact. Changing the format needs a migration and an old-save test.
 
 const Requests := preload("res://requests.gd")
 
-const SAVE_VERSION := 6
+const SAVE_VERSION := 7
 
 ## Older versions this build can load.
-const READABLE_VERSIONS := [1, 2, 3, 4, 5, 6]
+const READABLE_VERSIONS := [1, 2, 3, 4, 5, 6, 7]
 
 const DEFAULT_DIR := "user://saves"
 const EXTENSION := "sqlite"
@@ -73,7 +74,8 @@ func write(world: RefCounted) -> bool:
 ## Returns {world_id, tick, entities: [{id, kind, state}], relationships: [[a, b,
 ## score]],
 ## goods: [[item, made, used]], has_starting_stock, requests, requests_made,
-## chronicle: [[tick, line]]}, or an empty
+## chronicle: [[tick, line]]}, and since v7
+## stages: [[a, b, stage]], or an empty
 ## Dictionary with `error` set.
 func read(path: String) -> Dictionary:
 	error = ""
@@ -105,6 +107,9 @@ func _write_rows(db: Object, world: RefCounted) -> bool:
 			"CREATE TABLE IF NOT EXISTS goods(item TEXT PRIMARY KEY, made INTEGER, used INTEGER)"
 		)
 		and _run(db, "CREATE TABLE IF NOT EXISTS requests(id TEXT PRIMARY KEY, data TEXT)")
+		and _run(
+			db, "CREATE TABLE IF NOT EXISTS stages(a TEXT PRIMARY KEY, b TEXT UNIQUE, stage TEXT)"
+		)
 		and _run(db, "CREATE TABLE IF NOT EXISTS chronicle(tick INTEGER, line TEXT)")
 		and _run(db, "SELECT value FROM meta WHERE key = 'tick'")
 	):
@@ -140,6 +145,11 @@ func _write_relationships(db: Object, world: RefCounted) -> bool:
 		return false
 	for row: Array in world.relationships.save_rows():
 		if not _run(db, "INSERT INTO relationships VALUES (?, ?, ?)", row):
+			return false
+	if not _run(db, "DELETE FROM stages"):
+		return false
+	for row: Array in world.relationships.save_stage_rows():
+		if not _run(db, "INSERT INTO stages VALUES (?, ?, ?)", row):
 			return false
 	return true
 
@@ -191,9 +201,10 @@ func _read_rows(db: Object) -> Dictionary:
 	var goods := _read_goods(db) if version >= 4 else []
 	var requests := _read_requests(db) if version >= 5 else Requests.from_proposals(rows)
 	var chronicle := _read_chronicle(db) if version >= 6 else []
+	var families := _read_stages(db) if version >= 7 else {}
 	if not error.is_empty():
 		return {}
-	return {
+	var saved := {
 		"world_id": meta["world_id"],
 		"tick": int(meta["tick"]),
 		"entities": rows,
@@ -204,6 +215,8 @@ func _read_rows(db: Object) -> Dictionary:
 		"requests_made": int(meta.get("requests_made", requests.size())),
 		"chronicle": chronicle,
 	}
+	saved.merge(families)
+	return saved
 
 
 ## Sets `error` if they can't be read.
@@ -237,6 +250,17 @@ func _read_goods(db: Object) -> Array:
 	return db.query_result.map(
 		func(row: Dictionary) -> Array: return [row["item"], row["made"], row["used"]]
 	)
+
+
+## What's new in v7. Without it, NewWorld.upgrade() knows that a save is older.
+## Sets `error` if it can't be read.
+func _read_stages(db: Object) -> Dictionary:
+	if not _run(db, "SELECT a, b, stage FROM stages ORDER BY a"):
+		return {}
+	var rows: Array = db.query_result.map(
+		func(row: Dictionary) -> Array: return [row["a"], row["b"], row["stage"]]
+	)
+	return {"stages": rows}
 
 
 ## Sets `error` if it can't be read.
