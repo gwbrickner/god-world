@@ -153,6 +153,7 @@ def test_the_news_input_comes_from_the_thought_log(tmp_path):
 def test_the_world_gets_its_own_content_with_the_chosen_ages(tmp_path):
     root = phase7.make_root(tmp_path)
     assert (root / "sim/project.godot").is_file() and not (root / "sim").is_symlink()
+    assert (root / "schemas/messages").is_dir()
     for villager_id, age in phase7.STARTING_AGES.items():
         assert json.loads((root / f"content/villagers/{villager_id}.json").read_text())["age"] == age
     assert json.loads((ROOT / "content/villagers/elsie.json").read_text())["age"] != 15

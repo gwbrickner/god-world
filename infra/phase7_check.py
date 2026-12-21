@@ -241,6 +241,7 @@ def make_root(folder: Path) -> Path:
     # A copy, not a link: Godot follows a link back here, and then reads our content.
     shutil.copytree(ROOT / "sim", root / "sim", symlinks=True)
     shutil.copytree(ROOT / "content", root / "content")
+    shutil.copytree(ROOT / "schemas", root / "schemas")  # the brain link checks messages with them
     for villager_id, age in STARTING_AGES.items():
         path = root / "content/villagers" / f"{villager_id}.json"
         data = json.loads(path.read_text(encoding="utf-8"))
