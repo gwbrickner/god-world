@@ -5,6 +5,7 @@ extends Node
 const Connection := preload("res://client/connection.gd")
 const Inspector := preload("res://client/inspector.gd")
 const IslandView := preload("res://client/island_view.gd")
+const SpeedPanel := preload("res://client/speed_panel.gd")
 const ViewModel := preload("res://client/view_model.gd")
 
 ## The staging world, on the dev VM.
@@ -18,6 +19,7 @@ const HELP := (
 var model := ViewModel.new()
 var connection := Connection.new()
 var inspector := Inspector.new()
+var speed_panel := SpeedPanel.new()
 var view := IslandView.new(model)
 
 var _settings_path: String
@@ -36,6 +38,7 @@ func _init(address := "", settings_path := SETTINGS_PATH) -> void:
 		settings.load(_settings_path)  # there's no file until an address is typed
 		address = settings.get_value("server", "address", DEFAULT_ADDRESS)
 	connection.received.connect(_on_received)
+	speed_panel.chosen.connect(_on_speed_chosen)
 	if not connection.open(address):
 		_status.text = '"%s" isn\'t a server address' % address
 	_address.text = address
@@ -51,6 +54,8 @@ func _process(delta: float) -> void:
 	connection.poll(delta)
 	_ask_for_details()
 	inspector.show_villager(model)
+	speed_panel.show_speed(model)
+	speed_panel.visible = connection.is_open()
 	_address_row.visible = not connection.is_open()
 	if not connection.address.is_empty():
 		_status.text = status_text()
@@ -58,7 +63,7 @@ func _process(delta: float) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed:
-		_address.release_focus()
+		get_viewport().gui_release_focus()  # so the keys fly the camera again
 		if event.button_index == MOUSE_BUTTON_LEFT:
 			select(view.villager_at(event.position))
 
@@ -94,6 +99,12 @@ func _on_received(type: String, body: Dictionary, tick: int) -> void:
 	model.apply(type, body, tick)
 
 
+func _on_speed_chosen(body: Dictionary) -> void:
+	get_viewport().gui_release_focus()
+	if not connection.send("set_speed", body).is_empty():
+		model.request_speed(body)
+
+
 ## Asks when the inspector opens and again each game minute.
 func _ask_for_details() -> void:
 	if model.selected.is_empty() or _asked_at_tick == model.tick or not connection.is_open():
@@ -117,6 +128,7 @@ func _build_panels() -> CanvasLayer:
 	_address_row.add_child(button)
 	top.add_child(_status)
 	top.add_child(_address_row)
+	top.add_child(speed_panel)
 
 	inspector.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	inspector.grow_horizontal = Control.GROW_DIRECTION_BEGIN

@@ -152,3 +152,19 @@ func test_the_self_test_passes_and_notices_a_misplaced_drawing() -> void:
 	assert_string_contains(test.scene_problem(), "tom")
 	test.client.view.place_shapes["well"].position.x += 1.0
 	assert_string_contains(test.scene_problem(), "well")
+
+
+func test_the_speed_buttons_change_the_worlds_speed() -> void:
+	if not await _until(_is_showing.bind(0), "first snapshot"):
+		return
+	var panel := _client.speed_panel
+	await get_tree().process_frame
+	assert_eq(panel.text_for(_client.model), "Normal speed")
+	panel.season.pressed.emit()
+	assert_eq(panel.text_for(_client.model), "Normal speed (fast-forward requested…)")
+	await _until(func() -> bool: return _speed.mode == "fast", "the server going fast")
+	_world.step()
+	await _until(_is_showing.bind(1), "the next snapshot")
+	assert_eq(panel.text_for(_client.model), "Fast-forward until summer day 1, year 1, 00:00")
+	panel.normal.pressed.emit()
+	await _until(func() -> bool: return _speed.mode == "normal", "back to normal")

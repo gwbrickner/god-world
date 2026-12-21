@@ -11,6 +11,8 @@ const NEEDS := {
 	"hunger": 71.0, "purpose": 60.0, "rest": 90.0, "safety": 80.0, "social": 55.0, "warmth": 70.0
 }
 
+const NORMAL := {"mode": "normal", "until_tick": null, "until_text": null}
+
 var _model: ViewModel
 
 
@@ -20,7 +22,7 @@ func before_each() -> void:
 		{"id": "tom", "name": "Tom Holt", "family": "holt"},
 		{"id": "ana", "name": "Ana Reed", "family": "reed"},
 	]
-	_model.apply("welcome", {"time_text": "spring day 1, year 1, 06:00"}, 0)
+	_model.apply("welcome", {"time_text": "spring day 1, year 1, 06:00", "speed": NORMAL}, 0)
 	_model.apply("world_static", {"island_radius": 60.0, "places": [], "villagers": who}, 0)
 
 
@@ -31,7 +33,9 @@ func _snapshot(tick: int, tom: Vector2, activity := "idle") -> void:
 		villagers.append(
 			{"id": id, "x": spot.x, "z": spot.y, "activity": activity, "needs": NEEDS.duplicate()}
 		)
-	_model.apply("snapshot", {"time_text": "tick %d" % tick, "villagers": villagers}, tick)
+	_model.apply(
+		"snapshot", {"time_text": "tick %d" % tick, "speed": NORMAL, "villagers": villagers}, tick
+	)
 
 
 func test_the_first_snapshot_places_everyone_at_once() -> void:
@@ -64,7 +68,7 @@ func test_slides_or_snaps_by_the_tick_gap_however_far_the_walk() -> void:
 		_snapshot(next_tick, far)
 		var expected := Vector2.ZERO if cases[next_tick] else far
 		assert_eq(_model.position_of("tom"), expected, "from tick 100 to %d" % next_tick)
-	_model.apply("welcome", {"time_text": ""}, 41)
+	_model.apply("welcome", {"time_text": "", "speed": NORMAL}, 41)
 	_snapshot(41, Vector2.ZERO)
 	assert_eq(_model.position_of("tom"), Vector2.ZERO, "reconnecting snaps")
 
@@ -81,7 +85,7 @@ func test_an_early_snapshot_does_not_jerk_a_sliding_villager() -> void:
 
 func test_villagers_who_leave_disappear() -> void:
 	_snapshot(1, Vector2.ZERO)
-	_model.apply("snapshot", {"time_text": "", "villagers": []}, 2)
+	_model.apply("snapshot", {"time_text": "", "speed": NORMAL, "villagers": []}, 2)
 	assert_eq(_model.villagers.size(), 0)
 
 

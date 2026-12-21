@@ -12,6 +12,11 @@ const MAX_SLIDE_TICKS := 2
 const MIN_SLIDE_SECONDS := 0.05
 const MAX_SLIDE_SECONDS := 15.0
 
+## Snapshots after which a requested speed counts as answered, even if it isn't
+## what the world runs at (someone else changed it, or it was over right away).
+## The first one may have been on its way when the request was sent.
+const MAX_REQUEST_SNAPSHOTS := 2
+
 ## A villager as a capsule standing on the ground, for clicks. Wider than what's
 ## drawn, so they're easy to hit from far away.
 const CLICK_RADIUS := 0.9
@@ -44,6 +49,13 @@ var selected := ""
 ## Their latest villager_detail, or {} until it arrives.
 var details := {}
 
+## As in the last message from the sim.
+var speed := {"mode": "idle", "until_tick": null}
+
+## The set_speed this client sent that no snapshot has confirmed yet, or {}.
+var requested_speed := {}
+
+var _request_snapshots := 0
 var _who := {}  # villager id -> their entry in world_static
 var _slide_seconds := MIN_SLIDE_SECONDS
 var _since_snapshot := 0.0
@@ -57,6 +69,8 @@ func apply(type: String, body: Dictionary, message_tick: int) -> void:
 	match type:
 		"welcome":
 			time_text = body["time_text"]
+			speed = body["speed"]
+			requested_speed = {}
 			tick = -1  # the first snapshot places everyone without sliding
 		"world_static":
 			_apply_static(body)
@@ -70,6 +84,11 @@ func apply(type: String, body: Dictionary, message_tick: int) -> void:
 func position_of(id: String) -> Vector2:
 	var villager := villagers[id]
 	return villager.from.lerp(villager.to, minf(_since_snapshot / _slide_seconds, 1.0))
+
+
+func request_speed(body: Dictionary) -> void:
+	requested_speed = body
+	_request_snapshots = 0
 
 
 func select(id: String) -> void:
@@ -125,9 +144,23 @@ func _apply_snapshot(body: Dictionary, message_tick: int) -> void:
 		if id not in present:
 			villagers.erase(id)
 	time_text = body["time_text"]
+	_apply_speed(body["speed"])
 	tick = message_tick
 	_slide_seconds = clampf(_since_snapshot, MIN_SLIDE_SECONDS, MAX_SLIDE_SECONDS)
 	_since_snapshot = 0.0
+
+
+func _apply_speed(new_speed: Dictionary) -> void:
+	speed = new_speed
+	if requested_speed.is_empty():
+		return
+	_request_snapshots += 1
+	var is_confirmed: bool = (
+		speed["mode"] == requested_speed["mode"]
+		and (speed["until_tick"] != null) == ("until" in requested_speed)
+	)
+	if is_confirmed or _request_snapshots >= MAX_REQUEST_SNAPSHOTS:
+		requested_speed = {}
 
 
 func _apply_detail(body: Dictionary) -> void:

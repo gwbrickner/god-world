@@ -67,8 +67,10 @@ static func target_tick(until: Dictionary, tick: int, calendar: Calendar) -> int
 
 
 ## As the sim-client contract's `speed`.
-func to_message() -> Dictionary:
-	return {"mode": mode, "until_tick": null if until_tick == NO_TARGET else until_tick}
+func to_message(calendar: Calendar) -> Dictionary:
+	if until_tick == NO_TARGET:
+		return {"mode": mode, "until_tick": null, "until_text": null}
+	return {"mode": mode, "until_tick": until_tick, "until_text": calendar.time_text(until_tick)}
 
 
 func _change(new_mode: String, until := NO_TARGET) -> void:
