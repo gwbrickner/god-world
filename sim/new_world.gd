@@ -27,7 +27,7 @@ static func populate(world: World, content_dir := Content.default_dir()) -> Stri
 		starting_needs[data["id"]] = data["start"]
 	for data in Content.load_all("villagers", content_dir):
 		var villager := world.spawn("villager", data["id"])
-		villager.setup(data, starting_needs)
+		villager.setup(data, starting_needs.merged(data.get("start_needs", {}), true))
 		# Everyone starts at home, on the side that faces the island center.
 		villager.position = world.free_spot_at(villager.house, Vector2.ZERO, villager)
 		villager.place = villager.house

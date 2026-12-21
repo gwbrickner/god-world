@@ -16,9 +16,9 @@ const TALK := "talk"
 const FULL := 100.0
 const MINUTES_PER_HOUR := 60.0
 
-## A need scores by how far it is below full. Villagers act on it once it
-## scores more than doing nothing does, so below 50. Placeholder: tunable.
-const IDLE_SCORE := 50.0
+## A need scores by how far it is below its own `act_below` (content/needs/).
+## Doing nothing scores 0, so villagers act on a need once it's below that.
+const IDLE_SCORE := 0.0
 
 ## Finishing a meal or a talk beats starting something else, but bedtime
 ## beats everything.
@@ -103,13 +103,17 @@ func _seek_company(villager: Villager, villagers: Array, world: RefCounted) -> v
 		villager.walk_beside(company, _talk_radius / 2.0, world)
 
 
-## How much a villager wants to do something: how low the need it fills is.
+## How much a villager wants to do something: how far the need it fills is
+## below the point where they act on it.
 func _score(villager: Villager, activity: String) -> float:
-	var score := 0.0
+	var score := IDLE_SCORE
+	var is_full := true
 	for need in _needs:
 		if need["active"] and need["satisfied_by"] == activity:
-			score = maxf(score, FULL - villager.needs[need["id"]])
-	if villager.activity == activity and (activity == TALK or score > 0.0):
+			var value: float = villager.needs[need["id"]]
+			score = maxf(score, need["act_below"] - value)
+			is_full = is_full and value >= FULL
+	if villager.activity == activity and (activity == TALK or not is_full):
 		return BUSY_SCORE
 	return score
 
