@@ -22,6 +22,11 @@ class AutoDeploy(Staging):
         assert self.deploy().returncode == 0
         self.calls.unlink()
 
+    def commit(self, name: str, folder: str = "sim") -> None:
+        """A change to the world unless told otherwise: those are what restart it."""
+        (self.origin / folder).mkdir(exist_ok=True)
+        super().commit(f"{folder}/{name}")
+
     def check(self, *args: str, **env: str) -> subprocess.CompletedProcess:
         script = self.repo / "infra/auto-deploy-staging.sh"
         return subprocess.run([script, *args], env={**self.env, **env}, capture_output=True, text=True)
@@ -56,6 +61,18 @@ def test_a_new_main_is_deployed_once(staging):
     assert staging.sent() == []
 
 
+def test_a_change_outside_the_world_moves_the_checkout_without_a_restart(staging):
+    staging.commit("notes.md", folder="docs")
+    r = staging.check()
+    assert r.returncode == 0, r.stderr
+    assert "no restart" in r.stdout
+    assert staging.git(staging.repo, "rev-parse", "HEAD") == staging.main()
+    assert staging.systemctl_calls() == ""
+    staging.commit("more")  # then a world change still deploys
+    assert staging.check().returncode == 0
+    assert staging.systemctl_calls().count("restart") == 1
+
+
 def test_a_checkout_ahead_of_main_is_not_restarted(staging):
     staging.git(staging.repo, "commit", "-q", "--allow-empty", "-m", "local")
     assert staging.check().returncode == 0
@@ -64,14 +81,14 @@ def test_a_checkout_ahead_of_main_is_not_restarted(staging):
 
 def test_a_refused_deploy_is_retried_but_pushed_once(staging):
     staging.commit("second")
-    (staging.repo / "first").write_text("edited")
+    (staging.repo / "sim/first").write_text("edited")
     for _ in range(3):
         assert staging.check().returncode == 1
     sha = staging.main()
     assert staging.sent() == [
         f"blocked staging deploy failed: {sha[:7]} https://github.com/gwbrickner/god-world/commit/{sha}"
     ]
-    staging.git(staging.repo, "checkout", "first")
+    staging.git(staging.repo, "checkout", "sim/first")
     assert staging.check().returncode == 0
     assert staging.git(staging.repo, "rev-parse", "HEAD") == sha
 

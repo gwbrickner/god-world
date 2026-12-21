@@ -16,7 +16,7 @@ trap cleanup EXIT
 
 fail() { echo "CLIENT FAIL: $*" >&2; cat "$TMP"/*.log >&2; exit 1; }
 
-"$GODOT" --headless --path "$ROOT/sim" -- --server --client-port 0 --save-dir "$TMP/saves" >"$TMP/server.log" 2>&1 &
+"$GODOT" --headless --path "$ROOT/sim" -- --server --client-port 0 --brain-url none --save-dir "$TMP/saves" >"$TMP/server.log" 2>&1 &
 SERVER_PID=$!
 for _ in $(seq 50); do
   port="$(sed -n 's/^server: clients can connect on port //p' "$TMP/server.log")"
@@ -39,7 +39,7 @@ for bad in "" "not an address"; do
 done
 
 # A second server can't take the same port.
-timeout 60 "$GODOT" --headless --path "$ROOT/sim" -- --server --client-port "$port" --save-dir "$TMP/other" >"$TMP/second.log" 2>&1 \
+timeout 60 "$GODOT" --headless --path "$ROOT/sim" -- --server --client-port "$port" --brain-url none --save-dir "$TMP/other" >"$TMP/second.log" 2>&1 \
   && fail "two servers on one port"
 kill -0 "$SERVER_PID" 2>/dev/null || fail "server stopped on its own"
 grep -hE '(^|[^A-Z_])(ERROR|SCRIPT ERROR|USER ERROR):' "$TMP/server.log" "$TMP/app.log" && fail "errors in the log"

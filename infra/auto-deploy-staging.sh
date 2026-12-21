@@ -46,6 +46,23 @@ if git -C "$REPO" merge-base --is-ancestor "$main" HEAD 2>/dev/null; then
   exit 0
 fi
 
+# A restart drops every connected client, so only restart for changes the
+# world runs on. Docs, tests and CI just move the checkout forward.
+WORLD_PATHS='^(sim/|content/|brain/|infra/run-server\.sh$|infra/deploy-staging\.sh$|infra/systemd/)'
+if git -C "$REPO" fetch --quiet origin main 2>/dev/null \
+  && ! git -C "$REPO" diff --name-only HEAD FETCH_HEAD | grep -Eq "$WORLD_PATHS"; then
+  if [ "$dry" = 1 ]; then
+    say "main moved to ${main:0:7} without touching the world; would move the checkout, no restart"
+    exit 0
+  fi
+  if git -C "$REPO" merge --quiet --ff-only FETCH_HEAD 2>/dev/null; then
+    rm -f "$FAILED" "$NOTIFIED"
+    say "main moved to ${main:0:7} without touching the world; checkout moved, no restart"
+    exit 0
+  fi
+  # Couldn't move it (local changes, another branch): the full deploy says why.
+fi
+
 if [ "$dry" = 1 ]; then
   say "main moved to ${main:0:7}; would deploy it:"
   exec "$INFRA/deploy-staging.sh" --dry-run

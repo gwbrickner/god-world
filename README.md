@@ -67,6 +67,10 @@ Started without `--server`, the project is the PC client. It shows a server's wo
 
 The server listens for clients on `client_port` in `content/config/world.json`, or on the port given by `--client-port N` (0 picks any free one, which it prints). The messages are in [`docs/contracts/sim-client.md`](docs/contracts/sim-client.md). There's no login, so keep the port on the Tailscale network. A server that can't get its port refuses to start.
 
+### The brain
+
+The server dials the brain service (`brain/README.md`) at `ws://localhost:8765/v1/sim`, or at the address given by `--brain-url URL`. While there's no brain it tries again every 5 seconds, and the world runs exactly the same. `--brain-url none` turns this off. The messages are in [`docs/contracts/sim-brain.md`](docs/contracts/sim-brain.md), and the server checks each one against `schemas/messages/`.
+
 ### Saves
 
 The server saves every game hour (`autosave_every_ticks` in `content/config/world.json`) and when it stops, and picks up the save when it starts again. Saves are SQLite files named `<world_id>.sqlite` in Godot's `user://saves/`, or in the folder given by `--save-dir PATH`. `--run-ticks` only loads and saves when it's given `--save-dir`.

@@ -130,7 +130,7 @@ def test_wrong_way_and_repeated_hello(client):
 def test_a_second_sim_is_refused_and_the_first_stays(client):
     with client.websocket_connect("/v1/sim") as first:
         with client.websocket_connect("/v1/sim") as second:
-            assert closed(second) == (1013, "another sim is already connected")
+            assert closed(second) == (1008, "another sim is already connected")
         first.send_json(HELLO)
         first.send_json(EXAMPLES["thought_request"])
         assert_still_talking(client, first)

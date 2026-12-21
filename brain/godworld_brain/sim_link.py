@@ -35,7 +35,8 @@ class SimLink:
         await socket.accept()
         if self._socket is not None:
             log.warning("refused a second sim")
-            await _close(socket, status.WS_1013_TRY_AGAIN_LATER, "another sim is already connected")
+            # Not 1013 (try again later): Godot rejects that code and loses the reason.
+            await _close(socket, status.WS_1008_POLICY_VIOLATION, "another sim is already connected")
             return
         self._socket = socket
         try:
