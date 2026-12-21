@@ -16,10 +16,11 @@ MAX_REASON_BYTES = 123
 
 class SimLink:
     def __init__(self) -> None:
-        # What to do with each type of message after hello, given its body.
+        # What to do with each type of message, given its body.
         self.handlers: dict[str, Callable[[dict], Awaitable[None]]] = {}
         self.on_lost: Callable[[], None] = lambda: None  # the sim disconnected
         self.tick = 0  # the sim's, as of its last message
+        self.world_id = ""  # the world of the last hello
         self._socket: WebSocket | None = None
         self._said_hello = False
         self._ids = itertools.count(1)
@@ -82,6 +83,7 @@ class SimLink:
             if self._said_hello:
                 raise messages.InvalidMessage("already said hello")
             self._said_hello = True
+            self.world_id = message["body"]["world_id"]
             log.info("sim connected: world %(world_id)s, version %(sim_version)s", message["body"])
         elif not self._said_hello:
             raise messages.InvalidMessage(f"expected hello first, got {message['type']}")

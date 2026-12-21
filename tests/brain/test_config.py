@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import pytest
 from godworld_brain.config import Config, load
 
@@ -11,6 +13,19 @@ def test_options_beat_the_environment():
     assert load([], env) == Config("0.0.0.0", 9000, "http://a:1")
     args = ["--host", "::1", "--port", "9001", "--llama-url", "http://b:2"]
     assert load(args, env) == Config("::1", 9001, "http://b:2")
+
+
+def test_where_memories_are_kept(tmp_path):
+    assert load([], {}).memory_db == tmp_path / "data/godworld/memory.sqlite"
+    env = {"GODWORLD_MEMORY_DB": "/a.sqlite"}
+    assert load([], env).memory_db == Path("/a.sqlite")
+    assert load(["--memory-db", "/b.sqlite"], env).memory_db == Path("/b.sqlite")
+
+
+def test_memories_are_kept_out_of_the_repo_by_default(monkeypatch):
+    monkeypatch.delenv("XDG_DATA_HOME")
+    path = load([], {}).memory_db
+    assert path == Path.home() / ".local/share/godworld/memory.sqlite"
 
 
 @pytest.mark.parametrize("port", ["70000", "-1", "x", ""])

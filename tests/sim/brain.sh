@@ -31,7 +31,7 @@ sim() { # <name>
 }
 
 "$UV" sync --frozen --quiet --project "$ROOT" || fail "can't install the brain's packages"
-(cd "$ROOT/brain" && exec "$ROOT/.venv/bin/python" -m godworld_brain --port 0) >"$TMP/brain.log" 2>&1 &
+(cd "$ROOT/brain" && exec "$ROOT/.venv/bin/python" -m godworld_brain --port 0 --memory-db "$TMP/memory.sqlite") >"$TMP/brain.log" 2>&1 &
 brain=$!
 PIDS+=("$brain")
 wait_for "Uvicorn running on" brain
