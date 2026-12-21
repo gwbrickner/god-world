@@ -37,12 +37,18 @@ Run `make help` to list every target.
 ## Running the sim
 
 ```sh
-godot --headless --path sim -- --server          # run the world at normal speed until stopped
+infra/run-server.sh                              # run the world at normal speed; Ctrl+C or SIGTERM saves and stops
 godot --headless --path sim -- --run-ticks 1440  # run one game day as fast as possible, then exit
 godot --headless --path sim -- --smoke-test      # check that the project boots, then exit
 ```
 
 One tick is one game minute, and normal speed is one tick every 5 real seconds. The world's start time and the season names are placeholders to tune in `content/config/world.json`.
+
+### Saves
+
+The server saves every game hour (`autosave_every_ticks` in `content/config/world.json`) and when it stops, and picks up the save when it starts again. Saves are SQLite files named `<world_id>.sqlite` in Godot's `user://saves/`, or in the folder given by `--save-dir PATH`. `--run-ticks` only loads and saves when it's given `--save-dir`.
+
+Start the server with `infra/run-server.sh`, not `godot ... -- --server`: Godot dies on SIGTERM without running any script, so on its own it loses everything since the last autosave. A save folder holds one world. If a save can't be read, or there's more than one, the sim refuses to start instead of beginning a new world.
 
 ## Workflow
 
