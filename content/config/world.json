@@ -138,6 +138,8 @@
     "engaged_days": 2,
     "wedding_minutes": 60,
     "courting_from": 0.6,
-    "ends_below": 0.2
+    "ends_below": 0.2,
+    "max_age_gap": 15,
+    "courting_age": 18
   }
 }

@@ -699,7 +699,9 @@
         "engaged_days",
         "wedding_minutes",
         "courting_from",
-        "ends_below"
+        "ends_below",
+        "max_age_gap",
+        "courting_age"
       ],
       "description": "phase 7 (decision 0040, #289). Placeholders.",
       "properties": {
@@ -737,6 +739,18 @@
           "minimum": -1,
           "maximum": 1,
           "description": "a courtship ends when the score falls below this"
+        },
+        "max_age_gap": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "the most years apart two villagers can be to court (a placeholder)"
+        },
+        "courting_age": {
+          "type": "number",
+          "minimum": 16,
+          "maximum": 100,
+          "description": "the age from which a villager can court"
         }
       }
     }
