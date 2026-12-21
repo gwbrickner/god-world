@@ -50,7 +50,7 @@ The sim sends what the brain needs to build one prompt. The brain keeps no world
 
 ### action_response
 
-- `re`: the `request_id` it answers. `villager_id`.
+- `re`: the `request_id` it answers. `villager_id`, except in the answer to a `recap` request, which is about no one villager.
 - `status`: one of
   - `ok`: carries a choice
   - `dropped`: the queue backed up and this thought was dropped
