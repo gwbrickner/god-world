@@ -94,7 +94,7 @@ Every villager is a game object with stats the engine runs every tick, plus a mi
 - **Relationships:** a score for each pair of villagers, giving friendships, rivalries and marriages.
 - **Life cycle:** child (learns, can’t work), adult, elder, death. Kids inherit a mix of their parents’ traits and a head start on family skills. Notable lives go into the village chronicle.
 
-Starting population is 10 to 25, capped by the thought budget. The cap grows with better hardware.
+Starting population is 8 villagers in 3 families. The cap (about 30 while CPU-only) is set by the thought budget and grows with better hardware.
 
 ## The AI brain
 
