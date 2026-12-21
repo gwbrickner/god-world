@@ -4,6 +4,9 @@ extends RefCounted
 
 const Calendar := preload("res://calendar.gd")
 const Entity := preload("res://entity.gd")
+const PathFinder := preload("res://path_finder.gd")
+const Place := preload("res://place.gd")
+const Villager := preload("res://villager.gd")
 
 ## Game minutes since the world began. Read-only outside this class.
 var tick: int:
@@ -13,6 +16,8 @@ var tick: int:
 ## Names the save file. Never changes for the life of the world.
 var world_id := ""
 var calendar: Calendar
+var island_radius := 0.0  # meters
+var walk_speed := 0.0  # meters per tick
 
 ## Entity id -> Entity.
 var entities: Dictionary[String, Entity] = {}
@@ -22,15 +27,24 @@ var _tick := 0
 ## Kind -> Callable that returns a new, empty Entity of that kind.
 var _kinds: Dictionary[String, Callable] = {}
 
+## Built from the places when first needed. Null after they change.
+var _path_finder: PathFinder
+
 
 func _init(config: Dictionary) -> void:
 	calendar = Calendar.new(config)
+	island_radius = config["island_radius"]
+	walk_speed = config["walk_speed"]
+	register_kind("place", Place.new)
+	register_kind("villager", Villager.new)
 	world_id = Crypto.new().generate_random_bytes(8).hex_encode()
 
 
 ## Runs exactly one tick (one game minute).
 func step() -> void:
 	_tick += 1
+	for id in entities:
+		entities[id].step(self)
 
 
 func time_text() -> String:
@@ -50,7 +64,42 @@ func spawn(kind: String, id: String) -> Entity:
 	entity.kind = kind
 	entity.id = id
 	entities[id] = entity
+	_path_finder = null
 	return entity
+
+
+func entities_of(kind: String) -> Array[Entity]:
+	var found: Array[Entity] = []
+	for id in entities:
+		if entities[id].kind == kind:
+			found.append(entities[id])
+	return found
+
+
+## Points around a place where a villager can stand.
+func spots_at(place_id: String) -> PackedVector2Array:
+	return _paths().spots_at(place_id)
+
+
+## The spot at a place closest to `near` that nobody else stands on or is
+## walking to. If the place is full, the closest one.
+func free_spot_at(place_id: String, near: Vector2, villager: Villager) -> Vector2:
+	var taken := PackedVector2Array()
+	for other: Villager in entities_of("villager"):
+		if other != villager:
+			taken.append(other.standing_spot())
+	var spots := spots_at(place_id)
+	var free := Array(spots).filter(func(spot: Vector2) -> bool: return not taken.has(spot))
+	var best := Vector2.INF
+	for spot: Vector2 in spots if free.is_empty() else free:
+		if near.distance_squared_to(spot) < near.distance_squared_to(best):
+			best = spot
+	return best
+
+
+## The points to walk through between two points. Empty if there's no way.
+func find_path(from: Vector2, to: Vector2) -> PackedVector2Array:
+	return _paths().find_path(from, to)
 
 
 ## Replaces this world's state with a loaded save (see SaveStore.read()).
@@ -68,3 +117,9 @@ func restore(saved: Dictionary) -> String:
 	for row: Dictionary in saved["entities"]:
 		spawn(row["kind"], row["id"]).load_state(row["state"])
 	return ""
+
+
+func _paths() -> PathFinder:
+	if _path_finder == null:
+		_path_finder = PathFinder.new(island_radius, entities_of("place"))
+	return _path_finder

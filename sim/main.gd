@@ -13,6 +13,7 @@ extends Node
 ##                     kills Godot without telling any script.
 
 const Content := preload("res://content.gd")
+const NewWorld := preload("res://new_world.gd")
 const SaveStore := preload("res://save_store.gd")
 const TickClock := preload("res://tick_clock.gd")
 const World := preload("res://world.gd")
@@ -115,6 +116,11 @@ func _open_world() -> bool:
 		return false
 	_autosave_every_ticks = int(config["autosave_every_ticks"])
 	_world = World.new(config)
+	return _load_save() and _populate_if_empty()
+
+
+## Loads the world's save, if this run uses saves and there is one.
+func _load_save() -> bool:
 	if _store == null:
 		return true
 	var saves := _store.find_saves()
@@ -127,6 +133,18 @@ func _open_world() -> bool:
 	var problem := _store.error if saved.is_empty() else _world.restore(saved)
 	if not problem.is_empty():
 		_fail("can't load the save: %s" % problem)
+		return false
+	return true
+
+
+## Fills a world that has nothing in it: a new one, or one saved before places
+## and villagers existed.
+func _populate_if_empty() -> bool:
+	if not _world.entities.is_empty():
+		return true
+	var problem := NewWorld.populate(_world)
+	if not problem.is_empty():
+		_fail("can't make the island: %s" % problem)
 		return false
 	return true
 

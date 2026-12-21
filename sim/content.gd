@@ -8,6 +8,20 @@ static func default_dir() -> String:
 	return ProjectSettings.globalize_path("res://").path_join("../content").simplify_path()
 
 
+## Every object of a type, in id order. Files that can't be read are left out,
+## with an error logged.
+static func load_all(type_dir: String, content_dir := default_dir()) -> Array[Dictionary]:
+	var objects: Array[Dictionary] = []
+	var files := DirAccess.get_files_at(content_dir.path_join(type_dir))
+	files.sort()
+	for file in files:
+		if file.get_extension() == "json":
+			var object := load_object(type_dir, file.get_basename(), content_dir)
+			if not object.is_empty():
+				objects.append(object)
+	return objects
+
+
 ## Returns the parsed object, or an empty Dictionary (with an error logged)
 ## if the file is missing or isn't a JSON object.
 static func load_object(type_dir: String, id: String, content_dir := default_dir()) -> Dictionary:

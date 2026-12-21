@@ -16,6 +16,11 @@ var id := ""
 var kind := ""
 
 
+## Runs one tick. Called by the world only.
+func step(_world: RefCounted) -> void:
+	pass
+
+
 func save_state() -> Dictionary:
 	return {}
 
