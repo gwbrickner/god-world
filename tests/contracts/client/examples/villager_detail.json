@@ -27,7 +27,20 @@
         "purpose": 60
       },
       "activity": "walking to the food store",
-      "place": null
+      "place": null,
+      "kin": [
+        {
+          "villager_id": "tom",
+          "name": "Tom Holt",
+          "relation": "partner",
+          "stage": "married"
+        },
+        {
+          "villager_id": "elsie",
+          "name": "Elsie Holt",
+          "relation": "child"
+        }
+      ]
     }
   }
 }

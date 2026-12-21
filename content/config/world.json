@@ -110,5 +110,8 @@
     "scholar_extra_thoughts": 2,
     "villagers_per_scholar": 8,
     "deep_factor": 2
+  },
+  "ageing": {
+    "years_per_season": 1
   }
 }
