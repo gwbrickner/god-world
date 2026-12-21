@@ -9,6 +9,11 @@ const MINUTES_PER_HOUR := 60
 const MINUTES_PER_DAY := 1440
 const DAYS_PER_SEASON := 10
 const SEASONS_PER_YEAR := 4
+const MINUTES_PER_SEASON := DAYS_PER_SEASON * MINUTES_PER_DAY
+
+## 06:00, when the default schedule wakes everyone (decision 0016).
+const MORNING_MINUTE := 360
+
 const DAYS_PER_YEAR := DAYS_PER_SEASON * SEASONS_PER_YEAR
 
 var _season_names: Array[String] = []
@@ -58,6 +63,21 @@ func time_text(tick: int) -> String:
 			minute % MINUTES_PER_HOUR,
 		]
 	)
+
+
+## The first tick after this one that's a morning.
+func next_morning(tick: int) -> int:
+	return tick + _until_next(MINUTES_PER_DAY, _start_minutes + tick - MORNING_MINUTE)
+
+
+## The first tick of the next season, at midnight.
+func next_season(tick: int) -> int:
+	return tick + _until_next(MINUTES_PER_SEASON, _start_minutes + tick)
+
+
+## Minutes from `now` to the next multiple of `period`, never 0.
+func _until_next(period: int, now: int) -> int:
+	return period - posmod(now, period)
 
 
 ## Whole days since midnight on day 1 of year 1.

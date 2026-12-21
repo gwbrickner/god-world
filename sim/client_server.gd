@@ -1,9 +1,10 @@
 extends RefCounted
-## Streams the world to watch-only PC clients over WebSocket, as set out in
-## docs/contracts/sim-client.md. It only ever reads the world, so the sim runs
-## the same with or without clients.
+## Streams the world to PC clients over WebSocket, as set out in
+## docs/contracts/sim-client.md. It only ever reads the world. Clients can change
+## its speed, which decides how often ticks run and never what one does.
 
 const Messages := preload("res://client_messages.gd")
+const Speed := preload("res://speed.gd")
 
 const VERSION := 1
 const PATH := "/v1/client"
@@ -14,6 +15,8 @@ const OUTBOUND_BUFFER_BYTES := 1 << 20
 
 ## WebSocket close code for a message that breaks the contract.
 const POLICY_VIOLATION := 1008
+
+const MAX_FAST_FORWARD_DAYS := 40
 
 const UPDATE_REASON := "update your client: this server speaks contract version %d"
 
@@ -29,12 +32,14 @@ class Client:
 
 var _listener := TCPServer.new()
 var _clients: Array[Client] = []
+var _speed: Speed
 var _max_snapshots_per_second: float
 var _messages_sent := 0
 var _id_pattern := RegEx.create_from_string("^[A-Za-z0-9_.:-]{1,64}$")
 
 
-func _init(max_snapshots_per_second: float) -> void:
+func _init(max_snapshots_per_second: float, speed: Speed) -> void:
+	_speed = speed
 	_max_snapshots_per_second = max_snapshots_per_second
 
 
@@ -68,6 +73,20 @@ func poll(world: RefCounted) -> void:
 		func(client: Client) -> bool:
 			return client.peer.get_ready_state() != WebSocketPeer.STATE_CLOSED
 	)
+	_speed.set_client_count(_watching_count())
+
+
+## Clients that have said hello and are still there.
+func _watching_count() -> int:
+	return (
+		_clients
+		. filter(
+			func(client: Client) -> bool:
+				var state := client.peer.get_ready_state()
+				return client.greeted and state == WebSocketPeer.STATE_OPEN
+		)
+		. size()
+	)
 
 
 func _read(client: Client, world: RefCounted) -> void:
@@ -100,6 +119,8 @@ func _handle(client: Client, text: String, world: RefCounted) -> String:
 			return _on_hello(client, message["body"], world)
 		"inspect":
 			return _on_inspect(client, message, world)
+		"set_speed":
+			return _on_set_speed(client, message["body"], world)
 	return "unknown message type"
 
 
@@ -126,7 +147,8 @@ func _on_hello(client: Client, body: Dictionary, world: RefCounted) -> String:
 	if body.size() != 1 or not version is String or version.is_empty() or version.length() > 64:
 		return "bad hello"
 	client.greeted = true
-	_send(client, "welcome", Messages.welcome(world, _max_snapshots_per_second), world)
+	_speed.set_client_count(_watching_count())
+	_send(client, "welcome", Messages.welcome(world, _speed, _max_snapshots_per_second), world)
 	return ""
 
 
@@ -139,6 +161,38 @@ func _on_inspect(client: Client, message: Dictionary, world: RefCounted) -> Stri
 	var detail := Messages.villager_detail(world, message["id"], body["villager_id"])
 	_send(client, "villager_detail", detail, world)
 	return ""
+
+
+func _on_set_speed(client: Client, body: Dictionary, world: RefCounted) -> String:
+	if not client.greeted:
+		return "say hello first"
+	if _has_exactly(body, ["mode"]) and body["mode"] == Speed.NORMAL:
+		_speed.go_normal()
+	elif _has_exactly(body, ["mode"]) and body["mode"] == Speed.FAST:
+		_speed.go_fast()
+	elif (
+		_has_exactly(body, ["mode", "until"])
+		and body["mode"] == Speed.FAST
+		and _is_until(body["until"])
+	):
+		_speed.go_fast(Speed.target_tick(body["until"], world.tick, world.calendar))
+	else:
+		return "bad set_speed"
+	return ""
+
+
+## {"next": "morning"}, {"next": "season"} or {"days": 1 to 40}.
+func _is_until(value: Variant) -> bool:
+	if not value is Dictionary:
+		return false
+	if _has_exactly(value, ["next"]):
+		return value["next"] is String and value["next"] in ["morning", "season"]
+	return (
+		_has_exactly(value, ["days"])
+		and _is_whole_number(value["days"])
+		and value["days"] >= 1
+		and value["days"] <= MAX_FAST_FORWARD_DAYS
+	)
 
 
 ## Sends the static world if it's new to them, and a snapshot if there's a tick
@@ -157,7 +211,7 @@ func _send_updates(client: Client, world: RefCounted) -> void:
 	if static_text != client.static_text:
 		client.static_text = static_text
 		_send(client, "world_static", static_body, world)
-	_send(client, "snapshot", Messages.snapshot(world), world)
+	_send(client, "snapshot", Messages.snapshot(world, _speed), world)
 	client.snapshot_tick = world.tick
 	client.next_snapshot_msec = now + ceili(1000.0 / _max_snapshots_per_second)
 
