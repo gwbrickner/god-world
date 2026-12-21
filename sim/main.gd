@@ -226,7 +226,7 @@ func _open_world() -> bool:
 		return false
 	_autosave_every_ticks = int(_config["autosave_every_ticks"])
 	_world = NewWorld.create(_config)
-	return _load_save() and _populate_if_empty()
+	return _load_save() and _fill_from_content()
 
 
 ## Loads the world's save, if this run uses saves and there is one.
@@ -248,11 +248,11 @@ func _load_save() -> bool:
 
 
 ## Fills a world that has nothing in it: a new one, or one saved before places
-## and villagers existed.
-func _populate_if_empty() -> bool:
-	if not _world.entities.is_empty():
-		return true
-	var problem := NewWorld.populate(_world)
+## and villagers existed. Any other gets the places that are new in content/.
+func _fill_from_content() -> bool:
+	var problem := (
+		NewWorld.populate(_world) if _world.entities.is_empty() else NewWorld.add_new_places(_world)
+	)
 	if not problem.is_empty():
 		_fail("can't make the island: %s" % problem)
 		return false

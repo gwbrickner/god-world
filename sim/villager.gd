@@ -176,6 +176,33 @@ func walk_beside(other: RefCounted, distance: float, world: RefCounted) -> bool:
 	return spot.is_finite() and _set_off(other.place, spot, world)
 
 
+## After new places appeared: gets out from under one if they have to, and walks
+## around them on the way to where they were going. NewWorld checked that every
+## place's first spot can be reached from all the others.
+func make_way(world: RefCounted) -> void:
+	settle(world)
+	var places: Array = world.entities_of("place")
+	var goal: Vector2 = world.spots_at(places[0].id)[0]
+	if not world.can_stand_on(position) or world.find_path(position, goal).is_empty():
+		var is_at_place: bool = not is_walking() and place in world.entities
+		var ids: Array = [place] if is_at_place else places.map(_id_of)
+		position = world.free_spot_near(ids, self, goal)
+	var from := position
+	var is_blocked := false
+	for point in _path:
+		is_blocked = is_blocked or not world.is_clear(from, point)
+		from = point
+	if not is_blocked:
+		return
+	var way: PackedVector2Array = world.find_path(position, _path[-1])
+	if way.is_empty():
+		way = world.find_path(position, world.free_spot_near([destination], self, goal))
+	_path = way
+	arrival_tick = 0
+	_position_tick = 0
+	settle(world)
+
+
 func is_walking() -> bool:
 	return not _path.is_empty()
 
@@ -247,6 +274,10 @@ func load_state(state: Dictionary) -> void:
 	_path.clear()
 	for point: Array in state["path"]:
 		_path.append(Vector2(point[0], point[1]))
+
+
+static func _id_of(entity: Entity) -> String:
+	return entity.id
 
 
 func _set_off(place_id: String, spot: Vector2, world: RefCounted) -> bool:

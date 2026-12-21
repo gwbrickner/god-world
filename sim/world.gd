@@ -167,6 +167,29 @@ func free_spot_beside(other: Villager, distance: float, villager: Villager) -> V
 	return _closest(_free_spots(spots, villager), villager.position)
 
 
+## The closest spot at any of these places that nobody else has and that `goal` can
+## be reached from. Vector2.INF if there's none.
+func free_spot_near(place_ids: Array, villager: Villager, goal: Vector2) -> Vector2:
+	var spots := PackedVector2Array()
+	for id: String in place_ids:
+		spots.append_array(spots_at(id))
+	var reachable := PackedVector2Array()
+	for spot in spots:
+		if not find_path(spot, goal).is_empty():
+			reachable.append(spot)
+	var free := _free_spots(reachable, villager)
+	return _closest(reachable if free.is_empty() else free, villager.position)
+
+
+func can_stand_on(point: Vector2) -> bool:
+	return _paths().can_stand_on(point)
+
+
+## Whether nothing is in the way on a straight line between two points.
+func is_clear(from: Vector2, to: Vector2) -> bool:
+	return _paths().is_clear(from, to)
+
+
 ## The points to walk through between two points. Empty if there's no way.
 func find_path(from: Vector2, to: Vector2) -> PackedVector2Array:
 	return _paths().find_path(from, to)

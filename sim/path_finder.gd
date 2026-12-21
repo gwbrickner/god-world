@@ -45,13 +45,22 @@ func spots_at(place_id: String) -> PackedVector2Array:
 
 ## Whether a point is on the island and clear of every place.
 func can_stand_on(point: Vector2) -> bool:
-	return point.length() <= _island_radius - CLEARANCE and _is_clear(point, point)
+	return point.length() <= _island_radius - CLEARANCE and is_clear(point, point)
+
+
+## Whether the straight line between two points stays clear of every place.
+func is_clear(from: Vector2, to: Vector2) -> bool:
+	for place: RefCounted in _places:
+		var nearest := Geometry2D.get_closest_point_to_segment(place.position, from, to)
+		if nearest.distance_to(place.position) < place.radius + CLEARANCE - ROUNDING:
+			return false
+	return true
 
 
 ## The points to walk through to get from one point to another, without the
 ## first. Empty if there's no way.
 func find_path(from: Vector2, to: Vector2) -> PackedVector2Array:
-	if _is_clear(from, to):
+	if is_clear(from, to):
 		return PackedVector2Array([to])
 	var from_id := _add_point(from)
 	var to_id := _add_point(to)
@@ -65,14 +74,6 @@ func _add_point(point: Vector2) -> int:
 	var id := _graph.get_available_point_id()
 	_graph.add_point(id, point)
 	for other in _graph.get_point_ids():
-		if other != id and _is_clear(point, _graph.get_point_position(other)):
+		if other != id and is_clear(point, _graph.get_point_position(other)):
 			_graph.connect_points(id, other)
 	return id
-
-
-func _is_clear(from: Vector2, to: Vector2) -> bool:
-	for place: RefCounted in _places:
-		var nearest := Geometry2D.get_closest_point_to_segment(place.position, from, to)
-		if nearest.distance_to(place.position) < place.radius + CLEARANCE - ROUNDING:
-			return false
-	return true
