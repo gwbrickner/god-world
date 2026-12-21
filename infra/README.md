@@ -7,7 +7,7 @@ VM setup notes, systemd units, and deploy and backup scripts. Agents never get a
 - `deploy-staging.sh` and `systemd/godworld-staging.service`: the staging world, below.
 - `auto-deploy-staging.sh` and `systemd/godworld-staging-deploy.{service,timer}`: deploy `main` to staging on their own, below.
 - `systemd/godworld-model.service`: the shared dev model server on `127.0.0.1:8080` (Gemma 4 E4B, the decision 0001 settings), run by `lead`. Check it with `curl localhost:8080/health`. The brain's real-model checks and the staging world use it. CI never does.
-- `export-windows.sh` (`make export-windows`): builds the Windows PC client into `sim/build/windows/`. The first run downloads Godot's 1.3 GB export templates, checks them against the published checksum and keeps only the Windows one.
+- `export-windows.sh` (`make export-windows`): builds the Windows PC client into `sim/build/windows/`. The first run downloads Godot's 1.3 GB export templates, checks them against the published checksum and keeps only the Windows and Linux release ones. It then runs the exported package in the Linux release build, which catches scripts that only work in the editor.
 
 ## Staging world
 

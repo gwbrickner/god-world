@@ -53,6 +53,46 @@
     },
     "error": {
       "$ref": "common.schema.json#/$defs/line"
+    },
+    "then": {
+      "type": "array",
+      "maxItems": 2,
+      "description": "morning_plan only (decision 0022): up to two more free-time goals, done in order after `action`",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "action",
+          "target"
+        ],
+        "properties": {
+          "action": {
+            "$ref": "common.schema.json#/$defs/content_id"
+          },
+          "target": {
+            "oneOf": [
+              {
+                "$ref": "common.schema.json#/$defs/id"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "summary": {
+      "$ref": "common.schema.json#/$defs/line",
+      "description": "meeting only (decision 0022): one line on what the talk was about, for both villagers' memories and the inspector"
+    },
+    "tone": {
+      "enum": [
+        "warm",
+        "neutral",
+        "tense"
+      ],
+      "description": "meeting only: how the talk went, which nudges their relationship"
     }
   },
   "allOf": [
@@ -88,6 +128,16 @@
               "required": [
                 "response"
               ]
+            },
+            {
+              "required": [
+                "then"
+              ]
+            },
+            {
+              "required": [
+                "summary"
+              ]
             }
           ]
         }
@@ -115,6 +165,28 @@
             "counter_offer"
           ]
         }
+      }
+    },
+    {
+      "if": {
+        "anyOf": [
+          {
+            "required": [
+              "summary"
+            ]
+          },
+          {
+            "required": [
+              "tone"
+            ]
+          }
+        ]
+      },
+      "then": {
+        "required": [
+          "summary",
+          "tone"
+        ]
       }
     }
   ]
