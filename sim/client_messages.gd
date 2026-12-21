@@ -31,6 +31,8 @@ static func world_static(world: RefCounted) -> Dictionary:
 	for place: Place in world.entities_of("place"):
 		var state := place.save_state()
 		state["id"] = place.id
+		state.erase("stores")
+		state.erase("stock")  # it changes often, so it's in the snapshot
 		places.append(state)
 	var villagers := []
 	for villager: Villager in world.entities_of("villager"):
@@ -39,6 +41,10 @@ static func world_static(world: RefCounted) -> Dictionary:
 
 
 static func snapshot(world: RefCounted, speed: Speed) -> Dictionary:
+	var stores := {}
+	for place: Place in world.entities_of("place"):
+		if place.is_store:
+			stores[place.id] = place.stock
 	var villagers := []
 	for villager: Villager in world.entities_of("villager"):
 		var moving := _current_state(villager, world)
@@ -48,7 +54,8 @@ static func snapshot(world: RefCounted, speed: Speed) -> Dictionary:
 	return {
 		"time_text": world.time_text(),
 		"speed": speed.to_message(world.calendar),
-		"villagers": villagers
+		"villagers": villagers,
+		"stores": stores,
 	}
 
 

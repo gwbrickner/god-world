@@ -128,6 +128,12 @@ func test_everyone_asks_for_one_plan_a_day() -> void:
 		assert_eq(asked[i]["tick"], 1 if i < 8 else DAY, "06:01 on the first day, then 06:00")
 
 
+func test_a_request_says_what_is_in_the_stores() -> void:
+	_world.entities["food_store"].stock.assign({"wood": 4})
+	_world.step()
+	assert_eq(_brain.request_of("elsie")["situation"]["stores"], {"wood": 4})
+
+
 func test_what_a_request_says() -> void:
 	_world.step()
 	var request := _brain.request_of("elsie")
