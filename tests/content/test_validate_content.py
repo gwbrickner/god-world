@@ -101,3 +101,20 @@ def test_villager_house_must_provide_sleep(repo):
     data["house"] = "well"
     write(content / "villagers/mira.json", data)
     assert any("doesn't provide 'sleep'" in e for e in validate(content, schemas))
+
+
+def test_villager_start_needs_must_be_needs(repo):
+    content, schemas = repo
+    data = json.loads((content / "villagers/mira.json").read_text())
+    data["start_needs"] = {"courage": 40}
+    write(content / "villagers/mira.json", data)
+    errors = validate(content, schemas)
+    assert any("courage" in e for e in errors)
+
+
+def test_villager_start_need_out_of_range_fails(repo):
+    content, schemas = repo
+    data = json.loads((content / "villagers/mira.json").read_text())
+    data["start_needs"] = {"hunger": 140}
+    write(content / "villagers/mira.json", data)
+    assert validate(content, schemas) != []

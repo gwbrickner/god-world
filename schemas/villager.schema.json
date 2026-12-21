@@ -69,6 +69,15 @@
           "maximum": 1
         }
       }
+    },
+    "start_needs": {
+      "type": "object",
+      "description": "optional starting values that override a need's `start` for this villager (need id -> 0..100), so the village doesn't all act at the same minute",
+      "additionalProperties": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 100
+      }
     }
   }
 }

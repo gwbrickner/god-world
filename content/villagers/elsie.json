@@ -9,5 +9,9 @@
     "driven": 0.5,
     "kind": 0.8,
     "curious": 0.9
+  },
+  "start_needs": {
+    "hunger": 65,
+    "social": 55
   }
 }
