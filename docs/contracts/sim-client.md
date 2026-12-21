@@ -52,7 +52,7 @@ Positions are in metres on the island's ground plane (`x`, `z`, Godot's axes, Y 
 
 ### snapshot
 
-Each villager, every time: `id`, `x`, `z`, `place` (the place they're at, or `null` on the way somewhere), `activity` (a short line for a label, such as "sleeping" or "walking to the food store"), and `needs` (every need, 0 to 100). From Phase 5 also `job`, the label of their job (#198), left out for children and elders; `villager_detail` has it too. With 30 villagers this is about 6 KB a snapshot.
+Each villager, every time: `id`, `x`, `z`, `place` (the place they're at, or `null` on the way somewhere), `activity` (a short line for a label, such as "sleeping" or "walking to the food store"), and `needs` (every need, 0 to 100). From Phase 5 also `job`, the label of their job (#198), left out for children and elders; `villager_detail` has it too. `villager_detail` also has `tool`, the uses left on the tool they work with (#203), left out when they have none. With 30 villagers this is about 6 KB a snapshot.
 
 ### Buildings (phase 5)
 
