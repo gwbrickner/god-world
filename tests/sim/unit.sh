@@ -21,7 +21,7 @@ cat "$LOG"
 
 [ "$status" -eq 124 ] && fail "timed out after 300s"
 [ "$status" -ne 0 ] && fail "GUT exited with status $status"
-# GUT 9.6.1 exits 0 when a test script doesn't parse, and when no test ran.
+# GUT 9.7.1 exits 0 when a test script doesn't parse, and when no test ran.
 grep -qE 'Parse Error|Failed to load script' "$LOG" && fail "a script failed to load"
 grep -q 'Nothing was run' "$LOG" && fail "no tests ran"
 grep -q 'All tests passed' "$LOG" || fail "no pass summary"
