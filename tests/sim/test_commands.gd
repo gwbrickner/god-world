@@ -269,6 +269,13 @@ func test_messages_that_break_the_contract_disconnect_the_client() -> void:
 			{"proposal_id": "a b", "approve": true},
 			{"proposal_id": "p-1", "approve": "yes"},
 		],
+		"request_answer":
+		[
+			{"request_id": "request-1"},
+			{"request_id": "a b", "answer": "yes"},
+			{"request_id": "request-1", "answer": "maybe"},
+			{"request_id": "request-1", "answer": true},
+		],
 	}
 	for type: String in bad:
 		for body: Dictionary in bad[type]:

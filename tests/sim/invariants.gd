@@ -135,6 +135,11 @@ func _check_save_and_load(world: World) -> PackedStringArray:
 		problems.append("save and load changed the relationships")
 	if loaded.stores.save_rows() != world.stores.save_rows():
 		problems.append("save and load changed how many goods were made or used")
+	if (
+		loaded.requests.save_rows() != world.requests.save_rows()
+		or loaded.requests.made != world.requests.made
+	):
+		problems.append("save and load changed the request board")
 	if loaded.entities.keys() != world.entities.keys():
 		problems.append("save and load changed which entities there are, or their order")
 		return problems

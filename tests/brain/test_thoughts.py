@@ -275,6 +275,36 @@ def test_the_prompt_says_what_the_village_lacks():
     assert "only a new building" not in build_prompt(PROPOSALS | {"proposals": offer})
 
 
+OPEN = [{"id": "request-3", "title": "A drying rack", "backers": 2}]
+BOARD = PROPOSALS | {"proposals": PROPOSALS["proposals"] | {"open": OPEN}}
+ONLY_BOARD = PROPOSALS | {"proposals": {"buildings": [], "near": [], "open": OPEN}}
+
+
+def test_a_plan_can_back_a_request_instead():
+    backing = WELL | {"propose": {"request_id": "request-3"}}
+    for request in (BOARD, ONLY_BOARD):
+        answer = answer_to(request, backing)
+        assert answer["back"] == {"request_id": "request-3"} and "propose" not in answer
+        assert "back" not in answer_to(request, WELL | {"propose": None})
+    assert answer_to(BOARD, WELL | {"propose": STOREHOUSE})["propose"] == STOREHOUSE
+    assert answer_to(ONLY_BOARD, WELL | {"propose": STOREHOUSE})["status"] == "failed", "nothing to ask for"
+    assert answer_to(PROPOSALS, backing)["status"] == "failed", "nothing to back"
+    assert answer_to(BOARD, WELL | {"propose": {"request_id": "request-9"}})["status"] == "failed"
+
+
+def test_a_plan_that_backs_a_request_keeps_it_when_a_goal_is_left_out():
+    plan = WELL | {"then": [goal("fly")], "propose": {"request_id": "request-3"}}
+    assert answer_to(BOARD, plan)["back"] == {"request_id": "request-3"}
+
+
+def test_the_prompt_lists_the_requests_that_can_be_backed():
+    prompt = build_prompt(BOARD)
+    assert "What others already asked the god for:\n\n- request request-3: A drying rack (2 want it)\n" in prompt
+    assert '"request_id"' in prompt and "What can be asked for" in prompt
+    assert "What can be asked for" not in build_prompt(ONLY_BOARD)
+    assert '"request_id"' not in build_prompt(PROPOSALS)
+
+
 def test_a_plan_with_nothing_usable_fails():
     assert answer_to(REQUEST["body"], WELL | {"target": "moon", "then": [goal("fly")]})["status"] == "failed"
 

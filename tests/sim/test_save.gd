@@ -101,7 +101,7 @@ func test_saving_again_replaces_the_old_state() -> void:
 	assert_eq(saved["entities"].size(), 19)
 
 
-func test_save_format_v4() -> void:
+func test_save_format_v5() -> void:
 	var world := _world_with_critters(5, 1)
 	world.relationships.load_rows([["ana", "tom", -0.4]])
 	world.stores.load_rows([["wood", 7, 2]])
@@ -112,7 +112,8 @@ func test_save_format_v4() -> void:
 		db.query_result,
 		[
 			{"key": "has_starting_stock", "value": "0", "type": "text"},
-			{"key": "save_version", "value": "4", "type": "text"},
+			{"key": "requests_made", "value": "0", "type": "text"},
+			{"key": "save_version", "value": "5", "type": "text"},
 			{"key": "tick", "value": "5", "type": "text"},
 			{"key": "world_id", "value": world.world_id, "type": "text"},
 		]
@@ -172,12 +173,12 @@ func test_unknown_kind_is_refused() -> void:
 func test_other_save_version_is_refused() -> void:
 	var world := _world_with_critters(1, 1)
 	_store.write(world)
-	_execute(world, "UPDATE meta SET value = '5' WHERE key = 'save_version'")
+	_execute(world, "UPDATE meta SET value = '6' WHERE key = 'save_version'")
 	assert_eq(_store.read(_store.path_for(world.world_id)), {})
-	assert_string_contains(_store.error, "save version 5")
+	assert_string_contains(_store.error, "save version 6")
 
 
-func test_a_v1_save_loads_and_is_saved_as_v4() -> void:
+func test_a_v1_save_loads_and_is_saved_as_v5() -> void:
 	var world := _world_with_critters(5)
 	_store.write(world)
 	# As the last build before relationships left it.
@@ -288,3 +289,45 @@ func test_no_saves_in_a_missing_or_empty_folder() -> void:
 	assert_eq(SaveStore.new("user://gut_no_such_folder").find_saves().size(), 0)
 	FileAccess.open(DIR.path_join("unfinished.sqlite"), FileAccess.WRITE).close()
 	assert_eq(_store.find_saves().size(), 0, "an empty file isn't a save")
+
+
+func test_a_v4_save_moves_what_villagers_asked_for_to_the_board() -> void:
+	var config := Content.load_object("config", "world")
+	var world := NewWorld.create(config)
+	assert_eq(NewWorld.populate(world), "")
+	assert_true(_store.write(world), _store.error)
+	# As the last build before the board left it.
+	_execute(world, "DROP TABLE requests")
+	_execute(world, "DELETE FROM meta WHERE key = 'requests_made'")
+	_execute(world, "UPDATE entities SET data = json_set(data, '$.proposal', json('{}'))")
+	var asked := '{"building":"drying_rack","near":"well","reason":"It rots.","day":0,"count":0}'
+	_execute(
+		world,
+		(
+			"UPDATE entities SET data = json_set(data, '$.proposal', json('%s')) WHERE id = 'tom'"
+			% asked
+		)
+	)
+	_execute(world, "UPDATE meta SET value = '4' WHERE key = 'save_version'")
+	var path := _store.path_for(world.world_id)
+	var loaded := NewWorld.create(config)
+	assert_eq(loaded.restore(_store.read(path)), "")
+	var expected := {
+		"id": "request-1",
+		"kind": "building",
+		"title": "A drying rack",
+		"reason": "It rots.",
+		"askers": [{"villager_id": "tom", "name": "Tom Holt"}],
+		"status": "open",
+		"building": "drying_rack",
+		"near": "well",
+		"day": 0,
+		"count": 0,
+	}
+	assert_eq_deep(loaded.requests.board, [expected] as Array[Dictionary])
+	assert_eq(loaded.requests.made, 1)
+
+	assert_true(_store.write(loaded), _store.error)
+	var again := NewWorld.create(config)
+	assert_eq(again.restore(_store.read(path)), "")
+	assert_eq_deep(again.requests.board, loaded.requests.board)
