@@ -48,6 +48,37 @@
     "stores": {
       "type": "boolean",
       "description": "holds the village's goods (Phase 5, #186). Left out means false."
+    },
+    "resource": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "item",
+        "minutes_per_unit"
+      ],
+      "description": "something villagers can gather here (Phase 5). Whether it runs out is decided in #179; leaving out amount means it never does.",
+      "properties": {
+        "item": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "description": "an item from content/items/"
+        },
+        "minutes_per_unit": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "game minutes of work for one unit (placeholder)"
+        },
+        "amount": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "how much it holds when the world gets it; left out = endless"
+        },
+        "regrow_per_day": {
+          "type": "number",
+          "minimum": 0,
+          "description": "units that grow back each game day, up to amount; needs amount"
+        }
+      }
     }
   }
 }
