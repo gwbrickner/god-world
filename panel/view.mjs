@@ -1,6 +1,7 @@
 // Draws the world on the page. Cards stay in place and only change what's new.
 
 import { capitalize, jobIcon, seasonIcon, speedText, splitTime, villagerCount } from "./format.mjs";
+import { shownCommand } from "./controls.mjs";
 import { cards } from "./world.mjs";
 
 const FAMILY_COLORS = 5; // --family-0 and on in style.css
@@ -12,17 +13,34 @@ export function show(world) {
   const { clock, date } = splitTime(world.timeText);
   write(find("clock"), clock);
   write(find("date"), date || "The village");
-  write(find("speed"), speedText(world.speed, world.tick));
+  write(find("speed"), speedText(world.speed, world.tick, world.requestedSpeed?.body.mode));
   const season = seasonIcon(world.timeText);
   find("season").toggleAttribute("hidden", season === null);
   if (season !== null) setIcon(find("season"), season);
   showVillagers(cards(world));
+  showCommand(shownCommand(world));
+  const isFast = world.speed?.mode === "fast";
+  press(find("normal"), world.speed?.mode === "normal");
+  press(find("fast"), isFast && world.speed.until_tick === null);
+}
+
+function showCommand(command) {
+  find("plan").hidden = command === null;
+  if (command === null) return;
+  write(find("plan-text"), command.text);
+  find("plan-answers").hidden = !command.canAnswer;
+  find("close").hidden = !command.canClose;
+}
+
+function press(button, isPressed) {
+  button.setAttribute("aria-pressed", String(isPressed));
 }
 
 /** `reason` is why the link was lost, if known. `hasShown` is whether there's old news on the page. */
 export function showLink(isOpen, reason, hasShown) {
   document.body.classList.toggle("is-away", !isOpen);
   find("away").hidden = isOpen;
+  find("controls").disabled = !isOpen;
   find("retry").hidden = false;
   const lost = hasShown ? "The village is out of reach. This is how it last looked." : "Can't reach the village.";
   write(find("away-text"), `${lost} Trying again… ${capitalize(reason)}`.trim());
