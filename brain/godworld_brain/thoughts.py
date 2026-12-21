@@ -64,6 +64,9 @@ FEELINGS = (
     (-0.6, "don't like each other"),
 )
 
+# The same for needs, from 0 to 100.
+NEED_WORDS = ((50, "fine"), (25, "a problem"), (0, "urgent"))
+
 LINE = {"type": "string", "minLength": 1, "maxLength": MAX_LINE}
 
 Recall = Callable[[str, str], list[str]]  # of a villager id, for a trigger kind
@@ -157,7 +160,7 @@ def build_prompt(request: dict, memories: Mapping[str, list[str]] | None = None)
         skills=_numbers(villager["skills"]),
         trust=f"{villager['trust']:.2f}",
         fear=f"{villager['fear']:.2f}",
-        needs="\n".join(f"- {name} {value:.0f}" for name, value in villager["needs"].items()),
+        needs=_needs_in_words(villager["needs"]),
         time_text=situation["time_text"],
         weather=f"- Weather: {situation['weather']}\n" if "weather" in situation else "",
         place=villager["place"],
@@ -212,11 +215,18 @@ def _people(request: dict, memories: Mapping[str, list[str]]) -> str:
     for other in request.get("others", []):
         text += f"\n## {other['name']}\n\n- Traits: {_numbers(other['traits'])}\n"
         if "needs" in other:
-            text += f"- Needs (0 = desperate, 100 = fully met): {_numbers(other['needs'])}\n"
+            text += f"- Needs: {_needs_in_words(other['needs'])}\n"
         text += f"- {villager['name']} and {other['name']} {_feeling(other['relationship'])}.\n"
         shared = memories.get(villager["id"], [])
         text += _memory_section(other["name"], [m for m in memories.get(other["id"], []) if m not in shared])
     return text
+
+
+def _needs_in_words(needs: Mapping[str, float]) -> str:
+    """For example "hunger fine, rest a problem". As a number, the model took a hunger of 100 for very hungry."""
+    return ", ".join(
+        f"{name} {next(words for least, words in NEED_WORDS if value >= least)}" for name, value in needs.items()
+    )
 
 
 def _feeling(score: float) -> str:

@@ -10,7 +10,7 @@ $extra_rules
 - Skills: $skills
 - Trust in the god (0 to 1): $trust. Fear of the god (0 to 1): $fear.
 
-## Needs (0 = desperate, 100 = fully met)
+## Needs (nobody mentions one that is fine)
 
 $needs
 

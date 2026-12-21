@@ -97,7 +97,7 @@ def test_the_prompt_holds_the_whole_request():
         "curious 0.8",
         "cooking 34",
         "0.62",
-        "- hunger 41",
+        "hunger a problem",
         "autumn day 6, year 2, 07:10",
         "light rain, cold north wind",
         "Holt house",
@@ -222,7 +222,7 @@ def test_a_talk_prompt_is_about_both_of_them():
     for text in [
         "how Mira Holt and Tom Holt got along",
         "## Tom Holt\n\n- Traits: kind 0.9",
-        "fully met): rest 21\n",
+        "- Needs: rest urgent\n",
         "Mira Holt and Tom Holt don't like each other.",
     ]:
         assert text in prompt, text
