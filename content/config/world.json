@@ -159,5 +159,10 @@
     "harvest_minutes_per_unit": 4,
     "untended_share": 0.5,
     "food_days": 20
+  },
+  "self_build": {
+    "on": true,
+    "max_projects": 2,
+    "max_cost": 60
   }
 }

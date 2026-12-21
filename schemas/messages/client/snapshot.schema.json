@@ -203,6 +203,10 @@
             "items": {
               "$ref": "../common.schema.json#/$defs/id"
             }
+          },
+          "self_started": {
+            "const": true,
+            "description": "phase 7 (#302): villagers started it themselves. Left out when the god ordered it or granted a request."
           }
         }
       }
