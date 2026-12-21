@@ -21,7 +21,7 @@ Written by `lead` and approved by Graeson on 2026-12-21. Every agent follows thi
 | --- | --- |
 | After every Status-issue report | `infra/notify.sh report "<who>: <one-line summary>" <comment URL>` |
 | A new `question` issue, or `question` added to one | `infra/notify.sh question "<issue title>" <issue URL>` |
-| You get blocked, or a PR gets `hold` | `infra/notify.sh blocked "<one line>" <issue or PR URL>` |
+| You get blocked, or lead puts `hold` on a PR for a real problem | `infra/notify.sh blocked "<one line>" <issue or PR URL>` |
 
 If the script says "push NOT sent", say so in the report. Don't retry in a loop.
 
@@ -76,6 +76,15 @@ Use `.github/pull_request_template.md`. CI fails a PR if:
 Sections: what and why, issue, how it was tested, risk, docs updated, decisions it depends on.
 
 **Merging:** `gh pr merge --auto --squash`. The repo's squash setting uses the PR title and body as the commit on main.
+
+**Risk review gate (decision 0012):** when an `engine` or `brain` PR is opened, `ci` adds `hold` and fails, so it can't merge before lead reviews it.
+
+- Lead reviews and posts a comment. If there's no real problem, lead removes `hold`, which re-runs `ci`, and auto-merge goes ahead.
+- If there is a real problem, `hold` stays and the comment says what to fix.
+- Builder: don't remove `hold` yourself. Keep working on the next independent `ready` issue while you wait.
+- The automatic review hold doesn't send Graeson a push. Only a `hold` for a real problem does.
+
+**Vendored code:** third-party addons in `sim/addons/` (GUT, godot-sqlite) are kept byte-identical to their release and skip the formatters and linters.
 
 ## Issues
 

@@ -13,7 +13,8 @@
     "talk_minutes",
     "start_minute_of_day",
     "season_names",
-    "autosave_every_ticks"
+    "autosave_every_ticks",
+    "max_catchup_ticks_per_frame"
   ],
   "properties": {
     "id": {
@@ -57,6 +58,11 @@
     "autosave_every_ticks": {
       "type": "integer",
       "minimum": 1
+    },
+    "max_catchup_ticks_per_frame": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "after a stall, missed ticks run at most this many per frame until caught up (decision 0012)"
     }
   }
 }

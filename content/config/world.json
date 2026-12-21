@@ -11,5 +11,6 @@
     "autumn",
     "winter"
   ],
-  "autosave_every_ticks": 60
+  "autosave_every_ticks": 60,
+  "max_catchup_ticks_per_frame": 10
 }
