@@ -160,6 +160,40 @@ func test_the_self_test_passes_and_notices_a_misplaced_drawing() -> void:
 	assert_string_contains(test.scene_problem(), "well")
 
 
+func test_the_self_test_compares_the_panels_with_the_snapshot() -> void:
+	var site := Construction.begin(
+		"storehouse", Construction.find_site("storehouse", null, _world), _world
+	)
+	site.project["minutes"] = 480.0  # half of it
+	var asked := {"building": "house", "near": null, "reason": "We sleep on top of each other."}
+	assert_true(_world.proposals.open(_world.entities["mira"], asked, _world))
+	var test: SelfTest = add_child_autofree(SelfTest.new("127.0.0.1:%d" % _server.port()))
+	var results: Array[String] = []
+	test.finished.connect(func(problem: String) -> void: results.append(problem))
+	if not await _until(func() -> bool: return test.client.model.tick == 0, "first snapshot"):
+		return
+	_world.step()
+	if not await _until(func() -> bool: return not results.is_empty(), "a result"):
+		return
+	assert_eq(results, [""] as Array[String])
+	var shown := test.client.village_column.village.text()
+	assert_string_contains(shown, "Food store: 90 food")
+	assert_string_contains(
+		shown, "Storehouse: walls, 50%, needs 10 stone, 30 wood, nobody building"
+	)
+	assert_string_contains(shown, "Left to gather: ")
+	test.client.set_process(false)
+	test.client.model.stores = {}
+	test.client.village_column.village.show_village(test.client.model)
+	assert_string_contains(test.village_problem(), "doesn't show: 90 food")
+	test.client.model.stores = {"food_store": {"food": 90}}
+	test.client.village_column.village.show_village(test.client.model)
+	assert_eq(test.village_problem(), "")
+	test.client.model.proposals = []
+	test.client.village_column.proposals.show_proposals(test.client.model)
+	assert_string_contains(test.village_problem(), "the proposals don't show: Mira Holt")
+
+
 func test_a_building_site_is_drawn_and_then_the_building() -> void:
 	if not await _until(_is_showing.bind(0), "first snapshot"):
 		return
@@ -193,7 +227,7 @@ func test_a_proposal_can_be_answered() -> void:
 		func(_w: World, id: String, is_approved: bool) -> void: answers.append([id, is_approved])
 	)
 	_world.step()
-	var panel := _client.proposal_panel
+	var panel := _client.village_column.proposals
 	if not await _until(func() -> bool: return not panel.approve.is_empty(), "the proposal"):
 		return
 	assert_string_contains(panel.text(), "Mira Holt asks for a storehouse, near The forest")

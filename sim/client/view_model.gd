@@ -36,6 +36,8 @@ class Villager:
 var time_text := ""
 var island_radius := 0.0
 var places: Array = []  # as in world_static
+var stores := {}  # place id -> item -> count, as in a snapshot
+var resources := {}  # place id -> how many are left there, as in a snapshot
 var projects: Array = []  # buildings going up, as in a snapshot
 var proposals: Array = []  # buildings that villagers ask for, as in a snapshot
 
@@ -198,6 +200,8 @@ func _apply_snapshot(body: Dictionary, message_tick: int) -> void:
 	for id: String in villagers.keys():
 		if id not in present:
 			villagers.erase(id)
+	stores = body.get("stores", {})
+	resources = body.get("resources", {})
 	projects = body.get("projects", [])
 	proposals = body.get("proposals", [])
 	time_text = body["time_text"]

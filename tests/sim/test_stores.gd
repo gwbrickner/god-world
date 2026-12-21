@@ -61,6 +61,16 @@ func _in_store(item: String) -> int:
 	return _world.entities[STORE].stock.get(item, 0)
 
 
+## At every spot that can run out.
+func _left_to_gather() -> Dictionary:
+	var left := {}
+	for place in Content.load_all("places"):
+		if "amount" in place.get("resource", {}):
+			left[place["id"]] = int(place["resource"]["amount"])
+	assert_gt(left.size(), 0)
+	return left
+
+
 func test_goods_go_from_hand_to_store_to_hand_and_are_used() -> void:
 	_put_at_store(_ana)
 	_world.stores.make(_ana, "wood", 5)
@@ -177,6 +187,7 @@ func test_a_save_keeps_goods_and_reservations() -> void:
 func test_clients_and_thoughts_get_the_counts() -> void:
 	var speed := Speed.new({"idle": 15, "normal": 5, "fast": 0.8})
 	assert_eq(Messages.snapshot(_world, speed)["stores"], {STORE: {}})
+	assert_eq(Messages.snapshot(_world, speed)["resources"], _left_to_gather())
 	assert_eq(_world.stores.totals(_world), {})
 	_stock("wood", 4)
 	_world.stores.make(_tom, "wood", 2)

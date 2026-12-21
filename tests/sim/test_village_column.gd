@@ -1,0 +1,67 @@
+extends GutTest
+## The village panel and the proposals in a real window size, with little and a lot.
+
+const ViewModel := preload("res://client/view_model.gd")
+const VillageColumn := preload("res://client/village_column.gd")
+
+const FRAMES := 5
+const TOP := 90.0  # where the speed buttons end, about
+
+var _window: SubViewport
+var _column: VillageColumn
+
+
+func before_each() -> void:
+	_window = add_child_autofree(SubViewport.new())
+	_window.size = Vector2i(1280, 720)
+	var top := VBoxContainer.new()
+	top.position = Vector2(16.0, TOP)
+	_column = VillageColumn.new()
+	top.add_child(_column)
+	_window.add_child(top)
+
+
+func _show(sites: int, proposals: int) -> void:
+	var model := ViewModel.new()
+	model.stores = {"food_store": {"food": 90, "wood": 12}}
+	for i in sites:
+		var site := {"id": "s%d" % i, "label": "storehouse %d" % i, "stage_label": "walls"}
+		site.merge({"progress": 0.5, "missing": {"wood": 30, "stone": 10}, "builders": []})
+		model.projects.append(site)
+	for i in proposals:
+		var asked := {"id": "p%d" % i, "name": "Mira Holt", "label": "house"}
+		asked.merge({"reason": "words ".repeat(26), "detail": "3 builders, 40 wood"})
+		model.proposals.append(asked)
+	for i in FRAMES:
+		_column.show_village(model)
+		await get_tree().process_frame
+
+
+func _wheel_down() -> void:
+	var event := InputEventMouseButton.new()
+	event.button_index = MOUSE_BUTTON_WHEEL_DOWN
+	event.pressed = true
+	event.factor = 1.0
+	event.position = _column.get_global_rect().get_center()
+	event.global_position = event.position
+	_window.push_input(event, true)
+
+
+func test_a_little_needs_no_scrolling() -> void:
+	await _show(1, 0)
+	assert_lt(_column.size.y, 150.0)
+	assert_gt(_column.size.y, 20.0)
+
+
+func test_a_lot_stays_in_the_window_and_scrolls() -> void:
+	await _show(12, 8)
+	assert_lte(_column.get_global_rect().end.y, 720.0 - VillageColumn.ROOM_BELOW + 1.0)
+	assert_almost_eq(_column.size.x, VillageColumn.VillagePanel.WIDTH + 12.0, 1.0)
+	var last: Button = _column.proposals.turn_down["p7"]
+	assert_gt(last.get_global_rect().end.y, 720.0, "below the window at first")
+	for i in 60:
+		_wheel_down()
+	await get_tree().process_frame
+	assert_lte(last.get_global_rect().end.y, _column.get_global_rect().end.y + 1.0)
+	_wheel_down()
+	assert_true(_window.is_input_handled(), "the camera doesn't zoom at the end either")
