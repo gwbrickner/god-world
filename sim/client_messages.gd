@@ -52,8 +52,10 @@ static func snapshot(world: RefCounted, speed: Speed) -> Dictionary:
 	}
 
 
-## The answer to the `inspect` message with id `re`.
-static func villager_detail(world: RefCounted, re: String, villager_id: String) -> Dictionary:
+## The answer to the `inspect` message with id `re`. `mind` is from minds.gd.
+static func villager_detail(
+	world: RefCounted, re: String, villager_id: String, mind := {}
+) -> Dictionary:
 	var villager := world.entities.get(villager_id) as Villager
 	if villager == null:
 		return {"re": re, "found": false}
@@ -68,6 +70,13 @@ static func villager_detail(world: RefCounted, re: String, villager_id: String) 
 		if other != villager:
 			var score: float = world.relationships.score(villager, other)
 			details["relationships"].append({"villager_id": other.id, "score": score})
+	details["trust"] = world.start_trust  # until they change (#115)
+	details["fear"] = world.start_fear
+	for field: String in ["thought", "memories"]:
+		if field in mind:
+			details[field] = mind[field]
+	if "reflection" in mind:
+		details["reflection"] = mind["reflection"]["text"]
 	return {"re": re, "found": true, "villager": details}
 
 

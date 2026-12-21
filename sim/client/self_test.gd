@@ -1,7 +1,7 @@
 extends Node
 ## Checks the whole client against a real server, with no window or person
-## needed: it connects, inspects a villager, gives a command and cancels its
-## plan, and compares the island it built with what the server sent. CI runs the
+## needed: it connects, inspects a villager and their mind, gives a command and
+## cancels its plan, and compares the island it built with what the server sent. CI runs the
 ## exported client this way.
 
 ## Emitted once, with what went wrong, or "" if everything worked.
@@ -40,7 +40,8 @@ func _process(delta: float) -> void:
 	elif _has_everything():
 		_try_a_command()
 		if _is_command_over:
-			_finish(scene_problem())
+			var problem := scene_problem()
+			_finish(mind_problem() if problem.is_empty() else problem)
 	elif _seconds > GIVE_UP_SECONDS:
 		_finish("gave up after %d s; got %s" % [GIVE_UP_SECONDS, _received])
 
@@ -67,6 +68,22 @@ func scene_problem() -> String:
 		var nearest := Geometry2D.get_closest_point_to_segment(drawn, before, newest[id])
 		if drawn.distance_to(nearest) > TOLERANCE:
 			return "villager %s is drawn at %s, not on the way to %s" % [id, drawn, newest[id]]
+	return ""
+
+
+## Whether the inspector shows the mind it was sent, or says that it can't.
+func mind_problem() -> String:
+	var details := client.model.details
+	var shown := client.inspector.text()
+	var expected := [] if "memories" in details else [client.Inspector.NO_MIND]
+	for field: String in ["thought", "reflection"]:
+		if field in details:
+			expected.append(details[field])
+	for memory: Dictionary in details.get("memories", []):
+		expected.append(memory["text"])
+	for text: String in expected:
+		if text not in shown:
+			return "the inspector doesn't show: %s" % text
 	return ""
 
 
