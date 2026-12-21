@@ -33,6 +33,7 @@ The sim (Godot, headless) owns the world. The brain (Python) owns the thought qu
 | `command_confirm` | sim → brain | Graeson confirmed or cancelled a plan. |
 | `god_orders` | brain → sim | The structured orders of a confirmed plan, for the sim to carry out. |
 | `request_post` | sim → brain | A villager posted to the request board. The sim owns the board as world state; the brain mirrors it for the panel. |
+| `memory_event` | sim → brain | Something villagers will remember (phase 4). The brain owns memory. |
 
 ### thought_request
 
@@ -67,6 +68,14 @@ The sim sends what the brain needs to build one prompt. The brain keeps no world
 4. `god_orders`: `command_id` and `orders`. Each order has `scope`, `action` (an order id from `content/orders/`, as listed in the command's `menu`), `target` (or `null`) and, for a timed order, `until_tick`. Without `until_tick` an order ends once it's carried out, and the routine takes over. With it, the villager stays at it until that tick, unless a need falls below `urgent_need_below` or bedtime comes (decision 0020).
 
 **From Phase 4** (decision 0020), for each order and villager, the sim runs the **pushback rule check** (no LLM; the formula and its numbers are still an open question, which will get its own `question` issue). An easy order is carried out at once. A villager the order costs gets a `thought_request` with trigger `command`, and the LLM's `response` decides comply, grudging, negotiate or refuse.
+
+### memory_event (phase 4)
+
+The brain owns villager memory (design: Memory). The sim reports what happened, and the brain stores it, condenses it into reflections and puts the relevant memories into thought prompts.
+
+- `event_id`, `villager_ids` (everyone who remembers it), `kind` (`talk`, `order`, `saw`, `did`, `need`, `god`), `text` (one line written by the sim's rules, not the LLM), `importance` (0 to 1, from the sim's rules, which sets how fast it fades) and optional `related_ids`.
+- The envelope's `tick` says when it happened.
+- **Crash safety:** the world autosaves every game hour, so after a crash the sim resumes from a save that can be up to an hour old. On every `hello`, the brain deletes memories (and reflections) newer than the hello's `tick`, so villagers never remember a future that was rolled back. The brain's memory database is backed up together with the world save.
 
 ### request_post
 

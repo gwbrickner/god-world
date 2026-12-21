@@ -25,7 +25,8 @@
         "command_plan",
         "command_confirm",
         "god_orders",
-        "request_post"
+        "request_post",
+        "memory_event"
       ]
     },
     "id": {
