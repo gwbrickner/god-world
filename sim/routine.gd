@@ -234,6 +234,21 @@ func _choose(villager: Villager, villagers: Array, world: RefCounted) -> void:
 		_spend_free_time(villager, world)
 
 
+## Someone sick from hunger still gets up for food when the stores are empty, so that a famine
+## ends for everyone once something has grown back.
+func _finds_food_while_sick(villager: Villager, world: RefCounted) -> bool:
+	if not world.ageing.can_forage_while_sick(villager):
+		return false
+	if Meals.has_food(villager):
+		villager.task = {}
+		villager.activity = EAT
+		return true
+	if not Meals.is_famine(world) or not Meals.forage(villager, world):
+		return false
+	villager.activity = FORAGE
+	return true
+
+
 ## Everyone goes to the well while someone is buried, before anything else but an order.
 func _attends_funeral(villager: Villager, world: RefCounted) -> bool:
 	if world.deaths.funeral_of(world).is_empty():
@@ -255,6 +270,9 @@ func _attends_funeral(villager: Villager, world: RefCounted) -> bool:
 ## What small children and the ill do: sleep, and eat what's brought to them.
 func _stay_home(villager: Villager, world: RefCounted) -> void:
 	villager.goals.clear()
+	if not world.is_bedtime() and _finds_food_while_sick(villager, world):
+		return
+	villager.task = {}
 	if villager.place != villager.house or villager.is_walking():
 		villager.activity = IDLE
 		if villager.house in world.entities:

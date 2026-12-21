@@ -75,6 +75,16 @@ func plans_today(villager: Villager) -> bool:
 	return thinks_freely(villager) or turn % DAYS_PER_CHILD_PLAN == 0
 
 
+## Sick from hunger, and neither small nor in their last illness.
+func can_forage_while_sick(villager: Villager) -> bool:
+	return villager.is_starving and villager.ill_until == 0 and not is_small(villager)
+
+
+## How fast they find food by themselves, as a share of the usual.
+func forage_factor(villager: Villager) -> float:
+	return _rules["help_factor"] if villager.is_starving else 1.0
+
+
 ## Old enough to help a parent at work, and too young for a job of their own.
 func is_helper(villager: Villager) -> bool:
 	return stage_of(villager) == "child" and villager.age >= _rules["helps_from"]

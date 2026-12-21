@@ -101,6 +101,29 @@ func test_eating_in_time_ends_it() -> void:
 	assert_eq(_world.requests.board, [])
 
 
+func test_a_famine_ends_when_food_grows_back() -> void:
+	var spots := _world.entities_of("place").filter(
+		func(place: Place) -> bool: return place.resource.get("item") == "food"
+	)
+	_no_food(false)
+	for villager: Villager in _world.entities_of("villager"):
+		villager.set_need("hunger", 0.0)
+	_run(3 * DAY + 60)
+	for villager: Villager in _world.entities_of("villager"):
+		assert_true(villager.is_starving, villager.id)
+	for spot: Place in spots:
+		spot.left = 20.0
+	var has_foraged := false
+	for i in 20 * 60:
+		_world.step()
+		has_foraged = has_foraged or (_tom.is_starving and _tom.activity == "forage")
+	assert_true(has_foraged)
+	assert_eq(_world.deaths.dead, [])
+	for villager: Villager in _world.entities_of("villager"):
+		assert_false(villager.is_starving, villager.id)
+	assert_eq(_world.requests.board, [], "nobody needs help anymore")
+
+
 func test_a_hungry_hour_kills_nobody() -> void:
 	_tom.set_need("hunger", 0.0)
 	_world.step()
@@ -263,13 +286,18 @@ func _run_to_clock(minute: int) -> void:
 
 
 ## No food in the stores, and nothing to forage.
-func _no_food() -> void:
+func _no_food(for_good := true) -> void:
 	for place: Place in _world.entities_of("place"):
 		if "food" in place.stock:
 			_world.stores.count_worn_out("food")  # so nothing counts as lost
 			place.stock.erase("food")
-		if place.resource.get("item") == "food":
+		if place.resource.get("item") != "food":
+			continue
+		if for_good:
 			place.resource = {}
+		else:
+			place.resource["regrow_per_day"] = 0.0
+			place.left = 0.0
 
 
 ## Time passes and nobody finds anything to eat.
