@@ -4,7 +4,7 @@ import { capitalize, jobIcon, seasonIcon, speedText, splitTime, villagerCount } 
 import { shownCommand } from "./controls.mjs";
 import { cards } from "./world.mjs";
 
-const FAMILY_COLORS = 5; // --family-0 and on in style.css
+export const FAMILY_COLORS = 5; // --family-0 and on in style.css
 
 const find = (id) => document.getElementById(id);
 const drawn = new Map(); // villager id -> the parts of their card
@@ -104,6 +104,6 @@ function setIcon(svg, name) {
 }
 
 /** Text only, never HTML: names and activities come from the world. */
-function write(element, text) {
+export function write(element, text) {
   if (element.textContent !== text) element.textContent = text;
 }

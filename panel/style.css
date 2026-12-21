@@ -12,6 +12,13 @@
   --button: #3f6b35;
   --button-edge: #294a22;
   --pin: #b23a48;
+  --sea: #7fb2c4;
+  --grass: #9dbb7a;
+  --grass-edge: #e6d3a3; /* the beach */
+  --house: #c98b5e;
+  --building: #b0713f;
+  --spot: #6f9455;
+  --other-place: #a59c8c;
   --shadow: rgb(50 28 12 / 35%);
 
   /* The families, as on the PC client (sim/client/island_view.gd) */
@@ -156,6 +163,14 @@ button:active {
   border: 0;
 }
 
+.screens {
+  margin-bottom: 1rem;
+}
+
+.screens button {
+  margin-top: 0;
+}
+
 .dock button {
   margin-top: 0;
   padding: 0 0.5rem;
@@ -208,8 +223,149 @@ input::placeholder {
   list-style: none;
 }
 
+.map-frame {
+  position: relative;
+  margin-bottom: 1rem;
+}
+
+/* Fingers on the map move the map, not the page. */
+.map {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  border: 6px solid var(--paper);
+  border-radius: 10px;
+  background: var(--sea);
+  box-shadow: 0 3px 6px var(--shadow);
+  touch-action: none;
+  user-select: none;
+}
+
+.map circle,
+.map rect {
+  vector-effect: non-scaling-stroke;
+}
+
+.map .island {
+  fill: var(--grass);
+  stroke: var(--grass-edge);
+  stroke-width: 6px;
+}
+
+.house {
+  --look: var(--house);
+}
+
+.building,
+.built {
+  --look: var(--building);
+}
+
+.spot {
+  --look: var(--spot);
+}
+
+.other {
+  --look: var(--other-place);
+}
+
+.map .house,
+.map .building,
+.map .spot,
+.map .other {
+  fill: var(--look);
+  stroke: var(--ink-soft);
+  stroke-width: 1.5px;
+}
+
+.map .site {
+  fill: var(--paper-edge);
+  stroke: var(--ink-soft);
+  stroke-dasharray: 4 3;
+  stroke-width: 1.5px;
+}
+
+.map .built {
+  fill: var(--look);
+  opacity: 0.8;
+}
+
+.map .is-chosen,
+.map .dot.is-chosen circle {
+  stroke: var(--pin);
+  stroke-width: 4px;
+}
+
+.map text {
+  fill: var(--ink);
+  font-weight: bold;
+  text-anchor: middle;
+}
+
+.place-name {
+  paint-order: stroke;
+  stroke: var(--paper);
+  stroke-linejoin: round;
+  stroke-width: 0.25em;
+}
+
+.map .dot circle {
+  fill: var(--family);
+  stroke: var(--paper);
+  stroke-width: 2px;
+}
+
+/* The dark edge keeps the letter readable on every family's color. */
+.map .dot text {
+  fill: var(--paper);
+  paint-order: stroke;
+  stroke: var(--sign-edge);
+  stroke-width: 3px;
+}
+
+.is-gliding .dot {
+  transition: transform 1s linear;
+}
+
+.zoom {
+  position: absolute;
+  right: 0.875rem;
+  bottom: 0.875rem;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.zoom button {
+  width: 3rem;
+  min-height: 3rem;
+  margin: 0;
+  font-size: 1.75rem;
+  line-height: 1;
+}
+
+.zoom button:disabled {
+  opacity: 0.6;
+}
+
+.map-note {
+  min-height: 5.5rem;
+  padding: 1rem;
+}
+
+.lines {
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .is-gliding .dot {
+    transition: none;
+  }
+}
+
 /* While the world is away, what's shown is old. */
 .is-away .cards,
+.is-away .map,
 .is-away .dock fieldset,
 .is-away .sign > * {
   opacity: 0.6;

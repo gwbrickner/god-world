@@ -23,8 +23,33 @@
         <p id="away-text">Looking for the village…</p>
         <button id="retry" type="button" hidden>Try again now</button>
       </section>
-      <h1 id="count" hidden></h1>
-      <ul id="villagers" class="cards"></ul>
+      <nav class="row screens" aria-label="Screens">
+        <button id="open-village" class="quiet" type="button" aria-pressed="true">Village</button>
+        <button id="open-map" class="quiet" type="button" aria-pressed="false">Map</button>
+      </nav>
+      <section id="village-screen">
+        <h1 id="count" hidden></h1>
+        <ul id="villagers" class="cards"></ul>
+      </section>
+      <section id="map-screen" hidden>
+        <div class="map-frame">
+          <svg id="map" class="map" viewBox="-65 -65 130 130" role="img" aria-label="Map of the island">
+            <g id="ground" />
+            <g id="dots" />
+          </svg>
+          <div class="zoom">
+            <button id="zoom-in" class="quiet" type="button" aria-label="Zoom in">+</button>
+            <button id="zoom-out" class="quiet" type="button" aria-label="Zoom out" disabled>−</button>
+          </div>
+        </div>
+        <div class="note map-note" role="status">
+          <p id="map-hint">Tap a villager or a place.</p>
+          <div id="map-card" hidden>
+            <p id="map-title" class="name"></p>
+            <p id="map-lines" class="lines"></p>
+          </div>
+        </div>
+      </section>
     </main>
     <footer class="dock">
       <fieldset id="controls" disabled>
