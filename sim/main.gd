@@ -29,6 +29,7 @@ const SERVER_MAX_FPS := 10
 
 var _world: World
 var _clock: TickClock
+var _config: Dictionary
 var _store: SaveStore  # null when this run doesn't save
 var _autosave_every_ticks := 0
 var _stop_file := ""
@@ -66,7 +67,7 @@ func _start_server(save_dir: String) -> void:
 	# A new world is saved right away, so its id lasts from the first start.
 	if not _open_world() or not _save():
 		return
-	_clock = TickClock.new()
+	_clock = TickClock.new(int(_config["max_catchup_ticks_per_frame"]))
 	Engine.max_fps = SERVER_MAX_FPS
 	set_process(true)
 	print("server: started at tick %d (%s)" % [_world.tick, _world.time_text()])
@@ -109,12 +110,12 @@ func _save() -> bool:
 ## Creates the world and loads its save if there is one. A save that can't be
 ## read stops the run: starting over would abandon a permanent world.
 func _open_world() -> bool:
-	var config := Content.load_object("config", "world")
-	if config.is_empty():
+	_config = Content.load_object("config", "world")
+	if _config.is_empty():
 		_fail("no world settings")
 		return false
-	_autosave_every_ticks = int(config["autosave_every_ticks"])
-	_world = World.new(config)
+	_autosave_every_ticks = int(_config["autosave_every_ticks"])
+	_world = World.new(_config)
 	if _store == null:
 		return true
 	var saves := _store.find_saves()
