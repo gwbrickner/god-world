@@ -45,7 +45,8 @@
       "interrupts_sleep": 0.6,
       "ignored_need_weight": 0.5,
       "trip_weight": 0.2,
-      "replaces_plan_goal": 0.1
+      "replaces_plan_goal": 0.1,
+      "leaves_work": 0.2
     },
     "willingness": {
       "trust": 0.5,
