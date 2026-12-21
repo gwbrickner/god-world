@@ -6,6 +6,8 @@ extends RefCounted
 ## both detail levels.
 signal talk_started(world: RefCounted, a: Villager, b: Villager)
 signal talk_ended(world: RefCounted, a: Villager, b: Villager)
+## A week made them a little braver, say. `change` is that in words, and `reason` is theirs.
+signal changed_by_the_week(world: RefCounted, villager: Villager, change: String, reason: String)
 signal need_got_urgent(world: RefCounted, villager: Villager, need: Dictionary)
 
 ## The god answered a request on the board (see requests.gd): "yes", "no" or "build_it".

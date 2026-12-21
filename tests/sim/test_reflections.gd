@@ -6,12 +6,14 @@ const Content := preload("res://content.gd")
 const MessageSchemas := preload("res://message_schemas.gd")
 const NewWorld := preload("res://new_world.gd")
 const Orders := preload("res://orders.gd")
+const Drift := preload("res://drift.gd")
 const Reflections := preload("res://reflections.gd")
 const Thoughts := preload("res://thoughts.gd")
 const Villager := preload("res://villager.gd")
 const World := preload("res://world.gd")
 
 const DAY := 1440
+const RULES := {"every_days": 7, "max_step": 0.05}
 
 
 class PretendBrain:
@@ -36,7 +38,7 @@ func before_each() -> void:
 	_world = _new_world()
 	_brain = PretendBrain.new()
 	var thoughts := Thoughts.new(_brain, Content.load_object("config", "world"))
-	_reflections = Reflections.new(_world, thoughts)
+	_reflections = Reflections.new(_world, thoughts, Drift.new(RULES))
 
 
 func _new_world() -> World:
