@@ -64,9 +64,9 @@ The sim sends what the brain needs to build one prompt. The brain keeps no world
 1. `god_command`: `command_id`, `text` (as typed), `source` (`pc` or `panel`), `scope` (`{"all": true}` or `{"villagers": [ids]}`; villages come later). It also carries what the interpreter needs, since the brain keeps no world state: `villagers` (`id`, `name`, `family`, so it can resolve "the Holts" or "Mira") and `menu` (the orders the sim can carry out right now, generated from `content/`, in the same shape as a `thought_request` menu). When the panel posts a command directly (phase 6), the brain gets this context from the sim first.
 2. `command_plan`: `re` points at the `command_id`. `summary` is the read-back ("3 builders, 40 wood, 20 stone, about 2 game days"). `orders` is the list it would send.
 3. `command_confirm`: `command_id` and `confirmed` (true or false).
-4. `god_orders`: `command_id` and `orders`. Each order has `scope`, `action` (an action id) and `target` (or `null`).
+4. `god_orders`: `command_id` and `orders`. Each order has `scope`, `action` (an order id from `content/orders/`, as listed in the command's `menu`), `target` (or `null`) and, for a timed order, `until_tick`. Without `until_tick` an order ends once it's carried out, and the routine takes over. With it, the villager stays at it until that tick, unless a need falls below `urgent_need_below` or bedtime comes (decision 0020).
 
-For each order and villager, the sim runs the **pushback rule check** (no LLM; the formula and its numbers are still an open question, which will get its own `question` issue). An easy order is carried out at once. A villager the order costs gets a `thought_request` with trigger `command`, and the LLM's `response` decides comply, grudging, negotiate or refuse.
+**From Phase 4** (decision 0020), for each order and villager, the sim runs the **pushback rule check** (no LLM; the formula and its numbers are still an open question, which will get its own `question` issue). An easy order is carried out at once. A villager the order costs gets a `thought_request` with trigger `command`, and the LLM's `response` decides comply, grudging, negotiate or refuse.
 
 ### request_post
 
