@@ -1,0 +1,151 @@
+extends RefCounted
+## Reads and writes a world's SQLite save, format v1 (decision 0009):
+##   meta(key, value)          save_version, world_id, tick
+##   entities(id, kind, data)  data is the entity's state as JSON
+##
+## Every save is one transaction, so an interrupted save leaves the previous
+## one intact. Changing the format needs a migration and an old-save test.
+
+const SAVE_VERSION := 1
+const DEFAULT_DIR := "user://saves"
+const EXTENSION := "sqlite"
+const SQLITE_EXTENSION := "res://addons/godot-sqlite/gdsqlite.gdextension"
+
+## Why the last call failed, or empty if it worked.
+var error := ""
+
+var _dir: String
+
+
+func _init(dir := DEFAULT_DIR) -> void:
+	_dir = dir
+
+
+func path_for(world_id: String) -> String:
+	return _dir.path_join("%s.%s" % [world_id, EXTENSION])
+
+
+## Paths of the saves in the folder. An empty file is a first save that never
+## finished, so it holds no world and doesn't count.
+func find_saves() -> PackedStringArray:
+	var saves := PackedStringArray()
+	if not DirAccess.dir_exists_absolute(_dir):
+		return saves
+	for file in DirAccess.get_files_at(_dir):
+		var path := _dir.path_join(file)
+		if file.get_extension() == EXTENSION and not _is_empty(path):
+			saves.append(path)
+	return saves
+
+
+## Saves the world. On failure the previous save is unchanged.
+func write(world: RefCounted) -> bool:
+	error = ""
+	if DirAccess.make_dir_recursive_absolute(_dir) != OK:
+		error = "can't create save folder %s" % _dir
+		return false
+	var db := _open(path_for(world.world_id))
+	if db == null:
+		return false
+	var ok := _run(db, "BEGIN IMMEDIATE") and _write_rows(db, world) and _run(db, "COMMIT")
+	# Closing an open transaction rolls it back.
+	db.close_db()
+	return ok
+
+
+## Returns {world_id, tick, entities: [{id, kind, state}]}, or an empty
+## Dictionary with `error` set.
+func read(path: String) -> Dictionary:
+	error = ""
+	var db := _open(path)
+	if db == null:
+		return {}
+	var saved := _read_rows(db)
+	db.close_db()
+	if saved.is_empty():
+		error = "%s: %s" % [path, error]
+	return saved
+
+
+func _write_rows(db: Object, world: RefCounted) -> bool:
+	if not (
+		_run(db, "CREATE TABLE IF NOT EXISTS meta(key TEXT PRIMARY KEY, value TEXT)")
+		and _run(
+			db, "CREATE TABLE IF NOT EXISTS entities(id TEXT PRIMARY KEY, kind TEXT, data TEXT)"
+		)
+		and _run(db, "SELECT value FROM meta WHERE key = 'tick'")
+	):
+		return false
+	var previous: Array = db.query_result
+	if not previous.is_empty() and int(previous[0]["value"]) > world.tick:
+		error = "the save is at tick %s, ahead of tick %d" % [previous[0]["value"], world.tick]
+		return false
+
+	var meta := {"save_version": SAVE_VERSION, "world_id": world.world_id, "tick": world.tick}
+	for key: String in meta:
+		if not _run(db, "INSERT OR REPLACE INTO meta VALUES (?, ?)", [key, str(meta[key])]):
+			return false
+	if not _run(db, "DELETE FROM entities"):
+		return false
+	for id: String in world.entities:
+		var entity: RefCounted = world.entities[id]
+		var data := JSON.stringify(entity.save_state(), "", true, true)
+		if not _run(db, "INSERT INTO entities VALUES (?, ?, ?)", [id, entity.kind, data]):
+			return false
+	return true
+
+
+func _read_rows(db: Object) -> Dictionary:
+	if not _run(db, "SELECT key, value FROM meta"):
+		return {}
+	var meta := {}
+	for row: Dictionary in db.query_result:
+		meta[row["key"]] = row["value"]
+	if not meta.has_all(["save_version", "world_id", "tick"]):
+		error = "incomplete save"
+		return {}
+	if int(meta["save_version"]) != SAVE_VERSION:
+		error = "save version %s, but this build reads %d" % [meta["save_version"], SAVE_VERSION]
+		return {}
+
+	# rowid keeps the order the entities were saved in.
+	if not _run(db, "SELECT id, kind, data FROM entities ORDER BY rowid"):
+		return {}
+	var rows: Array[Dictionary] = []
+	for row: Dictionary in db.query_result:
+		var json := JSON.new()
+		if json.parse(row["data"]) != OK or not json.data is Dictionary:
+			error = "entity %s has unreadable data" % row["id"]
+			return {}
+		rows.append({"id": row["id"], "kind": row["kind"], "state": json.data})
+	return {"world_id": meta["world_id"], "tick": int(meta["tick"]), "entities": rows}
+
+
+## Runs one statement and records why it failed.
+func _run(db: Object, sql: String, bindings := []) -> bool:
+	if db.query_with_bindings(sql, bindings):
+		return true
+	error = db.error_message
+	return false
+
+
+func _open(path: String) -> Object:
+	# A project that was never imported has no extension list yet, so Godot
+	# hasn't loaded the addon. The class is looked up by name for that reason.
+	if not ClassDB.class_exists("SQLite"):
+		GDExtensionManager.load_extension(SQLITE_EXTENSION)
+	var db: Object = ClassDB.instantiate("SQLite")
+	if db == null:
+		error = "the godot-sqlite extension didn't load"
+		return null
+	db.verbosity_level = 0
+	db.path = path
+	if not db.open_db():
+		error = "can't open %s: %s" % [path, db.error_message]
+		return null
+	return db
+
+
+func _is_empty(path: String) -> bool:
+	var file := FileAccess.open(path, FileAccess.READ)
+	return file != null and file.get_length() == 0

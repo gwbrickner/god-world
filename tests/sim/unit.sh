@@ -12,7 +12,11 @@ fail() { echo "UNIT FAIL: $*" >&2; exit 1; }
 
 # GUT finds its own classes through the project's class cache, which a fresh
 # checkout doesn't have until the project is imported once.
-timeout 120 "$GODOT" --headless --path "$ROOT/sim" --import >"$LOG" 2>&1 || { cat "$LOG"; fail "import failed"; }
+# Godot 4.7.2 aborts at the end of the first import after a GDExtension is added
+# to a project that was imported without it. The next import is clean, so try
+# twice.
+import() { timeout 120 "$GODOT" --headless --path "$ROOT/sim" --import >"$LOG" 2>&1; }
+import || import || { cat "$LOG"; fail "import failed twice"; }
 
 timeout 300 "$GODOT" --headless --path "$ROOT/sim" -s res://addons/gut/gut_cmdln.gd \
   -gdir="$TEST_DIR" -gexit -gdisable_colors >"$LOG" 2>&1
