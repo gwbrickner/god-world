@@ -130,7 +130,7 @@ func _can_start(a: Villager, b: Villager, world: RefCounted) -> bool:
 		return false
 	if _free_beds(world.entities[a.house], world) < 1:
 		return false
-	return world.stores.days_of_food(world) >= _rules["min_food_days"]
+	return world.farming.days_of_food(world) >= _rules["min_food_days"]
 
 
 ## Without those that a child on the way will need.

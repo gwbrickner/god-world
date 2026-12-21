@@ -49,16 +49,6 @@ func target(item: String, world: RefCounted) -> float:
 	return _targets.get(item, 0) * maxf(villagers / float(VILLAGERS_FED), 1.0)
 
 
-## How long the food in the stores lasts everyone.
-func days_of_food(world: RefCounted) -> float:
-	var stock := totals(world)
-	var food := 0.0
-	for item: String in Items.foods():
-		food += stock.get(item, 0) * Items.food(item)
-	var eaten: float = world.routine.hunger_a_day() * world.entities_of("villager").size()
-	return food / eaten if eaten > 0.0 else INF
-
-
 ## Once in a world's life: fills the stores with what worlds start with.
 func add_starting_stock(world: RefCounted) -> void:
 	if has_starting_stock:

@@ -113,8 +113,18 @@ func farmers_needed(world: RefCounted) -> int:
 	return ceili(busy.size() / float(FIELDS_PER_FARMER))
 
 
+## How long the food in the stores lasts everyone.
+static func days_of_food(world: RefCounted) -> float:
+	var stock: Dictionary = world.stores.totals(world)
+	var food := 0.0
+	for item: String in Items.foods():
+		food += stock.get(item, 0) * Items.food(item)
+	var eaten: float = world.routine.hunger_a_day() * world.entities_of("villager").size()
+	return food / eaten if eaten > 0.0 else INF
+
+
 func is_food_short(world: RefCounted) -> bool:
-	return world.stores.days_of_food(world) < _rules["food_days"]
+	return days_of_food(world) < _rules["food_days"]
 
 
 ## The nearest field with something to do that nobody else is at. {} if there's none.
