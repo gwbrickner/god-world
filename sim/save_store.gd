@@ -1,20 +1,22 @@
 extends RefCounted
-## Reads and writes a world's SQLite save, format v3 (decision 0009):
+## Reads and writes a world's SQLite save, format v4 (decision 0009):
 ##   meta(key, value)          save_version, world_id, tick
 ##   entities(id, kind, data)  data is the entity's state as JSON
 ##   relationships(a, b, score)  pairs of villagers whose score has changed, a < b
+##   goods(item, made, used)   how many of each item there have ever been
 ##
 ## v1 (before #112) had no relationships, and in v2 (before #115) villagers had no
-## trust or fear, so they start with those from the world settings. Both still
-## load, and the next save turns the file into v3.
+## trust or fear, so they start with those from the world settings. In v3 (before
+## #186) there were no goods, so every store starts empty. All still load, and the
+## next save turns the file into v4.
 ##
 ## Every save is one transaction, so an interrupted save leaves the previous
 ## one intact. Changing the format needs a migration and an old-save test.
 
-const SAVE_VERSION := 3
+const SAVE_VERSION := 4
 
 ## Older versions this build can load.
-const READABLE_VERSIONS := [1, 2, 3]
+const READABLE_VERSIONS := [1, 2, 3, 4]
 
 const DEFAULT_DIR := "user://saves"
 const EXTENSION := "sqlite"
@@ -63,7 +65,8 @@ func write(world: RefCounted) -> bool:
 
 
 ## Returns {world_id, tick, entities: [{id, kind, state}], relationships: [[a, b,
-## score]]}, or an empty Dictionary with `error` set.
+## score]],
+## goods: [[item, made, used]]}, or an empty Dictionary with `error` set.
 func read(path: String) -> Dictionary:
 	error = ""
 	var db := _open(path)
@@ -89,6 +92,10 @@ func _write_rows(db: Object, world: RefCounted) -> bool:
 				+ "(a TEXT, b TEXT, score REAL, PRIMARY KEY (a, b))"
 			)
 		)
+		and _run(
+			db,
+			"CREATE TABLE IF NOT EXISTS goods(item TEXT PRIMARY KEY, made INTEGER, used INTEGER)"
+		)
 		and _run(db, "SELECT value FROM meta WHERE key = 'tick'")
 	):
 		return false
@@ -108,7 +115,7 @@ func _write_rows(db: Object, world: RefCounted) -> bool:
 		var data := JSON.stringify(entity.save_state(), "", true, true)
 		if not _run(db, "INSERT INTO entities VALUES (?, ?, ?)", [id, entity.kind, data]):
 			return false
-	return _write_relationships(db, world)
+	return _write_relationships(db, world) and _write_goods(db, world)
 
 
 func _write_relationships(db: Object, world: RefCounted) -> bool:
@@ -116,6 +123,15 @@ func _write_relationships(db: Object, world: RefCounted) -> bool:
 		return false
 	for row: Array in world.relationships.save_rows():
 		if not _run(db, "INSERT INTO relationships VALUES (?, ?, ?)", row):
+			return false
+	return true
+
+
+func _write_goods(db: Object, world: RefCounted) -> bool:
+	if not _run(db, "DELETE FROM goods"):
+		return false
+	for row: Array in world.stores.save_rows():
+		if not _run(db, "INSERT INTO goods VALUES (?, ?, ?)", row):
 			return false
 	return true
 
@@ -136,6 +152,7 @@ func _read_rows(db: Object) -> Dictionary:
 
 	var rows := _read_entities(db)
 	var relationships := _read_relationships(db) if version >= 2 else []
+	var goods := _read_goods(db) if version >= 4 else []
 	if not error.is_empty():
 		return {}
 	return {
@@ -143,6 +160,7 @@ func _read_rows(db: Object) -> Dictionary:
 		"tick": int(meta["tick"]),
 		"entities": rows,
 		"relationships": relationships,
+		"goods": goods,
 	}
 
 
@@ -167,6 +185,15 @@ func _read_relationships(db: Object) -> Array:
 		return []
 	return db.query_result.map(
 		func(row: Dictionary) -> Array: return [row["a"], row["b"], row["score"]]
+	)
+
+
+## Sets `error` if they can't be read.
+func _read_goods(db: Object) -> Array:
+	if not _run(db, "SELECT item, made, used FROM goods ORDER BY item"):
+		return []
+	return db.query_result.map(
+		func(row: Dictionary) -> Array: return [row["item"], row["made"], row["used"]]
 	)
 
 

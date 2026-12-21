@@ -101,16 +101,17 @@ func test_saving_again_replaces_the_old_state() -> void:
 	assert_eq(saved["entities"].size(), 19)
 
 
-func test_save_format_v3() -> void:
+func test_save_format_v4() -> void:
 	var world := _world_with_critters(5, 1)
 	world.relationships.load_rows([["ana", "tom", -0.4]])
+	world.stores.load_rows([["wood", 7, 2]])
 	_store.write(world)
 	var db := _store._open(_store.path_for(world.world_id))
 	db.query("SELECT key, value, typeof(value) AS type FROM meta ORDER BY key")
 	assert_eq_deep(
 		db.query_result,
 		[
-			{"key": "save_version", "value": "3", "type": "text"},
+			{"key": "save_version", "value": "4", "type": "text"},
 			{"key": "tick", "value": "5", "type": "text"},
 			{"key": "world_id", "value": world.world_id, "type": "text"},
 		]
@@ -119,6 +120,8 @@ func test_save_format_v3() -> void:
 	assert_eq_deep(db.query_result, [{"id": "critter_0", "kind": "critter", "type": "text"}])
 	db.query("SELECT a, b, score, typeof(score) AS type FROM relationships")
 	assert_eq_deep(db.query_result, [{"a": "ana", "b": "tom", "score": -0.4, "type": "real"}])
+	db.query("SELECT item, made, used, typeof(made) AS type FROM goods")
+	assert_eq_deep(db.query_result, [{"item": "wood", "made": 7, "used": 2, "type": "integer"}])
 	db.close_db()
 
 
@@ -168,16 +171,17 @@ func test_unknown_kind_is_refused() -> void:
 func test_other_save_version_is_refused() -> void:
 	var world := _world_with_critters(1, 1)
 	_store.write(world)
-	_execute(world, "UPDATE meta SET value = '4' WHERE key = 'save_version'")
+	_execute(world, "UPDATE meta SET value = '5' WHERE key = 'save_version'")
 	assert_eq(_store.read(_store.path_for(world.world_id)), {})
-	assert_string_contains(_store.error, "save version 4")
+	assert_string_contains(_store.error, "save version 5")
 
 
-func test_a_v1_save_loads_and_is_saved_as_v3() -> void:
+func test_a_v1_save_loads_and_is_saved_as_v4() -> void:
 	var world := _world_with_critters(5)
 	_store.write(world)
 	# As the last build before relationships left it.
 	_execute(world, "DROP TABLE relationships")
+	_execute(world, "DROP TABLE goods")
 	_execute(world, "UPDATE meta SET value = '1' WHERE key = 'save_version'")
 	var path := _store.path_for(world.world_id)
 	var loaded := _new_world()
@@ -221,6 +225,41 @@ func test_a_v2_save_starts_everyone_on_the_usual_trust_and_fear() -> void:
 	var again := NewWorld.create(config)
 	assert_eq(again.restore(_store.read(path)), "")
 	assert_eq(again.entities["tom"].trust, 0.25)
+
+
+func test_a_v3_save_starts_every_store_empty() -> void:
+	var config := Content.load_object("config", "world")
+	var world := NewWorld.create(config)
+	assert_eq(NewWorld.populate(world), "")
+	for i in 90:
+		world.step()
+	assert_true(_store.write(world), _store.error)
+	# As the last build before goods left it.
+	_execute(world, "DROP TABLE goods")
+	for field: String in ["stores", "stock", "carrying", "reserved"]:
+		_execute(world, "UPDATE entities SET data = json_remove(data, '$.%s')" % field)
+	_execute(world, "UPDATE meta SET value = '3' WHERE key = 'save_version'")
+	var path := _store.path_for(world.world_id)
+	var saved := _store.read(path)
+	assert_does_not_have(saved["entities"][0]["state"], "stock")
+	NewWorld.upgrade(saved)
+	var loaded := NewWorld.create(config)
+	assert_eq(loaded.restore(saved), "")
+	assert_eq_deep(_states(loaded), _states(world))
+	assert_true(loaded.entities["food_store"].is_store)
+	assert_eq(loaded.stores.totals(loaded), {})
+
+	var tom: RefCounted = loaded.entities["tom"]
+	loaded.stores.make(tom, "wood", 3)
+	assert_true(_store.write(loaded), _store.error)
+	saved = _store.read(path)
+	saved["entities"][0]["state"]["stores"] = true
+	NewWorld.upgrade(saved)
+	assert_true(saved["entities"][0]["state"]["stores"], "only what the save doesn't say")
+	var again := NewWorld.create(config)
+	assert_eq(again.restore(saved), "")
+	assert_eq(again.entities["tom"].carrying, {"wood": 3})
+	assert_eq(again.stores.made, {"wood": 3})
 
 
 func test_incomplete_save_is_refused() -> void:
