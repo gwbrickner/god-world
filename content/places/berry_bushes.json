@@ -9,6 +9,6 @@
     "item": "food",
     "minutes_per_unit": 20,
     "amount": 60,
-    "regrow_per_day": 12
+    "regrow_per_day": 10
   }
 }

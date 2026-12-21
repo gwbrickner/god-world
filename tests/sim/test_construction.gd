@@ -76,8 +76,8 @@ func test_the_menu_has_the_numbers_graeson_confirms() -> void:
 	var details := {}
 	for target: Dictionary in entry["targets"]:
 		details[target["id"]] = target["detail"]
-	assert_eq(details["storehouse"], "2 builders, 30 wood, 10 stone, about 1 game day")
-	assert_eq(details["drying_rack"], "2 builders, 10 wood, 10 fibre, about 2 game hours")
+	assert_eq(details["storehouse"], "2 builders, 30 wood, 10 stone, about 1 work day")
+	assert_eq(details["drying_rack"], "2 builders, 10 wood, 10 fibre, about 2 work hours")
 	assert_does_not_have(details, "bakery", "it needs a tech")
 	assert_has(entry["near"], {"id": "forest_1", "label": "The forest"})
 

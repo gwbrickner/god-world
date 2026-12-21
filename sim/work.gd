@@ -28,7 +28,7 @@ func _init(config: Dictionary) -> void:
 	_meal = _minute(_hours["meal"])
 	_stock_targets = config["economy"]["stock_targets"]
 	_life_stages = config["life_stages"]
-	_jobs = Jobs.new(_stock_targets, _end - _start)
+	_jobs = Jobs.new(config["economy"], _end - _start)
 
 
 ## Children and elders don't work.

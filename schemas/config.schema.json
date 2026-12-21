@@ -473,6 +473,12 @@
           "minimum": 0,
           "maximum": 1,
           "description": "trust lost each game day a villager's hunger was urgent (point 6)"
+        },
+        "max_builder_share": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "description": "most of the adults the morning rule makes builders, so someone still gathers (#199)"
         }
       }
     },
