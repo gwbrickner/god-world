@@ -45,6 +45,10 @@
       },
       "description": "activities villagers can do here"
     },
+    "stores": {
+      "type": "boolean",
+      "description": "holds the village's goods (Phase 5, #186). Left out means false."
+    },
     "resource": {
       "type": "object",
       "additionalProperties": false,
