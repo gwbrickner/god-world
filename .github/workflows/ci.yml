@@ -53,7 +53,7 @@ jobs:
           for l in $LABELS; do case "$l" in engine|brain) needs_review=true ;; esac; done
           if $needs_review && { [ "$ACTION" = opened ] || [ "$ACTION" = reopened ] || \
                { [ "$ACTION" = labeled ] && { [ "$ADDED" = engine ] || [ "$ADDED" = brain ]; }; }; }; then
-            gh pr edit "$PR" --repo "$GITHUB_REPOSITORY" --add-label hold
+            gh api "repos/$GITHUB_REPOSITORY/issues/$PR/labels" -f "labels[]=hold" > /dev/null
             echo "Waiting for lead's risk review: added 'hold'. Lead removes it after reviewing."
             exit 1
           fi
