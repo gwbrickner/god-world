@@ -1,0 +1,13 @@
+{
+  "id": "mira",
+  "name": "Mira Holt",
+  "family": "holt",
+  "house": "holt_house",
+  "age": 27,
+  "traits": {
+    "brave": 0.4,
+    "driven": 0.7,
+    "kind": 0.6,
+    "curious": 0.8
+  }
+}

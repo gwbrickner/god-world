@@ -3,3 +3,15 @@
 JSON data files, one folder per type and one object per file: `content/<type>s/<id>.json`. Each file must pass `schemas/<type>.schema.json`, and its `id` must match its filename. Check with `make test-content`.
 
 See `docs/decisions/0004-content-layout.md`. The files here now are design-doc **examples** until each type is designed.
+
+## Phase 1 content
+
+| Folder | What | Notes |
+| --- | --- | --- |
+| `needs/` | The six needs | `active: false` needs stay at `start` until their systems exist |
+| `places/` | Well, food store, 3 family houses | Positions in meters from the island center |
+| `villagers/` | The 8 starting villagers in 3 families | `house` must be a place that provides `sleep` |
+| `schedules/` | Daily schedule (`default`) | Minutes from midnight |
+| `config/` | `world.json`: island size, walk speed, talk rules, start time, season names, autosave | |
+
+Every number and name here is a **tunable placeholder** (decision 0009). Graeson tunes them by playtesting.

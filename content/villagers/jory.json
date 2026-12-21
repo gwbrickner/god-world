@@ -1,0 +1,13 @@
+{
+  "id": "jory",
+  "name": "Jory Reed",
+  "family": "reed",
+  "house": "reed_house",
+  "age": 19,
+  "traits": {
+    "brave": 0.7,
+    "driven": 0.4,
+    "kind": 0.3,
+    "curious": 0.6
+  }
+}

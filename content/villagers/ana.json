@@ -1,0 +1,13 @@
+{
+  "id": "ana",
+  "name": "Ana Reed",
+  "family": "reed",
+  "house": "reed_house",
+  "age": 44,
+  "traits": {
+    "brave": 0.5,
+    "driven": 0.9,
+    "kind": 0.5,
+    "curious": 0.4
+  }
+}

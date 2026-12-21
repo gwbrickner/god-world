@@ -1,0 +1,10 @@
+{
+  "id": "food_store",
+  "label": "Food store",
+  "x": 10,
+  "z": -8,
+  "radius": 3,
+  "provides": [
+    "eat"
+  ]
+}

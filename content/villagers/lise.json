@@ -1,0 +1,13 @@
+{
+  "id": "lise",
+  "name": "Lise Fenn",
+  "family": "fenn",
+  "house": "fenn_house",
+  "age": 35,
+  "traits": {
+    "brave": 0.4,
+    "driven": 0.7,
+    "kind": 0.6,
+    "curious": 0.7
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "id": "hunger",
+  "label": "Hunger",
+  "active": true,
+  "start": 80,
+  "decay_per_hour": 6,
+  "decays_while_asleep": true,
+  "satisfied_by": "eat",
+  "refill_per_hour": 120
+}

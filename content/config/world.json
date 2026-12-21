@@ -1,0 +1,15 @@
+{
+  "id": "world",
+  "island_radius": 60,
+  "walk_speed": 60,
+  "talk_radius": 3,
+  "talk_minutes": 20,
+  "start_minute_of_day": 360,
+  "season_names": [
+    "spring",
+    "summer",
+    "autumn",
+    "winter"
+  ],
+  "autosave_every_ticks": 60
+}

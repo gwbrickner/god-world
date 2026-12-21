@@ -1,0 +1,10 @@
+{
+  "id": "rest",
+  "label": "Rest",
+  "active": true,
+  "start": 90,
+  "decay_per_hour": 5,
+  "decays_while_asleep": false,
+  "satisfied_by": "sleep",
+  "refill_per_hour": 12
+}

@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/gwbrickner/god-world/schemas/place.schema.json",
+  "title": "Place",
+  "description": "A named place on the island (content/places/<id>.json). Positions are meters from the island center. Phase 1 placeholder (decision 0009): lead-designed, numbers tunable by playtest.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "label",
+    "x",
+    "z",
+    "radius",
+    "provides"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "label": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40
+    },
+    "x": {
+      "type": "number"
+    },
+    "z": {
+      "type": "number"
+    },
+    "radius": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "solid footprint radius in meters"
+    },
+    "provides": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "eat",
+          "sleep"
+        ]
+      },
+      "description": "activities villagers can do here"
+    }
+  }
+}

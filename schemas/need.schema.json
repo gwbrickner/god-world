@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/gwbrickner/god-world/schemas/need.schema.json",
+  "title": "Need",
+  "description": "One villager need (content/needs/<id>.json). Values run 0 (desperate) to 100 (fully met). Phase 1 placeholder (decision 0009): lead-designed, numbers tunable by playtest.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "label",
+    "active",
+    "start",
+    "decay_per_hour",
+    "decays_while_asleep",
+    "satisfied_by",
+    "refill_per_hour"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "label": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40
+    },
+    "active": {
+      "type": "boolean",
+      "description": "false = stays at start (no system feeds it yet)"
+    },
+    "start": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "decay_per_hour": {
+      "type": "number",
+      "minimum": 0
+    },
+    "decays_while_asleep": {
+      "type": "boolean"
+    },
+    "satisfied_by": {
+      "enum": [
+        "eat",
+        "sleep",
+        "talk",
+        "none"
+      ],
+      "description": "the activity that refills it"
+    },
+    "refill_per_hour": {
+      "type": "number",
+      "minimum": 0
+    }
+  }
+}

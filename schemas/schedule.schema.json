@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/gwbrickner/god-world/schemas/schedule.schema.json",
+  "title": "Schedule",
+  "description": "A daily routine schedule (content/schedules/<id>.json). Minutes count from midnight (0..1439). Phase 1 placeholder (decision 0009): lead-designed, numbers tunable by playtest.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "sleep_from",
+    "sleep_to"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "sleep_from": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1439
+    },
+    "sleep_to": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1439
+    }
+  }
+}

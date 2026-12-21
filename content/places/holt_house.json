@@ -1,0 +1,10 @@
+{
+  "id": "holt_house",
+  "label": "Holt house",
+  "x": -18,
+  "z": 6,
+  "radius": 4,
+  "provides": [
+    "sleep"
+  ]
+}

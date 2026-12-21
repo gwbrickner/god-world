@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/gwbrickner/god-world/schemas/config.schema.json",
+  "title": "World config",
+  "description": "World settings (content/config/<id>.json); the sim reads content/config/world.json. Phase 1 placeholder (decision 0009): lead-designed, numbers tunable by playtest.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "island_radius",
+    "walk_speed",
+    "talk_radius",
+    "talk_minutes",
+    "start_minute_of_day",
+    "season_names",
+    "autosave_every_ticks"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "island_radius": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "meters"
+    },
+    "walk_speed": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "meters per game minute"
+    },
+    "talk_radius": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "meters; two villagers this close can talk"
+    },
+    "talk_minutes": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "start_minute_of_day": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1439
+    },
+    "season_names": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 40
+      }
+    },
+    "autosave_every_ticks": {
+      "type": "integer",
+      "minimum": 1
+    }
+  }
+}
