@@ -320,3 +320,33 @@ func test_orders_nobody_confirmed_are_ignored() -> void:
 	assert_eq(_statuses[0].size(), 2)
 	for villager in _world.entities_of("villager"):
 		assert_eq(villager.order, {})
+
+
+func test_a_client_that_joins_late_can_answer_the_plan() -> void:
+	_connect_brain()
+	_add_client()
+	var id := _plan()
+	_add_client()
+	_until(func() -> bool: return _statuses[1].size() == 1, "the plan for the second client")
+	assert_eq(_statuses[1][0], _statuses[0][1])
+	_clients[1].send("command_confirm", {"command_id": id, "confirmed": true})
+	assert_true(_wait_for_brain(2)["body"]["confirmed"])
+	_add_client()
+	for i in 50:
+		_pump()
+	assert_eq(_statuses[2], [], "it's answered, so there's nothing to show")
+
+
+func test_the_first_answer_wins() -> void:
+	_connect_brain()
+	_add_client()
+	_add_client()
+	var id := _plan()
+	_clients[0].send("command_confirm", {"command_id": id, "confirmed": true})
+	_wait_for_brain(2)
+	_clients[1].send("command_confirm", {"command_id": id, "confirmed": false})
+	for i in 50:
+		_pump()
+	assert_eq(_brain_got.size(), 2, "the brain hears one answer")
+	_brain_says("god_orders", {"command_id": id, "orders": [ORDER]})
+	assert_eq(_status(3)["status"], "carried_out")

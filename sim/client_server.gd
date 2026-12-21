@@ -8,6 +8,9 @@ signal command_given(world: RefCounted, re: String, text: String, scope: Diction
 
 signal command_confirmed(command_id: String, confirmed: bool)
 
+## A client has just been welcomed. Use send() for what it needs to catch up on.
+signal client_joined(client: Client)
+
 const Messages := preload("res://client_messages.gd")
 const Speed := preload("res://speed.gd")
 
@@ -89,7 +92,14 @@ func poll(world: RefCounted) -> void:
 func broadcast(type: String, body: Dictionary) -> void:
 	for client in _clients:
 		if client.greeted and client.peer.get_ready_state() == WebSocketPeer.STATE_OPEN:
-			_send(client, type, body)
+			send(client, type, body)
+
+
+func send(client: Client, type: String, body: Dictionary) -> void:
+	_messages_sent += 1
+	var id := "sim-%06d" % _messages_sent
+	var message := {"v": VERSION, "type": type, "id": id, "tick": _tick, "body": body}
+	client.peer.send_text(JSON.stringify(message))
 
 
 ## Clients that have said hello and are still there.
@@ -166,7 +176,8 @@ func _on_hello(client: Client, body: Dictionary, world: RefCounted) -> String:
 		return "bad hello"
 	client.greeted = true
 	_speed.set_client_count(_watching_count())
-	_send(client, "welcome", Messages.welcome(world, _speed, _max_snapshots_per_second))
+	send(client, "welcome", Messages.welcome(world, _speed, _max_snapshots_per_second))
+	client_joined.emit(client)
 	return ""
 
 
@@ -177,7 +188,7 @@ func _on_inspect(client: Client, message: Dictionary, world: RefCounted) -> Stri
 	if not _has_exactly(body, ["villager_id"]) or not _is_id(body["villager_id"]):
 		return "bad inspect"
 	var detail := Messages.villager_detail(world, message["id"], body["villager_id"])
-	_send(client, "villager_detail", detail)
+	send(client, "villager_detail", detail)
 	return ""
 
 
@@ -270,17 +281,10 @@ func _send_updates(client: Client, world: RefCounted) -> void:
 	var static_text := JSON.stringify(static_body)
 	if static_text != client.static_text:
 		client.static_text = static_text
-		_send(client, "world_static", static_body)
-	_send(client, "snapshot", Messages.snapshot(world, _speed))
+		send(client, "world_static", static_body)
+	send(client, "snapshot", Messages.snapshot(world, _speed))
 	client.snapshot_tick = world.tick
 	client.next_snapshot_msec = now + ceili(1000.0 / _max_snapshots_per_second)
-
-
-func _send(client: Client, type: String, body: Dictionary) -> void:
-	_messages_sent += 1
-	var id := "sim-%06d" % _messages_sent
-	var message := {"v": VERSION, "type": type, "id": id, "tick": _tick, "body": body}
-	client.peer.send_text(JSON.stringify(message))
 
 
 func _has_exactly(object: Dictionary, keys: Array) -> bool:

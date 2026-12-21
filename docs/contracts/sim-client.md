@@ -76,7 +76,7 @@ The client never talks to the brain. The sim relays (docs/contracts/sim-brain.md
 4. When the orders have been handed out, the sim sends `carried_out`. A cancel gives `cancelled`.
 5. Anything that goes wrong (the brain isn't connected, the interpreter couldn't read it, a plan with nothing the sim can do) gives `failed`, with a one-line `detail` for Graeson.
 
-Every connected client gets the `command_status` messages, so a second window shows the same plan.
+Every connected client gets the `command_status` messages, so a second window shows the same plan. A client that connects while a command is still `thinking` or `planned` gets that command's latest `command_status` right after `welcome`, so it can confirm or cancel it too. When a plan was handed out but some orders were dropped, `carried_out` has a `detail` saying what didn't work.
 
 ## Versioning
 

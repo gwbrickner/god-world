@@ -2,7 +2,9 @@ extends GutTest
 ## The whole PC client against the sim's real client server, in one process.
 
 const Client := preload("res://client/client.gd")
+const BrainLink := preload("res://brain_link.gd")
 const ClientServer := preload("res://client_server.gd")
+const Commands := preload("res://commands.gd")
 const Connection := preload("res://client/connection.gd")
 const Content := preload("res://content.gd")
 const NewWorld := preload("res://new_world.gd")
@@ -15,6 +17,7 @@ const SETTINGS := "user://gut_client.cfg"
 var _world: World
 var _speed: Speed
 var _server: ClientServer
+var _commands: Commands  # without a brain, so every command fails
 var _client: Client
 
 
@@ -24,6 +27,7 @@ func before_each() -> void:
 	assert_eq(NewWorld.populate(_world), "")
 	_server = ClientServer.new(1000.0, _speed)
 	assert_eq(_server.listen(0), OK)
+	_commands = Commands.new(_server, BrainLink.new())
 	_client = add_child_autofree(Client.new("127.0.0.1:%d" % _server.port(), SETTINGS))
 
 
@@ -99,6 +103,7 @@ func test_comes_back_after_the_server_restarts() -> void:
 		return
 	var port := _server.port()
 	_server = null
+	_commands = null  # it holds on to the server
 	await _until(func() -> bool: return not _client.connection.is_open(), "losing the server")
 	assert_string_contains(_client.status_text(), "Connecting to")
 	_world.step()

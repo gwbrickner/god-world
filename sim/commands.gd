@@ -17,6 +17,7 @@ class Command:
 	extends RefCounted
 	var re := ""  # the id of the client's message
 	var status := "thinking"  # or "planned", or "confirmed" while waiting for the orders
+	var told := {}  # the last command_status sent about it
 
 
 var _clients: ClientServer
@@ -34,6 +35,7 @@ func _init(clients: ClientServer, brain: BrainLink) -> void:
 	_brain = brain
 	clients.command_given.connect(_on_command)
 	clients.command_confirmed.connect(_on_confirm)
+	clients.client_joined.connect(_on_client_joined)
 	brain.received.connect(_on_brain_message)
 	brain.lost.connect(_on_brain_lost)
 
@@ -66,6 +68,13 @@ func _on_confirm(id: String, confirmed: bool) -> void:
 		_open[id].status = "confirmed"
 	else:
 		_finish(id, "cancelled")
+
+
+## Anyone can answer a plan, also when they connected after it was made.
+func _on_client_joined(client: ClientServer.Client) -> void:
+	for id in _open:
+		if _open[id].status != "confirmed":
+			_clients.send(client, "command_status", _open[id].told)
 
 
 func _on_brain_message(world: World, type: String, body: Dictionary) -> void:
@@ -118,7 +127,8 @@ func _finish(id: String, status: String, detail := "") -> void:
 
 func _tell(id: String, status: String, more := {}) -> void:
 	var body := {"re": _open[id].re, "command_id": id, "status": status}
-	_clients.broadcast("command_status", body.merged(more))
+	_open[id].told = body.merged(more)
+	_clients.broadcast("command_status", _open[id].told)
 
 
 func _villagers(world: World) -> Array:
