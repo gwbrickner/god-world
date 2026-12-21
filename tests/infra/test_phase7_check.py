@@ -256,3 +256,19 @@ def test_it_watches_a_stand_in_world_for_the_days_and_comes_back_after_a_restart
     tracker = asyncio.run(asyncio.wait_for(scenario(), 10))
     assert len(connections) == 2 and connections[0]["client_version"] == "phase7-check"
     assert tracker.tick == 1000 + 2 * phase7.DAY and tracker.events["courtship"].names == ["Jory", "Elsie"]
+
+
+def test_the_script_fits_the_brains_own_answers():
+    from godworld_brain import thoughts
+
+    example = json.loads((ROOT / "tests/contracts/examples/thought_request.json").read_text())["body"]
+    llm = brain.scripted()
+    for _ in range(5):  # whichever action it picks
+        talk = thoughts.answer_schema(example | {"trigger": {"kind": "meeting"}})
+        assert llm._script([{"role": "user", "content": "?"}], talk)["tone"] == "warm"
+        offer = {"ask": [{"id": "jory", "name": "Jory Reed", "step": "court"}]}
+        plan = thoughts.answer_schema(example | {"trigger": {"kind": "morning_plan"}, "courtship": offer})
+        assert llm._script([{"role": "user", "content": "?"}], plan)["courtship"] == {
+            "choice": "court",
+            "villager_id": "jory",
+        }

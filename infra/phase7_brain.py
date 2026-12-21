@@ -2,10 +2,11 @@
 
     uv run --frozen python infra/phase7_brain.py --port 0 --memory-db M --thought-log T
 
-Everything in the brain is real except the model. The script says yes to every courtship
-and proposal it's asked about, never proposes a building, takes the first child's name it's
-offered, and writes the day's news from that day's lines, life events first. Every other
-answer is made up from the schema, the same way each time.
+Everything in the brain is real except the model. Every talk goes warmly, so that people come
+to like each other. The script says yes to every courtship and proposal it's asked about,
+never proposes a building, takes the first child's name it's offered, and writes the day's
+news from that day's lines, life events first. Every other answer is made up from the
+schema, the same way each time.
 """
 
 import logging
@@ -54,10 +55,14 @@ def scripted() -> FakeLLM:
     made_up = RandomLLM(seed=7)
 
     def answer(messages: list[dict], schema: dict) -> dict:
+        if "anyOf" in schema:  # a thought's answer: one of the menu's actions
+            schema = made_up._random.choice(schema["anyOf"])
         fields = schema.get("properties", {})
         if "news" in fields:
             return {"news": news_of(messages[-1]["content"])}
         result = made_up._make(schema)
+        if "tone" in fields:
+            result["tone"] = "warm"
         if "courtship" in fields:
             result["courtship"] = courtship_of(fields["courtship"])
         if "propose" in fields:
