@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/gwbrickner/god-world/schemas/messages/client/request_answer.schema.json",
+  "title": "request_answer (client -> sim)",
+  "description": "Graeson's answer to a request on the board (decision 0036).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "request_id",
+    "answer"
+  ],
+  "properties": {
+    "request_id": {
+      "$ref": "../common.schema.json#/$defs/id"
+    },
+    "answer": {
+      "enum": [
+        "yes",
+        "no",
+        "build_it"
+      ],
+      "description": "yes only when the request's can_grant is true; build_it only for what the game doesn't have"
+    }
+  }
+}

@@ -247,6 +247,96 @@
         "minimum": 0
       },
       "description": "what's left at each place whose resource has an `amount`, place id -> count (decision 0031); endless spots are left out"
+    },
+    "requests": {
+      "type": "array",
+      "description": "the request board (decision 0036): open and being-made requests, all kinds. Left out when there are none. `proposals` stays for older clients until the PC client moves to this.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "kind",
+          "title",
+          "reason",
+          "askers",
+          "status"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "../common.schema.json#/$defs/id"
+          },
+          "kind": {
+            "enum": [
+              "building",
+              "idea"
+            ]
+          },
+          "title": {
+            "$ref": "../common.schema.json#/$defs/line"
+          },
+          "reason": {
+            "$ref": "../common.schema.json#/$defs/line"
+          },
+          "askers": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "villager_id",
+                "name"
+              ],
+              "properties": {
+                "villager_id": {
+                  "$ref": "../common.schema.json#/$defs/id"
+                },
+                "name": {
+                  "$ref": "../common.schema.json#/$defs/line"
+                }
+              }
+            },
+            "description": "who asked first, then who backed it"
+          },
+          "status": {
+            "enum": [
+              "open",
+              "being_made"
+            ]
+          },
+          "building": {
+            "$ref": "../common.schema.json#/$defs/content_id",
+            "description": "building requests only"
+          },
+          "near": {
+            "oneOf": [
+              {
+                "$ref": "../common.schema.json#/$defs/id"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "near_label": {
+            "$ref": "../common.schema.json#/$defs/line"
+          },
+          "detail": {
+            "$ref": "../common.schema.json#/$defs/line",
+            "description": "building requests only: the read-back numbers"
+          },
+          "can_grant": {
+            "type": "boolean",
+            "description": "whether yes is possible: the game has it and there's room"
+          },
+          "issue_text": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "idea requests: the body for the build-it GitHub issue (who asked, why, the village, the era)"
+          }
+        }
+      }
     }
   }
 }

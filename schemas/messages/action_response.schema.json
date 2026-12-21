@@ -124,6 +124,55 @@
           "description": "one line in the villager's voice"
         }
       }
+    },
+    "back": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "request_id"
+      ],
+      "description": "morning_plan only, instead of propose: backs an open request from `proposals.open` (decision 0036)",
+      "properties": {
+        "request_id": {
+          "$ref": "common.schema.json#/$defs/id"
+        }
+      }
+    },
+    "idea": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "title",
+            "reason"
+          ],
+          "properties": {
+            "title": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60,
+              "description": "what it is, in a few words: \"a windmill to grind grain\""
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160,
+              "description": "one line in the scholar's voice: why the village needs it"
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "idea triggers only: the scholar's idea for the board, or null for none today"
+    },
+    "recap": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 600,
+      "description": "recap triggers only: a few sentences to Graeson, plain and warm"
     }
   },
   "allOf": [
@@ -133,6 +182,20 @@
           "status": {
             "const": "ok"
           }
+        },
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "idea"
+              ]
+            },
+            {
+              "required": [
+                "recap"
+              ]
+            }
+          ]
         }
       },
       "then": {
@@ -218,6 +281,35 @@
           "summary",
           "tone"
         ]
+      }
+    },
+    {
+      "if": {
+        "anyOf": [
+          {
+            "required": [
+              "idea"
+            ]
+          },
+          {
+            "required": [
+              "recap"
+            ]
+          }
+        ]
+      },
+      "then": {
+        "properties": {
+          "status": {
+            "const": "ok"
+          }
+        },
+        "not": {
+          "required": [
+            "idea",
+            "recap"
+          ]
+        }
       }
     }
   ]

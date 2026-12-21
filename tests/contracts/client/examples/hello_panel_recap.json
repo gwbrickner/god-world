@@ -1,0 +1,11 @@
+{
+  "v": 1,
+  "type": "hello",
+  "id": "client-000001",
+  "tick": 0,
+  "body": {
+    "client_version": "0.1.0",
+    "kind": "panel",
+    "last_seen_tick": 6000
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "v": 1,
+  "type": "action_response",
+  "id": "brain-000077-plan",
+  "tick": 18262,
+  "body": {
+    "re": "tr-000045",
+    "villager_id": "v-mira",
+    "status": "ok",
+    "action": "go_to",
+    "target": "well",
+    "reason": "A slow morning by the well, then I'll find Tom",
+    "then": [
+      {
+        "action": "talk_to",
+        "target": "tom"
+      },
+      {
+        "action": "go_home",
+        "target": null
+      }
+    ],
+    "back": {
+      "request_id": "request-3"
+    }
+  }
+}

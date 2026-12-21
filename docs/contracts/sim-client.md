@@ -37,6 +37,8 @@ The sim owns the world. The client draws it. It can change the world's speed, an
 | `command_status` | sim → client | Where that command stands: thinking, planned (with the read-back), carried out, cancelled or failed. |
 | `command_confirm` | client → sim | Graeson confirmed or cancelled the plan. |
 | `proposal_answer` | client → sim | Graeson approved or turned down a villager's building proposal (phase 5). |
+| `request_answer` | client → sim | Graeson answered a request on the board: yes, no or build it (phase 6, decision 0036). |
+| `recap` | sim → client | While you were away: a few sentences on what happened since the viewer last looked (phase 6). |
 
 ### Connecting
 
@@ -59,6 +61,18 @@ Each villager, every time: `id`, `x`, `z`, `place` (the place they're at, or `nu
 Decision 0031. A snapshot carries `projects`, the buildings going up: `id`, `building`, `label`, `x`, `z`, `w`, `d` (the footprint, in metres), `stage` and `stage_label`, `progress` (0 to 1, of the whole building), `missing` (materials still to come from the stores, left out when none) and `builders`. When one is done it becomes a place. The sim sends `world_static` again to every client, and the new place has `building`, `w` and `d`, so the client can draw it (a box until phase 9).
 
 A snapshot also carries `proposals`, villagers' open building proposals: `id`, `villager_id`, `name`, `building`, `label`, `near` and `near_label` (or `null`), `reason` (in the villager's voice) and `detail` (the same read-back numbers as a build order). The client shows each with Approve and Turn down, and sends `proposal_answer` (`proposal_id`, `approve`). Approving makes a project as if Graeson had ordered it; builders work on it during work hours. Unanswered proposals close by themselves after `proposals.expire_days`, or when they no longer make sense. Both lists are left out when empty. A snapshot also carries `resources`: what's left at each place whose resource has an `amount` (place id → count), so a client can show a spot running out and growing back.
+
+### The request board (phase 6)
+
+Decision 0036. A snapshot carries `requests`, the board: every open or being-made request, of any kind. Each has `id`, `kind` (`building` or `idea`), `title`, `reason` (in the first asker's voice), `askers` (who asked first, then who backed it, each `villager_id` and `name`; the count is how many agree), and `status` (`open` or `being_made`). Building requests also have `building`, `near` and `near_label`, and `detail` (the read-back numbers). `can_grant` says whether yes is possible right now. Idea requests have `issue_text`, the body for the build-it GitHub issue (who asked, why, the village, the era).
+
+The client answers with `request_answer` (`request_id`, `answer`: `yes`, `no` or `build_it`). Yes is only for a request whose `can_grant` is true: a building becomes a project, as a Phase 5 proposal did. Build it is for what the game doesn't have yet. The request turns `being_made`, and the panel opens a prefilled GitHub new-issue page with the `villager-request` label and `issue_text`. The sim never talks to GitHub. Everyone who asked or backed it gets a `god` memory of the answer. An answer to a request that's gone, or a yes that can't be granted, is ignored, and the next snapshot shows how things stand.
+
+`proposals` and `proposal_answer` (Phase 5) stay for the PC client until it moves to `requests`. While both exist, a building request appears in both, and an answer through either one counts.
+
+### While you were away (phase 6)
+
+A `hello` may carry `last_seen_tick`. If more than a game hour has passed since then, the sim asks the brain for a `recap` thought (sim-brain) and, when it comes, sends `recap` (`since_tick`, `text`, at most 600 characters) to that client only. With no brain, or a failed thought, there's no recap. A viewer keeps its own `last_seen_tick`; the panel stores it in the browser.
 
 ### inspect and villager_detail
 

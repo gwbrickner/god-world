@@ -28,7 +28,9 @@
         "command",
         "command_status",
         "command_confirm",
-        "proposal_answer"
+        "proposal_answer",
+        "request_answer",
+        "recap"
       ]
     },
     "id": {
