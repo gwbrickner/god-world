@@ -7,5 +7,6 @@
   "decays_while_asleep": true,
   "satisfied_by": "eat",
   "refill_per_hour": 120,
-  "act_below": 50
+  "act_below": 50,
+  "urgent_memory": "{name} was very hungry"
 }
