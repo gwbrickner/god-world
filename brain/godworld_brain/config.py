@@ -36,6 +36,7 @@ class Config:
     memory_db: Path = field(default_factory=default_memory_db)
     memory_rules: MemoryRules = MemoryRules()
     thought_log: Path = field(default_factory=default_thought_log)
+    fake_llm: bool = False
 
 
 def load(args: Sequence[str], env: Mapping[str, str]) -> Config:
@@ -79,6 +80,7 @@ def load(args: Sequence[str], env: Mapping[str, str]) -> Config:
         default=env.get("GODWORLD_THOUGHT_LOG") or default_thought_log(),
         help="where to write down every thought, to play back later (GODWORLD_THOUGHT_LOG)",
     )
+    parser.add_argument("--fake-llm", action="store_true", help="make up random answers instead of asking a model")
     return Config(**vars(parser.parse_args(args)))
 
 
