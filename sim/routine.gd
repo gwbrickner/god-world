@@ -59,6 +59,8 @@ func step(world: RefCounted) -> void:
 	for villager: Villager in villagers:
 		_change_needs(villager, world)
 	for villager: Villager in villagers:
+		_plan_day(villager, world)
+	for villager: Villager in villagers:
 		_choose(villager, villagers, world)
 
 
@@ -87,6 +89,18 @@ func _change_needs(villager: Villager, world: RefCounted) -> void:
 			world.need_got_urgent.emit(world, villager, need)
 
 
+## Asks for a plan when they get up, and forgets what's left of it at bedtime.
+func _plan_day(villager: Villager, world: RefCounted) -> void:
+	if world.is_bedtime():
+		villager.goals.clear()
+		return
+	var today: int = world.calendar.days_elapsed(world.tick)
+	if villager.planned_day != today:
+		villager.planned_day = today
+		villager.goals.clear()
+		world.day_started.emit(world, villager)
+
+
 ## Whether an order from the god keeps them from choosing for themselves. It's
 ## done once they get there, or, with an end time, at that tick. Waiting ends
 ## early at bedtime or when a need gets urgent (decision 0020).
@@ -104,6 +118,7 @@ func _is_under_orders(villager: Villager, world: RefCounted) -> bool:
 	villager.order = {}
 	# As if they had strolled over: with nothing better to do, they stay a while.
 	villager.activity = WANDER
+	villager.linger_until = world.tick + _wander_linger_minutes
 	return false
 
 
@@ -137,7 +152,7 @@ func _choose(villager: Villager, villagers: Array, world: RefCounted) -> void:
 	if best == IDLE and not villager.is_walking():
 		_seek_company(villager, villagers, world)
 	elif best == WANDER and not villager.is_walking():
-		_linger(villager, world)
+		_spend_free_time(villager, world)
 
 
 ## Whether anyone else wants to talk too, even if they're still walking. If so,
@@ -163,12 +178,48 @@ func _seek_company(villager: Villager, villagers: Array, world: RefCounted) -> v
 		villager.walk_beside(company, _talk_radius / 2.0, world)
 
 
-## Stays a while after arriving somewhere, then strolls on.
-func _linger(villager: Villager, world: RefCounted) -> void:
-	if villager.linger_until == 0:
+## Stays a while after arriving somewhere, then moves on.
+func _spend_free_time(villager: Villager, world: RefCounted) -> void:
+	if world.tick < villager.linger_until:
+		return
+	var goal: Dictionary = {} if villager.goals.is_empty() else villager.goals[0]
+	var is_going: bool = not goal.is_empty() and not goal["is_reached"]
+	if is_going and _is_at_goal(goal, villager, world):
+		goal["is_reached"] = true
 		villager.linger_until = world.tick + _wander_linger_minutes
-	elif world.tick >= villager.linger_until:
-		_stroll(villager, world)
+		world.goal_reached.emit(world, villager, goal)
+	elif villager.linger_until == 0 and not is_going:
+		villager.linger_until = world.tick + _wander_linger_minutes
+	else:
+		_move_on(villager, world)
+
+
+## Sets off for the next goal of their plan, or strolls if there's none left. One
+## they can't get to is given up.
+func _move_on(villager: Villager, world: RefCounted) -> void:
+	villager.linger_until = 0
+	while not villager.goals.is_empty():
+		var goal: Dictionary = villager.goals[0]
+		if not goal["is_reached"]:
+			var other := world.entities.get(goal["target"]) as Villager
+			if _is_at_goal(goal, villager, world) or (other != null and other.is_walking()):
+				return  # there, or waiting to see where the other one goes
+			if other != null and villager.walk_beside(other, _talk_radius / 2.0, world):
+				return
+			if goal["target"] in world.entities and other == null:
+				if villager.walk_to(goal["target"], world):
+					return
+		villager.goals.pop_front()
+	_stroll(villager, world)
+
+
+func _is_at_goal(goal: Dictionary, villager: Villager, world: RefCounted) -> bool:
+	var other := world.entities.get(goal["target"]) as Villager
+	if other == null:
+		return villager.place == goal["target"]
+	if other.is_walking():
+		return false
+	return villager.position.distance_to(other.position) <= _talk_radius
 
 
 ## Sets off for another place near home, or stays put if there isn't one.
@@ -226,7 +277,7 @@ func _start(activity: String, villager: Villager, villagers: Array, world: RefCo
 		return
 	if activity == WANDER:
 		villager.activity = activity
-		_stroll(villager, world)
+		_move_on(villager, world)
 	elif activity == IDLE or villager.walk_to(_place_for(activity, villager, world), world):
 		villager.activity = activity
 

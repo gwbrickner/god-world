@@ -7,6 +7,10 @@ extends RefCounted
 signal talk_ended(world: RefCounted, a: Villager, b: Villager)
 signal need_got_urgent(world: RefCounted, villager: Villager, need: Dictionary)
 signal order_obeyed(world: RefCounted, villager: Villager, order: Dictionary)
+signal goal_reached(world: RefCounted, villager: Villager, goal: Dictionary)
+
+## A villager is up and has no plan for the day yet. Once per villager and day.
+signal day_started(world: RefCounted, villager: Villager)
 
 const Calendar := preload("res://calendar.gd")
 const Entity := preload("res://entity.gd")
@@ -79,6 +83,11 @@ func set_light(light: bool) -> void:
 	_is_light = light
 	for villager: Villager in entities_of("villager"):
 		villager.settle(self)
+
+
+## Whether it's time to sleep. Never without a routine.
+func is_bedtime() -> bool:
+	return routine != null and routine.is_bedtime(calendar.minute_of_day(_tick))
 
 
 func time_text() -> String:

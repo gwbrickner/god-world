@@ -4,6 +4,7 @@ extends RefCounted
 ## (see routine.gd).
 
 const Content := preload("res://content.gd")
+const Menu := preload("res://menu.gd")
 const Villager := preload("res://villager.gd")
 
 const CARRY_ON := "carry_on"
@@ -23,20 +24,7 @@ func _init(kinds := Content.load_all("orders")) -> void:
 
 ## What villagers can be told to do right now, as a god_command's menu.
 func menu(world: RefCounted) -> Array:
-	var entries := []
-	for id in _kinds:
-		var entry := {"id": id, "hint": _kinds[id]["hint"]}
-		var targets := []
-		if _kinds[id]["target"] == "place":
-			for place in world.entities_of("place"):
-				targets.append({"id": place.id, "label": place.label})
-		elif _kinds[id]["target"] == "villager":
-			for villager in world.entities_of("villager"):
-				targets.append({"id": villager.id, "label": villager.name})
-		if not targets.is_empty():
-			entry["targets"] = targets
-		entries.append(entry)
-	return entries
+	return Menu.entries(_kinds.values(), world)
 
 
 ## Gives one order from a god_orders message to everyone in its scope. Returns

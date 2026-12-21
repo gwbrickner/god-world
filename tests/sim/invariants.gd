@@ -3,6 +3,7 @@ extends RefCounted
 ## checks it after every game hour.
 
 const Entity := preload("res://entity.gd")
+const Goals := preload("res://goals.gd")
 const Orders := preload("res://orders.gd")
 const Place := preload("res://place.gd")
 const SaveStore := preload("res://save_store.gd")
@@ -64,6 +65,9 @@ func _check_needs(villager: Villager) -> PackedStringArray:
 
 ## Everything they do comes from the routine, or from an order on the menu.
 func _check_activity(villager: Villager, world: World) -> PackedStringArray:
+	for goal: Dictionary in villager.goals:
+		if not Goals.is_valid(goal, villager, world):
+			return ["%s plans %s, which isn't on the menu" % [villager.id, goal]]
 	if villager.order.is_empty():
 		if villager.activity not in ROUTINE:
 			return ["%s is doing %s, which nobody told them to" % [villager.id, villager.activity]]

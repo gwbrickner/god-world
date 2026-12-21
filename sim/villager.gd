@@ -27,6 +27,14 @@ var activity := "idle"
 ## is its id. Handed out by orders.gd.
 var order := {}
 
+## What they still plan to do in their free time today, in order: each `id`,
+## `target` and `is_reached`, which stays true while they spend time there. See
+## goals.gd.
+var goals := []
+
+## The day (see Calendar.days_elapsed()) they last made a plan for, or -1.
+var planned_day := -1
+
 ## Who they're talking to, and the tick the talk ends. "" and 0 otherwise.
 var talk_partner := ""
 var talk_until := 0
@@ -162,6 +170,8 @@ func save_state() -> Dictionary:
 		"path": path,
 		"activity": activity,
 		"order": order,
+		"goals": goals,
+		"planned_day": planned_day,
 		"talk_partner": talk_partner,
 		"talk_until": talk_until,
 		"linger_until": linger_until,
@@ -185,6 +195,8 @@ func load_state(state: Dictionary) -> void:
 	order = state.get("order", {}).duplicate()  # new in #75
 	if not order.is_empty():
 		order["until_tick"] = int(order["until_tick"])
+	goals = state.get("goals", []).duplicate(true)  # new in #110
+	planned_day = int(state.get("planned_day", -1))
 	_path.clear()
 	for point: Array in state["path"]:
 		_path.append(Vector2(point[0], point[1]))

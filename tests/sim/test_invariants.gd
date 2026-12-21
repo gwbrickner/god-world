@@ -106,3 +106,10 @@ func test_an_order_that_is_not_on_the_menu_is_caught() -> void:
 	_tom.order["target"] = "well"
 	_tom.activity = "eat"
 	_assert_caught(["tom is doing eat under the order"])
+
+
+func test_a_goal_that_is_not_on_the_menu_is_caught() -> void:
+	_tom.goals = [{"id": "talk_to", "target": "mira", "is_reached": false}]
+	assert_eq(_invariants.check(_world), PackedStringArray())
+	_tom.goals[0]["target"] = "tom"
+	_assert_caught(["tom plans"])
