@@ -2,6 +2,8 @@
 
 import asyncio
 import contextlib
+import logging
+import sqlite3
 from collections.abc import AsyncIterator
 
 from fastapi import FastAPI, WebSocket
@@ -11,8 +13,12 @@ from godworld_brain.commands import Commands
 from godworld_brain.config import Config
 from godworld_brain.interpreter import Interpreter
 from godworld_brain.llm import LLM, LlamaServer
+from godworld_brain.memory import MemoryStore
 from godworld_brain.sim_link import SimLink
+from godworld_brain.stats import Stats
 from godworld_brain.thought_queue import ThoughtQueue
+
+log = logging.getLogger(__name__)
 
 
 def create_app(config: Config, llm: LLM | None = None) -> FastAPI:
@@ -24,11 +30,27 @@ def create_app(config: Config, llm: LLM | None = None) -> FastAPI:
 
     @contextlib.asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-        server = LlamaServer(config.llama_url) if llm is None else None
-        queue = ThoughtQueue(llm or server, respond, config.queue_limit)
+        stats = Stats()
+        server = LlamaServer(config.llama_url, on_prompt=stats.add_prompt) if llm is None else None
+        queue = ThoughtQueue(llm or server, respond, config.queue_limit, stats=stats)
         link.handlers["thought_request"] = queue.add
         interpreter = Interpreter(llm or server, content.load_orders(), content.load_start_minute())
         commands = Commands(interpreter, queue, link.send)
+
+        memories = MemoryStore(config.memory_db, config.memory_rules)
+        app.state.memories = memories
+
+        async def on_hello(hello: dict) -> None:
+            # After a crash the world goes on from an older save (sim-brain.md, Crash safety).
+            forgotten = memories.roll_back(hello["world_id"], link.tick)
+            if forgotten:
+                log.info("forgot %d memories from after tick %d", forgotten, link.tick)
+
+        async def on_memory(event: dict) -> None:
+            try:
+                memories.add_event(link.world_id, event, link.tick)
+            except sqlite3.Error:
+                log.exception("couldn't store the memory %s", event["event_id"])
 
         async def on_command(command: dict) -> None:
             await commands.on_command(command, link.tick)
@@ -37,6 +59,8 @@ def create_app(config: Config, llm: LLM | None = None) -> FastAPI:
             queue.clear()
             commands.clear()
 
+        link.handlers["hello"] = on_hello
+        link.handlers["memory_event"] = on_memory
         link.handlers["god_command"] = on_command
         link.handlers["command_confirm"] = commands.on_confirm
         link.on_lost = on_lost
@@ -48,6 +72,7 @@ def create_app(config: Config, llm: LLM | None = None) -> FastAPI:
             thinking.cancel()
             with contextlib.suppress(asyncio.CancelledError):
                 await thinking
+            memories.close()
             if server is not None:
                 await server.close()
 

@@ -7,5 +7,6 @@
   "decays_while_asleep": false,
   "satisfied_by": "sleep",
   "refill_per_hour": 12,
-  "act_below": 50
+  "act_below": 50,
+  "urgent_memory": "{name} was exhausted"
 }

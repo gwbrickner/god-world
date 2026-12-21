@@ -35,8 +35,9 @@ class ThoughtQueue:
         respond: Callable[[dict], Awaitable[object]],
         limit: int = DEFAULT_QUEUE_LIMIT,
         clock: Callable[[], float] = time.monotonic,
+        stats: Stats | None = None,
     ) -> None:
-        self.stats = Stats(clock)
+        self.stats = stats or Stats(clock)
         self._llm = llm
         self._respond = respond
         self._limit = limit
