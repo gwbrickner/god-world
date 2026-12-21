@@ -98,6 +98,8 @@ static func villager_detail(
 			details["relationships"].append({"villager_id": other.id, "score": score})
 	details["trust"] = villager.trust
 	details["fear"] = villager.fear
+	if villager.tool_uses > 0.0:
+		details["tool"] = ceili(villager.tool_uses)
 	for field: String in ["thought", "memories"]:
 		if field in mind:
 			details[field] = mind[field]
