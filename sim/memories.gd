@@ -11,13 +11,6 @@ const World := preload("res://world.gd")
 
 const MAX_LINE := 160
 
-## The activity that would help -> how badly it was needed.
-const URGENT_TEXT := {
-	"eat": "%s was very hungry",
-	"sleep": "%s was exhausted",
-	"talk": "%s was very lonely",
-}
-
 var _brain: BrainLink
 var _importance: Dictionary
 var _orders: Dictionary[String, Dictionary] = {}  # order id -> its content
@@ -49,9 +42,10 @@ func _on_talk_ended(world: World, a: Villager, b: Villager) -> void:
 
 
 func _on_need_got_urgent(world: World, villager: Villager, need: Dictionary) -> void:
-	var fallback: String = "%s's " + need["id"] + " got urgent"
-	var line: String = URGENT_TEXT.get(need["satisfied_by"], fallback)
-	_send(world, "need", [villager], line % _name(villager, world))
+	var name := _name(villager, world)
+	var fallback: String = "{name}'s %s got urgent" % need["id"]
+	var line: String = need.get("urgent_memory", fallback).replace("{name}", name)
+	_send(world, "need", [villager], line)
 
 
 func _on_order_obeyed(world: World, villager: Villager, order: Dictionary) -> void:

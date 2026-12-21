@@ -137,6 +137,11 @@ func test_a_need_is_remembered_once_when_it_gets_urgent() -> void:
 	assert_eq(_brain.got.size(), 1)
 
 
+func test_a_need_without_its_own_wording() -> void:
+	_world.need_got_urgent.emit(_world, _tom, {"id": "hope"})
+	assert_eq(_body()["text"], "Tom's hope got urgent")
+
+
 func test_villagers_who_share_a_first_name_are_told_apart() -> void:
 	_mira.name = "Tom Reed"
 	_start_talk(1)
