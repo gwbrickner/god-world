@@ -127,11 +127,37 @@ func test_wanderers_who_get_lonely_find_each_other() -> void:
 	assert_eq([a.talk_partner, b.talk_partner], ["b", "a"])
 
 
-func test_a_lonely_villager_with_no_company_waits_instead_of_wandering() -> void:
+func test_a_lonely_villager_with_no_company_wanders() -> void:
 	var world := _world()
 	var villager := _add_villager(world, "a", {"social": 40})
-	_run(world, 2 * LINGER)
-	assert_eq([villager.activity, villager.place], ["idle", "home"])
+	var content := _add_villager(world, "b")
+	var visited := {}
+	for i in 4 * LINGER:
+		world.step()
+		assert_eq(villager.activity, "wander")
+		visited[villager.place] = true
+	assert_gt(visited.size(), 2)
+	content.set_need("social", 40.0)
+	_run(world, 5)
+	assert_eq(villager.talk_partner, "b", "until someone else wants to talk")
+
+
+func test_someone_on_their_way_is_waited_for() -> void:
+	var world := _world()
+	world.walk_speed = 1.0
+	var a := _add_villager(world, "a")
+	var b := _add_villager(world, "b")
+	b.place = "store"
+	b.position = world.free_spot_at("store", Vector2.ZERO, b)
+	a.set_need("social", 40.0)
+	b.set_need("social", 40.0)
+	world.step()
+	assert_true(a.is_walking())
+	var spot := b.position
+	while a.is_walking():
+		assert_eq([b.activity, b.position], ["idle", spot])
+		world.step()
+	assert_eq([a.talk_partner, b.talk_partner], ["b", "a"])
 
 
 func test_picks_are_the_same_after_a_save_and_load() -> void:

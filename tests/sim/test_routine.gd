@@ -185,8 +185,7 @@ func test_no_talk_with_someone_busy_or_content() -> void:
 	_add_villager(world, "content", "home_a", {"social": 90})
 	_add_villager(world, "hungry", "home_a", {"social": 40, "hunger": 10})
 	_run(world, 2)
-	assert_eq(lonely.activity, "idle")
-	assert_eq(lonely.place, "home_a", "nobody to walk to either")
+	assert_eq([lonely.activity, lonely.talk_partner], ["wander", ""], "nobody to walk to either")
 
 
 func test_a_lonely_villager_walks_over_to_another_one() -> void:

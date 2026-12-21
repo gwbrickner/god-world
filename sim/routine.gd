@@ -6,8 +6,8 @@ extends RefCounted
 const Place := preload("res://place.gd")
 const Villager := preload("res://villager.gd")
 
-## Free time: strolling between places near home (decision 0021), or, for the
-## lonely, standing still or on the way to company (decision 0019).
+## Free time: strolling between places near home (decision 0021), or, for two
+## lonely villagers, one walking over while the other waits (decision 0019).
 const WANDER := "wander"
 const IDLE := "idle"
 
@@ -91,7 +91,8 @@ func _choose(villager: Villager, villagers: Array, world: RefCounted) -> void:
 		EAT: _score(villager, EAT),
 		TALK: _score(villager, TALK),
 	}
-	var best := IDLE if scores[TALK] > FREE_TIME_SCORE else WANDER
+	var is_lonely: bool = scores[TALK] > FREE_TIME_SCORE
+	var best := IDLE if is_lonely and _has_company(villager, villagers) else WANDER
 	var best_score := FREE_TIME_SCORE
 	for activity: String in scores:
 		if scores[activity] > best_score and _can_do(activity, villager, villagers, world):
@@ -103,6 +104,21 @@ func _choose(villager: Villager, villagers: Array, world: RefCounted) -> void:
 		_seek_company(villager, villagers, world)
 	elif best == WANDER and not villager.is_walking():
 		_linger(villager, world)
+
+
+## Whether anyone else wants to talk too, even if they're still walking. If so,
+## it's worth waiting for them instead of wandering off.
+func _has_company(villager: Villager, villagers: Array) -> bool:
+	return villagers.any(
+		func(other: Villager) -> bool: return other != villager and _wants_company(other)
+	)
+
+
+## Has nothing to do, and wants to talk more than they want to eat.
+func _wants_company(villager: Villager) -> bool:
+	if villager.activity not in [IDLE, WANDER]:
+		return false
+	return _score(villager, TALK) > maxf(FREE_TIME_SCORE, _score(villager, EAT))
 
 
 ## Walks over to the closest villager who also wants to talk (decision 0019).
@@ -206,12 +222,10 @@ func _find_partner(villager: Villager, villagers: Array, reach: float) -> Villag
 	if villager.is_walking():
 		return null
 	for other: Villager in villagers:
-		var is_free := other.activity in [IDLE, WANDER] and not other.is_walking()
-		if other == villager or not is_free:
+		if other == villager or other.is_walking() or not _wants_company(other):
 			continue
 		var distance := villager.position.distance_to(other.position)
-		var wants_to_talk := _score(other, TALK) > maxf(FREE_TIME_SCORE, _score(other, EAT))
-		if distance > closest_distance or not wants_to_talk:
+		if distance > closest_distance:
 			continue
 		if closest == null or distance < closest_distance:
 			closest = other
