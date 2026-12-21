@@ -9,6 +9,7 @@
 set -euo pipefail
 
 UNIT=godworld-staging.service
+BRAIN=godworld-brain.service # the world dials it; started first
 STAGING="$HOME/godworld-staging"
 REPO="$STAGING/repo"
 UNIT_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
@@ -37,15 +38,26 @@ else
   run git clone --quiet --branch main "$source_url" "$REPO"
 fi
 
-run mkdir -p "$STAGING/saves" "$UNIT_DIR"
-run cp "$REPO/infra/systemd/$UNIT" "$UNIT_DIR/$UNIT"
+run mkdir -p "$STAGING/saves" "$STAGING/memory" "$UNIT_DIR"
+# The brain first, so the world finds it when it starts. A checkout from
+# before the brain existed has only the world's unit.
+units=()
+for unit in "$BRAIN" "$UNIT"; do
+  if [ -f "$REPO/infra/systemd/$unit" ] || [ "$dry" = 1 ]; then units+=("$unit"); fi
+done
+for unit in "${units[@]}"; do run cp "$REPO/infra/systemd/$unit" "$UNIT_DIR/$unit"; done
 run systemctl --user daemon-reload
-run systemctl --user enable --quiet "$UNIT"
-# Stopping saves the world, and the new version resumes that save.
-run systemctl --user restart "$UNIT"
+for unit in "${units[@]}"; do
+  run systemctl --user enable --quiet "$unit"
+  # Stopping the world saves it, and the new version resumes that save.
+  run systemctl --user restart "$unit"
+done
 [ "$dry" = 1 ] && exit 0
 
 # A world that can't start (a bad save, say) exits within a second or two.
 sleep "${GODWORLD_DEPLOY_WAIT:-5}"
 systemctl --user is-active --quiet "$UNIT" || fail "$UNIT isn't running; see journalctl --user -u godworld-staging"
+if [ -f "$UNIT_DIR/$BRAIN" ]; then
+  systemctl --user is-active --quiet "$BRAIN" || fail "$BRAIN isn't running; see journalctl --user -u godworld-brain"
+fi
 echo "deploy-staging: running $(git -C "$REPO" log -1 --format='%h %s')"
