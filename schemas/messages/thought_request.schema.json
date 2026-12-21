@@ -282,6 +282,14 @@
               }
             }
           }
+        },
+        "village_needs": {
+          "type": "array",
+          "maxItems": 4,
+          "items": {
+            "$ref": "common.schema.json#/$defs/line"
+          },
+          "description": "facts the sim finds about what the village lacks (\"food spoils, and there's no drying rack\"), so the villager has something to ask about; the model still decides (#229)"
         }
       }
     }
