@@ -54,7 +54,7 @@ func _check_age(villager: Villager, world: World) -> PackedStringArray:
 	var problems := PackedStringArray()
 	if villager.id in _ages:
 		var last: Array = _ages[villager.id]
-		var expected: float = last[1] + (season - last[0]) * world.ageing.years_per_season
+		var expected: float = last[1] + (season - last[0]) * world.ageing.years_per_season()
 		if absf(villager.age - expected) > 0.01:
 			problems.append("%s is %s years old, not %s" % [villager.id, villager.age, expected])
 	_ages[villager.id] = [season, villager.age]
@@ -88,6 +88,10 @@ func _check_activity(villager: Villager, world: World) -> PackedStringArray:
 			return ["%s plans %s, which isn't on the menu" % [villager.id, goal]]
 	if (villager.activity in ["work", "forage"]) == villager.task.is_empty():
 		return ["%s is doing %s with the task %s" % [villager.id, villager.activity, villager.task]]
+	if world.ageing.stays_home(villager):
+		var is_busy := not villager.order.is_empty() or not villager.goals.is_empty()
+		if is_busy or villager.activity not in ["idle", "eat", "sleep"]:
+			return ["%s is doing %s instead of staying home" % [villager.id, villager.activity]]
 	if villager.order.is_empty():
 		if villager.activity not in ROUTINE:
 			return ["%s is doing %s, which nobody told them to" % [villager.id, villager.activity]]

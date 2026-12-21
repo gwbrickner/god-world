@@ -1,6 +1,11 @@
 extends RefCounted
-## How everyone gets older (decision 0039): by some years as each season begins, faster than
-## the calendar's own years go by. Tuning that number only changes how they age from then on.
+## How everyone gets older, and what their age lets them do (decisions 0039 and 0040). They
+## age by some years as each season begins, faster than the calendar's own years go by.
+## Tuning that number only changes how they age from then on.
+##
+## Below `thinks_from` they stay at home and think nothing. Children after that follow a
+## parent, and help with their work from `helps_from`. Elders walk slower, and from
+## `death_chance_from` each birthday can be their last.
 
 const Calendar := preload("res://calendar.gd")
 const Villager := preload("res://villager.gd")
@@ -8,27 +13,115 @@ const Villager := preload("res://villager.gd")
 ## Ages are kept to this many years, so that adding a tenth ten times makes one whole year.
 const PRECISION := 0.001
 
-var years_per_season: float
+## Children who think make a plan once in this many days.
+const DAYS_PER_CHILD_PLAN := 2
+
+var _rules: Dictionary
+var _stages: Dictionary
 
 
-## `rules` is ageing from content/config/world.json.
-func _init(rules: Dictionary) -> void:
-	years_per_season = rules["years_per_season"]
+## Takes the parsed content/config/world.json.
+func _init(config: Dictionary) -> void:
+	_rules = config["ageing"]
+	_stages = config["life_stages"]
 
 
-## Once a tick.
+## Once a tick, after everyone has moved.
 func step(world: RefCounted) -> void:
+	for villager: Villager in world.entities_of("villager"):
+		if villager.is_ill and world.tick >= villager.ill_until:
+			villager.is_dying = true
 	if world.calendar.seasons_elapsed(world.tick) == world.calendar.seasons_elapsed(world.tick - 1):
 		return
 	for villager: Villager in world.entities_of("villager"):
-		var before := floori(villager.age)
-		villager.age = snappedf(villager.age + years_per_season, PRECISION)
-		if floori(villager.age) > before:
-			world.birthday.emit(world, villager)
+		_grow_older(villager, world)
 
 
 ## Fills in when someone was born from how old they are, for whoever was there before that was
 ## known. Before the world began it's below 0.
 func set_birth_tick(villager: Villager, world: RefCounted) -> void:
-	var seasons := villager.age / years_per_season
+	var seasons: float = villager.age / years_per_season()
 	villager.birth_tick = world.tick - roundi(seasons * Calendar.MINUTES_PER_SEASON)
+
+
+func years_per_season() -> float:
+	return _rules["years_per_season"]
+
+
+## "child", "adult" or "elder".
+func stage_of(villager: Villager) -> String:
+	return villager.life_stage(_stages)
+
+
+## Too young to go anywhere, talk or be told to do something.
+func is_small(villager: Villager) -> bool:
+	return villager.age < _rules["thinks_from"]
+
+
+## Whether they're looked after at home, and don't choose what to do.
+func stays_home(villager: Villager) -> bool:
+	return is_small(villager) or villager.is_ill
+
+
+## Children only think about their day, and only now and then.
+func thinks_freely(villager: Villager) -> bool:
+	return stage_of(villager) != "child"
+
+
+func plans_today(villager: Villager) -> bool:
+	if stays_home(villager):
+		return false
+	var turn := villager.planned_day + villager.id.hash()
+	return thinks_freely(villager) or turn % DAYS_PER_CHILD_PLAN == 0
+
+
+## Old enough to help a parent at work, and too young for a job of their own.
+func is_helper(villager: Villager) -> bool:
+	return stage_of(villager) == "child" and villager.age >= _rules["helps_from"]
+
+
+## As a share of what an adult does.
+func work_factor(villager: Villager) -> float:
+	return _rules["help_factor"] if is_helper(villager) else 1.0
+
+
+## As a share of the usual walking speed.
+func walk_factor(villager: Villager) -> float:
+	return _rules["elder_walk_factor"] if stage_of(villager) == "elder" else 1.0
+
+
+## For turning this age, from 0 to 1.
+func death_chance(age: int) -> float:
+	var years: int = age - int(_rules["death_chance_from"]) + 1
+	return clampf(years * _rules["death_chance_per_year"], 0.0, 1.0)
+
+
+func _grow_older(villager: Villager, world: RefCounted) -> void:
+	var before := floori(villager.age)
+	villager.settle(world)  # an elder walks on at another speed
+	villager.age = snappedf(villager.age + years_per_season(), PRECISION)
+	villager.settle(world)
+	if floori(villager.age) == before:
+		return
+	world.birthday.emit(world, villager)
+	for age in range(before + 1, floori(villager.age) + 1):
+		if not villager.is_ill and _roll(villager, age, world) < death_chance(age):
+			_fall_ill(villager, world)
+
+
+## They drop everything, and don't get up again.
+func _fall_ill(villager: Villager, world: RefCounted) -> void:
+	villager.leave_talk(world)
+	villager.ill_until = world.tick + int(_rules["ill_minutes"])
+	villager.order = {}
+	villager.task = {}
+	villager.reserved = {}
+	villager.goals.clear()
+	villager.activity = "idle"
+	print("world: %s fell ill at %d" % [villager.name, floori(villager.age)])
+
+
+## From 0 to 1, and always the same for the same world, villager and age.
+func _roll(villager: Villager, age: int, world: RefCounted) -> float:
+	var seed_text := "%s %s %d" % [world.world_id, villager.id, age]
+	return seed_text.md5_buffer().decode_u32(0) / float(1 << 32)

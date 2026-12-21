@@ -14,6 +14,13 @@ var age := 0.0
 ## When they were born, only to show it. Below 0 if that was before the world began.
 var birth_tick := 0
 
+## The tick their illness ends, and them with it (see ageing.gd). 0 while they're well.
+var ill_until := 0
+var is_ill: bool:
+	get:
+		return ill_until > 0
+var is_dying := false
+
 var parents: Array[String] = []  # ids; whoever isn't known isn't in it
 var traits := {}  # trait id -> 0 to 1
 
@@ -129,7 +136,7 @@ func step(world: RefCounted) -> void:
 	if not reserved.is_empty() and world.tick >= reserved["until_tick"]:
 		reserved = {}
 	if arrival_tick == 0:
-		_walk(world.walk_speed * pace)
+		_walk(_speed(world))
 	elif world.tick >= arrival_tick:
 		position = _path[-1]
 		_path.clear()
@@ -143,11 +150,11 @@ func settle(world: RefCounted) -> void:
 	if arrival_tick != 0:
 		arrival_tick = 0
 		for i in world.tick - _position_tick:
-			_walk(world.walk_speed * pace)
+			_walk(_speed(world))
 		_position_tick = 0
 	if world.is_light and is_walking():
 		# Counting ends in _arrive(), which clears both, so set them after it.
-		var ticks := _ticks_to_walk(world.walk_speed * pace)
+		var ticks := _ticks_to_walk(_speed(world))
 		_position_tick = world.tick
 		arrival_tick = world.tick + ticks
 
@@ -269,6 +276,8 @@ func save_state() -> Dictionary:
 		"age": age,
 		"birth_tick": birth_tick,
 		"parents": parents,
+		"ill_until": ill_until,
+		"is_dying": is_dying,
 		"traits": traits,
 		"needs": needs,
 		"position": [position.x, position.y],
@@ -304,6 +313,8 @@ func save_state() -> Dictionary:
 func load_state(state: Dictionary) -> void:
 	setup(state, state["needs"])
 	birth_tick = int(state.get("birth_tick", 0))  # new in #286: see world.gd
+	ill_until = int(state.get("ill_until", 0))  # these two: new in #287
+	is_dying = state.get("is_dying", false)
 	position = Vector2(state["position"][0], state["position"][1])
 	place = state["place"]
 	destination = state["destination"]
@@ -406,3 +417,8 @@ func _arrive() -> void:
 	place = destination
 	destination = ""
 	pace = 1.0
+
+
+## In meters a tick.
+func _speed(world: RefCounted) -> float:
+	return world.walk_speed * pace * world.ageing.walk_factor(self)

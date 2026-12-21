@@ -2,8 +2,10 @@ extends RefCounted
 ## What adults do during work hours (decision 0028): build, make things, or gather one
 ## load at a time of what their job is about, or of what the village needs most if that has run out.
 
+const Ageing := preload("res://ageing.gd")
 const Construction := preload("res://construction.gd")
 const Crafting := preload("res://crafting.gd")
+const Families := preload("res://families.gd")
 const Gathering := preload("res://gathering.gd")
 const Items := preload("res://items.gd")
 const Jobs := preload("res://jobs.gd")
@@ -19,7 +21,7 @@ var _start := 0
 var _end := 0
 var _meal := 0
 var _stock_targets: Dictionary
-var _life_stages: Dictionary
+var _ageing: Ageing
 
 
 ## Takes the parsed content/config/world.json.
@@ -29,13 +31,13 @@ func _init(config: Dictionary) -> void:
 	_end = _minute(_hours["end"])
 	_meal = _minute(_hours["meal"])
 	_stock_targets = config["economy"]["stock_targets"]
-	_life_stages = config["life_stages"]
+	_ageing = Ageing.new(config)
 	_jobs = Jobs.new(config["economy"], _end - _start)
 
 
-## Children and elders don't work.
+## Has a job of their own. Older children only help with a parent's.
 func is_worker(villager: Villager) -> bool:
-	return villager.life_stage(_life_stages) == "adult"
+	return _ageing.stage_of(villager) == "adult"
 
 
 func is_time(world: RefCounted) -> bool:
@@ -52,9 +54,21 @@ func hand_out_jobs(world: RefCounted) -> void:
 		if is_worker(villager):
 			workers.append(villager)
 		elif not villager.job.is_empty():
-			villager.job = ""  # too old by now
+			villager.job = ""  # too old by now, or a child: see below
 			villager.has_fixed_job = false
 	_jobs.hand_out(workers, world)
+	for villager: Villager in world.entities_of("villager"):
+		if _ageing.is_helper(villager):
+			villager.job = _job_to_help_with(villager, world)
+
+
+## The first job of a parent that isn't building. "" if there's none, and then they just
+## follow a parent around.
+func _job_to_help_with(villager: Villager, world: RefCounted) -> String:
+	for parent: Villager in Families.parents_of(villager, world):
+		if not Jobs.items(parent.job).is_empty() or not Jobs.recipes(parent.job).is_empty():
+			return parent.job
+	return ""
 
 
 ## Gives everyone but those with a job from the god a new one, for example because
@@ -79,6 +93,11 @@ func set_job(villager: Villager, job: String) -> void:
 		villager.task = {}
 
 
+## As a share of the usual: children who help are slower.
+func pace_of(villager: Villager) -> float:
+	return _ageing.work_factor(villager)
+
+
 func day_minutes() -> int:
 	return _end - _start
 
@@ -99,7 +118,8 @@ func hours_text() -> String:
 ## Whether they have work right now. After hours they still finish the load they're
 ## on. Gives them something to do if they have nothing yet.
 func has_work(villager: Villager, world: RefCounted) -> bool:
-	if not is_worker(villager):
+	var has_job := _ageing.is_helper(villager) and not villager.job.is_empty()
+	if not has_job and not is_worker(villager):
 		return false
 	if villager.task.is_empty() and is_time(world):
 		villager.task = _next_task(villager, world)
@@ -138,7 +158,7 @@ func _next_task(villager: Villager, world: RefCounted) -> Dictionary:
 			if not craft.is_empty():
 				return craft
 	var fetch: Dictionary = world.tools.task_for(villager, world)
-	if not fetch.is_empty():
+	if not fetch.is_empty() and is_worker(villager):
 		return fetch
 	if villager.job == Jobs.builder():
 		var site := Construction.task_for(villager, world)

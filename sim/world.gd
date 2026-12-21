@@ -105,7 +105,7 @@ func _init(config: Dictionary) -> void:
 	relationships = Relationships.new(config["relationships"])
 	stores = Stores.new(config)
 	requests = Requests.new(config)
-	ageing = Ageing.new(config["ageing"])
+	ageing = Ageing.new(config)
 	tools = Tools.new(config["economy"])
 	pushback = Pushback.new(config["pushback"])
 	# Not `Place.new` itself: that doesn't compile in an exported release (#98).
@@ -126,9 +126,9 @@ static func _new_villager(feelings: Dictionary) -> Entity:
 ## Runs exactly one tick (one game minute).
 func step() -> void:
 	_tick += 1
-	ageing.step(self)
 	for id in entities:
 		entities[id].step(self)
+	ageing.step(self)
 	stores.step(self)
 	requests.step(self)
 	if routine != null:

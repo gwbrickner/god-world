@@ -183,9 +183,15 @@ func _problem_with_scope(order: Dictionary, world: RefCounted) -> String:
 			return "nobody here is called %s" % villager_id
 		if villager_id == order["target"]:
 			return "%s can't go to themselves" % world.entities[villager_id].name
+		if world.ageing.stays_home(world.entities[villager_id]):
+			return _why_at_home(world.entities[villager_id])
 		if order["action"] in FOR_ADULTS and not _is_worker(world.entities[villager_id], world):
 			return "only adults work, and %s isn't one" % world.entities[villager_id].name
 	return ""
+
+
+func _why_at_home(villager: Villager) -> String:
+	return "%s is too %s for that" % [villager.name, "ill" if villager.is_ill else "small"]
 
 
 func _is_worker(villager: Villager, world: RefCounted) -> bool:
@@ -196,6 +202,8 @@ func _scope(order: Dictionary, world: RefCounted) -> Array:
 	return world.entities_of("villager").filter(
 		func(villager: Villager) -> bool:
 			var is_included: bool = villager.id in order["scope"].get("villagers", [villager.id])
+			if world.ageing.stays_home(villager):
+				return false
 			if order["action"] in FOR_ADULTS and not _is_worker(villager, world):
 				return false
 			return is_included and villager.id != order["target"]
@@ -256,7 +264,7 @@ func _decided(villager_id: String, outcome: String, problem := "") -> void:
 
 
 func _is_costly(order: Dictionary, villager: Villager, world: RefCounted) -> bool:
-	if thoughts == null or order["id"] == CARRY_ON:
+	if thoughts == null or order["id"] == CARRY_ON or not world.ageing.thinks_freely(villager):
 		return false
 	var costs := _costs(order, villager, world)
 	return world.pushback.needs_thought(villager, costs)
@@ -340,7 +348,8 @@ func _on_answer(
 
 
 func _settle_on(order: Dictionary, villager: Villager, world: RefCounted, outcome: String) -> void:
-	if order["until_tick"] > 0 and order["until_tick"] <= world.tick:
+	var is_over: bool = order["until_tick"] > 0 and order["until_tick"] <= world.tick
+	if is_over or world.ageing.stays_home(villager):
 		_decided(villager.id, "")
 		return
 	if outcome == Pushback.REFUSE:

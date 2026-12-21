@@ -119,10 +119,18 @@ static func villager_detail(
 static func activity_text(villager: Villager, world: RefCounted) -> String:
 	if not villager.order.is_empty() or villager.activity in [Work.WORK, Meals.FORAGE]:
 		return _duty_text(villager, world)
+	if villager.is_ill and not villager.is_walking() and villager.activity != "eat":
+		return "ill in bed"
 	if villager.activity == "wander" and not villager.goals.is_empty():
 		return _goal_text(villager, world)
+	if villager.activity == "wander" and Families.guide_of(villager, world) != null:
+		return _following_text(villager, world)
 	if villager.is_walking():
 		return _walking_text(villager, world)
+	return _standing_text(villager, world)
+
+
+static func _standing_text(villager: Villager, world: RefCounted) -> String:
 	if villager.activity == "wander" and not villager.place.is_empty():
 		return (
 			"at home"
@@ -132,6 +140,17 @@ static func activity_text(villager: Villager, world: RefCounted) -> String:
 	if villager.talk_partner in world.entities:
 		return "talking to %s" % world.entities[villager.talk_partner].name
 	return DOING_TEXT.get(villager.activity, villager.activity)
+
+
+## A child with nothing else to do goes where a parent goes.
+static func _following_text(villager: Villager, world: RefCounted) -> String:
+	var guide := Families.guide_of(villager, world)
+	if villager.is_walking():
+		return "following %s" % guide.name
+	if villager.place.is_empty() or villager.place != guide.place:
+		return "looking for %s" % guide.name
+	var where := "home" if villager.place == villager.house else place_text(villager.place, world)
+	return "at %s with %s" % [where, guide.name]
 
 
 static func _walking_text(villager: Villager, world: RefCounted) -> String:
@@ -242,4 +261,6 @@ static func _current_state(villager: Villager, world: RefCounted) -> Dictionary:
 	}
 	if Jobs.exists(villager.job):
 		state["job"] = Jobs.label(villager.job)
+	if villager.is_ill:
+		state["health"] = "ill"
 	return state

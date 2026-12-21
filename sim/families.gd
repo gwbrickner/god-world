@@ -22,6 +22,27 @@ static func kin(villager: Villager, world: RefCounted) -> Array:
 	return found.slice(0, MAX_KIN)
 
 
+## The ones who are here, the one they like most first.
+static func parents_of(villager: Villager, world: RefCounted) -> Array:
+	var ranked := []
+	for id in villager.parents:
+		var parent := world.entities.get(id) as Villager
+		if parent != null:
+			ranked.append([-world.relationships.score(villager, parent), id, parent])
+	ranked.sort_custom(func(a: Array, b: Array) -> bool: return a.slice(0, 2) < b.slice(0, 2))
+	return ranked.map(func(row: Array) -> Villager: return row[2])
+
+
+## Who a child spends the day with: a parent who is up and about. Null for anyone else.
+static func guide_of(villager: Villager, world: RefCounted) -> Villager:
+	if world.ageing.stage_of(villager) != "child" or world.ageing.stays_home(villager):
+		return null
+	for parent: Villager in parents_of(villager, world):
+		if not world.ageing.stays_home(parent) and parent.activity != "sleep":
+			return parent
+	return null
+
+
 ## Whether `other` is their parent, child or sibling. One shared parent makes a sibling.
 static func _is(relation: String, other: Villager, villager: Villager) -> bool:
 	match relation:

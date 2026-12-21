@@ -4,6 +4,7 @@ extends RefCounted
 ## state always gives the same choices.
 
 const Construction := preload("res://construction.gd")
+const Families := preload("res://families.gd")
 const Gathering := preload("res://gathering.gd")
 const Meals := preload("res://meals.gd")
 const Place := preload("res://place.gd")
@@ -92,6 +93,8 @@ func _change_needs(villager: Villager, world: RefCounted) -> void:
 			villager.set_need(id, need["start"])
 		if not need["active"]:
 			continue
+		if need["satisfied_by"] == TALK and world.ageing.is_small(villager):
+			continue  # there's always someone with them
 		var per_hour := 0.0
 		if doing == need["satisfied_by"]:
 			per_hour = need["refill_per_hour"]
@@ -129,9 +132,10 @@ func _lose_trust_when_hungry(villager: Villager, world: RefCounted) -> void:
 		villager.set_trust(villager.trust - _hungry_trust_step)
 
 
-## How fast they work, as a share of the usual: slower while they're very hungry.
+## How fast they work, as a share of the usual: slower while they're very hungry, or a child.
 func work_pace(villager: Villager) -> float:
-	return 1.0 if _shortfall(villager, EAT, _urgent_need_below) == 0.0 else _hungry_pace
+	var is_hungry := _shortfall(villager, EAT, _urgent_need_below) > 0.0
+	return work.pace_of(villager) * (_hungry_pace if is_hungry else 1.0)
 
 
 ## Asks for a plan when they get up, and forgets what's left of it at bedtime.
@@ -191,6 +195,9 @@ func _has_urgent_need(villager: Villager) -> bool:
 
 
 func _choose(villager: Villager, villagers: Array, world: RefCounted) -> void:
+	if world.ageing.stays_home(villager):
+		_stay_home(villager, world)
+		return
 	if _is_under_orders(villager, world):
 		return
 	if villager.activity == TALK and world.tick >= villager.talk_until:
@@ -219,6 +226,27 @@ func _choose(villager: Villager, villagers: Array, world: RefCounted) -> void:
 		_seek_company(villager, villagers, world)
 	elif best == WANDER and not villager.is_walking():
 		_spend_free_time(villager, world)
+
+
+## What small children and the ill do: sleep, and eat what's brought to them.
+func _stay_home(villager: Villager, world: RefCounted) -> void:
+	villager.goals.clear()
+	if villager.place != villager.house or villager.is_walking():
+		villager.activity = IDLE
+		if villager.house in world.entities:
+			villager.walk_to(villager.house, world)
+		return
+	if world.is_bedtime():
+		if villager.activity != SLEEP:
+			villager.activity = SLEEP
+			_end_day(villager, world)
+		return
+	if villager.activity == EAT and _shortfall(villager, EAT, FULL) > 0.0:
+		return
+	villager.activity = SLEEP if villager.is_ill else IDLE
+	var hunger := FULL - _shortfall(villager, EAT, FULL)
+	if _score(villager, EAT) > FREE_TIME_SCORE and Meals.bring_to(villager, hunger, world):
+		villager.activity = EAT
 
 
 ## Has them work, if that's what comes first now. A meal or a talk they're in the
@@ -266,7 +294,7 @@ func _has_company(villager: Villager, villagers: Array) -> bool:
 
 ## Has nothing to do, and wants to talk more than they want to eat.
 func _wants_company(villager: Villager) -> bool:
-	if villager.activity not in [IDLE, WANDER]:
+	if villager.activity not in [IDLE, WANDER] or villager.is_ill:
 		return false
 	return _score(villager, TALK) > maxf(FREE_TIME_SCORE, _score(villager, EAT))
 
@@ -282,6 +310,8 @@ func _seek_company(villager: Villager, villagers: Array, world: RefCounted) -> v
 
 ## Stays a while after arriving somewhere, then moves on.
 func _spend_free_time(villager: Villager, world: RefCounted) -> void:
+	if villager.goals.is_empty() and _follow(villager, world):
+		return
 	if world.tick < villager.linger_until:
 		return
 	var goal: Dictionary = {} if villager.goals.is_empty() else villager.goals[0]
@@ -356,8 +386,26 @@ func _is_at_goal(goal: Dictionary, villager: Villager, world: RefCounted) -> boo
 	return villager.position.distance_to(other.position) <= _talk_radius
 
 
+## Goes where the parent they spend the day with is or is going, if they're a child who has
+## one around.
+func _follow(villager: Villager, world: RefCounted) -> bool:
+	var guide := Families.guide_of(villager, world)
+	if guide == null:
+		return false
+	villager.linger_until = 0
+	if guide.is_walking():
+		if guide.destination in world.entities and guide.destination != villager.place:
+			villager.walk_to(guide.destination, world)
+	elif villager.position.distance_to(guide.position) > _talk_radius:
+		if not villager.walk_beside(guide, _talk_radius / 2.0, world):
+			villager.walk_to(guide.place, world)
+	return true
+
+
 ## Sets off for another place near home, or stays put if there isn't one.
 func _stroll(villager: Villager, world: RefCounted) -> void:
+	if _follow(villager, world):
+		return
 	villager.linger_until = 0
 	var home: Place = world.entities.get(villager.house)
 	if home == null:

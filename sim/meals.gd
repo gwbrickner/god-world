@@ -44,6 +44,19 @@ static func set_off_to_eat(villager: Villager, hunger: float, world: RefCounted)
 	return false
 
 
+## For someone who stays at home: what they need to get full comes from the nearest store with
+## food, as if their family had brought it. Returns false if there's none.
+static func bring_to(villager: Villager, hunger: float, world: RefCounted) -> bool:
+	if not _held(villager).is_empty():
+		return true
+	for item: String in Items.foods():
+		var store: Place = world.stores.nearest_with(item, villager, world)
+		var units := ceili(maxf(FULL - hunger - villager.meal, 1.0) / Items.food(item))
+		if store != null and world.stores.bring(villager, store, item, units, world) > 0:
+			return true
+	return false
+
+
 ## Eats for a minute: up to `most` of hunger refilled. Returns how much it was. At 0
 ## there's nothing left to eat here.
 static func bite(villager: Villager, most: float, world: RefCounted) -> float:

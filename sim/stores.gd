@@ -116,6 +116,15 @@ func take(villager: Villager, world: RefCounted) -> int:
 	return count
 
 
+## As if someone had brought it to them: up to `count` from a store they aren't at. Returns how
+## many.
+func bring(villager: Villager, from: Place, item: String, count: int, world: RefCounted) -> int:
+	var brought := clampi(count, 0, available(from.id, item, world))
+	_change(from.stock, item, -brought)
+	_change(villager.carrying, item, brought)
+	return brought
+
+
 ## Uses up to `count` of what they carry, for good. Returns how many.
 func use(villager: Villager, item: String, count: int) -> int:
 	var gone := clampi(count, 0, villager.carrying.get(item, 0))
