@@ -1,0 +1,91 @@
+# Conventions
+
+Written by `lead` and approved by Graeson on 2026-12-21. Every agent follows this. To change it, open a `question` issue.
+
+## Progress reports
+
+**Where:** a comment on the pinned **Status** issue. There's one Status issue per phase (`Status: Phase N`). When a phase ends, lead closes it and opens and pins the next one. GitHub notifications deliver every comment to Graeson's phone.
+
+**When:** at the end of every session, and right away whenever you get blocked. Lead and builder each post their own.
+
+**Rules:**
+
+- Blockers and questions go first. Phone-skimmable: short lines, `#N` links, no walls of text.
+- Report only what you actually did, ran and saw. Label guesses and estimates as such.
+- Every question for Graeson also has its own `question` issue. The report links it and says what it blocks.
+- Leave a section in with "none" rather than deleting it.
+
+**Format** (copy this):
+
+```markdown
+**<lead|builder> · YYYY-MM-DD · <session end | blocked>**
+
+🚧 **Blockers**
+- none
+
+❓ **Questions for Graeson**
+- #N <one line> (blocks #M)
+
+✅ **Done**
+- #N <what>: PR #M merged
+
+🔄 **In progress**
+- #N <what's done, what's left>
+
+➡️ **Next**
+- #N
+
+🧪 **Tests and numbers**
+- `make test`: green (N passed)
+```
+
+## Commit messages and PR titles
+
+PRs are squash-merged, so **the PR title becomes the commit on main**.
+
+- **PR title:** `<area>: <imperative summary>`, at most 72 characters and no trailing period. Area is one of `engine`, `brain`, `content`, `panel`, `infra`, `docs`, `ci` (the first five match the issue labels). **No issue number in the title**: GitHub appends `(#PR)` when it squash-merges, and the PR body links the issue. CI checks the title.
+- **Commits on a branch:** `<area>: <imperative summary> (#issue)`. The body says why, wrapped at about 72 columns, and ends with any attribution lines.
+
+```text
+engine: add fixed tick clock (#12)
+
+One tick is one game minute. Speed only changes ticks per real second,
+never what a tick does (core rule 4).
+```
+
+That lands on main as `engine: add fixed tick clock (#15)`, where #15 is the PR.
+
+## Pull requests
+
+Use `.github/pull_request_template.md`. CI fails a PR if:
+
+- a section is missing or empty (write "n/a" where it doesn't apply)
+- the Issue section doesn't say `Closes #N`. Use `Part of #N` only for a tracking issue that stays open, like the Phase 0 issue.
+
+Sections: what and why, issue, how it was tested, risk, docs updated, decisions it depends on.
+
+**Merging:** `gh pr merge --auto --squash`. The repo's squash setting uses the PR title and body as the commit on main.
+
+## Issues
+
+Markdown templates in `.github/ISSUE_TEMPLATE/`. Agents file issues with `gh issue create --body` and copy the matching template's sections.
+
+| Template | Who files it | Labels |
+| --- | --- | --- |
+| `feature.md` | lead | one area label, plus `ready` once it has no open questions |
+| `bug.md` | anyone | one area label |
+| `question.md` | anyone | `question` |
+| `villager-request.md` | the panel's "build it" button, or lead by hand | `villager-request` |
+
+A feature issue may only be marked `ready` when its "Open questions" section says "none".
+
+## Editor settings
+
+`.editorconfig` at the repo root: UTF-8, LF line endings, a final newline and trimmed trailing whitespace everywhere.
+
+| Files | Indent |
+| --- | --- |
+| GDScript (`.gd`, `.gdshader`) | tabs (Godot editor and gdformat default) |
+| Python | 4 spaces |
+| JSON, YAML, Markdown and everything else | 2 spaces |
+| `Makefile` | tabs |
