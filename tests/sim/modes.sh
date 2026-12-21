@@ -18,7 +18,7 @@ trap cleanup EXIT
 fail() { echo "MODES FAIL: $*" >&2; cat "$TMP"/*.log >&2; exit 1; }
 sim() { timeout 60 "$GODOT" --headless --path "$ROOT/sim" -- "$@"; }
 
-"$GODOT" --headless --path "$ROOT/sim" -- --server --client-port 0 --save-dir "$TMP/server" >"$TMP/server.log" 2>&1 &
+"$GODOT" --headless --path "$ROOT/sim" -- --server --client-port 0 --brain-url none --save-dir "$TMP/server" >"$TMP/server.log" 2>&1 &
 SERVER_PID=$!
 
 sim --run-ticks 1500 >"$TMP/run.log" 2>&1 || fail "--run-ticks 1500 didn't exit 0"
@@ -47,10 +47,11 @@ SAVES="$TMP/server"
 first="$(ls "$SAVES")"
 sim --run-ticks 130 --save-dir "$SAVES" >"$TMP/first.log" 2>&1 || fail "couldn't resume after a kill"
 sim --run-ticks 20 --save-dir "$SAVES" >"$TMP/second.log" 2>&1 || fail "couldn't resume after run-ticks"
+sim --server --client-port 0 --brain-url nope --save-dir "$TMP/nobrain" >"$TMP/badbrain.log" 2>&1 && fail "--brain-url accepted a bad address"
 grep -q 'finished at tick 150 ' "$TMP/second.log" || fail "run-ticks didn't resume from the save"
 
 # SIGTERM through the launcher saves and exits 0, and the next start resumes.
-GODOT="$GODOT" "$ROOT/infra/run-server.sh" --client-port 0 --save-dir "$SAVES" >"$TMP/launcher.log" 2>&1 &
+GODOT="$GODOT" "$ROOT/infra/run-server.sh" --client-port 0 --brain-url none --save-dir "$SAVES" >"$TMP/launcher.log" 2>&1 &
 LAUNCHER_PID=$!
 wait_for 'server: started at tick 150 ' "$TMP/launcher.log"
 kill -TERM "$LAUNCHER_PID"
