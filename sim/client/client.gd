@@ -1,0 +1,138 @@
+extends Node
+## The PC client: shows the live world of a server and never runs one itself.
+## Click a villager to inspect them, click elsewhere to close the inspector.
+
+const Connection := preload("res://client/connection.gd")
+const Inspector := preload("res://client/inspector.gd")
+const IslandView := preload("res://client/island_view.gd")
+const ViewModel := preload("res://client/view_model.gd")
+
+## The staging world, on the dev VM.
+const DEFAULT_ADDRESS := "godworld-dev:8770"
+const SETTINGS_PATH := "user://client.cfg"
+
+const HELP := (
+	"WASD fly · Q/E down, up · Shift faster · " + "right-drag look · wheel zoom · click a villager"
+)
+
+var model := ViewModel.new()
+var connection := Connection.new()
+var inspector := Inspector.new()
+var view := IslandView.new(model)
+
+var _settings_path: String
+var _status := Label.new()
+var _address := LineEdit.new()
+var _address_row := HBoxContainer.new()
+var _asked_at_tick := -1
+
+
+## An `address` given here is used for this run only. Without one, it's the last
+## address typed into the window, or the staging world.
+func _init(address := "", settings_path := SETTINGS_PATH) -> void:
+	_settings_path = settings_path
+	if address.is_empty():
+		var settings := ConfigFile.new()
+		settings.load(_settings_path)  # there's no file until an address is typed
+		address = settings.get_value("server", "address", DEFAULT_ADDRESS)
+	connection.received.connect(_on_received)
+	if not connection.open(address):
+		_status.text = '"%s" isn\'t a server address' % address
+	_address.text = address
+
+
+func _ready() -> void:
+	add_child(view)
+	add_child(_build_panels())
+
+
+func _process(delta: float) -> void:
+	model.advance(delta)
+	connection.poll(delta)
+	_ask_for_details()
+	inspector.show_villager(model)
+	_address_row.visible = not connection.is_open()
+	if not connection.address.is_empty():
+		_status.text = status_text()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed:
+		_address.release_focus()
+		if event.button_index == MOUSE_BUTTON_LEFT:
+			select(view.villager_at(event.position))
+
+
+func select(villager_id: String) -> void:
+	model.select(villager_id)
+	_asked_at_tick = -1
+
+
+func status_text() -> String:
+	if connection.is_open():
+		return model.time_text
+	if not connection.close_reason.is_empty():
+		return "Disconnected: %s" % connection.close_reason
+	return "Connecting to %s…" % connection.address
+
+
+## Goes to another server and remembers it for next time.
+func use_address(address: String) -> void:
+	if not connection.open(address):
+		_status.text = '"%s" isn\'t a server address' % address
+		return
+	_address.release_focus()
+	var settings := ConfigFile.new()
+	settings.set_value("server", "address", connection.address)
+	if settings.save(_settings_path) != OK:
+		push_warning("can't save the server address in %s" % _settings_path)
+
+
+func _on_received(type: String, body: Dictionary, tick: int) -> void:
+	if type == "welcome":
+		_asked_at_tick = -1
+	model.apply(type, body, tick)
+
+
+## Asks when the inspector opens and again each game minute.
+func _ask_for_details() -> void:
+	if model.selected.is_empty() or _asked_at_tick == model.tick or not connection.is_open():
+		return
+	_asked_at_tick = model.tick
+	connection.send("inspect", {"villager_id": model.selected})
+
+
+func _build_panels() -> CanvasLayer:
+	var layer := CanvasLayer.new()
+	var top := VBoxContainer.new()
+	top.position = Vector2(16.0, 12.0)
+	_status.add_theme_font_size_override("font_size", 20)
+	_address.custom_minimum_size.x = 260.0
+	_address.text_submitted.connect(use_address)
+	var button := Button.new()
+	button.text = "Connect"
+	button.focus_mode = Control.FOCUS_NONE
+	button.pressed.connect(func() -> void: use_address(_address.text))
+	_address_row.add_child(_address)
+	_address_row.add_child(button)
+	top.add_child(_status)
+	top.add_child(_address_row)
+
+	inspector.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	inspector.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	inspector.offset_right = -16.0
+	inspector.offset_left = -16.0 - Inspector.WIDTH
+	inspector.offset_top = 16.0
+
+	var help := Label.new()
+	help.text = HELP
+	help.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	help.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	help.offset_left = 16.0
+	help.offset_bottom = -12.0
+	for text: Label in [_status, help]:
+		text.add_theme_color_override("font_outline_color", Color.BLACK)
+		text.add_theme_constant_override("outline_size", 6)
+	for panel: Control in [top, inspector, help]:
+		layer.add_child(panel)
+	return layer

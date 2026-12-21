@@ -1,0 +1,96 @@
+extends Node
+## Checks the whole client against a real server, with no window or person
+## needed: it connects, inspects a villager, and compares the island it built
+## with what the server sent. CI runs the exported client this way.
+
+## Emitted once, with what went wrong, or "" if everything worked.
+signal finished(problem: String)
+
+const Client := preload("res://client/client.gd")
+
+const GIVE_UP_SECONDS := 30.0
+const SNAPSHOTS_NEEDED := 2
+
+## Meters a shape may be off, for rounding.
+const TOLERANCE := 0.01
+
+var client: Client
+
+var _seconds := 0.0
+var _received := {}  # message type -> how many
+var _places: Array = []
+var _spots: Array[Dictionary] = []  # villager id -> position, per snapshot
+
+
+func _init(address: String) -> void:
+	client = Client.new(address)
+	client.connection.received.connect(_on_received)
+	add_child(client)
+
+
+func _process(delta: float) -> void:
+	_seconds += delta
+	if client.connection.address.is_empty():
+		_finish("that isn't a server address")
+	elif not client.connection.close_reason.is_empty():
+		_finish("the server closed the connection: %s" % client.connection.close_reason)
+	elif _has_everything():
+		_finish(scene_problem())
+	elif _seconds > GIVE_UP_SECONDS:
+		_finish("gave up after %d s; got %s" % [GIVE_UP_SECONDS, _received])
+
+
+## Compares what's drawn with the messages. Returns the first difference, or "".
+func scene_problem() -> String:
+	var shapes := client.view.place_shapes
+	if _places.is_empty() or shapes.size() != _places.size():
+		return "%d places drawn, %d sent" % [shapes.size(), _places.size()]
+	for place: Dictionary in _places:
+		var at := Vector2(place["x"], place["z"])
+		if place["id"] not in shapes or _ground(shapes[place["id"]]).distance_to(at) > TOLERANCE:
+			return "place %s isn't drawn at %s" % [place["id"], at]
+	var bodies := client.view.bodies
+	var newest := _spots[-1]
+	if newest.is_empty() or bodies.size() != newest.size():
+		return "%d villagers drawn, %d sent" % [bodies.size(), newest.size()]
+	for id: String in newest:
+		# They're drawn somewhere on the way between the last two snapshots.
+		var before: Vector2 = _spots[-2].get(id, newest[id])
+		if id not in bodies:
+			return "villager %s isn't drawn" % id
+		var drawn := _ground(bodies[id])
+		var nearest := Geometry2D.get_closest_point_to_segment(drawn, before, newest[id])
+		if drawn.distance_to(nearest) > TOLERANCE:
+			return "villager %s is drawn at %s, not on the way to %s" % [id, drawn, newest[id]]
+	return ""
+
+
+func _on_received(type: String, body: Dictionary, _tick: int) -> void:
+	_received[type] = _received.get(type, 0) + 1
+	if type == "world_static":
+		_places = body["places"]
+	elif type == "snapshot":
+		var spots := {}
+		for villager: Dictionary in body["villagers"]:
+			spots[villager["id"]] = Vector2(villager["x"], villager["z"])
+		_spots.append(spots)
+		if client.model.selected.is_empty() and not spots.is_empty():
+			client.select(spots.keys()[0])
+
+
+func _has_everything() -> bool:
+	return (
+		"welcome" in _received
+		and "world_static" in _received
+		and _spots.size() >= SNAPSHOTS_NEEDED
+		and not client.model.details.is_empty()
+	)
+
+
+func _finish(problem: String) -> void:
+	set_process(false)
+	finished.emit(problem)
+
+
+func _ground(shape: Node3D) -> Vector2:
+	return Vector2(shape.position.x, shape.position.z)
