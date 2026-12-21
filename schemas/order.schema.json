@@ -33,9 +33,10 @@
       "enum": [
         "place",
         "villager",
-        "none"
+        "none",
+        "building"
       ],
-      "description": "what the order's target is chosen from"
+      "description": "what the order's target is chosen from; `building` targets are buildings from content/buildings/ (decision 0031)"
     },
     "can_wait": {
       "type": "boolean",

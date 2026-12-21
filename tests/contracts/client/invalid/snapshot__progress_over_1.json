@@ -1,0 +1,79 @@
+{
+  "v": 1,
+  "type": "snapshot",
+  "id": "sim-000401",
+  "tick": 1442,
+  "body": {
+    "time_text": "spring day 2, year 1, 06:02",
+    "villagers": [
+      {
+        "id": "mira",
+        "x": -12.5,
+        "z": 4.0,
+        "place": null,
+        "activity": "walking to the food store",
+        "needs": {
+          "hunger": 31,
+          "rest": 88,
+          "warmth": 70,
+          "safety": 80,
+          "social": 64,
+          "purpose": 60
+        }
+      },
+      {
+        "id": "tom",
+        "x": -18.0,
+        "z": 6.0,
+        "place": "holt_house",
+        "activity": "sleeping",
+        "needs": {
+          "hunger": 52,
+          "rest": 71,
+          "warmth": 70,
+          "safety": 80,
+          "social": 58,
+          "purpose": 60
+        }
+      }
+    ],
+    "speed": {
+      "mode": "normal",
+      "until_tick": null
+    },
+    "projects": [
+      {
+        "id": "proj-3",
+        "building": "storehouse",
+        "label": "storehouse",
+        "x": -30,
+        "z": 20,
+        "w": 5,
+        "d": 4,
+        "stage": 1,
+        "stage_label": "walls",
+        "progress": 1.5,
+        "missing": {
+          "stone": 4
+        },
+        "builders": [
+          "tom",
+          "ana"
+        ]
+      }
+    ],
+    "proposals": [
+      {
+        "id": "prop-2",
+        "villager_id": "mira",
+        "name": "Mira Holt",
+        "building": "drying_rack",
+        "label": "drying rack",
+        "near": "food_store",
+        "near_label": "The food store",
+        "reason": "Half the berries rot before we eat them",
+        "detail": "2 builders, 10 wood, 10 fibre, about 2 game hours"
+      }
+    ]
+  }
+}

@@ -82,6 +82,17 @@
         "until_tick": {
           "$ref": "#/$defs/tick",
           "description": "for a timed order (\"wait at the well until noon\"): the tick it ends at. Without it, the order ends once carried out (decision 0020)."
+        },
+        "near": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "for a build order: the place to build near, from the menu entry's `near`; null lets the sim choose (decision 0031)"
         }
       }
     },

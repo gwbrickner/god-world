@@ -1,0 +1,23 @@
+{
+  "v": 1,
+  "type": "command_plan",
+  "id": "brain-000081",
+  "tick": 18243,
+  "body": {
+    "re": "cmd-0012",
+    "summary": "Tom and Ana build a storehouse near the Forest: 2 builders, 30 wood, 10 stone, about 1 game day",
+    "orders": [
+      {
+        "scope": {
+          "villagers": [
+            "tom",
+            "ana"
+          ]
+        },
+        "action": "build",
+        "target": "storehouse",
+        "near": "forest_1"
+      }
+    ]
+  }
+}

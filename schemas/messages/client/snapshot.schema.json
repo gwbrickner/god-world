@@ -109,6 +109,129 @@
         "$ref": "../common.schema.json#/$defs/count_map"
       },
       "description": "what each store place holds, place id -> item -> count (Phase 5, #186). Left out before Phase 5."
+    },
+    "projects": {
+      "type": "array",
+      "description": "buildings going up (decision 0031); left out when there are none",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "building",
+          "label",
+          "x",
+          "z",
+          "w",
+          "d",
+          "stage",
+          "stage_label",
+          "progress"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "../common.schema.json#/$defs/id"
+          },
+          "building": {
+            "$ref": "../common.schema.json#/$defs/content_id"
+          },
+          "label": {
+            "$ref": "../common.schema.json#/$defs/line"
+          },
+          "x": {
+            "type": "number"
+          },
+          "z": {
+            "type": "number"
+          },
+          "w": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "d": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "stage": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "index into the building's stages"
+          },
+          "stage_label": {
+            "$ref": "../common.schema.json#/$defs/line"
+          },
+          "progress": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "description": "of the whole building"
+          },
+          "missing": {
+            "$ref": "../common.schema.json#/$defs/count_map",
+            "description": "materials still to come from the stores; left out when none"
+          },
+          "builders": {
+            "type": "array",
+            "items": {
+              "$ref": "../common.schema.json#/$defs/id"
+            }
+          }
+        }
+      }
+    },
+    "proposals": {
+      "type": "array",
+      "description": "villagers' open building proposals for Graeson (decision 0031); left out when there are none",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "villager_id",
+          "name",
+          "building",
+          "label",
+          "reason",
+          "detail"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "../common.schema.json#/$defs/id"
+          },
+          "villager_id": {
+            "$ref": "../common.schema.json#/$defs/id"
+          },
+          "name": {
+            "$ref": "../common.schema.json#/$defs/line"
+          },
+          "building": {
+            "$ref": "../common.schema.json#/$defs/content_id"
+          },
+          "label": {
+            "$ref": "../common.schema.json#/$defs/line"
+          },
+          "near": {
+            "oneOf": [
+              {
+                "$ref": "../common.schema.json#/$defs/id"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "near_label": {
+            "$ref": "../common.schema.json#/$defs/line"
+          },
+          "reason": {
+            "$ref": "../common.schema.json#/$defs/line"
+          },
+          "detail": {
+            "$ref": "../common.schema.json#/$defs/line",
+            "description": "the same read-back numbers as a build order's"
+          }
+        }
+      }
     }
   }
 }
