@@ -177,14 +177,46 @@ func test_two_lonely_villagers_nearby_talk() -> void:
 	assert_almost_eq(b.needs["social"], 44.95 + 20.0, 0.001)
 
 
-func test_no_talk_with_someone_far_away_busy_or_content() -> void:
+func test_no_talk_with_someone_busy_or_content() -> void:
 	var world := _world(NOON)
 	var lonely := _add_villager(world, "a", "home_a", {"social": 40})
 	_add_villager(world, "content", "home_a", {"social": 90})
-	_add_villager(world, "far", "home_b", {"social": 40})
 	_add_villager(world, "hungry", "home_a", {"social": 40, "hunger": 10})
 	_run(world, 2)
 	assert_eq(lonely.activity, "idle")
+	assert_eq(lonely.place, "home_a", "nobody to walk to either")
+
+
+func test_a_lonely_villager_walks_over_to_another_one() -> void:
+	var world := _world(NOON)
+	world.walk_speed = 5.0
+	var a := _add_villager(world, "a", "home_a", {"social": 40})
+	var b := _add_villager(world, "b", "home_b", {"social": 45})
+	var b_position := b.position
+	world.step()
+	assert_eq(a.destination, "home_b")
+	assert_eq(b.position, b_position, "the one being visited waits")
+	_run(world, 15)
+	assert_eq([a.activity, a.talk_partner, a.place], ["talk", "b", "home_b"])
+	assert_eq([b.activity, b.talk_partner, b.position], ["talk", "a", b_position])
+	assert_lt(a.position.distance_to(b.position), 3.0)
+
+
+func test_company_across_a_crowded_place_is_reached() -> void:
+	var world := _world(NOON)
+	var spots := world.spots_at("store")
+	var a := _add_villager(world, "a", "home_a", {"social": 40})
+	var b := _add_villager(world, "b", "home_a", {"social": 40})
+	a.position = spots[0]
+	b.position = spots[8]
+	for i in spots.size():
+		if i != 0 and i != 8:
+			_add_villager(world, "crowd_%d" % i, "home_a").position = spots[i]
+	for id in world.entities:
+		if world.entities[id] is Villager:
+			world.entities[id].place = "store"
+	_run(world, 3)
+	assert_eq([a.talk_partner, b.talk_partner], ["b", "a"])
 
 
 func test_a_third_villager_does_not_join_a_talk() -> void:

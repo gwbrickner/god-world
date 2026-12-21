@@ -72,14 +72,13 @@ func stop_talking() -> void:
 func walk_to(place_id: String, world: RefCounted) -> bool:
 	if place_id == (destination if is_walking() else place):
 		return true
-	var spot: Vector2 = world.free_spot_at(place_id, position, self)
-	var path: PackedVector2Array = world.find_path(position, spot)
-	if path.is_empty():
-		return false
-	place = ""
-	destination = place_id
-	_path = path
-	return true
+	return _set_off(place_id, world.free_spot_at(place_id, position, self), world)
+
+
+## Sets off to stand `distance` meters from someone who is standing still.
+func walk_beside(other: RefCounted, distance: float, world: RefCounted) -> bool:
+	var spot: Vector2 = world.free_spot_beside(other, distance, self)
+	return spot.is_finite() and _set_off(other.place, spot, world)
 
 
 func is_walking() -> bool:
@@ -124,6 +123,16 @@ func load_state(state: Dictionary) -> void:
 	_path.clear()
 	for point: Array in state["path"]:
 		_path.append(Vector2(point[0], point[1]))
+
+
+func _set_off(place_id: String, spot: Vector2, world: RefCounted) -> bool:
+	var path: PackedVector2Array = world.find_path(position, spot)
+	if path.is_empty():
+		return false
+	place = ""
+	destination = place_id
+	_path = path
+	return true
 
 
 func _walk(distance: float) -> void:
