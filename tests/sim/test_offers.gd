@@ -5,9 +5,9 @@ extends "board_test.gd"
 func test_a_plan_request_says_what_they_can_ask_for() -> void:
 	var offer: Dictionary = _brain.request_of("mira")["proposals"]
 	var ids: Array = offer["buildings"].map(func(b: Dictionary) -> String: return b["id"])
-	assert_eq(ids, ["drying_rack", "house", "storehouse", "workshop"])
+	assert_eq(ids, ["drying_rack", "field", "house", "storehouse", "workshop"])
 	assert_has(offer["near"], {"id": "forest_1", "label": "The forest"})
-	assert_string_contains(offer["buildings"][2]["detail"], "2 builders, 30 wood")
+	assert_string_contains(offer["buildings"][3]["detail"], "2 builders, 30 wood")
 
 
 func test_one_from_a_plan_reaches_the_clients() -> void:
@@ -121,6 +121,7 @@ func test_the_offer_says_what_the_village_lacks() -> void:
 		_needs(),
 		[
 			"Food in the stores spoils, and there's no drying rack",
+			"The stores hold food for 3 days, and there's no field to grow more",
 			"Every house has a family in it, and none is free",
 			(
 				"There are plenty of logs (156), but the nearest store, the food store, "
@@ -143,9 +144,17 @@ func test_only_what_is_true_and_can_be_asked_for_is_a_need() -> void:
 	_stock("wood", 30)  # less than the village wants
 	_world.entities["food_store"].stock.erase("food")
 	_ask("mira", "workshop", null)
-	assert_eq(_needs(), ["Every house has a family in it, and none is free"])
+	assert_eq(
+		_needs(),
+		[
+			"The stores hold food for 0 days, and there's no field to grow more",
+			"Every house has a family in it, and none is free",
+		]
+	)
 
 
-## Down to what the village wants: more than that would be far from the wild food.
+## Down to what the village wants, since more than that would be far from the wild food. And
+## that's enough for them, so they don't need a field.
 func _use_up_food() -> void:
 	_world.stores._change(_world.entities["food_store"].stock, "food", -40)
+	_world.farming._rules = _world.farming._rules.merged({"food_days": 1}, true)
