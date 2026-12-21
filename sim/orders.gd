@@ -77,6 +77,10 @@ func hand_out(order: Dictionary, world: RefCounted, report: OrderReport = null) 
 			_change_job(carried.duplicate(), villager, world)
 		elif not _tell(carried.duplicate(), villager, world, report):
 			stuck.append(villager.name)
+	if report != null and carried["id"] in ABOUT_JOBS and "all" in order["scope"]:
+		for villager: Villager in world.entities_of("villager"):
+			if not _is_worker(villager, world):
+				report.non_workers.append(villager.id)
 	return "" if stuck.is_empty() else "%s can't get there" % ", ".join(stuck)
 
 
