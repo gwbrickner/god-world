@@ -134,6 +134,8 @@ func test_a_tool_wears_out() -> void:
 	_world.stores.start_using(_villager("tom"), "tool")
 	_villager("tom").tool_uses = 2.0
 	assert_eq(_world.tools.speed_of(_villager("tom")), 1.5)
+	var detail := Messages.villager_detail(_world, "x", "tom")
+	assert_eq(detail["villager"]["tool"], 2)
 	_world.tools.wear(_villager("tom"), 1.0, _world)
 	assert_does_not_have(_world.stores.used, "tool")
 	_world.tools.wear(_villager("tom"), 1.0, _world)
@@ -141,6 +143,7 @@ func test_a_tool_wears_out() -> void:
 	assert_eq(_world.tools.speed_of(_villager("tom")), 1.0)
 	_world.tools.wear(_villager("tom"), 1.0, _world)
 	assert_eq(_world.stores.used["tool"], 1, "only once")
+	assert_does_not_have(Messages.villager_detail(_world, "x", "tom")["villager"], "tool")
 
 
 func test_builders_are_faster_with_one() -> void:

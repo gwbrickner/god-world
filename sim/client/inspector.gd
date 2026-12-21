@@ -51,6 +51,9 @@ func show_villager(model: ViewModel) -> void:
 		_about.text += ", age %d" % model.details["age"]
 		if "job" in model.details:
 			_about.text += ", %s" % model.details["job"]
+		if "tool" in model.details:
+			var uses: int = model.details["tool"]
+			_about.text += "\nTool, %d use%s left" % [uses, "" if uses == 1 else "s"]
 	_activity.text = villager.activity.left(1).to_upper() + villager.activity.substr(1)
 	if _bars.keys() != villager.needs.keys():
 		_make_bars(villager.needs.keys())
