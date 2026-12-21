@@ -180,7 +180,11 @@ func test_it_stops_when_there_is_nothing_left() -> void:
 	for entry: Dictionary in Orders.new().menu(_world):
 		if entry["id"] == "gather":
 			gather = entry
-	assert_eq(gather["targets"].size(), 1, "only the quarry")
+	var targets: Array = gather["targets"].map(
+		func(target: Dictionary) -> String: return target["id"]
+	)
+	assert_does_not_have(targets, "forest_1")
+	assert_has(targets, "quarry_1")
 
 
 func test_it_grows_back_once_a_day_up_to_the_amount() -> void:
