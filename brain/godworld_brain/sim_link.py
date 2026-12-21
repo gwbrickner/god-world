@@ -2,6 +2,7 @@
 
 import itertools
 import logging
+from collections.abc import Awaitable, Callable
 
 from fastapi import WebSocket, WebSocketDisconnect, status
 
@@ -15,6 +16,9 @@ MAX_REASON_BYTES = 123
 
 class SimLink:
     def __init__(self) -> None:
+        # What to do with each type of message after hello, given its body.
+        self.handlers: dict[str, Callable[[dict], Awaitable[None]]] = {}
+        self.on_lost: Callable[[], None] = lambda: None  # the sim disconnected
         self.tick = 0  # the sim's, as of its last message
         self._socket: WebSocket | None = None
         self._said_hello = False
@@ -36,7 +40,7 @@ class SimLink:
         self._socket = socket
         try:
             while True:
-                self._receive(await _read_text(socket))
+                await self._receive(await _read_text(socket))
         except messages.InvalidMessage as e:
             log.warning("closing the connection to the sim: %s", e)
             await _close(socket, status.WS_1008_POLICY_VIOLATION, str(e))
@@ -45,6 +49,7 @@ class SimLink:
         finally:
             self._socket = None
             self._said_hello = False
+            self.on_lost()
 
     async def send(self, message_type: str, body: dict) -> bool:
         """Returns whether it was sent. A message that breaks the contract never is."""
@@ -70,7 +75,7 @@ class SimLink:
             return False
         return True
 
-    def _receive(self, text: str) -> None:
+    async def _receive(self, text: str) -> None:
         message = messages.parse(text)
         if message["type"] == "hello":
             if self._said_hello:
@@ -79,10 +84,12 @@ class SimLink:
             log.info("sim connected: world %(world_id)s, version %(sim_version)s", message["body"])
         elif not self._said_hello:
             raise messages.InvalidMessage(f"expected hello first, got {message['type']}")
-        else:
-            # Thoughts and commands get their handlers in their own issues.
-            log.debug("nothing handles %s yet", message["type"])
         self.tick = int(message["tick"])
+        handler = self.handlers.get(message["type"])
+        if handler is not None:
+            await handler(message["body"])
+        else:
+            log.debug("nothing handles %s yet", message["type"])
 
 
 async def _read_text(socket: WebSocket) -> str:
