@@ -185,6 +185,44 @@
           }
         }
       }
+    },
+    "others": {
+      "type": "array",
+      "maxItems": 12,
+      "description": "other villagers this thought is about: the partner in a meeting, or people the villager knows for a morning plan (Phase 4, #112). Left out when there are none.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "traits",
+          "relationship"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "common.schema.json#/$defs/id"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "traits": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 8
+          },
+          "relationship": {
+            "type": "number",
+            "minimum": -1,
+            "maximum": 1,
+            "description": "how this villager feels about them, -1 to 1"
+          }
+        }
+      }
     }
   }
 }
