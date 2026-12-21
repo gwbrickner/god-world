@@ -118,3 +118,29 @@ def test_villager_start_need_out_of_range_fails(repo):
     data["start_needs"] = {"hunger": 140}
     write(content / "villagers/mira.json", data)
     assert validate(content, schemas) != []
+
+
+def forest(content: Path, resource: dict) -> None:
+    place = {"id": "forest_1", "label": "Forest", "x": -20, "z": 15, "radius": 4, "provides": [], "resource": resource}
+    write(content / "places/forest_1.json", place)
+
+
+def test_resource_item_must_exist(repo):
+    content, schemas = repo
+    write(content / "items/wood.json", {"id": "wood", "label": "log", "plural": "logs", "carry": 4})
+    forest(content, {"item": "gold", "minutes_per_unit": 15})
+    assert any("resource item 'gold'" in e for e in validate(content, schemas))
+
+
+def test_regrowth_needs_an_amount(repo):
+    content, schemas = repo
+    write(content / "items/wood.json", {"id": "wood", "label": "log", "plural": "logs", "carry": 4})
+    forest(content, {"item": "wood", "minutes_per_unit": 15, "regrow_per_day": 5})
+    assert any("regrow_per_day needs an amount" in e for e in validate(content, schemas))
+
+
+def test_a_forest_with_wood_is_valid(repo):
+    content, schemas = repo
+    write(content / "items/wood.json", {"id": "wood", "label": "log", "plural": "logs", "carry": 4})
+    forest(content, {"item": "wood", "minutes_per_unit": 15, "amount": 200, "regrow_per_day": 5})
+    assert validate(content, schemas) == []

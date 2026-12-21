@@ -110,6 +110,15 @@ def check_references(content_dir: Path) -> list[str]:
             errors.append(f"content/villagers/{vid}.json: house {house!r} is not a place in content/places/")
         elif "sleep" not in places[house].get("provides", []):
             errors.append(f"content/villagers/{vid}.json: house {house!r} doesn't provide 'sleep'")
+    items = load_folder(content_dir, "items")
+    for pid, place in places.items():
+        resource = place.get("resource")
+        if resource is None:
+            continue
+        if resource.get("item") not in items:
+            errors.append(f"content/places/{pid}.json: resource item {resource.get('item')!r} is not in content/items/")
+        if "regrow_per_day" in resource and "amount" not in resource:
+            errors.append(f"content/places/{pid}.json: regrow_per_day needs an amount")
     return errors
 
 
