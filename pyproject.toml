@@ -5,6 +5,7 @@ description = "Python tooling for god-world: brain service and test suites"
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "fastapi==0.168.3",
+    "httpx2==2.18.1",
     "jsonschema==4.26.0",
     "uvicorn[standard]==0.58.0",
 ]
@@ -12,7 +13,6 @@ dependencies = [
 [dependency-groups]
 dev = [
     "gdtoolkit==4.8.0",
-    "httpx2==2.18.1",
     "pre-commit==4.7.0",
     "pre-commit-hooks==6.0.0",
     "pymarkdownlnt==0.9.43",
