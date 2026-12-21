@@ -177,12 +177,6 @@ func _build_panels() -> CanvasLayer:
 	proposal_panel.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	top.add_child(proposal_panel)
 
-	inspector.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	inspector.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	inspector.offset_right = -16.0
-	inspector.offset_left = -16.0 - Inspector.WIDTH
-	inspector.offset_top = 16.0
-
 	var help := Label.new()
 	help.text = HELP
 	help.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
