@@ -6,5 +6,6 @@
   "radius": 3,
   "provides": [
     "eat"
-  ]
+  ],
+  "stores": true
 }
