@@ -99,6 +99,24 @@ def test_unusable_replies_are_failures(response, reason):
     assert re.search(reason, answer.reason)
 
 
+def test_the_raw_text_and_timings_come_along():
+    async def ask(text, finish_reason="stop"):
+        body = {"choices": [{"message": {"content": text}, "finish_reason": finish_reason}], "timings": {"cache_n": 1}}
+        transport = httpx2.MockTransport(lambda request: httpx2.Response(200, json=body))
+        llm = LlamaServer("http://model:8080", 5.0, transport)
+        try:
+            return await llm.ask(MESSAGES, SCHEMA)
+        finally:
+            await llm.close()
+
+    good = asyncio.run(ask('{ "action":"eat" }'))
+    assert (good.answer, good.raw, good.timings) == (EAT, '{ "action":"eat" }', {"cache_n": 1})
+    assert good.seconds > 0
+    bad = asyncio.run(ask('{"action": "ea', "length"))
+    assert isinstance(bad.answer, Failure)
+    assert bad.raw == '{"action": "ea'
+
+
 def test_a_slow_model_is_given_up_on():
     async def handler(request):
         await asyncio.sleep(30)

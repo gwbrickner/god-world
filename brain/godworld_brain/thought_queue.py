@@ -11,6 +11,7 @@ from godworld_brain import thoughts
 from godworld_brain.config import DEFAULT_QUEUE_LIMIT
 from godworld_brain.llm import LLM
 from godworld_brain.stats import Stats
+from godworld_brain.thought_log import ThoughtLog
 
 log = logging.getLogger(__name__)
 
@@ -36,9 +37,11 @@ class ThoughtQueue:
         limit: int = DEFAULT_QUEUE_LIMIT,
         clock: Callable[[], float] = time.monotonic,
         stats: Stats | None = None,
+        thought_log: ThoughtLog | None = None,
     ) -> None:
         self.stats = stats or Stats(clock)
         self._llm = llm
+        self._thought_log = thought_log
         self._respond = respond
         self._limit = limit
         self._clock = clock
@@ -97,7 +100,7 @@ class ThoughtQueue:
 
     async def _think(self, request: dict) -> str:
         try:
-            response = await thoughts.think(request, self._llm)
+            response = await thoughts.think(request, self._llm, self._thought_log)
         except Exception:
             # One bad thought mustn't stop all the others.
             log.exception("bug: couldn't think about %s", request["request_id"])
