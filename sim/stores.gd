@@ -9,6 +9,7 @@ extends RefCounted
 ## Before taking goods a villager reserves them, so two villagers can't both walk
 ## over for the last log.
 
+const Items := preload("res://items.gd")
 const Place := preload("res://place.gd")
 const Villager := preload("res://villager.gd")
 
@@ -21,12 +22,14 @@ var has_starting_stock := false
 
 var _reservation_minutes := 0
 var _starting_stock: Dictionary
+var _spoil_per_day := 0.0
 
 
 ## Takes the parsed content/config/world.json.
 func _init(config: Dictionary) -> void:
 	_reservation_minutes = int(config["reservation_minutes"])
 	_starting_stock = config["starting_stock"]
+	_spoil_per_day = config["economy"]["spoil_per_day"]
 
 
 ## Once in a world's life: fills the stores with what worlds start with.
@@ -42,6 +45,27 @@ func add_starting_stock(world: RefCounted) -> void:
 		for item: String in _starting_stock[place_id]:
 			_change(place.stock, item, int(_starting_stock[place_id][item]))
 			_change(made, item, int(_starting_stock[place_id][item]))
+
+
+## Once a game day, at midnight, some of the food in each store spoils. That counts
+## as used. With a drying rack in the village it goes much slower. Food that someone
+## has reserved is left for them.
+func step(world: RefCounted) -> void:
+	if world.calendar.minute_of_day(world.tick) != 0:
+		return
+	var places: Array = world.entities_of("place")
+	var share := _spoil_per_day
+	for place: Place in places:
+		share = minf(share, _spoil_per_day * place.spoil_factor)
+	for place: Place in places:
+		for item: String in Items.foods():
+			if item not in place.stock:
+				continue
+			var due: float = place.spoiling.get(item, 0.0) + place.stock[item] * share
+			var gone := clampi(int(due), 0, available(place.id, item, world))
+			_change(place.stock, item, -gone)
+			_change(used, item, gone)
+			place.set_spoiling(item, minf(due - gone, 1.0))
 
 
 ## New goods, straight into a villager's hands.

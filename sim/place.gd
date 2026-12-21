@@ -8,6 +8,14 @@ var label := ""
 var position := Vector2.ZERO
 var radius := 0.0
 
+## How many times as fast food spoils in a village that has this place. Below 1 for a
+## drying rack.
+var spoil_factor := 1.0
+
+## In a store: item id -> the part of a unit that has spoiled so far, since only
+## whole units go. See Stores.step().
+var spoiling: Dictionary[String, float] = {}
+
 ## Activities villagers can do here, such as "eat" or "sleep".
 var provides: Array[String] = []
 
@@ -26,6 +34,7 @@ var left := 0.0
 
 
 func setup(content: Dictionary) -> void:
+	spoil_factor = content.get("spoil_factor", 1.0)
 	label = content["label"]
 	position = Vector2(content["x"], content["z"])
 	radius = content["radius"]
@@ -80,6 +89,8 @@ func save_state() -> Dictionary:
 		"stock": stock,
 		"resource": resource,
 		"left": left,
+		"spoil_factor": spoil_factor,
+		"spoiling": spoiling,
 	}
 
 
@@ -89,6 +100,13 @@ func load_state(state: Dictionary) -> void:
 	for item: String in state.get("stock", {}):  # new in #186
 		stock[item] = int(state["stock"][item])
 	_set_left(state.get("left", left))  # new in #190
+	for item: String in state.get("spoiling", {}):  # new in #202
+		set_spoiling(item, state["spoiling"][item])
+
+
+## As a 32-bit float, like `left`.
+func set_spoiling(item: String, value: float) -> void:
+	spoiling[item] = PackedFloat32Array([value])[0]
 
 
 ## As a 32-bit float, so that it's exactly the same after a save and load.

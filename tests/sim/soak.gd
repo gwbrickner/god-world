@@ -47,6 +47,10 @@ var _worked: Dictionary[String, int] = {}
 var _wandered: Dictionary[String, int] = {}
 var _talks := 0
 
+## Food that spoiled, and all that was used up a tick ago.
+var _spoiled := 0
+var _used_before := 0
+
 
 func _initialize() -> void:
 	quit(0 if _soak(OS.get_cmdline_user_args()[0]) else 1)
@@ -73,6 +77,7 @@ func _soak(save_dir: String) -> bool:
 	while world.tick < TICKS:
 		for i in clock.advance(FRAME_SECONDS):
 			world.step()
+			_count_spoiled(world)
 			if world.tick <= DAYS_COUNTED * 1440:
 				_count_minutes(world)
 			if world.tick > TICKS / 2 and world.tick % (2 * TICKS_PER_CHECK) == TICKS_PER_CHECK - 1:
@@ -93,9 +98,10 @@ func _soak(save_dir: String) -> bool:
 				world = invariants.reloaded
 				_count_talks(world)
 	print("soak: made %s, used %s" % [world.stores.made, world.stores.used])
-	if world.stores.made.size() < 2 or world.stores.totals(world).is_empty():
-		printerr("SOAK FAIL: no wood, stone or stored goods, so that wasn't tested")
+	if world.stores.made.size() < 2 or world.stores.totals(world).is_empty() or _spoiled == 0:
+		printerr("SOAK FAIL: no wood, stone, stored goods or spoiled food, so that wasn't tested")
 		return false
+	print("soak: %d food spoiled" % _spoiled)
 	var idle := _without_work_or_free_time(world)
 	if not idle.is_empty() or _talks == 0:
 		printerr("SOAK FAIL: %d talks, and too little work or free time: %s" % [_talks, idle])
@@ -108,6 +114,14 @@ func _soak(save_dir: String) -> bool:
 		)
 	)
 	return true
+
+
+## How much food goes at midnight, when nobody eats.
+func _count_spoiled(world: World) -> void:
+	var used: int = world.stores.used.get("food", 0)
+	if world.calendar.minute_of_day(world.tick) == 0:
+		_spoiled += used - _used_before
+	_used_before = used
 
 
 func _count_talks(world: World) -> void:

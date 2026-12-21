@@ -34,11 +34,11 @@ static func welcome(world: RefCounted, speed: Speed, max_snapshots_per_second: f
 static func world_static(world: RefCounted) -> Dictionary:
 	var places := []
 	for place: Place in world.entities_of("place"):
-		var state := place.save_state()
-		state["id"] = place.id
-		for field: String in ["stores", "stock", "resource", "left"]:
-			state.erase(field)  # stock changes often, so it's in the snapshot
-		places.append(state)
+		var known := {"id": place.id, "label": place.label, "radius": place.radius}
+		known["x"] = place.position.x
+		known["z"] = place.position.y
+		known["provides"] = place.provides
+		places.append(known)
 	var villagers := []
 	for villager: Villager in world.entities_of("villager"):
 		villagers.append({"id": villager.id, "name": villager.name, "family": villager.family})
