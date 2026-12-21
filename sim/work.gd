@@ -77,7 +77,6 @@ func step(villager: Villager, world: RefCounted) -> bool:
 ## nearest place that has some. What they already hold comes first. {} if there's
 ## nothing to gather anywhere.
 func _next_task(villager: Villager, world: RefCounted) -> Dictionary:
-	villager.settle(world)  # what's nearest depends on where they really are
 	var best := {}
 	var lowest := INF
 	for item: String in _stock_targets:
@@ -94,14 +93,9 @@ func _next_task(villager: Villager, world: RefCounted) -> Dictionary:
 
 
 func _nearest_spot(item: String, villager: Villager, world: RefCounted) -> Place:
-	var nearest: Place = null
-	var shortest := INF
-	for place: Place in world.entities_of("place"):
-		var distance := villager.position.distance_to(place.position)
-		if place.has_some() and place.resource["item"] == item and distance < shortest:
-			nearest = place
-			shortest = distance
-	return nearest
+	var has_it := func(place: Place) -> bool:
+		return place.has_some() and place.resource["item"] == item
+	return Place.nearest(world.entities_of("place").filter(has_it), villager, world)
 
 
 ## How many the stores will have once the others bring in what they're fetching, so

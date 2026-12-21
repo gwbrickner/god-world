@@ -85,7 +85,7 @@ func _init(config: Dictionary) -> void:
 	island_radius = config["island_radius"]
 	walk_speed = config["walk_speed"]
 	relationships = Relationships.new(config["relationships"])
-	stores = Stores.new(int(config["reservation_minutes"]))
+	stores = Stores.new(config)
 	pushback = Pushback.new(config["pushback"])
 	# Not `Place.new` itself: that doesn't compile in an exported release (#98).
 	register_kind("place", func() -> Entity: return Place.new())
@@ -223,6 +223,7 @@ func restore(saved: Dictionary) -> String:
 		spawn(row["kind"], row["id"]).load_state(row["state"])
 	relationships.load_rows(saved.get("relationships", []))
 	stores.load_rows(saved.get("goods", []))
+	stores.has_starting_stock = saved.get("has_starting_stock", false)
 	return ""
 
 

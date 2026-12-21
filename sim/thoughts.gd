@@ -4,6 +4,7 @@ extends RefCounted
 ## gets one answer: if the brain goes away, it's "dropped".
 
 const BrainLink := preload("res://brain_link.gd")
+const Items := preload("res://items.gd")
 const Messages := preload("res://client_messages.gd")
 const Villager := preload("res://villager.gd")
 const World := preload("res://world.gd")
@@ -50,7 +51,7 @@ func ask(
 		"request_id": id,
 		"trigger": trigger,
 		"villager": _describe(villager, world),
-		"situation": {"time_text": world.time_text(), "stores": world.stores.totals(world)},
+		"situation": {"time_text": world.time_text(), "stores": _stores(world)},
 		"menu": menu,
 	}
 	if not others.is_empty():
@@ -59,6 +60,15 @@ func ask(
 		body["others"] = listed.map(_describe_other.bind(villager, world, with_needs))
 	_brain.send("thought_request", body, world.tick)
 	return true
+
+
+## What the village has. Food is always in it, so they know when there's none.
+func _stores(world: World) -> Dictionary:
+	var counts := {}
+	for item: String in Items.foods():
+		counts[item] = 0
+	counts.merge(world.stores.totals(world), true)
+	return counts
 
 
 func _on_brain_message(_world: World, type: String, body: Dictionary) -> void:

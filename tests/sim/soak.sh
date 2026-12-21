@@ -28,7 +28,11 @@ soak soak '^soak: 14400 ticks, 240 checks and reloads' &
 days=$!
 soak soak_speeds '^speeds: 5760 ticks, 96 checks' &
 speeds=$!
+soak soak_famine '^famine: 5760 ticks, 96 checks' &
+famine=$!
 wait "$days"
 days_status=$?
-wait "$speeds" && [ "$days_status" -eq 0 ] || exit 1
+wait "$famine"
+famine_status=$?
+wait "$speeds" && [ "$days_status" -eq 0 ] && [ "$famine_status" -eq 0 ] || exit 1
 echo "SOAK OK"

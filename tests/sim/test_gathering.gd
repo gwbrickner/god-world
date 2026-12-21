@@ -36,6 +36,7 @@ func after_each() -> void:
 
 func _new_world(walk_speed := 0.0) -> World:
 	var config := Content.load_object("config", "world")
+	config["starting_stock"] = {}
 	if walk_speed > 0.0:
 		config["walk_speed"] = walk_speed
 	var world := NewWorld.create(config)
@@ -140,6 +141,7 @@ func test_bed_ends_it_and_they_keep_what_they_have() -> void:
 func test_an_urgent_need_ends_it_and_they_keep_what_they_have() -> void:
 	assert_eq(_gather(["tom"], NOON), "")
 	_run_until(func() -> bool: return not _tom.carrying.is_empty())
+	_world.entities["food_store"].stock["food"] = 5
 	_tom.set_need("hunger", 5.0)
 	_world.step()
 	assert_eq([_tom.order, _tom.activity, _tom.carrying], [{}, "eat", {"wood": 1}])

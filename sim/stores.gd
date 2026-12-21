@@ -16,11 +16,32 @@ const Villager := preload("res://villager.gd")
 var made: Dictionary[String, int] = {}
 var used: Dictionary[String, int] = {}
 
+## Whether this world got the stock that worlds start with.
+var has_starting_stock := false
+
 var _reservation_minutes := 0
+var _starting_stock: Dictionary
 
 
-func _init(reservation_minutes: int) -> void:
-	_reservation_minutes = reservation_minutes
+## Takes the parsed content/config/world.json.
+func _init(config: Dictionary) -> void:
+	_reservation_minutes = int(config["reservation_minutes"])
+	_starting_stock = config["starting_stock"]
+
+
+## Once in a world's life: fills the stores with what worlds start with.
+func add_starting_stock(world: RefCounted) -> void:
+	if has_starting_stock:
+		return
+	has_starting_stock = true
+	for place_id: String in _starting_stock:
+		var place := world.entities.get(place_id) as Place
+		if place == null or not place.is_store:
+			push_error("stores: no store called %s for the starting stock" % place_id)
+			continue
+		for item: String in _starting_stock[place_id]:
+			_change(place.stock, item, int(_starting_stock[place_id][item]))
+			_change(made, item, int(_starting_stock[place_id][item]))
 
 
 ## New goods, straight into a villager's hands.
