@@ -47,6 +47,61 @@ def test_a_recorded_run_plays_back_the_same(tmp_path):
     assert run_brain(FakeLLM.from_log(again), tmp_path / "third.jsonl") == first, "a replay's log plays back too"
 
 
+COMMAND = json.loads((EXAMPLES / "god_command.json").read_text())
+
+
+def command(name: str) -> dict:
+    return COMMAND | {"tick": 77, "body": COMMAND["body"] | {"command_id": name}}
+
+
+def run_mixed(llm: LLM, log: Path) -> list[dict]:
+    """What the sim hears back on two thoughts and three commands, taking turns."""
+    asked = [command("cmd-1"), message("tr-a", 20), command("cmd-2"), message("tr-b", 21), command("cmd-3")]
+    responses = []
+    with TestClient(create_app(Config(thought_log=log), llm)) as client:
+        with client.websocket_connect("/v1/sim") as sim:
+            sim.send_json(HELLO)
+            for question in asked:
+                sim.send_json(question)
+                responses.append(sim.receive_json()["body"])
+    return responses
+
+
+def test_commands_and_thoughts_play_back_together(tmp_path):
+    entry = next(e for e in COMMAND["body"]["menu"] if e.get("targets"))
+    order = {"who": "everyone", "action": entry["id"], "target": entry["targets"][0]["id"], "until": None}
+    script = [
+        {"cannot": None, "orders": [order]},
+        WELL,
+        {"cannot": "make it rain", "orders": []},
+        IDLE,
+        Failure("no answer within 60 s"),
+    ]
+    log = tmp_path / "log.jsonl"
+    first = run_mixed(FakeLLM(script), log)
+    assert [len(r["orders"]) for r in first if "orders" in r] == [1, 0, 0]
+    assert run_mixed(FakeLLM.from_log(log), tmp_path / "again.jsonl") == first
+
+    entries = [json.loads(line) for line in log.read_text().splitlines()]
+    assert [e["kind"] for e in entries] == ["command", "thought", "command", "thought", "command"]
+    done = entries[0]
+    assert (done["request"], done["tick"], done["answer"]) == (command("cmd-1")["body"], 77, script[0])
+    assert json.loads(done["raw"]) == script[0]
+    assert "seconds" in done and "timings" in done
+    assert [e["read_back"] for e in entries[::2]] == [r["summary"] for r in first if "orders" in r]
+    assert entries[4]["failure"] == "no answer within 60 s"
+
+
+def test_a_log_from_before_commands_still_plays_back(tmp_path):
+    log = tmp_path / "log.jsonl"
+    first = run_brain(FakeLLM([WELL, IDLE, IDLE, WELL]), log)
+    old = [json.loads(line) for line in log.read_text().splitlines()]
+    for entry in old:
+        del entry["kind"], entry["memories"]
+    log.write_text("".join(json.dumps(entry) + "\n" for entry in old))
+    assert run_brain(FakeLLM.from_log(log), tmp_path / "again.jsonl") == first
+
+
 def test_what_is_written_down(tmp_path):
     class Model(LLM):
         async def ask(self, messages, schema):
@@ -59,6 +114,7 @@ def test_what_is_written_down(tmp_path):
     entry = json.loads(line)
     assert entry.pop("at").endswith("+00:00")
     assert entry == {
+        "kind": "thought",
         "request": REQUEST["body"],
         "memories": {"v-mira": []},
         "messages": [{"role": "user", "content": build_prompt(REQUEST["body"])}],
