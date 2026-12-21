@@ -116,7 +116,7 @@ jobs:
         uses: actions/cache@v6.1.0
         with:
           path: ~/.local/share/godot/export_templates
-          key: godot-templates-${{ env.GODOT_VERSION }}-windows
+          key: godot-templates-${{ env.GODOT_VERSION }}-windows-linux
 
       - name: Export the Windows client
         run: make export-windows GODOT="$HOME/godot/godot"
