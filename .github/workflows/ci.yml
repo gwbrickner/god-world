@@ -3,6 +3,8 @@ name: ci
 
 on:
   pull_request:
+    # edited: re-check when the PR title or body changes
+    types: [opened, synchronize, reopened, edited]
   push:
     branches: [main]
 
@@ -36,6 +38,13 @@ jobs:
         run: >-
           uv run --frozen python tests/ci/check_pr_size.py
           "${{ github.event.pull_request.base.sha }}" "${{ github.event.pull_request.head.sha }}"
+
+      - name: PR title and template sections
+        if: github.event_name == 'pull_request'
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: uv run --frozen python tests/ci/check_pr.py
 
       - name: Content vs schemas
         run: make test-content

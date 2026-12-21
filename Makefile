@@ -22,7 +22,7 @@ test-content: ## Validate content/ against schemas/, and test the checker
 test-brain: ## Brain service tests
 	$(PY) pytest -q tests/brain
 
-test-ci: ## Tests for CI tooling (PR size check)
+test-ci: ## Tests for CI tooling (PR size, PR title and body checks)
 	$(PY) pytest -q tests/ci
 
 test-sim: ## Boot the Godot sim headless and require a clean exit
