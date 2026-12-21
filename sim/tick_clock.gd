@@ -6,18 +6,21 @@ extends RefCounted
 const NORMAL_SECONDS_PER_TICK := 5.0
 
 var _seconds_per_tick: float
+var _max_ticks_per_frame: int
 var _elapsed := 0.0
 
 
-func _init(seconds_per_tick := NORMAL_SECONDS_PER_TICK) -> void:
-	assert(seconds_per_tick > 0.0)
+func _init(max_ticks_per_frame: int, seconds_per_tick := NORMAL_SECONDS_PER_TICK) -> void:
+	assert(max_ticks_per_frame > 0 and seconds_per_tick > 0.0)
+	_max_ticks_per_frame = max_ticks_per_frame
 	_seconds_per_tick = seconds_per_tick
 
 
-## Adds real seconds and returns how many ticks are now due. The remainder
-## carries over, so uneven frames don't make the clock drift.
+## Adds real seconds and returns how many ticks to run this frame. After a
+## stall that's capped, so the world catches up over several frames (decision
+## 0012). Everything not run yet carries over, so no game time is lost.
 func advance(real_seconds: float) -> int:
 	_elapsed += maxf(real_seconds, 0.0)
-	var due := floori(_elapsed / _seconds_per_tick)
+	var due := mini(floori(_elapsed / _seconds_per_tick), _max_ticks_per_frame)
 	_elapsed -= due * _seconds_per_tick
 	return due

@@ -45,7 +45,8 @@ func test_autosaves_every_game_hour() -> void:
 	main.set_process(false)
 	var path := main._store.path_for(main._world.world_id)
 	assert_eq(main._autosave_every_ticks, 60)
-	main._process(59 * 5.0)
+	for i in 59:
+		main._process(5.0)
 	assert_eq(main._store.read(path)["tick"], 0, "only the save from the start")
 	main._process(5.0)
 	assert_eq(main._store.read(path)["tick"], 60)
@@ -61,3 +62,23 @@ func test_an_empty_save_gets_its_island() -> void:
 	assert_eq(main._world.world_id, old_world.world_id)
 	assert_eq(main._world.tick, 1)
 	assert_eq(main._world.entities_of("villager").size(), 8)
+
+
+func test_an_hour_long_stall_is_caught_up_over_several_frames() -> void:
+	var main: Main = add_child_autofree(Main.new())
+	main._start_server(DIR)
+	main.set_process(false)
+	var cap := int(main._config["max_catchup_ticks_per_frame"])
+	main._process(3600.0)
+	assert_eq(main._world.tick, cap)
+	var frames := 1
+	while main._world.tick < 720 and frames < 720:
+		var before: int = main._world.tick
+		main._process(0.0)
+		assert_between(main._world.tick - before, 1, cap)
+		frames += 1
+	assert_eq(frames, ceili(720.0 / cap))
+	main._process(0.0)
+	assert_eq(main._world.tick, 720, "caught up exactly")
+	main._process(5.0)
+	assert_eq(main._world.tick, 721, "then back to normal speed")
