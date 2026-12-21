@@ -29,6 +29,14 @@ for lock in "$LOCKS/$USER" "$HOME/.godworld-agent-stop"; do
   fi
 done
 
+# Graeson's rule: no work once this account has used 80% of its week. Unknown
+# (no snapshot yet) doesn't block, so a first start still works.
+usage_status=0
+usage="$("$REPO/infra/usage-check.sh")" || usage_status=$?
+if [ "$usage_status" = 3 ]; then
+  say "not starting anything: $usage"
+  exit 0
+fi
 if pgrep -u "$USER" -x claude >/dev/null; then
   say "a session is running; nothing to do"
   exit 0

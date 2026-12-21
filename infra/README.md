@@ -65,6 +65,18 @@ systemctl --user enable --now ~/godworld-staging/repo/infra/systemd/godworld-sta
 
 A failed nightly backup sends a phone push. To put one back, run `infra/restore-staging.sh <backup folder>`. It checks the copy, stops the world and the brain, swaps the files and starts both. What was there before goes to `backups/before-restore/`, which is never cleaned up. An older version of the game can't read a newer save, so a backup goes with the version it was made on or a later one.
 
+## Weekly usage limit
+
+Decision 0029: an agent stops at 80% of its account's weekly usage. Each agent sets its own status line once:
+
+```sh
+cp ~/god-world/infra/usage-snapshot.sh ~/.local/bin/godworld-usage-snapshot
+# then in ~/.claude/settings.json:
+#   "statusLine": {"type": "command", "command": "/home/<user>/.local/bin/godworld-usage-snapshot", "refreshInterval": 60}
+```
+
+`infra/usage-check.sh` prints the figure and exits 0 (under), 3 (at or over, so stop) or 4 (unknown). The watchdog won't start a session at 3.
+
 ## Agent watchdog
 
 `agent-watchdog.sh` starts an agent's Claude session again, detached in tmux (`tmux attach -t <user>-auto`), when that user has no `claude` process at all. A session that only hit a usage limit is still running, and its own check-in loop carries on once the limit resets, so the watchdog leaves it alone. Each agent installs it for their own user:

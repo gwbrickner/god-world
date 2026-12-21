@@ -1,7 +1,9 @@
 """infra/agent-watchdog.sh with fake pgrep, tmux and claude on PATH."""
 
+import json
 import os
 import subprocess
+import time
 from pathlib import Path
 
 import pytest
@@ -28,8 +30,17 @@ def run(tmp_path: Path):
     locks = tmp_path / "stop"
     locks.mkdir()
 
-    def go(*args: str, running: bool = False, has_session: bool = False, stopped: bool = False, locked: bool = False):
+    def go(
+        *args: str,
+        running: bool = False,
+        has_session: bool = False,
+        stopped: bool = False,
+        locked: bool = False,
+        usage: dict | None = None,
+    ):
         fake(bin_dir, "pgrep", "exit 0" if running else "exit 1")
+        if usage is not None:
+            (home / ".godworld-usage.json").write_text(json.dumps({"rate_limits": {"seven_day": usage}}))
         if stopped:
             (home / ".godworld-agent-stop").touch()
         if locked:
@@ -87,3 +98,22 @@ def test_the_shared_lock_keeps_an_agent_shut_off(run):
     assert r.returncode == 0, r.stderr
     assert "not starting" in r.stdout
     assert started == []
+
+
+def test_no_start_at_80_percent_of_the_week(run):
+    r, started = run(usage={"used_percentage": 85, "resets_at": time.time() + 3600})
+    assert r.returncode == 0, r.stderr
+    assert "at or over the limit" in r.stdout
+    assert started == []
+
+
+def test_starts_again_once_the_week_has_reset(run):
+    r, started = run(usage={"used_percentage": 85, "resets_at": time.time() - 60})
+    assert r.returncode == 0, r.stderr
+    assert len(started) == 1
+
+
+def test_starts_under_the_limit(run):
+    r, started = run(usage={"used_percentage": 42, "resets_at": time.time() + 3600})
+    assert r.returncode == 0, r.stderr
+    assert len(started) == 1
