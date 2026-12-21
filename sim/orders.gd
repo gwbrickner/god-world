@@ -5,8 +5,10 @@ extends RefCounted
 ## routine.gd).
 
 const Content := preload("res://content.gd")
+const Gathering := preload("res://gathering.gd")
 const Menu := preload("res://menu.gd")
 const OrderReport := preload("res://order_report.gd")
+const Place := preload("res://place.gd")
 const Pushback := preload("res://pushback.gd")
 const Thoughts := preload("res://thoughts.gd")
 const Villager := preload("res://villager.gd")
@@ -50,7 +52,7 @@ func _init(kinds := Content.load_all("orders")) -> void:
 
 ## What villagers can be told to do right now, as a god_command's menu.
 func menu(world: RefCounted) -> Array:
-	return Menu.entries(_kinds.values(), world)
+	return Menu.entries(_kinds.values(), world, "", _is_possible.bind(world))
 
 
 ## Gives one order from a god_orders message to everyone in its scope. Returns
@@ -86,7 +88,14 @@ func is_valid(villager: Villager, world: RefCounted) -> bool:
 	var target: String = villager.order["target"]
 	if _kinds[id]["target"] == "none":
 		return target.is_empty()
-	return target in world.entities and world.entities[target].kind == _kinds[id]["target"]
+	if target not in world.entities or world.entities[target].kind != _kinds[id]["target"]:
+		return false
+	return id != Gathering.GATHER or Gathering.is_spot(world.entities[target])
+
+
+## Whether an order of this kind can be about this place or villager right now.
+func _is_possible(kind: Dictionary, target: RefCounted, world: RefCounted) -> bool:
+	return kind["id"] != Gathering.GATHER or Gathering.problem_with(target, world).is_empty()
 
 
 func _problem_with(order: Dictionary, world: RefCounted) -> String:
@@ -113,7 +122,7 @@ func _problem_with_target(id: String, target_id: Variant, world: RefCounted) -> 
 	var target: RefCounted = null if target_id == null else world.entities.get(target_id)
 	if target == null or target.kind != kind:
 		return "%s needs a %s to go to" % [id, kind]
-	return ""
+	return Gathering.problem_with(target as Place, world) if id == Gathering.GATHER else ""
 
 
 func _problem_with_scope(order: Dictionary, world: RefCounted) -> String:

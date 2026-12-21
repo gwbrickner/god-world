@@ -29,7 +29,9 @@ const ORDERS := [
 	{"scope": {"villagers": ["ana", "tom"]}, "action": "go_to", "target": "food_store", "for": 300},
 	{"scope": {"villagers": ["mira"]}, "action": "carry_on", "target": null},
 	{"scope": {"all": true}, "action": "go_home", "target": null, "for": 1000},
+	{"scope": {"all": true}, "action": "gather", "target": "forest_1", "for": 300},
 	{"scope": {"villagers": ["ana", "elsie"]}, "action": "go_to", "target": "holt_house"},
+	{"scope": {"villagers": ["tom", "ana"]}, "action": "gather", "target": "quarry_1"},
 ]
 
 ## The server's frame time.
@@ -79,8 +81,9 @@ func _soak(save_dir: String) -> bool:
 					_report(world, problems)
 					return false
 				world = invariants.reloaded
-	if world.stores.used.is_empty() or world.stores.totals(world).is_empty():
-		printerr("SOAK FAIL: no goods were used or stored, so that wasn't tested")
+	print("soak: made %s, used %s" % [world.stores.made, world.stores.used])
+	if world.stores.made.size() < 2 or world.stores.totals(world).is_empty():
+		printerr("SOAK FAIL: no wood, stone or stored goods, so that wasn't tested")
 		return false
 	var seconds := (Time.get_ticks_msec() - started) / 1000.0
 	print(
@@ -112,18 +115,16 @@ func _nudge_relationships(world: World) -> void:
 		world.relationships.nudge(villagers[i], other, "warm" if i % 2 == 0 else "tense")
 
 
-## Until villagers gather and build by themselves: whoever is at a store puts down
-## what they carry, or fetches something they reserved. The others get new goods, or
-## use up some of what they have.
+## Until villagers build and eat from stores by themselves: whoever is at a store
+## fetches something they reserved, or puts down what they carry. The others use up
+## some of what they have.
 func _move_goods(world: World) -> void:
 	var stores := world.stores
 	for villager: Villager in world.entities_of("villager"):
 		var place := world.entities.get(villager.place) as Place
 		if place == null or not place.is_store:
-			if villager.carrying.is_empty():
-				stores.make(villager, "wood" if world.tick % 20 == 0 else "stone", 3)
-			elif world.tick % 100 == 0:
-				stores.use(villager, villager.carrying.keys()[0], 2)
+			if world.tick % 200 == 0 and not villager.carrying.is_empty():
+				stores.use(villager, villager.carrying.keys()[0], 1)
 		elif not villager.reserved.is_empty():
 			stores.take(villager, world)
 		elif world.tick % 40 == 0:

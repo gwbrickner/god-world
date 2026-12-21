@@ -1,0 +1,12 @@
+{
+  "id": "forest_1",
+  "label": "The forest",
+  "x": -35,
+  "z": 25,
+  "radius": 6,
+  "provides": [],
+  "resource": {
+    "item": "wood",
+    "minutes_per_unit": 15
+  }
+}

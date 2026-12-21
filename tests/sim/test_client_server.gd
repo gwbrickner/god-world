@@ -95,7 +95,7 @@ func test_hello_gets_welcome_then_the_static_world_then_a_snapshot() -> void:
 		["welcome", "world_static", "snapshot"]
 	)
 	assert_eq(messages[0]["body"]["world_id"], _world.world_id)
-	assert_eq(messages[1]["body"]["places"].size(), 5)
+	assert_eq(messages[1]["body"]["places"].size(), 7)
 	assert_eq(messages[2]["body"]["villagers"].size(), 8)
 	var ids := {}
 	for message: Dictionary in messages:

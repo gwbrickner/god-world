@@ -15,6 +15,13 @@ var is_store := false
 ## Item id -> how many are here. Change it through stores.gd only.
 var stock: Dictionary[String, int] = {}
 
+## What villagers can gather here, as in content/places/. {} if nothing.
+var resource := {}
+
+## How much there is left to gather, with what has grown back so far. Only counts
+## if the resource has an `amount`: without one it never runs out.
+var left := 0.0
+
 
 func setup(content: Dictionary) -> void:
 	label = content["label"]
@@ -22,6 +29,28 @@ func setup(content: Dictionary) -> void:
 	radius = content["radius"]
 	provides.assign(content["provides"])
 	is_store = content.get("stores", false)
+	resource = content.get("resource", {}).duplicate()
+	_set_left(resource.get("amount", 0.0))
+
+
+## Once a game day, at midnight, some of it grows back.
+func step(world: RefCounted) -> void:
+	if "regrow_per_day" in resource and world.calendar.minute_of_day(world.tick) == 0:
+		_set_left(minf(left + resource["regrow_per_day"], resource["amount"]))
+
+
+## Whether there's at least one more to gather.
+func has_some() -> bool:
+	return not resource.is_empty() and ("amount" not in resource or left >= 1.0)
+
+
+## Someone gathered one. Returns false if there wasn't any.
+func take_one() -> bool:
+	if not has_some():
+		return false
+	if "amount" in resource:
+		_set_left(left - 1.0)
+	return true
 
 
 func save_state() -> Dictionary:
@@ -33,6 +62,8 @@ func save_state() -> Dictionary:
 		"provides": provides,
 		"stores": is_store,
 		"stock": stock,
+		"resource": resource,
+		"left": left,
 	}
 
 
@@ -41,3 +72,9 @@ func load_state(state: Dictionary) -> void:
 	stock.clear()
 	for item: String in state.get("stock", {}):  # new in #186
 		stock[item] = int(state["stock"][item])
+	_set_left(state.get("left", left))  # new in #190
+
+
+## As a 32-bit float, so that it's exactly the same after a save and load.
+func _set_left(value: float) -> void:
+	left = PackedFloat32Array([value])[0]
