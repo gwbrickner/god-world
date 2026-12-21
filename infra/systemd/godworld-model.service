@@ -1,0 +1,14 @@
+# The shared dev model server (CLAUDE.md, Environment), as lead's systemd
+# *user* service. Install: copy to ~/.config/systemd/user/, then
+#   systemctl --user daemon-reload && systemctl --user enable --now godworld-model
+# Settings are the ones benchmarked in decision 0001 (Gemma 4 E4B, 8 threads).
+[Unit]
+Description=god-world dev model server (llama.cpp, Gemma 4 E4B)
+
+[Service]
+ExecStart=%h/src/llama.cpp/build/bin/llama-server -m /srv/models/gemma-4-E4B-it-Q4_K_M.gguf -t 8 -tb 8 -c 4096 -np 1 --host 127.0.0.1 --port 8080
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=default.target
