@@ -2,7 +2,7 @@ extends PanelContainer
 ## What the village has and what it's building: the goods in each store, the sites with
 ## how far they are, and what's left at the spots that can run out
 ## (docs/contracts/sim-client.md, Buildings). All of it comes from the snapshots.
-## What villagers ask for is below it, in proposal_panel.gd.
+## What villagers ask for is below it, in request_panel.gd.
 
 const ViewModel := preload("res://client/view_model.gd")
 

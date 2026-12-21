@@ -11,17 +11,18 @@ extends RefCounted
 ## trust or fear, so they start with those from the world settings. In v3 (before
 ## #186) there were no goods, so every store starts empty. In v4 (before #246) the
 ## buildings that villagers asked for were part of the villagers, and move to the board.
-## All still load, and the next save turns the file into v5.
+## In v5 (before #249) there was no chronicle, so it starts empty.
+## All still load, and the next save turns the file into v6.
 ##
 ## Every save is one transaction, so an interrupted save leaves the previous
 ## one intact. Changing the format needs a migration and an old-save test.
 
 const Requests := preload("res://requests.gd")
 
-const SAVE_VERSION := 5
+const SAVE_VERSION := 6
 
 ## Older versions this build can load.
-const READABLE_VERSIONS := [1, 2, 3, 4, 5]
+const READABLE_VERSIONS := [1, 2, 3, 4, 5, 6]
 
 const DEFAULT_DIR := "user://saves"
 const EXTENSION := "sqlite"
@@ -71,7 +72,8 @@ func write(world: RefCounted) -> bool:
 
 ## Returns {world_id, tick, entities: [{id, kind, state}], relationships: [[a, b,
 ## score]],
-## goods: [[item, made, used]], has_starting_stock, requests, requests_made}, or an empty
+## goods: [[item, made, used]], has_starting_stock, requests, requests_made,
+## chronicle: [[tick, line]]}, or an empty
 ## Dictionary with `error` set.
 func read(path: String) -> Dictionary:
 	error = ""
@@ -103,6 +105,7 @@ func _write_rows(db: Object, world: RefCounted) -> bool:
 			"CREATE TABLE IF NOT EXISTS goods(item TEXT PRIMARY KEY, made INTEGER, used INTEGER)"
 		)
 		and _run(db, "CREATE TABLE IF NOT EXISTS requests(id TEXT PRIMARY KEY, data TEXT)")
+		and _run(db, "CREATE TABLE IF NOT EXISTS chronicle(tick INTEGER, line TEXT)")
 		and _run(db, "SELECT value FROM meta WHERE key = 'tick'")
 	):
 		return false
@@ -125,7 +128,10 @@ func _write_rows(db: Object, world: RefCounted) -> bool:
 		if not _run(db, "INSERT INTO entities VALUES (?, ?, ?)", [id, entity.kind, data]):
 			return false
 	return (
-		_write_relationships(db, world) and _write_goods(db, world) and _write_requests(db, world)
+		_write_relationships(db, world)
+		and _write_goods(db, world)
+		and _write_requests(db, world)
+		and _write_chronicle(db, world)
 	)
 
 
@@ -157,6 +163,15 @@ func _write_requests(db: Object, world: RefCounted) -> bool:
 	return true
 
 
+func _write_chronicle(db: Object, world: RefCounted) -> bool:
+	if not _run(db, "DELETE FROM chronicle"):
+		return false
+	for row: Array in world.chronicle.save_rows():
+		if not _run(db, "INSERT INTO chronicle VALUES (?, ?)", row):
+			return false
+	return true
+
+
 func _read_rows(db: Object) -> Dictionary:
 	if not _run(db, "SELECT key, value FROM meta"):
 		return {}
@@ -175,6 +190,7 @@ func _read_rows(db: Object) -> Dictionary:
 	var relationships := _read_relationships(db) if version >= 2 else []
 	var goods := _read_goods(db) if version >= 4 else []
 	var requests := _read_requests(db) if version >= 5 else Requests.from_proposals(rows)
+	var chronicle := _read_chronicle(db) if version >= 6 else []
 	if not error.is_empty():
 		return {}
 	return {
@@ -186,6 +202,7 @@ func _read_rows(db: Object) -> Dictionary:
 		"has_starting_stock": meta.get("has_starting_stock", "0") == "1",  # new in #196
 		"requests": requests,
 		"requests_made": int(meta.get("requests_made", requests.size())),
+		"chronicle": chronicle,
 	}
 
 
@@ -222,7 +239,13 @@ func _read_goods(db: Object) -> Array:
 	)
 
 
-## Runs one statement and records why it failed.
+## Sets `error` if it can't be read.
+func _read_chronicle(db: Object) -> Array:
+	if not _run(db, "SELECT tick, line FROM chronicle ORDER BY rowid"):
+		return []
+	return db.query_result.map(func(row: Dictionary) -> Array: return [row["tick"], row["line"]])
+
+
 ## Sets `error` if they can't be read.
 func _read_requests(db: Object) -> Array:
 	var rows := []
@@ -237,6 +260,7 @@ func _read_requests(db: Object) -> Array:
 	return rows
 
 
+## Runs one statement and records why it failed.
 func _run(db: Object, sql: String, bindings := []) -> bool:
 	if db.query_with_bindings(sql, bindings):
 		return true
