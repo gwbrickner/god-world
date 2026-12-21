@@ -42,7 +42,7 @@ test-sim: ## Sim tests, headless: smoke test, command-line modes, PC client link
 	GODOT=$(GODOT) tests/sim/unit.sh
 	$(MAKE) test-soak
 
-test-soak: ## 10 game days headless, checking the invariants every game hour (also part of test-sim)
+test-soak: ## 10 game days, and a day at each speed, checking the invariants every game hour (also part of test-sim)
 	GODOT=$(GODOT) tests/sim/soak.sh
 
 test-infra: ## Infra script tests (dry runs only)

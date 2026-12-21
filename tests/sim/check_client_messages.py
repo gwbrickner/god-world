@@ -18,6 +18,11 @@ def main() -> int:
     ticks = [m["tick"] for m in messages if m.get("type") == "snapshot"]
     if len(ticks) < 2 or ticks != sorted(set(ticks)):
         problems.append(f"snapshot ticks should go up, got {ticks}")
+    speeds = [m["body"]["speed"] for m in messages if m.get("type") in ("welcome", "snapshot")]
+    normal = {"mode": "normal", "until_tick": None, "until_text": None}
+    fast = {"mode": "fast", "until_tick": 1440, "until_text": "spring day 2, year 1, 06:00"}
+    if speeds[0] != normal or speeds[-1] != fast:
+        problems.append(f"speed should go from normal to fast until tick 1440, got {speeds}")
     for problem in problems:
         print(f"FAIL {problem}")
     print(f"{len(messages)} messages checked, {len(problems)} problem(s)")

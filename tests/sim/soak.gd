@@ -37,7 +37,9 @@ func _soak(save_dir: String) -> bool:
 		return false
 	var new_world := func() -> World: return NewWorld.create(config)
 	var invariants: RefCounted = invariants_script.new(save_dir, new_world)
-	var clock := TickClock.new(int(config["max_catchup_ticks_per_frame"]))
+	var clock := TickClock.new(
+		int(config["max_catchup_ticks_per_frame"]), config["seconds_per_tick"]["normal"]
+	)
 
 	var started := Time.get_ticks_msec()
 	while world.tick < TICKS:

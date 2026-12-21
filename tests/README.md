@@ -5,7 +5,7 @@
 | `content/` | Content files vs schemas, plus tests of the checker | `make test-content` |
 | `contracts/` | Sim-brain message examples vs `schemas/messages/` | `make test-contracts` |
 | `brain/` | Brain service unit tests (fake LLM only, never a real model) | `make test-brain` |
-| `sim/` | Godot headless: `smoke.sh` (boots cleanly), `modes.sh` (command-line modes), `client.sh` (a real client, with every message checked against the contract), `test_*.gd` (GUT unit tests, run by `unit.sh`), `soak.sh` (10 game days, invariants checked and the world reloaded every game hour; also `make test-soak`) | `make test-sim` |
+| `sim/` | Godot headless: `smoke.sh` (boots cleanly), `modes.sh` (command-line modes), `client.sh` (a real client, with every message checked against the contract, and the PC client app), `test_*.gd` (GUT unit tests, run by `unit.sh`), `soak.sh` (10 game days, plus a day at each speed and one of speed changes, invariants checked and the world reloaded every game hour; also `make test-soak`) | `make test-sim` |
 | `infra/` | Infra script tests (dry runs, never a real push) | `make test-infra` |
 | `ci/` | CI tooling (PR title and template check) | `make test-ci` |
 

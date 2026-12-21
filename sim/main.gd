@@ -1,9 +1,18 @@
 extends Node
 ## Entry point for both the headless server and the PC client.
 ##
+## Without --server, --run-ticks or --smoke-test this is the PC client, which
+## shows a server's world and has none of its own.
+##
 ## Arguments go after `--`:
+##   --connect ADDRESS the client's server, as host or host:port, for this run.
+##                     Otherwise it's the one typed into the window last time, or
+##                     the staging world.
+##   --self-test ADDRESS  check the client against that server, then quit with
+##                     exit code 0, or 1 with the reason in the log.
 ##   --smoke-test      print a marker and quit with exit code 0
-##   --server          run the world at normal speed until stopped
+##   --server          run the world until stopped: idle with no client connected,
+##                     otherwise as fast as the clients ask (see speed.gd)
 ##   --run-ticks N     run N ticks as fast as possible, then quit with exit code 0
 ##   --save-dir PATH   folder for the world's save (default user://saves).
 ##                     --run-ticks only loads and saves when this is given, so a
@@ -14,10 +23,13 @@ extends Node
 ##                     infra/run-server.sh uses it to pass on SIGTERM, which
 ##                     kills Godot without telling any script.
 
+const Client := preload("res://client/client.gd")
+const ClientSelfTest := preload("res://client/self_test.gd")
 const ClientServer := preload("res://client_server.gd")
 const Content := preload("res://content.gd")
 const NewWorld := preload("res://new_world.gd")
 const SaveStore := preload("res://save_store.gd")
+const Speed := preload("res://speed.gd")
 const TickClock := preload("res://tick_clock.gd")
 const World := preload("res://world.gd")
 
@@ -27,6 +39,8 @@ const RUN_TICKS_ARG := "--run-ticks"
 const SAVE_DIR_ARG := "--save-dir"
 const STOP_FILE_ARG := "--stop-file"
 const CLIENT_PORT_ARG := "--client-port"
+const CONNECT_ARG := "--connect"
+const SELF_TEST_ARG := "--self-test"
 
 ## The server draws nothing, and ticks are seconds apart. Without a cap the
 ## headless main loop would run far more often than it needs to.
@@ -34,6 +48,7 @@ const SERVER_MAX_FPS := 10
 
 var _world: World
 var _clock: TickClock
+var _speed: Speed
 var _config: Dictionary
 var _store: SaveStore  # null when this run doesn't save
 var _autosave_every_ticks := 0
@@ -63,25 +78,55 @@ func _ready() -> void:
 			_fail("%s needs a port number" % CLIENT_PORT_ARG)
 			return
 		_start_server(SaveStore.DEFAULT_DIR if save_dir.is_empty() else save_dir)
+	elif SELF_TEST_ARG in args:
+		_test_client(_value_of(SELF_TEST_ARG, args))
+	else:
+		add_child(Client.new(_value_of(CONNECT_ARG, args)))
 
 
 func _process(delta: float) -> void:
 	for i in _clock.advance(delta):
 		_step()
+		_speed.on_tick(_world.tick)
 	_client_server.poll(_world)
+	_clock.set_seconds_per_tick(_speed.seconds_per_tick())
 	if not _stop_file.is_empty() and FileAccess.file_exists(_stop_file):
 		set_process(false)
 		_finish("server: stopped")
 
 
+func _test_client(address: String) -> void:
+	if address.is_empty():
+		_fail("%s needs a server address" % SELF_TEST_ARG)
+		return
+	var test := ClientSelfTest.new(address)
+	test.finished.connect(_on_client_tested)
+	add_child(test)
+
+
+func _on_client_tested(problem: String) -> void:
+	if not problem.is_empty():
+		_fail("self-test: %s" % problem)
+		return
+	print("self-test: the client works")
+	get_tree().quit(0)
+
+
 func _start_server(save_dir: String) -> void:
 	_store = SaveStore.new(save_dir)
-	if not _open_world() or not _listen_for_clients():
+	if not _open_world():
+		return
+	_speed = Speed.new(_config["seconds_per_tick"])
+	# Full detail only while someone is watching. This happens as they say hello,
+	# so even their first snapshot shows everyone where they really are.
+	_world.set_light(true)
+	_speed.watched_changed.connect(func(is_watched: bool) -> void: _world.set_light(not is_watched))
+	if not _listen_for_clients():
 		return
 	# A new world is saved right away, so its id lasts from the first start.
 	if not _save():
 		return
-	_clock = TickClock.new(int(_config["max_catchup_ticks_per_frame"]))
+	_clock = TickClock.new(int(_config["max_catchup_ticks_per_frame"]), _speed.seconds_per_tick())
 	Engine.max_fps = SERVER_MAX_FPS
 	set_process(true)
 	print("server: started at tick %d (%s)" % [_world.tick, _world.time_text()])
@@ -89,7 +134,7 @@ func _start_server(save_dir: String) -> void:
 
 
 func _listen_for_clients() -> bool:
-	_client_server = ClientServer.new(_config["max_snapshots_per_second"])
+	_client_server = ClientServer.new(_config["max_snapshots_per_second"], _speed)
 	var port := int(_config["client_port"]) if _client_port.is_empty() else _client_port.to_int()
 	if port < 0 or port > 65535 or _client_server.listen(port) != OK:
 		_fail("can't listen for clients on port %d; is another server running?" % port)

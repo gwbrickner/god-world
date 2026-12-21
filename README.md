@@ -37,16 +37,35 @@ Run `make help` to list every target.
 ## Running the sim
 
 ```sh
-infra/run-server.sh                              # run the world at normal speed; Ctrl+C or SIGTERM saves and stops
+infra/run-server.sh                              # run the world; Ctrl+C or SIGTERM saves and stops
 godot --headless --path sim -- --run-ticks 1440  # run one game day as fast as possible, then exit
 godot --headless --path sim -- --smoke-test      # check that the project boots, then exit
 ```
 
-One tick is one game minute, and normal speed is one tick every 5 real seconds. The world's start time and the season names are placeholders to tune in `content/config/world.json`.
+One tick is one game minute. Speed only changes how often ticks run (`seconds_per_tick` in `content/config/world.json`, decision 0016):
 
-### PC clients
+| Speed | When | Real seconds per tick |
+| --- | --- | --- |
+| Idle | no client is connected, and always right after a start | 15 |
+| Normal | a client is connected | 5 |
+| Fast | a client asked for it: until it says stop, or until morning, the next season or N days. It ends when the last client leaves | 0.8 |
 
-The server listens for PC clients on `client_port` in `content/config/world.json`, or on the port given by `--client-port N` (0 picks any free one, which it prints). The messages are in [`docs/contracts/sim-client.md`](docs/contracts/sim-client.md). Clients only watch, and there's no login, so keep the port on the Tailscale network. A server that can't get its port refuses to start.
+With no client connected, the world also runs at the light detail level: walking villagers aren't moved step by step, but they arrive on the same tick as they would have.
+
+The world's start time and the season names are placeholders to tune in `content/config/world.json`.
+
+### PC client
+
+Started without `--server`, the project is the PC client. It shows a server's world and never runs its own, so closing it changes nothing.
+
+- **Run it:** `godot --path sim`, or build the Windows version with `make export-windows` and copy all three files in `sim/build/windows/`.
+- **Pick the server:** it connects to `godworld-dev:8770` (the staging world) until you type another address, which it remembers. `-- --connect HOST:PORT` picks one for a single run.
+- **Controls:** WASD to fly, Q and E for down and up, Shift for faster, right-drag to look around, wheel to zoom. Click a villager to inspect them, and anywhere else to close the inspector.
+- **Speed:** the buttons at the top left fast-forward until you stop, until morning, until the next season or for 1 to 40 days. "Normal" cancels it.
+- **When the server is down** it keeps trying every 5 seconds.
+- **Check it without a window:** `godot --headless --path sim -- --self-test HOST:PORT` connects, inspects a villager and compares the island it built with what the server sent. It exits with 0, or with 1 and the reason. It works in the exported build too.
+
+The server listens for clients on `client_port` in `content/config/world.json`, or on the port given by `--client-port N` (0 picks any free one, which it prints). The messages are in [`docs/contracts/sim-client.md`](docs/contracts/sim-client.md). There's no login, so keep the port on the Tailscale network. A server that can't get its port refuses to start.
 
 ### Saves
 

@@ -3,6 +3,7 @@ extends RefCounted
 ## Only reads the world.
 
 const Place := preload("res://place.gd")
+const Speed := preload("res://speed.gd")
 const Villager := preload("res://villager.gd")
 
 const DOING_TEXT := {
@@ -13,17 +14,14 @@ const DOING_TEXT := {
 	"talk": "talking",
 }
 
-## The world only runs at normal speed until phase 2 adds the others.
-const NORMAL_SPEED := {"mode": "normal", "until_tick": null}
 
-
-static func welcome(world: RefCounted, max_snapshots_per_second: float) -> Dictionary:
+static func welcome(world: RefCounted, speed: Speed, max_snapshots_per_second: float) -> Dictionary:
 	return {
 		"world_id": world.world_id,
 		"sim_version": str(ProjectSettings.get_setting("application/config/version")),
 		"time_text": world.time_text(),
 		"max_snapshots_per_second": max_snapshots_per_second,
-		"speed": NORMAL_SPEED,
+		"speed": speed.to_message(world.calendar),
 	}
 
 
@@ -39,14 +37,18 @@ static func world_static(world: RefCounted) -> Dictionary:
 	return {"island_radius": world.island_radius, "places": places, "villagers": villagers}
 
 
-static func snapshot(world: RefCounted) -> Dictionary:
+static func snapshot(world: RefCounted, speed: Speed) -> Dictionary:
 	var villagers := []
 	for villager: Villager in world.entities_of("villager"):
 		var moving := _current_state(villager, world)
 		moving["x"] = villager.position.x
 		moving["z"] = villager.position.y
 		villagers.append(moving)
-	return {"time_text": world.time_text(), "speed": NORMAL_SPEED, "villagers": villagers}
+	return {
+		"time_text": world.time_text(),
+		"speed": speed.to_message(world.calendar),
+		"villagers": villagers
+	}
 
 
 ## The answer to the `inspect` message with id `re`.

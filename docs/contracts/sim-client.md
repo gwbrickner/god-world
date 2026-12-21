@@ -47,7 +47,7 @@ A client that sends anything before `hello`, or a message that fails its schema,
 
 ### Positions and smooth movement
 
-Positions are in metres on the island's ground plane (`x`, `z`, Godot's axes, Y up). The well is at 0,0. At normal speed a tick lasts 5 real seconds, so the client blends each villager between the last two snapshots it got. It therefore shows the world about one tick behind, and walking looks smooth without extra traffic. When a villager's position jumps by more than 10 m between two snapshots (a load or a catch-up, say), the client snaps them there instead of sliding.
+Positions are in metres on the island's ground plane (`x`, `z`, Godot's axes, Y up). The well is at 0,0. At normal speed a tick lasts 5 real seconds, so the client blends each villager between the last two snapshots it got. It therefore shows the world about one tick behind, and walking looks smooth without extra traffic. When a snapshot isn't 1 or 2 ticks after the one before it (a load, a catch-up, or time going backward), the client snaps everyone to their new spots instead of sliding. Distance can't be the test, because villagers walk 60 m a tick, so most walks fit inside one tick (measured on #21: 232 of 258 moves over 10 m). Snapshots carry only end points, so a villager sliding past a building can cut its corner. That's accepted for now.
 
 ### snapshot
 
@@ -55,11 +55,11 @@ Each villager, every time: `id`, `x`, `z`, `place` (the place they're at, or `nu
 
 ### inspect and villager_detail
 
-The inspector asks only when Graeson opens it, and again each game minute while it stays open. The answer echoes the request's `id` in `re`. An unknown or departed villager comes back `found: false`, with no `villager`. The details are the snapshot fields plus `name`, `family`, `house`, `age` (in game years) and `traits` (0 to 1). Later phases add memories and relationships here.
+The inspector asks only when Graeson opens it, and again each game minute while it stays open. The answer echoes the request's `id` in `re`. An unknown or departed villager comes back `found: false`, with no `villager`. The details are the snapshot fields plus `name`, `family`, `house`, `age` (in game years) and `traits` (0 to 1). From phase 4 it can also carry `thought`, `memories` (newest first), `reflection`, `relationships` (each `villager_id` and a `score` from -1, rival, to 1, close friend) and `trust` and `fear` (0 to 1). Mind fields come from the brain and are left out while it's down.
 
 ### Speed (phase 2)
 
-`welcome` and every `snapshot` carry `speed`: `mode` (`idle`, `normal` or `fast`) and `until_tick` (the tick a fast-forward target ends at, or `null`). Decision 0016 sets the rules:
+`welcome` and every `snapshot` carry `speed`: `mode` (`idle`, `normal` or `fast`) and `until_tick` (the tick a fast-forward target ends at, or `null`), and optionally `until_text`, the same tick as a game date written by the sim like `time_text` (or `null`). The client knows no calendar, so it shows this. Decision 0016 sets the rules:
 
 - `set_speed` with `mode: fast` and no `until` is a toggle that stays on until a `set_speed` with `mode: normal`.
 - `until` can be `{"next": "morning"}` (06:00), `{"next": "season"}`, or `{"days": N}` (1 to 40). The sim works out `until_tick` and returns to normal when it gets there.

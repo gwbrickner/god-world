@@ -29,10 +29,18 @@ var routine: Routine
 var island_radius := 0.0  # meters
 var walk_speed := 0.0  # meters per tick
 
+## The light detail level, for when nobody is watching (decision 0016): walking
+## villagers aren't moved until they arrive. Everything still happens on the same
+## tick as at full detail. Not saved. Change it with set_light(), between ticks.
+var is_light: bool:
+	get:
+		return _is_light
+
 ## Entity id -> Entity.
 var entities: Dictionary[String, Entity] = {}
 
 var _tick := 0
+var _is_light := false
 
 ## Kind -> Callable that returns a new, empty Entity of that kind.
 var _kinds: Dictionary[String, Callable] = {}
@@ -45,8 +53,9 @@ func _init(config: Dictionary) -> void:
 	calendar = Calendar.new(config)
 	island_radius = config["island_radius"]
 	walk_speed = config["walk_speed"]
-	register_kind("place", Place.new)
-	register_kind("villager", Villager.new)
+	# Not `Place.new` itself: that doesn't compile in an exported release (#98).
+	register_kind("place", func() -> Entity: return Place.new())
+	register_kind("villager", func() -> Entity: return Villager.new())
 	world_id = Crypto.new().generate_random_bytes(8).hex_encode()
 
 
@@ -57,6 +66,13 @@ func step() -> void:
 		entities[id].step(self)
 	if routine != null:
 		routine.step(self)
+
+
+## Also right after loading a save, which may have been made at either level.
+func set_light(light: bool) -> void:
+	_is_light = light
+	for villager: Villager in entities_of("villager"):
+		villager.settle(self)
 
 
 func time_text() -> String:

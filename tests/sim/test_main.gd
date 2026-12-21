@@ -20,17 +20,22 @@ func after_each() -> void:
 		DirAccess.remove_absolute(DIR)
 
 
-func test_server_ticks_once_every_five_real_seconds() -> void:
+## Real seconds per tick with no client connected.
+func _idle(main: Main) -> float:
+	return main._config["seconds_per_tick"]["idle"]
+
+
+func test_a_server_nobody_watches_ticks_at_idle_speed() -> void:
 	var main: Main = add_child_autofree(Main.new())
 	main._client_port = "0"
 	main._start_server(DIR)
 	# Drive the frames by hand so the test doesn't wait on real time.
 	main.set_process(false)
-	main._process(4.5)
+	main._process(_idle(main) - 0.5)
 	assert_eq(main._world.tick, 0)
 	main._process(0.5)
 	assert_eq(main._world.tick, 1)
-	main._process(10.0)
+	main._process(2.0 * _idle(main))
 	assert_eq(main._world.tick, 3)
 
 
@@ -48,9 +53,9 @@ func test_autosaves_every_game_hour() -> void:
 	var path := main._store.path_for(main._world.world_id)
 	assert_eq(main._autosave_every_ticks, 60)
 	for i in 59:
-		main._process(5.0)
+		main._process(_idle(main))
 	assert_eq(main._store.read(path)["tick"], 0, "only the save from the start")
-	main._process(5.0)
+	main._process(_idle(main))
 	assert_eq(main._store.read(path)["tick"], 60)
 
 
@@ -67,13 +72,13 @@ func test_an_empty_save_gets_its_island() -> void:
 	assert_eq(main._world.entities_of("villager").size(), 8)
 
 
-func test_an_hour_long_stall_is_caught_up_over_several_frames() -> void:
+func test_a_long_stall_is_caught_up_over_several_frames() -> void:
 	var main: Main = add_child_autofree(Main.new())
 	main._client_port = "0"
 	main._start_server(DIR)
 	main.set_process(false)
 	var cap := int(main._config["max_catchup_ticks_per_frame"])
-	main._process(3600.0)
+	main._process(720.0 * _idle(main))
 	assert_eq(main._world.tick, cap)
 	var frames := 1
 	while main._world.tick < 720 and frames < 720:
@@ -84,5 +89,5 @@ func test_an_hour_long_stall_is_caught_up_over_several_frames() -> void:
 	assert_eq(frames, ceili(720.0 / cap))
 	main._process(0.0)
 	assert_eq(main._world.tick, 720, "caught up exactly")
-	main._process(5.0)
-	assert_eq(main._world.tick, 721, "then back to normal speed")
+	main._process(_idle(main))
+	assert_eq(main._world.tick, 721, "then back to one at a time")

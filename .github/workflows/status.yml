@@ -1,0 +1,26 @@
+# Short updates on each phase's Status issue: a PR merged, an issue filed or
+# closed (Graeson, 2026-12-21). infra/status_update.py decides what to post.
+name: status
+
+on:
+  pull_request:
+    types: [closed]
+  issues:
+    types: [opened, closed, reopened]
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  status:
+    # Fork PRs get a read-only token, and only gwbrickner counts anyway (decision 0023).
+    if: github.event_name == 'issues' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Post the update
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 infra/status_update.py "${{ github.event_name }}" "$GITHUB_EVENT_PATH"

@@ -1,0 +1,96 @@
+{
+  "v": 1,
+  "type": "mind_reply",
+  "id": "brain-1",
+  "tick": 3000,
+  "body": {
+    "re": "mr-1",
+    "villager_id": "mira",
+    "memories": [
+      {
+        "tick": 1,
+        "text": "x"
+      },
+      {
+        "tick": 1,
+        "text": "x"
+      },
+      {
+        "tick": 1,
+        "text": "x"
+      },
+      {
+        "tick": 1,
+        "text": "x"
+      },
+      {
+        "tick": 1,
+        "text": "x"
+      },
+      {
+        "tick": 1,
+        "text": "x"
+      },
+      {
+        "tick": 1,
+        "text": "x"
+      },
+      {
+        "tick": 1,
+        "text": "x"
+      },
+      {
+        "tick": 1,
+        "text": "x"
+      },
+      {
+        "tick": 1,
+        "text": "x"
+      },
+      {
+        "tick": 1,
+        "text": "x"
+      },
+      {
+        "tick": 1,
+        "text": "x"
+      },
+      {
+        "tick": 1,
+        "text": "x"
+      },
+      {
+        "tick": 1,
+        "text": "x"
+      },
+      {
+        "tick": 1,
+        "text": "x"
+      },
+      {
+        "tick": 1,
+        "text": "x"
+      },
+      {
+        "tick": 1,
+        "text": "x"
+      },
+      {
+        "tick": 1,
+        "text": "x"
+      },
+      {
+        "tick": 1,
+        "text": "x"
+      },
+      {
+        "tick": 1,
+        "text": "x"
+      },
+      {
+        "tick": 1,
+        "text": "x"
+      }
+    ]
+  }
+}
