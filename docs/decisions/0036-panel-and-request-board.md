@@ -27,7 +27,9 @@
 
 ## While you were away
 
-When the panel connects, it sends the tick it last saw. If more than a game hour has passed, the sim asks the brain for a `recap` thought from the talk summaries and reflections since then, and sends back a few sentences. It's one thought per opening, and the queue treats it like a command, so it comes first.
+When the panel connects, it sends the tick it last saw. If more than 6 game hours have passed (a placeholder; changed from one game hour on 2026-12-21, see below), the sim asks the brain for a `recap` thought from the talk summaries and reflections since then, and sends back a few sentences. It's one thought per opening, and the queue treats it like a command, so it comes first.
+
+One game hour was too short: at normal speed it's 5 real minutes, and a phone drops its connection whenever the screen locks, so every unlock would have cost a thought at a command's priority. With 6 game hours it's about 30 real minutes at normal speed. Only one recap waits at a time in a world: a client that comes back while one is being written doesn't start a second one.
 
 ## The 2D map
 

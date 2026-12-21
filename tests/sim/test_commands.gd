@@ -263,12 +263,6 @@ func test_messages_that_break_the_contract_disconnect_the_client() -> void:
 			{"command_id": "a b", "confirmed": true},
 			{"command_id": "cmd-1", "confirmed": 1},
 		],
-		"proposal_answer":
-		[
-			{"proposal_id": "p-1"},
-			{"proposal_id": "a b", "approve": true},
-			{"proposal_id": "p-1", "approve": "yes"},
-		],
 		"request_answer":
 		[
 			{"request_id": "request-1"},

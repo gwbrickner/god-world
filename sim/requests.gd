@@ -203,23 +203,6 @@ func describe(world: RefCounted) -> Array:
 	return board.map(_describe.bind(world))
 
 
-## The open buildings as Phase 5's proposals, for clients that don't know the board yet.
-func describe_proposals(world: RefCounted) -> Array:
-	return _open(BUILDING).map(
-		func(request: Dictionary) -> Dictionary:
-			var asker: Dictionary = request["askers"][0]
-			var about := {
-				"id": request["id"],
-				"villager_id": asker["villager_id"],
-				"name": asker["name"],
-				"label": Construction.kind(request["building"])["label"],
-				"reason": request["reason"],
-			}
-			about.merge(_describe_building(request, world))
-			return about
-	)
-
-
 func save_rows() -> Array:
 	return board.duplicate(true)
 

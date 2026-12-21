@@ -29,8 +29,6 @@ func test_one_from_a_plan_reaches_the_clients() -> void:
 		"can_grant": true,
 	}
 	assert_eq_deep(_open(), [building.merged(expected)])
-	expected = {"villager_id": "mira", "name": "Mira Holt", "label": "storehouse"}
-	assert_eq_deep(_open("proposals"), [building.merged(expected)])
 	assert_eq(_villager("mira").goals.size(), 1, "the plan itself still counts")
 
 

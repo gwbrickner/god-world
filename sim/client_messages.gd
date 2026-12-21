@@ -80,9 +80,6 @@ static func snapshot(world: RefCounted, speed: Speed) -> Dictionary:
 	var requests: Array = world.requests.describe(world)
 	if not requests.is_empty():
 		body["requests"] = requests
-	var proposals: Array = world.requests.describe_proposals(world)  # until #256
-	if not proposals.is_empty():
-		body["proposals"] = proposals
 	return body
 
 
