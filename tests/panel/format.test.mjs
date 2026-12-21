@@ -44,5 +44,5 @@ test("what shows for someone who isn't well, and for the dead", () => {
   assert.equal(healthText(null), "");
   assert.equal(healthText("ill"), "Very ill");
   assert.equal(healthText("starving"), "Sick from hunger");
-  assert.equal(deathText({ cause: "hunger", age: 41.75 }), "Died of hunger at 41");
+  assert.equal(deathText("hunger", 41.75), "Died of hunger at 41");
 });

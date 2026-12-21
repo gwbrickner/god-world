@@ -161,7 +161,7 @@ export function cardFor(world, chosen) {
   }
   const shape = shapes(world).find((one) => one.type === chosen.type && one.id === chosen.id);
   if (shape === undefined) return null;
-  if (chosen.type === "grave") return { title: shape.label, lines: [deathText(shape)] };
+  if (chosen.type === "grave") return { title: shape.label, lines: [deathText(shape.cause, shape.age)] };
   return { title: shape.label, lines: chosen.type === "site" ? siteLines(shape) : placeLines(shape, world) };
 }
 

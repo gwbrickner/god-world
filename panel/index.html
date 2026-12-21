@@ -30,6 +30,7 @@
           Requests <span id="badge" class="badge" hidden></span>
         </button>
         <button id="open-news" class="quiet" type="button" aria-pressed="false">News</button>
+        <button id="open-families" class="quiet" type="button" aria-pressed="false">Families</button>
       </nav>
       <section id="village-screen">
         <h1 id="count" hidden></h1>
@@ -49,6 +50,17 @@
         <h1>History</h1>
         <p id="no-history" class="note empty" hidden>Nothing for the history yet.</p>
         <ul id="history" class="cards"></ul>
+      </section>
+      <section id="families-screen" hidden>
+        <h1>Families</h1>
+        <p id="no-families" class="note empty" hidden>Nobody yet.</p>
+        <div class="note tree-frame">
+          <ul id="tree" class="tree"></ul>
+        </div>
+        <div id="tree-card" class="note map-note" role="status" hidden>
+          <p id="tree-title" class="name"></p>
+          <p id="tree-lines" class="lines"></p>
+        </div>
       </section>
       <section id="map-screen" hidden>
         <div class="map-frame">

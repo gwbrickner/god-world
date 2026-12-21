@@ -3,6 +3,7 @@
 import { Connection } from "./connection.mjs";
 import { commandBody, shownCommand, withAnswer, withoutFinished, withSpeedRequest } from "./controls.mjs";
 import { showChronicle } from "./chronicle-view.mjs";
+import { showFamilies } from "./families-view.mjs";
 import { showMap } from "./map-view.mjs";
 import { worldUrl } from "./messages.mjs";
 import { withoutQuestion, withQuestion, withReply } from "./requests.mjs";
@@ -24,6 +25,7 @@ function update(newWorld) {
   show(world);
   showRequests(world, boardButtons);
   showChronicle(world);
+  if (!document.getElementById("families-screen").hidden) showFamilies(world);
   if (!document.getElementById("map-screen").hidden) showMap(world);
 }
 
@@ -31,13 +33,14 @@ function onClick(id, run) {
   document.getElementById(id).addEventListener("click", run);
 }
 
-/** The page is "village", "map", "requests" or "news". */
+/** The page is "village", "map", "requests", "news" or "families". */
 function openScreen(name) {
-  for (const screen of ["village", "map", "requests", "news"]) {
+  for (const screen of ["village", "map", "requests", "news", "families"]) {
     document.getElementById(`${screen}-screen`).hidden = screen !== name;
     document.getElementById(`open-${screen}`).setAttribute("aria-pressed", String(screen === name));
   }
   if (name === "map") showMap(world);
+  if (name === "families") showFamilies(world);
 }
 
 const boardButtons = {
@@ -64,6 +67,7 @@ onClick("open-village", () => openScreen("village"));
 onClick("open-map", () => openScreen("map"));
 onClick("open-requests", () => openScreen("requests"));
 onClick("open-news", () => openScreen("news"));
+onClick("open-families", () => openScreen("families"));
 onClick("normal", () => askForSpeed({ mode: "normal" }));
 onClick("fast", () => askForSpeed({ mode: "fast" }));
 onClick("morning", () => askForSpeed({ mode: "fast", until: { next: "morning" } }));

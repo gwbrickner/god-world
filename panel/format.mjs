@@ -53,8 +53,8 @@ export function healthText(health) {
 }
 
 /** For example "Died of old age at 74". */
-export function deathText(grave) {
-  return `Died of ${CAUSES[grave.cause] ?? grave.cause} at ${Math.floor(grave.age)}`;
+export function deathText(cause, age) {
+  return `Died of ${CAUSES[cause] ?? cause} at ${Math.floor(age)}`;
 }
 
 export function villagerCount(count) {

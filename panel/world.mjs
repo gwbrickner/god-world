@@ -10,7 +10,7 @@ function noMap() {
 }
 
 export function emptyWorld() {
-  return { id: null, tick: 0, timeText: "", speed: null, names: new Map(), villagers: null, villageEmpty: false, graves: [], history: [], news: [], ...noMap(), ...noControls(), ...noRequests() };
+  return { id: null, tick: 0, timeText: "", speed: null, names: new Map(), villagers: null, villageEmpty: false, graves: [], people: [], history: [], news: [], ...noMap(), ...noControls(), ...noRequests() };
 }
 
 /** The world after a message. Types this panel doesn't show change nothing. */
@@ -53,6 +53,8 @@ export function apply(world, { type, tick, body }) {
         requestedSpeed: requestAfter(world.requestedSpeed, body.speed),
         ...boardAfter(world, body.requests ?? []),
       };
+    case "families":
+      return { ...world, people: body.people };
     case "graves":
       return { ...world, graves: body.graves };
     case "history":
