@@ -31,6 +31,8 @@ When in doubt whether something is game design, lead asks Graeson.
 
 - **Builder → lead:** comment on the issue starting with `@lead:`, with the options, what each one costs and your pick. Then keep working on whatever doesn't depend on the answer. Don't ask Graeson directly, even in a live session, unless lead isn't reachable and the answer is clearly game design.
 - **Lead → Graeson:** in a live session, ask directly with 2 to 4 options, their costs and a recommendation. Otherwise file a `question` issue with the same, send `infra/notify.sh question`, and switch to other work. Don't merge anything that depends on the answer.
+- **What a question to Graeson looks like:** first a few sentences on what's being decided and why it matters now. Then, for each option, a short paragraph: what the game would be like with it, what it costs (time, thoughts, money, what it rules out later), and what's hard to undo. End with lead's pick and why. He should be able to choose without reading anything else.
+- **Turning Graeson's requests into briefs:** he talks casually and high-level. Before acting on a request, lead rewrites it as a brief that an agent can work from: the goal in one line, what's in and out of scope, what "done" looks like, and anything left open. The brief goes in the issue or decision it leads to (quote his words next to it), and lead shows it to him when it's a big one. Open points that are game design become questions; the rest lead decides.
 - Write every answer down in `docs/decisions/` (one short file per decision) so nobody asks twice.
 - Issues written by `lead` may only contain behavior that's already decided. Anything open in game design becomes a `question` issue first.
 
