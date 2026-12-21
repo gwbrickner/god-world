@@ -31,6 +31,7 @@ const ClientSelfTest := preload("res://client/self_test.gd")
 const ClientServer := preload("res://client_server.gd")
 const Commands := preload("res://commands.gd")
 const Content := preload("res://content.gd")
+const Memories := preload("res://memories.gd")
 const NewWorld := preload("res://new_world.gd")
 const SaveStore := preload("res://save_store.gd")
 const Speed := preload("res://speed.gd")
@@ -66,6 +67,7 @@ var _client_server: ClientServer
 var _brain := BrainLink.new()
 var _brain_url := NO_BRAIN
 var _commands: Commands
+var _memories: Memories
 var _client_port := ""  # "" = the one in the world settings
 
 
@@ -141,6 +143,7 @@ func _start_server(save_dir: String) -> void:
 	if not _listen_for_clients():
 		return
 	_commands = Commands.new(_client_server, _brain)
+	_memories = Memories.new(_world, _brain, _config["memory_importance"])
 	# A new world is saved right away, so its id lasts from the first start.
 	if not _save():
 		return

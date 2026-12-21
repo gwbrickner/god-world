@@ -75,7 +75,7 @@ static func activity_text(villager: Villager, world: RefCounted) -> String:
 	if villager.activity == "wander" and not villager.place.is_empty():
 		if villager.place == villager.house:
 			return "at home"
-		return "at %s" % _place_text(villager.place, world)
+		return "at %s" % place_text(villager.place, world)
 	if villager.talk_partner in world.entities:
 		return "talking to %s" % world.entities[villager.talk_partner].name
 	return DOING_TEXT.get(villager.activity, villager.activity)
@@ -85,7 +85,7 @@ static func _walking_text(villager: Villager, world: RefCounted) -> String:
 	var verb := "wandering" if villager.activity == "wander" else "walking"
 	if villager.destination == villager.house:
 		return "%s home" % verb
-	return "%s to %s" % [verb, _place_text(villager.destination, world)]
+	return "%s to %s" % [verb, place_text(villager.destination, world)]
 
 
 static func _order_text(villager: Villager, world: RefCounted) -> String:
@@ -93,13 +93,13 @@ static func _order_text(villager: Villager, world: RefCounted) -> String:
 	if target.is_empty():
 		return "going home" if villager.is_walking() else "staying home"
 	var other := world.entities.get(target) as Villager
-	var where := _place_text(target, world) if other == null else other.name
+	var where := place_text(target, world) if other == null else other.name
 	if villager.is_walking():
 		return "going to %s" % where
 	return "waiting %s %s" % ["at" if other == null else "with", where]
 
 
-static func _place_text(place_id: String, world: RefCounted) -> String:
+static func place_text(place_id: String, world: RefCounted) -> String:
 	var place: Place = world.entities[place_id]
 	return "the %s" % place.label.to_lower().trim_prefix("the ")
 

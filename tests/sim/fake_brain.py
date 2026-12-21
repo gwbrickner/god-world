@@ -1,4 +1,4 @@
-"""A brain for tests: takes one sim, checks what it sends against the schemas, and plans every command.
+"""A brain for tests: takes one sim and checks what it sends. Plans every command, and orders what's confirmed.
 
 Prints its port, then one JSON line per message from the sim, or a FAIL line. Stops when the sim leaves.
 """
@@ -13,6 +13,8 @@ import websockets
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "contracts"))
 from test_messages import SCHEMAS, errors  # noqa: E402
 
+ORDER = {"scope": {"all": True}, "action": "go_to", "target": "well"}
+
 
 async def main() -> None:
     done = asyncio.Event()
@@ -25,6 +27,8 @@ async def main() -> None:
             print(json.dumps(message), flush=True)
             if message["type"] == "god_command":
                 await sim.send(json.dumps(plan(message["body"])))
+            if message["type"] == "command_confirm" and message["body"]["confirmed"]:
+                await sim.send(json.dumps(orders(message["body"])))
         done.set()
 
     async with websockets.serve(talk, "127.0.0.1", 0) as server:
@@ -33,9 +37,13 @@ async def main() -> None:
 
 
 def plan(command: dict) -> dict:
-    order = {"scope": command["scope"], "action": "go_to", "target": "well"}
-    body = {"re": command["command_id"], "summary": "All 8 villagers walk to the well", "orders": [order]}
+    body = {"re": command["command_id"], "summary": "All 8 villagers walk to the well", "orders": [ORDER]}
     return {"v": 1, "type": "command_plan", "id": "brain-1", "tick": 0, "body": body}
+
+
+def orders(confirm: dict) -> dict:
+    body = {"command_id": confirm["command_id"], "orders": [ORDER]}
+    return {"v": 1, "type": "god_orders", "id": "brain-2", "tick": 0, "body": body}
 
 
 if __name__ == "__main__":

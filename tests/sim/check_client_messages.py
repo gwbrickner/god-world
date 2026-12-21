@@ -27,9 +27,11 @@ def main() -> int:
     if speeds[0] != normal or speeds[-1] != fast:
         problems.append(f"speed should go from normal to fast until tick 1440, got {speeds}")
     statuses = [m["body"]["status"] for m in messages if m.get("type") == "command_status"]
-    expected = ["failed"] if "--no-brain" in sys.argv else ["thinking", "planned", "cancelled"]
+    expected = ["thinking", "planned", "cancelled", "thinking", "planned", "carried_out"]
+    if "--no-brain" in sys.argv:
+        expected = ["failed"]
     if statuses != expected:
-        problems.append(f"the command should go through {expected}, got {statuses}")
+        problems.append(f"the commands should go through {expected}, got {statuses}")
     for problem in problems:
         print(f"FAIL {problem}")
     print(f"{len(messages)} messages checked, {len(problems)} problem(s)")
