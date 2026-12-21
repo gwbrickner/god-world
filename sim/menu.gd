@@ -8,30 +8,35 @@ extends RefCounted
 static func entries(kinds: Array, world: RefCounted, except := "") -> Array:
 	var menu := []
 	for kind: Dictionary in kinds:
-		var entry := {"id": kind["id"], "hint": kind["hint"]}
+		var targets := []
 		if kind["target"] != "none":
-			entry["targets"] = _targets(kind["target"], world, except)
-			if entry["targets"].is_empty():
+			targets = world.entities_of(kind["target"]).filter(
+				func(entity: RefCounted) -> bool: return entity.id != except
+			)
+			if targets.is_empty():
 				continue
-		menu.append(entry)
+		menu.append(entry(kind, targets))
 	return menu
+
+
+## `targets` are the places or villagers it can be about, if any.
+static func entry(kind: Dictionary, targets: Array) -> Dictionary:
+	var made := {"id": kind["id"], "hint": kind["hint"]}
+	if not targets.is_empty():
+		made["targets"] = targets.map(
+			func(entity: RefCounted) -> Dictionary:
+				var label: String = entity.label if entity.kind == "place" else entity.name
+				return {"id": entity.id, "label": label}
+		)
+	return made
 
 
 ## Whether a choice is on the menu. `target` is null for a kind that takes none.
 static func has_choice(menu: Array, id: String, target: Variant) -> bool:
-	for entry: Dictionary in menu:
-		if entry["id"] != id:
+	for option: Dictionary in menu:
+		if option["id"] != id:
 			continue
-		if "targets" not in entry:
+		if "targets" not in option:
 			return target == null
-		return entry["targets"].any(func(t: Dictionary) -> bool: return t["id"] == target)
+		return option["targets"].any(func(t: Dictionary) -> bool: return t["id"] == target)
 	return false
-
-
-static func _targets(kind: String, world: RefCounted, except: String) -> Array:
-	var targets := []
-	for entity: RefCounted in world.entities_of(kind):
-		if entity.id != except:
-			var label: String = entity.label if kind == "place" else entity.name
-			targets.append({"id": entity.id, "label": label})
-	return targets

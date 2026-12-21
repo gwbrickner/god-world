@@ -170,10 +170,11 @@ func _wants_company(villager: Villager) -> bool:
 	return _score(villager, TALK) > maxf(FREE_TIME_SCORE, _score(villager, EAT))
 
 
-## Walks over to the closest villager who also wants to talk (decision 0019).
+## Walks over to the villager they like most of those who also want to talk
+## (decisions 0019 and 0022).
 ## They stay put, because someone who is walking isn't company to seek.
 func _seek_company(villager: Villager, villagers: Array, world: RefCounted) -> void:
-	var company := _find_partner(villager, villagers, INF)
+	var company := _find_partner(villager, villagers, INF, world)
 	if company != null:
 		villager.walk_beside(company, _talk_radius / 2.0, world)
 
@@ -262,7 +263,7 @@ func _can_do(activity: String, villager: Villager, villagers: Array, world: RefC
 	if activity == villager.activity:
 		return true
 	if activity == TALK:
-		return _find_partner(villager, villagers, _talk_radius) != null
+		return _find_partner(villager, villagers, _talk_radius, world) != null
 	return not _place_for(activity, villager, world).is_empty()
 
 
@@ -271,9 +272,10 @@ func _start(activity: String, villager: Villager, villagers: Array, world: RefCo
 	villager.settle(world)
 	villager.leave_talk(world)
 	if activity == TALK:
-		var partner := _find_partner(villager, villagers, _talk_radius)
+		var partner := _find_partner(villager, villagers, _talk_radius, world)
 		villager.start_talking(partner, world.tick + _talk_minutes)
 		partner.start_talking(villager, world.tick + _talk_minutes)
+		world.talk_started.emit(world, villager, partner)
 		return
 	if activity == WANDER:
 		villager.activity = activity
@@ -297,20 +299,24 @@ func _place_for(activity: String, villager: Villager, world: RefCounted) -> Stri
 	return closest
 
 
-## The closest villager within `reach` meters who has nothing to do and also wants to talk
-## more than they want to eat.
-func _find_partner(villager: Villager, villagers: Array, reach: float) -> Villager:
-	var closest: Villager = null
-	var closest_distance := reach
+## The villager they like most, of those within `reach` meters who have nothing to
+## do and also want to talk more than they want to eat. If they like several as
+## much, the closest.
+func _find_partner(
+	villager: Villager, villagers: Array, reach: float, world: RefCounted
+) -> Villager:
+	var best: Villager = null
+	var best_rank := []
 	if villager.is_walking():
 		return null
 	for other: Villager in villagers:
 		if other == villager or other.is_walking() or not _wants_company(other):
 			continue
 		var distance := villager.position.distance_to(other.position)
-		if distance > closest_distance:
+		if distance > reach:
 			continue
-		if closest == null or distance < closest_distance:
-			closest = other
-			closest_distance = distance
-	return closest
+		var rank := [-world.relationships.score(villager, other), distance]
+		if best == null or rank < best_rank:
+			best = other
+			best_rank = rank
+	return best

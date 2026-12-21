@@ -63,6 +63,11 @@ static func villager_detail(world: RefCounted, re: String, villager_id: String) 
 	details["house"] = villager.house
 	details["age"] = villager.age
 	details["traits"] = villager.traits
+	details["relationships"] = []
+	for other: Villager in world.entities_of("villager"):
+		if other != villager:
+			var score: float = world.relationships.score(villager, other)
+			details["relationships"].append({"villager_id": other.id, "score": score})
 	return {"re": re, "found": true, "villager": details}
 
 

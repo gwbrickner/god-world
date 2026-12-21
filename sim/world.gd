@@ -4,6 +4,7 @@ extends RefCounted
 
 ## Things villagers remember (see memories.gd). Each happens on the same tick at
 ## both detail levels.
+signal talk_started(world: RefCounted, a: Villager, b: Villager)
 signal talk_ended(world: RefCounted, a: Villager, b: Villager)
 signal need_got_urgent(world: RefCounted, villager: Villager, need: Dictionary)
 signal order_obeyed(world: RefCounted, villager: Villager, order: Dictionary)
@@ -16,6 +17,7 @@ const Calendar := preload("res://calendar.gd")
 const Entity := preload("res://entity.gd")
 const PathFinder := preload("res://path_finder.gd")
 const Place := preload("res://place.gd")
+const Relationships := preload("res://relationships.gd")
 const Routine := preload("res://routine.gd")
 const Villager := preload("res://villager.gd")
 
@@ -33,6 +35,8 @@ var tick: int:
 ## Names the save file. Never changes for the life of the world.
 var world_id := ""
 var calendar: Calendar
+
+var relationships: Relationships
 
 ## Decides what villagers do. Without one they only finish walks they're on.
 var routine: Routine
@@ -63,6 +67,7 @@ func _init(config: Dictionary) -> void:
 	calendar = Calendar.new(config)
 	island_radius = config["island_radius"]
 	walk_speed = config["walk_speed"]
+	relationships = Relationships.new(config["relationships"])
 	# Not `Place.new` itself: that doesn't compile in an exported release (#98).
 	register_kind("place", func() -> Entity: return Place.new())
 	register_kind("villager", func() -> Entity: return Villager.new())
@@ -162,6 +167,7 @@ func restore(saved: Dictionary) -> String:
 	entities.clear()
 	for row: Dictionary in saved["entities"]:
 		spawn(row["kind"], row["id"]).load_state(row["state"])
+	relationships.load_rows(saved.get("relationships", []))
 	return ""
 
 

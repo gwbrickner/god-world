@@ -1,12 +1,20 @@
 extends RefCounted
-## Reads and writes a world's SQLite save, format v1 (decision 0009):
+## Reads and writes a world's SQLite save, format v2 (decision 0009):
 ##   meta(key, value)          save_version, world_id, tick
 ##   entities(id, kind, data)  data is the entity's state as JSON
+##   relationships(a, b, score)  pairs of villagers whose score has changed, a < b
+##
+## v1 (before #112) had no relationships. It still loads, and the next save turns
+## the file into v2.
 ##
 ## Every save is one transaction, so an interrupted save leaves the previous
 ## one intact. Changing the format needs a migration and an old-save test.
 
-const SAVE_VERSION := 1
+const SAVE_VERSION := 2
+
+## Older versions this build can load.
+const READABLE_VERSIONS := [1, 2]
+
 const DEFAULT_DIR := "user://saves"
 const EXTENSION := "sqlite"
 const SQLITE_EXTENSION := "res://addons/godot-sqlite/gdsqlite.gdextension"
@@ -53,8 +61,8 @@ func write(world: RefCounted) -> bool:
 	return ok
 
 
-## Returns {world_id, tick, entities: [{id, kind, state}]}, or an empty
-## Dictionary with `error` set.
+## Returns {world_id, tick, entities: [{id, kind, state}], relationships: [[a, b,
+## score]]}, or an empty Dictionary with `error` set.
 func read(path: String) -> Dictionary:
 	error = ""
 	var db := _open(path)
@@ -72,6 +80,13 @@ func _write_rows(db: Object, world: RefCounted) -> bool:
 		_run(db, "CREATE TABLE IF NOT EXISTS meta(key TEXT PRIMARY KEY, value TEXT)")
 		and _run(
 			db, "CREATE TABLE IF NOT EXISTS entities(id TEXT PRIMARY KEY, kind TEXT, data TEXT)"
+		)
+		and _run(
+			db,
+			(
+				"CREATE TABLE IF NOT EXISTS relationships"
+				+ "(a TEXT, b TEXT, score REAL, PRIMARY KEY (a, b))"
+			)
 		)
 		and _run(db, "SELECT value FROM meta WHERE key = 'tick'")
 	):
@@ -92,6 +107,15 @@ func _write_rows(db: Object, world: RefCounted) -> bool:
 		var data := JSON.stringify(entity.save_state(), "", true, true)
 		if not _run(db, "INSERT INTO entities VALUES (?, ?, ?)", [id, entity.kind, data]):
 			return false
+	return _write_relationships(db, world)
+
+
+func _write_relationships(db: Object, world: RefCounted) -> bool:
+	if not _run(db, "DELETE FROM relationships"):
+		return false
+	for row: Array in world.relationships.save_rows():
+		if not _run(db, "INSERT INTO relationships VALUES (?, ?, ?)", row):
+			return false
 	return true
 
 
@@ -104,21 +128,45 @@ func _read_rows(db: Object) -> Dictionary:
 	if not meta.has_all(["save_version", "world_id", "tick"]):
 		error = "incomplete save"
 		return {}
-	if int(meta["save_version"]) != SAVE_VERSION:
+	var version := int(meta["save_version"])
+	if version not in READABLE_VERSIONS:
 		error = "save version %s, but this build reads %d" % [meta["save_version"], SAVE_VERSION]
 		return {}
 
+	var rows := _read_entities(db)
+	var relationships := _read_relationships(db) if version >= 2 else []
+	if not error.is_empty():
+		return {}
+	return {
+		"world_id": meta["world_id"],
+		"tick": int(meta["tick"]),
+		"entities": rows,
+		"relationships": relationships,
+	}
+
+
+## Sets `error` if they can't be read.
+func _read_entities(db: Object) -> Array[Dictionary]:
+	var rows: Array[Dictionary] = []
 	# rowid keeps the order the entities were saved in.
 	if not _run(db, "SELECT id, kind, data FROM entities ORDER BY rowid"):
-		return {}
-	var rows: Array[Dictionary] = []
+		return rows
 	for row: Dictionary in db.query_result:
 		var json := JSON.new()
 		if json.parse(row["data"]) != OK or not json.data is Dictionary:
 			error = "entity %s has unreadable data" % row["id"]
-			return {}
+			return rows
 		rows.append({"id": row["id"], "kind": row["kind"], "state": json.data})
-	return {"world_id": meta["world_id"], "tick": int(meta["tick"]), "entities": rows}
+	return rows
+
+
+## Sets `error` if they can't be read.
+func _read_relationships(db: Object) -> Array:
+	if not _run(db, "SELECT a, b, score FROM relationships ORDER BY a, b"):
+		return []
+	return db.query_result.map(
+		func(row: Dictionary) -> Array: return [row["a"], row["b"], row["score"]]
+	)
 
 
 ## Runs one statement and records why it failed.
