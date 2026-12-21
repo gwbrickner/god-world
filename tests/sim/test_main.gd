@@ -52,6 +52,18 @@ func test_autosaves_every_game_hour() -> void:
 	assert_eq(main._store.read(path)["tick"], 60)
 
 
+func test_an_empty_save_gets_its_island() -> void:
+	var old_world: Main.World = Main.World.new(Main.Content.load_object("config", "world"))
+	old_world.step()
+	assert_true(Main.SaveStore.new(DIR).write(old_world))
+	var main: Main = add_child_autofree(Main.new())
+	main._start_server(DIR)
+	main.set_process(false)
+	assert_eq(main._world.world_id, old_world.world_id)
+	assert_eq(main._world.tick, 1)
+	assert_eq(main._world.entities_of("villager").size(), 8)
+
+
 func test_an_hour_long_stall_is_caught_up_over_several_frames() -> void:
 	var main: Main = add_child_autofree(Main.new())
 	main._start_server(DIR)
