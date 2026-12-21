@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/gwbrickner/god-world/schemas/messages/client/snapshot.schema.json",
+  "title": "snapshot (sim -> client)",
+  "description": "The moving parts of the world after a tick. The envelope's tick says which.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "time_text",
+    "villagers"
+  ],
+  "properties": {
+    "time_text": {
+      "$ref": "../common.schema.json#/$defs/line"
+    },
+    "villagers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "x",
+          "z",
+          "place",
+          "activity",
+          "needs"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "../common.schema.json#/$defs/id"
+          },
+          "x": {
+            "type": "number"
+          },
+          "z": {
+            "type": "number"
+          },
+          "place": {
+            "oneOf": [
+              {
+                "$ref": "../common.schema.json#/$defs/content_id"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "activity": {
+            "$ref": "../common.schema.json#/$defs/line"
+          },
+          "needs": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100
+            }
+          }
+        }
+      }
+    }
+  }
+}
