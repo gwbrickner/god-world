@@ -75,7 +75,7 @@ A `hello` may carry `last_seen_tick`. If more than a game hour has passed since 
 
 ### inspect and villager_detail
 
-The inspector asks only when Graeson opens it, and again each game minute while it stays open. The answer echoes the request's `id` in `re`. An unknown or departed villager comes back `found: false`, with no `villager`. The details are the snapshot fields plus `name`, `family`, `house`, `age` (in game years) and `traits` (0 to 1). From phase 4 it can also carry `thought`, `memories` (newest first), `reflection`, `relationships` (each `villager_id` and a `score` from -1, rival, to 1, close friend) and `trust` and `fear` (0 to 1). Mind fields come from the brain and are left out while it's down. From Phase 7 also `kin`, as in sim-brain.md: family and partner, with the partner's `stage` and `dead` for those who died. Both a snapshot's villagers and the details carry `health: ill` while someone is ill, and leave it out while they're well (#287).
+The inspector asks only when Graeson opens it, and again each game minute while it stays open. The answer echoes the request's `id` in `re`. An unknown or departed villager comes back `found: false`, with no `villager`. The details are the snapshot fields plus `name`, `family`, `house`, `age` (in game years) and `traits` (0 to 1). From phase 4 it can also carry `thought`, `memories` (newest first), `reflection`, `relationships` (each `villager_id` and a `score` from -1, rival, to 1, close friend) and `trust` and `fear` (0 to 1). Mind fields come from the brain and are left out while it's down. From Phase 7 also `kin`, as in sim-brain.md: family and partner, with the partner's `stage` and `dead` for those who died. Both a snapshot's villagers and the details carry `health` while someone isn't well: `ill` before dying of old age (#287), `starving` when sick from hunger (#288). It's left out while they're well.
 
 ### Speed (phase 2)
 
@@ -101,3 +101,7 @@ Every connected client gets the `command_status` messages, so a second window sh
 ## Versioning
 
 Adding an optional field isn't a breaking change. Removing or renaming a field, or changing what one means, bumps `v`. The client and the sim are built from one Godot project and ship together, so a mismatch shows up only with an old client against a new server, which then gets a clear "update your client" close reason.
+
+### Death (phase 7)
+
+#288. A villager who dies leaves the snapshots. The sim sends `graves` after `world_static`, and again with the whole list whenever a grave is added: `id`, `name`, `age`, `tick`, `cause` (`old_age` or `hunger`), `x`, `z`. Graves aren't places, and people walk past them. When everyone has died, snapshots carry `village_empty: true` and no villagers. A villager sick from hunger puts up a request of kind `help` ("food for Jory"). It can only be answered `no` (`can_grant` is false), and it closes by itself once they eat or die. Feeding them is a command, such as bringing food to them.

@@ -22,7 +22,8 @@
     "wander_linger_minutes",
     "urgent_need_below",
     "thinking",
-    "ageing"
+    "ageing",
+    "death"
   ],
   "properties": {
     "id": {
@@ -132,7 +133,8 @@
         "saw",
         "did",
         "need",
-        "god"
+        "god",
+        "death"
       ],
       "properties": {
         "talk": {
@@ -161,6 +163,11 @@
           "maximum": 1
         },
         "god": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "death": {
           "type": "number",
           "minimum": 0,
           "maximum": 1
@@ -619,6 +626,41 @@
           "minimum": 1,
           "maximum": 100000,
           "description": "game minutes an elder is ill before dying of old age"
+        }
+      }
+    },
+    "death": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "starving_days",
+        "sick_days",
+        "mourning_days",
+        "funeral_minutes"
+      ],
+      "description": "phase 7 (decisions 0039, 0040, #288). Placeholders.",
+      "properties": {
+        "starving_days": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 30,
+          "description": "game days at hunger 0 before falling sick"
+        },
+        "sick_days": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 30,
+          "description": "game days sick from hunger before dying, unless they eat"
+        },
+        "mourning_days": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 30
+        },
+        "funeral_minutes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 600
         }
       }
     }
