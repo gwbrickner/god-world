@@ -44,6 +44,7 @@ var _listeners: Array
 
 func before_each() -> void:
 	var config := Content.load_object("config", "world")
+	config["proposals"]["max_open"] = 3
 	_world = NewWorld.create(config)
 	assert_eq(NewWorld.populate(_world), "")
 	_brain = PretendBrain.new()
