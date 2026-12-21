@@ -91,6 +91,16 @@ func _choose(villager: Villager, villagers: Array, world: RefCounted) -> void:
 			best_score = scores[activity]
 	if best != villager.activity:
 		_start(best, villager, villagers, world)
+	if best == IDLE and scores[TALK] > IDLE_SCORE and not villager.is_walking():
+		_seek_company(villager, villagers, world)
+
+
+## Walks over to the closest villager who also wants to talk (decision 0018).
+## They stay put, because someone who is walking isn't company to seek.
+func _seek_company(villager: Villager, villagers: Array, world: RefCounted) -> void:
+	var company := _find_partner(villager, villagers, INF)
+	if company != null:
+		villager.walk_beside(company, _talk_radius / 2.0, world)
 
 
 ## How much a villager wants to do something: how low the need it fills is.
@@ -108,7 +118,7 @@ func _can_do(activity: String, villager: Villager, villagers: Array, world: RefC
 	if activity == villager.activity:
 		return true
 	if activity == TALK:
-		return _find_partner(villager, villagers) != null
+		return _find_partner(villager, villagers, _talk_radius) != null
 	return not _place_for(activity, villager, world).is_empty()
 
 
@@ -119,7 +129,7 @@ func _start(activity: String, villager: Villager, villagers: Array, world: RefCo
 			partner.stop_talking()
 		villager.stop_talking()
 	if activity == TALK:
-		var partner := _find_partner(villager, villagers)
+		var partner := _find_partner(villager, villagers, _talk_radius)
 		villager.start_talking(partner, world.tick + _talk_minutes)
 		partner.start_talking(villager, world.tick + _talk_minutes)
 		return
@@ -142,11 +152,11 @@ func _place_for(activity: String, villager: Villager, world: RefCounted) -> Stri
 	return closest
 
 
-## The closest villager in reach who has nothing to do and also wants to talk
+## The closest villager within `reach` meters who has nothing to do and also wants to talk
 ## more than they want to eat.
-func _find_partner(villager: Villager, villagers: Array) -> Villager:
+func _find_partner(villager: Villager, villagers: Array, reach: float) -> Villager:
 	var closest: Villager = null
-	var closest_distance := _talk_radius
+	var closest_distance := reach
 	if villager.is_walking():
 		return null
 	for other: Villager in villagers:

@@ -14,12 +14,14 @@ const RING_POINTS := 16
 ## Lines along a ring touch the clearance exactly, so allow for rounding.
 const ROUNDING := 0.01
 
+var _island_radius: float
 var _places: Array
 var _rings: Dictionary[String, PackedVector2Array] = {}
 var _graph := AStar2D.new()
 
 
 func _init(island_radius: float, places: Array) -> void:
+	_island_radius = island_radius
 	_places = places
 	for place: RefCounted in places:
 		var ring := PackedVector2Array()
@@ -29,7 +31,7 @@ func _init(island_radius: float, places: Array) -> void:
 			var point: Vector2 = (
 				place.position + Vector2.from_angle(TAU * i / RING_POINTS) * ring_radius
 			)
-			if point.length() <= island_radius - CLEARANCE and _is_clear(point, point):
+			if can_stand_on(point):
 				ring.append(point)
 		_rings[place.id] = ring
 		for point in ring:
@@ -39,6 +41,11 @@ func _init(island_radius: float, places: Array) -> void:
 ## Points around a place where a villager can stand.
 func spots_at(place_id: String) -> PackedVector2Array:
 	return _rings[place_id]
+
+
+## Whether a point is on the island and clear of every place.
+func can_stand_on(point: Vector2) -> bool:
+	return point.length() <= _island_radius - CLEARANCE and _is_clear(point, point)
 
 
 ## The points to walk through to get from one point to another, without the
