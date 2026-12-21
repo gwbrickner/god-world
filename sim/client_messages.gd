@@ -54,9 +54,12 @@ static func world_static(world: RefCounted) -> Dictionary:
 
 static func snapshot(world: RefCounted, speed: Speed) -> Dictionary:
 	var stores := {}
+	var resources := {}
 	for place: Place in world.entities_of("place"):
 		if place.is_store:
 			stores[place.id] = place.stock
+		if "amount" in place.resource:
+			resources[place.id] = int(place.left)
 	var villagers := []
 	for villager: Villager in world.entities_of("villager"):
 		var moving := _current_state(villager, world)
@@ -68,6 +71,7 @@ static func snapshot(world: RefCounted, speed: Speed) -> Dictionary:
 		"speed": speed.to_message(world.calendar),
 		"villagers": villagers,
 		"stores": stores,
+		"resources": resources,
 	}
 	var projects := Construction.sites(world).map(Construction.describe.bind(world))
 	if not projects.is_empty():

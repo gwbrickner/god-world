@@ -8,6 +8,7 @@ const Inspector := preload("res://client/inspector.gd")
 const IslandView := preload("res://client/island_view.gd")
 const ProposalPanel := preload("res://client/proposal_panel.gd")
 const SpeedPanel := preload("res://client/speed_panel.gd")
+const VillagePanel := preload("res://client/village_panel.gd")
 const ViewModel := preload("res://client/view_model.gd")
 
 ## The staging world, on the dev VM.
@@ -24,6 +25,7 @@ var connection := Connection.new()
 var inspector := Inspector.new()
 var speed_panel := SpeedPanel.new()
 var command_box := CommandBox.new()
+var village_panel := VillagePanel.new()
 var proposal_panel := ProposalPanel.new()
 var view := IslandView.new(model)
 
@@ -65,6 +67,8 @@ func _process(delta: float) -> void:
 	inspector.show_villager(model)
 	speed_panel.show_speed(model)
 	speed_panel.visible = connection.is_open()
+	village_panel.show_village(model)
+	village_panel.visible = connection.is_open() and not village_panel.text().is_empty()
 	proposal_panel.show_proposals(model)
 	proposal_panel.visible = connection.is_open()
 	command_box.show_commands(model)
@@ -174,6 +178,8 @@ func _build_panels() -> CanvasLayer:
 	top.add_child(_status)
 	top.add_child(_address_row)
 	top.add_child(speed_panel)
+	village_panel.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	top.add_child(village_panel)
 	proposal_panel.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	top.add_child(proposal_panel)
 

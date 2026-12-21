@@ -1,8 +1,8 @@
 extends Node
 ## Checks the whole client against a real server, with no window or person
 ## needed: it connects, inspects a villager and their mind, gives a command and
-## cancels its plan, and compares the island it built with what the server sent. CI runs the
-## exported client this way.
+## cancels its plan, and compares the island and the village panel with what the server
+## sent. CI runs the exported client this way.
 
 ## Emitted once, with what went wrong, or "" if everything worked.
 signal finished(problem: String)
@@ -23,6 +23,7 @@ var _is_command_over := false
 var _received := {}  # message type -> how many
 var _places: Array = []
 var _spots: Array[Dictionary] = []  # villager id -> position, per snapshot
+var _village := {}  # the newest snapshot
 
 
 func _init(address: String) -> void:
@@ -40,8 +41,8 @@ func _process(delta: float) -> void:
 	elif _has_everything():
 		_try_a_command()
 		if _is_command_over:
-			var problem := scene_problem()
-			_finish(mind_problem() if problem.is_empty() else problem)
+			var problems := [scene_problem(), village_problem(), mind_problem()]
+			_finish("; ".join(problems.filter(func(p: String) -> bool: return not p.is_empty())))
 	elif _seconds > GIVE_UP_SECONDS:
 		_finish("gave up after %d s; got %s" % [GIVE_UP_SECONDS, _received])
 
@@ -68,6 +69,30 @@ func scene_problem() -> String:
 		var nearest := Geometry2D.get_closest_point_to_segment(drawn, before, newest[id])
 		if drawn.distance_to(nearest) > TOLERANCE:
 			return "villager %s is drawn at %s, not on the way to %s" % [id, drawn, newest[id]]
+	return ""
+
+
+## Whether the panels have all the goods, sites, spots and proposals of the newest snapshot,
+## and the sites are drawn.
+func village_problem() -> String:
+	var expected := []
+	for counts: Dictionary in _village.get("stores", {}).values():
+		for item: String in counts:
+			expected.append("%d %s" % [counts[item], item.replace("_", " ")])
+	for count: float in _village.get("resources", {}).values():
+		expected.append(" %d" % count)
+	for project: Dictionary in _village.get("projects", []):
+		expected.append("%s: %s" % [project["label"], project["stage_label"]])
+		if project["id"] not in client.view.project_shapes:
+			return "%s isn't drawn" % project["id"]
+	var shown := client.village_panel.text()
+	for text: String in expected:
+		if text.to_lower() not in shown.to_lower():
+			return "the village panel doesn't show: %s" % text
+	for proposal: Dictionary in _village.get("proposals", []):
+		for text: String in [proposal["name"], proposal["reason"], proposal["detail"]]:
+			if text not in client.proposal_panel.text():
+				return "the proposals don't show: %s" % text
 	return ""
 
 
@@ -106,6 +131,7 @@ func _on_received(type: String, body: Dictionary, _tick: int) -> void:
 	if type == "world_static":
 		_places = body["places"]
 	elif type == "snapshot":
+		_village = body
 		var spots := {}
 		for villager: Dictionary in body["villagers"]:
 			spots[villager["id"]] = Vector2(villager["x"], villager["z"])
