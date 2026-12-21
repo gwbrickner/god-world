@@ -108,3 +108,5 @@ Not used. Decision 0036 has the panel read the board from the sim (sim-client: `
 - Schemas: `schemas/messages/<type>.schema.json` for each `body`, plus `envelope.schema.json`.
 - Example messages in `tests/contracts/examples/` must pass their schemas (`make test-contracts`). Both the sim and the brain test against the same examples.
 - A breaking change bumps `v` and needs Graeson's approval, like any contract change.
+
+**Death (Phase 7, #288).** `memory_event` gains kind `death` (importance from `memory_importance.death`). A villager who is mourning someone has `mourning`, the names of the dead, in the request's `villager`. It's left out when there's nobody. `kin` names the dead with `dead: true`.
