@@ -22,11 +22,12 @@ TRIGGERS = {
     "evening_reflection": "you are looking back on the day",
 }
 
-COMMAND_FIELDS = ', "response": "<comply, comply_grudgingly, negotiate or refuse>"'
-COMMAND_RULES = (
-    '\nThe response is how you take the god\'s order. If it is "negotiate", also add '
-    '"counter_offer": "<one short sentence saying what you want in return>".\n'
-)
+COMMAND_RULES = """
+## Extra fields
+
+- "response": "<comply, comply_grudgingly, negotiate or refuse>", which is how you take the god's order.
+- "counter_offer": "<one short sentence saying what you want in return>", only if the response is "negotiate".
+"""
 
 LINE = {"type": "string", "minLength": 1, "maxLength": MAX_LINE}
 
@@ -66,11 +67,11 @@ def answer_schema(request: dict) -> dict:
 
 
 def build_prompt(request: dict) -> str:
+    """Starts with what every thought shares, so that llama.cpp can reuse it (see brain/README.md)."""
     villager = request["villager"]
     situation = request["situation"]
     is_command = request["trigger"]["kind"] == "command"
     return TEMPLATE.substitute(
-        extra_fields=COMMAND_FIELDS if is_command else "",
         extra_rules=COMMAND_RULES if is_command else "",
         name=villager["name"],
         age=villager["age"],

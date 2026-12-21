@@ -52,6 +52,31 @@ def test_asks_for_the_schema_and_returns_the_object():
 
 
 @pytest.mark.parametrize(
+    ("more", "heard"),
+    [
+        ({"timings": {"cache_n": 625, "prompt_n": 64, "prompt_ms": 1300.5}}, [(625, 64)]),
+        ({"timings": {"prompt_n": 64}}, []),
+        ({"timings": None}, []),
+        ({}, []),
+    ],
+)
+def test_reports_how_much_of_the_prompt_was_reused(more, heard):
+    got = []
+
+    async def run():
+        body = {"choices": [{"message": {"content": json.dumps(EAT)}, "finish_reason": "stop"}]} | more
+        transport = httpx2.MockTransport(lambda request: httpx2.Response(200, json=body))
+        llm = LlamaServer("http://model:8080", 5.0, transport, lambda reused, read: got.append((reused, read)))
+        try:
+            return await llm.complete(MESSAGES, SCHEMA)
+        finally:
+            await llm.close()
+
+    assert asyncio.run(run()) == EAT
+    assert got == heard
+
+
+@pytest.mark.parametrize(
     ("response", "reason"),
     [
         (reply("{"), "isn't valid JSON"),
