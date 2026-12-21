@@ -59,7 +59,7 @@ The inspector asks only when Graeson opens it, and again each game minute while 
 
 ### Speed (phase 2)
 
-`welcome` and every `snapshot` carry `speed`: `mode` (`idle`, `normal` or `fast`) and `until_tick` (the tick a fast-forward target ends at, or `null`). Decision 0016 sets the rules:
+`welcome` and every `snapshot` carry `speed`: `mode` (`idle`, `normal` or `fast`) and `until_tick` (the tick a fast-forward target ends at, or `null`), and optionally `until_text`, the same tick as a game date written by the sim like `time_text` (or `null`). The client knows no calendar, so it shows this. Decision 0016 sets the rules:
 
 - `set_speed` with `mode: fast` and no `until` is a toggle that stays on until a `set_speed` with `mode: normal`.
 - `until` can be `{"next": "morning"}` (06:00), `{"next": "season"}`, or `{"days": N}` (1 to 40). The sim works out `until_tick` and returns to normal when it gets there.
