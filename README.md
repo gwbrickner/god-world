@@ -116,6 +116,10 @@ A day with 2 hours at their trade counts as practice, and after `days_to_master`
 
 The world keeps a chronicle (`sim/chronicle.gd`): one line for each talk with a known subject, finished building, and request that you answered or that got made, up to the newest 200. When a client says in its `hello` that it last saw a tick more than 6 game hours back, the sim asks the brain for a recap of what's in there since then (`sim/recaps.gd`), and sends the few sentences to that client only. Only one is written at a time. Without a brain there's no recap. The panel will show it with #254.
 
+### History and news
+
+Next to its recent lines, the chronicle keeps a history for good (decision 0040): every birth, wedding and death, the first building of each kind, and what you built through "build it". At midnight the brain writes the news of the day that ended, a sentence or two from that day's lines, queued like an evening reflection (`sim/news.gd`). A day on which nothing happened costs no thought and has no news. The news also goes in the recent lines, so a recap can use it. Clients get the whole history and the last 7 days of news when they connect, and then each new entry.
+
 ### Saves
 
 The server saves every game hour (`autosave_every_ticks` in `content/config/world.json`) and when it stops, and picks up the save when it starts again. Saves are SQLite files named `<world_id>.sqlite` in Godot's `user://saves/`, or in the folder given by `--save-dir PATH`. `--run-ticks` only loads and saves when it's given `--save-dir`.
