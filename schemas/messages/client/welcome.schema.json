@@ -53,6 +53,17 @@
               "type": "null"
             }
           ]
+        },
+        "until_text": {
+          "oneOf": [
+            {
+              "$ref": "../common.schema.json#/$defs/line"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "until_tick as a game date from the sim's calendar, like time_text; null with no target"
         }
       }
     }
