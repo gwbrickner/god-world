@@ -67,7 +67,7 @@ The world simulation lives on the server and never stops. The PC app and phone p
 | Fast-forward | 10 to 30 real minutes | Long build projects, waiting out a winter |
 | Time skip | seconds | Jumping years ahead, era transitions |
 
-Proposed calendar: short years of 4 seasons x 10 days. At normal speed a year is about 80 real hours, so a 60-year life takes months of real time instead of decades, and fast-forward makes generations pass in weeks. Villagers age a year every season, four times as fast as the calendar, so a childhood takes about 8 real days at normal speed (decision 0039).
+Proposed calendar: short years of 4 seasons x 10 days. At normal speed a year is about 80 real hours, so a 60-year life takes months of real time instead of decades, and fast-forward makes generations pass in weeks. Villagers age a year every season, four times as fast as the calendar, so a whole childhood (0 to 16) takes about 13 real days at normal speed (decision 0039).
 
 ### The thought budget
 
