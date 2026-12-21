@@ -1,0 +1,59 @@
+{
+  "v": 1,
+  "type": "god_command",
+  "id": "sim-000124",
+  "tick": 18241,
+  "body": {
+    "command_id": "cmd-0012",
+    "text": "build a storehouse near the forest",
+    "source": "pc",
+    "scope": {
+      "all": true
+    },
+    "villagers": [
+      {
+        "id": "mira",
+        "name": "Mira Holt",
+        "family": "holt"
+      },
+      {
+        "id": "tom",
+        "name": "Tom Holt",
+        "family": "holt"
+      },
+      {
+        "id": "ana",
+        "name": "Ana Reed",
+        "family": "reed"
+      }
+    ],
+    "menu": [
+      {
+        "id": "build",
+        "hint": "Build a building near a place",
+        "targets": [
+          {
+            "id": "storehouse",
+            "label": "storehouse",
+            "detail": "2 builders, 30 wood, 10 stone, about 1 work day"
+          },
+          {
+            "id": "house",
+            "label": "house",
+            "detail": "3 builders, 40 wood, 10 stone, about 1 work day"
+          }
+        ],
+        "near": [
+          {
+            "id": "forest_1",
+            "label": "Forest"
+          },
+          {
+            "id": "well",
+            "label": "The well"
+          }
+        ]
+      }
+    ]
+  }
+}
