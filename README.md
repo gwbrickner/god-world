@@ -50,6 +50,8 @@ One tick is one game minute. Speed only changes how often ticks run (`seconds_pe
 | Normal | a client is connected | 5 |
 | Fast | a client asked for it: until it says stop, or until morning, the next season or N days. It ends when the last client leaves | 0.8 |
 
+With no client connected, the world also runs at the light detail level: walking villagers aren't moved step by step, but they arrive on the same tick as they would have.
+
 The world's start time and the season names are placeholders to tune in `content/config/world.json`.
 
 ### PC client

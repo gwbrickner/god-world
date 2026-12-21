@@ -182,6 +182,8 @@ func _can_do(activity: String, villager: Villager, villagers: Array, world: RefC
 
 
 func _start(activity: String, villager: Villager, villagers: Array, world: RefCounted) -> void:
+	# What they do next can depend on where they are on the way.
+	villager.settle(world)
 	if villager.activity == TALK:
 		var partner: Villager = world.entities.get(villager.talk_partner)
 		if partner != null:

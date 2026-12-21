@@ -117,6 +117,10 @@ func _start_server(save_dir: String) -> void:
 	if not _open_world():
 		return
 	_speed = Speed.new(_config["seconds_per_tick"])
+	# Full detail only while someone is watching. This happens as they say hello,
+	# so even their first snapshot shows everyone where they really are.
+	_world.set_light(true)
+	_speed.watched_changed.connect(func(is_watched: bool) -> void: _world.set_light(not is_watched))
 	if not _listen_for_clients():
 		return
 	# A new world is saved right away, so its id lasts from the first start.
