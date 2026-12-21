@@ -3,6 +3,7 @@ extends RefCounted
 ## Only reads the world.
 
 const Construction := preload("res://construction.gd")
+const Crafting := preload("res://crafting.gd")
 const Gathering := preload("res://gathering.gd")
 const Goals := preload("res://goals.gd")
 const Items := preload("res://items.gd")
@@ -10,6 +11,7 @@ const Jobs := preload("res://jobs.gd")
 const Meals := preload("res://meals.gd")
 const Place := preload("res://place.gd")
 const Speed := preload("res://speed.gd")
+const Tools := preload("res://tools.gd")
 const Villager := preload("res://villager.gd")
 const Work := preload("res://work.gd")
 
@@ -149,6 +151,10 @@ static func _duty_text(villager: Villager, world: RefCounted) -> String:
 	if villager.order.is_empty():
 		if villager.task["id"] == Construction.BUILD:
 			return _building_text(villager, villager.task, world)
+		if villager.task["id"] == Crafting.CRAFT:
+			return _crafting_text(villager, villager.task, world)
+		if villager.task["id"] == Tools.FETCH:
+			return "fetching a tool from %s" % place_text(villager.task["target"], world)
 		return _gathering_text(villager, villager.task, world)
 	return "%s (ordered)" % _order_text(villager, world)
 
@@ -198,6 +204,20 @@ static func _building_text(villager: Villager, task: Dictionary, world: RefCount
 	if villager.destination == villager.reserved.get("place"):
 		return "fetching %s from %s" % [villager.reserved["item"], where]
 	return "going to build %s" % where
+
+
+## "fetching wood from the food store", then "carrying 2 logs to the workshop", then
+## "making tools at the workshop".
+static func _crafting_text(villager: Villager, task: Dictionary, world: RefCounted) -> String:
+	if not villager.is_walking():
+		var item: String = Crafting.recipe(task["recipe"])["outputs"].keys()[0]
+		return "making %s at %s" % [Items.plural(item), place_text(task["target"], world)]
+	var where := place_text(villager.destination, world)
+	if villager.destination == villager.reserved.get("place"):
+		return "fetching %s from %s" % [villager.reserved["item"], where]
+	if not villager.carrying.is_empty():
+		return "carrying %s to %s" % [_goods_text(villager), where]
+	return "going to %s" % where
 
 
 static func place_text(place_id: String, world: RefCounted) -> String:

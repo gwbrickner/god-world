@@ -6,6 +6,7 @@ extends RefCounted
 
 const Construction := preload("res://construction.gd")
 const Content := preload("res://content.gd")
+const Crafting := preload("res://crafting.gd")
 const Place := preload("res://place.gd")
 const Villager := preload("res://villager.gd")
 
@@ -44,6 +45,11 @@ static func exists(id: String) -> bool:
 ## The items a job brings in. Empty for one that isn't about gathering.
 static func items(id: String) -> Array:
 	return _jobs()[id].get("items", []) if exists(id) else []
+
+
+## The recipes someone with this job makes. Empty for one that isn't about that.
+static func recipes(id: String) -> Array:
+	return _jobs()[id].get("recipes", []) if exists(id) else []
 
 
 ## The job of putting up buildings, or "".
@@ -90,8 +96,8 @@ func _builders_needed(workers: Array, world: RefCounted) -> int:
 	return mini(places, int(workers.size() * _max_builder_share))
 
 
-## The gathering job with the item that's lowest compared with what the village
-## wants of it. "" if there's nothing to gather.
+## The gathering or crafting job with the item that's lowest compared with what the village
+## wants of it. "" if there's nothing to do.
 func _most_needed(stock: Dictionary, world: RefCounted) -> String:
 	var best := ""
 	var lowest := INF
@@ -110,6 +116,14 @@ func _lowest_item(job: String, stock: Dictionary, world: RefCounted) -> String:
 			continue
 		if best.is_empty() or _share(item, stock) < _share(best, stock):
 			best = item
+	for recipe: String in recipes(job):
+		var item: String = Crafting.recipe(recipe)["outputs"].keys()[0]
+		if item not in _stock_targets or Crafting.shops(recipe, world).is_empty():
+			continue
+		if Crafting.batches(recipe, stock) == 0:
+			continue
+		if best.is_empty() or _share(item, stock) < _share(best, stock):
+			best = item
 	return best
 
 
@@ -120,8 +134,18 @@ func _share(item: String, stock: Dictionary) -> float:
 ## Adds what someone with this job can bring in today.
 func _count_on(job: String, stock: Dictionary, world: RefCounted) -> void:
 	var item := _lowest_item(job, stock, world)
-	if not item.is_empty():
-		stock[item] = stock.get(item, 0) + _work_minutes / _minutes_per_unit(item, world)
+	if item.is_empty():
+		return
+	for recipe: String in recipes(job):
+		var about := Crafting.recipe(recipe)
+		if item not in about["outputs"]:
+			continue
+		var count := mini(_work_minutes / int(about["minutes"]), Crafting.batches(recipe, stock))
+		for input: String in about["inputs"]:
+			stock[input] -= count * int(about["inputs"][input])
+		stock[item] = stock.get(item, 0) + count * int(about["outputs"][item])
+		return
+	stock[item] = stock.get(item, 0) + _work_minutes / _minutes_per_unit(item, world)
 
 
 ## At the quickest place that has some. 0 if there's none.

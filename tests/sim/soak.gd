@@ -44,6 +44,10 @@ const BUILD_AT := 60
 const BUILD_ORDER := {
 	"scope": {"all": true}, "action": "build", "target": "storehouse", "near": "well"
 }
+const WORKSHOP_AT := 3 * 1440 + 60
+const WORKSHOP_ORDER := {
+	"scope": {"all": true}, "action": "build", "target": "workshop", "near": "well"
+}
 
 var _orders := Orders.new()
 var _orders_given := 0
@@ -89,6 +93,8 @@ func _soak(save_dir: String) -> bool:
 			world.step()
 			if world.tick == BUILD_AT:
 				_orders.hand_out(BUILD_ORDER, world)  # checked at the end
+			if world.tick == WORKSHOP_AT:
+				_orders.hand_out(WORKSHOP_ORDER, world)
 			_count_spoiled(world)
 			if world.tick <= DAYS_COUNTED * 1440:
 				_count_minutes(world)
@@ -114,9 +120,13 @@ func _soak(save_dir: String) -> bool:
 		world.stores.made.size() < 2
 		or world.stores.totals(world).is_empty()
 		or _spoiled * _loads == 0
+		or world.stores.used.get("tool", 0) == 0
 	):
 		printerr(
-			"SOAK FAIL: no wood, stone, stored goods, spoiled food or free-time loads, so that wasn't tested"
+			(
+				"SOAK FAIL: no wood, stone, stored goods, spoiled food, worn-out tools "
+				+ "or free-time loads, so that wasn't tested"
+			)
 		)
 		return false
 	print("soak: %d food spoiled, %d loads gathered in free time" % [_spoiled, _loads])

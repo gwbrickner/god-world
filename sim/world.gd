@@ -31,6 +31,7 @@ const Pushback := preload("res://pushback.gd")
 const Proposals := preload("res://proposals.gd")
 const Relationships := preload("res://relationships.gd")
 const Routine := preload("res://routine.gd")
+const Tools := preload("res://tools.gd")
 const Stores := preload("res://stores.gd")
 const Villager := preload("res://villager.gd")
 
@@ -58,6 +59,8 @@ var pushback: Pushback
 var stores: Stores
 
 var proposals: Proposals
+
+var tools: Tools
 
 ## Decides what villagers do. Without one they only finish walks they're on.
 var routine: Routine
@@ -95,6 +98,7 @@ func _init(config: Dictionary) -> void:
 	relationships = Relationships.new(config["relationships"])
 	stores = Stores.new(config)
 	proposals = Proposals.new(config["proposals"])
+	tools = Tools.new(config["economy"])
 	pushback = Pushback.new(config["pushback"])
 	# Not `Place.new` itself: that doesn't compile in an exported release (#98).
 	register_kind("place", func() -> Entity: return Place.new())

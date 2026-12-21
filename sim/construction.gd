@@ -211,31 +211,16 @@ static func step(
 	if is_time_up:
 		villager.reserved = {}
 		return false
-	if not villager.carrying.is_empty():
-		return _put_away(villager, world)
+	if not villager.carrying.is_empty():  # of no use here
+		return world.stores.put_away(villager, world)
 	return _fetch(villager, site, world) or _build(villager, site, world)
-
-
-## Brings goods this site has no use for to a store first.
-static func _put_away(villager: Villager, world: RefCounted) -> bool:
-	var stores: Array = world.entities_of("place").filter(
-		func(place: Place) -> bool: return place.is_store
-	)
-	var store: Place = Place.nearest(stores, villager, world)
-	if store == null:
-		return false
-	if villager.place != store.id:
-		return villager.walk_to(store.id, world)
-	for item: String in villager.carrying.keys():
-		world.stores.put(villager, item, villager.carrying[item], world)
-	return true
 
 
 ## Reserves a load of something that's missing and goes to get it.
 static func _fetch(villager: Villager, site: Place, world: RefCounted) -> bool:
 	var wanted := _still_to_fetch(site, villager, world)
 	for item: String in wanted:
-		var store := _store_with(item, villager, world)
+		var store: Place = world.stores.nearest_with(item, villager, world)
 		if store == null:
 			continue
 		var count := mini(wanted[item], Items.carry(item))
@@ -255,8 +240,9 @@ static func _build(villager: Villager, site: Place, world: RefCounted) -> bool:
 	if villager.place != site.id:
 		return villager.walk_to(site.id, world)
 	if _can_build(site):
-		var pace: float = world.routine.work_pace(villager)
+		var pace: float = world.routine.work_pace(villager) * world.tools.speed_of(villager)
 		site.project["minutes"] = minf(site.project["minutes"] + pace, _minutes(site))
+		world.tools.wear(villager, pace / MINUTES_PER_HOUR, world)
 	if site.project["minutes"] < _minutes(site):
 		return true
 	site.finish(kind(site.building)["place"])
@@ -270,7 +256,7 @@ static func _needs(site: Place, villager: Villager, world: RefCounted) -> bool:
 	if _is_more_coming(site, villager, world):
 		return true
 	return _still_to_fetch(site, villager, world).keys().any(
-		func(item: String) -> bool: return _store_with(item, villager, world) != null
+		func(item: String) -> bool: return world.stores.nearest_with(item, villager, world) != null
 	)
 
 
@@ -309,12 +295,6 @@ static func _still_to_fetch(site: Place, villager: Villager, world: RefCounted) 
 			if left[item] <= 0:
 				left.erase(item)
 	return left
-
-
-static func _store_with(item: String, villager: Villager, world: RefCounted) -> Place:
-	var has_some := func(place: Place) -> bool:
-		return world.stores.available(place.id, item, world) > 0
-	return Place.nearest(world.entities_of("place").filter(has_some), villager, world)
 
 
 ## The site they're building at, or "".

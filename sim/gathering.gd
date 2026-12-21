@@ -60,7 +60,7 @@ static func step(
 
 ## A minute of work at a spot. Finishes the unit they're on if it's time, and starts
 ## the next. If someone else got the last one first, they've worked for nothing. At a
-## `pace` of 0.5 a unit takes twice as long.
+## `pace` of 0.5 a unit takes twice as long, and with a tool it's quicker.
 static func work_a_minute(
 	villager: Villager, task: Dictionary, spot: Place, pace: float, world: RefCounted
 ) -> void:
@@ -68,8 +68,10 @@ static func work_a_minute(
 		task.erase("work_until")
 		if spot.take_one():
 			world.stores.make(villager, spot.resource["item"], 1)
+			world.tools.wear(villager, 1.0, world)
 	if "work_until" not in task:
-		task["work_until"] = world.tick + ceili(spot.resource["minutes_per_unit"] / pace)
+		var speed: float = pace * world.tools.speed_of(villager)
+		task["work_until"] = world.tick + ceili(spot.resource["minutes_per_unit"] / speed)
 
 
 ## Something else in their hands has to go to a store first.

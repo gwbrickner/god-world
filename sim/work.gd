@@ -1,12 +1,14 @@
 extends RefCounted
-## What adults do during work hours (decision 0028): build, or gather one load at a
-## time of what their job is about, or of what the village needs most if that has run out.
+## What adults do during work hours (decision 0028): build, make things, or gather one
+## load at a time of what their job is about, or of what the village needs most if that has run out.
 
 const Construction := preload("res://construction.gd")
+const Crafting := preload("res://crafting.gd")
 const Gathering := preload("res://gathering.gd")
 const Items := preload("res://items.gd")
 const Jobs := preload("res://jobs.gd")
 const Place := preload("res://place.gd")
+const Tools := preload("res://tools.gd")
 const Villager := preload("res://villager.gd")
 
 const WORK := "work"
@@ -119,6 +121,10 @@ func _go_on(villager: Villager, world: RefCounted) -> bool:
 	var task := villager.task
 	if task["id"] == Construction.BUILD:
 		return Construction.step(villager, task, not is_time(world), false, world)
+	if task["id"] == Crafting.CRAFT:
+		return Crafting.step(villager, task, not is_time(world), world)
+	if task["id"] == Tools.FETCH:
+		return world.tools.step(villager, task, world)
 	return Gathering.step(villager, task, not is_time(world), false, world)
 
 
@@ -126,12 +132,28 @@ func _go_on(villager: Villager, world: RefCounted) -> bool:
 ## nearest place that has some. What they already hold comes first. {} if there's
 ## nothing to gather anywhere.
 func _next_task(villager: Villager, world: RefCounted) -> Dictionary:
+	for recipe: String in Jobs.recipes(villager.job):
+		if _is_wanted(recipe, villager, world):
+			var craft := Crafting.task_for(recipe, villager, world)
+			if not craft.is_empty():
+				return craft
+	var fetch: Dictionary = world.tools.task_for(villager, world)
+	if not fetch.is_empty():
+		return fetch
 	if villager.job == Jobs.builder():
 		var site := Construction.task_for(villager, world)
 		if not site.is_empty():
 			return site
 	var task := _task_for(Jobs.items(villager.job), villager, world)
 	return _task_for(_stock_targets.keys(), villager, world) if task.is_empty() else task
+
+
+## Whether the stores will have less than the village wants of what it makes.
+func _is_wanted(recipe: String, villager: Villager, world: RefCounted) -> bool:
+	return Crafting.recipe(recipe)["outputs"].keys().any(
+		func(item: String) -> bool:
+			return _expected(item, villager, world) < _stock_targets.get(item, 0)
+	)
 
 
 func _task_for(items: Array, villager: Villager, world: RefCounted) -> Dictionary:
@@ -173,6 +195,8 @@ func _expected(item: String, villager: Villager, world: RefCounted) -> int:
 			and world.entities[job["target"]].resource["item"] == item
 		):
 			held = maxi(held, Items.carry(item))
+		if other.task.get("id") == Crafting.CRAFT:
+			held = maxi(held, Crafting.recipe(other.task["recipe"])["outputs"].get(item, 0))
 		count += held
 	return count
 
