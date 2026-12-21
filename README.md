@@ -96,11 +96,11 @@ Couples form step by step (`sim/courting.gd`, the numbers are `courting` in the 
 
 A married couple can have a child (`sim/births.gd`, the numbers are `births` in the config) if there's a free bed at home, both are well and under 50, and the stores hold 3 days of food for everyone. It's born 3 days after the village first hears of it, and its parents choose the name in a morning plan. The names come from `content/names/first.json`. There are never more than 30 villagers.
 
+For now nothing changes families: the first families come from `content/villagers/`, and a world saved before that gets them when it loads. The brain and the inspector's details get everyone's family as `kin` (`sim/families.gd`).
+
 ### Fields
 
 A field is a building (`content/buildings/field.json`) that grows food through the year (`sim/farming.gd`, the numbers are `farming` in the config). Farmers plant it in spring, tend it for an hour a day in summer and bring in the harvest in autumn. What isn't harvested by winter is lost, and a crop that nobody tends gives half. `harvest` is what one well-tended field gives in a year. The morning hand-out makes one farmer for every 3 fields while the stores hold less than `food_days` of food for everyone, or when a crop is already in the ground. Villagers can ask for a field when food is short and there's less than one for every 3 of them.
-
-For now nothing changes families: the first families come from `content/villagers/`, and a world saved before that gets them when it loads. The brain and the inspector's details get everyone's family as `kin` (`sim/families.gd`).
 
 ### While you were away
 
