@@ -54,7 +54,7 @@ func _check_age(villager: Villager, world: World) -> PackedStringArray:
 	var problems := PackedStringArray()
 	if villager.id in _ages:
 		var last: Array = _ages[villager.id]
-		var expected: float = last[1] + (season - last[0]) * _years_per_season
+		var expected: float = last[1] + (season - last[0]) * world.ageing.years_per_season
 		if absf(villager.age - expected) > 0.01:
 			problems.append("%s is %s years old, not %s" % [villager.id, villager.age, expected])
 	_ages[villager.id] = [season, villager.age]

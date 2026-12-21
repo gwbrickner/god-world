@@ -21,7 +21,8 @@
     "wander_radius",
     "wander_linger_minutes",
     "urgent_need_below",
-    "thinking"
+    "thinking",
+    "ageing"
   ],
   "properties": {
     "id": {
@@ -554,6 +555,21 @@
           "type": "number",
           "minimum": 1,
           "description": "how much bigger a deep thought's prompt and answer are"
+        }
+      }
+    },
+    "ageing": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "years_per_season"
+      ],
+      "description": "phase 7 (decision 0039): years of age a villager gains at the start of every season. A placeholder Graeson tunes; changing it later only changes how fast they age from then on.",
+      "properties": {
+        "years_per_season": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 10
         }
       }
     }

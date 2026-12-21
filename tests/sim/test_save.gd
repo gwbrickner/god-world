@@ -114,7 +114,7 @@ func test_save_format_v6() -> void:
 		[
 			{"key": "has_starting_stock", "value": "0", "type": "text"},
 			{"key": "requests_made", "value": "0", "type": "text"},
-			{"key": "save_version", "value": "6", "type": "text"},
+			{"key": "save_version", "value": "7", "type": "text"},
 			{"key": "tick", "value": "5", "type": "text"},
 			{"key": "world_id", "value": world.world_id, "type": "text"},
 		]
@@ -303,17 +303,14 @@ func test_a_v5_save_starts_the_chronicle_empty() -> void:
 	assert_eq(again.chronicle.save_rows(), [[4, "Ana and Tom talked: the rain"]])
 
 
-func test_a_v6_save_gets_birth_seasons_and_the_first_families() -> void:
+func test_a_v6_save_gets_the_first_families() -> void:
 	var config := Content.load_object("config", "world")
 	var world := NewWorld.create(config)
 	assert_eq(NewWorld.populate(world), "")
-	for i in 11 * 1440:  # past the first season
-		world.step()
 	assert_true(_store.write(world), _store.error)
 	# As the last build before families left it: an age that never changed.
 	_execute(world, "DROP TABLE stages")
-	_execute(world, "DELETE FROM meta WHERE key = 'years_per_season'")
-	for field: String in ["birth_season", "parents"]:
+	for field: String in ["birth_tick", "parents"]:
 		_execute(world, "UPDATE entities SET data = json_remove(data, '$.%s')" % field)
 	_execute(
 		world, "UPDATE entities SET data = json_set(data, '$.age', 40) WHERE kind = 'villager'"
@@ -327,7 +324,7 @@ func test_a_v6_save_gets_birth_seasons_and_the_first_families() -> void:
 	var loaded := NewWorld.create(config)
 	assert_eq(loaded.restore(saved), "")
 	var elsie: RefCounted = loaded.entities["elsie"]
-	assert_eq([elsie.age, elsie.birth_season], [6, -5], "6 years old in the second season")
+	assert_eq([elsie.age, elsie.birth_tick], [6.0, -6 * 10 * 1440])
 	assert_eq(elsie.parents, ["tom", "mira"] as Array[String])
 	assert_eq(loaded.entities["oskar"].parents, ["hanne"] as Array[String])
 	assert_eq(loaded.entities["jory"].parents, ["ana"] as Array[String])
@@ -343,7 +340,7 @@ func test_a_v6_save_gets_birth_seasons_and_the_first_families() -> void:
 	assert_eq(again.restore(saved), "")
 	assert_eq(again.relationships.save_stage_rows(), [couples[0]])
 	assert_eq_deep(_states(again), _states(loaded))
-	assert_eq(again.entities["elsie"].age, 6)
+	assert_eq(again.entities["elsie"].age, 6.0)
 
 
 func test_incomplete_save_is_refused() -> void:
