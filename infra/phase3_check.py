@@ -115,15 +115,17 @@ async def readbacks(ws, times: int) -> None:
 async def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--readbacks", type=int, metavar="N", help="send each command N times and cancel")
+    parser.add_argument("--client", default=CLIENT, help=f"the world's client address (default {CLIENT})")
+    parser.add_argument("--stats", default=STATS, help=f"the brain's stats address (default {STATS})")
     args = parser.parse_args()
-    async with websockets.connect(CLIENT, max_size=None) as ws:
+    async with websockets.connect(args.client, max_size=None) as ws:
         await ws.send(envelope("hello", {"client_version": "phase3-check"}))
         await next_of(ws, "welcome")
         if args.readbacks:
             await readbacks(ws, args.readbacks)
         else:
             await well_check(ws)
-    with urllib.request.urlopen(STATS, timeout=10) as response:
+    with urllib.request.urlopen(args.stats, timeout=10) as response:
         print("\n/v1/stats:", json.dumps(json.load(response), indent=1))
 
 
