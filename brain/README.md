@@ -23,6 +23,6 @@ An option beats its environment variable.
 
 The prompts are in `godworld_brain/thought_prompt.txt` and `command_prompt.txt`.
 
-A command's plan is read back in a line the brain writes from the orders, never the model. The wording for each order is in `PHRASES` in `interpreter.py`; an order without any is read back by its label. The brain reads `content/orders/` (labels, and which orders can have an end time) and the world's start time from `content/`. A plan has to be confirmed within 10 real minutes.
+A command's plan is read back in a line the brain writes from the orders, never the model. The wording for each order is its `readback` in `content/orders/`; an order without any is read back by its label. The brain reads `content/orders/` (wording, and which orders can have an end time) and the world's start time from `content/`. A plan has to be confirmed within 10 real minutes.
 
 `llm.py` is the only way to the model: `LlamaServer.complete(messages, schema)` returns an object that matches the schema, or a `Failure` with the reason. Tests use `FakeLLM` instead. To ask the real model one question: `uv run python infra/check_llm.py --real` from the repo root.

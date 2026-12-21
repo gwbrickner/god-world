@@ -21,14 +21,6 @@ MAX_SUMMARY = 300
 
 TEMPLATE = Template((Path(__file__).parent / "command_prompt.txt").read_text())
 
-# How an order reads for several villagers and for one, without and with an end.
-# An order that isn't here is read back by its label.
-PHRASES = {
-    "go_to": (("walk to {target}", "walks to {target}"), ("wait at {target}", "waits at {target}")),
-    "go_home": (("go home", "goes home"), ("stay home", "stays home")),
-    "carry_on": (("go back to their own routine", "goes back to their own routine"), None),
-}
-
 
 class CannotDo(Exception):
     """No orders came of the command. The text tells Graeson why."""
@@ -151,11 +143,11 @@ class Interpreter:
         who = f"All {len(villagers)} villagers" if is_all else _names(villagers, command)
         end = f" until {self._end_text(order['until_tick'], tick)}" if "until_tick" in order else ""
         target = _target_text(order, command)
-        phrases = PHRASES.get(order["action"], (None, None))[1 if end else 0]
-        if phrases is None:
-            label = self._orders[order["action"]].label if order["action"] in self._orders else order["action"]
-            return f"{who}: {label}" + (f", {target}" if target else "") + end
-        return f"{who} {phrases[len(villagers) == 1].format(target=target)}{end}"
+        kind = self._orders.get(order["action"], Order(order["action"], False))
+        wording = kind.readback.get(("one" if len(villagers) == 1 else "many") + ("_until" if end else ""))
+        if wording is None:
+            return f"{who}: {kind.label}" + (f", {target}" if target else "") + end
+        return f"{who} {wording.replace('{target}', target)}{end}"
 
     def _end_text(self, end: int, tick: int) -> str:
         days = (self._start_minute + end) // MINUTES_PER_DAY - (self._start_minute + tick) // MINUTES_PER_DAY
