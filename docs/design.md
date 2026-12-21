@@ -198,6 +198,9 @@ The game starts on one island and opens up once the villagers can get off it.
 
 1. **Island era:** one village, small map, everything in full detail.
 2. **Crowding and boats:** once the island fills up and boatbuilding is known, settlers decide for themselves when to set out, usually led by restless or ambitious villagers.
+
+   Travel should be hard: trips across water or between villages need things (boats, supplies, the right tech) and carry real risk, rather than being free hops (Graeson, 2026-12-21).
+
 3. **Exploration:** the continent is hidden under fog and gets revealed as people explore.
 4. **New villages:** each settlement gets its own name, leader, culture traits, tech pace and favor with you.
 5. **Between villages:** trade routes, marriages across villages, rivalries, and eventually wars.
@@ -266,7 +269,7 @@ The `llm_hint` is the one line the AI sees for that action, which keeps prompts 
 
 Each phase ends with something you can actually watch run. Save and load exist from phase 1 on.
 
-1. **Foundations:** Godot project, headless server build in a Proxmox VM on the DL360, PC client connects to it. Flat island, 5 capsule villagers walking around with needs. No AI yet.
+1. **Foundations:** Godot project, headless server build in a Proxmox VM on the DL360, PC client connects to it. Flat island, 8 capsule villagers in 3 families walking around with needs. No AI yet.
    - Done when: villagers keep living after you close the client and are where you’d expect when you reopen it.
 2. **Time:** tick clock, idle, normal and fast-forward speeds, light detail level.
    - Done when: a full game day passes at each speed without anything breaking.

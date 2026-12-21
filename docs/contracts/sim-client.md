@@ -1,8 +1,8 @@
 # Sim-client contract (v1)
 
-Written by lead on 2026-12-21 (decision 0014), to match Graeson's Phase 1 design (decision 0009): a watch-only PC client with a free camera and an inspector, linked to the sim by WebSocket and JSON snapshots. Commands from the client come in phase 3 and will extend this contract.
+Written by lead on 2026-12-21 (decision 0014), to match Graeson's Phase 1 design (decision 0009): a PC client with a free camera and an inspector, linked to the sim by WebSocket and JSON snapshots. Phase 2 adds speed control (`set_speed`, decision 0016). Commands to villagers come in phase 3 and will extend this contract.
 
-The sim owns the world. The client only draws it: it never changes world state and holds nothing that the sim doesn't send.
+The sim owns the world. The client draws it and can change only the world's speed. It never changes world state and holds nothing that the sim doesn't send.
 
 ## Transport
 
@@ -32,6 +32,7 @@ The sim owns the world. The client only draws it: it never changes world state a
 | `snapshot` | sim → client | Where every villager is and what they're doing, after a tick. |
 | `inspect` | client → sim | Graeson clicked a villager: ask for their details. |
 | `villager_detail` | sim → client | The answer to one `inspect`. |
+| `set_speed` | client → sim | Graeson changed the speed (phase 2). |
 
 ### Connecting
 
@@ -52,6 +53,15 @@ Each villager, every time: `id`, `x`, `z`, `place` (the place they're at, or `nu
 ### inspect and villager_detail
 
 The inspector asks only when Graeson opens it, and again each game minute while it stays open. The answer echoes the request's `id` in `re`. An unknown or departed villager comes back `found: false`, with no `villager`. The details are the snapshot fields plus `name`, `family`, `house`, `age` (in game years) and `traits` (0 to 1). Later phases add memories and relationships here.
+
+### Speed (phase 2)
+
+`welcome` and every `snapshot` carry `speed`: `mode` (`idle`, `normal` or `fast`) and `until_tick` (the tick a fast-forward target ends at, or `null`). Decision 0016 sets the rules:
+
+- `set_speed` with `mode: fast` and no `until` is a toggle that stays on until a `set_speed` with `mode: normal`.
+- `until` can be `{"next": "morning"}` (06:00), `{"next": "season"}`, or `{"days": N}` (1 to 40). The sim works out `until_tick` and returns to normal when it gets there.
+- A client can't ask for idle. The world goes idle on its own when the last client disconnects, and that cancels any fast-forward. The first client to connect brings it back to normal.
+- With several clients connected, the last `set_speed` wins. Everyone sees the change in the next snapshot.
 
 ## Versioning
 

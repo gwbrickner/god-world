@@ -14,5 +14,10 @@
   "autosave_every_ticks": 60,
   "max_catchup_ticks_per_frame": 10,
   "client_port": 8770,
-  "max_snapshots_per_second": 4
+  "max_snapshots_per_second": 4,
+  "seconds_per_tick": {
+    "idle": 15,
+    "normal": 5,
+    "fast": 0.8
+  }
 }

@@ -23,7 +23,8 @@
         "world_static",
         "snapshot",
         "inspect",
-        "villager_detail"
+        "villager_detail",
+        "set_speed"
       ]
     },
     "id": {
