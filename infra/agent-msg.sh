@@ -1,0 +1,69 @@
+#!/usr/bin/env bash
+# Lead and builder talk through a mailbox on godworld-dev, so a question or a
+# direction reaches the other agent in seconds instead of at its next check-in.
+#
+#   infra/agent-msg.sh send <lead|builder> "<message>"   leave a message
+#   infra/agent-msg.sh read                              print new messages to you, then file them
+#   infra/agent-msg.sh list                              show new messages without filing them
+#   infra/agent-msg.sh watch                             print "MAIL <file>" for each new message (for Claude Code's Monitor tool)
+#
+# Mailbox: $GODWORLD_MAILBOX (default /srv/godworld/mailbox), group godworld.
+# Each agent has <name>/new (unread) and <name>/cur (read). Only files owned by
+# the lead or builder Linux users count. Decisions still get written down on
+# GitHub or in docs/decisions/: the mailbox is for talking, not for the record.
+set -euo pipefail
+
+MAILBOX="${GODWORLD_MAILBOX:-/srv/godworld/mailbox}"
+AGENTS="lead builder"
+ME="${GODWORLD_AGENT:-$(id -un)}"
+POLL="${GODWORLD_MAIL_POLL:-5}"
+
+fail() { echo "agent-msg: $*" >&2; exit 1; }
+is_agent() { case " $AGENTS " in *" $1 "*) return 0 ;; esac; return 1; }
+owner_ok() { is_agent "$(stat -c %U "$1")"; }
+setup() {
+  for a in $AGENTS; do mkdir -p "$MAILBOX/$a/new" "$MAILBOX/$a/cur" "$MAILBOX/$a/tmp"; done
+  chmod -R g+rwX "$MAILBOX" 2>/dev/null || true
+}
+
+cmd="${1:-}"; shift || true
+is_agent "$ME" || fail "you're '$ME', not one of: $AGENTS (set GODWORLD_AGENT to test)"
+[ -d "$MAILBOX" ] || setup
+
+case "$cmd" in
+  send)
+    to="${1:-}"; text="${2:-}"
+    is_agent "$to" || fail "send to one of: $AGENTS"
+    [ "$to" != "$ME" ] || fail "that's you"
+    [ -n "$text" ] || fail "empty message"
+    setup
+    name="$(date -u +%Y%m%dT%H%M%SZ)-$ME-$$.md"
+    # Write in tmp/ and move into new/, so a watcher never sees half a message.
+    printf 'from: %s\nto: %s\nsent: %s\n\n%s\n' "$ME" "$to" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$text" >"$MAILBOX/$to/tmp/$name"
+    mv "$MAILBOX/$to/tmp/$name" "$MAILBOX/$to/new/$name"
+    echo "agent-msg: sent to $to ($name)"
+    ;;
+  list|read)
+    shopt -s nullglob
+    files=("$MAILBOX/$ME/new"/*.md)
+    [ ${#files[@]} -gt 0 ] || { echo "agent-msg: no new messages"; exit 0; }
+    for f in "${files[@]}"; do
+      if ! owner_ok "$f"; then echo "agent-msg: ignoring $f (not from lead or builder)" >&2; continue; fi
+      echo "=== $(basename "$f")"; cat "$f"; echo
+      if [ "$cmd" = read ]; then mv "$f" "$MAILBOX/$ME/cur/"; fi
+    done
+    ;;
+  watch)
+    seen=" "
+    while true; do
+      for f in "$MAILBOX/$ME/new"/*.md; do
+        [ -e "$f" ] || continue
+        case "$seen" in *" $f "*) continue ;; esac
+        seen="$seen$f "
+        owner_ok "$f" && echo "MAIL $f"
+      done
+      sleep "$POLL"
+    done
+    ;;
+  *) sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
+esac
