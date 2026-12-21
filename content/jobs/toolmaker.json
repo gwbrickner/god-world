@@ -1,0 +1,9 @@
+{
+  "id": "toolmaker",
+  "label": "toolmaker",
+  "kind": "craft",
+  "recipes": [
+    "tool"
+  ],
+  "trait": "curious"
+}

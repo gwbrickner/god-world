@@ -1,0 +1,9 @@
+{
+  "id": "woodcutter",
+  "label": "woodcutter",
+  "kind": "gather",
+  "items": [
+    "wood"
+  ],
+  "trait": "brave"
+}

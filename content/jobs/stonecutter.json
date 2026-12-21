@@ -1,0 +1,11 @@
+{
+  "id": "stonecutter",
+  "label": "stone cutter",
+  "kind": "gather",
+  "items": [
+    "stone",
+    "clay",
+    "ore"
+  ],
+  "trait": "driven"
+}

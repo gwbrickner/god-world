@@ -2,23 +2,31 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/gwbrickner/god-world/schemas/building.schema.json",
   "title": "Building",
-  "description": "EXAMPLE schema, copied field-for-field from the design doc's bakery example. Not final: the real building schema gets designed with Graeson in phase 5.",
+  "description": "Something villagers can build (content/buildings/<id>.json). A finished building becomes a place. Decisions 0028 and 0030; numbers are lead's placeholders.",
   "type": "object",
   "additionalProperties": false,
   "required": [
     "id",
+    "label",
     "era",
     "requires_tech",
     "cost",
     "build_hours",
     "workers",
-    "provides_actions",
-    "model"
+    "footprint",
+    "stages",
+    "place"
   ],
   "properties": {
     "id": {
       "type": "string",
       "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "label": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40,
+      "description": "\"storehouse\": in read-backs and the client"
     },
     "era": {
       "type": "string"
@@ -26,33 +34,106 @@
     "requires_tech": {
       "type": "array",
       "items": {
-        "type": "string"
-      }
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_]*$"
+      },
+      "description": "techs it needs (phase 8); a building with any is not offered until then"
     },
     "cost": {
       "type": "object",
+      "propertyNames": {
+        "pattern": "^[a-z][a-z0-9_]*$"
+      },
       "additionalProperties": {
         "type": "integer",
-        "minimum": 0
-      }
+        "minimum": 1
+      },
+      "description": "item id -> count, taken from stores as building goes on"
     },
     "build_hours": {
       "type": "integer",
-      "minimum": 1
+      "minimum": 1,
+      "description": "builder-hours of work in all; two builders take half as long"
     },
     "workers": {
       "type": "integer",
-      "minimum": 1
+      "minimum": 1,
+      "description": "most builders at once"
     },
-    "provides_actions": {
+    "footprint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "w",
+        "d"
+      ],
+      "properties": {
+        "w": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "d": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      },
+      "description": "metres; nobody may stand inside once the foundation is down"
+    },
+    "stages": {
       "type": "array",
+      "minItems": 1,
       "items": {
-        "type": "string"
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 30
+      },
+      "description": "what it looks like as it goes up (\"foundation\", \"walls\", \"roof\"); each takes an equal share of build_hours"
+    },
+    "place": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "provides"
+      ],
+      "description": "the place it becomes when done",
+      "properties": {
+        "provides": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "description": "actions it offers, as a place's provides (\"sleep\")"
+        },
+        "stores": {
+          "type": "boolean",
+          "description": "a village store (decision 0028)"
+        },
+        "beds": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "for a house: how many can sleep there"
+        },
+        "spoil_factor": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "with one of these in the village, food spoils this many times as fast (drying rack)"
+        },
+        "recipes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "description": "what can be made here, from content/recipes/ (workshop)"
+        }
       }
     },
     "model": {
       "type": "string",
-      "pattern": "^res://"
+      "pattern": "^res://",
+      "description": "3D model; until phase 9 the client draws a box"
     }
   }
 }

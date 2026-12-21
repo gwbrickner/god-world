@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/gwbrickner/god-world/schemas/job.schema.json",
+  "title": "Job",
+  "description": "A villager's work during work hours (content/jobs/<id>.json). Each morning the sim gives every adult a job by rule; Graeson can set one (decision 0028 point 3).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "label",
+    "kind"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "label": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 30,
+      "description": "\"woodcutter\""
+    },
+    "kind": {
+      "enum": [
+        "gather",
+        "build",
+        "craft"
+      ],
+      "description": "gather: bring in `items` from places that give them; build: work on open projects; craft: make `recipes` at a building that has them"
+    },
+    "items": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_]*$"
+      },
+      "description": "for gather: the items this job brings in"
+    },
+    "recipes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_]*$"
+      },
+      "description": "for craft"
+    },
+    "skill": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "description": "the villager skill that makes someone a better pick (phase 5 has none yet; traits decide)"
+    },
+    "trait": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "description": "the villager trait that suits this job: once the village's needs decide which jobs to fill, the people highest in it get them (decision 0030)"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "gather"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "items"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "craft"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "recipes"
+        ]
+      }
+    }
+  ]
+}

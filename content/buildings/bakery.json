@@ -1,5 +1,6 @@
 {
   "id": "bakery",
+  "label": "bakery",
   "era": "medieval",
   "requires_tech": [
     "milling"
@@ -10,8 +11,20 @@
   },
   "build_hours": 30,
   "workers": 2,
-  "provides_actions": [
-    "bake_bread"
+  "footprint": {
+    "w": 6,
+    "d": 6
+  },
+  "stages": [
+    "foundation",
+    "walls",
+    "oven",
+    "roof"
   ],
+  "place": {
+    "provides": [
+      "bake_bread"
+    ]
+  },
   "model": "res://models/medieval/bakery.glb"
 }

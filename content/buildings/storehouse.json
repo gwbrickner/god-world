@@ -1,0 +1,25 @@
+{
+  "id": "storehouse",
+  "label": "storehouse",
+  "era": "medieval",
+  "requires_tech": [],
+  "cost": {
+    "wood": 30,
+    "stone": 10
+  },
+  "build_hours": 16,
+  "workers": 2,
+  "footprint": {
+    "w": 5,
+    "d": 4
+  },
+  "stages": [
+    "foundation",
+    "walls",
+    "roof"
+  ],
+  "place": {
+    "provides": [],
+    "stores": true
+  }
+}

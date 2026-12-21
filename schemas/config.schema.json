@@ -231,7 +231,8 @@
             "interrupts_sleep",
             "ignored_need_weight",
             "trip_weight",
-            "replaces_plan_goal"
+            "replaces_plan_goal",
+            "leaves_work"
           ],
           "properties": {
             "interrupts_eating_or_talking": {
@@ -258,6 +259,12 @@
               "type": "number",
               "minimum": 0,
               "maximum": 1
+            },
+            "leaves_work": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "description": "an order that takes a villager away from their work during work hours (decision 0028 point 3)"
             }
           },
           "description": "decision 0024: the parts of an order's cost"
@@ -390,6 +397,90 @@
         }
       },
       "description": "store place id -> item -> count a world starts with; a world that gets this from an update gets it once (decision 0028, point 6; placeholder)"
+    },
+    "work_hours": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "start",
+        "end",
+        "meal"
+      ],
+      "properties": {
+        "start": {
+          "type": "string",
+          "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+        },
+        "end": {
+          "type": "string",
+          "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+        },
+        "meal": {
+          "type": "string",
+          "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+        }
+      },
+      "description": "decision 0028 point 5: when adults work, with a meal break at `meal`; placeholder"
+    },
+    "economy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "stock_targets",
+        "tool_speed",
+        "tool_uses",
+        "spoil_per_day",
+        "hungry_work_factor",
+        "hungry_trust_step"
+      ],
+      "description": "decision 0028; all placeholders Graeson can tune",
+      "properties": {
+        "stock_targets": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "description": "item -> how much the village wants in store; jobs go to what's furthest below its target"
+        },
+        "tool_speed": {
+          "type": "number",
+          "minimum": 1,
+          "description": "a villager with a tool gathers and builds this many times as fast (point 8)"
+        },
+        "tool_uses": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "items gathered or builder-hours worked before a tool wears out"
+        },
+        "spoil_per_day": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "share of the food in each store that spoils at midnight, before any drying rack's spoil_factor"
+        },
+        "hungry_work_factor": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "description": "work speed while hunger is urgent (point 6)"
+        },
+        "hungry_trust_step": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "trust lost each game day a villager's hunger was urgent (point 6)"
+        },
+        "max_builder_share": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "description": "most of the adults the morning rule makes builders, so someone still gathers (#199)"
+        }
+      }
     }
   }
 }
