@@ -21,6 +21,11 @@ var project := {}
 ## drying rack.
 var spoil_factor := 1.0
 
+## What a field grows, an item id, and how its crop is doing (see farming.gd). "" and {} for
+## any other place.
+var grows := ""
+var crop := {}
+
 ## In a store: item id -> the part of a unit that has spoiled so far, since only
 ## whole units go. See Stores.step().
 var spoiling: Dictionary[String, float] = {}
@@ -49,6 +54,7 @@ func setup(content: Dictionary) -> void:
 	radius = content["radius"]
 	provides.assign(content["provides"])
 	is_store = content.get("stores", false)
+	_set_field(content.get("grows", ""), content.get("crop", {}))
 	building = content.get("building", "")
 	w = content.get("w", 0.0)
 	d = content.get("d", 0.0)
@@ -67,6 +73,16 @@ func finish(becomes: Dictionary) -> void:
 	provides.assign(becomes["provides"])
 	is_store = becomes.get("stores", false)
 	spoil_factor = becomes.get("spoil_factor", 1.0)
+	_set_field(becomes.get("grows", ""), {})
+
+
+func _set_field(item: String, state: Dictionary) -> void:
+	grows = item
+	crop = {}
+	if not grows.is_empty():
+		crop = {"state": "empty", "minutes": 0.0, "tended": 0, "left": 0}.merged(state, true)
+		crop["tended"] = int(crop["tended"])
+		crop["left"] = int(crop["left"])
 
 
 ## The one of these places closest to a villager, or null. Settles them first, since
@@ -120,6 +136,8 @@ func save_state() -> Dictionary:
 		"project": project,
 		"spoil_factor": spoil_factor,
 		"spoiling": spoiling,
+		"grows": grows,
+		"crop": crop,
 	}
 
 

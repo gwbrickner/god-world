@@ -45,6 +45,7 @@ const Calendar := preload("res://calendar.gd")
 const Chronicle := preload("res://chronicle.gd")
 const Courting := preload("res://courting.gd")
 const Entity := preload("res://entity.gd")
+const Farming := preload("res://farming.gd")
 const Households := preload("res://households.gd")
 const PathFinder := preload("res://path_finder.gd")
 const Place := preload("res://place.gd")
@@ -86,6 +87,7 @@ var ageing: Ageing
 var deaths: Deaths
 var courting: Courting
 var births: Births
+var farming: Farming
 
 var tools: Tools
 
@@ -129,6 +131,7 @@ func _init(config: Dictionary) -> void:
 	deaths = Deaths.new(config)
 	courting = Courting.new(config)
 	births = Births.new(config)
+	farming = Farming.new(config)
 	tools = Tools.new(config["economy"])
 	pushback = Pushback.new(config["pushback"])
 	# Not `Place.new` itself: that doesn't compile in an exported release (#98).
@@ -157,6 +160,7 @@ func step() -> void:
 	Households.step(self)
 	births.step(self)
 	stores.step(self)
+	farming.step(self)
 	requests.step(self)
 	if routine != null:
 		routine.step(self)

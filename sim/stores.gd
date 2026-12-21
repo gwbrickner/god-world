@@ -13,6 +13,9 @@ const Items := preload("res://items.gd")
 const Place := preload("res://place.gd")
 const Villager := preload("res://villager.gd")
 
+## How many villagers the food target in the config is meant for.
+const VILLAGERS_FED := 8
+
 ## Item id -> how many there have ever been, and how many are gone.
 var made: Dictionary[String, int] = {}
 var used: Dictionary[String, int] = {}
@@ -23,6 +26,7 @@ var has_starting_stock := false
 var _reservation_minutes := 0
 var _starting_stock: Dictionary
 var _spoil_per_day := 0.0
+var _targets: Dictionary
 
 
 ## Takes the parsed content/config/world.json.
@@ -30,6 +34,29 @@ func _init(config: Dictionary) -> void:
 	_reservation_minutes = int(config["reservation_minutes"])
 	_starting_stock = config["starting_stock"]
 	_spoil_per_day = config["economy"]["spoil_per_day"]
+	_targets = config["economy"]["stock_targets"]
+
+
+## Everything the village wants to have some of.
+func wanted() -> Array:
+	return _targets.keys()
+
+
+## How many of an item the village wants to have. The number in the config is for a village
+## of up to 8, and a bigger one wants more food.
+func target(item: String, world: RefCounted) -> float:
+	var villagers: int = world.entities_of("villager").size() if item in Items.foods() else 0
+	return _targets.get(item, 0) * maxf(villagers / float(VILLAGERS_FED), 1.0)
+
+
+## How long the food in the stores lasts everyone.
+func days_of_food(world: RefCounted) -> float:
+	var stock := totals(world)
+	var food := 0.0
+	for item: String in Items.foods():
+		food += stock.get(item, 0) * Items.food(item)
+	var eaten: float = world.routine.hunger_a_day() * world.entities_of("villager").size()
+	return food / eaten if eaten > 0.0 else INF
 
 
 ## Once in a world's life: fills the stores with what worlds start with.

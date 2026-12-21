@@ -10,7 +10,6 @@ extends RefCounted
 const Content := preload("res://content.gd")
 const Families := preload("res://families.gd")
 const Households := preload("res://households.gd")
-const Items := preload("res://items.gd")
 const Place := preload("res://place.gd")
 const Traits := preload("res://traits.gd")
 const Villager := preload("res://villager.gd")
@@ -89,19 +88,6 @@ func load_rows(rows: Array) -> void:
 		on_the_way.append(child)
 
 
-## How much food the whole village eats in a day, in units of hunger.
-static func _eaten_a_day(world: RefCounted) -> float:
-	return world.routine.hunger_a_day() * world.entities_of("villager").size()
-
-
-static func _food_in_stores(world: RefCounted) -> float:
-	var totals: Dictionary = world.stores.totals(world)
-	var sum := 0.0
-	for item: String in Items.foods():
-		sum += totals.get(item, 0) * Items.food(item)
-	return sum
-
-
 func _maybe_start(a: Villager, b: Villager, world: RefCounted) -> void:
 	if not _can_start(a, b, world):
 		return
@@ -144,7 +130,7 @@ func _can_start(a: Villager, b: Villager, world: RefCounted) -> bool:
 		return false
 	if _free_beds(world.entities[a.house], world) < 1:
 		return false
-	return _food_in_stores(world) >= _rules["min_food_days"] * _eaten_a_day(world)
+	return world.stores.days_of_food(world) >= _rules["min_food_days"]
 
 
 ## Without those that a child on the way will need.

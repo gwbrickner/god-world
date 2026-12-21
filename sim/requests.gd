@@ -52,7 +52,6 @@ var expire_days := 0
 
 var _max_open := 0
 var _offers_per_day := 0
-var _stock_targets: Dictionary
 
 
 ## Takes the parsed content/config/world.json.
@@ -60,7 +59,6 @@ func _init(config: Dictionary) -> void:
 	_max_open = int(config["proposals"]["max_open"])
 	expire_days = int(config["proposals"]["expire_days"])
 	_offers_per_day = int(config["proposals"]["offers_per_day"])
-	_stock_targets = config["economy"]["stock_targets"]
 
 
 ## Once a game hour: closes the buildings that nobody answered in time, or that don't
@@ -84,7 +82,7 @@ func offer(villager: Villager, world: RefCounted) -> Dictionary:
 	var ids: Array = offered["buildings"].map(
 		func(target: Dictionary) -> String: return target["id"]
 	)
-	var needs := VillageNeeds.lines(ids, _stock_targets, world)
+	var needs := VillageNeeds.lines(ids, world)
 	if needs.is_empty():
 		offered["buildings"] = []  # the village lacks nothing that they could ask for
 	else:
