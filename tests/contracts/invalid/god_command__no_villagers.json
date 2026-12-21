@@ -1,0 +1,30 @@
+{
+  "v": 1,
+  "type": "god_command",
+  "id": "sim-000124",
+  "tick": 18241,
+  "body": {
+    "command_id": "cmd-0007",
+    "text": "everyone go to the well",
+    "source": "pc",
+    "scope": {
+      "all": true
+    },
+    "menu": [
+      {
+        "id": "go_to",
+        "hint": "Walk to a place",
+        "targets": [
+          {
+            "id": "well",
+            "label": "The well"
+          },
+          {
+            "id": "food_store",
+            "label": "The food store"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -9,6 +9,39 @@
     "source": "pc",
     "scope": {
       "all": true
-    }
+    },
+    "villagers": [
+      {
+        "id": "mira",
+        "name": "Mira Holt",
+        "family": "holt"
+      },
+      {
+        "id": "tom",
+        "name": "Tom Holt",
+        "family": "holt"
+      },
+      {
+        "id": "ana",
+        "name": "Ana Reed",
+        "family": "reed"
+      }
+    ],
+    "menu": [
+      {
+        "id": "go_to",
+        "hint": "Walk to a place",
+        "targets": [
+          {
+            "id": "well",
+            "label": "The well"
+          },
+          {
+            "id": "food_store",
+            "label": "The food store"
+          }
+        ]
+      }
+    ]
   }
 }

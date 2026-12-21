@@ -20,3 +20,7 @@ How the sim and the brain talk, and what they send, for phases 1 to 3.
 The options in bold, and the draft approved as written: `docs/contracts/sim-brain.md`, `schemas/messages/`, `tests/contracts/`.
 
 Still open: the pushback rule check's formula and numbers. It will get its own `question` issue, and nothing that depends on it gets marked `ready`.
+
+## Amended
+
+2026-12-21 (lead, decision 0013): `god_command` gained required `villagers` and `menu` so the interpreter can read a command without world state of its own. Nothing was built against `god_command` yet, so `v` stays 1.
