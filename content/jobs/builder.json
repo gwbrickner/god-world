@@ -1,5 +1,6 @@
 {
   "id": "builder",
   "label": "builder",
-  "kind": "build"
+  "kind": "build",
+  "trait": "kind"
 }

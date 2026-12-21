@@ -231,7 +231,8 @@
             "interrupts_sleep",
             "ignored_need_weight",
             "trip_weight",
-            "replaces_plan_goal"
+            "replaces_plan_goal",
+            "leaves_work"
           ],
           "properties": {
             "interrupts_eating_or_talking": {
@@ -258,6 +259,12 @@
               "type": "number",
               "minimum": 0,
               "maximum": 1
+            },
+            "leaves_work": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "description": "an order that takes a villager away from their work during work hours (decision 0028 point 3)"
             }
           },
           "description": "decision 0024: the parts of an order's cost"
