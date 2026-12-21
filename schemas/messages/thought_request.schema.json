@@ -299,7 +299,7 @@
         },
         "village_needs": {
           "type": "array",
-          "maxItems": 4,
+          "maxItems": 5,
           "items": {
             "$ref": "common.schema.json#/$defs/line"
           },
