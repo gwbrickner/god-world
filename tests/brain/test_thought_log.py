@@ -60,7 +60,7 @@ def test_what_is_written_down(tmp_path):
     assert entry.pop("at").endswith("+00:00")
     assert entry == {
         "request": REQUEST["body"],
-        "memories": {},
+        "memories": {"v-mira": []},
         "messages": [{"role": "user", "content": build_prompt(REQUEST["body"])}],
         "raw": '{"action": ...',
         "answer": IDLE,

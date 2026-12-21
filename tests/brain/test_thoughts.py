@@ -10,12 +10,12 @@ from godworld_brain import messages
 from godworld_brain.app import create_app
 from godworld_brain.config import Config
 from godworld_brain.fake_llm import FakeLLM
-from godworld_brain.llm import Failure
+from godworld_brain.llm import LLM, Failure, Reply, check_answer
 from godworld_brain.stats import Stats
 from godworld_brain.thought_queue import PRIORITY, ThoughtQueue
 from godworld_brain.thoughts import TEMPLATE, build_prompt, think
 
-TOM = {"id": "tom", "name": "Tom Holt", "traits": {"kind": 0.9}, "relationship": -0.25}
+TOM = {"id": "tom", "name": "Tom Holt", "traits": {"kind": 0.9}, "needs": {"rest": 21}, "relationship": -0.25}
 TALK = {"action": "talk_to", "target": "tom", "reason": "I like Tom.", "summary": "Mira asked Tom about lunch"}
 
 EXAMPLES = Path(__file__).resolve().parents[1] / "contracts/examples"
@@ -97,7 +97,7 @@ def test_the_prompt_holds_the_whole_request():
         "curious 0.8",
         "cooking 34",
         "0.62",
-        "- hunger 41",
+        "hunger a problem",
         "autumn day 6, year 2, 07:10",
         "light rain, cold north wind",
         "Holt house",
@@ -143,6 +143,55 @@ def meeting(name: str = "meet") -> dict:
     return request(name, "meeting") | {"menu": menu, "others": [TOM]}
 
 
+def goal(action: str, target: str | None = None) -> dict:
+    return {"action": action, "target": target}
+
+
+WELL = goal("go_to", "well") | {"reason": "I'm thirsty."}
+
+
+def test_a_plan_can_have_up_to_three_goals():
+    plan = WELL | {"then": [goal("go_to", "mill"), goal("idle")]}
+    assert answer_to(REQUEST["body"], plan) == {"re": "tr-000045", "villager_id": "v-mira", "status": "ok"} | plan
+    assert answer_to(REQUEST["body"], WELL | {"then": [goal("idle")] * 3})["status"] == "failed"
+    assert answer_to(request("a", "event"), plan)["status"] == "failed", "only plans have more than one"
+
+
+def test_goals_off_the_menu_are_left_out_of_a_plan():
+    plan = WELL | {"then": [goal("fly"), goal("go_to", "mill")]}
+    assert answer_to(REQUEST["body"], plan)["then"] == [goal("go_to", "mill")]
+    first_is_bad = answer_to(REQUEST["body"], WELL | {"target": "moon", "then": [goal("go_to", "mill")]})
+    assert (first_is_bad["action"], first_is_bad["target"]) == ("go_to", "mill")
+    assert "then" not in first_is_bad
+    assert "then" not in answer_to(REQUEST["body"], WELL | {"then": [goal("idle", "well")]})
+
+
+def test_a_plan_with_nothing_usable_fails():
+    assert answer_to(REQUEST["body"], WELL | {"target": "moon", "then": [goal("fly")]})["status"] == "failed"
+
+    class Broken(LLM):
+        async def ask(self, messages, schema):
+            return Reply(check_answer('{"action": "go_to", "tar', schema), '{"action": "go_to", "tar')
+
+    assert asyncio.run(think(REQUEST["body"], Broken()))["status"] == "failed"
+
+
+def test_a_plan_prompt_has_memories_and_relationships():
+    llm = FakeLLM([IDLE])
+    recalled = []
+
+    def recall(villager_id, kind):
+        recalled.append((villager_id, kind))
+        return ["Mira ate"]
+
+    asyncio.run(think(REQUEST["body"] | {"others": [TOM]}, llm, recall=recall))
+    prompt = llm.asked[0].messages[0]["content"]
+    assert recalled == [("v-mira", "morning_plan")]
+    assert "## What Mira Holt remembers, newest first\n\n- Mira ate\n" in prompt
+    assert "others\n\n- Tom Holt: they don't like each other\n" in prompt
+    assert '"then"' in prompt
+
+
 def test_a_talk_gets_a_summary_and_a_tone():
     good = TALK | {"tone": "warm"}
     assert answer_to(meeting(), good) == {"re": "meet", "villager_id": "v-mira", "status": "ok"} | good
@@ -173,6 +222,7 @@ def test_a_talk_prompt_is_about_both_of_them():
     for text in [
         "how Mira Holt and Tom Holt got along",
         "## Tom Holt\n\n- Traits: kind 0.9",
+        "- Needs: rest urgent\n",
         "Mira Holt and Tom Holt don't like each other.",
     ]:
         assert text in prompt, text

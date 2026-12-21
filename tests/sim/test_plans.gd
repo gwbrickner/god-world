@@ -277,6 +277,27 @@ func test_a_goal_nobody_can_reach_is_given_up() -> void:
 	assert_eq(_tom.place, "well")
 
 
+func test_someone_who_keeps_walking_is_given_up() -> void:
+	_run(1)
+	var ana: Villager = _world.entities["ana"]
+	_tom.goals = [
+		{"id": "talk_to", "target": "ana", "is_reached": false},
+		{"id": "go_to", "target": "well", "is_reached": false},
+	]
+	_tom.activity = "idle"
+	var linger: int = Content.load_object("config", "world")["wander_linger_minutes"]
+	for i in linger + 2:
+		ana.destination = "food_store"
+		ana.arrival_tick = _world.tick + 100
+		_content_step(_world)
+		if i == linger / 2:
+			assert_eq(_tom.goals[0]["target"], "ana", "still waiting")
+			var loaded := Villager.new()
+			loaded.load_state(JSON.parse_string(JSON.stringify(_tom.save_state())))
+			assert_eq(loaded.goals, _tom.goals)
+	assert_eq(_tom.goals[0]["target"], "well")
+
+
 func test_plans_survive_a_restart() -> void:
 	_world.walk_speed = 2.0
 	_run(1)
