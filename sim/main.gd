@@ -29,6 +29,7 @@ const BrainLink := preload("res://brain_link.gd")
 const Client := preload("res://client/client.gd")
 const ClientSelfTest := preload("res://client/self_test.gd")
 const ClientServer := preload("res://client_server.gd")
+const Commands := preload("res://commands.gd")
 const Content := preload("res://content.gd")
 const NewWorld := preload("res://new_world.gd")
 const SaveStore := preload("res://save_store.gd")
@@ -64,6 +65,7 @@ var _stop_file := ""
 var _client_server: ClientServer
 var _brain := BrainLink.new()
 var _brain_url := NO_BRAIN
+var _commands: Commands
 var _client_port := ""  # "" = the one in the world settings
 
 
@@ -138,6 +140,7 @@ func _start_server(save_dir: String) -> void:
 	_speed.watched_changed.connect(func(is_watched: bool) -> void: _world.set_light(not is_watched))
 	if not _listen_for_clients():
 		return
+	_commands = Commands.new(_client_server, _brain)
 	# A new world is saved right away, so its id lasts from the first start.
 	if not _save():
 		return

@@ -1,0 +1,126 @@
+extends RefCounted
+## Relays Graeson's commands between the clients and the brain, and tells every
+## client where each one stands (the command sections of both contracts). It
+## only reads the world.
+
+const BrainLink := preload("res://brain_link.gd")
+const ClientServer := preload("res://client_server.gd")
+const Content := preload("res://content.gd")
+const Place := preload("res://place.gd")
+const Villager := preload("res://villager.gd")
+const World := preload("res://world.gd")
+
+const NO_BRAIN := "the brain isn't connected"
+const LOST_BRAIN := "the brain disconnected"
+
+
+class Command:
+	extends RefCounted
+	var re := ""  # the id of the client's message
+	var status := "thinking"  # or "planned", or "confirmed" while waiting for the orders
+
+
+var _clients: ClientServer
+var _brain: BrainLink
+var _orders: Array[Dictionary]
+var _open: Dictionary[String, Command] = {}
+var _commands_given := 0
+
+## Keeps ids from being used again after a restart.
+var _id_prefix := "cmd-%d" % int(Time.get_unix_time_from_system())
+
+
+func _init(clients: ClientServer, brain: BrainLink) -> void:
+	_clients = clients
+	_brain = brain
+	_orders = Content.load_all("orders")
+	clients.command_given.connect(_on_command)
+	clients.command_confirmed.connect(_on_confirm)
+	brain.received.connect(_on_brain_message)
+	brain.lost.connect(_on_brain_lost)
+
+
+func _on_command(world: World, re: String, text: String, scope: Dictionary) -> void:
+	_commands_given += 1
+	var id := "%s-%d" % [_id_prefix, _commands_given]
+	_open[id] = Command.new()
+	_open[id].re = re
+	if not _brain.is_open():
+		_finish(id, "failed", NO_BRAIN)
+		return
+	_tell(id, "thinking")
+	var body := {
+		"command_id": id,
+		"text": text,
+		"source": "pc",
+		"scope": scope,
+		"villagers": _villagers(world),
+		"menu": _menu(world),
+	}
+	_brain.send("god_command", body)
+
+
+func _on_confirm(id: String, confirmed: bool) -> void:
+	if not _is_waiting_as(id, "planned", "command_confirm"):
+		return
+	_brain.send("command_confirm", {"command_id": id, "confirmed": confirmed})
+	if confirmed:
+		_open[id].status = "confirmed"
+	else:
+		_finish(id, "cancelled")
+
+
+func _on_brain_message(type: String, body: Dictionary) -> void:
+	if type != "command_plan":
+		return
+	# The brain can give up at any time, such as when a plan was confirmed too late.
+	if body["orders"].is_empty() and body["re"] in _open:
+		_finish(body["re"], "failed", body["summary"])
+		return
+	if not _is_waiting_as(body["re"], "thinking", type):
+		return
+	_open[body["re"]].status = "planned"
+	_tell(body["re"], "planned", {"summary": body["summary"]})
+
+
+## The brain forgets its commands when the link drops, so nobody will answer.
+func _on_brain_lost() -> void:
+	for id: String in _open.keys():
+		_finish(id, "failed", LOST_BRAIN)
+
+
+func _is_waiting_as(id: String, status: String, message_type: String) -> bool:
+	if id in _open and _open[id].status == status:
+		return true
+	print("command: ignored a %s for %s, which isn't waiting for one" % [message_type, id])
+	return false
+
+
+func _finish(id: String, status: String, detail := "") -> void:
+	_tell(id, status, {} if detail.is_empty() else {"detail": detail})
+	_open.erase(id)
+
+
+func _tell(id: String, status: String, more := {}) -> void:
+	var body := {"re": _open[id].re, "command_id": id, "status": status}
+	_clients.broadcast("command_status", body.merged(more))
+
+
+func _villagers(world: World) -> Array:
+	var everyone := []
+	for villager: Villager in world.entities_of("villager"):
+		everyone.append({"id": villager.id, "name": villager.name, "family": villager.family})
+	return everyone
+
+
+func _menu(world: World) -> Array:
+	var places := []
+	for place: Place in world.entities_of("place"):
+		places.append({"id": place.id, "label": place.label})
+	var menu := []
+	for order in _orders:
+		var entry := {"id": order["id"], "hint": order["hint"]}
+		if order["target"] == "place":
+			entry["targets"] = places
+		menu.append(entry)
+	return menu

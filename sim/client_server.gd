@@ -3,6 +3,11 @@ extends RefCounted
 ## docs/contracts/sim-client.md. It only ever reads the world. Clients can change
 ## its speed, which decides how often ticks run and never what one does.
 
+## A client sent a command. `re` is the id of its message.
+signal command_given(world: RefCounted, re: String, text: String, scope: Dictionary)
+
+signal command_confirmed(command_id: String, confirmed: bool)
+
 const Messages := preload("res://client_messages.gd")
 const Speed := preload("res://speed.gd")
 
@@ -17,6 +22,8 @@ const OUTBOUND_BUFFER_BYTES := 1 << 20
 const POLICY_VIOLATION := 1008
 
 const MAX_FAST_FORWARD_DAYS := 40
+
+const MAX_COMMAND_LENGTH := 500
 
 const UPDATE_REASON := "update your client: this server speaks contract version %d"
 
@@ -35,6 +42,7 @@ var _clients: Array[Client] = []
 var _speed: Speed
 var _max_snapshots_per_second: float
 var _messages_sent := 0
+var _tick := 0  # the world's, as of the last poll
 var _id_pattern := RegEx.create_from_string("^[A-Za-z0-9_.:-]{1,64}$")
 
 
@@ -58,6 +66,7 @@ func client_count() -> int:
 
 ## Call once per frame, after the frame's ticks.
 func poll(world: RefCounted) -> void:
+	_tick = world.tick
 	while _listener.is_connection_available():
 		var client := Client.new()
 		client.peer.outbound_buffer_size = OUTBOUND_BUFFER_BYTES
@@ -74,6 +83,13 @@ func poll(world: RefCounted) -> void:
 			return client.peer.get_ready_state() != WebSocketPeer.STATE_CLOSED
 	)
 	_speed.set_client_count(_watching_count())
+
+
+## Sends a message to every client that has said hello.
+func broadcast(type: String, body: Dictionary) -> void:
+	for client in _clients:
+		if client.greeted and client.peer.get_ready_state() == WebSocketPeer.STATE_OPEN:
+			_send(client, type, body)
 
 
 ## Clients that have said hello and are still there.
@@ -112,12 +128,18 @@ func _handle(client: Client, text: String, world: RefCounted) -> String:
 	var message: Dictionary = json.data
 	match message["type"]:
 		"hello":
-			return _on_hello(client, message["body"], world)
+			problem = _on_hello(client, message["body"], world)
 		"inspect":
-			return _on_inspect(client, message, world)
+			problem = _on_inspect(client, message, world)
 		"set_speed":
-			return _on_set_speed(client, message["body"], world)
-	return "unknown message type"
+			problem = _on_set_speed(client, message["body"], world)
+		"command":
+			problem = _on_command(client, message, world)
+		"command_confirm":
+			problem = _on_command_confirm(client, message["body"])
+		_:
+			problem = "unknown message type"
+	return problem
 
 
 func _envelope_problem(message: Dictionary) -> String:
@@ -144,7 +166,7 @@ func _on_hello(client: Client, body: Dictionary, world: RefCounted) -> String:
 		return "bad hello"
 	client.greeted = true
 	_speed.set_client_count(_watching_count())
-	_send(client, "welcome", Messages.welcome(world, _speed, _max_snapshots_per_second), world)
+	_send(client, "welcome", Messages.welcome(world, _speed, _max_snapshots_per_second))
 	return ""
 
 
@@ -155,7 +177,7 @@ func _on_inspect(client: Client, message: Dictionary, world: RefCounted) -> Stri
 	if not _has_exactly(body, ["villager_id"]) or not _is_id(body["villager_id"]):
 		return "bad inspect"
 	var detail := Messages.villager_detail(world, message["id"], body["villager_id"])
-	_send(client, "villager_detail", detail, world)
+	_send(client, "villager_detail", detail)
 	return ""
 
 
@@ -175,6 +197,48 @@ func _on_set_speed(client: Client, body: Dictionary, world: RefCounted) -> Strin
 		_speed.go_fast(Speed.target_tick(body["until"], world.tick, world.calendar))
 		return ""
 	return "bad set_speed"
+
+
+func _on_command(client: Client, message: Dictionary, world: RefCounted) -> String:
+	if not client.greeted:
+		return "say hello first"
+	var body: Dictionary = message["body"]
+	if not _has_exactly(body, ["text", "scope"]) or not body["text"] is String:
+		return "bad command"
+	var length: int = body["text"].length()
+	if length < 1 or length > MAX_COMMAND_LENGTH or not _is_scope(body["scope"]):
+		return "bad command"
+	command_given.emit(world, message["id"], body["text"], body["scope"])
+	return ""
+
+
+func _on_command_confirm(client: Client, body: Dictionary) -> String:
+	if not client.greeted:
+		return "say hello first"
+	if (
+		not _has_exactly(body, ["command_id", "confirmed"])
+		or not _is_id(body["command_id"])
+		or not body["confirmed"] is bool
+	):
+		return "bad command_confirm"
+	command_confirmed.emit(body["command_id"], body["confirmed"])
+	return ""
+
+
+## {"all": true} or {"villagers": [at least one id, no id twice]}.
+func _is_scope(value: Variant) -> bool:
+	if not value is Dictionary:
+		return false
+	if _has_exactly(value, ["all"]):
+		return value["all"] is bool and value["all"]
+	if not _has_exactly(value, ["villagers"]) or not value["villagers"] is Array:
+		return false
+	var ids: Array = value["villagers"]
+	return (
+		not ids.is_empty()
+		and ids.all(_is_id)
+		and ids.all(func(id: String) -> bool: return ids.count(id) == 1)
+	)
 
 
 ## {"next": "morning"}, {"next": "season"} or {"days": 1 to 40}.
@@ -206,16 +270,16 @@ func _send_updates(client: Client, world: RefCounted) -> void:
 	var static_text := JSON.stringify(static_body)
 	if static_text != client.static_text:
 		client.static_text = static_text
-		_send(client, "world_static", static_body, world)
-	_send(client, "snapshot", Messages.snapshot(world, _speed), world)
+		_send(client, "world_static", static_body)
+	_send(client, "snapshot", Messages.snapshot(world, _speed))
 	client.snapshot_tick = world.tick
 	client.next_snapshot_msec = now + ceili(1000.0 / _max_snapshots_per_second)
 
 
-func _send(client: Client, type: String, body: Dictionary, world: RefCounted) -> void:
+func _send(client: Client, type: String, body: Dictionary) -> void:
 	_messages_sent += 1
 	var id := "sim-%06d" % _messages_sent
-	var message := {"v": VERSION, "type": type, "id": id, "tick": world.tick, "body": body}
+	var message := {"v": VERSION, "type": type, "id": id, "tick": _tick, "body": body}
 	client.peer.send_text(JSON.stringify(message))
 
 

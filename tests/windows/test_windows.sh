@@ -47,7 +47,7 @@ done
 
 timeout 90 "$GODOT" --headless --path "$(win "$ROOT/sim")" --log-file "$(win "$TMP/client.log")" \
   -s "$(win "$ROOT/tests/sim/client_probe.gd")" -- "$port" || fail "test client failed"
-tr -d '\r' <"$TMP/client.log" | (cd "$ROOT" && "$UV" run --frozen python tests/sim/check_client_messages.py) \
+tr -d '\r' <"$TMP/client.log" | (cd "$ROOT" && "$UV" run --frozen python tests/sim/check_client_messages.py --no-brain) \
   || fail "messages break the contract"
 
 # 3. The exported client against the same world, once it can self-test (#21).
