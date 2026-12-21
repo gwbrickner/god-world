@@ -132,12 +132,14 @@ func test_a_world_saved_in_the_middle_of_the_work_goes_on_the_same() -> void:
 	var store := SaveStore.new(DIR)
 	assert_true(store.write(_world))
 	var copy := NewWorld.create(_config)
-	copy.load_state(store.read(store.path_for(_world.world_id)))
+	assert_eq(copy.restore(store.read(store.path_for(_world.world_id))), "")
 	assert_eq(copy.entities[_field.id].crop, _field.crop)
 	for i in DAY:
 		_world.step()
 		copy.step()
-	assert_eq(copy.save_state(), _world.save_state())
+	assert_eq(copy.entities.keys(), _world.entities.keys())
+	for id: String in _world.entities:
+		assert_eq(copy.entities[id].save_state(), _world.entities[id].save_state(), id)
 
 
 func test_villagers_notice_when_food_is_short_and_there_are_few_fields() -> void:
@@ -206,7 +208,7 @@ func _midnights(season: int, count: int) -> void:
 
 func _go_to_season(season: int) -> void:
 	while _world.calendar.season(_world.tick) != season:
-		_world.tick += DAY
+		_world._tick += DAY
 
 
 func _run(minutes: int) -> void:
