@@ -21,6 +21,9 @@ const VERSION := 1
 const PATH := "/v1/client"
 const HEARTBEAT_SECONDS := 10.0
 
+## What a hello can say it is (decision 0036). Left out means the PC client.
+const KINDS := ["pc", "panel"]
+
 ## Room for the messages sent on connecting. Snapshots never queue up.
 const OUTBOUND_BUFFER_BYTES := 1 << 20
 
@@ -180,7 +183,12 @@ func _on_hello(client: Client, body: Dictionary, world: RefCounted) -> String:
 	if client.greeted:
 		return "already said hello"
 	var version: Variant = body.get("client_version")
-	if body.size() != 1 or not version is String or version.is_empty() or version.length() > 64:
+	if not version is String or version.is_empty() or version.length() > 64:
+		return "bad hello"
+	if (
+		not _has_exactly(body, ["client_version"])
+		and not (_has_exactly(body, ["client_version", "kind"]) and body["kind"] in KINDS)
+	):
 		return "bad hello"
 	client.greeted = true
 	_speed.set_client_count(_watching_count())

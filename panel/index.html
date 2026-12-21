@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#6b4528" />
+    <title>The village</title>
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="main.mjs"></script>
+  </head>
+  <body>
+    <header class="sign">
+      <svg id="season" class="icon" aria-hidden="true" hidden><use /></svg>
+      <div>
+        <p id="clock" class="clock"></p>
+        <p id="date" class="date">The village</p>
+        <p id="speed" class="speed"></p>
+      </div>
+    </header>
+    <main>
+      <section id="away" class="note away" role="status">
+        <p id="away-text">Looking for the village…</p>
+        <button id="retry" type="button" hidden>Try again now</button>
+      </section>
+      <h1 id="count" hidden></h1>
+      <ul id="villagers" class="cards"></ul>
+    </main>
+  </body>
+</html>

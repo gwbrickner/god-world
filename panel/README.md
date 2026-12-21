@@ -1,3 +1,34 @@
 # panel
 
-Phone and web panel: commands, request board, news, speed controls and a 2D map. Lead picks the stack when phase 6 starts.
+The phone and web panel (decisions 0035 and 0036). It connects to the world like the PC client does, and shows the game time, the speed and a card for each villager. Commands, speed buttons, the request board, the map and the recap come next.
+
+It's plain HTML, CSS and JavaScript modules, with no build step and no packages. Nothing comes from other sites, so it works on the Tailscale network alone.
+
+## Run it against a dev world
+
+In two terminals:
+
+```sh
+infra/run-server.sh --save-dir /tmp/dev-world --client-port 9000 --brain-url none
+infra/panel-server.py --port 9001
+```
+
+Then open `http://<the machine>:9001/?port=9000`.
+
+- **Which world:** the one on the same machine that serves the page, at port 8770 unless `?port=` says otherwise.
+- **The panel's own port** is 8771 unless `--port` says otherwise. There's no login, so keep it on the Tailscale network.
+- **When the world is away,** the panel tries again after 1, 2 and then every 5 seconds, and shows how the village last looked. It also connects again when nothing has arrived for 30 seconds, or when you come back to the page.
+- **An open panel counts as someone watching,** as the PC client does, so the world runs at normal speed instead of idle.
+
+## Files
+
+| File | What's in it |
+| --- | --- |
+| `index.html`, `style.css`, `icons.svg` | The page, its look and our own icons. The colors are variables at the top of `style.css`. |
+| `messages.mjs` | The message envelope, the `hello` and the world's address |
+| `connection.mjs` | The link: hello, waiting, trying again |
+| `world.mjs` | What's known about the world, from the sim's messages |
+| `format.mjs` | The sim's words, made ready to show |
+| `view.mjs`, `main.mjs` | Drawing the page, and putting it all together |
+
+`make test-panel` tests everything except the last row, with Node 18 or later. The panel's `hello` has to equal the example in `tests/contracts/client/examples/hello_panel.json`, which the contract tests check against `schemas/`.
