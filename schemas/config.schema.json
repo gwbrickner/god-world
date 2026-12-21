@@ -392,8 +392,7 @@
       "additionalProperties": false,
       "required": [
         "max_open",
-        "expire_days",
-        "offers_per_day"
+        "expire_days"
       ],
       "description": "decision 0031: villagers' building proposals; placeholders",
       "properties": {
@@ -406,11 +405,6 @@
           "type": "integer",
           "minimum": 1,
           "description": "game days before an unanswered proposal closes by itself"
-        },
-        "offers_per_day": {
-          "type": "integer",
-          "minimum": 0,
-          "description": "how many villagers' morning plans may ask for a building each day, taken in turn (decision 0033; placeholder)"
         }
       }
     },
