@@ -9,6 +9,9 @@ signal received(world: World, type: String, body: Dictionary)
 ## The connection ended, or couldn't be made.
 signal lost
 
+## The connection ended, or couldn't be made.
+signal lost
+
 const Dialer := preload("res://dialer.gd")
 const MessageSchemas := preload("res://message_schemas.gd")
 const World := preload("res://world.gd")
