@@ -1,0 +1,11 @@
+{
+  "id": "tool",
+  "inputs": {
+    "wood": 2,
+    "stone": 1
+  },
+  "outputs": {
+    "tool": 1
+  },
+  "minutes": 60
+}

@@ -1,0 +1,14 @@
+{
+  "id": "clay_pit",
+  "label": "Clay pit",
+  "x": -25,
+  "z": -35,
+  "radius": 3,
+  "provides": [],
+  "resource": {
+    "item": "clay",
+    "minutes_per_unit": 15,
+    "amount": 150,
+    "regrow_per_day": 5
+  }
+}

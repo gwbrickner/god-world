@@ -1,0 +1,9 @@
+{
+  "id": "gatherer",
+  "label": "gatherer",
+  "kind": "gather",
+  "items": [
+    "food",
+    "fibre"
+  ]
+}

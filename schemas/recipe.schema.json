@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/gwbrickner/god-world/schemas/recipe.schema.json",
+  "title": "Recipe",
+  "description": "Something made from goods at a building (content/recipes/<id>.json). Inputs come from stores, outputs go back to the nearest store.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "inputs",
+    "outputs",
+    "minutes"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "inputs": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^[a-z][a-z0-9_]*$"
+      },
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 1
+      },
+      "description": "item id -> count used"
+    },
+    "outputs": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^[a-z][a-z0-9_]*$"
+      },
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 1
+      },
+      "description": "item id -> count made"
+    },
+    "minutes": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "game minutes of work for one batch"
+    }
+  }
+}

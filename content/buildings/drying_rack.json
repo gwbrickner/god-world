@@ -1,0 +1,24 @@
+{
+  "id": "drying_rack",
+  "label": "drying rack",
+  "era": "medieval",
+  "requires_tech": [],
+  "cost": {
+    "wood": 10,
+    "fibre": 10
+  },
+  "build_hours": 4,
+  "workers": 2,
+  "footprint": {
+    "w": 3,
+    "d": 2
+  },
+  "stages": [
+    "frame",
+    "racks"
+  ],
+  "place": {
+    "provides": [],
+    "spoil_factor": 0.2
+  }
+}

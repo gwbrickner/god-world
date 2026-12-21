@@ -1,0 +1,14 @@
+{
+  "id": "ore_outcrop",
+  "label": "Ore outcrop",
+  "x": 46,
+  "z": -22,
+  "radius": 2.5,
+  "provides": [],
+  "resource": {
+    "item": "ore",
+    "minutes_per_unit": 30,
+    "amount": 80,
+    "regrow_per_day": 1
+  }
+}
