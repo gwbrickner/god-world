@@ -24,7 +24,11 @@
         "Mira reflected that the workshop would make work easier",
         "The storehouse near the forest was finished"
       ],
-      "since_tick": 6000
+      "since_tick": 6000,
+      "names": {
+        "v-mira": "Mira Holt",
+        "v-tobin": "Tobin Reed"
+      }
     }
   }
 }

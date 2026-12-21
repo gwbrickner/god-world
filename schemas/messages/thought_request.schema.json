@@ -352,7 +352,8 @@
       "required": [
         "since_tick",
         "since_text",
-        "lines"
+        "lines",
+        "names"
       ],
       "description": "`recap` triggers only: what happened since Graeson last looked (decisions 0026, 0036). A recap request has no `villager` and no `menu`.",
       "properties": {
@@ -372,6 +373,16 @@
           "type": "integer",
           "minimum": 0,
           "description": "the viewer's last_seen_tick; the brain adds the reflections stored since then (at most 8)"
+        },
+        "names": {
+          "type": "object",
+          "description": "everyone alive, villager id -> name, so the brain can say whose reflection it is; it skips reflections of ids not in here",
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "maxProperties": 200
         }
       }
     },
