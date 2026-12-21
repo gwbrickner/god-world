@@ -6,6 +6,7 @@ const ClientServer := preload("res://client_server.gd")
 const Connection := preload("res://client/connection.gd")
 const Content := preload("res://content.gd")
 const NewWorld := preload("res://new_world.gd")
+const SelfTest := preload("res://client/self_test.gd")
 const World := preload("res://world.gd")
 
 const SETTINGS := "user://gut_client.cfg"
@@ -130,3 +131,21 @@ func test_a_typed_address_is_remembered() -> void:
 	assert_eq(next.connection.address, "127.0.0.1:%d" % _server.port())
 	var first: Client = add_child_autofree(Client.new("", "user://no_such_file.cfg"))
 	assert_eq(first.connection.address, Client.DEFAULT_ADDRESS)
+
+
+func test_the_self_test_passes_and_notices_a_misplaced_drawing() -> void:
+	var test: SelfTest = add_child_autofree(SelfTest.new("127.0.0.1:%d" % _server.port()))
+	var results: Array[String] = []
+	test.finished.connect(func(problem: String) -> void: results.append(problem))
+	if not await _until(func() -> bool: return test.client.model.tick == 0, "first snapshot"):
+		return
+	_world.step()
+	if not await _until(func() -> bool: return not results.is_empty(), "a result"):
+		return
+	assert_eq(results, [""] as Array[String])
+	test.client.set_process(false)
+	test.client.view.set_process(false)
+	test.client.view.bodies["tom"].position.x += 100.0
+	assert_string_contains(test.scene_problem(), "tom")
+	test.client.view.place_shapes["well"].position.x += 1.0
+	assert_string_contains(test.scene_problem(), "well")

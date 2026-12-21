@@ -52,6 +52,7 @@ Started without `--server`, the project is the PC client. It shows a server's wo
 - **Pick the server:** it connects to `godworld-dev:8770` (the staging world) until you type another address, which it remembers. `-- --connect HOST:PORT` picks one for a single run.
 - **Controls:** WASD to fly, Q and E for down and up, Shift for faster, right-drag to look around, wheel to zoom. Click a villager to inspect them, and anywhere else to close the inspector.
 - **When the server is down** it keeps trying every 5 seconds.
+- **Check it without a window:** `godot --headless --path sim -- --self-test HOST:PORT` connects, inspects a villager and compares the island it built with what the server sent. It exits with 0, or with 1 and the reason. It works in the exported build too.
 
 The server listens for clients on `client_port` in `content/config/world.json`, or on the port given by `--client-port N` (0 picks any free one, which it prints). The messages are in [`docs/contracts/sim-client.md`](docs/contracts/sim-client.md). There's no login, so keep the port on the Tailscale network. A server that can't get its port refuses to start.
 

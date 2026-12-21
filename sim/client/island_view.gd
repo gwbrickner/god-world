@@ -19,11 +19,14 @@ const BODY_RADIUS := 0.35
 const PLACE_HEIGHT := 3.0
 const LOW_PLACE_HEIGHT := 1.0
 
+## What's drawn, by villager id and place id.
+var bodies: Dictionary[String, MeshInstance3D] = {}
+var place_shapes: Dictionary[String, MeshInstance3D] = {}
+
 var _model: ViewModel
 var _camera := FlyCamera.new()
 var _island := Node3D.new()  # rebuilt when the places change
 var _drawn_static_version := 0
-var _bodies: Dictionary[String, MeshInstance3D] = {}
 
 
 func _init(model: ViewModel) -> void:
@@ -55,12 +58,12 @@ func _process(_delta: float) -> void:
 		_remove_bodies(func(_id: String) -> bool: return true)
 	_remove_bodies(func(id: String) -> bool: return id not in _model.villagers)
 	for id in _model.villagers:
-		if id not in _bodies:
-			_bodies[id] = _body_of(_model.villagers[id])
-			add_child(_bodies[id])
+		if id not in bodies:
+			bodies[id] = _body_of(_model.villagers[id])
+			add_child(bodies[id])
 		var spot := _model.position_of(id)
-		_bodies[id].position = Vector3(spot.x, ViewModel.HEIGHT / 2.0, spot.y)
-		var label: Label3D = _bodies[id].get_child(0)
+		bodies[id].position = Vector3(spot.x, ViewModel.HEIGHT / 2.0, spot.y)
+		var label: Label3D = bodies[id].get_child(0)
 		label.modulate = Color.YELLOW if id == _model.selected else Color.WHITE
 
 
@@ -74,6 +77,7 @@ func villager_at(screen_position: Vector2) -> String:
 func _build_island() -> void:
 	for child in _island.get_children():
 		child.queue_free()
+	place_shapes.clear()
 	var ground := CylinderMesh.new()
 	ground.top_radius = _model.island_radius
 	ground.bottom_radius = _model.island_radius
@@ -81,7 +85,8 @@ func _build_island() -> void:
 	ground.radial_segments = 96
 	_island.add_child(_shape(ground, GRASS, Vector3(0.0, -0.5, 0.0)))
 	for place: Dictionary in _model.places:
-		_island.add_child(_shape_of_place(place))
+		place_shapes[place["id"]] = _shape_of_place(place)
+		_island.add_child(place_shapes[place["id"]])
 
 
 ## Houses are boxes and everything else is round. Both stay inside the circle
@@ -125,10 +130,10 @@ func _family_color(family: String) -> Color:
 
 
 func _remove_bodies(should_go: Callable) -> void:
-	for id: String in _bodies.keys():
+	for id: String in bodies.keys():
 		if should_go.call(id):
-			_bodies[id].queue_free()
-			_bodies.erase(id)
+			bodies[id].queue_free()
+			bodies.erase(id)
 
 
 func _shape(mesh: PrimitiveMesh, color: Color, at: Vector3) -> MeshInstance3D:

@@ -32,9 +32,10 @@ var _attempt_seconds := 0.0
 var _messages_sent := 0
 
 
-## "host" or "host:port" as a WebSocket address, or "" if it can't be one.
+## "host", "host:port" or the full "ws://host:port/v1/client" as a WebSocket
+## address, or "" if it can't be one.
 static func url_of(text: String) -> String:
-	var parts := text.strip_edges().split(":")
+	var parts := text.strip_edges().trim_prefix("ws://").trim_suffix(PATH).split(":")
 	var host := parts[0]
 	if parts.size() > 2 or host.is_empty() or host.contains("/") or host.contains(" "):
 		return ""

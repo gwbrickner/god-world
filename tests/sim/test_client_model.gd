@@ -115,7 +115,10 @@ func test_an_answer_about_someone_else_is_ignored() -> void:
 func test_addresses() -> void:
 	assert_eq(Connection.url_of("godworld-dev"), "ws://godworld-dev:8770/v1/client")
 	assert_eq(Connection.url_of(" 10.0.0.5:9000 "), "ws://10.0.0.5:9000/v1/client")
-	for bad: String in ["", "a b", "host:port", "host:0", "host:70000", "ws://host:1", "a:1:2"]:
+	assert_eq(Connection.url_of("ws://host:1/v1/client"), "ws://host:1/v1/client")
+	for bad: String in [
+		"", "a b", "host:port", "host:0", "host:70000", "http://host", "ws://host:1/other", "a:1:2"
+	]:
 		assert_eq(Connection.url_of(bad), "", bad)
 
 

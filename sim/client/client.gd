@@ -18,9 +18,9 @@ const HELP := (
 var model := ViewModel.new()
 var connection := Connection.new()
 var inspector := Inspector.new()
+var view := IslandView.new(model)
 
 var _settings_path: String
-var _view := IslandView.new(model)
 var _status := Label.new()
 var _address := LineEdit.new()
 var _address_row := HBoxContainer.new()
@@ -42,7 +42,7 @@ func _init(address := "", settings_path := SETTINGS_PATH) -> void:
 
 
 func _ready() -> void:
-	add_child(_view)
+	add_child(view)
 	add_child(_build_panels())
 
 
@@ -60,7 +60,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed:
 		_address.release_focus()
 		if event.button_index == MOUSE_BUTTON_LEFT:
-			select(_view.villager_at(event.position))
+			select(view.villager_at(event.position))
 
 
 func select(villager_id: String) -> void:

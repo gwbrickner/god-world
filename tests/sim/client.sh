@@ -29,10 +29,14 @@ timeout 60 "$GODOT" --headless --path "$ROOT/sim" -s "$ROOT/tests/sim/client_pro
   || fail "client failed"
 (cd "$ROOT" && "$UV" run --frozen python tests/sim/check_client_messages.py) <"$TMP/client.log" || fail "messages break the contract"
 
-# The real client app shows that server's villagers.
-timeout 60 "$GODOT" --headless --path "$ROOT/sim" -s "$ROOT/tests/sim/client_app_probe.gd" -- --connect "127.0.0.1:$port" >"$TMP/app.log" 2>&1 \
-  || fail "client app failed"
-grep -q '^client app: 8 villagers, inspecting Ana ' "$TMP/app.log" || fail "client app didn't show the villagers"
+# The real client app draws that server's world.
+timeout 60 "$GODOT" --headless --path "$ROOT/sim" -- --self-test "ws://127.0.0.1:$port/v1/client" >"$TMP/app.log" 2>&1 \
+  || fail "client self-test failed"
+grep -q '^self-test: the client works' "$TMP/app.log" || fail "client self-test didn't say it worked"
+for bad in "" "not an address"; do
+  timeout 60 "$GODOT" --headless --path "$ROOT/sim" -- --self-test "$bad" >"$TMP/bad.log" 2>&1
+  [ $? -eq 1 ] || fail "client self-test accepted the address '$bad'"
+done
 
 # A second server can't take the same port.
 timeout 60 "$GODOT" --headless --path "$ROOT/sim" -- --server --client-port "$port" --save-dir "$TMP/other" >"$TMP/second.log" 2>&1 \
