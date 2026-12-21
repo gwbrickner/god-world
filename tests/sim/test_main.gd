@@ -31,3 +31,23 @@ func test_nothing_runs_without_a_mode() -> void:
 	var main: Main = add_child_autofree(Main.new())
 	assert_false(main.is_processing())
 	assert_null(main._world)
+
+
+func test_an_hour_long_stall_is_caught_up_over_several_frames() -> void:
+	var main: Main = add_child_autofree(Main.new())
+	main._start_server()
+	main.set_process(false)
+	var cap := int(main._config["max_catchup_ticks_per_frame"])
+	main._process(3600.0)
+	assert_eq(main._world.tick, cap)
+	var frames := 1
+	while main._world.tick < 720 and frames < 720:
+		var before: int = main._world.tick
+		main._process(0.0)
+		assert_between(main._world.tick - before, 1, cap)
+		frames += 1
+	assert_eq(frames, ceili(720.0 / cap))
+	main._process(0.0)
+	assert_eq(main._world.tick, 720, "caught up exactly")
+	main._process(5.0)
+	assert_eq(main._world.tick, 721, "then back to normal speed")

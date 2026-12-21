@@ -20,6 +20,7 @@ const SERVER_MAX_FPS := 10
 
 var _world: World
 var _clock: TickClock
+var _config: Dictionary
 
 
 func _ready() -> void:
@@ -42,7 +43,7 @@ func _process(delta: float) -> void:
 func _start_server() -> void:
 	if not _create_world():
 		return
-	_clock = TickClock.new()
+	_clock = TickClock.new(int(_config["max_catchup_ticks_per_frame"]))
 	Engine.max_fps = SERVER_MAX_FPS
 	set_process(true)
 	print("server: started at tick %d (%s)" % [_world.tick, _world.time_text()])
@@ -63,11 +64,11 @@ func _run_ticks(args: PackedStringArray) -> void:
 
 
 func _create_world() -> bool:
-	var config := Content.load_object("config", "world")
-	if config.is_empty():
+	_config = Content.load_object("config", "world")
+	if _config.is_empty():
 		_fail("no world settings")
 		return false
-	_world = World.new(config)
+	_world = World.new(_config)
 	return true
 
 
