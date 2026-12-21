@@ -61,7 +61,7 @@ The sim sends what the brain needs to build one prompt. The brain keeps no world
 
 ### god_command, command_plan, command_confirm, god_orders
 
-1. `god_command`: `command_id`, `text` (as typed), `source` (`pc` or `panel`), `scope` (`{"all": true}` or `{"villagers": [ids]}`; villages come later).
+1. `god_command`: `command_id`, `text` (as typed), `source` (`pc` or `panel`), `scope` (`{"all": true}` or `{"villagers": [ids]}`; villages come later). It also carries what the interpreter needs, since the brain keeps no world state: `villagers` (`id`, `name`, `family`, so it can resolve "the Holts" or "Mira") and `menu` (the orders the sim can carry out right now, generated from `content/`, in the same shape as a `thought_request` menu). When the panel posts a command directly (phase 6), the brain gets this context from the sim first.
 2. `command_plan`: `re` points at the `command_id`. `summary` is the read-back ("3 builders, 40 wood, 20 stone, about 2 game days"). `orders` is the list it would send.
 3. `command_confirm`: `command_id` and `confirmed` (true or false).
 4. `god_orders`: `command_id` and `orders`. Each order has `scope`, `action` (an action id) and `target` (or `null`).
