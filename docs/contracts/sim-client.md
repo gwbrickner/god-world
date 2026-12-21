@@ -73,7 +73,7 @@ The client never talks to the brain. The sim relays (docs/contracts/sim-brain.md
 1. The client sends `command` (`text`, `scope`). The sim gives it a `command_id`, answers `command_status: thinking`, and sends the brain a `god_command` with the villagers and the order menu.
 2. When the brain's `command_plan` arrives, the sim sends `command_status: planned` with the `summary` read-back ("All 8 villagers walk to the well").
 3. The client shows it with confirm and cancel. `command_confirm` goes to the sim, which forwards it to the brain.
-4. When the orders have been handed out, the sim sends `carried_out`. A cancel gives `cancelled`.
+4. When the orders have been handed out, the sim sends `carried_out`. If some villagers have to think about their order first (pushback, decision 0024), it sends `thinking` again and waits until all of them have decided; then `carried_out` has the plan's `summary` and a `detail` naming who refused and who went grudgingly ("Tom refused. Ana and Mira went grudgingly."). A lost brain or a newer order ends the wait. A cancel gives `cancelled`, and is ignored once the plan is no longer `planned`.
 5. Anything that goes wrong (the brain isn't connected, the interpreter couldn't read it, a plan with nothing the sim can do) gives `failed`, with a one-line `detail` for Graeson.
 
 Every connected client gets the `command_status` messages, so a second window shows the same plan. A client that connects while a command is still `thinking` or `planned` gets that command's latest `command_status` right after `welcome`, so it can confirm or cancel it too. When a plan was handed out but some orders were dropped, `carried_out` has a `detail` saying what didn't work.
