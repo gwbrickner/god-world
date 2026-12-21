@@ -1,0 +1,127 @@
+extends RefCounted
+## The village's goods. Places that are stores hold a count of each item from
+## content/items/, and villagers carry goods between them.
+##
+## Every unit is in exactly one place: made, it's in someone's hands, and from there
+## it's put in a store or used up. So for every item, made = in stores + carried +
+## used, always.
+##
+## Before taking goods a villager reserves them, so two villagers can't both walk
+## over for the last log.
+
+const Place := preload("res://place.gd")
+const Villager := preload("res://villager.gd")
+
+## Item id -> how many there have ever been, and how many are gone.
+var made: Dictionary[String, int] = {}
+var used: Dictionary[String, int] = {}
+
+var _reservation_minutes := 0
+
+
+func _init(reservation_minutes: int) -> void:
+	_reservation_minutes = reservation_minutes
+
+
+## New goods, straight into a villager's hands.
+func make(villager: Villager, item: String, count: int) -> void:
+	assert(count >= 0)
+	_change(villager.carrying, item, count)
+	_change(made, item, count)
+
+
+## Puts down up to `count` of what they carry. Returns how many, which is 0 if they
+## aren't standing at a store.
+func put(villager: Villager, item: String, count: int, world: RefCounted) -> int:
+	var place := world.entities.get(villager.place) as Place
+	if place == null or not place.is_store:
+		return 0
+	var moved := clampi(count, 0, villager.carrying.get(item, 0))
+	_change(villager.carrying, item, -moved)
+	_change(place.stock, item, moved)
+	return moved
+
+
+## Holds up to `count` of a store's items for one villager, instead of what they
+## had reserved before. Returns how many they got.
+func reserve(
+	villager: Villager, place_id: String, item: String, count: int, world: RefCounted
+) -> int:
+	villager.reserved = {}
+	var held := clampi(count, 0, available(place_id, item, world))
+	if held > 0:
+		villager.reserved = {
+			"place": place_id,
+			"item": item,
+			"count": held,
+			"until_tick": world.tick + _reservation_minutes,
+		}
+	return held
+
+
+## Picks up what they reserved, once they're at the store. Returns how many.
+func take(villager: Villager, world: RefCounted) -> int:
+	if villager.reserved.is_empty() or villager.place != villager.reserved["place"]:
+		return 0
+	var item: String = villager.reserved["item"]
+	var count: int = villager.reserved["count"]
+	villager.reserved = {}
+	_change(world.entities[villager.place].stock, item, -count)
+	_change(villager.carrying, item, count)
+	return count
+
+
+## Uses up to `count` of what they carry, for good. Returns how many.
+func use(villager: Villager, item: String, count: int) -> int:
+	var gone := clampi(count, 0, villager.carrying.get(item, 0))
+	_change(villager.carrying, item, -gone)
+	_change(used, item, gone)
+	return gone
+
+
+## How many of a store's items nobody has reserved.
+func available(place_id: String, item: String, world: RefCounted) -> int:
+	var place := world.entities.get(place_id) as Place
+	if place == null or not place.is_store:
+		return 0
+	var free: int = place.stock.get(item, 0)
+	for villager: Villager in world.entities_of("villager"):
+		var reserved := villager.reserved
+		if not reserved.is_empty() and reserved["place"] == place_id and reserved["item"] == item:
+			free -= reserved["count"]
+	return free
+
+
+## Item id -> how many are in all stores together. Items there are none of are left
+## out.
+func totals(world: RefCounted) -> Dictionary:
+	var all := {}
+	for place: Place in world.entities_of("place"):
+		for item in place.stock:
+			all[item] = all.get(item, 0) + place.stock[item]
+	return all
+
+
+## Every item there has ever been as [id, made, used], in a fixed order.
+func save_rows() -> Array:
+	var items := made.keys()
+	items.sort()
+	return items.map(func(item: String) -> Array: return [item, made[item], used.get(item, 0)])
+
+
+func load_rows(rows: Array) -> void:
+	made.clear()
+	used.clear()
+	for row: Array in rows:
+		_change(made, row[0], int(row[1]))
+		_change(used, row[0], int(row[2]))
+
+
+## Counts never go below 0, and an item there's none of isn't listed.
+static func _change(counts: Dictionary, item: String, by: int) -> void:
+	var count: int = counts.get(item, 0) + by
+	assert(count >= 0, "%d of %s" % [count, item])
+	if count == 0:
+		counts.erase(item)
+	else:
+		counts[item] = count

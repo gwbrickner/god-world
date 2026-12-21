@@ -152,6 +152,7 @@ func _tell(order: Dictionary, villager: Villager, world: RefCounted, report: Ord
 	if _is_costly(order, villager, world) and _ask(order, villager, world):
 		_decided(villager.id, "")
 		villager.considering = order
+		villager.reserved = {}
 		_wait_for(villager, report)
 		return true
 	var before := villager.considering
@@ -273,6 +274,7 @@ func _settle_on(order: Dictionary, villager: Villager, world: RefCounted, outcom
 
 
 func _answered(order: Dictionary, villager: Villager, world: RefCounted, outcome: String) -> void:
+	villager.reserved = {}  # whatever they were fetching, somebody else can have it
 	villager.set_trust(world.pushback.trust_after(villager, outcome))
 	world.order_answered.emit(world, villager, order, outcome)
 
