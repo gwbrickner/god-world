@@ -1,0 +1,121 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/gwbrickner/god-world/schemas/messages/action_response.schema.json",
+  "title": "action_response (brain -> sim)",
+  "description": "The answer to one thought_request. The sim re-validates it on arrival and falls back to routine on any failure.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "re",
+    "villager_id",
+    "status"
+  ],
+  "properties": {
+    "re": {
+      "$ref": "common.schema.json#/$defs/id"
+    },
+    "villager_id": {
+      "$ref": "common.schema.json#/$defs/id"
+    },
+    "status": {
+      "enum": [
+        "ok",
+        "dropped",
+        "failed"
+      ]
+    },
+    "action": {
+      "$ref": "common.schema.json#/$defs/content_id"
+    },
+    "target": {
+      "oneOf": [
+        {
+          "$ref": "common.schema.json#/$defs/id"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "reason": {
+      "$ref": "common.schema.json#/$defs/line"
+    },
+    "response": {
+      "enum": [
+        "comply",
+        "comply_grudgingly",
+        "negotiate",
+        "refuse"
+      ]
+    },
+    "counter_offer": {
+      "$ref": "common.schema.json#/$defs/line"
+    },
+    "error": {
+      "$ref": "common.schema.json#/$defs/line"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "ok"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "action",
+          "target",
+          "reason"
+        ]
+      },
+      "else": {
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "action"
+              ]
+            },
+            {
+              "required": [
+                "target"
+              ]
+            },
+            {
+              "required": [
+                "response"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "response": {
+            "const": "negotiate"
+          }
+        },
+        "required": [
+          "response"
+        ]
+      },
+      "then": {
+        "required": [
+          "counter_offer"
+        ]
+      },
+      "else": {
+        "not": {
+          "required": [
+            "counter_offer"
+          ]
+        }
+      }
+    }
+  ]
+}

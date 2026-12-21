@@ -1,0 +1,18 @@
+{
+  "v": 1,
+  "type": "request_post",
+  "id": "sim-000126",
+  "tick": 18300,
+  "body": {
+    "post_id": "post-0003",
+    "villager_ids": [
+      "v-mira",
+      "v-tom"
+    ],
+    "kind": "invention",
+    "text": "Mira thinks wind could turn the grindstone",
+    "why": "The mill is broken and flour is running out",
+    "agree_count": 2,
+    "status": "open"
+  }
+}

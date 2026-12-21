@@ -1,0 +1,16 @@
+{
+  "v": 1,
+  "type": "action_response",
+  "id": "brain-000079",
+  "tick": 18264,
+  "body": {
+    "re": "tr-000047",
+    "villager_id": "v-jory",
+    "status": "ok",
+    "action": "idle",
+    "target": null,
+    "reason": "Not until our god deals with the drought.",
+    "response": "negotiate",
+    "counter_offer": "We'll build it if you end the drought."
+  }
+}

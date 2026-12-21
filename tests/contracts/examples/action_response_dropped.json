@@ -1,0 +1,11 @@
+{
+  "v": 1,
+  "type": "action_response",
+  "id": "brain-000080",
+  "tick": 18265,
+  "body": {
+    "re": "tr-000048",
+    "villager_id": "v-ana",
+    "status": "dropped"
+  }
+}

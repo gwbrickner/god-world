@@ -1,0 +1,51 @@
+{
+  "v": 1,
+  "type": "thought_request",
+  "id": "sim-1",
+  "tick": 1,
+  "body": {
+    "request_id": "tr-000045",
+    "trigger": {
+      "kind": "morning_plan",
+      "detail": "A new day begins"
+    },
+    "villager": {
+      "id": "v-mira",
+      "name": "Mira Holt",
+      "age": 27,
+      "life_stage": "adult",
+      "traits": {
+        "curious": 0.8,
+        "brave": 0.4,
+        "driven": 0.7,
+        "kind": 0.6
+      },
+      "needs": {
+        "hunger": 41,
+        "rest": 72,
+        "warmth": 55,
+        "safety": 80,
+        "social": 38,
+        "purpose": 47
+      },
+      "skills": {
+        "cooking": 34,
+        "crafting": 41
+      },
+      "trust": 0.62,
+      "fear": 0.21,
+      "place": "Holt house",
+      "activity": "waking up"
+    },
+    "situation": {
+      "time_text": "autumn day 6, year 2, 07:10",
+      "weather": "light rain, cold north wind",
+      "stores": {
+        "grain": 64,
+        "flour": 3,
+        "bread": 0
+      }
+    },
+    "menu": []
+  }
+}

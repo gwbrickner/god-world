@@ -1,0 +1,10 @@
+{
+  "v": 1,
+  "type": "command_confirm",
+  "id": "sim-000125",
+  "tick": 18244,
+  "body": {
+    "command_id": "cmd-0007",
+    "confirmed": true
+  }
+}

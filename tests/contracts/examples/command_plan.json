@@ -1,0 +1,19 @@
+{
+  "v": 1,
+  "type": "command_plan",
+  "id": "brain-000081",
+  "tick": 18243,
+  "body": {
+    "re": "cmd-0007",
+    "summary": "All 8 villagers walk to the well.",
+    "orders": [
+      {
+        "scope": {
+          "all": true
+        },
+        "action": "go_to",
+        "target": "well"
+      }
+    ]
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "v": 1,
+  "type": "action_response",
+  "id": "brain-1",
+  "tick": 1,
+  "body": {
+    "re": "tr-1",
+    "villager_id": "v-1",
+    "status": "dropped",
+    "action": "idle"
+  }
+}

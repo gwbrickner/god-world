@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/gwbrickner/god-world/schemas/messages/god_orders.schema.json",
+  "title": "god_orders (brain -> sim)",
+  "description": "The orders of a confirmed plan. The sim runs the pushback rule check per villager.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "command_id",
+    "orders"
+  ],
+  "properties": {
+    "command_id": {
+      "$ref": "common.schema.json#/$defs/id"
+    },
+    "orders": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "common.schema.json#/$defs/order"
+      }
+    }
+  }
+}

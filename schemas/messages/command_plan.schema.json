@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/gwbrickner/god-world/schemas/messages/command_plan.schema.json",
+  "title": "command_plan (brain -> sim)",
+  "description": "The interpreter's reading of a command, shown to Graeson for confirmation.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "re",
+    "summary",
+    "orders"
+  ],
+  "properties": {
+    "re": {
+      "$ref": "common.schema.json#/$defs/id"
+    },
+    "summary": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 300
+    },
+    "orders": {
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/order"
+      }
+    }
+  }
+}

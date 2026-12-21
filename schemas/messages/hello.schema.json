@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/gwbrickner/god-world/schemas/messages/hello.schema.json",
+  "title": "hello (sim -> brain)",
+  "description": "First message after the sim connects.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "world_id",
+    "sim_version"
+  ],
+  "properties": {
+    "world_id": {
+      "$ref": "common.schema.json#/$defs/id"
+    },
+    "sim_version": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    }
+  }
+}

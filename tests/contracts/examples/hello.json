@@ -1,0 +1,10 @@
+{
+  "v": 1,
+  "type": "hello",
+  "id": "sim-000001",
+  "tick": 18240,
+  "body": {
+    "world_id": "island-1",
+    "sim_version": "0.1.0"
+  }
+}

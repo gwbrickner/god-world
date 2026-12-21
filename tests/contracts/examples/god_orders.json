@@ -1,0 +1,18 @@
+{
+  "v": 1,
+  "type": "god_orders",
+  "id": "brain-000082",
+  "tick": 18244,
+  "body": {
+    "command_id": "cmd-0007",
+    "orders": [
+      {
+        "scope": {
+          "all": true
+        },
+        "action": "go_to",
+        "target": "well"
+      }
+    ]
+  }
+}
