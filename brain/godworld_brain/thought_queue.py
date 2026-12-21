@@ -19,14 +19,15 @@ PRIORITY = ("command", "emergency", "event", "morning_plan", "meeting", "evening
 
 
 @dataclass(frozen=True)
-class _Waiting:
+class _Job:
     rank: int  # 0 = the most important
-    number: int  # goes up with each request
-    request: dict
+    number: int  # goes up with each job
+    think: Callable[[], Awaitable[str]]
+    drop: Callable[[], Awaitable[object]]
 
 
 class ThoughtQueue:
-    """Answers each thought_request exactly once, through `respond`."""
+    """Everything that needs the model waits here, and gets it one at a time."""
 
     def __init__(
         self,
@@ -40,24 +41,38 @@ class ThoughtQueue:
         self._respond = respond
         self._limit = limit
         self._clock = clock
-        self._waiting: list[_Waiting] = []
+        self._waiting: list[_Job] = []
         self._numbers = itertools.count()
         self._has_work = asyncio.Event()
 
     def __len__(self) -> int:
-        """Requests waiting, without the one being thought about."""
+        """Jobs waiting, without the one being thought about."""
         return len(self._waiting)
 
     async def add(self, request: dict) -> None:
-        """Queues a request. When that's one too many, the least important is dropped, the oldest first."""
-        rank = PRIORITY.index(request["trigger"]["kind"])
-        self._waiting.append(_Waiting(rank, next(self._numbers), request))
+        """Queues a thought_request, which is answered exactly once through `respond`."""
+
+        async def think() -> str:
+            return await self._think(request)
+
+        async def drop() -> None:
+            await self._respond(thoughts.dropped(request))
+
+        await self.put(request["trigger"]["kind"], think, drop)
+
+    async def put(self, kind: str, think: Callable[[], Awaitable[str]], drop: Callable[[], Awaitable[object]]) -> None:
+        """Queues a job as important as that trigger kind.
+
+        `think` calls the model once and returns "ok" or "failed". When there's one
+        job too many, the least important, oldest first, gets its `drop` called instead.
+        """
+        self._waiting.append(_Job(PRIORITY.index(kind), next(self._numbers), think, drop))
         self._has_work.set()
         if len(self._waiting) > self._limit:
-            least = min(self._waiting, key=lambda w: (-w.rank, w.number))
+            least = min(self._waiting, key=lambda job: (-job.rank, job.number))
             self._waiting.remove(least)
             self.stats.add("dropped")
-            await self._respond(thoughts.dropped(least.request))
+            await least.drop()
 
     def clear(self) -> None:
         """Drops everything that's waiting, with nobody left to tell."""
@@ -68,22 +83,23 @@ class ThoughtQueue:
         self._waiting.clear()
 
     async def run(self) -> None:
-        """Thinks, one request at a time, until cancelled."""
+        """Thinks, one job at a time, until cancelled."""
         while True:
             while not self._waiting:
                 self._has_work.clear()
                 await self._has_work.wait()
-            first = min(self._waiting, key=lambda w: (w.rank, w.number))
+            first = min(self._waiting, key=lambda job: (job.rank, job.number))
             self._waiting.remove(first)
-            await self._think(first.request)
+            started = self._clock()
+            status = await first.think()
+            self.stats.add(status, self._clock() - started)
 
-    async def _think(self, request: dict) -> None:
-        started = self._clock()
+    async def _think(self, request: dict) -> str:
         try:
             response = await thoughts.think(request, self._llm)
         except Exception:
             # One bad thought mustn't stop all the others.
             log.exception("bug: couldn't think about %s", request["request_id"])
             response = thoughts.failed(request, "the brain hit a bug")
-        self.stats.add(response["status"], self._clock() - started)
         await self._respond(response)
+        return response["status"]

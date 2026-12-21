@@ -6,7 +6,10 @@ from collections.abc import AsyncIterator
 
 from fastapi import FastAPI, WebSocket
 
+from godworld_brain import content
+from godworld_brain.commands import Commands
 from godworld_brain.config import Config
+from godworld_brain.interpreter import Interpreter
 from godworld_brain.llm import LLM, LlamaServer
 from godworld_brain.sim_link import SimLink
 from godworld_brain.thought_queue import ThoughtQueue
@@ -24,7 +27,19 @@ def create_app(config: Config, llm: LLM | None = None) -> FastAPI:
         server = LlamaServer(config.llama_url) if llm is None else None
         queue = ThoughtQueue(llm or server, respond, config.queue_limit)
         link.handlers["thought_request"] = queue.add
-        link.on_lost = queue.clear
+        interpreter = Interpreter(llm or server, content.load_orders(), content.load_start_minute())
+        commands = Commands(interpreter, queue, link.send)
+
+        async def on_command(command: dict) -> None:
+            await commands.on_command(command, link.tick)
+
+        def on_lost() -> None:
+            queue.clear()
+            commands.clear()
+
+        link.handlers["god_command"] = on_command
+        link.handlers["command_confirm"] = commands.on_confirm
+        link.on_lost = on_lost
         app.state.queue = queue
         thinking = asyncio.create_task(queue.run())
         try:
