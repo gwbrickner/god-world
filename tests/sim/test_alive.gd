@@ -248,6 +248,7 @@ func test_a_hill_grows_without_making_anything_anew() -> void:
 	var body := {"island_radius": 60.0, "places": [house], "villagers": []}
 	_model.apply("world_static", body, 0)
 	_meadow({"gifts": [{"id": "g", "x": 2.0, "z": 2.0, "item": "wood", "count": 3}]})
+	_view._process(0.1)  # the trees that have grown mark the ground
 	var ground: Node = _view._ground
 	var squares := _view._plants._drawn.duplicate(true)
 	var land: ImageTexture = _view._land
