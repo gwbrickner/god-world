@@ -874,6 +874,12 @@
   "butterfly": {
     "kind": "cover"
   },
+  "bee": {
+    "kind": "cover"
+  },
+  "fish_jumping": {
+    "kind": "cover"
+  },
   "sparrow": {
     "kind": "cover"
   },

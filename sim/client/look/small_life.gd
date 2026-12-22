@@ -1,6 +1,7 @@
 extends RefCounted
-## Butterflies and fireflies. They're only there to look alive, and mean nothing. Each kind is one
-## mesh, one material and one draw, however many there are, and the graphics card moves them.
+## Butterflies, bees, fireflies and fish that jump. They're only there to look alive, and mean
+## nothing. Each kind is one mesh, one material and one draw, however many there are, and the
+## graphics card moves them.
 ##   var life := SmallLife.new(models, palette)
 ##   add_child(life.butterflies([over_some_flowers, over_others]))
 ##   var out := SmallLife.who("summer", 720, "clear")   # and then, every frame:
@@ -12,11 +13,14 @@ const Palette := preload("res://client/look/palette.gd")
 const Paints := preload("res://client/look/paints.gd")
 const ModelSet := preload("res://client/look/model_set.gd")
 
-const DAY := Vector2(420, 1110)
+const BEE_DAY := Vector2(480, 690)
+const DAY := Vector2(690, 1110)
+const FISH_DAWN := Vector2(300, 480)
+const FISH_EVENING := Vector2(1110, 1185)
 const EVENING := Vector2(1185, 1440)
 const EARLY := 60.0
 const BIRD_DAY := Vector2(345, 1170)
-const KINDS: Array[String] = ["butterflies", "birds", "fireflies"]
+const KINDS: Array[String] = ["butterflies", "bees", "birds", "fish", "fireflies"]
 ## How long they take to come and to go, in seconds. In fast time the day flies past, and they
 ## stay away.
 const COMES := 4.0
@@ -28,16 +32,25 @@ const ROAM := 1.3
 const PERCH := 0.34
 const SEEN := 26.0
 const FIREFLIES_SEEN := 48.0
+## The same for bees, which stay closer to their flowers.
+const BEE_ROAM := 0.75
+const BEE_PERCH := 0.30
+const BEES_SEEN := 16.0
+## How far around its place a fish jumps, and how far over the water its rings lie.
+const FISH_ROAM := 3.5
+const FISH_SEEN := 60.0
+const RINGS_LIFT := 0.02
 ## Fireflies for each place.
 const LIGHTS := 6
 const SPREAD := 2.6
 
-var shares := {"butterflies": 0.0, "birds": 0.0, "fireflies": 0.0}
+var shares := {"butterflies": 0.0, "bees": 0.0, "birds": 0.0, "fish": 0.0, "fireflies": 0.0}
 
 var _models: ModelSet
 var _palette: Palette
 var _glow: ShaderMaterial
-var _shown := {"butterflies": [], "fireflies": []}
+var _splash: ShaderMaterial
+var _shown := {"butterflies": [], "bees": [], "fish": [], "fireflies": []}
 
 
 func _init(models: ModelSet, palette: Palette) -> void:
@@ -48,12 +61,18 @@ func _init(models: ModelSet, palette: Palette) -> void:
 ## Which kinds are out: 1 or 0 for each. `weather` is the game's word, and `is_fast` when time
 ## runs faster than normal.
 static func who(season: String, minute: float, weather: String, is_fast := false) -> Dictionary:
-	var out := {"butterflies": 0.0, "birds": 0.0, "fireflies": 0.0}
+	var out := {"butterflies": 0.0, "bees": 0.0, "birds": 0.0, "fish": 0.0, "fireflies": 0.0}
 	if is_fast or weather not in ["clear", "cloudy", "fog"]:
 		return out
 	var is_warm := season in ["spring", "summer"]
 	out["birds"] = float(minute > BIRD_DAY.x and minute < BIRD_DAY.y)
+	# Bees in the morning, and butterflies from late morning on.
+	out["bees"] = float(is_warm and minute > BEE_DAY.x and minute <= BEE_DAY.y)
 	out["butterflies"] = float(is_warm and minute > DAY.x and minute < DAY.y)
+	# Fish jump when nothing else is out over the flowers.
+	var is_early := minute > FISH_DAWN.x and minute <= FISH_DAWN.y
+	var is_late := minute > FISH_EVENING.x and minute <= FISH_EVENING.y
+	out["fish"] = float(season != "winter" and (is_early or is_late))
 	out["fireflies"] = float(season == "summer" and (minute > EVENING.x or minute < EARLY))
 	return out
 
@@ -83,6 +102,53 @@ func butterflies(places: Array[Vector3], start := 1) -> MultiMeshInstance3D:
 	var node := _node(many, "butterflies", SEEN)
 	node.custom_aabb = _around(places, Vector3(ROAM + 0.4, 1.6, ROAM + 0.4))
 	node.set_instance_shader_parameter("catches_snow", 0.0)
+	return node
+
+
+## One bee around each of these places, which are on the ground among flowers.
+func bees(places: Array[Vector3], start := 1) -> MultiMeshInstance3D:
+	var many := _many(_models.shared_mesh("bee", "bee"), places.size())
+	var random := RandomNumberGenerator.new()
+	random.seed = start
+	for i in places.size():
+		var size := random.randf_range(0.9, 1.15)
+		many.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * size), places[i]))
+		var numbers := Color(0.0, random.randf(), BEE_ROAM / size, BEE_PERCH / size)
+		many.set_instance_custom_data(i, numbers)
+	var node := _node(many, "bees", BEES_SEEN)
+	node.custom_aabb = _around(places, Vector3(BEE_ROAM + 0.3, 1.2, BEE_ROAM + 0.3))
+	node.set_instance_shader_parameter("catches_snow", 0.0)
+	return node
+
+
+## A fish that jumps now and then around each of these places, which are on the surface of the
+## sea, at least FISH_ROAM from the shore. Its rings are the node's child.
+func fish(places: Array[Vector3], start := 1) -> MultiMeshInstance3D:
+	if _splash == null:
+		_splash = ShaderMaterial.new()
+		_splash.shader = load("res://client/look/shaders/splash.gdshader")
+		_splash.set_shader_parameter("foam", _palette.color("snow"))
+		_splash.render_priority = 1  # over the sea, which is see-through too
+	var square := PlaneMesh.new()
+	square.size = Vector2.ONE
+	var many := _many(_models.shared_mesh("fish_jumping", "fish"), places.size())
+	var rings := _many(square, places.size())
+	var random := RandomNumberGenerator.new()
+	random.seed = start
+	for i in places.size():
+		var numbers := Color(0.0, random.randf(), FISH_ROAM, 0.0)
+		many.set_instance_transform(i, Transform3D(Basis.IDENTITY, places[i]))
+		many.set_instance_custom_data(i, numbers)
+		var over := places[i] + Vector3.UP * RINGS_LIFT
+		rings.set_instance_transform(i, Transform3D(Basis.IDENTITY, over))
+		rings.set_instance_custom_data(i, numbers)
+	var node := _node(many, "fish", FISH_SEEN)
+	node.custom_aabb = _around(places, Vector3(FISH_ROAM + 1.0, 1.0, FISH_ROAM + 1.0))
+	node.set_instance_shader_parameter("catches_snow", 0.0)
+	var under := _node(rings, "fish", FISH_SEEN)
+	under.material_override = _splash
+	under.custom_aabb = _around(places, Vector3(FISH_ROAM + 2.0, 0.3, FISH_ROAM + 2.0))
+	node.add_child(under)
 	return node
 
 
