@@ -18,7 +18,7 @@ Each agent stops working once its own Claude account has used 80% of its weekly 
   3. deletes its recurring check-in and report crons and stops its monitors,
   4. schedules one cron at the reset time that starts the loops again.
 - **The watchdog** (`infra/agent-watchdog.sh`) doesn't start a session while the check says 3.
-- `GODWORLD_USAGE_LIMIT` changes the 80.
+- **It's 95 since 2026-12-22 (decision 0055).** `GODWORLD_USAGE_LIMIT` changes it. So does a number in `~/.godworld-usage-limit`, for one account (decision 0055).
 
 ## Limits
 

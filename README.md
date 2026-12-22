@@ -61,6 +61,7 @@ Started without `--server`, the project is the PC client. It shows a server's wo
 - **Run it:** `godot --path sim`, or build the Windows version with `make export-windows` and copy all three files in `sim/build/windows/`.
 - **Pick the server:** it connects to `godworld-dev:8770` (the staging world) until you type another address, which it remembers. `-- --connect HOST:PORT` picks one for a single run.
 - **Controls:** WASD to fly, Q and E for down and up, Shift for faster, right-drag to look around, wheel to zoom. Click a villager to inspect them, and anywhere else to close the inspector.
+- **Models:** a place is drawn with the model of its content id from `sim/models/`, and as a plain box when there's none. Buildings go up stage by stage, and fields, gathering places, stores, chimneys and windows show how things are right now. `sim/client/model_library.gd` finds the model, and `sim/client/placed_model.gd` shows its parts. How strong each effect is stands in `sim/client/look/effects.json`: 0.5 is half of it.
 - **Families:** the inspector shows someone's partner, parents and children. Click a name to open their card. The dead have a card too: click their name, or their grave. Pointing at a grave shows who lies there.
 - **The chronicle** (C) has the daily news and the village's history, newest first, with the people in it to click on.
 - **While you were away:** when you come back after more than 6 game hours, a box says what you missed, until you close it. This needs the brain running. The client keeps the last tick it saw of each server in its own settings.
@@ -68,7 +69,9 @@ Started without `--server`, the project is the PC client. It shows a server's wo
 - **The village:** below the speed buttons is what each store holds, how far each building site is, and what's left at the spots that can run out. Buildings that villagers ask for are below that, with Approve and Turn down.
 - **Commands:** press Enter, type what the villagers should do and press Enter again (Escape closes the box). It goes to the selected villager, or to everyone if nobody is selected. The village answers with its plan, and nothing happens until you press Confirm. Every open client shows the same plan, and the first answer counts. This needs the brain running.
 - **When the server is down** it keeps trying every 5 seconds.
-- **Check it without a window:** `godot --headless --path sim -- --self-test HOST:PORT` connects, inspects a villager and compares the island and the village panel with what the server sent. It exits with 0, or with 1 and the reason. It works in the exported build too.
+- **Check it without a window:** `godot --headless --path sim -- --self-test HOST:PORT` connects, inspects a villager and compares the island, with models and with boxes, and the village panel with what the server sent. It exits with 0, or with 1 and the reason. It works in the exported build too.
+
+The art is made in `art/look_test/`, and the game has copies of what it needs. After a model, a shader or the palette has changed there, run `uv run python art/to_game.py` and then `godot --headless --path sim --import`, and commit all of it: `make test-art` fails while the two differ. To look at every model with everything changing, on a real screen: `godot --path sim -s "$PWD/tests/sim/model_show.gd"`.
 
 The server listens for clients on `client_port` in `content/config/world.json`, or on the port given by `--client-port N` (0 picks any free one, which it prints). The messages are in [`docs/contracts/sim-client.md`](docs/contracts/sim-client.md). There's no login, so keep the port on the Tailscale network. A server that can't get its port refuses to start.
 
@@ -79,6 +82,10 @@ The server listens for clients on `client_port` in `content/config/world.json`, 
 ### The brain
 
 The server dials the brain service (`brain/README.md`) at `ws://localhost:8765/v1/sim`, or at the address given by `--brain-url URL`. While there's no brain it tries again every 5 seconds, and the world runs exactly the same. `--brain-url none` turns this off. The messages are in [`docs/contracts/sim-brain.md`](docs/contracts/sim-brain.md), and the server checks each one against `schemas/messages/`. It also passes a client's commands on to the brain, and the brain's plan back to every client. Each morning it asks the brain for every villager's plan: up to three goals for their free time (`content/goals/`, decision 0022). Without one they wander. When two villagers talk, it asks how that went, which makes them like each other a little more or less; lonely villagers look for the one they like most first. At bedtime it asks each villager to look back on their day, which the brain keeps. While a client inspects a villager, it asks the brain what's on their mind. It also tells the brain what villagers will remember: talks, orders they obeyed, goals they reached and needs that got urgent. Once a plan is confirmed, villagers carry out its orders (`content/orders/`, decision 0020). One that costs a villager a lot, such as leaving a meal, they think about first: they may do it, do it grudgingly and slower, or refuse, and each answer moves their trust in you (decision 0024; the numbers are `pushback` in `content/config/world.json`). Without a brain or an answer they just do it. The command box then says who refused and who went grudgingly. They stop on arrival or at the order's end time, and waiting ends early at bedtime or when a need drops below `urgent_need_below`.
+
+### Changing over time
+
+One evening a week, a villager who looks back on the day also says how the week changed them (`sim/drift.gd`, decision 0026). They see how they felt about each of its days, and can become a little more or less of one or two traits, with a reason that they remember. It's part of the reflection they make anyway, so it costs no thought, and it's a different evening for different villagers. `drift` in `content/config/world.json` says how often, and how far a trait can move at once.
 
 ### The request board
 
@@ -103,7 +110,7 @@ For now nothing changes families: the first families come from `content/villager
 
 ### Fields
 
-A field is a building (`content/buildings/field.json`) that grows food through the year (`sim/farming.gd`, the numbers are `farming` in the config). Farmers plant it in spring, tend it for an hour a day in summer and bring in the harvest in autumn. What isn't harvested by winter is lost, and a crop that nobody tends gives half. `harvest` is what one well-tended field gives in a year. The morning hand-out makes one farmer for every 3 fields while the stores hold less than `food_days` of food for everyone, or when a crop is already in the ground. Villagers can ask for a field when food is short and there's less than one for every 3 of them.
+A field is a building (`content/buildings/field.json`) that grows food through the year (`sim/farming.gd`, the numbers are `farming` in the config). Farmers plant it in spring, tend it for an hour a day in summer and bring in the harvest in autumn. What isn't harvested by winter is lost, and a crop that nobody tends gives half. `harvest` is what one well-tended field gives in a year. The morning hand-out makes one farmer for every 3 fields while the stores hold food for less than about a year (2.25 times `food_days`), or when a crop is already in the ground. A field that isn't planted in spring feeds nobody until autumn of the next year, so a full store in spring is no reason to skip it. The village puts up fields for the same reason, up to one for every 2 people.
 
 ### Building on their own
 

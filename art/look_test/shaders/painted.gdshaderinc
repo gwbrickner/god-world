@@ -31,6 +31,12 @@ instance uniform float snow_from = -9.0;
 instance uniform float sways = 0.0;
 // How much of a tree is still green in autumn.
 instance uniform float late = 0.0;
+// How much its lamps and windows glow. In the game, 0 where nobody has a lamp lit.
+instance uniform float lit = 1.0;
+#ifdef GROWING
+// How high it's built so far, in the model's own metres. What's above isn't there yet.
+instance uniform float built = 0.0;
+#endif
 // Each villager's own colours, as their place in the palette's order: skin, hair, top and
 // legs, and then the family's. -1 leaves the model's.
 instance uniform ivec4 own = ivec4(-1);
@@ -65,6 +71,11 @@ void vertex() {
 }
 
 void fragment() {
+#ifdef GROWING
+	if (local.y > built) {
+		discard;
+	}
+#endif
 #ifdef LEAF
 	if (noise3(local * 3.1 + 3.0) < bare * 1.01) {
 		discard;
@@ -97,7 +108,7 @@ void fragment() {
 	color = weathered(color, 1.0 - 0.6 * person);
 	ALBEDO = color;
 	// Lamps glow, but a yellow scarf doesn't.
-	EMISSION = base.rgb * more.w * lamps * (1.0 - person) + color * vec3(0.72, 0.84, 1.0) * moonlit * person;
+	EMISSION = base.rgb * more.w * lamps * lit * (1.0 - person) + color * vec3(0.72, 0.84, 1.0) * moonlit * person;
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
 }
