@@ -104,6 +104,9 @@ static func snapshot(world: RefCounted, speed: Speed) -> Dictionary:
 	var body := {
 		"time_text": world.time_text(),
 		"minute_of_day": world.calendar.minute_of_day(world.tick),
+		"season": world.calendar.season_name(world.tick),
+		"season_day": world.calendar.day(world.tick),
+		"year": world.calendar.year(world.tick),
 		"speed": speed.to_message(world.calendar),
 		"villagers": villagers,
 		"stores": stores,

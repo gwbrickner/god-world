@@ -45,13 +45,13 @@ func _midnights(count: int) -> void:
 
 
 func test_they_come_faster_the_more_food_there_is_and_leave_when_it_runs_out() -> void:
-	_stock(40)
+	_stock(150)
 	_midnights(3)
 	assert_eq(_store.rats, 0.0, "that's an ordinary store")
-	_stock(60)
+	_stock(225)
 	_midnights(1)
 	assert_almost_eq(_store.rats, 0.05, 0.001)
-	_stock(500)
+	_stock(1000)
 	_midnights(1)
 	assert_almost_eq(_store.rats, 0.15, 0.001)
 	_stock(10)
