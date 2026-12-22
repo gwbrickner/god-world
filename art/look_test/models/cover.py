@@ -56,6 +56,44 @@ def tall_grass(folder: str) -> None:
     clump.finish(folder, levels=1)
 
 
+def dune_grass(folder: str) -> None:
+    """Long pale blades that lean away from the wind, in a loose tuft on sand."""
+    clump = kit.Building("dune_grass", seed=503)
+    draw = clump.random
+    for i in range(16):
+        angle = i * 2.4
+        way = Vector((math.cos(angle) + 0.35, math.sin(angle), 0)).normalized()
+        paint = ("near_hills", "grass", "path", "near_hills")[i % 4]
+        foot = Vector((math.cos(angle), math.sin(angle), 0)) * draw.uniform(0.01, 0.10)
+        blade(clump, foot, way, draw.uniform(0.28, 0.55), 0.015, paint, draw.uniform(0.35, 0.8))
+    clump.finish(folder, levels=1)
+
+
+def washed_up(folder: str) -> None:
+    """What the sea leaves at the tide line: a heap of weed, and a shell."""
+    weed = kit.Building("seaweed", seed=509)
+    draw = weed.random
+    for i in range(9):
+        angle = i * 2.4
+        long, bend = draw.uniform(0.14, 0.30), draw.uniform(-0.9, 0.9)
+        line = []
+        for k in range(5):
+            far = long * k / 4
+            turn = angle + bend * k / 4
+            line.append(Vector((far * math.cos(turn), far * math.sin(turn), 0.014 + 0.012 * math.sin(k * 1.9 + i))))
+        weed.add(kit.tube(line, [0.010, 0.017, 0.015, 0.017, 0.004], 4), ("leaves-deep", "green-dark")[i % 2])
+    weed.finish(folder, levels=1)
+    shell = kit.Building("shell", seed=521)
+    for i in range(7):
+        # Ribs that fan out from the hinge.
+        angle = (i - 3) * 0.36
+        tip = Vector((0.062 * math.sin(angle), -0.062 * math.cos(angle), 0.010))
+        middle = Vector((0.034 * math.sin(angle), -0.034 * math.cos(angle), 0.026))
+        rib = kit.tube([Vector((0, 0, 0.008)), middle, tip], [0.005, 0.011, 0.009], 5)
+        shell.add(rib, ("wall_lit", "skin_1")[i % 2])
+    shell.finish(folder, levels=1)
+
+
 def rock(folder: str) -> None:
     """A few boulders half sunk in the grass."""
     for number, stones_ in enumerate(
@@ -176,5 +214,5 @@ def bush(folder: str) -> None:
 
 if __name__ == "__main__":
     into = kit.start()
-    for make in (grass, tall_grass, rock, flowers, clover, stones, fallen_leaf, bush):
+    for make in (grass, tall_grass, dune_grass, washed_up, rock, flowers, clover, stones, fallen_leaf, bush):
         make(into)

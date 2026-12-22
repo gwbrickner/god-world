@@ -180,6 +180,35 @@ def test_several_orders_and_a_part_nobody_can_do():
     assert len(orders) == 2
 
 
+ILL = {"id": "care_for", "hint": "Look after them.", "targets": [{"id": "mira", "label": "Mira Holt"}]}
+MATCH = {"id": "forbid_match", "hint": "Forbid it.", "targets": [{"id": "mira", "label": "Mira Holt"}]}
+
+
+@pytest.mark.parametrize(
+    ("who", "summary", "scope"),
+    [
+        ("everyone", "Someone looks after Mira Holt", {"all": True}),
+        (["mira"], "Someone looks after Mira Holt", {"all": True}),  # "make Mira better"
+        (["tom"], "Tom looks after Mira Holt", {"villagers": ["tom"]}),
+        (["tom", "mira"], "Tom looks after Mira Holt", {"villagers": ["tom"]}),
+    ],
+)
+def test_one_person_looks_after_someone_and_never_themselves(who, summary, scope):
+    body = command(menu=[*MENU, ILL])
+    text, planned = plan(answer(order(who, "care_for", "mira")), body)
+    assert (text, planned[0]["scope"]) == (summary, scope)
+
+
+def test_others_can_have_orders_while_someone_looks_after_the_ill():
+    given = answer(order(["tom"]), order("everyone", "care_for", "mira"))
+    assert plan(given, command(menu=[*MENU, ILL]))[0] == "Tom walks to the well. Someone looks after Mira Holt"
+
+
+def test_people_are_read_back_by_name_and_not_like_places():
+    given = answer(order(["tom"], "forbid_match", "mira"))
+    assert plan(given, command(menu=[*MENU, MATCH]))[0] == "Tom may not court Mira Holt"
+
+
 def test_commands_that_give_no_orders_say_why():
     assert refusal(answer(cannot="nobody knows how to build")) == "I can't do that yet: nobody knows how to build"
     assert refusal(answer()) == "I couldn't tell what you want them to do"
