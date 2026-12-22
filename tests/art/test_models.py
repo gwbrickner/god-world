@@ -26,6 +26,8 @@ FILES = sorted(MODELS.glob("*.glb"))
 # The most triangles at each level of detail.
 BUDGETS = {
     "building": (25000, 6000, 1500),
+    # There is one of each in a village.
+    "landmark": (50000, 12000, 2800),
     "place": (12000, 3000, 900),
     "land": (25000, 6000, 1500),
     "person": (6000, 1500, 300),

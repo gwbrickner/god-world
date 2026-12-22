@@ -508,16 +508,28 @@ add_child(Frames.face(face, 120))       # in its ring, 120 pixels wide
 It has its own light, and night and weather don't reach it. Taking one draws a single extra
 picture of 256 pixels, so keep it until the villager looks different.
 
-## The next era, as an idea
+## The next era
 
-`ideas/` holds a first look at the Renaissance: one house, one workshop and one person, next to
-today's. It's for a picture and isn't in the game. The models aren't in the repo, so make them first:
+In the Renaissance old and new stand side by side (decision 0060), so both are made of the same
+parts. `models/fine.py` has what's new: roof tiles, glass in lead, brick, cut stones and ivy.
+
+- **Homes:** `house_tiled` to `house_tiled_08`. Number 5 is `house_05` rebuilt, with its shape,
+  its door and its timbers, so a family that rebuilds still lives in the same house.
+- **`grand_house` and `print_shop`** (`models/grand.py`): one of each in a village, so they may
+  have more triangles than a home (`landmark` in the tests).
+- **Glass** is a paint of its own. By day it shows the sky, each small pane a little different,
+  and with a lamp lit behind it it glows like today's windows.
+- **`dry` on a `kit.Building`** says how high its roof starts. Nothing below that gets snow.
+
+`art/to_game.py` puts them under `renaissance` in `models.json` (its list `LATER`).
 
 ```bash
-blender --background --factory-startup --python art/look_test/ideas/renaissance.py -- art/look_test/ideas
-godot --headless --path art/look_test --import
-godot --path art/look_test -s ideas/next_era.gd   # shots/next_era.jpg, _street and _people
+blender --background --factory-startup --python models/house_tiled.py -- models 1 8
+blender --background --factory-startup --python models/grand.py -- models
+godot --path sim -s "$PWD/tests/sim/village_show.gd" -- --half-new   # from the repo's root
 ```
+
+`ideas/renaissance.py` still holds the first idea of the clothes.
 
 ## Made with
 

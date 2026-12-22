@@ -28,6 +28,7 @@ Every model picks from these. No other hues. One step lighter or darker is fine 
 | Clothes, cool | `#2F7F93` |
 | Lamplight, lit windows | `#FFD267` |
 | Snow | `#FBFDFE` |
+| Window glass, from the Renaissance on | `#7FAFB8` |
 
 ### People
 

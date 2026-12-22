@@ -30,8 +30,6 @@ const float COLUMNS = 180.0;
 // 1 on people, who get a little moonlight so their faces can be found at night.
 instance uniform float person = 0.0;
 instance uniform float catches_snow = 1.0;
-// Nothing lower than this is snowed on, because a roof keeps it dry.
-instance uniform float snow_from = -9.0;
 // How far it leans in a storm, per metre of height.
 instance uniform float sways = 0.0;
 // How much of a tree is still green in autumn.
@@ -49,6 +47,8 @@ instance uniform int own_accent = -1;
 // The columns that hold leaves, and the green they start from.
 uniform ivec2 leaf_columns = ivec2(-1);
 uniform vec3 still_green : source_color;
+// What glass shows when there's a lamp behind it.
+uniform vec3 lamp_color : source_color;
 
 varying vec3 local;
 varying flat vec3 origin;
@@ -107,6 +107,12 @@ void fragment() {
 	vec4 more = texelFetch(palette, ivec2(column, 3), 0);
 	if (more.w > 0.0) {
 		base.rgb *= mix(UNLIT, 1.0, lit);
+	} else if (more.w < 0.0) {
+		// Each small pane sits a little askew in its lead, so each shows another bit of sky.
+		vec3 away = mat3(INV_VIEW_MATRIX) * reflect(-VIEW, NORMAL);
+		float shine = smoothstep(-0.35, 0.75, away.y + (COLOR.g - 0.5) * 0.9);
+		base.rgb = mix(base.rgb * mix(0.42, 1.35, shine), lamp_color, min(lamps * lit, 1.0));
+		more.w = -more.w;
 	}
 	vec3 foot_color = texelFetch(palette, ivec2(column, 1), 0).rgb;
 	vec4 brush = texelFetch(palette, ivec2(column, 2), 0);
@@ -125,7 +131,7 @@ void fragment() {
 	color *= 1.0 - 0.16 * wet * smoothstep(0.0, 0.8, up) * (1.0 - person);
 	float drift = up + (patches(local * 2.3 + origin) - 0.5) * 0.7;
 	float snow = smoothstep(base.a, base.a + 0.14, drift) * snow_cover * catches_snow * (1.0 - person);
-	snow *= smoothstep(snow_from, snow_from + 0.1, local.y);
+	snow *= COLOR.a;  // 0 where a roof keeps it dry
 	color = mix(color, brushed(snow_color.rgb * 0.96, stroke, 0.04), snow);
 	// Neither the night nor the weather gets into a portrait.
 	float outside = CAMERA_VISIBLE_LAYERS == PORTRAIT ? 0.0 : 1.0;
