@@ -168,6 +168,7 @@ func test_an_ill_elder_can_be_saved_by_someone_at_their_side() -> void:
 	for i in 12:
 		before_each()
 		_world.world_id = "care %d" % i
+		_no_healers()
 		_world.routine.work.hand_out_again(_world)
 		_run(60)
 		_world.ageing._fall_ill(_hanne, _world)
@@ -196,6 +197,7 @@ func test_an_ill_elder_can_be_saved_by_someone_at_their_side() -> void:
 
 
 func test_without_care_they_die() -> void:
+	_no_healers()
 	_world.ageing._fall_ill(_hanne, _world)
 	_run(DAY + 1)
 	assert_does_not_have(_world.entities, "hanne")
@@ -323,7 +325,7 @@ func test_mourning_and_hunger_are_saved() -> void:
 
 
 func _die(villager: Villager) -> void:
-	_world.deaths._die(villager, Deaths.OLD_AGE, _world)
+	_world.deaths.die(villager, Deaths.OLD_AGE, _world)
 
 
 func _run(ticks: int) -> void:
@@ -359,3 +361,8 @@ func _run_hungry(ticks: int) -> void:
 		for villager: Villager in _world.entities_of("villager"):
 			if villager != _tom:
 				villager.set_need("hunger", 90.0)
+
+
+func _no_healers() -> void:
+	for villager: Villager in _world.entities_of("villager"):
+		villager.trade = "gatherer"

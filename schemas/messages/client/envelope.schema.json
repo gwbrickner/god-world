@@ -30,7 +30,11 @@
         "command_confirm",
         "request_answer",
         "recap",
-        "graves"
+        "graves",
+        "history",
+        "news",
+        "families",
+        "techs"
       ]
     },
     "id": {

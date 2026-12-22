@@ -196,6 +196,15 @@ def test_the_prompt_names_the_family_without_husband_or_wife():
     assert "Family" not in build_prompt(REQUEST["body"] | {"villager": alone})
 
 
+def test_habits_are_one_line():
+    asked = json.loads((EXAMPLES / "thought_request_habits.json").read_text())["body"]
+    habits = asked["villager"]["habits"]
+    line = f"- Habits: {' and '.join(habits)}, also without planning it\n"
+    assert build_prompt(asked).count(line) == 1
+    without = {name: value for name, value in asked["villager"].items() if name != "habits"}
+    assert "Habits" not in build_prompt(asked | {"villager": without})
+
+
 def test_the_prompt_says_who_they_mourn():
     assert "Grieving" not in build_prompt(REQUEST["body"])
     sad = REQUEST["body"]["villager"] | {"mourning": ["Hanne Fenn", "Ana Reed"]}
@@ -501,7 +510,7 @@ def test_priority_follows_the_contract():
     kinds = json.loads((messages.SCHEMAS / "thought_request.schema.json").read_text())
     kinds = kinds["properties"]["trigger"]["properties"]["kind"]["enum"]
     assert list(PRIORITY) == [kind for kind in kinds if kind not in AS_IMPORTANT_AS]
-    assert AS_IMPORTANT_AS == {"recap": "command"}
+    assert AS_IMPORTANT_AS == {"recap": "command", "news": "evening_reflection"}
 
 
 def test_most_important_first_then_oldest():
@@ -564,10 +573,10 @@ def test_stats_over_a_driven_clock():
         later = queue.stats.report()
         clock.now += 60 * 60
         thinking.cancel()
-        return first, later, queue.stats.report(), len(queue)
+        return first, later, queue.stats.report(), len(queue), queue.stats.dropped_by_kind
 
     llm = FakeLLM(script)
-    first, later, much_later, waiting = asyncio.run(run())
+    first, later, much_later, waiting, dropped = asyncio.run(run())
     counts = {"done": 2, "dropped": 1, "failed": 1}
     no_prompts = {"average_prompt_tokens_reused": None, "average_prompt_tokens_processed": None}
     assert first["1"] == counts | {"thoughts_per_minute": 2.0, "average_llm_seconds": 15.0} | no_prompts
@@ -584,6 +593,7 @@ def test_stats_over_a_driven_clock():
     )
     assert much_later["60"] == nothing
     assert waiting == 0
+    assert dropped == {request("a")["trigger"]["kind"]: 1}, "kept since the start, by kind"
 
 
 def test_prompt_tokens_are_averaged_per_window():
@@ -613,6 +623,7 @@ def test_over_the_socket_and_in_the_stats():
             stats = client.get("/v1/stats").json()
     assert stats["queue_length"] == 0
     assert set(stats["last_minutes"]) == {"1", "10", "60"}
+    assert stats["dropped_since_start"] == {}
     assert (stats["last_minutes"]["1"]["done"], stats["last_minutes"]["1"]["failed"]) == (1, 1)
 
 
@@ -691,3 +702,31 @@ def test_the_prompt_explains_the_choices_about_courting():
     assert "to ask Col Marsh, whom they're courting, to marry them" in prompt
     assert '{"choice": "end", "villager_id": "v-col"} to break up with Col Marsh' in prompt
     assert "love life" not in build_prompt(REQUEST["body"])
+
+
+NAMING = json.loads((EXAMPLES / "thought_request_name_child.json").read_text())["body"]
+
+
+def test_a_plan_can_name_the_child_they_expect():
+    assert answer_to(NAMING, WELL | {"then": [], "child_name": "Tamsin"})["child_name"] == "Tamsin"
+    assert answer_to(NAMING, WELL | {"then": [goal("fly")], "child_name": "Tamsin"})["child_name"] == "Tamsin"
+    undecided = answer_to(NAMING, WELL | {"then": [], "child_name": None})
+    assert undecided["status"] == "ok" and "child_name" not in undecided
+    assert answer_to(NAMING, WELL | {"then": [], "child_name": "Zog"})["status"] == "failed"
+    for option in answer_schema(NAMING)["anyOf"]:
+        assert "child_name" in option["required"]
+    prompt = build_prompt(NAMING)
+    assert "is expecting a child" in prompt and "Alys, Bran, Cecily" in prompt
+    assert "expecting" not in build_prompt(REQUEST["body"])
+
+
+def test_what_a_family_is_known_for_is_one_line():
+    known = REQUEST["body"]["villager"] | {"reputation": "the generous Holts"}
+    assert "- Family: one of the generous Holts, as others say\n" in build_prompt(REQUEST["body"] | {"villager": known})
+    assert "as others say" not in build_prompt(REQUEST["body"])
+
+
+def test_a_talk_across_a_feud_says_so():
+    across = [other | {"feud": True} for other in meeting()["others"]]
+    assert "- Their families are feuding.\n" in build_prompt(meeting() | {"others": across})
+    assert "feuding" not in build_prompt(meeting())

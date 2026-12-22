@@ -3,6 +3,7 @@ extends RefCounted
 ## in their hands, a unit at a time. With nothing in any store, hungry villagers
 ## forage: they gather food themselves and eat it on the spot.
 
+const Diet := preload("res://diet.gd")
 const Gathering := preload("res://gathering.gd")
 const Items := preload("res://items.gd")
 const Place := preload("res://place.gd")
@@ -76,6 +77,9 @@ static func bite(villager: Villager, most: float, world: RefCounted) -> float:
 		var item := _held(villager)
 		if item.is_empty():
 			return 0.0
+		var source := Diet.next_source(villager.food_from, villager.carrying[item])
+		world.diet.ate(villager, source, world)
+		world.reputation.ate(villager, world)
 		world.stores.use(villager, item, 1)
 		_set_meal(villager, Items.food(item))
 	var eaten := minf(most, villager.meal)
@@ -151,4 +155,7 @@ static func _has_food(place: Place, world: RefCounted) -> bool:
 static func _food_spot(villager: Villager, world: RefCounted) -> Place:
 	var is_food_spot := func(place: Place) -> bool:
 		return place.has_some() and place.resource["item"] in Items.foods()
-	return Place.nearest(world.entities_of("place").filter(is_food_spot), villager, world)
+	var spots: Array = world.overuse.leave_alone(
+		world.entities_of("place").filter(is_food_spot), world
+	)
+	return Place.nearest(spots, villager, world)

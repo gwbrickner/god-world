@@ -117,3 +117,14 @@ test("the card says what someone does, how a site is going and what a place has"
   assert.equal(card("villager", "gone"), null);
   assert.equal(cardFor(world, null), null);
 });
+
+test("graves are on the map, with who lies there", () => {
+  const withGraves = apply(world, example("graves"));
+  const [grave] = shapes(withGraves).filter((shape) => shape.type === "grave");
+  assert.deepEqual([grave.id, grave.x, grave.z, grave.look], ["grave-hanne", 41.5, -12, "grave"]);
+  assert.deepEqual(hit(withGraves, WHOLE, { x: 41.5, z: -12 }), { type: "grave", id: "grave-hanne" });
+  assert.deepEqual(cardFor(withGraves, { type: "grave", id: "grave-hanne" }), {
+    title: "Hanne Fenn",
+    lines: ["Died of old age at 74"],
+  });
+});

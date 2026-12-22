@@ -1,0 +1,16 @@
+{
+  "id": "bridges",
+  "label": "Bridges",
+  "era": "medieval",
+  "requires": [
+    "carpentry",
+    "masonry"
+  ],
+  "cost": 4800,
+  "learned_by": {
+    "jobs": [
+      "builder"
+    ]
+  },
+  "line": "Beams on stone piers carry a path across water."
+}

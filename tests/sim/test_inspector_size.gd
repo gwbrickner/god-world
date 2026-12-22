@@ -61,6 +61,8 @@ func test_a_short_text_is_shown_whole_and_the_panel_shrinks_to_it() -> void:
 	await _show(_long)
 	var tall := _inspector.size.y
 	_long.details = {"id": "v0", "age": 60, "memories": [{"tick": 1, "text": "Woke up"}]}
+	_long.people = {}
+	_long.people_version += 1
 	await _show(_long)
 	assert_lt(_inspector.size.y, tall - 50.0)
 	assert_almost_eq(_inspector._scroll.size.y, _inspector._scrolled.size.y, 1.0)

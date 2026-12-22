@@ -148,8 +148,8 @@ func test_an_older_child_helps_with_a_parents_job_at_half_speed() -> void:
 			assert_ne(_elsie.task["id"], "build")
 	assert_eq(_elsie.job, "woodcutter", "never a builder")
 	assert_true(has_worked)
-	assert_eq(_world.routine.work_pace(_elsie), 0.5)
-	assert_eq(_world.routine.work_pace(_world.entities["tom"]), 1.0)
+	assert_eq(_world.routine.work_pace(_elsie, _world), 0.5)
+	assert_eq(_world.routine.work_pace(_world.entities["tom"], _world), 1.0)
 	assert_eq(_elsie.tool_uses, 0.0)
 
 
@@ -243,6 +243,8 @@ func test_who_falls_ill_follows_from_the_world() -> void:
 
 
 func test_the_ill_stay_in_bed_for_a_day_and_are_then_dying() -> void:
+	for villager: Villager in _world.entities_of("villager"):
+		villager.trade = "gatherer"  # with a healer they might live
 	_hanne.age = 78.0
 	_hanne.goals = [{"id": "go_to", "target": "well", "is_reached": false}]
 	while not _hanne.is_ill:

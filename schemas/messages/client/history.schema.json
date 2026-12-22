@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/gwbrickner/god-world/schemas/messages/client/history.schema.json",
+  "title": "history (sim -> client)",
+  "description": "phase 7 (#291, decision 0040): the village's permanent history. Sent once after world_static with every entry, then with only the new ones, which the client adds. A welcome starts it over.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "entries"
+  ],
+  "properties": {
+    "entries": {
+      "type": "array",
+      "maxItems": 100000,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "tick",
+          "date",
+          "kind",
+          "text",
+          "villager_ids"
+        ],
+        "properties": {
+          "tick": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "date": {
+            "$ref": "../common.schema.json#/$defs/line",
+            "description": "like \"spring day 2, year 1\""
+          },
+          "kind": {
+            "enum": [
+              "birth",
+              "wedding",
+              "death",
+              "first",
+              "made",
+              "tech",
+              "feud",
+              "guild"
+            ],
+            "description": "first: the first finished building of a kind; made: a request built through build it; tech: a tech the village learned (#310); feud: two families began or ended one (#339); guild: one formed, got a new master or ended (#340)"
+          },
+          "text": {
+            "$ref": "../common.schema.json#/$defs/line"
+          },
+          "villager_ids": {
+            "type": "array",
+            "maxItems": 10,
+            "items": {
+              "$ref": "../common.schema.json#/$defs/id"
+            },
+            "description": "who it's about; may be empty, and may be dead by now"
+          }
+        }
+      },
+      "description": "oldest first"
+    }
+  }
+}

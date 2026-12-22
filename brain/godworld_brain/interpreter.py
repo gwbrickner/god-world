@@ -23,6 +23,10 @@ MAX_SUMMARY = 300
 TEMPLATE = Template((Path(__file__).parent / "command_prompt.txt").read_text())
 
 
+# For everyone, the sim picks the one who goes: a healer, or else the family.
+FOR_ONE = ("care_for",)
+
+
 class CannotDo(Exception):
     """No orders came of the command. The text tells Graeson why."""
 
@@ -133,6 +137,11 @@ class Interpreter:
         """One of the model's orders, as the contract writes it."""
         everyone = [v["id"] for v in _in_scope(command)]
         ids = everyone if answer["who"] == "everyone" else [i for i in everyone if i in answer["who"]]
+        if answer["action"] in FOR_ONE:
+            # Nobody looks after themselves. "Make Hanne better" is for whoever can.
+            others = [i for i in everyone if i != answer["target"]]
+            ids = [i for i in ids if i != answer["target"]] or others
+            everyone = others
         is_all = "all" in command["scope"] and ids == everyone
         order = {
             "scope": {"all": True} if is_all else {"villagers": ids},
@@ -157,8 +166,8 @@ class Interpreter:
     def _check_one_each(self, orders: list[dict], command: dict) -> None:
         seen: set[str] = set()
         for order in orders:
-            if "near" in order and "all" in order["scope"]:
-                continue  # the sim picks who builds, so there can be several
+            if "all" in order["scope"] and ("near" in order or order["action"] in FOR_ONE):
+                continue  # the sim picks who goes, so there can be several
             ids = {v["id"] for v in _ordered(order, command)}
             if ids & seen:
                 raise CannotDo("I can only give each villager one order at a time")
@@ -169,11 +178,14 @@ class Interpreter:
             return self._building_sentence(order, command)
         villagers = _ordered(order, command)
         is_all = "all" in order["scope"] and len(villagers) > 1
+        is_one = len(villagers) == 1 or is_all and order["action"] in FOR_ONE
         who = f"All {len(villagers)} villagers" if is_all else _names(villagers, command)
+        if is_all and is_one:
+            who = "Someone"
         end = f" until {self._end_text(order['until_tick'], tick)}" if "until_tick" in order else ""
         kind = self._orders.get(order["action"], Order(order["action"], False))
-        target = _target_text(order, command, needs_article=kind.target not in ("job", "building"))
-        wording = kind.readback.get(("one" if len(villagers) == 1 else "many") + ("_until" if end else ""))
+        target = _target_text(order, command, needs_article=kind.target not in ("job", "building", "villager"))
+        wording = kind.readback.get(("one" if is_one else "many") + ("_until" if end else ""))
         if wording is None:
             return f"{who}: {kind.label}" + (f", {target}" if target else "") + end
         return f"{who} {wording.replace('{target}', target)}{end}"

@@ -1,0 +1,19 @@
+{
+  "id": "the_wheel",
+  "label": "The wheel",
+  "era": "medieval",
+  "requires": [
+    "carpentry"
+  ],
+  "cost": 2400,
+  "learned_by": {
+    "jobs": [
+      "toolmaker",
+      "builder"
+    ],
+    "needs": [
+      "far_store"
+    ]
+  },
+  "line": "A wheel on an axle carries heavy loads far."
+}

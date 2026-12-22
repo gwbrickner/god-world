@@ -127,6 +127,21 @@
             "pattern": "^[a-z][a-z0-9_]*$"
           },
           "description": "what can be made here, from content/recipes/ (workshop)"
+        },
+        "grows": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "description": "phase 7 (decision 0042, #300): the item a field grows, planted in spring, tended in summer and harvested in autumn"
+        },
+        "food_source": {
+          "enum": [
+            "berries",
+            "nuts",
+            "mushrooms",
+            "fish",
+            "crops"
+          ],
+          "description": "phase 7.5 (#317, decision 0046): which kind of food this is, for how varied people's diet is. Food stays one item."
         }
       }
     },

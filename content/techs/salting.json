@@ -1,0 +1,21 @@
+{
+  "id": "salting",
+  "label": "Salting",
+  "era": "medieval",
+  "requires": [
+    "smoking"
+  ],
+  "cost": 2400,
+  "learned_by": {
+    "jobs": [
+      "fisher"
+    ],
+    "needs": [
+      "spoiling"
+    ]
+  },
+  "effects": {
+    "spoil_factor": 0.8
+  },
+  "line": "Packing food in salt keeps it through the winter."
+}

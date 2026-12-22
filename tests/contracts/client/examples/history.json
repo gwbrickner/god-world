@@ -1,0 +1,27 @@
+{
+  "v": 1,
+  "type": "history",
+  "id": "sim-000500",
+  "tick": 90000,
+  "body": {
+    "entries": [
+      {
+        "tick": 1440,
+        "date": "spring day 2, year 1",
+        "kind": "first",
+        "text": "The first storehouse was finished by the forest",
+        "villager_ids": []
+      },
+      {
+        "tick": 2900,
+        "date": "spring day 3, year 1",
+        "kind": "wedding",
+        "text": "Wren Ashby and Col Marsh were married",
+        "villager_ids": [
+          "v-wren",
+          "v-col"
+        ]
+      }
+    ]
+  }
+}

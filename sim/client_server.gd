@@ -17,6 +17,7 @@ signal client_joined(client: Client)
 ## The same, for one that has been here before. The tick is what it says it saw last.
 signal client_returned(world: RefCounted, client: Client, last_seen_tick: int)
 
+const Calendar := preload("res://calendar.gd")
 const Messages := preload("res://client_messages.gd")
 const Minds := preload("res://minds.gd")
 const Speed := preload("res://speed.gd")
@@ -25,8 +26,13 @@ const VERSION := 1
 const PATH := "/v1/client"
 const HEARTBEAT_SECONDS := 10.0
 
+## How far back a new client gets the news.
+const NEWS_DAYS := 7
+
 ## What a hello can say it is (decision 0036). Left out means the PC client.
-const KINDS := ["pc", "panel"]
+## A watcher is a program, such as the phone alerts (#294). Nobody watches through it.
+const KINDS := ["pc", "panel", "watcher"]
+const WATCHER := "watcher"
 
 ## Room for the messages sent on connecting. Snapshots never queue up.
 const OUTBOUND_BUFFER_BYTES := 1 << 20
@@ -47,8 +53,13 @@ class Client:
 	extends RefCounted
 	var peer := WebSocketPeer.new()
 	var greeted := false
+	var is_watcher := false  # it doesn't keep the world awake
 	var static_text := ""  # the world_static body they have
 	var graves := 0  # how many they know of
+	var families_text := ""  # the families body they have
+	var techs_text := ""  # the techs body they have
+	var history := -1  # how many entries of it they know of, or -1 before the first message
+	var news_tick := -1  # up to when they have the news, or -1 before the first message
 	var snapshot_tick := -1
 	var next_snapshot_msec := 0
 
@@ -124,11 +135,15 @@ func send_if_open(client: Client, type: String, body: Dictionary) -> void:
 		send(client, type, body)
 
 
-## Clients that have said hello and are still there.
+## Clients that have said hello and are still there, without watchers.
 func _watching_count() -> int:
 	var count := 0
 	for client in _clients:
-		if client.greeted and client.peer.get_ready_state() == WebSocketPeer.STATE_OPEN:
+		if (
+			client.greeted
+			and not client.is_watcher
+			and client.peer.get_ready_state() == WebSocketPeer.STATE_OPEN
+		):
 			count += 1
 	return count
 
@@ -206,10 +221,11 @@ func _on_hello(client: Client, body: Dictionary, world: RefCounted) -> String:
 	):
 		return "bad hello"
 	client.greeted = true
+	client.is_watcher = body.get("kind", "") == WATCHER
 	_speed.set_client_count(_watching_count())
 	send(client, "welcome", Messages.welcome(world, _speed, _max_snapshots_per_second))
 	client_joined.emit(client)
-	if "last_seen_tick" in body:
+	if "last_seen_tick" in body and not client.is_watcher:
 		client_returned.emit(world, client, int(body["last_seen_tick"]))
 	return ""
 
@@ -321,9 +337,10 @@ func _is_until(value: Variant) -> bool:
 	)
 
 
-## Sends the static world and the graves if they're new to them, and a snapshot if there's a tick
-## they haven't seen, they aren't getting them too fast and the last one is out
-## the door. A slow client therefore skips to the newest.
+## Sends the static world, the graves, the families, the techs, the history and the news if they're
+## new to them, and a snapshot if there's a tick they haven't seen, they aren't getting
+## them too fast and the last one is out the door. A slow client therefore skips to the
+## newest.
 func _send_updates(client: Client, world: RefCounted) -> void:
 	var now := Time.get_ticks_msec()
 	if (
@@ -341,9 +358,39 @@ func _send_updates(client: Client, world: RefCounted) -> void:
 	if graves != client.graves:
 		client.graves = graves
 		send(client, "graves", Messages.graves(world))
+	_send_chronicle(client, world)
+	var families := Messages.families(world)
+	var families_text := JSON.stringify(families)
+	if families_text != client.families_text:
+		client.families_text = families_text
+		send(client, "families", families)
+	# Progress only moves on the hour, so this goes out at most once a game hour (#310).
+	var techs := Messages.techs(world)
+	var techs_text := JSON.stringify(techs)
+	if techs_text != client.techs_text:
+		client.techs_text = techs_text
+		send(client, "techs", techs)
 	send(client, "snapshot", Messages.snapshot(world, _speed))
 	client.snapshot_tick = world.tick
 	client.next_snapshot_msec = now + ceili(1000.0 / _max_snapshots_per_second)
+
+
+## Once everything they need, and after that what's new.
+func _send_chronicle(client: Client, world: RefCounted) -> void:
+	var count: int = world.chronicle.history.size()
+	if count != client.history:
+		send(client, "history", Messages.history(world, maxi(client.history, 0)))
+		client.history = count
+	var is_first := client.news_tick < 0
+	var since: int = world.tick - NEWS_DAYS * Calendar.MINUTES_PER_DAY
+	if not is_first:
+		since = client.news_tick
+	var news := Messages.news(world, since)
+	if is_first or not news["entries"].is_empty():
+		send(client, "news", news)
+		client.news_tick = (
+			0 if world.chronicle.news.is_empty() else world.chronicle.news[-1]["tick"]
+		)
 
 
 func _has_exactly(object: Dictionary, keys: Array) -> bool:

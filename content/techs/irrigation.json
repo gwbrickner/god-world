@@ -1,0 +1,22 @@
+{
+  "id": "irrigation",
+  "label": "Irrigation",
+  "era": "medieval",
+  "requires": [
+    "wells",
+    "crop_rotation"
+  ],
+  "cost": 4800,
+  "learned_by": {
+    "jobs": [
+      "farmer"
+    ],
+    "needs": [
+      "food"
+    ]
+  },
+  "effects": {
+    "farming_harvest": 1.2
+  },
+  "line": "Ditches from the wells bring water to the fields in a dry summer."
+}

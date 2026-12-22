@@ -1,0 +1,108 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/gwbrickner/god-world/schemas/messages/client/families.schema.json",
+  "title": "families (sim -> client)",
+  "description": "phase 7 (#292): everyone who ever lived in the world, for cards and the family tree. Sent after world_static, and again with the whole list whenever it changes (a birth, a death, a new stage, a birthday). The living come first in snapshot order, then the dead oldest first. Children aren't listed: they're the people who name this one as a parent.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "people"
+  ],
+  "properties": {
+    "people": {
+      "type": "array",
+      "maxItems": 5000,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "family",
+          "age",
+          "parents",
+          "partner"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "../common.schema.json#/$defs/id"
+          },
+          "name": {
+            "$ref": "../common.schema.json#/$defs/line"
+          },
+          "family": {
+            "$ref": "../common.schema.json#/$defs/content_id"
+          },
+          "age": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 200,
+            "description": "whole game years; for the dead, the age at death"
+          },
+          "parents": {
+            "type": "array",
+            "maxItems": 2,
+            "items": {
+              "$ref": "../common.schema.json#/$defs/id"
+            },
+            "description": "0 to 2 ids, who may be dead"
+          },
+          "partner": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "villager_id",
+                  "stage"
+                ],
+                "properties": {
+                  "villager_id": {
+                    "$ref": "../common.schema.json#/$defs/id"
+                  },
+                  "stage": {
+                    "enum": [
+                      "courting",
+                      "engaged",
+                      "married"
+                    ]
+                  }
+                }
+              }
+            ],
+            "description": "for the dead, the partner they had when they died"
+          },
+          "died": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "tick",
+              "date",
+              "cause"
+            ],
+            "description": "left out for the living",
+            "properties": {
+              "tick": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "date": {
+                "$ref": "../common.schema.json#/$defs/line"
+              },
+              "cause": {
+                "enum": [
+                  "old_age",
+                  "hunger",
+                  "sickness"
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

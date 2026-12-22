@@ -1,0 +1,13 @@
+{
+  "id": "tanning",
+  "label": "Tanning",
+  "era": "medieval",
+  "requires": [],
+  "cost": 1200,
+  "learned_by": {
+    "jobs": [
+      "gatherer"
+    ]
+  },
+  "line": "Hides soaked in bark water become leather that doesn't rot."
+}

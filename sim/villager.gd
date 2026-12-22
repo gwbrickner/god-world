@@ -21,6 +21,51 @@ var is_ill: bool:
 		return ill_until > 0 or is_starving
 var is_dying := false
 
+## The tick someone who got hurt at work is well again, or 0. See accidents.gd.
+var injured_until := 0
+
+## The tick someone with an ordinary sickness is well again, or 0, and the one until which they
+## can't catch it again. See sickness.gd.
+var sick_until := 0
+var immune_until := 0
+
+## Who they talked to since this morning, in ids.
+var met: Array = []
+
+## What they did in their free time lately, and what became a habit. See habits.gd.
+var pastimes: Array = []
+var habits: Array = []
+
+## The last evening they made up their mind about, and whether they're out at the well. See
+## evenings.gd.
+var evening_day := -1
+var is_out := false
+
+## What they ate lately: [day, source, baskets], oldest first. See diet.gd.
+var diet: Array = []
+
+## In bed with someone's help welcome: the gravely ill, the sick and the hurt.
+var needs_care: bool:
+	get:
+		return ill_until > 0 or injured_until > 0 or sick_until > 0
+
+## Whether they stay in bed for any reason.
+var is_unwell: bool:
+	get:
+		return is_ill or injured_until > 0 or sick_until > 0
+
+## The tick today when they may get hurt at work, or 0.
+var accident_at := 0
+
+## How worn out they are, 0 to 1, and the minutes since this morning that will change it. See
+## tiredness.gd.
+var tiredness := 0.0:
+	set(value):
+		tiredness = PackedFloat32Array([clampf(value, 0.0, 1.0)])[0]  # the same after a load
+var minutes_worked := 0
+var minutes_slept := 0
+var minutes_hungry := 0
+
 ## The tick their hunger got to 0, or -1, and whether that has made them sick (see
 ## deaths.gd).
 var starving_since := -1
@@ -62,6 +107,9 @@ var considering := {}
 ## Item id -> how many they carry. Change it through stores.gd only.
 var carrying: Dictionary[String, int] = {}
 
+## How many of the baskets of food in their hands are of each source. See diet.gd.
+var food_from: Dictionary[String, int] = {}
+
 ## What a store holds for them: `place`, `item`, `count` and `until_tick`, when it
 ## lets go of it. {} if nothing. See stores.gd.
 var reserved := {}
@@ -75,7 +123,9 @@ var meal := 0.0
 
 ## How much longer the tool they use lasts, or 0.0 without one. Change it through
 ## tools.gd only.
-var tool_uses := 0.0
+var tool_uses := 0.0:
+	set(value):
+		tool_uses = PackedFloat32Array([value])[0]  # the same after a save and load
 
 ## The last day (see Calendar.days_elapsed()) they went hungry because the stores had
 ## no food, or -1.
@@ -86,6 +136,13 @@ var hungry_day := -1
 var job := ""
 var job_day := -1
 var has_fixed_job := false
+
+## The job they keep, or "", the days they've practised it, and the minutes they were at it on
+## the last of those days. See trades.gd.
+var trade := ""
+var practice_days := 0
+var practice_day := -1
+var practice_minutes := 0
 
 ## The day (see Calendar.days_elapsed()) they last made a plan for, or -1.
 var planned_day := -1
@@ -286,6 +343,21 @@ func save_state() -> Dictionary:
 		"parents": parents,
 		"ill_until": ill_until,
 		"is_dying": is_dying,
+		"injured_until": injured_until,
+		"sick_until": sick_until,
+		"immune_until": immune_until,
+		"met": met,
+		"pastimes": pastimes,
+		"habits": habits,
+		"evening_day": evening_day,
+		"is_out": is_out,
+		"diet": diet,
+		"food_from": food_from,
+		"accident_at": accident_at,
+		"tiredness": tiredness,
+		"minutes_worked": minutes_worked,
+		"minutes_slept": minutes_slept,
+		"minutes_hungry": minutes_hungry,
 		"starving_since": starving_since,
 		"is_starving": is_starving,
 		"mourning": mourning,
@@ -310,6 +382,10 @@ func save_state() -> Dictionary:
 		"job": job,
 		"job_day": job_day,
 		"has_fixed_job": has_fixed_job,
+		"trade": trade,
+		"practice_days": practice_days,
+		"practice_day": practice_day,
+		"practice_minutes": practice_minutes,
 		"hungry_day": hungry_day,
 		"planned_day": planned_day,
 		"reflected_day": reflected_day,
@@ -326,6 +402,28 @@ func load_state(state: Dictionary) -> void:
 	birth_tick = int(state.get("birth_tick", 0))  # new in #286: see world.gd
 	ill_until = int(state.get("ill_until", 0))  # these two: new in #287
 	is_dying = state.get("is_dying", false)
+	injured_until = int(state.get("injured_until", 0))  # these six: new in #316
+	accident_at = int(state.get("accident_at", 0))
+	sick_until = int(state.get("sick_until", 0))  # these five: new in #317
+	immune_until = int(state.get("immune_until", 0))
+	met = state.get("met", []).duplicate()
+	# These four are new in #320.
+	pastimes = state.get("pastimes", []).map(
+		func(row: Array) -> Array: return [row[0], row[1], int(row[2]), int(row[3])]
+	)
+	habits = state.get("habits", []).map(_with_whole_numbers)
+	evening_day = int(state.get("evening_day", -1))
+	is_out = state.get("is_out", false)
+	diet = state.get("diet", []).map(
+		func(row: Array) -> Array: return [int(row[0]), row[1], int(row[2])]
+	)
+	food_from.clear()
+	for source: String in state.get("food_from", {}):
+		food_from[source] = int(state["food_from"][source])
+	tiredness = state.get("tiredness", 0.0)
+	minutes_worked = int(state.get("minutes_worked", 0))
+	minutes_slept = int(state.get("minutes_slept", 0))
+	minutes_hungry = int(state.get("minutes_hungry", 0))
 	starving_since = int(state.get("starving_since", -1))  # these three: new in #288
 	is_starving = state.get("is_starving", false)
 	mourning.clear()
@@ -370,6 +468,10 @@ func load_state(state: Dictionary) -> void:
 	job = state.get("job", "")  # these three: new in #198
 	job_day = int(state.get("job_day", -1))
 	has_fixed_job = state.get("has_fixed_job", false)
+	trade = state.get("trade", "")  # these four: new in #303
+	practice_days = int(state.get("practice_days", 0))
+	practice_day = int(state.get("practice_day", -1))
+	practice_minutes = int(state.get("practice_minutes", 0))
 	task = state.get("task", {}).duplicate()  # new in #197
 	for field: String in ["until_tick", "work_until"]:
 		if field in task:
@@ -438,3 +540,11 @@ func _arrive() -> void:
 ## In meters a tick.
 func _speed(world: RefCounted) -> float:
 	return world.walk_speed * pace * world.ageing.walk_factor(self)
+
+
+## A save has every number as a float.
+static func _with_whole_numbers(saved: Dictionary) -> Dictionary:
+	var loaded := {}
+	for field: String in saved:
+		loaded[field] = int(saved[field]) if saved[field] is float else saved[field]
+	return loaded

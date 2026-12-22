@@ -4,6 +4,7 @@ extends "board_test.gd"
 const Chronicle := preload("res://chronicle.gd")
 const ClientServer := preload("res://client_server.gd")
 const MessageSchemas := preload("res://message_schemas.gd")
+const Place := preload("res://place.gd")
 const Recaps := preload("res://recaps.gd")
 
 const TEXT := "While you were away a storehouse went up."
@@ -113,12 +114,25 @@ func test_a_building_goes_in_when_its_done() -> void:
 	Construction.begin("storehouse", spot, _world)
 	for item: String in ["wood", "stone", "clay", "fibre"]:
 		_stock(item, 500)
+	_world.births._rules["max_villagers"] = 0  # a child on the way is news too
 	_world.routine.work.hand_out_again(_world)
 	while _world.tick < 5 * DAY and _world.chronicle.save_rows().is_empty():
 		_world.step()
 	assert_eq(_world.chronicle.save_rows().size(), 1)
-	assert_string_starts_with(_world.chronicle.save_rows()[0][1], "The storehouse")
-	assert_string_ends_with(_world.chronicle.save_rows()[0][1], " was finished")
+	assert_eq(
+		_world.chronicle.save_rows()[0][1], "The storehouse was finished", "there was a store"
+	)
+
+
+func test_the_first_of_a_kind_counts_what_was_there_from_the_start() -> void:
+	var is_first := {"house": false, "storehouse": false, "workshop": true, "field": true}
+	for building: String in is_first:
+		var spot := Construction.find_site(building, null, _world)
+		var site: Place = Construction.begin(building, spot, _world)
+		assert_eq(Construction._is_first(site, _world), is_first[building], building)
+		site.finish(Construction.kind(building)["place"])
+		site = Construction.begin(building, Vector2(50, 50), _world)
+		assert_false(Construction._is_first(site, _world), "a second %s" % building)
 
 
 func test_who_was_away_gets_a_recap_and_nobody_else() -> void:

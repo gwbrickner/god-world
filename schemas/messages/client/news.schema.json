@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/gwbrickner/god-world/schemas/messages/client/news.schema.json",
+  "title": "news (sim -> client)",
+  "description": "phase 7 (#291, decision 0040): the daily news. Sent once after world_static with the last 7 days, then with only the new ones, which the client adds. A welcome starts it over.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "entries"
+  ],
+  "properties": {
+    "entries": {
+      "type": "array",
+      "maxItems": 200,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "tick",
+          "date",
+          "text"
+        ],
+        "properties": {
+          "tick": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "date": {
+            "$ref": "../common.schema.json#/$defs/line",
+            "description": "like \"spring day 2, year 1\""
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 240
+          }
+        }
+      },
+      "description": "oldest first"
+    }
+  }
+}

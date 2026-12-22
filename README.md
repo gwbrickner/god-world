@@ -61,6 +61,9 @@ Started without `--server`, the project is the PC client. It shows a server's wo
 - **Run it:** `godot --path sim`, or build the Windows version with `make export-windows` and copy all three files in `sim/build/windows/`.
 - **Pick the server:** it connects to `godworld-dev:8770` (the staging world) until you type another address, which it remembers. `-- --connect HOST:PORT` picks one for a single run.
 - **Controls:** WASD to fly, Q and E for down and up, Shift for faster, right-drag to look around, wheel to zoom. Click a villager to inspect them, and anywhere else to close the inspector.
+- **Families:** the inspector shows someone's partner, parents and children. Click a name to open their card. The dead have a card too: click their name, or their grave. Pointing at a grave shows who lies there.
+- **The chronicle** (C) has the daily news and the village's history, newest first, with the people in it to click on.
+- **While you were away:** when you come back after more than 6 game hours, a box says what you missed, until you close it. This needs the brain running. The client keeps the last tick it saw of each server in its own settings.
 - **Speed:** the buttons at the top left fast-forward until you stop, until morning, until the next season or for 1 to 40 days. "Normal" cancels it.
 - **The village:** below the speed buttons is what each store holds, how far each building site is, and what's left at the spots that can run out. Buildings that villagers ask for are below that, with Approve and Turn down.
 - **Commands:** press Enter, type what the villagers should do and press Enter again (Escape closes the box). It goes to the selected villager, or to everyone if nobody is selected. The village answers with its plan, and nothing happens until you press Confirm. Every open client shows the same plan, and the first answer counts. This needs the brain running.
@@ -92,13 +95,56 @@ Everyone gets `ageing.years_per_season` older as a season begins (`content/confi
 
 Hunger kills too (`sim/deaths.gd`, the numbers are `death` in the config). After 3 days at 0 a villager is sick, stays in bed and has a request on the board. Any food in a store is brought to them, and eating ends it. With empty stores they still get up to look for food, at half speed. Otherwise they die a day later. The dead leave the map and are kept in the save. Everyone comes to the well for the funeral the next morning, and the grave stays near it, where nothing gets built. Family and close friends mourn for 3 days, which their thoughts know about. A child with no parents left moves in with a relative, or where there's most room. If everyone dies, the world goes on empty.
 
-Couples form step by step (`sim/courting.gd`, the numbers are `courting` in the config). In a morning plan, someone can ask a close friend to court. The other one answers in one of their next two plans. While they court, they spend their free time together, sit together at meals and talk sooner. After 3 days one can propose, and 2 days later, when work ends, everyone comes to the well for the wedding. It ends early if one of them wants out, if they stop getting along, or if you forbid it ("Jory shouldn't court Mira"). You can't make anyone court. Nobody under 18 courts, and neither do relatives as close as cousins or villagers more than 15 years apart.
+Couples form step by step (`sim/courting.gd`, the numbers are `courting` in the config). In a morning plan, someone can ask a close friend to court. The other one answers in one of their next two plans. While they court, they spend their free time together, sit together at meals and talk sooner. After 3 days one can propose, and 2 days later, when work ends, everyone comes to the well for the wedding. It ends early if one of them wants out, if they stop getting along, or if you forbid it ("Jory shouldn't court Mira"). You can't make anyone court. After the wedding they move in together, with the children who still live with them, or ask you for a house if none has room. Nobody under 18 courts, and neither do relatives as close as cousins or villagers more than 15 years apart.
+
+A married couple can have a child (`sim/births.gd`, the numbers are `births` in the config) if there's a free bed at home, both are well and under 50, and the stores hold 3 days of food for everyone. It's born 3 days after the village first hears of it, and its parents choose the name in a morning plan. The names come from `content/names/first.json`. There are never more than 30 villagers.
 
 For now nothing changes families: the first families come from `content/villagers/`, and a world saved before that gets them when it loads. The brain and the inspector's details get everyone's family as `kin` (`sim/families.gd`).
+
+### Fields
+
+A field is a building (`content/buildings/field.json`) that grows food through the year (`sim/farming.gd`, the numbers are `farming` in the config). Farmers plant it in spring, tend it for an hour a day in summer and bring in the harvest in autumn. What isn't harvested by winter is lost, and a crop that nobody tends gives half. `harvest` is what one well-tended field gives in a year. The morning hand-out makes one farmer for every 3 fields while the stores hold less than `food_days` of food for everyone, or when a crop is already in the ground. Villagers can ask for a field when food is short and there's less than one for every 3 of them.
+
+### Building on their own
+
+Every morning at 6 the sim looks at what the village lacks (`sim/village_needs.gd`: food, homes, keeping food, stores near the work, tools) and the villagers start one building that helps (`sim/self_build.gd`, decision 0043, `self_build` in the config). They only do that if they know how to build it, it costs no more than `max_cost` in all, the materials are in the stores or on the island, and fewer than `max_projects` of their own are going up. It costs no thought. What's too much for them they ask for on the board. You can stop a building ("stop building the storehouse", and what was brought there goes back), or have them stop starting any ("don't build on your own"), until you allow it again.
+
+### Trades
+
+Every adult keeps a trade (`sim/trades.gd`, the numbers are `trades` in the config): a job from `content/jobs/`, picked once from their traits, what the village is short of, what others do already and what their parents do. The first villagers and those in older saves get theirs on the next morning, children when they turn 16. The morning hand-out (`sim/jobs.gd`) sends them to it. When it has no work today they do something else that's needed, and when a building, the fields or the food stores badly need hands, up to half of them help out for the day. A job you give someone still wins.
+
+A day with 2 hours at their trade counts as practice, and after `days_to_master` days they're `max_speed` times as fast at it. Fishers have spots of their own (`job` in a place's `resource`). A healer goes to whoever is ill by themselves, day or night, and adds `healer_bonus` to the chance that they get better.
+
+### Techs
+
+What the village can make depends on what it has learned (`sim/techs.gd`, `content/techs/`, decision 0045). Villagers learn a tech by doing the work it belongs to, and scholars add points with every thought. A tech opens buildings and recipes, or makes work better, and its line goes in the news and the history.
+
+### Everyday life
+
+These run by rule, without a thought. Each has its numbers under the name in brackets in `content/config/world.json`, and most have an `on` there that turns them off.
+
+- **Tiredness** (`tiredness`): long days, bad nights and hunger add up, and make people slower. A usual week doesn't.
+- **Accidents** (`accidents`): now and then someone gets hurt at work and stays in bed for a few days. A healer halves that. Nobody dies of it.
+- **Sickness** (`sickness`, `diet`): it spreads in a house and through talks, and passes. Eating mostly one thing makes it likelier. It only kills the starving, and those in their last illness.
+- **Overused places** (`overuse`): a place that's picked nearly bare grows back slowly. Gatherers spare such places while there's food.
+- **Seed** (`seed`): after a very poor harvest there's less to plant, for two years at most.
+- **Rats** (`rats`): stores that stay full draw them. A drying rack nearby helps, and someone clears them out when it gets bad.
+- **Evenings** (`evenings`): from 19:00 people drift to the well.
+- **Habits** (`habits`): what someone does at the same hour on 8 of 10 days, they keep doing. At most two each.
+- **Reputation** (`reputation`): families get known for being generous, grasping, hard-working, idle, peaceful or quarrelsome.
+- **Feuds** (`feuds`): quarrels and broken engagements leave grudges, and enough of them make two families feud. It fades, or ends with a kindness or a wedding.
+- **Guilds** (`guilds`): four adults with one trade form a guild with a master. They teach each other, and shift a little who takes up the trade.
+- **Lamps and hearths** (`light`, `hearth`): a house with lamp oil sits up until 22:30, and the others go to bed at 21:30.
+
+To see how a village does over years without a model: `godot --headless --path sim -s $PWD/tests/sim/year.gd -- <years>` (more options in the file).
 
 ### While you were away
 
 The world keeps a chronicle (`sim/chronicle.gd`): one line for each talk with a known subject, finished building, and request that you answered or that got made, up to the newest 200. When a client says in its `hello` that it last saw a tick more than 6 game hours back, the sim asks the brain for a recap of what's in there since then (`sim/recaps.gd`), and sends the few sentences to that client only. Only one is written at a time. Without a brain there's no recap. The panel will show it with #254.
+
+### History and news
+
+Next to its recent lines, the chronicle keeps a history for good (decision 0040): every birth, wedding and death, the first building of each kind, and what you built through "build it". At midnight the brain writes the news of the day that ended, a sentence or two from that day's lines, queued like an evening reflection (`sim/news.gd`). A day on which nothing happened costs no thought and has no news. The news also goes in the recent lines, so a recap can use it. Clients get the whole history and the last 7 days of news when they connect, and then each new entry.
 
 ### Saves
 

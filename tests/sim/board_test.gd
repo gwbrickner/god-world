@@ -7,6 +7,7 @@ const Content := preload("res://content.gd")
 const Memories := preload("res://memories.gd")
 const Messages := preload("res://client_messages.gd")
 const NewWorld := preload("res://new_world.gd")
+const Orders := preload("res://orders.gd")
 const Plans := preload("res://plans.gd")
 const SaveStore := preload("res://save_store.gd")
 const Speed := preload("res://speed.gd")
@@ -52,6 +53,7 @@ func _start(offers_per_day: int) -> void:
 	var config := Content.load_object("config", "world")
 	config["proposals"]["offers_per_day"] = offers_per_day
 	config["proposals"]["max_open"] = 3
+	config["self_build"]["on"] = false  # so that they ask
 	_world = NewWorld.create(config)
 	assert_eq(NewWorld.populate(_world), "")
 	_brain = PretendBrain.new()

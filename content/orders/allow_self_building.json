@@ -1,0 +1,11 @@
+{
+  "id": "allow_self_building",
+  "label": "Let them build on their own",
+  "hint": "Villagers may start the buildings they need by themselves again.",
+  "target": "none",
+  "can_wait": false,
+  "readback": {
+    "many": "start buildings on their own again",
+    "one": "starts buildings alone again"
+  }
+}

@@ -35,9 +35,10 @@
         "villager",
         "none",
         "building",
-        "job"
+        "job",
+        "project"
       ],
-      "description": "what the order's target is chosen from; `building` targets are buildings from content/buildings/ (decision 0031); `job` targets are jobs from content/jobs/ (#198)"
+      "description": "what the order's target is chosen from; `building` targets are buildings from content/buildings/ (decision 0031); `job` targets are jobs from content/jobs/ (#198); `project` targets are buildings going up (decision 0043)"
     },
     "can_wait": {
       "type": "boolean",

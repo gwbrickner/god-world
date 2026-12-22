@@ -1,0 +1,15 @@
+{
+  "id": "mushroom_glade",
+  "label": "Mushroom glade",
+  "x": -30,
+  "z": -48,
+  "radius": 3,
+  "provides": [],
+  "resource": {
+    "item": "food",
+    "minutes_per_unit": 20,
+    "amount": 60,
+    "regrow_per_day": 10,
+    "food_source": "mushrooms"
+  }
+}

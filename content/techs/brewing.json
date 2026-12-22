@@ -1,0 +1,15 @@
+{
+  "id": "brewing",
+  "label": "Brewing",
+  "era": "medieval",
+  "requires": [
+    "milling"
+  ],
+  "cost": 2400,
+  "learned_by": {
+    "jobs": [
+      "farmer"
+    ]
+  },
+  "line": "Grain soaked and left to work becomes ale."
+}

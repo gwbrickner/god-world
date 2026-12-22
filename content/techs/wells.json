@@ -1,0 +1,15 @@
+{
+  "id": "wells",
+  "label": "Wells",
+  "era": "medieval",
+  "requires": [
+    "masonry"
+  ],
+  "cost": 2400,
+  "learned_by": {
+    "jobs": [
+      "builder"
+    ]
+  },
+  "line": "A stone-lined shaft down to the water gives clean water all year."
+}

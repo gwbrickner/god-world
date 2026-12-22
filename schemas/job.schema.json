@@ -26,9 +26,11 @@
         "gather",
         "build",
         "craft",
-        "think"
+        "think",
+        "farm",
+        "heal"
       ],
-      "description": "gather: bring in `items` from places that give them; build: work on open projects; craft: make `recipes` at a building that has them; think: a scholar, who thinks up ideas for the request board (decision 0034)"
+      "description": "gather: bring in `items` from places that give them; build: work on open projects; craft: make `recipes` at a building that has them; think: a scholar, who thinks up ideas for the request board (decision 0034); farm: plant, tend and harvest fields (decision 0042); heal: care for the ill and the starving (decision 0043)"
     },
     "items": {
       "type": "array",

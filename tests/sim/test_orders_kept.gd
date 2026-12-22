@@ -117,6 +117,7 @@ func test_saves_from_before_orders_still_load() -> void:
 
 func test_orders_play_out_the_same_at_light_detail() -> void:
 	var worlds := [_new_world(2.0), _new_world(2.0)]
+	worlds[1].world_id = worlds[0].world_id  # chance goes by it
 	worlds[1].set_light(true)
 	var given := [
 		_order("go_to", "well", [], 300),

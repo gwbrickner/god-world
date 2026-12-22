@@ -25,6 +25,11 @@ func speed_of(villager: Villager) -> float:
 	return _speed if villager.tool_uses > 0.0 else 1.0
 
 
+## Whether they have a tool with less than this share of its uses left.
+func is_worn(villager: Villager, share: float) -> bool:
+	return villager.tool_uses > 0.0 and villager.tool_uses < _uses * share
+
+
 ## Wears their tool, if they have one. One use is a thing gathered or an hour of building.
 func wear(villager: Villager, uses: float, world: RefCounted) -> void:
 	if villager.tool_uses <= 0.0:

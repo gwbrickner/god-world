@@ -15,5 +15,6 @@ static func inherit(a: Dictionary, b: Dictionary, rng: RandomNumberGenerator) ->
 		var from_a: float = a.get(id, b.get(id))
 		var from_b: float = b.get(id, a.get(id))
 		var mixed := lerpf(from_a, from_b, rng.randf()) + rng.randf_range(-SURPRISE, SURPRISE)
-		traits[id] = snappedf(clampf(mixed, 0.0, 1.0), 0.01)
+		# Through text, so that it's exactly the same after a save and load.
+		traits[id] = ("%.2f" % clampf(mixed, 0.0, 1.0)).to_float()
 	return traits

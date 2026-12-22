@@ -83,7 +83,7 @@ The inspector asks only when Graeson opens it, and again each game minute while 
 
 - `set_speed` with `mode: fast` and no `until` is a toggle that stays on until a `set_speed` with `mode: normal`.
 - `until` can be `{"next": "morning"}` (06:00), `{"next": "season"}`, or `{"days": N}` (1 to 40). The sim works out `until_tick` and returns to normal when it gets there.
-- A client can't ask for idle. The world goes idle on its own when the last client disconnects, and that cancels any fast-forward. The first client to connect brings it back to normal.
+- A client can't ask for idle. The world goes idle on its own when the last client disconnects, and that cancels any fast-forward. The first client to connect brings it back to normal. Clients whose `hello` says `kind: "watcher"` (programs such as the phone-alert watcher, #294) don't count: with only watchers connected the world goes idle, and a watcher connecting doesn't wake it.
 - With several clients connected, the last `set_speed` wins. Everyone sees the change in the next snapshot.
 
 ### Commands (phase 3)
@@ -105,3 +105,58 @@ Adding an optional field isn't a breaking change. Removing or renaming a field, 
 ### Death (phase 7)
 
 #288. A villager who dies leaves the snapshots. The sim sends `graves` after `world_static`, and again with the whole list whenever a grave is added: `id`, `name`, `age`, `tick`, `cause` (`old_age` or `hunger`), `x`, `z`. Graves aren't places, and people walk past them. When everyone has died, snapshots carry `village_empty: true` and no villagers. A villager sick from hunger puts up a request of kind `help` ("food for Jory"), and so does the family of an elder who is ill from old age ("care for Hanne", decision 0041). It can only be answered `no` (`can_grant` is false), and it closes by itself once they eat or die. Helping is a command: food for the hungry, and `care_for` for an ill elder, who then recovers with a chance of `ageing.recover_chance`.
+
+### Households and births (phase 7)
+
+#290. A snapshot carries `houses`: each place people live in, with its `beds` and `residents`. A villager with a child on the way carries `expecting` (`partner`, `due_tick`) in snapshots and details.
+
+### Fields (phase 7)
+
+#300, decision 0042. A snapshot carries `fields`: each field's `place` and `state` (`empty`, `planted`, `growing` or `ripe`), and `left` (food still to bring in) while it's ripe.
+
+### Building on their own (phase 7)
+
+#302, decision 0043. A project the villagers started themselves carries `self_started: true`. The god can cancel one (order `cancel_building`, whose target is a `project`), and turn self-building off or on (`stop_self_building`, `allow_self_building`).
+
+### Trades (phase 7)
+
+#303, decision 0043. `villager_detail` carries `trade` (the label of the trade they keep) and `practice` (0 to 1, 1 = mastered). Both are left out for those without a trade.
+
+### History and news (phase 7)
+
+#291, decision 0040. Two messages, each sent once after `world_static` with everything there is, and after that with only the new entries, which the client adds to what it has. A `welcome` starts both over.
+
+- `history`: the village's permanent history, oldest first. Each entry has `tick`, `date`, `kind` (`birth`, `wedding`, `death`, `first` for the first finished building of a kind, `made` for a request built through build it), `text` and `villager_ids` (who it's about, who may be dead by now).
+- `news`: the daily news, the last 7 days at first. Each entry has `tick`, `date` and `text`.
+
+### Families (phase 7)
+
+#292. `families` lists everyone who ever lived in the world, for the panel's cards and family tree. It's sent after `world_static`, and again with the whole list whenever it changes: a birth, a death, a new stage or a birthday. The living come first in snapshot order, then the dead oldest first. Each person has `id`, `name`, `family`, `age` (whole years; at death for the dead), `parents` (0 to 2 ids, who may be dead), `partner` (`{villager_id, stage}` or null; for the dead, the one they had when they died) and, for the dead only, `died` (`tick`, `date`, `cause`). Children aren't listed: they're the people who name this one as a parent.
+
+### Techs (phase 8)
+
+#310, decision 0045. `techs` is sent after `world_static`, and again whenever it changes, at most once a game hour. `known` lists the techs the village knows in the order learned (`id`, `label`, `line`, `tick`). `learnable` lists the techs whose `requires` are all known, with `progress` (0 up to `cost`). A learned tech also adds a `history` entry of kind `tech`.
+
+### Injured (phase 7.5)
+
+#316, decision 0046. `health` in `snapshot` and `villager_detail` can be `injured`: hurt at work and resting at home for a few days.
+
+### Sick (phase 7.5)
+
+#317, decision 0046. `health` can be `sick`: ordinary sickness that passes in a few days and can spread. `ill` stays the elders' last illness. `sickness` is a new cause of death in `families` and `graves`, for people who were already starving or in their last illness.
+
+### Habits (phase 7.5)
+
+#320, decision 0046. `villager_detail` can carry `habits`: at most 2 short phrases for what they do about every day at the same time. Left out without any.
+
+### Reputation (phase 7.5)
+
+#338, decision 0046. `villager_detail` can carry `reputation`: a short phrase for what their family is known for. Left out when it isn't known for anything.
+
+### Feuds (phase 7.5)
+
+#339, decision 0046. `villager_detail` can carry `feuds`, the families theirs is feuding with, and `history` has the kind `feud` for when one begins or ends.
+
+#340, decision 0046. `villager_detail` can carry `guild`, one short line about their guild and whether they're its master, and `history` has the kind `guild` for when one forms, gets a new master or ends.
+
+#341, decision 0046. Each of a snapshot's `houses` can say whether its `hearth` and its `lamp` are lit. The client draws chimney smoke and lit windows from them.

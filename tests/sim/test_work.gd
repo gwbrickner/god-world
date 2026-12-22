@@ -108,6 +108,8 @@ func test_the_lowest_stock_first_and_not_everyone_for_the_same() -> void:
 	var stock: Dictionary = _world.entities["food_store"].stock
 	for item: String in ["food", "wood", "stone", "clay"]:
 		stock[item] = 1000
+	for villager: Villager in _world.entities_of("villager"):
+		villager.trade = "gatherer"
 	_run_well_to(START)
 	for villager: Villager in _gatherers():
 		assert_eq(villager.task["target"], "reed_bed", "fibre is what's missing")
@@ -172,6 +174,7 @@ func test_the_same_on_every_tick_at_both_detail_levels_and_after_a_save() -> voi
 	var slow := {"walk_speed": 3.3}
 	var full := _new_world(slow)
 	var light := _new_world(slow)
+	light.world_id = full.world_id  # chance goes by it
 	light.set_light(true)
 	var store := SaveStore.new(DIR)
 	for i in 3 * DAY:

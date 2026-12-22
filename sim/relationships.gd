@@ -14,6 +14,9 @@ const MARRIED := "married"
 const WARM := "warm"
 const TENSE := "tense"
 
+## Family -> what being from it adds for a stranger. From reputation.gd.
+var first_impressions: Dictionary = {}
+
 var _rules: Dictionary
 var _scores: Dictionary[String, Dictionary] = {}  # id -> later id -> score
 var _bonds: Dictionary[String, Dictionary] = {}  # id -> their `partner` and `stage`, both ways
@@ -28,14 +31,19 @@ func score(a: Villager, b: Villager) -> float:
 	var pair := _sorted(a.id, b.id)
 	if pair[0] in _scores and pair[1] in _scores[pair[0]]:
 		return _scores[pair[0]][pair[1]]
-	return _rules["start_family" if a.family == b.family else "start_other"]
+	var is_family := a.family == b.family or a.id in b.parents or b.id in a.parents
+	if is_family:
+		return _rules["start_family"]
+	var heard: float = first_impressions.get(a.family, 0.0) + first_impressions.get(b.family, 0.0)
+	return _rules["start_other"] + heard / 2.0
 
 
-## Moves their score a step by how a talk went. A neutral one changes nothing.
-func nudge(a: Villager, b: Villager, tone: String) -> void:
+## Moves their score a step by how a talk went. A neutral one changes nothing, and `warmth` is
+## how much a warm one counts.
+func nudge(a: Villager, b: Villager, tone: String, warmth := 1.0) -> void:
 	var step := 0.0
 	if tone == WARM:
-		step = _rules["warm_step"]
+		step = _rules["warm_step"] * warmth
 	elif tone == TENSE:
 		step = -_rules["tense_step"]
 	if step == 0.0:

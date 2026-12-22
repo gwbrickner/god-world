@@ -1,0 +1,13 @@
+{
+  "id": "weaving",
+  "label": "Weaving",
+  "era": "medieval",
+  "requires": [],
+  "cost": 1200,
+  "learned_by": {
+    "jobs": [
+      "gatherer"
+    ]
+  },
+  "line": "Threads crossed on a loom make cloth."
+}

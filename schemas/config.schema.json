@@ -24,7 +24,26 @@
     "thinking",
     "ageing",
     "death",
-    "courting"
+    "courting",
+    "births",
+    "farming",
+    "self_build",
+    "trades",
+    "techs",
+    "tiredness",
+    "accidents",
+    "sickness",
+    "diet",
+    "overuse",
+    "seed",
+    "rats",
+    "evenings",
+    "habits",
+    "reputation",
+    "feuds",
+    "guilds",
+    "light",
+    "hearth"
   ],
   "properties": {
     "id": {
@@ -138,7 +157,10 @@
         "death",
         "wedding",
         "courtship",
-        "wedding_guest"
+        "wedding_guest",
+        "birth",
+        "birth_others",
+        "injury"
       ],
       "properties": {
         "talk": {
@@ -187,6 +209,21 @@
           "maximum": 1
         },
         "wedding_guest": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "birth": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "birth_others": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "injury": {
           "type": "number",
           "minimum": 0,
           "maximum": 1
@@ -751,6 +788,925 @@
           "minimum": 16,
           "maximum": 100,
           "description": "the age from which a villager can court"
+        }
+      }
+    },
+    "births": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "min_food_days",
+        "chance_per_day",
+        "days",
+        "max_villagers",
+        "names_offered",
+        "max_parent_age"
+      ],
+      "description": "phase 7 (decision 0040, #290). Placeholders.",
+      "properties": {
+        "min_food_days": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 60,
+          "description": "days of eating the stores must hold"
+        },
+        "chance_per_day": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "days": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 60,
+          "description": "game days from when it shows to the birth"
+        },
+        "max_villagers": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000,
+          "description": "no births at or past this, counting the ones on the way"
+        },
+        "names_offered": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50
+        },
+        "max_parent_age": {
+          "type": "number",
+          "minimum": 16,
+          "maximum": 200
+        }
+      }
+    },
+    "farming": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "harvest",
+        "plant_minutes",
+        "tend_minutes",
+        "harvest_minutes_per_unit",
+        "untended_share",
+        "food_days"
+      ],
+      "description": "phase 7 (decision 0042, #300). Placeholders. `harvest` is the one number the tech tree will multiply.",
+      "properties": {
+        "harvest": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 100000,
+          "description": "food a fully tended field yields in a year"
+        },
+        "plant_minutes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000
+        },
+        "tend_minutes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1440,
+          "description": "work a field needs each summer day"
+        },
+        "harvest_minutes_per_unit": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 600
+        },
+        "untended_share": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "share of the harvest a field yields with no tending at all"
+        },
+        "food_days": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 365,
+          "description": "below this many days of eating in the stores, farmers are needed and villagers may ask for a field"
+        }
+      }
+    },
+    "self_build": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "on",
+        "max_projects",
+        "max_cost",
+        "cancel_days"
+      ],
+      "description": "phase 7 (decision 0043, #302): villagers starting the buildings they need. `on` is only the start value: the world saves its own, which the god can change. Placeholders.",
+      "properties": {
+        "on": {
+          "type": "boolean"
+        },
+        "max_projects": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 20
+        },
+        "max_cost": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100000,
+          "description": "all of a building's materials added up; above this they ask instead"
+        },
+        "cancel_days": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "after the god cancels a building they started, they don't start that kind for so many days"
+        }
+      }
+    },
+    "trades": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "family_bonus",
+        "max_speed",
+        "days_to_master",
+        "healer_bonus"
+      ],
+      "description": "phase 7 (decision 0043, #303): trades villagers keep from adulthood (`life_stages.child_below`). Placeholders.",
+      "properties": {
+        "family_bonus": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "added weight for a parent's trade"
+        },
+        "max_speed": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 5,
+          "description": "work speed at their own trade once mastered"
+        },
+        "days_to_master": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1000
+        },
+        "healer_bonus": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "added to ageing.recover_chance when a healer cares for the ill"
+        }
+      }
+    },
+    "techs": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "need_factor",
+        "scholar_points"
+      ],
+      "description": "phase 8 (#310, decision 0045): learning techs. Placeholders.",
+      "properties": {
+        "need_factor": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 10,
+          "description": "points count this many times while one of a tech's learned_by.needs is on the village needs list"
+        },
+        "scholar_points": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10000,
+          "description": "points one scholar thought adds"
+        }
+      }
+    },
+    "tiredness": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "per_work_hour",
+        "per_sleep_hour",
+        "per_hungry_hour",
+        "slowest_work"
+      ],
+      "description": "phase 7.5 (#316, decision 0046): tiredness, 0 to 1, changes once each morning by the hours since the last one. Placeholders.",
+      "properties": {
+        "per_work_hour": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "per_sleep_hour": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "taken off"
+        },
+        "per_hungry_hour": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "slowest_work": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 1,
+          "description": "work speed at tiredness 1"
+        }
+      }
+    },
+    "accidents": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "on",
+        "chance_per_day",
+        "tired_factor",
+        "worn_tool_below",
+        "worn_tool_factor",
+        "days",
+        "healer_factor"
+      ],
+      "description": "phase 7.5 (#316, decision 0046): work accidents, at most one check per worker per day: chance_per_day * (1 + tired_factor * tiredness) * worn_tool_factor with a worn tool. Placeholders.",
+      "properties": {
+        "on": {
+          "type": "boolean"
+        },
+        "chance_per_day": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "tired_factor": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "worn_tool_below": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "a tool with less than this share of its uses left counts as worn"
+        },
+        "worn_tool_factor": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "days": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "days to mend"
+        },
+        "healer_factor": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 100,
+          "description": "how many times as fast they mend with a healer there"
+        }
+      }
+    },
+    "sickness": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "on",
+        "start_chance_per_day",
+        "winter_factor",
+        "poor_diet_factor",
+        "varied_diet_factor",
+        "house_chance",
+        "talk_chance",
+        "days",
+        "healer_factor",
+        "immune_days",
+        "weak_death_chance"
+      ],
+      "description": "phase 7.5 (#317, decision 0046): ordinary sickness. Chances are per villager per day, checked once at waking time. Placeholders.",
+      "properties": {
+        "on": {
+          "type": "boolean"
+        },
+        "start_chance_per_day": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "winter_factor": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "poor_diet_factor": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "varied_diet_factor": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "house_chance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "from each sick person in the same house"
+        },
+        "talk_chance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "from each sick person they talked to that day"
+        },
+        "days": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "how long it lasts"
+        },
+        "healer_factor": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 100,
+          "description": "how many times as fast they mend with a healer there"
+        },
+        "immune_days": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000
+        },
+        "weak_death_chance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "per day, only for someone sick who is also starving or in their last illness"
+        }
+      }
+    },
+    "diet": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "days",
+        "poor_share",
+        "varied_sources",
+        "varied_share",
+        "min_baskets"
+      ],
+      "description": "phase 7.5 (#317, decision 0046): how varied the last days' food was, by food_source. Placeholders.",
+      "properties": {
+        "days": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "poor_share": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "at least this share from one source is a poor diet"
+        },
+        "varied_sources": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "varied_share": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "each of varied_sources needs at least this share"
+        },
+        "min_baskets": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000,
+          "description": "under this many known ones the diet counts neither way"
+        }
+      }
+    },
+    "overuse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "on",
+        "items",
+        "full_rate_from",
+        "slowest",
+        "avoid_below",
+        "overused_below",
+        "recovered_from",
+        "hungry_days"
+      ],
+      "description": "phase 7.5 (#318, decision 0046): the emptier a place, the slower it grows back. Regrowth is regrow_per_day times a factor going straight from slowest at empty to 1 at full_rate_from. Placeholders.",
+      "properties": {
+        "on": {
+          "type": "boolean"
+        },
+        "items": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "description": "item ids it applies to"
+        },
+        "full_rate_from": {
+          "type": "number",
+          "minimum": 0.01,
+          "maximum": 1,
+          "description": "share of the place's amount"
+        },
+        "slowest": {
+          "type": "number",
+          "minimum": 0.01,
+          "maximum": 1
+        },
+        "avoid_below": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "gatherers leave a food place under this alone, unless the village is hungry"
+        },
+        "overused_below": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "counts as overused at midnight"
+        },
+        "recovered_from": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "hungry_days": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "under this many days of food in the village, gatherers use places under avoid_below too"
+        }
+      }
+    },
+    "seed": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "on",
+        "poor_harvest_below",
+        "max_bad_years"
+      ],
+      "description": "phase 7.5 (#318, decision 0046): a poor harvest leaves seed for fewer fields next spring, at least one. Placeholders.",
+      "properties": {
+        "on": {
+          "type": "boolean"
+        },
+        "poor_harvest_below": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "share of what that year's fields normally give"
+        },
+        "max_bad_years": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10,
+          "description": "after this many in a row they find wild seed"
+        }
+      }
+    },
+    "rats": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "on",
+        "plenty",
+        "up_per_day",
+        "down_per_day",
+        "rack_factor",
+        "rack_within",
+        "eat_per_day",
+        "spare_days",
+        "bad_from",
+        "gone_below",
+        "clear_minutes",
+        "clear_by"
+      ],
+      "description": "phase 7.5 (#319, decision 0046): each store has a rat level, 0 to 1, that moves once a day with how much food it holds. Placeholders.",
+      "properties": {
+        "on": {
+          "type": "boolean"
+        },
+        "plenty": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 100000,
+          "description": "baskets of food above which the level rises"
+        },
+        "up_per_day": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "down_per_day": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "while under half of plenty"
+        },
+        "rack_factor": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "slows the rise with a drying rack near"
+        },
+        "rack_within": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000,
+          "description": "meters"
+        },
+        "eat_per_day": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 0.03,
+          "description": "share of the store's food at level 1"
+        },
+        "spare_days": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "they eat nothing while the village has fewer days of food than this"
+        },
+        "bad_from": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "gone_below": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "clear_minutes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1440
+        },
+        "clear_by": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "taken off the level"
+        }
+      }
+    },
+    "evenings": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "on",
+        "from",
+        "until",
+        "chance",
+        "lonely_chance",
+        "friend_chance"
+      ],
+      "description": "phase 7.5 (#320, decision 0046): who comes to the well at dusk, asked once an evening: chance + lonely_chance * how empty their social need is + friend_chance if someone they like is there or coming. Placeholders.",
+      "properties": {
+        "on": {
+          "type": "boolean"
+        },
+        "from": {
+          "type": "string",
+          "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+        },
+        "until": {
+          "type": "string",
+          "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+        },
+        "chance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "lonely_chance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "friend_chance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
+    },
+    "habits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "on",
+        "days",
+        "times",
+        "ends_after_days",
+        "most",
+        "minutes_around"
+      ],
+      "description": "phase 7.5 (#320, decision 0046): a free-time thing done on `times` of the last `days` days at about the same time becomes a habit. Placeholders.",
+      "properties": {
+        "on": {
+          "type": "boolean"
+        },
+        "days": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "times": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "ends_after_days": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "most": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2
+        },
+        "minutes_around": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 720
+        }
+      }
+    },
+    "reputation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "on",
+        "change_per_day",
+        "known_from",
+        "first_impression"
+      ],
+      "description": "phase 7.5 (#338, decision 0046): each family is -1 to 1 on generous or grasping, hard-working or idle, and peaceful or quarrelsome. Once a day each score moves change_per_day of the way toward how that day went. Placeholders.",
+      "properties": {
+        "on": {
+          "type": "boolean"
+        },
+        "change_per_day": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "known_from": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "a score this far from 0 gets a word"
+        },
+        "first_impression": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "times the mean of both families' scores, added to how strangers start out"
+        }
+      }
+    },
+    "feuds": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "on",
+        "quarrel_grudge",
+        "engagement_grudge",
+        "spreads",
+        "fade_per_day",
+        "starts_at",
+        "ends_at",
+        "most",
+        "flare_chance",
+        "flare_grudge",
+        "kindness",
+        "courting_extra"
+      ],
+      "description": "phase 7.5 (#339, decision 0046): grudges between two people, which spread to their families, and feuds between families. Nobody gets hurt. Placeholders.",
+      "properties": {
+        "on": {
+          "type": "boolean"
+        },
+        "quarrel_grudge": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "from a tense talk between two who dislike each other"
+        },
+        "engagement_grudge": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "from a broken engagement"
+        },
+        "spreads": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "share that goes to the two families, and half of that to families tied to them by marriage"
+        },
+        "fade_per_day": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "starts_at": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "ends_at": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "most": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 20,
+          "description": "feuds at once"
+        },
+        "flare_chance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "at a wedding or funeral with both families there"
+        },
+        "flare_grudge": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "kindness": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "taken off by caring for one of them, or by the god bringing them together"
+        },
+        "courting_extra": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 2,
+          "description": "how much more they have to like each other to court"
+        }
+      }
+    },
+    "guilds": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "on",
+        "starts_at",
+        "ends_below",
+        "near_speed",
+        "teach_every_days",
+        "plenty_below",
+        "plenty_penalty",
+        "short_bonus",
+        "member_child_bonus"
+      ],
+      "description": "phase 7.5 (#340, decision 0046): people who keep the same trade form a guild with a master. It shifts who picks the trade, never blocks one the village badly needs, and the god's job order still wins. Placeholders.",
+      "properties": {
+        "on": {
+          "type": "boolean"
+        },
+        "starts_at": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 50,
+          "description": "working adults with the same trade who form a guild"
+        },
+        "ends_below": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50,
+          "description": "with fewer members than this it ends"
+        },
+        "near_speed": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 2,
+          "description": "how fast members work when another member works at the same place"
+        },
+        "teach_every_days": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 30,
+          "description": "every so many days, a member less practised than the master gets an extra day of practice"
+        },
+        "plenty_below": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "the village has plenty of the trade while it's short of less than this share of what it wants"
+        },
+        "plenty_penalty": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "off the trade's score for a newcomer while there's plenty"
+        },
+        "short_bonus": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "on the trade's score for a newcomer otherwise"
+        },
+        "member_child_bonus": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "on the trade's score for a member's child"
+        }
+      }
+    },
+    "light": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "on",
+        "dark_from",
+        "lamp_until",
+        "oil"
+      ],
+      "description": "phase 7.5 (#341, decision 0046): lamp oil. Each evening a house where someone lives burns some from the stores, if there is any, and they sit up by the lamp. The others go to bed. Placeholders.",
+      "properties": {
+        "on": {
+          "type": "boolean"
+        },
+        "dark_from": {
+          "type": "string",
+          "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+          "description": "when a house lights its lamp or goes to bed"
+        },
+        "lamp_until": {
+          "type": "string",
+          "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+          "description": "when those with a lamp go to bed"
+        },
+        "oil": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10,
+          "description": "lamp oil a house burns in an evening"
+        }
+      }
+    },
+    "hearth": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "meals",
+        "cold_seasons"
+      ],
+      "description": "phase 7.5 (#341, decision 0046): when a house's hearth burns, so its chimney smokes: at meals while someone's home, and all day in the cold seasons. The temperature of #344 takes the place of cold_seasons later. Placeholders.",
+      "properties": {
+        "meals": {
+          "type": "array",
+          "maxItems": 6,
+          "items": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "string",
+                "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+              },
+              {
+                "type": "string",
+                "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+              }
+            ],
+            "items": false,
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "description": "from and until, in hours of the day"
+        },
+        "cold_seasons": {
+          "type": "array",
+          "uniqueItems": true,
+          "maxItems": 4,
+          "items": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4
+          },
+          "description": "1 is spring, 4 is winter"
         }
       }
     }

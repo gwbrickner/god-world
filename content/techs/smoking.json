@@ -1,0 +1,20 @@
+{
+  "id": "smoking",
+  "label": "Smoking",
+  "era": "medieval",
+  "requires": [],
+  "cost": 1200,
+  "learned_by": {
+    "jobs": [
+      "gatherer",
+      "fisher"
+    ],
+    "needs": [
+      "spoiling"
+    ]
+  },
+  "effects": {
+    "spoil_factor": 0.7
+  },
+  "line": "Hanging fish and meat in the smoke keeps them for weeks."
+}

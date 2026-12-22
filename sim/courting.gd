@@ -5,6 +5,7 @@ extends RefCounted
 ## relationships.gd, and here is everything else about it.
 
 const Families := preload("res://families.gd")
+const Households := preload("res://households.gd")
 const Relationships := preload("res://relationships.gd")
 const Villager := preload("res://villager.gd")
 
@@ -112,7 +113,7 @@ func sweetheart_of(villager: Villager, world: RefCounted) -> Villager:
 ## turns by the day in who decides where to go. Null if it's their turn.
 func date_of(villager: Villager, world: RefCounted) -> Villager:
 	var other := sweetheart_of(villager, world)
-	if other == null or other.is_ill or not other.order.is_empty():
+	if other == null or other.is_unwell or not other.order.is_empty():
 		return null
 	var is_first_today: bool = world.calendar.days_elapsed(world.tick) % 2 == 0
 	var decides := is_first_today == (villager.id < other.id)
@@ -245,7 +246,10 @@ func _whom_to_ask(villager: Villager, world: RefCounted) -> Array:
 		if _blocked.get("%s %s" % [villager.id, other.id], 0) > world.tick:
 			continue
 		var score: float = world.relationships.score(villager, other)
-		if not stage and score < _rules["courting_from"]:
+		var enough: float = (
+			_rules["courting_from"] + world.feuds.extra_for_courting(villager, other)
+		)
+		if not stage and score < enough:
 			continue
 		if stage and world.tick < _since.get(_key(villager.id, other.id), 0) + _days("min_days"):
 			continue
@@ -326,9 +330,13 @@ func _wed(a: Villager, b: Villager, world: RefCounted) -> void:
 		func(one: Villager) -> bool: return one.activity == WEDDING and one not in [a, b]
 	)
 	world.wedding.emit(world, a, b, guests)
+	world.feuds.on_wedding(a, b, world)
+	Households.move_in(a, b, true, world)
 
 
 func _part(a: Villager, b: Villager, event: String, world: RefCounted) -> void:
+	if event == ENDED and world.relationships.stage_of(a.id) == Relationships.ENGAGED:
+		world.feuds.broke_engagement(a, b, world)
 	_clear(a, b, world)
 	_drop_between(a, b)
 	world.courtship.emit(world, a, b, event)

@@ -24,7 +24,7 @@ func _run(ticks: int) -> void:
 
 
 func _die(id: String) -> void:
-	_world.deaths._die(_world.entities[id], Deaths.OLD_AGE, _world)
+	_world.deaths.die(_world.entities[id], Deaths.OLD_AGE, _world)
 
 
 func test_a_request_goes_on_with_the_next_who_wanted_it() -> void:
