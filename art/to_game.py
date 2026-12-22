@@ -23,6 +23,18 @@ LOOK = [
     "palette.json",
     "palette.gd",
     "paints.gd",
+    "model_set.gd",
+    "people.json",
+    "people.gd",
+    "moves.json",
+    "moves.gd",
+    "gestures.json",
+    "gestures.gd",
+    "gesture_layer.gd",
+    "lead.gd",
+    "poser.gd",
+    "scaffolding.gd",
+    "feet.gd",
     "shaders/noise.gdshaderinc",
     "shaders/paint.gdshaderinc",
     "shaders/painted.gdshaderinc",
@@ -31,10 +43,42 @@ LOOK = [
     "shaders/leaf.gdshader",
     "shaders/smoke.gdshader",
     "shaders/flame.gdshader",
+    "shaders/motes.gdshader",
     "fire.gd",
+    "blessing.gd",
+    "landing.gd",
+    "big_days.json",
+    "frames.gd",
+    "portrait.gd",
+    "ui/frames.json",
 ]
+# The icons and the frames of the app's windows.
+LOOK += sorted(path.relative_to(LOOK_TEST).as_posix() for path in (LOOK_TEST / "ui").glob("*/*.svg"))
 # Models that stand in the world without a content file of their own.
-OTHERS = ["building_site", "grave", "scaffold", "open_fire"]
+OTHERS = ["building_site", "grave", "scaffold", "open_fire", "lead", "adult", "elder", "child", "small_child"]
+# What comes out on a big day. big_days.json says what stands where.
+OTHERS += ["flower_arch", "garland", "string", "paper_lantern", "pennant", "banner", "banner_cloth"]
+OTHERS += ["long_table", "long_bench", "stage", "candles", "bouquet"]
+# What people carry has the name of its item, except for these.
+OTHER_NAMES = {"lamp_oil": "oil"}
+# The look test's classes, and their files.
+CLASSES = {
+    "Palette": "palette",
+    "Paints": "paints",
+    "ModelSet": "model_set",
+    "People": "people",
+    "Moves": "moves",
+    "Gestures": "gestures",
+    "GestureLayer": "gesture_layer",
+    "Poser": "poser",
+    "Feet": "feet",
+    "Lead": "lead",
+    "Scaffolding": "scaffolding",
+}
+# What the god sends down.
+OTHERS += ["gift_crate", "gift_sack", "gift_bundle"]
+# What lies over a house as the years go by, and what a store has piled up around it.
+OTHERS += ["house_age", "stock_wood", "stock_stone", "stock_food", "woodpile"]
 # What a place where people cut wood is drawn with: single trees, and what's left of them.
 WOODS = {"trees": ["tree", "old_oak"], "stumps": ["stump"], "bushes": ["bush"]}
 # In front of these lies the sea: in the model's own metres, how far along z it begins.
@@ -48,8 +92,13 @@ def for_sim(text: str) -> str:
     because a server that was never imported doesn't know those."""
     text = re.sub(r"^class_name \w+\n", "", text)
     text = text.replace('"res://', '"res://client/look/')
-    if "Palette" in text:
-        text = text.replace("\nconst ", '\nconst Palette := preload("res://client/look/palette.gd")\n\nconst ', 1)
+    # The app has its models by era, and everything from the look test is from the first one.
+    text = text.replace('"res://client/look/models/', f'"res://models/{FIRST_ERA}/')
+    code = re.sub(r"#.*", "", text)
+    used = [name for name in CLASSES if re.search(rf"\b{name}\.|(: |-> |as ){name}\b", code)]
+    lines = [f'const {name} := preload("res://client/look/{CLASSES[name]}.gd")\n' for name in used]
+    if lines:
+        text = text.replace("\nconst ", "\n" + "".join(lines) + "\nconst ", 1)
     return text
 
 
@@ -59,25 +108,33 @@ def variants(name: str) -> list[str]:
     return sorted(stem for stem in found if re.fullmatch(rf"{name}(_\d\d)?", stem))
 
 
+def parts(name: str) -> set[str]:
+    """The parts a model's meshes are named after: `walls` for `walls_lod0`."""
+    data = (LOOK_TEST / "models" / f"{name}.glb").read_bytes()
+    size = int.from_bytes(data[12:16], "little")
+    return {re.sub(r"_lod\d$", "", node["name"]) for node in json.loads(data[20 : 20 + size])["nodes"]}
+
+
 def index() -> dict[str, dict[str, dict]]:
     """Era -> content id -> what the app has to know about its models."""
     about = json.loads((LOOK_TEST / "models" / "models.json").read_text(encoding="utf-8"))
     things = {name: {} for name in OTHERS}
-    for kind in ("places", "buildings"):
+    for kind in ("items", "places", "buildings"):
         for path in sorted((CONTENT / kind).glob("*.json")):
             things[path.stem] = json.loads(path.read_text(encoding="utf-8"))
     eras: dict[str, dict[str, dict]] = {}
     for name, content in sorted(things.items()):
-        files = variants(name)
+        files = variants(OTHER_NAMES.get(name, name))
         resource = content.get("resource", {})
         if not files and resource.get("item") == "wood":
             woods = {kind: [file for tree in names for file in variants(tree)] for kind, names in WOODS.items()}
             eras.setdefault(FIRST_ERA, {})[name] = {**woods, "amount": resource["amount"]}
         if not files:
             continue
-        made = about.get(name) or about[re.sub(r"_\d+$", "", name)]
+        made = about.get(files[0]) or about[re.sub(r"_\d+$", "", files[0])]
         entry: dict = {"files": files}
-        if "stages" in content:
+        # A model in one piece, like the monument, goes up as a whole.
+        if "stages" in content and set(content["stages"]) <= parts(files[0]):
             entry["stages"] = content["stages"]
         if "states" in made:
             entry["states"] = made["states"]

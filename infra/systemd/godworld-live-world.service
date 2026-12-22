@@ -1,0 +1,21 @@
+# The real, permanent world, as a systemd *user* service on the live server.
+# infra/live.py installs it with each version; see infra/README.md.
+[Unit]
+Description=god-world: the real world
+# A save that can't be loaded fails every start, so give up after 5 tries.
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
+[Service]
+Environment=GODOT=%h/.local/bin/godot
+ExecStart=%h/godworld-live/current/infra/run-server.sh --save-dir %h/godworld-live/saves
+Restart=on-failure
+RestartSec=5
+# The model has the other cores.
+CPUAffinity=11
+# SIGTERM only the launcher, which saves the world before Godot exits.
+KillMode=mixed
+TimeoutStopSec=120
+
+[Install]
+WantedBy=default.target

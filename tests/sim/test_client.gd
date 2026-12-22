@@ -39,9 +39,10 @@ func after_each() -> void:
 	DirAccess.remove_absolute(SETTINGS)
 
 
-## Runs frames until the condition holds. Fails the test after 5 seconds.
+## Runs frames until the condition holds. Fails the test after 15 seconds:
+## a busy machine takes a while to dress everybody.
 func _until(condition: Callable, what: String) -> bool:
-	var deadline := Time.get_ticks_msec() + 5000
+	var deadline := Time.get_ticks_msec() + 15000
 	while not condition.call():
 		if Time.get_ticks_msec() > deadline:
 			fail_test("never happened: %s" % what)
@@ -70,6 +71,7 @@ func test_shows_the_servers_villagers_as_they_live() -> void:
 
 
 func test_clicking_a_villager_opens_the_inspector_and_keeps_it_current() -> void:
+	_world.entities["tom"].place = "well"  # nobody can click on him while he's at home
 	if not await _until(_is_showing.bind(0), "first snapshot"):
 		return
 	await get_tree().process_frame
@@ -211,7 +213,7 @@ func test_a_building_site_is_drawn_and_then_the_building() -> void:
 		return
 	var shape: MeshInstance3D = _client.view.project_shapes[site.id]
 	assert_eq(shape.mesh.size, Vector3(5.0, 1.5, 4.0))
-	assert_eq((shape.get_child(0) as Label3D).text, "storehouse: walls, 50%")
+	assert_eq((shape.get_child(0) as Label3D).text, "Storehouse: walls, 50%")
 	assert_does_not_have(_client.view.place_shapes, site.id)
 	site.finish(Construction.kind("storehouse")["place"])
 	_world.step()

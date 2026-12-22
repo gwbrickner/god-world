@@ -14,12 +14,22 @@ const Items := preload("res://items.gd")
 const Place := preload("res://place.gd")
 const Villager := preload("res://villager.gd")
 
+const CROPS := "crops"
+const WILD := "wild"
+const LOST := "lost"
+
+## From the god: the village can't count on it, so it doesn't say how many people it can feed.
+const GIFT := "gift"
+
 ## How many villagers the food target in the config is meant for.
 const VILLAGERS_FED := 8
 
 ## Item id -> how many there have ever been, and how many are gone.
 var made: Dictionary[String, int] = {}
 var used: Dictionary[String, int] = {}
+
+## Today's food, in hunger filled, for food_year.gd.
+var food_today := {CROPS: 0, WILD: 0, LOST: 0}
 
 ## Whether this world got the stock that worlds start with.
 var has_starting_stock := false
@@ -90,10 +100,12 @@ func step(world: RefCounted) -> void:
 ## New goods, straight into a villager's hands. `source` is where food is from (see diet.gd).
 func make(villager: Villager, item: String, count: int, source := "") -> void:
 	assert(count >= 0)
-	if not source.is_empty() and item in Items.foods():
+	if not source.is_empty() and source != GIFT and item in Items.foods():
 		Diet.add(villager.food_from, source, count)
 	_change(villager.carrying, item, count)
 	_change(made, item, count)
+	if source != GIFT:
+		_note(CROPS if source == CROPS else WILD, item, count)
 
 
 ## Puts down up to `count` of what they carry. Returns how many, which is 0 if they
@@ -160,6 +172,8 @@ func use(holder: RefCounted, item: String, count: int) -> int:
 	_move_sources(item, holder.food_from, {}, gone, counts.get(item, 0))
 	_change(counts, item, -gone)
 	_change(used, item, gone)
+	if holder is Place:  # nobody ate it: it spoiled, or an animal took it
+		_note(LOST, item, gone)
 	return gone
 
 
@@ -208,21 +222,28 @@ func put_away(villager: Villager, world: RefCounted) -> bool:
 	return true
 
 
-## Puts what was used at a place back into the store nearest to it.
-func give_back(from: Place, goods: Dictionary, world: RefCounted) -> void:
+## Puts what was used back into the store nearest to a place or a villager. In a village without
+## any store, a villager keeps it in their hands.
+func give_back(from: RefCounted, goods: Dictionary, world: RefCounted) -> void:
 	var nearest: Place = null
 	for place: Place in world.entities_of("place"):
-		var distance := place.position.distance_to(from.position)
+		var distance: float = place.position.distance_to(from.position)
 		if (
 			place.is_store
 			and (nearest == null or distance < nearest.position.distance_to(from.position))
 		):
 			nearest = place
-	if nearest == null:
+	var to: Dictionary = {}
+	if nearest != null:
+		to = nearest.stock
+	elif from is Villager:
+		to = from.carrying
+	else:
 		return
 	for item: String in goods:
 		_change(used, item, -int(goods[item]))
-		_change(nearest.stock, item, int(goods[item]))
+		_change(to, item, int(goods[item]))
+		_note(LOST, item, -int(goods[item]))
 
 
 ## The nearest store with some that nobody has reserved, or null.
@@ -281,6 +302,11 @@ static func _move_sources(
 
 
 ## Counts never go below 0, and an item there's none of isn't listed.
+func _note(what: String, item: String, count: int) -> void:
+	if item in Items.foods():
+		food_today[what] += count * int(Items.food(item))
+
+
 static func _change(counts: Dictionary, item: String, by: int) -> void:
 	var count: int = counts.get(item, 0) + by
 	assert(count >= 0, "%d of %s" % [count, item])

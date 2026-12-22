@@ -10,7 +10,7 @@ function noMap() {
 }
 
 export function emptyWorld() {
-  return { id: null, tick: 0, timeText: "", speed: null, names: new Map(), villagers: null, villageEmpty: false, graves: [], people: [], history: [], news: [], recap: null, ...noMap(), ...noControls(), ...noRequests() };
+  return { id: null, tick: 0, timeText: "", speed: null, names: new Map(), villagers: null, villageEmpty: false, graves: [], people: [], history: [], news: [], recap: null, era: null, festivalUntil: null, techs: { known: [], learnable: [] }, ...noMap(), ...noControls(), ...noRequests() };
 }
 
 /** The world after a message. Types this panel doesn't show change nothing. */
@@ -38,6 +38,7 @@ export function apply(world, { type, tick, body }) {
         names: new Map(body.villagers.map((v) => [v.id, { name: v.name, family: v.family }])),
         radius: body.island_radius,
         places: body.places,
+        era: body.era ?? world.era,
       };
     case "snapshot":
       return {
@@ -50,9 +51,13 @@ export function apply(world, { type, tick, body }) {
         projects: body.projects ?? [],
         resources: body.resources ?? {},
         stores: body.stores ?? {},
+        era: body.era ?? world.era,
+        festivalUntil: body.festival?.until_tick ?? null,
         requestedSpeed: requestAfter(world.requestedSpeed, body.speed),
         ...boardAfter(world, body.requests ?? []),
       };
+    case "techs":
+      return { ...world, techs: body };
     case "families":
       return { ...world, people: body.people };
     case "graves":

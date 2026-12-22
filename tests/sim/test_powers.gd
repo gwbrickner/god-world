@@ -56,6 +56,15 @@ func test_a_gift_lies_there_until_people_bring_it_to_a_store() -> void:
 	assert_gte(_world.stores.made.get("stone", 0), 9, "the books know about it")
 
 
+func test_food_from_the_god_is_nothing_to_grow_on() -> void:
+	var tom: Villager = _world.entities["tom"]
+	tom.position = Vector2(6, 5)
+	_use("gift_food", {"at": BY_THE_WELL, "count": 5})
+	assert_true(_powers.spend(tom, _world))
+	assert_eq(tom.carrying, {"food": 5})
+	assert_eq(_world.stores.food_today, {"crops": 0, "wild": 0, "lost": 0})
+
+
 func test_the_usual_number_and_what_cannot_be_done() -> void:
 	assert_true(_use("gift_food", {"at": BY_THE_WELL})["done"])
 	assert_eq(_powers.gifts[0]["count"], 40)

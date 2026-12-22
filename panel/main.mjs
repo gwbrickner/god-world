@@ -5,6 +5,7 @@ import { commandBody, shownCommand, withAnswer, withoutFinished, withSpeedReques
 import { showChronicle } from "./chronicle-view.mjs";
 import { showFamilies } from "./families-view.mjs";
 import { browserStorage, lastSeen } from "./last-seen.mjs";
+import { showKnowledge } from "./knowledge-view.mjs";
 import { showMap } from "./map-view.mjs";
 import { worldUrl } from "./messages.mjs";
 import { withoutQuestion, withQuestion, withReply } from "./requests.mjs";
@@ -33,6 +34,7 @@ function update(newWorld) {
   showRequests(world, boardButtons);
   showChronicle(world);
   if (!document.getElementById("families-screen").hidden) showFamilies(world);
+  if (!document.getElementById("knowledge-screen").hidden) showKnowledge(world);
   if (!document.getElementById("map-screen").hidden) showMap(world);
 }
 
@@ -40,14 +42,15 @@ function onClick(id, run) {
   document.getElementById(id).addEventListener("click", run);
 }
 
-/** The page is "village", "map", "requests", "news" or "families". */
+/** The page is "village", "map", "requests", "news", "families" or "knowledge". */
 function openScreen(name) {
-  for (const screen of ["village", "map", "requests", "news", "families"]) {
+  for (const screen of ["village", "map", "requests", "news", "families", "knowledge"]) {
     document.getElementById(`${screen}-screen`).hidden = screen !== name;
     document.getElementById(`open-${screen}`).setAttribute("aria-pressed", String(screen === name));
   }
   if (name === "map") showMap(world);
   if (name === "families") showFamilies(world);
+  if (name === "knowledge") showKnowledge(world);
 }
 
 const boardButtons = {
@@ -75,6 +78,7 @@ onClick("open-map", () => openScreen("map"));
 onClick("open-requests", () => openScreen("requests"));
 onClick("open-news", () => openScreen("news"));
 onClick("open-families", () => openScreen("families"));
+onClick("open-knowledge", () => openScreen("knowledge"));
 onClick("normal", () => askForSpeed({ mode: "normal" }));
 onClick("fast", () => askForSpeed({ mode: "fast" }));
 onClick("morning", () => askForSpeed({ mode: "fast", until: { next: "morning" } }));

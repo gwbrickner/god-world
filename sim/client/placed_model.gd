@@ -62,6 +62,17 @@ func size() -> AABB:
 	return _size
 
 
+## What the building's stages are called, in order.
+func stages() -> Array:
+	return _stages
+
+
+## How much a gathering place holds when it's full. 0 leaves what models.json says.
+func set_amount(amount: float) -> void:
+	if amount > 0.0:
+		_amount = amount
+
+
 func parts() -> Array:
 	return _parts.keys()
 
@@ -94,6 +105,10 @@ func show_left(count: float) -> void:
 ## A building going up: the stages that are done, and the one they're at from the ground up to
 ## a line. `progress` is that of the whole building, from 0 to 1.
 func show_stage(stage: int, progress: float) -> void:
+	if _stages.is_empty():
+		for part in _parts:
+			_grow(part, progress)
+		return
 	for part in _parts:
 		var at := _stages.find(part)
 		show_part(part, at >= 0 and at <= stage)
@@ -101,12 +116,17 @@ func show_stage(stage: int, progress: float) -> void:
 			_paint(mesh, at == stage)
 	if stage < _stages.size():
 		var part: String = _stages[stage]
-		var box := _box_of([part])
 		var share := clampf(progress * _stages.size() - stage, 0.0, 1.0)
-		if box.size.y < FLAT:
-			share = 1.0
-		for mesh: MeshInstance3D in _parts.get(part, []):
-			mesh.set_instance_shader_parameter("built", box.position.y + box.size.y * share)
+		_grow(part, 1.0 if _box_of([part]).size.y < FLAT else share)
+
+
+## Shows a part up to a line that goes from its bottom to its top. A model without stages has one
+## line for all of it.
+func _grow(part: String, share: float) -> void:
+	var box := _size if _stages.is_empty() else _box_of([part])
+	for mesh: MeshInstance3D in _parts.get(part, []):
+		_paint(mesh, true)
+		mesh.set_instance_shader_parameter("built", box.position.y + box.size.y * share)
 
 
 func show_hearth(is_lit: bool) -> void:
@@ -158,6 +178,14 @@ func has_lamplight() -> bool:
 
 func has_spot(kind: String) -> bool:
 	return not _spots(kind).is_empty()
+
+
+## Where people stand to use it, on the island: +z is the way they look.
+func work_spots() -> Array[Transform3D]:
+	var found: Array[Transform3D] = []
+	for spot: Node3D in _spots("work"):
+		found.append(spot.global_transform)
+	return found
 
 
 ## Every marked spot of one kind: `light`, `light_2` and so on.

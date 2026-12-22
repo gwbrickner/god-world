@@ -276,7 +276,7 @@ func _choose(villager: Villager, villagers: Array, world: RefCounted) -> void:
 		if scores[activity] > best_score and _can_do(activity, villager, villagers, world):
 			best = activity
 			best_score = scores[activity]
-	if best == WANDER and world.weather.is_storming():
+	if best in [WANDER, IDLE] and world.weather.is_storming():
 		_stay_in(villager, world)
 		best = ""  # and nothing else now
 	elif best != villager.activity:
@@ -410,7 +410,7 @@ func _works(villager: Villager, villagers: Array, world: RefCounted) -> bool:
 	if is_off or not work.has_work(villager, world):
 		return false
 	if world.weather.is_storming() and not Jobs.is_indoors(villager.job):
-		return false
+		return _not_now(villager)
 	if work.is_meal(world) and _shortfall(villager, EAT, FULL) > 0.0:
 		if _can_do(EAT, villager, villagers, world):
 			_start(EAT, villager, villagers, world)
@@ -420,13 +420,20 @@ func _works(villager: Villager, villagers: Array, world: RefCounted) -> bool:
 			_shortfall(villager, activity, _urgent_need_below) > 0.0
 			and _can_do(activity, villager, villagers, world)
 		):
-			return false
+			return _not_now(villager)
 	if villager.activity != Work.WORK:
 		villager.settle(world)
 		villager.leave_talk(world)
 		villager.linger_until = 0
 		villager.activity = Work.WORK
 	return work.step(villager, world)
+
+
+## has_work() has already picked a task, and someone who does something else has none.
+static func _not_now(villager: Villager) -> bool:
+	if villager.activity != Work.WORK:
+		villager.task = {}
+	return false
 
 
 ## How far the lowest need that an activity fills is below `level`, or 0.

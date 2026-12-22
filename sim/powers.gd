@@ -273,7 +273,7 @@ func spend(villager: Villager, world: RefCounted) -> bool:
 	if villager.is_walking():
 		return true
 	var count := mini(gift["count"], Items.carry(gift["item"]))
-	world.stores.make(villager, gift["item"], count)
+	world.stores.make(villager, gift["item"], count, world.stores.GIFT)
 	gift["count"] -= count
 	if gift["count"] == 0:
 		gifts.erase(gift)
