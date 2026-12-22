@@ -2,6 +2,8 @@ extends "people_case.gd"
 ## Where the PC app's villagers stand, what they turn to, and what happens when something is a
 ## little off (#382).
 
+const Hills := preload("res://client/hills.gd")
+
 
 func _bushes() -> Array:
 	return [
@@ -42,6 +44,33 @@ func test_without_a_free_spot_they_stand_at_the_edge() -> void:
 	var away: float = _view._library.people().moves.data["build"]["away"]
 	assert_almost_eq(_flat("tom").y, -17.5 + away, 0.05)
 	assert_true(_looks_at("tom", Vector2(0.0, -20.0)))
+
+
+func test_farmers_work_inside_the_fence() -> void:
+	var field := {"id": "f", "label": "", "x": 0, "z": -20, "radius": 5, "provides": []}
+	field.merge({"building": "field", "w": 8, "d": 6})
+	_introduce({}, [field])
+	_snapshot({"x": 0.0, "z": -14.5, "place": "f", "doing": "plant"})
+	_wait(4.0)
+	assert_between(_flat("tom").y, -23.0, -17.0)
+	assert_true(_looks_at("tom", Vector2(0.0, -20.0)))
+
+
+func test_a_second_fisher_keeps_dry_feet() -> void:
+	_introduce(
+		{}, [{"id": "fishing_spot", "label": "", "x": 0, "z": 52, "radius": 2, "provides": []}]
+	)
+	_model.apply("ground", _slope(), 0)
+	var at := {"z": 53.8, "place": "fishing_spot", "doing": "fish"}
+	_snapshot(at.merged({"x": 1.7}), at.merged({"x": -1.7}))
+	_wait(5.0)
+	var heights := ["tom", "ana"].map(
+		func(id: String) -> float: return _view.bodies[id].position.y - Hills.SEA_LEVEL
+	)
+	assert_gt(heights.max(), 0.3, "one stands on the jetty")
+	assert_gt(heights.min(), -0.02, "and one on the shore")
+	for id: String in ["tom", "ana"]:
+		assert_true(_looks_at(id, _flat(id) + Vector2(0.0, 5.0)), "out to sea")
 
 
 func test_two_who_talk_look_at_each_other() -> void:
@@ -116,6 +145,14 @@ func test_two_who_hug_go_to_their_places_first() -> void:
 	_wait(6.0)
 	assert_almost_eq(_flat("tom"), Vector2(8.0, 0.0), Vector2(0.01, 0.01), "and back again")
 	assert_almost_eq(_flat("ana"), Vector2(9.5, 0.0), Vector2(0.01, 0.01))
+
+
+func test_a_hug_in_the_first_snapshot_is_where_they_are() -> void:
+	_introduce()
+	_snapshot({"doing": "talk", "gesture": "hug"}, {"x": 9.0, "doing": "talk", "gesture": "hug"})
+	_wait(2.0)
+	assert_eq(_gesture(), "hug")
+	assert_almost_eq((_flat("tom") + _flat("ana")) / 2.0, Vector2(8.5, 0.0), Vector2(0.05, 0.05))
 
 
 func test_a_gesture_for_two_ends_when_one_of_them_leaves() -> void:

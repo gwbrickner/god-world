@@ -43,13 +43,13 @@ const SCENES := [
 	],
 	["On a steep slope", 6.0, 1.0, Vector3(34.5, 9.5, 28), Vector3(34.5, 3, 20.5)],
 	["Every gesture, on top of something else", 9.0, 3.0, Vector3(0, 6, 31), Vector3(0, 0, 24.4)],
-	["They step up to their work", 9.0, 5.0, Vector3(-27, 6, 14), Vector3(-32, 0, 4)],
+	["They step up to their work", 12.0, 3.0, Vector3(-27, 6, 14), Vector3(-32, 0, 4)],
 	[
 		"The same at the shore and at a building site",
-		8.0,
-		5.0,
-		Vector3(7, 5, 43),
-		Vector3(6, 0, 51)
+		12.0,
+		3.0,
+		Vector3(1, 6, 43),
+		Vector3(6.5, 0, 50.5)
 	],
 	["Everybody carries something", 7.0, 2.0, Vector3(0, 4.5, 11), Vector3(0, 0, 3)],
 	["Way A: a brisk walk, a bit behind the sim", 14.0, 5.0, WALK_FROM, WALK_TO],
@@ -370,7 +370,7 @@ func _at_work(workers: Array) -> Array:
 		func(i: int) -> Dictionary:
 			var place: Dictionary = places.get(workers[i][0], {"x": 0, "z": 0, "radius": 1})
 			var way := Vector2.from_angle(0.4 + i * 1.1)
-			var out: float = place["radius"] + 0.5 + (6.0 if _count <= 1 else 0.0)
+			var out: float = place["radius"] + 0.5 + (3.0 if _count <= 1 else 0.0)
 			return {
 				"id": "worker_%d_%d" % [_scene, i],
 				"number": i,

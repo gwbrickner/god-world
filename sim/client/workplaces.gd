@@ -12,14 +12,20 @@ const MOST := 4.5
 const FRONT := deg_to_rad(60.0)
 const WALLS := "walls"
 const GRAVE_NEAR := 4.0
+## A field's own part, and how far inside its edge people stand.
+const SOIL := "turned soil"
+const IN_FIELD := 1.1
+## At the water: how far from the side of the place, and from the waterline.
+const BESIDE := 0.7
+const DRY_FEET := 0.35
 
 
-## `at` is on the island, `up` the height of the floor there above the ground, and `facing` the
-## turn of somebody who looks at their work.
+## `at` is on the island, `level` how high they stand there if it isn't on the ground, and
+## `facing` the turn of somebody who looks at their work.
 class Stand:
 	extends RefCounted
 	var at := Vector2.ZERO
-	var up := 0.0
+	var level := NAN
 	var facing := 0.0
 
 
@@ -44,10 +50,38 @@ func stand_at(id: String, from: Vector2, place: Dictionary, shape: Node3D, away:
 		var there := model.work_spots()[spot]
 		var stand := Stand.new()
 		stand.at = _flat(there.origin)
-		stand.up = there.origin.y - model.position.y
+		stand.level = there.origin.y
 		stand.facing = atan2(there.basis.z.x, there.basis.z.z)
+		# On the shore the work is out in the water, whatever the spot says.
+		if not is_nan(model.shore):
+			stand.facing = facing(Vector2.ZERO, -_flat(model.basis.z))
 		return stand
+	if model != null and not is_nan(model.shore):
+		return _at_the_water(from, model)
+	if model != null and SOIL in model.parts():
+		return _on_the_field(from, place, model)
 	return beside(from, _edge(from, place, shape), away)
+
+
+## In front of the sea with dry feet, next to where the first one is.
+func _at_the_water(from: Vector2, model: PlacedModel) -> Stand:
+	var side := signf(model.to_local(Vector3(from.x, 0.0, from.y)).x)
+	var out := (side if side != 0.0 else 1.0) * (model.size().end.x - BESIDE)
+	var there := model.transform * Vector3(out, 0.0, model.shore + DRY_FEET)
+	var stand := Stand.new()
+	stand.at = _flat(there)
+	stand.facing = facing(Vector2.ZERO, -_flat(model.basis.z))
+	return stand
+
+
+## Crops are inside the fence, so that's where hands are needed.
+func _on_the_field(from: Vector2, place: Dictionary, model: PlacedModel) -> Stand:
+	var half := Vector2(place["w"], place["d"]) / 2.0 - Vector2(IN_FIELD, IN_FIELD)
+	var middle := _flat(model.position)
+	var stand := Stand.new()
+	stand.at = middle + (from - middle).clamp(-half, half)
+	stand.facing = facing(stand.at, middle)
+	return stand
 
 
 ## Up to a point, but never past it, and never back from it.

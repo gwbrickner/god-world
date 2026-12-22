@@ -198,7 +198,9 @@ func _move(id: String, delta: float) -> void:
 		goal = Vector2(place.x, place.z) - villager.to
 	elif pose.stand != null and pose.trail.is_there():
 		goal = pose.stand.at - villager.to
-		goal_up = pose.stand.up
+		var level := pose.stand.level
+		if not is_nan(level):
+			goal_up = level - _model.hills.height_at(pose.stand.at.x, pose.stand.at.y)
 	if pose.was_put:
 		pose.was_put = false
 		pose.aside = goal
@@ -224,6 +226,8 @@ func _move(id: String, delta: float) -> void:
 	villager.is_drawn = not villager.is_inside or not pose.trail.is_there()
 	bodies[id].visible = villager.is_drawn
 	pose.feet = _model.drawn_at(id)
+	var is_person := bodies[id] is Person
+	bodies[id].position = pose.feet + Vector3.UP * (0.0 if is_person else ViewModel.HEIGHT / 2.0)
 
 
 ## How fast somebody may go before they fall behind the sim, in metres a second.
@@ -249,11 +253,7 @@ func _act(id: String, delta: float, camera: Camera3D) -> void:
 	var label: Label3D = body.get_child(0)
 	label.modulate = Color.YELLOW if id == _model.selected else Color.WHITE
 	var person := body as Person
-	if person == null:
-		body.position = feet + Vector3.UP * ViewModel.HEIGHT / 2.0
-		return
-	body.position = feet
-	if not body.visible:
+	if person == null or not body.visible:
 		return
 	if pose.speed == 0.0:
 		_look_at_company(id, delta)
