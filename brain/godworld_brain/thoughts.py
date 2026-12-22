@@ -8,13 +8,16 @@ from pathlib import Path
 from string import Template
 
 from godworld_brain import content
-from godworld_brain.llm import LLM, Failure, check_answer
+from godworld_brain.llm import LLM, MAX_TOKENS, Failure, check_answer
 from godworld_brain.minds import NO_MINDS, Minds
 from godworld_brain.thought_log import ThoughtLog
 
 MAX_LINE = 160
 
 TEMPLATE = Template((Path(__file__).parent / "thought_prompt.txt").read_text())
+
+# A scholar has nothing to pick from a menu, so an idea has a prompt of its own.
+IDEA_TEMPLATE = Template((Path(__file__).parent / "idea_prompt.txt").read_text())
 
 TRIGGERS = {
     "command": "the god gave you an order",
@@ -104,6 +107,12 @@ MAX_REFLECTION = 600
 # Shorter than a line, because the sim puts who talked and where in front of it.
 MAX_SUMMARY = 100
 
+# As in the action_response schema.
+MAX_IDEA_TITLE = 60
+
+# How the sim lists what's on the request board, in an idea's `known`.
+ON_THE_BOARD = "on the board: "
+
 # From this score up (-1 to 1), the best first.
 FEELINGS = (
     (0.6, "are close friends"),
@@ -130,12 +139,13 @@ async def think(request: dict, llm: LLM, thought_log: ThoughtLog | None = None, 
     everyone = []
     if kind == "meeting":
         everyone = [request["villager"], *request.get("others", [])]
-    elif kind in ("morning_plan", "evening_reflection"):
+    elif kind in ("morning_plan", "evening_reflection", "idea"):
         everyone = [request["villager"]]
-    memories = {villager["id"]: minds.memories(villager["id"], kind) for villager in everyone}
+    factor = content.load_deep_factor() if request.get("depth") == "deep" else 1
+    memories = {villager["id"]: minds.memories(villager["id"], kind, factor) for villager in everyone}
     reflection = minds.reflection(request["villager"]["id"])
     messages = [{"role": "user", "content": build_prompt(request, memories, reflection)}]
-    reply = await llm.ask(messages, answer_schema(request))
+    reply = await llm.ask(messages, answer_schema(request), MAX_TOKENS * factor)
     if thought_log is not None:
         thought_log.write(request, messages, reply, memories, reflection)
     answer = reply.answer
@@ -182,7 +192,11 @@ def _what_is_left_of_plan(request: dict, raw: str, failure: Failure) -> dict | F
 
 
 def answer_schema(request: dict) -> dict:
-    """Allows only the menu's actions, each with one of its own targets."""
+    """Allows only the menu's actions, each with one of its own targets. An idea has no action."""
+    if request["trigger"]["kind"] == "idea":
+        idea = _object({"title": LINE | {"maxLength": MAX_IDEA_TITLE}, "reason": LINE})
+        # What they noticed comes first, so that the idea follows from it.
+        return _object({"reason": LINE, "idea": {"anyOf": [idea, {"type": "null"}]}})
     options = []
     choices = [_choice(entry) for entry in request["menu"]]
     for choice in choices:
@@ -215,6 +229,8 @@ def build_prompt(request: dict, memories: Mapping[str, list[str]] | None = None,
     """
     villager = request["villager"]
     situation = request["situation"]
+    if request["trigger"]["kind"] == "idea":
+        return _idea_prompt(request, memories or {})
     return TEMPLATE.substitute(
         extra_rules=_extra_rules(request),
         name=villager["name"],
@@ -233,6 +249,35 @@ def build_prompt(request: dict, memories: Mapping[str, list[str]] | None = None,
         trigger=_trigger_text(request["trigger"]),
         people=_reflection_section(request, reflection) + _people(request, memories or {}),
         menu="\n".join(_menu_lines(request["menu"])),
+    )
+
+
+def _idea_prompt(request: dict, memories: Mapping[str, list[str]]) -> str:
+    villager, about = request["villager"], request["idea"]
+    return IDEA_TEMPLATE.substitute(
+        name=villager["name"],
+        age=villager["age"],
+        life_stage=villager["life_stage"],
+        traits=_numbers(villager["traits"]),
+        time_text=request["situation"]["time_text"],
+        place=villager["place"],
+        stores=_numbers(request["situation"]["stores"]),
+        problems="\n".join(f"- {problem}" for problem in about["problems"]) or "Nothing in particular",
+        known="\n".join(f"- {known}" for known in about["known"] if not known.startswith(ON_THE_BOARD)),
+        people=_memory_section(villager["name"], memories.get(villager["id"], [])),
+        asked=_asked_section(about["known"]),
+    )
+
+
+def _asked_section(known: list[str]) -> str:
+    """The last thing it reads, because otherwise the model asks for the same thing again and again."""
+    titles = [t for line in known if line.startswith(ON_THE_BOARD) for t in line[len(ON_THE_BOARD) :].split(", ")]
+    if not titles:
+        return ""
+    lines = "\n".join(f"- {title}" for title in titles)
+    return (
+        f"\n\n## Already asked for\n\n{lines}\n\n"
+        "The god knows about these. Your idea has to be about another problem, or another part of life here."
     )
 
 

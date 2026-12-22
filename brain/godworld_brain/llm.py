@@ -41,8 +41,8 @@ class LLM(ABC):
         return (await self.ask(messages, schema)).answer
 
     @abstractmethod
-    async def ask(self, messages: list[dict], schema: dict) -> Reply:
-        """Answers chat messages with an object that matches the schema.
+    async def ask(self, messages: list[dict], schema: dict, max_tokens: int = MAX_TOKENS) -> Reply:
+        """Answers chat messages with an object that matches the schema, of at most `max_tokens`.
 
         The model never sees the schema, which only limits what it can write, so
         the messages have to describe the answer too.
@@ -69,20 +69,20 @@ class LlamaServer(LLM):
     async def close(self) -> None:
         await self._client.aclose()
 
-    async def ask(self, messages: list[dict], schema: dict) -> Reply:
+    async def ask(self, messages: list[dict], schema: dict, max_tokens: int = MAX_TOKENS) -> Reply:
         async with self._turn:
             started = time.monotonic()
-            reply = await self._ask(messages, schema)
+            reply = await self._ask(messages, schema, max_tokens)
             reply = replace(reply, seconds=time.monotonic() - started)
         if isinstance(reply.answer, Failure):
             log.warning("no answer from the model: %s", reply.answer.reason)
         return reply
 
-    async def _ask(self, messages: list[dict], schema: dict) -> Reply:
+    async def _ask(self, messages: list[dict], schema: dict, max_tokens: int) -> Reply:
         body = {
             "messages": messages,
             "temperature": TEMPERATURE,
-            "max_tokens": MAX_TOKENS,
+            "max_tokens": max_tokens,
             "response_format": {"type": "json_schema", "json_schema": {"name": "answer", "schema": schema}},
             "chat_template_kwargs": {"enable_thinking": False},
         }
@@ -106,7 +106,7 @@ class LlamaServer(LLM):
         timings = reply["timings"] if isinstance(reply.get("timings"), dict) else {}
         self._report_prompt(timings)
         if was_cut_off:
-            return Reply(Failure(f"the answer was cut off at {MAX_TOKENS} tokens"), text, timings)
+            return Reply(Failure(f"the answer was cut off at {max_tokens} tokens"), text, timings)
         return Reply(check_answer(text, schema), text, timings)
 
     def _report_prompt(self, timings: dict) -> None:
