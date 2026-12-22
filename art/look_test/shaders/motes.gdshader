@@ -4,6 +4,9 @@ shader_type spatial;
 render_mode unshaded, depth_draw_never, shadows_disabled, cull_disabled;
 
 global uniform vec4 day_light : source_color;
+global uniform float snow_cover;
+global uniform vec4 snow_color : source_color;
+global uniform float wet;
 
 uniform vec3 mote_color : source_color;
 // How much of the daylight falls on them: 0 for lights, 1 for dust.
@@ -31,7 +34,8 @@ void vertex() {
 		size = room.x * (0.13 + 0.17 * far) * (0.7 + 0.6 * own(n, 3.0));
 		// Its foot stays above the ground, or that would cut it off.
 		at = vec3(cos(way) * reach, size * 0.9 + far * 0.10 * own(n, 2.0), sin(way) * reach);
-		strength = 0.55 * (1.0 - age) * smoothstep(0.0, 0.06, age);
+		// Wet ground hardly gives any.
+		strength = 0.55 * (1.0 - 0.75 * wet) * (1.0 - age) * smoothstep(0.0, 0.06, age);
 	} else {
 		float life = clamp((age - own(n, 4.0) * 0.5) / 0.5, 0.0, 1.0);
 		// All over a field, but round a person or a house, which would hide them.
@@ -47,6 +51,8 @@ void vertex() {
 		strength = sin(life * PI) * 0.95;
 	}
 	vec4 middle = MODELVIEW_MATRIX * vec4(at, 1.0);
+	// Lights can still be seen from the other end of the village.
+	size = max(size, -middle.z * 0.0042 * (1.0 - dusty) * step(0.02, strength));
 	POSITION = PROJECTION_MATRIX * (middle + vec4(VERTEX.xy * size, 0.0, 0.0));
 }
 
@@ -54,6 +60,8 @@ void fragment() {
 	float off = length(UV - 0.5) * 2.0;
 	// A light has a small bright heart in a wide soft glow.
 	float glow = dusty > 0.5 ? smoothstep(1.0, 0.2, off) : 0.45 * pow(max(1.0 - off, 0.0), 1.6) + smoothstep(0.45, 0.25, off);
-	ALBEDO = mix(mote_color, mote_color * day_light.rgb, dusty);
+	// In winter it's snow that flies up.
+	vec3 dust = mix(mote_color, snow_color.rgb, snow_cover) * day_light.rgb;
+	ALBEDO = mix(mote_color, dust, dusty);
 	ALPHA = clamp(glow, 0.0, 1.0) * strength;
 }

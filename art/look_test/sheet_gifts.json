@@ -262,7 +262,7 @@
     ]
   ],
   "blessings": [
-    2,
+    3,
     [
       [
         "a blessing on a person",
@@ -373,68 +373,96 @@
         14.0
       ],
       [
-        "on a field",
-        9.5,
-        0.3,
+        "somebody gets well",
+        5.4,
+        0.7,
         [
-          [
-            "field",
-            [
-              0,
-              0
-            ],
-            0.0,
-            [
-              "fence",
-              "turned soil",
-              "ripe"
-            ]
-          ],
           {
-            "effect": "blessing",
-            "size": [
-              4.6,
-              0.9,
-              4.6
-            ],
-            "seconds": 2.4,
+            "who": {
+              "trade": "farmer",
+              "doing": "stand",
+              "cut": "dress"
+            },
             "at": [
-              0,
+              -3.63,
               0
-            ]
+            ],
+            "turn": 10
+          },
+          {
+            "effect": "healing",
+            "seconds": 0.8,
+            "at": [
+              -3.63,
+              0
+            ],
+            "high": 1.1
+          },
+          {
+            "who": {
+              "trade": "farmer",
+              "doing": "stand",
+              "cut": "dress"
+            },
+            "at": [
+              -1.71,
+              0
+            ],
+            "turn": 10
+          },
+          {
+            "effect": "healing",
+            "seconds": 1.8,
+            "at": [
+              -1.71,
+              0
+            ],
+            "high": 1.1
+          },
+          {
+            "who": {
+              "trade": "farmer",
+              "doing": "celebrate",
+              "cut": "dress"
+            },
+            "at": [
+              0.21,
+              0
+            ],
+            "turn": 10
+          },
+          {
+            "effect": "healing",
+            "seconds": 2.8,
+            "at": [
+              0.21,
+              0
+            ],
+            "high": 1.1
+          },
+          {
+            "who": {
+              "trade": "farmer",
+              "doing": "celebrate",
+              "cut": "dress"
+            },
+            "at": [
+              2.13,
+              0
+            ],
+            "turn": 10
+          },
+          {
+            "effect": "healing",
+            "seconds": 3.6,
+            "at": [
+              2.13,
+              0
+            ],
+            "high": 1.1
           }
         ],
-        26.0
-      ],
-      [
-        "on a building",
-        12.5,
-        1.7,
-        [
-          [
-            "house_07",
-            [
-              0,
-              0
-            ],
-            0.0,
-            []
-          ],
-          {
-            "effect": "blessing",
-            "size": [
-              4.4,
-              3.6,
-              4.4
-            ],
-            "seconds": 2.4,
-            "at": [
-              0,
-              0
-            ]
-          }
-        ],
-        16.0
+        14.0
       ],
       [
         "a gift lands",
@@ -493,6 +521,103 @@
           }
         ],
         12.0
+      ],
+      [
+        "on a field",
+        9.5,
+        0.3,
+        [
+          [
+            "field",
+            [
+              0,
+              0
+            ],
+            0.0,
+            [
+              "fence",
+              "turned soil",
+              "ripe"
+            ]
+          ],
+          {
+            "effect": "blessing",
+            "size": [
+              4.6,
+              0.9,
+              4.6
+            ],
+            "seconds": 2.4,
+            "at": [
+              0,
+              0
+            ]
+          }
+        ],
+        26.0
+      ],
+      [
+        "what stays on the field",
+        9.5,
+        0.3,
+        [
+          [
+            "field",
+            [
+              0,
+              0
+            ],
+            0.0,
+            [
+              "fence",
+              "turned soil",
+              "ripe"
+            ]
+          ],
+          {
+            "effect": "glimmer",
+            "size": [
+              4.6,
+              0.9,
+              4.6
+            ],
+            "at": [
+              0,
+              0
+            ]
+          }
+        ],
+        26.0
+      ],
+      [
+        "on a building",
+        12.5,
+        1.7,
+        [
+          [
+            "house_07",
+            [
+              0,
+              0
+            ],
+            0.0,
+            []
+          ],
+          {
+            "effect": "blessing",
+            "size": [
+              4.4,
+              3.6,
+              4.4
+            ],
+            "seconds": 2.4,
+            "at": [
+              0,
+              0
+            ]
+          }
+        ],
+        16.0
       ]
     ]
   ]
