@@ -213,8 +213,10 @@ func copy() -> RefCounted:
 	return same
 
 
-## As text for one row in the save.
+## As text for one row in the save. {} for a world that has none, as in some tests.
 func save_state() -> Dictionary:
+	if not is_made():
+		return {}
 	return {
 		"heights": Marshalls.raw_to_base64(heights.to_byte_array()),
 		"trodden": Marshalls.raw_to_base64(trodden),
