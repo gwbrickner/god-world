@@ -11,6 +11,9 @@ global uniform float bare;
 global uniform float wind;
 global uniform float turning;
 
+// What only the camera of portrait.gd looks at: layer 20.
+const uint PORTRAIT = 524288u;
+
 // The palette, one column for each paint. Rows: its colour and snow line, the colour
 // at its foot, its strokes per metre along each axis and their strength, and then
 // where the foot starts and ends, how strong it is, and how much it glows as a lamp.
@@ -110,10 +113,12 @@ void fragment() {
 	float snow = smoothstep(base.a, base.a + 0.14, drift) * snow_cover * catches_snow * (1.0 - person);
 	snow *= smoothstep(snow_from, snow_from + 0.1, local.y);
 	color = mix(color, brushed(snow_color.rgb * 0.96, stroke, 0.04), snow);
-	color = weathered(color, 1.0 - 0.6 * person);
+	// Neither the night nor the weather gets into a portrait.
+	float outside = CAMERA_VISIBLE_LAYERS == PORTRAIT ? 0.0 : 1.0;
+	color = weathered(color, (1.0 - 0.6 * person) * outside);
 	ALBEDO = color;
 	// Lamps glow, but a yellow scarf doesn't.
-	EMISSION = base.rgb * more.w * lamps * lit * (1.0 - person) + color * vec3(0.72, 0.84, 1.0) * moonlit * person;
+	EMISSION = base.rgb * more.w * lamps * lit * (1.0 - person) + color * vec3(0.72, 0.84, 1.0) * moonlit * person * outside;
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
 }

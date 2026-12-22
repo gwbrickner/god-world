@@ -36,7 +36,12 @@ LOOK = [
     "blessing.gd",
     "landing.gd",
     "big_days.json",
+    "frames.gd",
+    "portrait.gd",
+    "ui/frames.json",
 ]
+# The icons and the frames of the app's windows.
+LOOK += sorted(path.relative_to(LOOK_TEST).as_posix() for path in (LOOK_TEST / "ui").glob("*/*.svg"))
 # Models that stand in the world without a content file of their own.
 OTHERS = ["building_site", "grave", "scaffold", "open_fire"]
 # What comes out on a big day. big_days.json says what stands where.
