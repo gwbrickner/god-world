@@ -124,7 +124,7 @@ func _time_sign() -> void:
 	row.add_child(_icon("weather", "clear", 38))
 	row.add_child(_label("19:40", 25, LIGHT, _title))
 	var speeds := HBoxContainer.new()
-	speeds.position = Vector2(745, 94)
+	speeds.position = Vector2(806, 94)
 	_view.add_child(speeds)
 	# No pause: the world never stands still.
 	for id: String in ["normal", "fast", "until_morning", "until_season", "days"]:
