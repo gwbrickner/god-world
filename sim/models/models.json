@@ -513,5 +513,44 @@
         "roof"
       ]
     }
+  },
+  "renaissance": {
+    "house": {
+      "files": [
+        "house_tiled",
+        "house_tiled_02",
+        "house_tiled_03",
+        "house_tiled_04",
+        "house_tiled_05",
+        "house_tiled_06",
+        "house_tiled_07",
+        "house_tiled_08"
+      ],
+      "stages": [
+        "foundation",
+        "walls",
+        "roof"
+      ]
+    },
+    "grand_house": {
+      "files": [
+        "grand_house"
+      ],
+      "stages": [
+        "foundation",
+        "walls",
+        "roof"
+      ]
+    },
+    "print_shop": {
+      "files": [
+        "print_shop"
+      ],
+      "stages": [
+        "foundation",
+        "walls",
+        "roof"
+      ]
+    }
   }
 }

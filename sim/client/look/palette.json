@@ -13,7 +13,8 @@
     "clothes_warm": "#BF3A2B",
     "clothes_cool": "#2F7F93",
     "lamplight": "#FFD267",
-    "snow": "#FBFDFE"
+    "snow": "#FBFDFE",
+    "glass": "#7FAFB8"
   },
   "people": {
     "skin_1": "#F6D3B0",
@@ -119,6 +120,7 @@
     "leaves",
     "second_leaf",
     "green",
-    "orange"
+    "orange",
+    "glass"
   ]
 }
