@@ -1,0 +1,10 @@
+{
+  "id": "lamp_oil",
+  "inputs": {
+    "fibre": 3
+  },
+  "outputs": {
+    "lamp_oil": 2
+  },
+  "minutes": 40
+}

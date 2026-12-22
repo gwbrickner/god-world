@@ -115,6 +115,29 @@ Every adult keeps a trade (`sim/trades.gd`, the numbers are `trades` in the conf
 
 A day with 2 hours at their trade counts as practice, and after `days_to_master` days they're `max_speed` times as fast at it. Fishers have spots of their own (`job` in a place's `resource`). A healer goes to whoever is ill by themselves, day or night, and adds `healer_bonus` to the chance that they get better.
 
+### Techs
+
+What the village can make depends on what it has learned (`sim/techs.gd`, `content/techs/`, decision 0045). Villagers learn a tech by doing the work it belongs to, and scholars add points with every thought. A tech opens buildings and recipes, or makes work better, and its line goes in the news and the history.
+
+### Everyday life
+
+These run by rule, without a thought. Each has its numbers under the name in brackets in `content/config/world.json`, and most have an `on` there that turns them off.
+
+- **Tiredness** (`tiredness`): long days, bad nights and hunger add up, and make people slower. A usual week doesn't.
+- **Accidents** (`accidents`): now and then someone gets hurt at work and stays in bed for a few days. A healer halves that. Nobody dies of it.
+- **Sickness** (`sickness`, `diet`): it spreads in a house and through talks, and passes. Eating mostly one thing makes it likelier. It only kills the starving, and those in their last illness.
+- **Overused places** (`overuse`): a place that's picked nearly bare grows back slowly. Gatherers spare such places while there's food.
+- **Seed** (`seed`): after a very poor harvest there's less to plant, for two years at most.
+- **Rats** (`rats`): stores that stay full draw them. A drying rack nearby helps, and someone clears them out when it gets bad.
+- **Evenings** (`evenings`): from 19:00 people drift to the well.
+- **Habits** (`habits`): what someone does at the same hour on 8 of 10 days, they keep doing. At most two each.
+- **Reputation** (`reputation`): families get known for being generous, grasping, hard-working, idle, peaceful or quarrelsome.
+- **Feuds** (`feuds`): quarrels and broken engagements leave grudges, and enough of them make two families feud. It fades, or ends with a kindness or a wedding.
+- **Guilds** (`guilds`): four adults with one trade form a guild with a master. They teach each other, and shift a little who takes up the trade.
+- **Lamps and hearths** (`light`, `hearth`): a house with lamp oil sits up until 22:30, and the others go to bed at 21:30.
+
+To see how a village does over years without a model: `godot --headless --path sim -s $PWD/tests/sim/year.gd -- <years>` (more options in the file).
+
 ### While you were away
 
 The world keeps a chronicle (`sim/chronicle.gd`): one line for each talk with a known subject, finished building, and request that you answered or that got made, up to the newest 200. When a client says in its `hello` that it last saw a tick more than 6 game hours back, the sim asks the brain for a recap of what's in there since then (`sim/recaps.gd`), and sends the few sentences to that client only. Only one is written at a time. Without a brain there's no recap. The panel will show it with #254.

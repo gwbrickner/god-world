@@ -158,3 +158,5 @@ Adding an optional field isn't a breaking change. Removing or renaming a field, 
 #339, decision 0046. `villager_detail` can carry `feuds`, the families theirs is feuding with, and `history` has the kind `feud` for when one begins or ends.
 
 #340, decision 0046. `villager_detail` can carry `guild`, one short line about their guild and whether they're its master, and `history` has the kind `guild` for when one forms, gets a new master or ends.
+
+#341, decision 0046. Each of a snapshot's `houses` can say whether its `hearth` and its `lamp` are lit. The client draws chimney smoke and lit windows from them.

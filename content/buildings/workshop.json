@@ -22,7 +22,8 @@
   "place": {
     "provides": [],
     "recipes": [
-      "tool"
+      "tool",
+      "lamp_oil"
     ]
   }
 }

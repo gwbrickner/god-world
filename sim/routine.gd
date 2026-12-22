@@ -251,8 +251,12 @@ func _choose(villager: Villager, villagers: Array, world: RefCounted) -> void:
 	if _works(villager, villagers, world):
 		return
 
+	if world.light.sits_up(villager, world):
+		_sit_by_the_lamp(villager, world)
+		return
+	var is_night: bool = world.is_bedtime() or world.light.is_early_night(villager, world)
 	var scores := {
-		SLEEP: BEDTIME_SCORE if is_bedtime(world.calendar.minute_of_day(world.tick)) else 0.0,
+		SLEEP: BEDTIME_SCORE if is_night else 0.0,
 		EAT: _score(villager, EAT, world),
 		TALK: _score(villager, TALK, world),
 		FORAGE: _score(villager, FORAGE, world),
@@ -272,6 +276,16 @@ func _choose(villager: Villager, villagers: Array, world: RefCounted) -> void:
 		_seek_company(villager, villagers, world)
 	elif best == WANDER and not villager.is_walking():
 		_spend_free_time(villager, world)
+
+
+func _sit_by_the_lamp(villager: Villager, world: RefCounted) -> void:
+	if villager.activity != IDLE:
+		villager.settle(world)
+		villager.leave_talk(world)
+		villager.linger_until = 0
+		villager.activity = IDLE
+	if villager.place != villager.house or villager.is_walking():
+		villager.walk_to(villager.house, world)
 
 
 ## Someone sick from hunger still gets up for food when the stores are empty, so that a famine

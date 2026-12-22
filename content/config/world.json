@@ -100,7 +100,8 @@
       "stone": 20,
       "clay": 10,
       "fibre": 10,
-      "tool": 4
+      "tool": 4,
+      "lamp_oil": 8
     },
     "tool_speed": 1.5,
     "tool_uses": 40,
@@ -291,5 +292,30 @@
     "plenty_penalty": 0.3,
     "short_bonus": 0.2,
     "member_child_bonus": 0.2
+  },
+  "light": {
+    "on": true,
+    "dark_from": "21:30",
+    "lamp_until": "22:30",
+    "oil": 1
+  },
+  "hearth": {
+    "meals": [
+      [
+        "06:00",
+        "07:30"
+      ],
+      [
+        "11:45",
+        "12:45"
+      ],
+      [
+        "18:00",
+        "19:30"
+      ]
+    ],
+    "cold_seasons": [
+      4
+    ]
   }
 }

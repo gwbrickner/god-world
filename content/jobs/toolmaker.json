@@ -3,7 +3,8 @@
   "label": "toolmaker",
   "kind": "craft",
   "recipes": [
-    "tool"
+    "tool",
+    "lamp_oil"
   ],
   "trait": "curious"
 }

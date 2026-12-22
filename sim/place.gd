@@ -40,6 +40,9 @@ var gnawed := 0.0:
 	set(value):
 		gnawed = PackedFloat32Array([value])[0]
 
+## In a house: the tick its lamp goes out. See light.gd.
+var lamp_until := 0
+
 ## Activities villagers can do here, such as "eat" or "sleep".
 var provides: Array[String] = []
 
@@ -150,6 +153,7 @@ func save_state() -> Dictionary:
 		"left": left,
 		"is_overused": is_overused,
 		"rats": rats,
+		"lamp_until": lamp_until,
 		"has_many_rats": has_many_rats,
 		"gnawed": gnawed,
 		"building": building,
@@ -177,6 +181,7 @@ func load_state(state: Dictionary) -> void:
 		food_from[source] = int(state["food_from"][source])
 	_set_left(state.get("left", left))  # new in #190
 	is_overused = state.get("is_overused", false)  # new in #318
+	lamp_until = int(state.get("lamp_until", 0))  # new in #341
 	rats = state.get("rats", 0.0)  # these three: new in #319
 	has_many_rats = state.get("has_many_rats", false)
 	gnawed = state.get("gnawed", 0.0)

@@ -8,7 +8,9 @@ const Construction := preload("res://construction.gd")
 const Content := preload("res://content.gd")
 const Crafting := preload("res://crafting.gd")
 const Items := preload("res://items.gd")
+const Light := preload("res://light.gd")
 const Place := preload("res://place.gd")
+const Tools := preload("res://tools.gd")
 const Villager := preload("res://villager.gd")
 
 const GATHER := "gather"
@@ -20,6 +22,9 @@ const THINK := "think"
 
 ## Food workers bring in this many times what everyone eats while food is short. A placeholder.
 const SPARE_FOOD := 1.25
+
+## With food for less than this many days, it comes before everything else. A placeholder too.
+const HUNGRY_DAYS := 3.0
 
 static var _all: Dictionary[String, Dictionary] = {}
 
@@ -162,6 +167,7 @@ func _has_work(trade: String, hands: Dictionary, stock: Dictionary, world: RefCo
 ## The jobs that still need someone today, the most urgent first: what buildings and fields need,
 ## what the village has none of but could make (tools), and food while it's short. Only so many are
 ## called in, so tools go before the villagers' own buildings, but not before the god's (#372).
+## With less food than for HUNGRY_DAYS, that comes before everything.
 func _badly_needed(
 	hands: Dictionary, stock: Dictionary, workers: Array, free: Array, world: RefCounted
 ) -> Array:
@@ -171,7 +177,7 @@ func _badly_needed(
 			needed.append(job)
 	for job: String in _jobs():
 		var item := _lowest_item(job, stock, world) if kind_of(job) == CRAFT else ""
-		if not item.is_empty() and stock.get(item, 0) <= 0:
+		if item == Tools.TOOL and stock.get(item, 0) <= 0:
 			if not workers.any(func(v: Villager) -> bool: return v not in free and v.job == job):
 				needed.insert(needed.size() if _is_his_going_up(world) else 0, job)
 	var food_job := _quickest_food_job(world)
@@ -184,9 +190,14 @@ func _badly_needed(
 	var wanted := ceili(eaten * SPARE_FOOD / a_day)
 	for villager: Villager in workers:
 		wanted -= int(villager not in free and brings_food(villager.job))
+	var for_food := []
 	for i in maxi(wanted, 0):
-		needed.append(food_job)
-	return needed
+		for_food.append(food_job)
+	if world.farming.days_of_food(world) >= HUNGRY_DAYS:
+		return needed + for_food
+	var is_farming := func(job: String) -> bool: return job == farmer()  # a harvest is food too
+	var others := needed.filter(func(job: String) -> bool: return job != farmer())
+	return needed.filter(is_farming) + for_food + others
 
 
 static func _is_his_going_up(world: RefCounted) -> bool:
@@ -296,6 +307,8 @@ func _lowest_item(job: String, stock: Dictionary, world: RefCounted) -> String:
 		var item: String = Crafting.recipe(recipe)["outputs"].keys()[0]
 		if item not in world.stores.wanted() or Crafting.shops(recipe, world).is_empty():
 			continue
+		if item == Light.OIL and world.farming.is_food_short(world):
+			continue
 		if Crafting.batches(recipe, _spare_for_tools(world)) == 0:
 			continue
 		if best.is_empty() or _share(item, stock, world) < _share(best, stock, world):
@@ -313,7 +326,8 @@ static func _spare_for_tools(world: RefCounted) -> Dictionary:
 
 
 func _share(item: String, stock: Dictionary, world: RefCounted) -> float:
-	return float(stock.get(item, 0)) / world.stores.target(item, world)
+	var share: float = float(stock.get(item, 0)) / world.stores.target(item, world)
+	return (1.0 + share) / 2.0 if item == Light.OIL else share  # nice to have, no more
 
 
 ## Adds what someone with this job can bring in today.

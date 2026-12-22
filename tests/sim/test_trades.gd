@@ -104,6 +104,19 @@ func test_the_first_tool_comes_before_their_own_buildings_and_not_before_his() -
 	assert_eq(jobs._badly_needed(hands, stock, [], [], _world), ["toolmaker", "builder", "builder"])
 
 
+func test_food_comes_before_all_else_when_there_is_hardly_any() -> void:
+	_stock("food", -int(_world.stores.totals(_world).get("food", 0)))
+	var jobs: RefCounted = _world.routine.work._jobs
+	var stock: Dictionary = _world.stores.totals(_world)
+	var hands := {"builder": 1, "farmer": 1}
+	var needed: Array = jobs._badly_needed(hands, stock, [], [], _world)
+	assert_eq(needed[0], "farmer", "a harvest is food too")
+	assert_true(jobs.brings_food(needed[1]))
+	assert_eq(needed[-1], "builder")
+	_stock("food", 100000)
+	assert_eq(jobs._badly_needed(hands, stock, [], [], _world).slice(0, 2), ["builder", "farmer"])
+
+
 func test_practice_makes_them_faster() -> void:
 	var trades: Object = _world.routine.work.trades
 	_tom.trade = "woodcutter"

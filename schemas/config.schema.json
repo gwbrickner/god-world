@@ -41,7 +41,9 @@
     "habits",
     "reputation",
     "feuds",
-    "guilds"
+    "guilds",
+    "light",
+    "hearth"
   ],
   "properties": {
     "id": {
@@ -1630,6 +1632,81 @@
           "minimum": 0,
           "maximum": 1,
           "description": "on the trade's score for a member's child"
+        }
+      }
+    },
+    "light": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "on",
+        "dark_from",
+        "lamp_until",
+        "oil"
+      ],
+      "description": "phase 7.5 (#341, decision 0046): lamp oil. Each evening a house where someone lives burns some from the stores, if there is any, and they sit up by the lamp. The others go to bed. Placeholders.",
+      "properties": {
+        "on": {
+          "type": "boolean"
+        },
+        "dark_from": {
+          "type": "string",
+          "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+          "description": "when a house lights its lamp or goes to bed"
+        },
+        "lamp_until": {
+          "type": "string",
+          "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+          "description": "when those with a lamp go to bed"
+        },
+        "oil": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10,
+          "description": "lamp oil a house burns in an evening"
+        }
+      }
+    },
+    "hearth": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "meals",
+        "cold_seasons"
+      ],
+      "description": "phase 7.5 (#341, decision 0046): when a house's hearth burns, so its chimney smokes: at meals while someone's home, and all day in the cold seasons. The temperature of #344 takes the place of cold_seasons later. Placeholders.",
+      "properties": {
+        "meals": {
+          "type": "array",
+          "maxItems": 6,
+          "items": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "string",
+                "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+              },
+              {
+                "type": "string",
+                "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+              }
+            ],
+            "items": false,
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "description": "from and until, in hours of the day"
+        },
+        "cold_seasons": {
+          "type": "array",
+          "uniqueItems": true,
+          "maxItems": 4,
+          "items": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4
+          },
+          "description": "1 is spring, 4 is winter"
         }
       }
     }
