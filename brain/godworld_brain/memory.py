@@ -11,7 +11,7 @@ from pathlib import Path
 
 log = logging.getLogger(__name__)
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 
 DAY = 1440  # ticks
 
@@ -59,6 +59,18 @@ CREATE TABLE thoughts (
 );
 """
 
+# New in version 3. What a villager has already brought up with whom.
+TOLD = """
+CREATE TABLE told (
+    world_id TEXT NOT NULL,
+    villager_id TEXT NOT NULL,
+    event_id TEXT NOT NULL,
+    told_to TEXT NOT NULL,
+    PRIMARY KEY (world_id, villager_id, event_id, told_to),
+    FOREIGN KEY (world_id, villager_id, event_id) REFERENCES memories ON DELETE CASCADE
+);
+"""
+
 
 @dataclass(frozen=True)
 class MemoryRules:
@@ -73,6 +85,13 @@ class MemoryRules:
 
 # A talk has two people's memories in its prompt, so each gets fewer. Placeholders too.
 TALK_RULES = MemoryRules(newest=2, most_important=1, max_characters=300)
+
+# What makes something worth bringing up in a talk, next to how important it is (0 to 1). Placeholders.
+FROM_TODAY = 0.5
+HEARSAY = -0.4  # it came from a talk, instead of something they did or saw
+TOLD_BEFORE = -0.3  # for each other person they told already
+TALK_CANDIDATES = 40  # the newest ones, of which the best are picked
+BIG_NEWS = 0.6  # as important as this, two who both saw it may still talk about it that day
 
 
 @dataclass(frozen=True)
@@ -92,7 +111,7 @@ class MemoryStore:
         self._db = sqlite3.connect(path)
         self._db.execute("PRAGMA foreign_keys = ON")
         version = self._db.execute("PRAGMA user_version").fetchone()[0]
-        missing = {0: TABLES + THOUGHTS, 1: THOUGHTS}
+        missing = {0: TABLES + THOUGHTS + TOLD, 1: THOUGHTS + TOLD, 2: TOLD}
         if version in missing:
             self._db.executescript(f"BEGIN; {missing[version]} PRAGMA user_version = {SCHEMA_VERSION}; COMMIT;")
         elif version != SCHEMA_VERSION:
@@ -196,6 +215,52 @@ class MemoryStore:
                 room -= len(memory.text)
         order = {m.event_id: i for i, m in enumerate(newest + sorted(important, key=lambda m: -m.tick))}
         return sorted(picked, key=lambda m: order[m.event_id])
+
+    def for_talk(self, world_id: str, villager_id: str, partner_id: str, tick: int) -> list[Memory]:
+        """What they'd bring up with that partner, the best first.
+
+        Never what they told them before. What both remember only if it's big and from today, like a wedding.
+        """
+        rows = self._db.execute(
+            "SELECT event_id,"
+            " (SELECT COUNT(*) FROM told t WHERE t.world_id = m.world_id AND t.villager_id = m.villager_id"
+            "  AND t.event_id = m.event_id),"
+            " EXISTS (SELECT 1 FROM memories p WHERE p.world_id = m.world_id AND p.villager_id = ?"
+            "  AND p.event_id = m.event_id)"
+            " FROM memories m WHERE world_id = ? AND villager_id = ? AND NOT EXISTS (SELECT 1 FROM told t"
+            "  WHERE t.world_id = m.world_id AND t.villager_id = m.villager_id AND t.event_id = m.event_id"
+            "  AND t.told_to = ?)",
+            (partner_id, world_id, villager_id, partner_id),
+        ).fetchall()
+        about = {event_id: (times_told, bool(is_shared)) for event_id, times_told, is_shared in rows}
+
+        def is_news(memory: Memory) -> bool:
+            if memory.event_id not in about:
+                return False
+            is_big = memory.importance >= BIG_NEWS and memory.tick > tick - DAY
+            return is_big or not about[memory.event_id][1]
+
+        def worth(memory: Memory) -> float:
+            value = memory.importance + TOLD_BEFORE * about[memory.event_id][0]
+            value += FROM_TODAY if memory.tick > tick - DAY else 0.0
+            return value + (HEARSAY if memory.kind == "talk" else 0.0)
+
+        news = [memory for memory in self.newest(world_id, villager_id, TALK_CANDIDATES) if is_news(memory)]
+        picked, room = [], TALK_RULES.max_characters
+        for memory in sorted(news, key=lambda m: (-worth(m), -m.tick)):
+            if len(memory.text) <= room and len(picked) < TALK_RULES.newest + TALK_RULES.most_important:
+                picked.append(memory)
+                room -= len(memory.text)
+        return picked
+
+    def keep_told(self, world_id: str, villager_id: str, partner_id: str, event_ids: list[str]) -> None:
+        """They may have brought these up, so not again with this partner."""
+        with self._db:
+            self._db.executemany(
+                "INSERT OR IGNORE INTO told SELECT world_id, villager_id, event_id, ? FROM memories"
+                " WHERE world_id = ? AND villager_id = ? AND event_id = ?",
+                [(partner_id, world_id, villager_id, event_id) for event_id in event_ids],
+            )
 
     def last_day(self, world_id: str, villager_id: str, tick: int) -> list[Memory]:
         """What happened in the 24 hours up to `tick`, in order. If it's too much, what matters least is left out."""
