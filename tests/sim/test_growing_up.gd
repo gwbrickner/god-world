@@ -175,6 +175,15 @@ func test_at_16_they_get_a_job() -> void:
 	assert_eq(_elsie.job_day, _world.calendar.days_elapsed(_world.tick), "handed out to them")
 
 
+func test_a_child_never_helps_a_scholar_think() -> void:
+	_elsie.age = 13.0
+	_world.entities["mira"].job = "scholar"
+	_world.entities["tom"].job = "gatherer"
+	assert_eq(_world.routine.work._job_to_help_with(_elsie, _world), "gatherer")
+	_world.entities["tom"].job = "scholar"
+	assert_eq(_world.routine.work._job_to_help_with(_elsie, _world), "")
+
+
 func test_nobody_starts_a_talk_with_a_small_child() -> void:
 	_elsie.age = 3.0
 	while _world.calendar.minute_of_day(_world.tick) != 1100:
