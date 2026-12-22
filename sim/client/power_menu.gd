@@ -27,7 +27,7 @@ const EDGE := 14.0
 const ICON := 34.0
 ## As in the use_power schema.
 const MOST := 1000
-const LONGEST := 200
+const LONGEST := 120  # as in powers.gd
 ## How long the answer to a power without a place stays, in seconds.
 const ANSWER_SECONDS := 8.0
 

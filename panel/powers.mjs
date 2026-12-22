@@ -7,7 +7,9 @@ import { whoIs } from "./world.mjs";
 
 /** As in the use_power schema. */
 export const MOST = 1000;
-export const LONGEST_TEXT = 200;
+
+/** As in sim/powers.gd: a line with it is never cut. */
+export const LONGEST_TEXT = 120;
 
 /** Steps of the punishment ladder. The last one is only for somebody who had all the others. */
 const LAST_STEP = 5;
