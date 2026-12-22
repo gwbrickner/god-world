@@ -32,7 +32,7 @@ These are settled as of the first planning session.
 | Danger | Medium: people can die, but disasters are survivable and give warning |
 | Evolution | Tech tree in data files, plus villager inventions through the request board |
 | Starting era | Medieval |
-| Art style | Cute low-poly |
+| Art style | Cozy low-poly island with a storybook parchment panel, built to look like a real game, not AI-made (decision 0044) |
 | The god | Villagers know you exist |
 | God powers | Unlimited, with no energy or cooldowns |
 | Free will | Villagers can push back on commands, and you can punish them for it |
@@ -67,7 +67,7 @@ The world simulation lives on the server and never stops. The PC app and phone p
 | Fast-forward | 10 to 30 real minutes | Long build projects, waiting out a winter |
 | Time skip | seconds | Jumping years ahead, era transitions |
 
-Proposed calendar: short years of 4 seasons x 10 days. At normal speed a year is about 80 real hours, so a 60-year life takes months of real time instead of decades, and fast-forward makes generations pass in weeks. Villagers age a year every season, four times as fast as the calendar, so a childhood takes about 8 real days at normal speed (decision 0039).
+Proposed calendar: short years of 4 seasons x 10 days. At normal speed a year is about 80 real hours, so a 60-year life takes months of real time instead of decades, and fast-forward makes generations pass in weeks. Villagers age a year every season, four times as fast as the calendar, so a whole childhood (0 to 16) takes about 13 real days at normal speed (decision 0039).
 
 ### The thought budget
 
@@ -283,7 +283,7 @@ Each phase ends with something you can actually watch run. Save and load exist f
 6. **Request board and phone panel**, plus scholars and thinking by personality (decision 0034), the "while you were away" recap and a simple 2D map. The panel has a cozy game look from the start (decision 0035).
 7. **Life cycle:** aging, families, births, deaths, the chronicle.
 8. **Eras:** tech tree, inventions, first era change from Medieval to Renaissance.
-9. **Art pass:** free low-poly packs (Kenney, Quaternius), day and night, seasons, weather.
+9. **Art pass:** the art bible first (decision 0044), then free low-poly packs (Kenney, Quaternius) recoloured to its palette and AI-made models that follow it, plus day and night, seasons and weather.
 10. **Time skip:** abstract simulation for jumping years ahead.
 
 ## Open questions
@@ -323,7 +323,9 @@ Every feature idea so far, sorted by area. **Core** = needed for the first playa
 | Homes and households | Families share a house, own belongings and fix it up over time | Planned |
 | Relationships | Friends, rivals, crushes, marriages | Planned |
 | Kids and learning | Kids play, then apprentice under adults and inherit traits | Planned |
-| Aging and death | Elders slow down and pass on, with funerals and graves | Planned |
+| School | A building where kids learn from a teacher, so they grow up with a head start. Best when a villager asks for it: it comes through the request board (Graeson, 2026-12-21) | Idea |
+| Aging and death | Elders slow down and pass on, with funerals and graves. An ill elder can sometimes be saved if the god has someone care for them (decision 0041) | Planned |
+| Doctors and medicine | A doctor and better medicine with the eras raise the chance to save the ill (Graeson, decision 0041) | Idea |
 | Life goals | Each villager has an ambition (master smith, explorer) the AI works toward | Planned |
 | Illness and injury | Sick or hurt villagers rest, healers treat them | Planned |
 | Quirks | Small habits like humming, superstitions or hoarding | Someday |
