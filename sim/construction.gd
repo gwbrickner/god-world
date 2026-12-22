@@ -39,6 +39,11 @@ static func kind(id: String) -> Dictionary:
 	return _kinds()[id]
 
 
+## Every building in content/buildings.
+static func all_kinds() -> Array:
+	return _kinds().values()
+
+
 ## The ids of everything they know how to build: what needs no tech, or only known ones.
 static func known(world: RefCounted) -> Array:
 	return _kinds().keys().filter(

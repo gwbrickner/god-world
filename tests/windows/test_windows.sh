@@ -57,6 +57,8 @@ if [ "${CLIENT_SELF_TEST:-0}" = 1 ]; then
     || fail "exported client self-test failed"
   grep -qE '^self-test: [1-9][0-9]* of [0-9]+ places have a model' "$TMP/self-test.log" \
     || fail "the exported client has no models"
+  grep -qE '^self-test: [1-9][0-9]* of [0-9]+ villagers are people' "$TMP/self-test.log" \
+    || fail "the exported client has no kit for people"
 else
   echo "windows: the client has no --self-test yet (#21); skipped"
 fi

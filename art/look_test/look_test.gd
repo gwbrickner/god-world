@@ -27,6 +27,12 @@ const HOUSE_ARG := "--house="
 const VILLAGE_ARG := "--village"
 ## A small village round its well, in place of the house and its yard.
 const SMALL_ARG := "--small-village"
+## A big day in the small village: `--day=wedding`, `festival` or `funeral`. Its picture has the
+## same name: `--day=festival --shots=festival`. `--day=gifts` is what the god sends.
+const DAY_ARG := "--day="
+const GIFTS := "res://gifts.json"
+## Makes the ground round the well roll, to see that everything still stands on it.
+const ROLLING_ARG := "--rolling"
 ## Everything in one grey, to judge the shapes alone.
 const CLAY_ARG := "--clay"
 ## Without the season, weather and hour in the corner.
@@ -48,8 +54,15 @@ const VIEWS := {
 	"village": [Vector3(-26.0, 46.0, 46.0), Vector3(0.0, 0.0, -17.0), 46.0],
 	"small_village": [Vector3(-8.5, 11.5, 22.5), Vector3(0.2, 0.9, -3.6), 43.0],
 	"small_village_people": [Vector3(-3.2, 4.4, 14.2), Vector3(0.9, 0.9, 0.6), 44.0],
+	"wedding": [Vector3(2.0, 3.3, 11.6), Vector3(-0.05, 1.15, 3.6), 40.0],
+	"gifts": [Vector3(-2.6, 3.3, 11.4), Vector3(0.35, 1.25, 3.4), 36.0],
+	"festival": [Vector3(-5.6, 6.6, 15.4), Vector3(0.1, 0.9, 0.2), 45.0],
+	"funeral": [Vector3(-7.7, 2.0, 7.7), Vector3(-9.25, 0.62, 12.2), 42.0],
 }
 
+## Where a funeral is held: a new grave with room round it, and how it's turned.
+const GRAVE := Vector2(-9.4, 11.6)
+const GRAVE_TURN := 20.0
 const GROWER := Vector2(2.35, 4.5)
 const WOODCUTTER := Vector2(-2.35, 4.35)
 ## The old tree that shades the front of the roof.
@@ -220,12 +233,16 @@ var _marks: GroundMap
 var _small := false
 var _evening := false
 var _village := false
+var _day := ""
+var _rolling := false
 var _camera := Camera3D.new()
 var _noise := FastNoiseLite.new()
 
 
 func _ready() -> void:
-	_small = SMALL_ARG in arguments
+	_day = _argument(DAY_ARG, "")
+	_small = SMALL_ARG in arguments or _day != ""
+	_rolling = ROLLING_ARG in arguments
 	_evening = EVENING_ARG in arguments
 	_village = VILLAGE_ARG in arguments
 	_noise.seed = 7
@@ -351,6 +368,8 @@ func _height_at(at: Vector2) -> float:
 	var roll := (
 		_noise.get_noise_2d(at.x * 2.0, at.y * 2.0) * 2.6 * smoothstep(level, level + 25.0, r)
 	)
+	if _rolling:
+		roll += (0.42 * sin(at.x * 0.62 + 0.8) * cos(at.y * 0.55)) * smoothstep(1.4, 4.0, r)
 	var bumps := _noise.get_noise_2d(at.x * 9.0, at.y * 9.0) * 0.12 * smoothstep(4.0, 9.0, r)
 	var near_lumps := 0.6 + _noise.get_noise_2d(at.x * 1.2 + 400.0, at.y * 1.2) * 1.2
 	var far_lumps := 0.7 + _noise.get_noise_2d(at.x * 0.45 - 900.0, at.y * 0.45) * 1.3
@@ -538,8 +557,13 @@ func _add_small_village() -> void:
 		# The light itself hangs higher, so it reaches faces and fades out softly.
 		var light := ModelSet.spots(lantern, "light")[0].global_position
 		_add_lamp(light + Vector3(0.0, 1.1, 0.0), 8.5, 0.62)
-	for person: Array in SmallVillage.evening() if _evening else SmallVillage.PEOPLE:
-		_add_person(person[0], person[1], person[2], person[3])
+	if _day == "gifts":
+		_add_gifts()
+	elif _day:
+		_add_day()
+	else:
+		for person: Array in SmallVillage.evening() if _evening else SmallVillage.PEOPLE:
+			_add_person(person[0], person[1], person[2], person[3])
 	for i in SmallVillage.ANIMALS.size() if not _evening else 2:
 		var animal: Array = SmallVillage.ANIMALS[i]
 		var here: Vector2 = animal[1]
@@ -551,6 +575,47 @@ func _add_small_village() -> void:
 		var clear := at.length() > 14.5 and at.distance_to(SmallVillage.FIELD) > 6.5
 		if clear and not (at.y > 9.0 and at.x < 8.0):
 			_place(spot[0], at, spot[3], spot[2])
+
+
+## Everyone in the village at a wedding, a festival or a funeral.
+func _add_day() -> void:
+	var days := BigDays.new(_models)
+	var at := GRAVE if _day == "funeral" else Vector2.ZERO
+	var turn := GRAVE_TURN if _day == "funeral" else 0.0
+	var middle := Vector3(at.x, _height_at(at), at.y)
+	if _day == "funeral":
+		_place("grave", at, turn)
+		_marks.circle(at, 0.9, 1.7)
+	var feast := days.put_up(self, _day, middle, _ground_at, turn)
+	for one: Dictionary in days.data[_day]["people"]:
+		if one.has("spot"):
+			var spot := days.spot(feast, one["spot"][0], one["spot"][1])
+			var there: Vector3 = feast.transform * (spot[0] as Vector3)
+			var beside := Vector2(there.x, there.z)
+			_add_person(one["who"], beside, there.y - _height_at(beside), spot[1] + turn)
+		else:
+			var there := feast.transform * Vector3(one["at"][0], 0.0, one["at"][1])
+			_add_person(one["who"], Vector2(there.x, there.z), 0.0, one["turn"] + turn)
+	for lamp: Array in days.data[_day].get("lamps", []):
+		_add_lamp(feast.transform * Vector3(lamp[0], lamp[2], lamp[1]), 7.0, 0.7)
+
+
+## Gifts from the god by the well: one open, one just down, one still in the air, and people who
+## look up. In a window that's one moment, held.
+func _add_gifts() -> void:
+	var gifts: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(GIFTS))
+	for one: Dictionary in gifts["gifts"]:
+		var at := Vector2(one["at"][0], one["at"][1])
+		var gift := _models.place(
+			self, one["model"], Vector3(at.x, _height_at(at), at.y), one["turn"]
+		)
+		BigDays.show_only(gift, one["parts"])
+		if one.has("seconds"):
+			var landing := Landing.new(_palette)
+			gift.add_child(landing)
+			landing.stop_at(one["seconds"])
+	for one: Dictionary in gifts["people"]:
+		_add_person(one["who"], Vector2(one["at"][0], one["at"][1]), 0.0, one["turn"])
 
 
 ## The value of a `--name=value` argument.

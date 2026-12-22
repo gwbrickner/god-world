@@ -118,6 +118,8 @@ func holds(model: Node3D) -> String:
 		return "both"
 	var found := "right" if People.skeleton(model).has_node(Lead.NAME) else "none"
 	for mesh: MeshInstance3D in ModelSet.meshes(model):
+		if not mesh.visible:
+			continue  # the game keeps every tool on a villager, and shows one
 		var part := mesh.name.left(-5)
 		if part in IN_BOTH:
 			return "both"

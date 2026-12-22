@@ -141,6 +141,11 @@ func test_save_format_v6() -> void:
 			{"key": "finds", "value": "[]", "type": "text"},
 			{"key": "floods", "value": '{"cells":[],"rained":"","until":0}', "type": "text"},
 			{
+				"key": "food_year",
+				"value": '{"days":[],"today":{"crops":0,"lost":0,"wild":0},"told":-1}',
+				"type": "text"
+			},
+			{
 				"key": "geese",
 				"value": '{"calm_until":0,"nest":[],"since_day":0,"stash":{},"treasures":[]}',
 				"type": "text"

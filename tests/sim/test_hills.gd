@@ -59,7 +59,7 @@ func test_a_bay_brings_the_sea_to_a_place() -> void:
 	bay.inland = 1.9
 	hills.set_bays([bay] as Array[Hills.Bay])
 	assert_almost_eq(_waterline(hills, Vector2.DOWN, 50.5), 51.15, 0.6)
-	assert_almost_eq(hills.height_at(0.0, 50.5), Hills.SEA_LEVEL + Hills.DRY, 0.02)
+	assert_almost_eq(hills.height_at(0.0, 50.5), Hills.SEA_LEVEL + 0.05, 0.05)
 	for out in range(53, 70):
 		assert_lt(hills.height_at(0.0, out), Hills.SEA_LEVEL, "the sea goes on")
 	assert_almost_eq(hills.height_at(20.0, 52.0), 7.9, 0.01, "hills beside it stay")

@@ -231,7 +231,7 @@ func farmers_needed(world: RefCounted) -> int:
 		func(field: Place) -> bool:
 			return has_work(field, world) and (needs_more or field.crop["state"] != EMPTY)
 	)
-	var pens: int = world.animals.pens(world).filter(world.animals.has_work).size()
+	var pens: int = world.animals.pens(world).filter(world.animals.has_work.bind(world)).size()
 	return ceili((busy.size() + pens) / float(FIELDS_PER_FARMER))
 
 

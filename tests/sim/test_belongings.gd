@@ -83,6 +83,34 @@ func test_homes_get_food_while_there_is_plenty_and_give_it_back() -> void:
 	_check_the_books()
 
 
+func test_what_is_left_in_an_empty_house_goes_back_to_the_village() -> void:
+	var house: Place = _world.entities["fenn_house"]
+	_give("food", 1000)
+	_world.belongings._share_out(_world)
+	var there: int = house.stock["food"]
+	assert_gt(there, 0)
+	var before: int = _store.stock["food"]
+	for villager: Villager in _world.entities_of("villager"):
+		if villager.house == house.id:
+			villager.house = "holt_house"
+	_world.belongings._share_out(_world)
+	assert_eq(house.stock.get("food", 0), 0)
+	assert_gte(_store.stock["food"] + _world.entities["holt_house"].stock["food"], before + there)
+
+
+func test_an_heir_keeps_at_most_five_treasures() -> void:
+	_oskar.treasures = ["a", "b", "c", "d"]
+	_hanne.treasures = ["e", "f", "g"]
+	_world.deaths.die(_hanne, "old_age", _world)
+	var all: Array = _oskar.treasures + _lise.treasures
+	assert_has(all, "g")
+	for heir: Villager in [_oskar, _lise]:
+		assert_lt(heir.treasures.size(), 6)
+	assert_eq(_oskar.treasures, ["c", "d", "e", "f", "g"], "the oldest go first")
+	var card := Messages.villager_detail(_world, "re", "oskar", {})
+	assert_eq(card["villager"]["treasures"].size(), 5)
+
+
 func test_they_eat_at_home_when_they_are_there() -> void:
 	_give("food", 1000)
 	_evening()

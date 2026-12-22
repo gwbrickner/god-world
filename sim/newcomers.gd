@@ -104,6 +104,7 @@ func _is_welcome(count: int, today: int, world: RefCounted) -> bool:
 		and Farming.days_of_food(world) >= _rules["min_food_days"]
 		and _beds(world).size() >= count
 		and BEACH in world.entities
+		and world.food_year.has_room_for(count, world)
 	)
 
 
