@@ -268,7 +268,14 @@ def lamp(thing: kit.Building, at: Matrix) -> None:
     thing.add(kit.tube(arm, [0.018, 0.015, 0.012], 5), "stone-deep", at.copy(), lods=(0, 1))
     thing.box("lamplight", (0.11, 0.11, 0.17), at @ Matrix.Translation((0, -0.24, 0.02)), 0.015)
     for z, wide, tall in ((-0.01, 0.15, 0.03), (0.19, 0.17, 0.07)):
-        thing.box("stone-deep", (wide, wide, tall), at @ Matrix.Translation((0, -0.24, z)), 0.012, 0.6 if z > 0 else 1.0, lods=(0, 1))
+        thing.box(
+            "stone-deep",
+            (wide, wide, tall),
+            at @ Matrix.Translation((0, -0.24, z)),
+            0.012,
+            0.6 if z > 0 else 1.0,
+            lods=(0, 1),
+        )
     for x in (-0.055, 0.055):
         for y in (-0.295, -0.185):
             thing.box("stone-deep", (0.018, 0.018, 0.18), at @ Matrix.Translation((x, y, 0.01)), 0.004, lods=(0,))

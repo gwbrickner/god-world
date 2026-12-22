@@ -132,7 +132,7 @@ func _init() -> void:
 	root.add_child(layer)
 	var arguments := OS.get_cmdline_user_args()
 	if "--half-new" in arguments:
-		root.ready.connect(_build_new, CONNECT_DEFERRED)
+		_build_new()
 	_is_driven = "--shots" in arguments or "--times" in arguments
 	if "--shots" in arguments:
 		var at := arguments.find("--shots")
@@ -176,7 +176,8 @@ func _process(delta: float) -> bool:
 
 ## The view builds in the era it's told, so the old homes are there first, and then the new ones.
 func _build_new() -> void:
-	await process_frame
+	while _view.place_shapes.is_empty():
+		await process_frame
 	_model.era = "renaissance"
 	_model.places = _model.places.duplicate(true)
 	for place: Dictionary in _model.places:

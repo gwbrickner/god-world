@@ -94,7 +94,9 @@ def roof(house: kit.Building, shell: Shell, reach: float = 0.44, over: float = 0
     length = shell.depth + 2 * over
     for side in (-1, 1):
         eaves = shell.half(side) / SLOPE + reach
-        place = Matrix.Translation(shell.on_roof(side, eaves / 2, 0.0, 0.0)) @ Matrix.Rotation(side * math.pi / 4, 4, "Y")
+        place = Matrix.Translation(shell.on_roof(side, eaves / 2, 0.0, 0.0)) @ Matrix.Rotation(
+            side * math.pi / 4, 4, "Y"
+        )
         if not front_only:
             house.box("timber-dark", (eaves - 0.03, length - 0.02, 0.10), place, 0.0, lods=(0, 1))
             house.box(TILES[0], (eaves, length, 0.20), place, 0.0, lods=(2,))
@@ -139,7 +141,12 @@ def pane(house: kit.Building, at: Matrix, wide: float, tall: float, rim=None, si
     for row in range(-1, math.ceil(tall / high) * 2 + 1):
         for i in range(-math.ceil(wide / size), math.ceil(wide / size) + 1):
             x, z = (i + 0.5 * (row % 2)) * size, row * high / 2
-            corners = [(x - size / 2 * lead, z), (x, z - high / 2 * lead), (x + size / 2 * lead, z), (x, z + high / 2 * lead)]
+            corners = [
+                (x - size / 2 * lead, z),
+                (x, z - high / 2 * lead),
+                (x + size / 2 * lead, z),
+                (x, z + high / 2 * lead),
+            ]
             corners = clipped(corners, rim)
             if len(corners) < 3:
                 continue
@@ -174,12 +181,19 @@ def flower_box(house: kit.Building, at: Matrix, wide: float, paint: str = "clay"
     before = house.now
     house.part("flowers")
     count = max(int(wide / 0.10), 3)
-    bloom = draw.choice([("clothes_warm", "snow"), ("second", "snow"), ("lamplight", "snow"), ("clothes_warm", "orange")])
+    bloom = draw.choice(
+        [("clothes_warm", "snow"), ("second", "snow"), ("lamplight", "snow"), ("clothes_warm", "orange")]
+    )
     bloom = tuple(paint if paint != "second" else "clothes_warm-light" for paint in bloom)
     for i in range(count):
         x = (i + 0.5) / count * (wide - 0.06) - (wide - 0.06) / 2
         spot = at @ Matrix.Translation((x, -0.20 + draw.uniform(-0.04, 0.03), 0.12 + draw.uniform(0, 0.03)))
-        house.add(kit.blob(draw.uniform(0.07, 0.10), 0.8, 0.25, 1, i), draw.choice(["green", "green-light"]), spot, lods=(0, 1))
+        house.add(
+            kit.blob(draw.uniform(0.07, 0.10), 0.8, 0.25, 1, i),
+            draw.choice(["green", "green-light"]),
+            spot,
+            lods=(0, 1),
+        )
         for _ in range(3):
             petal = Matrix.Translation((draw.uniform(-0.06, 0.06), draw.uniform(-0.08, 0.0), draw.uniform(0.04, 0.10)))
             house.add(kit.blob(draw.uniform(0.026, 0.040), 0.8, 0.0, 0), draw.choice(bloom), spot @ petal, lods=(0,))
@@ -226,7 +240,12 @@ def brick(wide: float, tall: float, deep: float = 0.035, slim: float = 0.014) ->
     """The front of a brick, its edges sloping back into the mortar. The middle of its foot is at 0."""
     part = bmesh.new()
     out = [(-wide / 2, 0), (wide / 2, 0), (wide / 2, tall), (-wide / 2, tall)]
-    near = [(-wide / 2 + slim, slim), (wide / 2 - slim, slim), (wide / 2 - slim, tall - slim), (-wide / 2 + slim, tall - slim)]
+    near = [
+        (-wide / 2 + slim, slim),
+        (wide / 2 - slim, slim),
+        (wide / 2 - slim, tall - slim),
+        (-wide / 2 + slim, tall - slim),
+    ]
     a = [part.verts.new((x, 0.0, z)) for x, z in out]
     b = [part.verts.new((x, -deep, z)) for x, z in near]
     part.faces.new(b)
@@ -313,7 +332,9 @@ def footing(house: kit.Building, shell: Shell, door: int, gap: float = 0.62) -> 
             house.add(one, draw.choice(CUT), at @ Matrix.Translation((x, 0.0, -0.10)), closed=False, lods=(0,))
 
 
-def chimney(house: kit.Building, shell: Shell, x: float, y: float, wide: float = 0.62, above: float = 0.90, foot=None) -> None:
+def chimney(
+    house: kit.Building, shell: Shell, x: float, y: float, wide: float = 0.62, above: float = 0.90, foot=None
+) -> None:
     """A straight stack of bricks with a wider top and one or two pots."""
     foot = shell.ridge - abs(x) - 0.55 if foot is None else foot
     top = shell.ridge + above
@@ -324,9 +345,13 @@ def chimney(house: kit.Building, shell: Shell, x: float, y: float, wide: float =
     for turn, half, broad in ((0, deep / 2, wide), (90, wide / 2, deep), (180, deep / 2, wide), (270, wide / 2, deep)):
         at = Matrix.Translation((x, y, 0)) @ Matrix.Rotation(math.radians(turn), 4, "Z")
         bricks(house, at @ Matrix.Translation((0, -half, 0)), -broad / 2 - 0.02, broad / 2 + 0.02, foot, top)
-    for i, (more, tall, paint) in enumerate(((0.16, 0.09, "clay-light"), (0.28, 0.10, "clay"), (0.20, 0.07, "stone-light"))):
+    for i, (more, tall, paint) in enumerate(
+        ((0.16, 0.09, "clay-light"), (0.28, 0.10, "clay"), (0.20, 0.07, "stone-light"))
+    ):
         z = top + (0.0, 0.09, 0.19)[i]
-        house.block(paint, (wide + more, deep + more, tall), (x, y, z), bevel=0.02, lods=(0, 1, 2) if i == 1 else (0, 1))
+        house.block(
+            paint, (wide + more, deep + more, tall), (x, y, z), bevel=0.02, lods=(0, 1, 2) if i == 1 else (0, 1)
+        )
     pot = [(0.12, 0.0), (0.105, 0.05), (0.095, 0.26), (0.125, 0.29), (0.12, 0.35)]
     for way in (-1, 1):
         house.add(kit.turned(pot, 8), "clay", Matrix.Translation((x, y + way * deep * 0.24, top + 0.25)), lods=(0, 1))
@@ -339,7 +364,9 @@ def hood(house: kit.Building, at: Matrix, wide: float) -> None:
     lean = math.radians(34)
     deep = 0.62
     foot = Matrix.Translation((0, -deep * math.cos(lean), -deep * math.sin(lean))) @ Matrix.Rotation(lean, 4, "X")
-    house.box("timber-dark", (wide - 0.04, deep, 0.05), at @ foot @ Matrix.Translation((0, deep / 2, -0.05)), 0.0, lods=(0, 1))
+    house.box(
+        "timber-dark", (wide - 0.04, deep, 0.05), at @ foot @ Matrix.Translation((0, deep / 2, -0.05)), 0.0, lods=(0, 1)
+    )
     tiled(house, at @ foot, wide, deep, size=0.72)
     house.box("clay", (wide, deep, 0.07), at @ foot @ Matrix.Translation((0, deep / 2, 0.0)), 0.0, lods=(2,))
     for side in (-1, 1):
@@ -358,13 +385,27 @@ def door(house: kit.Building, shell: Shell, paint: str, wide: float = 0.84, tall
     house.add(leaf, paint, at.copy(), lods=(0, 1, 2))
     face = at @ Matrix.Translation((0, -0.15, 0))
     for x in (-wide / 4, wide / 4):
-        house.box(paint + "-light", (wide / 2 - 0.11, 0.035, tall * 0.44), face @ Matrix.Translation((x, 0, 0.09)), 0.014, lods=(0,))
+        house.box(
+            paint + "-light",
+            (wide / 2 - 0.11, 0.035, tall * 0.44),
+            face @ Matrix.Translation((x, 0, 0.09)),
+            0.014,
+            lods=(0,),
+        )
     light = (wide * 0.56, tall * 0.26)
     frame = face @ Matrix.Translation((0, 0, tall * 0.57))
-    house.box(paint + "-dark", (light[0] + 0.08, 0.05, light[1] + 0.08), frame @ Matrix.Translation((0, 0, -0.04)), 0.012, lods=(0, 1))
+    house.box(
+        paint + "-dark",
+        (light[0] + 0.08, 0.05, light[1] + 0.08),
+        frame @ Matrix.Translation((0, 0, -0.04)),
+        0.012,
+        lods=(0, 1),
+    )
     pane(house, frame @ Matrix.Translation((0, -0.028, 0)), *light, size=0.085)
     for z in (0.30, 0.78):
-        house.box("stone-deep", (0.22, 0.02, 0.045), face @ Matrix.Translation((-wide / 2 + 0.13, -0.02, z)), 0.006, lods=(0,))
+        house.box(
+            "stone-deep", (0.22, 0.02, 0.045), face @ Matrix.Translation((-wide / 2 + 0.13, -0.02, z)), 0.006, lods=(0,)
+        )
     knob = face @ Matrix.Translation((wide / 2 - 0.07, -0.045, 0.74))
     house.add(kit.blob(0.034, 1.0, 0.0, 1), "lamplight", knob, lods=(0,))
     house.spot("door", (0.0, y0 - 0.65, 0.0))
