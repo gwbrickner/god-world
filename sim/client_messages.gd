@@ -4,6 +4,7 @@ extends RefCounted
 
 const Construction := preload("res://construction.gd")
 const Crafting := preload("res://crafting.gd")
+const Entity := preload("res://entity.gd")
 const Families := preload("res://families.gd")
 const Farming := preload("res://farming.gd")
 const Gathering := preload("res://gathering.gd")
@@ -63,7 +64,12 @@ static func world_static(world: RefCounted) -> Dictionary:
 	var villagers := []
 	for villager: Villager in world.entities_of("villager"):
 		villagers.append({"id": villager.id, "name": villager.name, "family": villager.family})
-	return {"island_radius": world.island_radius, "places": places, "villagers": villagers}
+	return {
+		"island_radius": world.island_radius,
+		"places": places,
+		"villagers": villagers,
+		"era": world.eras.describe(),
+	}
 
 
 static func snapshot(world: RefCounted, speed: Speed) -> Dictionary:
@@ -93,6 +99,11 @@ static func snapshot(world: RefCounted, speed: Speed) -> Dictionary:
 	var requests: Array = world.requests.describe(world)
 	if not requests.is_empty():
 		body["requests"] = requests
+	body["era"] = world.eras.describe()
+	if world.eras.is_festival(world):
+		body["festival"] = {"until_tick": world.eras.festival_until}
+	if world.weather.is_on:
+		body["weather"] = world.weather.describe(world)
 	var fields := Farming.describe(world)
 	if not fields.is_empty():
 		body["fields"] = fields
@@ -173,9 +184,31 @@ static func _partner(id: String, stage: String) -> Variant:
 	return null if id.is_empty() else {"villager_id": id, "stage": stage}
 
 
-## What the chronicle keeps for good, without the first `known` entries.
-static func history(world: RefCounted, known: int) -> Dictionary:
-	return {"entries": world.chronicle.history.slice(known).map(_with_date.bind(world))}
+## What the chronicle keeps for good, from entry `from` up to and without `to`.
+static func history(world: RefCounted, from: int, to: int) -> Dictionary:
+	return {"entries": world.chronicle.history.slice(from, to).map(_with_date.bind(world))}
+
+
+## These rows from happenings.gd, with the spot to show each at.
+static func happenings(rows: Array, world: RefCounted) -> Dictionary:
+	return {"happenings": rows.map(_describe_happening.bind(world))}
+
+
+static func _describe_happening(one: Dictionary, world: RefCounted) -> Dictionary:
+	var described := {}
+	for field: String in ["tick", "kind", "text", "villager_ids", "cause"]:
+		described[field] = one[field]
+	var where: String = one["where"]
+	var spots: Array = [where] + one["villager_ids"]
+	if not where.is_empty():
+		described["where"] = where
+	for id: String in spots:
+		var spot := world.entities.get(id) as Entity
+		if spot != null:
+			described["x"] = spot.position.x
+			described["z"] = spot.position.y
+			break
+	return described
 
 
 ## The news from after a tick.
@@ -290,6 +323,8 @@ static func _wedding_text(villager: Villager, world: RefCounted) -> String:
 
 
 static func _standing_text(villager: Villager, world: RefCounted) -> String:
+	if world.eras.is_celebrating(villager, world):
+		return "celebrating the new age"
 	if villager.activity == "wander" and not villager.place.is_empty():
 		return (
 			"at home"

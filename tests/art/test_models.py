@@ -18,6 +18,7 @@ MODELS = REPO_ROOT / "art" / "look_test" / "models"
 PALETTE = REPO_ROOT / "art" / "look_test" / "palette.json"
 PEOPLE = json.loads((REPO_ROOT / "art" / "look_test" / "people.json").read_text(encoding="utf-8"))
 MOVES = json.loads((REPO_ROOT / "art" / "look_test" / "moves.json").read_text(encoding="utf-8"))
+ANIMAL_MOVES = json.loads((REPO_ROOT / "art" / "look_test" / "animal_moves.json").read_text(encoding="utf-8"))
 KNOWN = json.loads((MODELS / "models.json").read_text(encoding="utf-8"))
 FILES = sorted(MODELS.glob("*.glb"))
 
@@ -191,8 +192,23 @@ DOING = """walk carry chop dig gather fish plant harvest build craft tend talk t
 rest_ill mourn celebrate play""".split()
 
 
+# What they do when the game says a word that nobody knows here.
+QUIET = "stand"
+
+
 def test_every_doing_has_a_movement():
-    assert list(MOVES) == DOING
+    assert list(MOVES) == [*DOING, QUIET]
+
+
+def test_everyone_has_what_the_work_needs():
+    """Nobody works with an empty hand. The smallest ones only play, eat and gather."""
+    small = {"play", "eat", "gather"}
+    for size in ("adult", "elder", "child", "small_child"):
+        parts = {re.sub(r"_lod\d$", "", name) for name in Model(MODELS / f"{size}.glb").meshes}
+        for doing, move in MOVES.items():
+            if (doing == "play" and size in ("adult", "elder")) or (size == "small_child" and doing not in small):
+                continue
+            assert move["with"] in parts | {"none", "load"} if "with" in move else True, f"{size} {doing}"
 
 
 @pytest.mark.parametrize("doing", MOVES)
@@ -202,7 +218,9 @@ def test_movement(doing):
         "seconds",
         "based",
         "with",
+        "away",
         "stands",
+        "lies",
         "bareheaded",
         "eyes_shut",
         "misses",
@@ -210,17 +228,55 @@ def test_movement(doing):
     }
     assert 0.5 <= move["seconds"] <= 8.0
     assert move["based"] in PEOPLE["poses"]
+    assert 0.3 <= move.get("away", 0.5) <= 1.2
+    assert move.get("lies", "side") in {"side", "back"}
     adult = Model(MODELS / "adult.glb")
     child = Model(MODELS / "child.glb")
     parts = {re.sub(r"_lod\d$", "", name) for made in (adult, child) for name in made.meshes}
     assert move.get("with", "none") in parts | {"none", "tool", "load"}
     whole = {"down", "up", "ahead", "turn", "left_hand", "right_hand", "left_on_tool"}
     assert set(move["moments"]) <= whole | set(adult.spots)
-    for moments in move["moments"].values():
+    check_moments(move["moments"])
+
+
+def check_moments(bones: dict) -> None:
+    for moments in bones.values():
         when = [moment[0] for moment in moments]
         assert when == sorted(set(when)) and when[0] >= 0 and when[-1] <= 1
         assert len({len(how) if isinstance(how, list) else 0 for _, how, *_ in moments}) == 1
         assert all(len(moment) == 2 or moment[2] in {"even", "fast", "slow"} for moment in moments)
+
+
+# What every animal can do, and what only one kind does: issue 444.
+ANIMALS_DO = "stand walk run eat lie sleep".split()
+ONLY = {
+    "chicken": {"scratch", "flap"},
+    "chick": set(),
+    "goose": {"hiss", "stretch"},
+    "sheep": {"shake"},
+    "dog": {"sit", "wag", "bark"},
+    "cat": {"sit", "wash", "stretch"},
+    "rat": {"sniff"},
+}
+
+
+@pytest.mark.parametrize("kind", ONLY)
+def test_animals_move(kind):
+    made = Model(MODELS / f"{kind}.glb")
+    shared = ANIMAL_MOVES["two" if "wing_left" in made.spots else "four"]
+    own = ANIMAL_MOVES[kind]
+    assert {*shared, *own} == {*ANIMALS_DO, *ONLY[kind]}
+    for doing in {**shared, **own}:
+        move = {**shared.get(doing, {}), **own.get(doing, {})}
+        assert set(move) <= {"seconds", "stands", "down", "eyes_shut", "moments"}, doing
+        assert 0.15 <= move["seconds"] <= 8.0, doing
+        assert set(move["moments"]) <= {"up", "ahead"} | set(made.spots), doing
+        check_moments(move["moments"])
+
+
+def test_only_known_animals_move():
+    assert set(ANIMAL_MOVES) == {"two", "four", *ONLY}
+    assert {name for name, known in KNOWN.items() if known["kind"] == "animal"} == set(ONLY)
 
 
 def test_nobody_follows_a_wrong_bone():

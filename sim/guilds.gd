@@ -4,7 +4,6 @@ extends RefCounted
 ## ones, and a guild decides a bit who takes up its trade. The numbers are `guilds` in the
 ## config, and `on` turns them off.
 
-const Chronicle := preload("res://chronicle.gd")
 const Families := preload("res://families.gd")
 const Jobs := preload("res://jobs.gd")
 const Villager := preload("res://villager.gd")
@@ -55,7 +54,7 @@ func _look_at(trade: String, world: RefCounted) -> void:
 
 
 static func _tell(line: String, about: Array, world: RefCounted) -> void:
-	world.chronicle.keep(world.tick, Chronicle.GUILD, line, about)
+	world.happenings.tell("guild", line, about, world)
 
 
 ## The adults who keep this trade.

@@ -88,7 +88,7 @@ func _add_brain(world: World) -> PretendBrain:
 	var brain := PretendBrain.new()
 	var config := Content.load_object("config", "world")
 	_listeners.append(Plans.new(world, Thoughts.new(brain, config)))
-	_listeners.append(Memories.new(world, brain, config["memory_importance"]))
+	_listeners.append(Memories.new(world, brain))
 	return brain
 
 
@@ -154,10 +154,10 @@ func test_what_a_request_says() -> void:
 	assert_almost_eq(elsie["trust"], 0.5, 0.0001)
 	assert_almost_eq(elsie["fear"], 0.2, 0.0001)
 	assert_eq(elsie["place"], "the holt house")
-	assert_eq(
-		request["situation"],
-		{"time_text": "spring day 2, year 1, 06:00", "stores": _world.stores.totals(_world)}
-	)
+	var situation: Dictionary = request["situation"]
+	assert_eq(situation["time_text"], "spring day 2, year 1, 06:00")
+	assert_eq(situation["stores"], _world.stores.totals(_world))
+	assert_string_ends_with(situation["weather"], " degrees")
 	var menu := {}
 	for entry: Dictionary in request["menu"]:
 		var targets: Array = entry.get("targets", [])

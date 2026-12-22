@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://bovwk6fyoh6bl"
-path="res://.godot/imported/monument_02.glb-65c053ccbd315b71b77515f40c25d404.scn"
+uid="uid://cxb28hw4m7fxd"
+path="res://.godot/imported/fishing_spot.glb-0ad0353a090016ff455ee0ddb5712488.scn"
 
 [deps]
 
-source_file="res://models/monument_02.glb"
-dest_files=["res://.godot/imported/monument_02.glb-65c053ccbd315b71b77515f40c25d404.scn"]
+source_file="res://models/medieval/fishing_spot.glb"
+dest_files=["res://.godot/imported/fishing_spot.glb-0ad0353a090016ff455ee0ddb5712488.scn"]
 
 [params]
 

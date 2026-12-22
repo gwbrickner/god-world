@@ -44,7 +44,11 @@
     "guilds",
     "light",
     "hearth",
-    "talks"
+    "talks",
+    "happenings",
+    "weather",
+    "ground",
+    "drift"
   ],
   "properties": {
     "id": {
@@ -1791,6 +1795,514 @@
           "minimum": -1,
           "maximum": 1,
           "description": "up to this score"
+        }
+      }
+    },
+    "happenings": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "near"
+      ],
+      "description": "#380, decision 0053: one way to say that something happened. The kinds are files in content/happenings/.",
+      "properties": {
+        "near": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 100,
+          "description": "how close someone has to be to notice it, in metres"
+        }
+      }
+    },
+    "weather": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "on",
+        "storms",
+        "droughts",
+        "calm_days",
+        "weights",
+        "hours",
+        "dry_summer_chance",
+        "dry_days",
+        "noticed_after_days",
+        "drought_after_days",
+        "season_degrees",
+        "day_swing",
+        "luck_degrees",
+        "kind_degrees",
+        "field_rain",
+        "field_drought",
+        "field_storm",
+        "field_most",
+        "evening_factor"
+      ],
+      "description": "phase 7.5 (#344, decision 0046): one weather for the island at a time, in spells chosen by season from the world's seed, at least a day ahead. Placeholders.",
+      "properties": {
+        "on": {
+          "type": "boolean"
+        },
+        "storms": {
+          "type": "boolean"
+        },
+        "droughts": {
+          "type": "boolean"
+        },
+        "calm_days": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "a new world starts with so many days of clear weather"
+        },
+        "weights": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "spring",
+            "summer",
+            "autumn",
+            "winter"
+          ],
+          "properties": {
+            "spring": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [],
+              "properties": {
+                "clear": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1000
+                },
+                "cloudy": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1000
+                },
+                "rain": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1000
+                },
+                "storm": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1000
+                },
+                "snow": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1000
+                }
+              },
+              "minProperties": 1
+            },
+            "summer": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [],
+              "properties": {
+                "clear": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1000
+                },
+                "cloudy": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1000
+                },
+                "rain": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1000
+                },
+                "storm": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1000
+                },
+                "snow": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1000
+                }
+              },
+              "minProperties": 1
+            },
+            "autumn": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [],
+              "properties": {
+                "clear": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1000
+                },
+                "cloudy": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1000
+                },
+                "rain": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1000
+                },
+                "storm": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1000
+                },
+                "snow": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1000
+                }
+              },
+              "minProperties": 1
+            },
+            "winter": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [],
+              "properties": {
+                "clear": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1000
+                },
+                "cloudy": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1000
+                },
+                "rain": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1000
+                },
+                "storm": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1000
+                },
+                "snow": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1000
+                }
+              },
+              "minProperties": 1
+            }
+          },
+          "description": "how often each kind comes in a season, next to the others"
+        },
+        "hours": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "clear",
+            "cloudy",
+            "rain",
+            "storm",
+            "snow"
+          ],
+          "properties": {
+            "clear": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 2,
+              "items": {
+                "type": "number",
+                "minimum": 1,
+                "maximum": 240
+              }
+            },
+            "cloudy": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 2,
+              "items": {
+                "type": "number",
+                "minimum": 1,
+                "maximum": 240
+              }
+            },
+            "rain": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 2,
+              "items": {
+                "type": "number",
+                "minimum": 1,
+                "maximum": 240
+              }
+            },
+            "storm": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 2,
+              "items": {
+                "type": "number",
+                "minimum": 1,
+                "maximum": 240
+              }
+            },
+            "snow": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 2,
+              "items": {
+                "type": "number",
+                "minimum": 1,
+                "maximum": 240
+              }
+            }
+          },
+          "description": "how long a spell of it lasts, from and to"
+        },
+        "dry_summer_chance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "that a summer has a long dry spell"
+        },
+        "dry_days": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 40
+          },
+          "description": "how long that lasts, from and to"
+        },
+        "noticed_after_days": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 40,
+          "description": "dry days after which people notice"
+        },
+        "drought_after_days": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 40,
+          "description": "dry days after which it's a drought"
+        },
+        "season_degrees": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": {
+            "type": "number",
+            "minimum": -40,
+            "maximum": 40
+          },
+          "description": "in the middle of spring, summer, autumn and winter, in degrees Celsius"
+        },
+        "day_swing": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 20,
+          "description": "how much warmer the afternoon and colder the night is"
+        },
+        "luck_degrees": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 20,
+          "description": "how far a day can be from the usual"
+        },
+        "kind_degrees": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "clear",
+            "cloudy",
+            "rain",
+            "storm",
+            "snow"
+          ],
+          "properties": {
+            "clear": {
+              "type": "number",
+              "minimum": -40,
+              "maximum": 40
+            },
+            "cloudy": {
+              "type": "number",
+              "minimum": -40,
+              "maximum": 40
+            },
+            "rain": {
+              "type": "number",
+              "minimum": -40,
+              "maximum": 40
+            },
+            "storm": {
+              "type": "number",
+              "minimum": -40,
+              "maximum": 40
+            },
+            "snow": {
+              "type": "number",
+              "minimum": -40,
+              "maximum": 40
+            }
+          },
+          "description": "what the weather adds"
+        },
+        "field_rain": {
+          "type": "number",
+          "minimum": -1,
+          "maximum": 1,
+          "description": "what a day of rain in summer does to the harvest, as a share"
+        },
+        "field_drought": {
+          "type": "number",
+          "minimum": -1,
+          "maximum": 1,
+          "description": "a day of drought"
+        },
+        "field_storm": {
+          "type": "number",
+          "minimum": -1,
+          "maximum": 1,
+          "description": "a day with a storm"
+        },
+        "field_most": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "and the most that all of it together does, either way"
+        },
+        "evening_factor": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "clear",
+            "cloudy",
+            "rain",
+            "storm",
+            "snow"
+          ],
+          "properties": {
+            "clear": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 2
+            },
+            "cloudy": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 2
+            },
+            "rain": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 2
+            },
+            "storm": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 2
+            },
+            "snow": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 2
+            }
+          },
+          "description": "how likely people come to the well in the evening, as a share of the usual"
+        }
+      }
+    },
+    "ground": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "hills",
+        "hill_size",
+        "level_radius",
+        "beach",
+        "per_walk",
+        "fade_per_day",
+        "high_from",
+        "field_room"
+      ],
+      "description": "phase 7.5 (#381, decision 0053): the grid under the island, 60 by 60 cells of 2 metres: heights, how trodden it is, and water. Placeholders.",
+      "properties": {
+        "hills": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2000,
+          "description": "how high the hills get, in centimetres"
+        },
+        "hill_size": {
+          "type": "number",
+          "minimum": 5,
+          "maximum": 100,
+          "description": "how wide a hill is, in metres"
+        },
+        "level_radius": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 50,
+          "description": "level ground around the well, in metres"
+        },
+        "beach": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 30,
+          "description": "how far from the edge the ground runs down to the sea, in metres"
+        },
+        "per_walk": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255,
+          "description": "what a walk adds to each cell on its way"
+        },
+        "fade_per_day": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "the share of it that wears off each day, at least 1"
+        },
+        "high_from": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2000,
+          "description": "above this a flood never comes, in centimetres"
+        },
+        "field_room": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "how many fields have to fit on ground that high near the middle, or a new world rolls its hills again"
+        }
+      }
+    },
+    "drift": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "every_days",
+        "max_step"
+      ],
+      "description": "phase 7 (decision 0026, #293): how often and how far traits move. Placeholders.",
+      "properties": {
+        "every_days": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 28
+        },
+        "max_step": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 0.5
         }
       }
     }

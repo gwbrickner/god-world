@@ -164,6 +164,20 @@ func test_a_client_gets_everything_once_and_then_what_is_new() -> void:
 	assert_eq(_messages_to(client), [])
 
 
+func test_a_long_history_comes_in_parts_the_newest_first() -> void:
+	_world.chronicle.history.clear()
+	for i in 1100:
+		_world.chronicle.keep(i, Chronicle.BIRTH, "birth %d" % i)
+	var client := _open_client()
+	var parts := []
+	for i in 4:
+		_world.step()
+		for one: Array in _messages_to(client):
+			if one[0] == "history":
+				parts.append([one[1].size(), one[1][0]])
+	assert_eq(parts, [[500, "birth 600"], [500, "birth 100"], [100, "birth 0"]])
+
+
 func test_a_client_hears_of_an_empty_history_too() -> void:
 	_world.chronicle.history.clear()
 	assert_eq(_messages_to(_open_client()), [["history", []], ["news", []]])
@@ -179,4 +193,4 @@ func test_the_entries_have_their_date() -> void:
 		"text": "Pip Holt was born",
 		"villager_ids": ["pip"],
 	}
-	assert_eq_deep(ClientMessages.history(_world, 0)["entries"], [expected])
+	assert_eq_deep(ClientMessages.history(_world, 0, 99)["entries"], [expected])

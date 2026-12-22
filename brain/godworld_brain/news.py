@@ -24,6 +24,7 @@ CLAIMS = (
 
 # What matters most, the first that fits. Otherwise it's the day's last line.
 HEADLINES = (
+    r"\bentered a new age\b",
     r"\bwas born\b",
     r"\bgot married\b",
     r"\bdied\b",

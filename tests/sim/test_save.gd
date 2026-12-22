@@ -109,15 +109,26 @@ func test_save_format_v6() -> void:
 	world.chronicle.add(4, "The storehouse was finished")
 	_store.write(world)
 	var db := _store._open(_store.path_for(world.world_id))
-	db.query("SELECT key, value, typeof(value) AS type FROM meta ORDER BY key")
+	db.query(
+		(
+			"SELECT key, value, typeof(value) AS type FROM meta "
+			+ "WHERE key != 'weather' ORDER BY key"
+		)  # rolled, see test_weather.gd
+	)
 	assert_eq_deep(
 		db.query_result,
 		[
+			{
+				"key": "eras",
+				"value": '{"current":"medieval","due":false,"until":0}',
+				"type": "text"
+			},
 			{
 				"key": "feuds",
 				"value": '{"families":{},"feuding":[],"flared_day":-1,"people":{}}',
 				"type": "text"
 			},
+			{"key": "ground", "value": "{}", "type": "text"},
 			{"key": "guilds", "value": "{}", "type": "text"},
 			{"key": "has_starting_stock", "value": "0", "type": "text"},
 			{"key": "is_outbreak", "value": "0", "type": "text"},

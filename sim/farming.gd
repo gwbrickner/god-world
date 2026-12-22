@@ -34,11 +34,14 @@ const FIELDS_PER_FARMER := 3
 ## More seed than there are fields.
 const ENOUGH := -1
 
+## What the weather does adds up in steps this small, so that a save has it exactly.
+const WEATHER_STEP := 1.0 / 1024.0
+
 ## They plant while there's food for less than this many times `food_days`: with 20 days, for less
 ## than 45, a bit more than a year. A placeholder.
 const CROPS_AHEAD := 2.25
 
-const NOTHING_YET := {"state": EMPTY, "minutes": 0.0, "tended": 0, "left": 0}
+const NOTHING_YET := {"state": EMPTY, "minutes": 0.0, "tended": 0, "left": 0, "weather": 0.0}
 
 ## How many fields there's seed for this spring, or ENOUGH.
 var fields_with_seed := ENOUGH
@@ -84,7 +87,10 @@ func step(world: RefCounted) -> void:
 	var harvest: float = world.techs.farming_harvest()
 	for field: Place in fields(world):
 		var was_growing: bool = field.crop["state"] == GROWING
-		_grow(field.crop, season, harvest)
+		if was_growing:
+			var so_far: float = field.crop.get("weather", 0.0) + world.weather.field_effect()
+			field.crop["weather"] = snappedf(so_far, WEATHER_STEP)
+		_grow(field.crop, season, harvest, world.weather.field_most())
 		if was_growing and field.crop["state"] == RIPE:
 			_ripe += 1
 			_normal += roundi(_rules["harvest"] * harvest)
@@ -103,16 +109,14 @@ func _set_seed_aside(world: RefCounted) -> void:
 		_bad_years = 0
 	elif _bad_years >= _seed_rules["max_bad_years"]:
 		_bad_years = 0
-		world.chronicle.add(world.tick, "The harvest was poor again, but they found wild seed")
+		_tell("The harvest was poor again, but they found wild seed", world)
 	else:
 		_bad_years += 1
 		fields_with_seed = clampi(ceili(_ripe * share / poor), 1, _ripe)
 		var fields_text := "%d field%s" % [fields_with_seed, "" if fields_with_seed == 1 else "s"]
-		world.chronicle.add(
-			world.tick, "The harvest was poor, and left seed for only %s" % fields_text
-		)
+		_tell("The harvest was poor, and left seed for only %s" % fields_text, world)
 	if had_little and fields_with_seed == ENOUGH and _bad_years == 0 and share >= poor:
-		world.chronicle.add(world.tick, "The harvest was good, and there's seed enough again")
+		_tell("The harvest was good, and there's seed enough again", world)
 	_ripe = 0
 	_normal = 0
 	_harvested = 0
@@ -147,8 +151,9 @@ func load_seed(saved: Dictionary) -> void:
 	_bad_years = int(saved.get("bad_years", 0))
 
 
-## `harvest` is what known techs do to the harvest (#310).
-func _grow(crop: Dictionary, season: int, harvest: float) -> void:
+## `harvest` is what known techs do to the harvest (#310), and `weather_most` how much a whole
+## summer's weather can (#344).
+func _grow(crop: Dictionary, season: int, harvest: float, weather_most := 1.0) -> void:
 	if crop["state"] == GROWING:
 		crop["tended"] += int(crop["minutes"] >= _rules["tend_minutes"])
 		crop["minutes"] = 0.0
@@ -162,9 +167,11 @@ func _grow(crop: Dictionary, season: int, harvest: float) -> void:
 		return
 	match crop["state"]:
 		PLANTED:
-			crop.merge({"state": GROWING, "minutes": 0.0, "tended": 0}, true)
+			crop.merge({"state": GROWING, "minutes": 0.0, "tended": 0, "weather": 0.0}, true)
 		GROWING:
-			crop.merge({"state": RIPE, "left": _yield(crop["tended"], harvest)}, true)
+			var weather := clampf(crop.get("weather", 0.0), -weather_most, weather_most)
+			var ripe := _yield(crop["tended"], harvest * (1.0 + weather))
+			crop.merge({"state": RIPE, "left": ripe}, true)
 		_:
 			crop.merge(NOTHING_YET, true)  # what wasn't planted or harvested in time is lost
 
@@ -197,6 +204,10 @@ func farmers_needed(world: RefCounted) -> int:
 			return has_work(field, world) and (needs_more or field.crop["state"] != EMPTY)
 	)
 	return ceili(busy.size() / float(FIELDS_PER_FARMER))
+
+
+static func _tell(line: String, world: RefCounted) -> void:
+	world.happenings.tell("harvest", line, [], world, {"cause": "nature"})
 
 
 ## How long the food in the stores lasts everyone.

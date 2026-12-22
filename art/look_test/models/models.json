@@ -93,10 +93,11 @@
     ],
     "parts": [
       "ground",
+      "posts",
       "shelter"
     ],
     "states": [
-      "whole",
+      "fence",
       "broken"
     ]
   },
@@ -447,31 +448,52 @@
   },
   "chicken": {
     "kind": "animal",
+    "parts": [
+      "lids"
+    ],
     "states": [
       "hen",
       "rooster"
     ]
   },
   "chick": {
-    "kind": "animal"
+    "kind": "animal",
+    "parts": [
+      "lids"
+    ]
   },
   "goose": {
-    "kind": "animal"
+    "kind": "animal",
+    "parts": [
+      "lids"
+    ]
   },
   "sheep": {
     "kind": "animal",
+    "parts": [
+      "lids"
+    ],
     "spots": [
       "back"
     ]
   },
   "dog": {
-    "kind": "animal"
+    "kind": "animal",
+    "parts": [
+      "lids"
+    ]
   },
   "cat": {
-    "kind": "animal"
+    "kind": "animal",
+    "parts": [
+      "lids"
+    ]
   },
   "rat": {
-    "kind": "animal"
+    "kind": "animal",
+    "parts": [
+      "lids"
+    ]
   },
   "wreck": {
     "kind": "land",

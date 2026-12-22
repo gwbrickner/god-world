@@ -88,7 +88,7 @@ func test_the_chronicle_keeps_the_newest_in_order() -> void:
 
 func test_what_goes_in_the_chronicle() -> void:
 	var memories: Memories = _listeners[1]
-	var talk := {"line": "Ana and Tom talked", "who": [_villager("ana")], "related": []}
+	var talk := {"line": "Ana and Tom talked", "who": [_villager("ana")], "place": ""}
 	talk["tick"] = 0
 	memories.remember_talk(_world, talk, "")
 	memories.remember_talk(_world, talk, "Ana told Tom about the rain")

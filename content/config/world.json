@@ -330,5 +330,109 @@
     "bad_day": 0.15,
     "used_to_step": 0.03,
     "used_to_most": 0.3
+  },
+  "happenings": {
+    "near": 15
+  },
+  "weather": {
+    "on": true,
+    "storms": true,
+    "droughts": true,
+    "calm_days": 2,
+    "weights": {
+      "spring": {
+        "clear": 35,
+        "cloudy": 30,
+        "rain": 30,
+        "storm": 5
+      },
+      "summer": {
+        "clear": 55,
+        "cloudy": 25,
+        "rain": 15,
+        "storm": 5
+      },
+      "autumn": {
+        "clear": 30,
+        "cloudy": 30,
+        "rain": 30,
+        "storm": 10
+      },
+      "winter": {
+        "clear": 35,
+        "cloudy": 35,
+        "storm": 5,
+        "snow": 25
+      }
+    },
+    "hours": {
+      "clear": [
+        8,
+        36
+      ],
+      "cloudy": [
+        6,
+        24
+      ],
+      "rain": [
+        3,
+        14
+      ],
+      "storm": [
+        4,
+        10
+      ],
+      "snow": [
+        4,
+        16
+      ]
+    },
+    "dry_summer_chance": 0.33,
+    "dry_days": [
+      12,
+      18
+    ],
+    "noticed_after_days": 7,
+    "drought_after_days": 10,
+    "season_degrees": [
+      10,
+      21,
+      10,
+      -3
+    ],
+    "day_swing": 5,
+    "luck_degrees": 4,
+    "kind_degrees": {
+      "clear": 1,
+      "cloudy": -1,
+      "rain": -3,
+      "storm": -4,
+      "snow": -3
+    },
+    "field_rain": 0.07,
+    "field_drought": -0.1,
+    "field_storm": -0.06,
+    "field_most": 0.4,
+    "evening_factor": {
+      "clear": 1,
+      "cloudy": 1,
+      "rain": 0.3,
+      "storm": 0,
+      "snow": 0.5
+    }
+  },
+  "ground": {
+    "hills": 400,
+    "hill_size": 30,
+    "level_radius": 14,
+    "beach": 8,
+    "per_walk": 3,
+    "fade_per_day": 0.03,
+    "high_from": 120,
+    "field_room": 12
+  },
+  "drift": {
+    "every_days": 7,
+    "max_step": 0.05
   }
 }

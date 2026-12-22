@@ -34,7 +34,9 @@
         "history",
         "news",
         "families",
-        "techs"
+        "techs",
+        "happenings",
+        "ground"
       ]
     },
     "id": {

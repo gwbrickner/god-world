@@ -48,6 +48,9 @@ const REPLIES := ["yes", "no", "build_it"]
 
 const UPDATE_REASON := "update your client: this server speaks contract version %d"
 
+## The most entries of the history in one message.
+const HISTORY_PART := 500
+
 
 class Client:
 	extends RefCounted
@@ -58,7 +61,11 @@ class Client:
 	var graves := 0  # how many they know of
 	var families_text := ""  # the families body they have
 	var techs_text := ""  # the techs body they have
-	var history := -1  # how many entries of it they know of, or -1 before the first message
+	var ground: RefCounted = null  # the ground as they have it
+	var ground_version := -1  # and the version that's from
+	var history := -1  # up to which entry they have it, or -1 before the first message
+	var history_from := 0  # and from which one, while older parts still have to follow
+	var happened := 0  # how many happenings there had been, last time
 	var news_tick := -1  # up to when they have the news, or -1 before the first message
 	var snapshot_tick := -1
 	var next_snapshot_msec := 0
@@ -358,6 +365,7 @@ func _send_updates(client: Client, world: RefCounted) -> void:
 	if graves != client.graves:
 		client.graves = graves
 		send(client, "graves", Messages.graves(world))
+	_send_ground(client, world)
 	_send_chronicle(client, world)
 	var families := Messages.families(world)
 	var families_text := JSON.stringify(families)
@@ -370,16 +378,46 @@ func _send_updates(client: Client, world: RefCounted) -> void:
 	if techs_text != client.techs_text:
 		client.techs_text = techs_text
 		send(client, "techs", techs)
+	var is_first := client.snapshot_tick < 0
 	send(client, "snapshot", Messages.snapshot(world, _speed))
+	var new: Array = [] if is_first else world.happenings.since(client.happened)
+	client.happened = world.happenings.count
+	if not new.is_empty():
+		send(client, "happenings", Messages.happenings(new, world))
 	client.snapshot_tick = world.tick
 	client.next_snapshot_msec = now + ceili(1000.0 / _max_snapshots_per_second)
+
+
+## All of it once, and after that what looks different, at most once a game day.
+func _send_ground(client: Client, world: RefCounted) -> void:
+	if not world.ground.is_made() or client.ground_version == world.ground.version:
+		return
+	client.ground_version = world.ground.version
+	if client.ground == null:
+		client.ground = world.ground.copy()
+		send(client, "ground", world.ground.describe())
+		return
+	var changed: Array = world.ground.changes_since(client.ground)
+	if not changed.is_empty():
+		world.ground.keep_for(client.ground, changed)
+		send(client, "ground", {"changed": changed})
 
 
 ## Once everything they need, and after that what's new.
 func _send_chronicle(client: Client, world: RefCounted) -> void:
 	var count: int = world.chronicle.history.size()
-	if count != client.history:
-		send(client, "history", Messages.history(world, maxi(client.history, 0)))
+	if client.history < 0:
+		client.history_from = maxi(count - HISTORY_PART, 0)
+		_send_history(client, client.history_from, count, {}, world)
+		client.history = count
+	elif client.history_from > 0:
+		var from := maxi(client.history_from - HISTORY_PART, 0)
+		var to := client.history_from
+		client.history_from = from
+		_send_history(client, from, to, {"older": true}, world)
+	if count > client.history:
+		var from := maxi(client.history, count - HISTORY_PART)
+		send(client, "history", Messages.history(world, from, count))
 		client.history = count
 	var is_first := client.news_tick < 0
 	var since: int = world.tick - NEWS_DAYS * Calendar.MINUTES_PER_DAY
@@ -391,6 +429,16 @@ func _send_chronicle(client: Client, world: RefCounted) -> void:
 		client.news_tick = (
 			0 if world.chronicle.news.is_empty() else world.chronicle.news[-1]["tick"]
 		)
+
+
+## In parts, the newest first, because a message can't be as long as a whole history.
+func _send_history(
+	client: Client, from: int, to: int, extra: Dictionary, world: RefCounted
+) -> void:
+	var body := Messages.history(world, from, to).merged(extra)
+	if from > 0:
+		body["more"] = true
+	send(client, "history", body)
 
 
 func _has_exactly(object: Dictionary, keys: Array) -> bool:

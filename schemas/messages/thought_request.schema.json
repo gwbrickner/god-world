@@ -176,11 +176,15 @@
         },
         "weather": {
           "$ref": "common.schema.json#/$defs/line",
-          "description": "left out while the world has no weather (until a later phase), so villagers never think about weather that didn't happen"
+          "description": "phase 7.5 (#344): like \"rain, 9 degrees, and a storm is coming\". Left out while the world has no weather, so villagers never think about weather that didn't happen."
         },
         "stores": {
           "$ref": "common.schema.json#/$defs/count_map",
           "description": "village totals, item -> count, leaving out items with none (#186), so a prompt never lists empty stock"
+        },
+        "era": {
+          "$ref": "common.schema.json#/$defs/content_id",
+          "description": "phase 8 (#312): the village's era, a file in content/eras/. The brain puts that era's `prompt` line where all thoughts share it. Left out by older sims: medieval."
         }
       }
     },
@@ -573,6 +577,21 @@
         "tense"
       ],
       "description": "phase 7.5 (#395), only for the trigger meeting: how this talk goes, set by the sim. The brain writes the talk to match and sends it back as `tone`. Left out by older sims: then the model says how it went."
+    },
+    "drift": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "days"
+      ],
+      "description": "phase 7 (decision 0026, #293): only on an evening_reflection, on the evening this villager's reflection should also say how the last `days` changed them",
+      "properties": {
+        "days": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 28
+        }
+      }
     }
   },
   "allOf": [
@@ -712,6 +731,24 @@
             "properties": {
               "kind": {
                 "const": "meeting"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "drift"
+        ]
+      },
+      "then": {
+        "properties": {
+          "trigger": {
+            "properties": {
+              "kind": {
+                "const": "evening_reflection"
               }
             }
           }

@@ -43,6 +43,10 @@ signal day_ended(world: RefCounted, villager: Villager)
 ## A new day starts, at 0:00.
 signal midnight(world: RefCounted)
 
+## Something was told (happenings.gd). `memory` is the kind the brain gets, and `heard` says how
+## strongly who remembers it.
+signal happened(world: RefCounted, one: Dictionary, memory: String, heard: Dictionary)
+
 ## A tick is over, and everything in it has happened.
 signal minute_passed(world: RefCounted)
 ## A scholar gets a thought for a new idea. A few times each working day.
@@ -67,13 +71,16 @@ const Tools := preload("res://tools.gd")
 const SelfBuild := preload("res://self_build.gd")
 const Evenings := preload("res://evenings.gd")
 const Feuds := preload("res://feuds.gd")
+const Ground := preload("res://ground.gd")
 const Guilds := preload("res://guilds.gd")
 const Light := preload("res://light.gd")
+const Happenings := preload("res://happenings.gd")
 const Habits := preload("res://habits.gd")
 const Reputation := preload("res://reputation.gd")
 const Rats := preload("res://rats.gd")
 const Overuse := preload("res://overuse.gd")
 const Talks := preload("res://talks.gd")
+const Eras := preload("res://eras.gd")
 const Techs := preload("res://techs.gd")
 const Sickness := preload("res://sickness.gd")
 const Diet := preload("res://diet.gd")
@@ -81,6 +88,7 @@ const Tiredness := preload("res://tiredness.gd")
 const Accidents := preload("res://accidents.gd")
 const Stores := preload("res://stores.gd")
 const Villager := preload("res://villager.gd")
+const Weather := preload("res://weather.gd")
 
 ## Two villagers never choose to stand closer together than this, in meters.
 const PERSONAL_SPACE := 0.5
@@ -117,6 +125,7 @@ var births: Births
 var farming: Farming
 var self_build: SelfBuild
 var techs: Techs
+var eras := Eras.new()
 var overuse: Overuse
 var rats: Rats
 var evenings: Evenings
@@ -126,6 +135,9 @@ var feuds: Feuds
 var guilds: Guilds
 var light: Light
 var talks: Talks
+var happenings: Happenings
+var weather: Weather
+var ground: Ground
 var tiredness: Tiredness
 var accidents: Accidents
 var diet: Diet
@@ -185,6 +197,9 @@ func _init(config: Dictionary) -> void:
 	guilds = Guilds.new(config)
 	light = Light.new(config)
 	talks = Talks.new(config)
+	happenings = Happenings.new(config)
+	weather = Weather.new(config)
+	ground = Ground.new(config)
 	tiredness = Tiredness.new(config)
 	accidents = Accidents.new(config)
 	diet = Diet.new(config)
@@ -211,6 +226,8 @@ static func _new_villager(feelings: Dictionary) -> Entity:
 ## Runs exactly one tick (one game minute).
 func step() -> void:
 	_tick += 1
+	weather.step(self)
+	ground.step(self)
 	for id in entities:
 		entities[id].step(self)
 	ageing.step(self)
@@ -228,6 +245,7 @@ func step() -> void:
 	if routine != null:
 		routine.step(self)
 	techs.step(self)
+	eras.step(self)
 	reputation.step(self)
 	feuds.step(self)
 	guilds.step(self)
@@ -373,9 +391,14 @@ func restore(saved: Dictionary) -> String:
 	chronicle.load_history(saved.get("history", []))
 	chronicle.load_news(saved.get("news", []))
 	techs.load_rows(saved.get("techs", []))
+	eras.load_state(saved.get("eras", {}))  # new in #312
 	farming.load_seed(saved.get("seed", {}))  # new in #318
 	reputation.load_state(saved.get("reputation", {}), self)  # new in #338
 	feuds.load_state(saved.get("feuds", {}))  # new in #339
+	weather.load_state(saved.get("weather", {}))  # new in #344
+	ground.load_state(saved.get("ground", {}))  # new in #381
+	if not ground.is_made():
+		ground.make(self)
 	guilds.masters = saved.get("guilds", {}).duplicate()  # new in #340
 	sickness.is_outbreak = saved.get("is_outbreak", false)  # new in #317
 	self_build.is_on = saved.get("self_build_on", self_build.is_on)  # new in #302

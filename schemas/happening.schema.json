@@ -1,0 +1,140 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/gwbrickner/god-world/schemas/happening.schema.json",
+  "title": "A kind of happening",
+  "description": "#380, decision 0053: what the sim does when something of this kind happens. The text comes from the code. A file per kind in content/happenings/.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "keep": {
+      "type": "boolean",
+      "description": "it goes in the village's history for good"
+    },
+    "push": {
+      "type": "boolean",
+      "description": "the watcher may send it to Graeson's phone"
+    },
+    "quiet": {
+      "type": "boolean",
+      "description": "only a memory: no line in the chronicle, and clients don't hear of it"
+    },
+    "memory": {
+      "enum": [
+        "talk",
+        "order",
+        "saw",
+        "did",
+        "need",
+        "god",
+        "death",
+        "courtship",
+        "wedding",
+        "birth"
+      ],
+      "description": "the kind the brain gets it as, in memory_event"
+    },
+    "hears": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "description": "who remembers it, and how strongly. Whoever fits more than one gets the first in this order: them, family, near, everyone. Small children never remember.",
+      "properties": {
+        "them": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "who it's about"
+        },
+        "family": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "partner, parents, children, brothers and sisters of who it's about"
+        },
+        "near": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "within happenings.near metres of where it happens"
+        },
+        "everyone": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "the whole village"
+        }
+      }
+    },
+    "push_at_night": {
+      "type": "boolean",
+      "description": "#312: with `push`: also in the hours when the watcher is otherwise quiet. Only for what's very rare."
+    }
+  },
+  "dependentRequired": {
+    "hears": [
+      "memory"
+    ],
+    "memory": [
+      "hears"
+    ],
+    "push_at_night": [
+      "push"
+    ]
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "quiet": {
+            "const": true
+          }
+        },
+        "required": [
+          "quiet"
+        ]
+      },
+      "then": {
+        "required": [
+          "hears"
+        ],
+        "properties": {
+          "keep": {
+            "const": false
+          },
+          "push": {
+            "const": false
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "push": {
+            "const": true
+          }
+        },
+        "required": [
+          "push"
+        ]
+      },
+      "then": {
+        "required": [
+          "keep"
+        ],
+        "properties": {
+          "keep": {
+            "const": true
+          }
+        }
+      }
+    }
+  ]
+}

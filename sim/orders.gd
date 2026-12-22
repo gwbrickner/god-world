@@ -280,7 +280,8 @@ func _rule_on_building(order: Dictionary, world: RefCounted) -> void:
 	world.self_build.stop(site.building, world)
 	var askers: Array = site.project.get("askers", [])
 	if askers.is_empty():
-		world.chronicle.add(world.tick, "Work on the %s was stopped" % site.label)
+		var line := "Work on the %s was stopped" % site.label
+		world.happenings.tell("stopped", line, [], world, {"cause": "god"})
 	else:  # he granted it, so whoever asked for it remembers this too
 		var line := "The god had the work on the %s stopped" % site.label
 		world.request_made.emit(world, {"askers": askers}, line)

@@ -1,0 +1,8 @@
+{
+  "id": "turned_down",
+  "quiet": true,
+  "memory": "courtship",
+  "hears": {
+    "them": 0.6
+  }
+}

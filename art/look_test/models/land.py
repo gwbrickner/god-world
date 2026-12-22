@@ -222,7 +222,7 @@ def field(folder: str) -> None:
 
 def animal_pen(folder: str) -> None:
     """Six by five, with a fence that breaks, a gate, a trough, hay and a low shelter."""
-    pen = kit.Building("animal_pen", seed=43, part="ground")
+    pen = kit.Building("animal_pen", seed=44, part="ground")
     draw = pen.random
     soil(pen, Vector((2.9, 2.4)), 0.02, "path-dark")
     for _ in range(26):
@@ -238,14 +238,15 @@ def animal_pen(folder: str) -> None:
         (2.83, 0.4, 90),
         (2.83, 1.35, 90),
     ]
-    for state in ("whole", "broken"):
-        pen.part(state)
+    # The game builds it in two stages, posts and then fence. "broken" stands for both.
+    for part, posts, boards in (("posts", True, False), ("fence", False, True), ("broken", True, True)):
+        pen.part(part)
         for i, (x, y, turn) in enumerate(sides):
-            yard.fence_piece(pen, state == "whole" or i not in (1, 6, 9), put(x, y, 0, turn))
+            yard.fence_piece(pen, part != "broken" or i not in (1, 6, 9), put(x, y, 0, turn), posts, boards)
+        for x in (-0.86, 0.86) if posts else ():
+            pen.block("timber", (0.17, 0.17, 1.12), (x, -2.3, -0.06), bevel=0.04)
     pen.part("shelter")
     # The gate, a trough, and a lean-to with a thatched roof.
-    for x in (-0.86, 0.86):
-        pen.block("timber", (0.17, 0.17, 1.12), (x, -2.3, -0.06), bevel=0.04)
     gate = put(-0.76, -2.32, 0, 12)
     for z in (0.22, 0.46, 0.70):
         pen.box("timber-light", (1.44, 0.05, 0.11), gate @ Matrix.Translation((0.74, 0, z)), 0.015)
@@ -340,7 +341,7 @@ def building_site(folder: str) -> None:
         site.block(draw.choice(["stone", "stone-light", "stone-dark"]), size, at, (0, 0, draw.uniform(0, 90)), 0.06)
     tub = [(0.24, 0.0), (0.30, 0.24), (0.31, 0.25), (0.28, 0.24), (0.27, 0.18)]
     site.add(kit.turned(tub, 12), "timber-light", put(-0.35, 0.75, 0.0))
-    site.add(kit.blob(0.26, 0.4, 0.2, 2, 3), "roof_edge-dark", put(-0.35, 0.75, 0.17))
+    site.add(kit.blob(0.26, 0.4, 0.2, 2, 3), "clay-dark", put(-0.35, 0.75, 0.17))
     site.beam("timber-light", (-0.35, 0.72, 0.2), (-0.05, 0.60, 0.86), 0.04, 0.012)
     site.spot("work", (0.0, -1.0, 0.0))
     site.finish(folder, budget=(12000, 3500, 900), drop=(0.01, 0.05))

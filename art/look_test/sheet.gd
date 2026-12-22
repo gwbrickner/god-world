@@ -32,10 +32,16 @@ const SHEETS := {
 			["bakery", 13.6, 1.7, [["bakery", Vector2.ZERO, 0.0, []]]],
 			["drying_rack", 7.4, 0.9, [["drying_rack", Vector2.ZERO, 0.0, []]]],
 			[
-				"animal_pen (whole)",
+				"animal_pen (posts)",
 				13.0,
 				0.4,
-				[["animal_pen", Vector2.ZERO, 0.0, ["ground", "whole", "shelter"]]]
+				[["animal_pen", Vector2.ZERO, 0.0, ["ground", "posts"]]]
+			],
+			[
+				"animal_pen",
+				13.0,
+				0.4,
+				[["animal_pen", Vector2.ZERO, 0.0, ["ground", "posts", "fence", "shelter"]]]
 			],
 			[
 				"animal_pen (broken)",
@@ -53,7 +59,6 @@ const SHEETS := {
 					["workbench", Vector2(1.3, 0.0), 0.0, []],
 				]
 			],
-			["storehouse from above", 24.0, 0.5, [["storehouse", Vector2.ZERO, 0.0, []]], 48.0],
 			["bakery from above", 24.0, 0.5, [["bakery", Vector2.ZERO, 0.0, []]], 48.0],
 		]
 	],
@@ -152,6 +157,7 @@ const FILES: Array[String] = [
 	"res://sheet_people.json",
 	"res://sheet_places.json",
 	"res://sheet_animals.json",
+	"res://sheet_animal_moves.json",
 	"res://sheet_shore.json",
 	"res://sheet_items.json",
 	"res://sheet_moves.json",
@@ -248,7 +254,8 @@ func _show_tile(tile: Array) -> void:
 			mesh.visibility_range_begin = 0.0
 			mesh.visibility_range_end = 0.0
 			var part := mesh.name.left(-5)
-			mesh.visible = mesh.name.ends_with(level) and (parts.is_empty() or part in parts)
+			var wanted: bool = parts.is_empty() or part in parts
+			mesh.visible = mesh.visible and wanted and mesh.name.ends_with(level)
 	var far: float = tile[1]
 	if not crowd:
 		_people.place(_stage, {"trade": "farmer"}, Vector3(-far * 0.21, 0.0, far * 0.245), 20.0)

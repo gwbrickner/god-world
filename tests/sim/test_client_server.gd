@@ -66,7 +66,7 @@ func _receive(client: WebSocketPeer) -> Dictionary:
 		if not _pump(client, func() -> bool: return client.get_available_packet_count() > 0):
 			return {}
 		var message: Dictionary = JSON.parse_string(client.get_packet().get_string_from_utf8())
-		if message["type"] not in ["history", "news", "families", "techs"]:
+		if message["type"] not in ["history", "news", "families", "techs", "happenings", "ground"]:
 			return message
 	return {}
 

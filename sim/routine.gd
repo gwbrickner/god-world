@@ -9,6 +9,7 @@ const Courting := preload("res://courting.gd")
 const Deaths := preload("res://deaths.gd")
 const Families := preload("res://families.gd")
 const Gathering := preload("res://gathering.gd")
+const Jobs := preload("res://jobs.gd")
 const Meals := preload("res://meals.gd")
 const Place := preload("res://place.gd")
 const Villager := preload("res://villager.gd")
@@ -254,11 +255,11 @@ func _choose(villager: Villager, villagers: Array, world: RefCounted) -> void:
 		return
 	if villager.activity == TALK and world.tick >= villager.talk_until:
 		villager.end_talk(world)
-	if _works(villager, villagers, world):
+	if not world.eras.is_festival(world) and _works(villager, villagers, world):
 		return
 
 	if world.light.sits_up(villager, world):
-		_sit_by_the_lamp(villager, world)
+		_stay_in(villager, world)
 		return
 	var is_night: bool = world.is_bedtime() or world.light.is_early_night(villager, world)
 	var scores := {
@@ -274,7 +275,10 @@ func _choose(villager: Villager, villagers: Array, world: RefCounted) -> void:
 		if scores[activity] > best_score and _can_do(activity, villager, villagers, world):
 			best = activity
 			best_score = scores[activity]
-	if best != villager.activity:
+	if best == WANDER and world.weather.is_storming():
+		_stay_in(villager, world)
+		best = ""  # and nothing else now
+	elif best != villager.activity:
 		_start(best, villager, villagers, world)
 	elif best == FORAGE and not Meals.forage(villager, world):
 		_start(EAT if Meals.can_eat(villager, world) else IDLE, villager, villagers, world)
@@ -284,7 +288,9 @@ func _choose(villager: Villager, villagers: Array, world: RefCounted) -> void:
 		_spend_free_time(villager, world)
 
 
-func _sit_by_the_lamp(villager: Villager, world: RefCounted) -> void:
+## By the lamp at night, or while there's a storm.
+func _stay_in(villager: Villager, world: RefCounted) -> void:
+	villager.task = {}
 	if villager.activity != IDLE:
 		villager.settle(world)
 		villager.leave_talk(world)
@@ -391,6 +397,8 @@ func _works(villager: Villager, villagers: Array, world: RefCounted) -> bool:
 		return false
 	if world.is_bedtime() or not work.has_work(villager, world):
 		return false
+	if world.weather.is_storming() and not Jobs.is_indoors(villager.job):
+		return false
 	if work.is_meal(world) and _shortfall(villager, EAT, FULL) > 0.0:
 		if _can_do(EAT, villager, villagers, world):
 			_start(EAT, villager, villagers, world)
@@ -445,6 +453,8 @@ func _seek_company(villager: Villager, villagers: Array, world: RefCounted) -> v
 
 ## Stays a while after arriving somewhere, then moves on.
 func _spend_free_time(villager: Villager, world: RefCounted) -> void:
+	if world.eras.spend(villager, world):
+		return
 	if villager.goals.is_empty() and _keeps_company(villager, world):
 		return
 	if villager.goals.is_empty():

@@ -17,7 +17,7 @@ func before_each() -> void:
 	var config := Content.load_object("config", "world")
 	_world = NewWorld.create(config)
 	assert_eq(NewWorld.populate(_world), "")
-	_memories = Memories.new(_world, BrainLink.new(), config["memory_importance"])
+	_memories = Memories.new(_world, BrainLink.new())
 
 
 func _lines() -> Array:

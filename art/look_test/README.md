@@ -12,8 +12,9 @@ people who are all busy with something.
 
 ## Everyone at work
 
-Double-click `moves.cmd` to see all twenty things villagers do, at once, and some of them walking
-round the others. Esc ends it. `shots/sheet_moves.jpg` has a few moments of each.
+Double-click `moves.cmd` to see everything villagers do, at once, and some of them walking
+round the others, with the animals in front. A goes closer to the animals, and Esc ends it.
+`shots/sheet_moves.jpg` and `shots/sheet_animal_moves.jpg` have a few moments of each.
 
 ## The slide show
 
@@ -47,11 +48,11 @@ godot --path art/look_test res://sheet.tscn -- --sheet=buildings   # shots/sheet
 ```
 
 The sheets are `buildings`, `houses`, `land`, `places`, `gather`, `dig`, `memory`, `people`,
-`people_any`, `people_at_work`, `animals`, `shore` and `items`.
+`people_any`, `people_at_work`, `animals`, `animal_moves`, `shore` and `items`.
 
 Keys: 1 to 7 change the view, S the season, W the weather, T the time of day, and Space
 steps through all of them. More arguments: `--look=winter,storm,night`,
-`--house=house_03`, `--gold` (roofs in golden straw) and `--clay` (shapes only).
+`--house=house_03` and `--clay` (shapes only).
 
 The pictures and times need a graphics card, so they don't work with `--headless`.
 
@@ -85,11 +86,16 @@ With 30 different houses, an earlier version of this village took the same time.
 | `small_village.gd` | What stands in the small village, and who lives there |
 | `model_set.gd` | Puts a model in the scene: paint, levels of detail, wind |
 | `people.gd`, `people.json` | Puts together a villager: size, trade, clothes, hair, colours and pose |
-| `animals.gd`, `animals.json` | Puts an animal in the scene: its coat, its pose, hen or rooster |
+| `animals.gd`, `animals.json` | Puts an animal in the scene: its coat, what it's doing, hen or rooster. Leans it with a slope |
 | `sheet.gd`, `sheet_*.json` | The contact sheets |
 | `first_day.gd`, `first_day.json` | The first day: the beach, the sea, the wreck, the first families and their footprints |
 | `moves.gd`, `moves.json` | What villagers do, as movements that repeat |
+| `animal_moves.gd`, `animal_moves.json` | What animals do: a list for all with two legs, one for all with four, and what's special about each kind |
 | `poser.gd` | Bends the bones, for poses and for movements |
+| `feet.gd` | Keeps feet on the ground, between two movements and on a slope |
+| `paws.gd` | The same for animals, between two movements |
+| `animal_checks.gd` | The check that animals' feet stay on the ground |
+| `checks/` | Finds hands and tools that go through a body or clothes, for whoever makes a movement |
 | `moves_show.gd` | All the movements at once, and the check that they fit every size of body |
 | `slideshow.gd`, `slideshow.json` | The slide show |
 | `ground_map.gd` | Worn trails and the shade beside walls, in one small texture for the ground |
@@ -153,13 +159,23 @@ _people.moves.play(ann, "walk", "adult")
 
 - They hold what the work needs, unless `with` says otherwise. Asleep, ill or mourning they wear no
   hat, and their eyes are shut (`lids`). Those parts are picked when they're placed: `moves.play`
-  changes only the movement, over a quarter of a second.
+  changes only the movement, over a quarter of a second. To or from the knees, a seat or lying down
+  it's half a second. It may be cut off at any moment.
+- A word without a movement makes them `stand` there quietly, and the log says so once. `stand` is
+  also for anybody with nothing to do.
+- `away` in `moves.json` is how far an adult stands from the middle of what they work at. Multiply
+  it by `Poser.size_of` for the others.
 - The sickle, the seed bag and the bread belong to no trade: harvest, plant and eat bring them.
-- `start` is how far in they begin, from 0 to 1. Give everybody another one.
+- `start` is how far in they begin, from 0 to 1. Without it, it comes from where they stand, so a
+  crowd isn't in step.
 - `moves.metres` says how far one round of `walk` or `carry` goes for each size. An adult's
-  own pace is 0.54 metres a second, and 0.36 with a load. Play it faster or slower to fit how fast
-  the game moves them, and their feet don't slide.
-- `sit` and `eat` are for a seat: put them at its height (0.42 for the bench). `sleep` and
+  own pace is 0.54 metres a second, and 0.36 with a load. `moves.pace` plays it as fast as the game
+  moves them, so their feet don't slide. It stops at twice their own pace: in fast time feet slide
+  a little, but legs are never a blur.
+- On a hill, give `moves.stand_on` a function with the ground's height. Legs then get a little
+  longer or shorter. It's right to 3 centimetres on 20 degrees and on a step of 10 centimetres.
+- `sit` and `eat` are for a seat: put them at its height (0.42 for the bench), and
+  say how high it is with `seat`. On a low crate or on the ground (0) their legs lie ahead. `sleep` and
   `rest_ill` lie with the head away from where the villager faces, about 1.1 metres long.
 - Nobody leaves their place by themselves: the game moves them.
 
@@ -167,6 +183,26 @@ _people.moves.play(ann, "walk", "adult")
 ordinary Godot animation of it, once for each size of body, so everybody shares it. A new movement
 needs no code. `godot --headless --path art/look_test res://moves.tscn --quit-after 5` tries each
 one on every body: no feet in the ground, no jump at the end, and hands that get where they should.
+It also cuts every movement off and goes on with every other one, and tries slopes and steps. What
+goes through what is for `checks/through.py`, which says at its top how to run it.
+
+## Let the animals move
+
+Animals have `doing` too. All of them `stand`, `walk`, `run`, `eat`, `lie` and `sleep`. A chicken can
+also `scratch` and `flap`, a goose `hiss` and `stretch`, a sheep `shake`, a dog `sit`, `wag` and
+`bark`, a cat `sit`, `wash` and `stretch`, and a rat `sniff`.
+
+```gdscript
+var rex := _animals.place(self, {"kind": "dog", "coat": 1, "doing": "wag"}, Vector3.ZERO)
+_animals.moves.pace(rex, "dog", "run", 1.5)          # as fast as the game moves it, in metres a second
+_animals.stand_on(rex, "dog", _ground_at, 40.0)      # at its height, facing 40 degrees, leaning with the hill
+```
+
+- A change takes a fifth of a second, and half a second to lie down or get up. It may be cut off at
+  any moment: `Paws` keeps the feet out of the ground. Asleep, their eyes shut by themselves.
+- An unknown word makes it `stand`, and the log says so once. `start` is like a villager's.
+- `animal_moves.json` has a list for all with `four` legs and one for all with `two`. Under a kind's own
+  name is only what's different, or what only that kind does.
 
 ## Items
 

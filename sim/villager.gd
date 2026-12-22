@@ -503,6 +503,7 @@ func _set_off(place_id: String, spot: Vector2, world: RefCounted) -> bool:
 	var path: PackedVector2Array = world.find_path(position, spot)
 	if path.is_empty():
 		return false
+	world.ground.tread(position, path)
 	place = ""
 	destination = place_id
 	_path = path

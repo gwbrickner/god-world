@@ -80,7 +80,7 @@ func _start(world: World) -> void:
 	_brain = PretendBrain.new()
 	_orders = Orders.new()
 	_orders.thoughts = Thoughts.new(_brain, _config)
-	_memories = Memories.new(world, _brain, _config["memory_importance"])
+	_memories = Memories.new(world, _brain)
 	_tom = world.entities["tom"]
 
 
