@@ -86,7 +86,7 @@ func fields_needed(world: RefCounted) -> int:
 	var made := _sum(CROPS) + _sum(WILD)
 	var lost_share: float = minf(_sum(LOST) / made, 0.5) if made > 0.0 else 0.0
 	var wanted: float = people * _eaten(world) * _rules["spare"] / (1.0 - lost_share) - _sum(WILD)
-	var crop: float = Items.food(Items.foods()[0])
+	var crop: float = Items.food(Items.BASKET)
 	var harvest: float = world.farming.usual_harvest() * world.techs.farming_harvest()
 	return maxi(ceili(wanted / (harvest * _rules["average_summer"] * crop)), 0)
 

@@ -22,8 +22,9 @@
     "roof"
   ],
   "place": {
-    "provides": [
-      "bake_bread"
+    "provides": [],
+    "recipes": [
+      "bread"
     ]
   },
   "model": "res://models/medieval/bakery.glb"

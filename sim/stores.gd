@@ -21,6 +21,9 @@ const LOST := "lost"
 ## From the god: the village can't count on it, so it doesn't say how many people it can feed.
 const GIFT := "gift"
 
+## Made of other food, so it isn't new.
+const BAKED := "baked"
+
 ## How many villagers the food target in the config is meant for.
 const VILLAGERS_FED := 8
 
@@ -91,7 +94,8 @@ func step(world: RefCounted) -> void:
 		for item: String in Items.foods():
 			if item not in place.stock:
 				continue
-			var due: float = place.spoiling.get(item, 0.0) + place.stock[item] * share
+			var today: float = place.stock[item] * share * Items.spoil_factor(item)
+			var due: float = place.spoiling.get(item, 0.0) + today
 			var gone := clampi(int(due), 0, available(place.id, item, world))
 			use(place, item, gone)
 			place.set_spoiling(item, minf(due - gone, 1.0))
@@ -100,11 +104,11 @@ func step(world: RefCounted) -> void:
 ## New goods, straight into a villager's hands. `source` is where food is from (see diet.gd).
 func make(villager: Villager, item: String, count: int, source := "") -> void:
 	assert(count >= 0)
-	if not source.is_empty() and source != GIFT and item in Items.foods():
+	if not source.is_empty() and source not in [GIFT, BAKED] and item == Items.BASKET:
 		Diet.add(villager.food_from, source, count)
 	_change(villager.carrying, item, count)
 	_change(made, item, count)
-	if source != GIFT:
+	if source not in [GIFT, BAKED]:
 		_note(CROPS if source == CROPS else WILD, item, count)
 
 
@@ -296,7 +300,7 @@ func load_rows(rows: Array) -> void:
 static func _move_sources(
 	item: String, from: Dictionary, to: Dictionary, count: int, total: int
 ) -> void:
-	if item not in Items.foods():
+	if item != Items.BASKET:
 		return
 	var moved := Diet.take(from, total, count)
 	for source: String in moved:
