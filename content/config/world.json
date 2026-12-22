@@ -736,5 +736,16 @@
     "fear_fades": 0.01,
     "crop_loss": 0.5,
     "idea_factor": 0.5
+  },
+  "terraform": {
+    "radius": 8,
+    "raise_by": 150,
+    "highest": 600,
+    "lowest": 50,
+    "minutes": 10,
+    "keep_off": 2,
+    "forest_wood": 200,
+    "wade": 0.5,
+    "stream_helps": 0.5
   }
 }
