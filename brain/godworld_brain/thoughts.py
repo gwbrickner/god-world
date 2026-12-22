@@ -53,7 +53,7 @@ MEETING_RULES = """
 ## Extra fields
 
 - "summary": "<what one of them told or asked the other, as gossip in the past tense, at most 100 characters>".
-  Name one concrete thing. What's on their minds: $topic. Or something that one of them remembers.
+  Name one concrete thing. What's on their minds: $topic. Or something else from below.
   Only an urgent need is worth mentioning. Start with a first name. Don't say that they talked or where, and
   don't make up events.
 - "tone": "<warm, neutral or tense>", which is how $name and $partner got along this time.
