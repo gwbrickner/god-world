@@ -22,6 +22,7 @@ func before_each() -> void:
 	_config = Content.load_object("config", "world").duplicate(true)
 	_config["self_build"]["on"] = false
 	_config["births"]["max_villagers"] = 0
+	_config["guilds"]["on"] = false  # they teach, see test_guilds.gd
 	_world = NewWorld.create(_config)
 	assert_eq(NewWorld.populate(_world), "")
 	_tom = _world.entities["tom"]
