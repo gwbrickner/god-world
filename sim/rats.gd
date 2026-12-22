@@ -79,7 +79,8 @@ func _eat(store: Place, world: RefCounted) -> void:
 		)
 		var gone := clampi(int(due), 0, world.stores.available(store.id, item, world))
 		world.stores.use(store, item, gone)
-		world.mistakes.rats_ate(store, gone, world)
+		if store.has_many_rats:  # before that, nobody noticed
+			world.mistakes.rats_ate(store, gone, world)
 		store.gnawed = minf(due - gone, 1.0)
 
 
