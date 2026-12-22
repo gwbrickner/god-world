@@ -103,7 +103,7 @@ For now nothing changes families: the first families come from `content/villager
 
 ### Fields
 
-A field is a building (`content/buildings/field.json`) that grows food through the year (`sim/farming.gd`, the numbers are `farming` in the config). Farmers plant it in spring, tend it for an hour a day in summer and bring in the harvest in autumn. What isn't harvested by winter is lost, and a crop that nobody tends gives half. `harvest` is what one well-tended field gives in a year. The morning hand-out makes one farmer for every 3 fields while the stores hold less than `food_days` of food for everyone, or when a crop is already in the ground. Villagers can ask for a field when food is short and there's less than one for every 3 of them.
+A field is a building (`content/buildings/field.json`) that grows food through the year (`sim/farming.gd`, the numbers are `farming` in the config). Farmers plant it in spring, tend it for an hour a day in summer and bring in the harvest in autumn. What isn't harvested by winter is lost, and a crop that nobody tends gives half. `harvest` is what one well-tended field gives in a year. The morning hand-out makes one farmer for every 3 fields while the stores hold food for less than about a year (2.25 times `food_days`), or when a crop is already in the ground. A field that isn't planted in spring feeds nobody until autumn of the next year, so a full store in spring is no reason to skip it. The village puts up fields for the same reason, up to one for every 2 people.
 
 ### Building on their own
 
