@@ -7,7 +7,7 @@ import time
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 
-from godworld_brain import recaps, thoughts
+from godworld_brain import news, recaps, thoughts
 from godworld_brain.config import DEFAULT_QUEUE_LIMIT
 from godworld_brain.llm import LLM
 from godworld_brain.minds import NO_MINDS, Minds
@@ -19,8 +19,11 @@ log = logging.getLogger(__name__)
 # Trigger kinds, the most important first (docs/contracts/sim-brain.md).
 PRIORITY = ("command", "emergency", "event", "morning_plan", "meeting", "evening_reflection", "idea")
 
-# Someone is waiting for these too.
-AS_IMPORTANT_AS = {"recap": "command"}
+# Kinds that wait in line with another. Someone is waiting for a recap, but nobody for the news.
+AS_IMPORTANT_AS = {"recap": "command", "news": "evening_reflection"}
+
+# The others are a villager's own.
+ABOUT_THE_VILLAGE = {"recap": recaps.think, "news": news.think}
 
 
 @dataclass(frozen=True)
@@ -104,7 +107,7 @@ class ThoughtQueue:
 
     async def _think(self, request: dict, minds: Minds) -> str:
         try:
-            think = recaps.think if request["trigger"]["kind"] == "recap" else thoughts.think
+            think = ABOUT_THE_VILLAGE.get(request["trigger"]["kind"], thoughts.think)
             response = await think(request, self._llm, self._thought_log, minds)
         except Exception:
             # One bad thought mustn't stop all the others.

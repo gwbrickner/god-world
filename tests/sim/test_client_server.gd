@@ -59,10 +59,15 @@ func _send(client: WebSocketPeer, type: String, body: Dictionary, changes := {})
 	client.send_text(JSON.stringify(message))
 
 
+## The next message, without the history and the news: test_news.gd has those.
 func _receive(client: WebSocketPeer) -> Dictionary:
-	if not _pump(client, func() -> bool: return client.get_available_packet_count() > 0):
-		return {}
-	return JSON.parse_string(client.get_packet().get_string_from_utf8())
+	while true:
+		if not _pump(client, func() -> bool: return client.get_available_packet_count() > 0):
+			return {}
+		var message: Dictionary = JSON.parse_string(client.get_packet().get_string_from_utf8())
+		if message["type"] not in ["history", "news"]:
+			return message
+	return {}
 
 
 func _greet(client: WebSocketPeer) -> Array:

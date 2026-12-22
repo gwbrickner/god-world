@@ -30,6 +30,7 @@
             "meeting",
             "evening_reflection",
             "recap",
+            "news",
             "idea"
           ]
         },
@@ -509,9 +510,70 @@
           }
         }
       }
+    },
+    "news": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "date_text",
+        "lines"
+      ],
+      "description": "`news` triggers only (decision 0040, #291): one thought a day at midnight, from that day's chronicle lines. A news request has no `villager` and no `menu`, and a day with no lines gets none.",
+      "properties": {
+        "date_text": {
+          "$ref": "common.schema.json#/$defs/line"
+        },
+        "lines": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 40,
+          "items": {
+            "$ref": "common.schema.json#/$defs/line"
+          },
+          "description": "what happened that day, oldest first"
+        }
+      }
     }
   },
   "allOf": [
+    {
+      "if": {
+        "properties": {
+          "trigger": {
+            "properties": {
+              "kind": {
+                "enum": [
+                  "recap",
+                  "news"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "villager"
+              ]
+            },
+            {
+              "required": [
+                "menu"
+              ]
+            }
+          ]
+        }
+      },
+      "else": {
+        "required": [
+          "villager",
+          "menu"
+        ]
+      }
+    },
     {
       "if": {
         "properties": {
@@ -530,10 +592,36 @@
         ]
       },
       "else": {
+        "not": {
+          "required": [
+            "recap"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "trigger": {
+            "properties": {
+              "kind": {
+                "const": "news"
+              }
+            }
+          }
+        }
+      },
+      "then": {
         "required": [
-          "villager",
-          "menu"
+          "news"
         ]
+      },
+      "else": {
+        "not": {
+          "required": [
+            "news"
+          ]
+        }
       }
     },
     {

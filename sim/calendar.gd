@@ -53,16 +53,12 @@ func year(tick: int) -> int:
 ## For example "autumn day 6, year 2, 07:10".
 func time_text(tick: int) -> String:
 	var minute := minute_of_day(tick)
-	return (
-		"%s day %d, year %d, %02d:%02d"
-		% [
-			season_name(tick),
-			day(tick),
-			year(tick),
-			minute / MINUTES_PER_HOUR,
-			minute % MINUTES_PER_HOUR,
-		]
-	)
+	return "%s, %02d:%02d" % [date_text(tick), minute / MINUTES_PER_HOUR, minute % MINUTES_PER_HOUR]
+
+
+## For example "autumn day 6, year 2".
+func date_text(tick: int) -> String:
+	return "%s day %d, year %d" % [season_name(tick), day(tick), year(tick)]
 
 
 ## The first tick after this one that's a morning.

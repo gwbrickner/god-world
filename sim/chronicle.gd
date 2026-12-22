@@ -2,12 +2,31 @@ extends RefCounted
 ## What happened in the village, one line per event: talks, finished buildings, and what
 ## the god did about requests. Unlike a villager's memory it belongs to the world, and
 ## it's saved with it.
+##
+## Next to these recent lines it has the history, which is kept for good: births, weddings,
+## deaths and firsts. And the news: what the brain wrote about each day (see news.gd).
 
 ## Placeholder. When there's more, the oldest are forgotten.
 const MAX_ENTRIES := 200
 
 ## As long as a line can be in a message.
 const MAX_LINE := 160
+
+## Placeholder. One a day.
+const MAX_NEWS := 200
+
+## Every kind of thing that goes in the history.
+const BIRTH := "birth"
+const WEDDING := "wedding"
+const DEATH := "death"
+const FIRST := "first"
+const MADE := "made"
+
+## {tick, kind, text, villager_ids}, oldest first.
+var history: Array[Dictionary] = []
+
+## {tick, text}, oldest first. `tick` is the last minute of the day it's about.
+var news: Array[Dictionary] = []
 
 var _entries: Array = []  # [tick, line], oldest first
 
@@ -28,9 +47,57 @@ func lines_since(tick: int, most: int) -> Array:
 	return since.slice(-most).map(func(entry: Array) -> String: return entry[1])
 
 
+## Lines from `from` up to and without `to`, oldest first. When there are more than `most`,
+## what's in the history stays and the oldest of the rest go.
+func lines_between(from: int, to: int, most: int) -> Array:
+	var found := _entries.filter(
+		func(entry: Array) -> bool: return entry[0] >= from and entry[0] < to
+	)
+	var notable := history.map(func(one: Dictionary) -> String: return one["text"])
+	for entry: Array in found.duplicate():
+		if found.size() > most and entry[1] not in notable:
+			found.erase(entry)
+	return found.slice(-most).map(func(entry: Array) -> String: return entry[1])
+
+
+## Something for the history, and with it for the recent lines.
+func keep(tick: int, kind: String, line: String, villager_ids := []) -> void:
+	add(tick, line)
+	var text := line.left(MAX_LINE)
+	history.append({"tick": tick, "kind": kind, "text": text, "villager_ids": villager_ids})
+
+
+func add_news(tick: int, text: String) -> void:
+	news.append({"tick": tick, "text": text})
+	if news.size() > MAX_NEWS:
+		news.pop_front()
+	add(tick, _shortened(text))
+
+
+## Cut after a whole word if it's too long for a line.
+static func _shortened(text: String) -> String:
+	if text.length() <= MAX_LINE:
+		return text
+	var cut := text.left(MAX_LINE - 1)
+	return cut.left(maxi(cut.rfind(" "), 1)) + "…"
+
+
 func save_rows() -> Array:
 	return _entries.duplicate(true)
 
 
 func load_rows(rows: Array) -> void:
 	_entries = rows.duplicate(true)
+
+
+## `rows` as from JSON, where every number is a float.
+func load_history(rows: Array) -> void:
+	history.clear()
+	for row: Dictionary in rows:
+		history.append(row.merged({"tick": int(row["tick"])}, true))
+
+
+func load_news(rows: Array) -> void:
+	news.clear()
+	for row: Dictionary in rows:
+		news.append(row.merged({"tick": int(row["tick"])}, true))

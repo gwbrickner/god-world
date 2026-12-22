@@ -202,6 +202,12 @@
       "minLength": 1,
       "maxLength": 20,
       "description": "phase 7 (#290): the name picked from the request's `name_child`. The sim ignores one that wasn't offered. Left out when they didn't pick."
+    },
+    "news": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 240,
+      "description": "news triggers only (#291): one or two sentences on the day, for the village news"
     }
   },
   "allOf": [
@@ -222,6 +228,11 @@
             {
               "required": [
                 "recap"
+              ]
+            },
+            {
+              "required": [
+                "news"
               ]
             }
           ]

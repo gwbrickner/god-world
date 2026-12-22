@@ -121,3 +121,10 @@ Adding an optional field isn't a breaking change. Removing or renaming a field, 
 ### Trades (phase 7)
 
 #303, decision 0043. `villager_detail` carries `trade` (the label of the trade they keep) and `practice` (0 to 1, 1 = mastered). Both are left out for those without a trade.
+
+### History and news (phase 7)
+
+#291, decision 0040. Two messages, each sent once after `world_static` with everything there is, and after that with only the new entries, which the client adds to what it has. A `welcome` starts both over.
+
+- `history`: the village's permanent history, oldest first. Each entry has `tick`, `date`, `kind` (`birth`, `wedding`, `death`, `first` for the first finished building of a kind, `made` for a request built through build it), `text` and `villager_ids` (who it's about, who may be dead by now).
+- `news`: the daily news, the last 7 days at first. Each entry has `tick`, `date` and `text`.
