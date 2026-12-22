@@ -176,6 +176,10 @@ func die(villager: Villager, cause: String, world: RefCounted) -> void:
 		if villager.id in child.parents and world.ageing.stage_of(child) == "child":
 			child.house = Families.home_for(child, world)
 	world.died.emit(world, one, mourners)
+	var line := "%s died of %s at %d" % [one["name"], CAUSE_WORDS[cause], one["age"]]
+	var where := villager.house if villager.place.is_empty() else villager.place
+	var more := {"where": where, "cause": "nature", "them": mourners}
+	world.happenings.tell("death", line, [one["id"]], world, more)
 
 
 ## Family, and close friends.

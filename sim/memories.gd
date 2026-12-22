@@ -8,7 +8,6 @@ const BrainLink := preload("res://brain_link.gd")
 const Construction := preload("res://construction.gd")
 const Content := preload("res://content.gd")
 const Courting := preload("res://courting.gd")
-const Deaths := preload("res://deaths.gd")
 const Families := preload("res://families.gd")
 const Goals := preload("res://goals.gd")
 const Place := preload("res://place.gd")
@@ -58,14 +57,11 @@ func _init(world: World, brain: BrainLink, importance: Dictionary) -> void:
 		_orders[order["id"]] = order
 	world.need_got_urgent.connect(_on_need_got_urgent)
 	world.birthday.connect(_on_birthday)
-	world.died.connect(_on_died)
+	world.happened.connect(_on_happened)
 	world.recovered.connect(_on_recovered)
 	world.was_hurt.connect(_on_hurt)
 	world.courtship.connect(_on_courtship)
-	world.wedding.connect(_on_wedding)
 	world.moved_in.connect(_on_moved_in)
-	world.child_expected.connect(_on_child_expected)
-	world.child_born.connect(_on_child_born)
 	world.order_answered.connect(_on_order_answered)
 	world.goal_reached.connect(_on_goal_reached)
 	world.request_answered.connect(_on_request_answered)
@@ -90,6 +86,17 @@ func remember_talk(world: World, talk: Dictionary, summary: String) -> void:
 		line += ": %s" % summary
 		world.chronicle.add(talk["tick"], line)
 	_send(world, "talk", talk["who"], line, talk["related"], talk["tick"])
+
+
+## `heard` is from happenings.gd: how strongly -> the villagers who'll remember it like that.
+func _on_happened(world: World, one: Dictionary, memory: String, heard: Dictionary) -> void:
+	var about: Array = one["villager_ids"].duplicate()
+	if not one["where"].is_empty():
+		about.append(one["where"])
+	for importance: float in heard:
+		var ids: Array = heard[importance].map(func(v: Villager) -> String: return v.id)
+		var others := about.filter(func(id: String) -> bool: return id not in ids)
+		_send(world, memory, heard[importance], one["text"], others, one["tick"], importance)
 
 
 func _on_need_got_urgent(world: World, villager: Villager, need: Dictionary) -> void:
@@ -151,14 +158,6 @@ func _on_recovered(world: World, villager: Villager, carer: Villager) -> void:
 	_send(world, "did", [carer, villager], line, [], world.tick, _importance["death"])
 
 
-func _on_died(world: World, one: Dictionary, mourners: Array) -> void:
-	var cause: String = Deaths.CAUSE_WORDS[one["cause"]]
-	var line := "%s died of %s at %d" % [one["name"], cause, one["age"]]
-	world.chronicle.keep(world.tick, Chronicle.DEATH, line, [one["id"]])
-	if not mourners.is_empty():
-		_send(world, "death", mourners, line)
-
-
 func _on_courtship(world: World, a: Villager, b: Villager, event: String) -> void:
 	var line: String = COURTSHIPS[event] % [Wording.name_of(a, world), Wording.name_of(b, world)]
 	var is_from_god := event in [Courting.FORBIDDEN, Courting.ALLOWED]
@@ -167,52 +166,10 @@ func _on_courtship(world: World, a: Villager, b: Villager, event: String) -> voi
 		world.chronicle.add(world.tick, line)  # so the news can tell (#295)
 
 
-func _on_wedding(world: World, a: Villager, b: Villager, guests: Array) -> void:
-	var line := "%s and %s got married" % [Wording.name_of(a, world), Wording.name_of(b, world)]
-	world.chronicle.keep(world.tick, Chronicle.WEDDING, line, [a.id, b.id])
-	_send(world, "wedding", [a, b], line)
-	if not guests.is_empty():
-		_send(
-			world, "wedding", guests, line, [a.id, b.id], world.tick, _importance["wedding_guest"]
-		)
-
-
 func _on_moved_in(world: World, a: Villager, b: Villager, house: Place) -> void:
 	var names := [Wording.name_of(a, world), Wording.name_of(b, world)]
 	var where := Wording.place(house.id, world)
 	_send(world, "did", [a, b], "%s and %s moved in together at %s" % (names + [where]), [house.id])
-
-
-## The whole village sees it.
-func _on_child_expected(world: World, a: Villager, b: Villager) -> void:
-	var names := [Wording.name_of(a, world), Wording.name_of(b, world)]
-	var line := "%s and %s are expecting a child" % names
-	world.chronicle.add(world.tick, line)
-	_send_birth(world, _who_can_remember(world), line, [a.id, b.id], "birth_others")
-
-
-func _on_child_born(world: World, child: Villager) -> void:
-	var parents := Families.parents_of(child, world)
-	var names := parents.map(func(p: Villager) -> String: return Wording.name_of(p, world))
-	names.sort()
-	var line := "%s was born" % child.name
-	if not names.is_empty():
-		line += " to %s" % " and ".join(names)
-	world.chronicle.keep(world.tick, Chronicle.BIRTH, line, [child.id])
-	var kin := Families.kin(child, world).map(
-		func(one: Dictionary) -> String: return one["villager_id"]
-	)
-	var family := []
-	var others := []
-	for villager: Villager in _who_can_remember(world):
-		(family if villager.id in kin else others).append(villager)
-	_send_birth(world, family, line, [child.id], "birth")
-	_send_birth(world, others, line, [child.id], "birth_others")
-
-
-func _send_birth(world: World, who: Array, line: String, related: Array, how: String) -> void:
-	if not who.is_empty():
-		_send(world, "birth", who, line, related, world.tick, _importance[how])
 
 
 func _who_can_remember(world: World) -> Array:

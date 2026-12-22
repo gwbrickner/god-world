@@ -1,0 +1,9 @@
+{
+  "id": "death",
+  "keep": true,
+  "push": true,
+  "memory": "death",
+  "hears": {
+    "them": 0.9
+  }
+}

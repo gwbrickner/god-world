@@ -1,0 +1,7 @@
+{
+  "id": "expecting",
+  "memory": "birth",
+  "hears": {
+    "everyone": 0.4
+  }
+}

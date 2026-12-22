@@ -1,0 +1,10 @@
+{
+  "id": "wedding",
+  "keep": true,
+  "push": true,
+  "memory": "wedding",
+  "hears": {
+    "them": 0.9,
+    "near": 0.4
+  }
+}
