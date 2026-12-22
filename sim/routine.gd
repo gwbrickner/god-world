@@ -212,7 +212,7 @@ func _choose(villager: Villager, villagers: Array, world: RefCounted) -> void:
 		FORAGE: _score(villager, FORAGE),
 	}
 	var is_lonely: bool = scores[TALK] > FREE_TIME_SCORE
-	var best := IDLE if is_lonely and _has_company(villager, villagers) else WANDER
+	var best := IDLE if is_lonely and _has_company(villager, villagers, world) else WANDER
 	var best_score := FREE_TIME_SCORE
 	for activity: String in scores:
 		if scores[activity] > best_score and _can_do(activity, villager, villagers, world):
@@ -286,15 +286,15 @@ func _shortfall(villager: Villager, activity: String, level: float) -> float:
 
 ## Whether anyone else wants to talk too, even if they're still walking. If so,
 ## it's worth waiting for them instead of wandering off.
-func _has_company(villager: Villager, villagers: Array) -> bool:
+func _has_company(villager: Villager, villagers: Array, world: RefCounted) -> bool:
 	return villagers.any(
-		func(other: Villager) -> bool: return other != villager and _wants_company(other)
+		func(other: Villager) -> bool: return other != villager and _wants_company(other, world)
 	)
 
 
 ## Has nothing to do, and wants to talk more than they want to eat.
-func _wants_company(villager: Villager) -> bool:
-	if villager.activity not in [IDLE, WANDER] or villager.is_ill:
+func _wants_company(villager: Villager, world: RefCounted) -> bool:
+	if villager.activity not in [IDLE, WANDER] or world.ageing.stays_home(villager):
 		return false
 	return _score(villager, TALK) > maxf(FREE_TIME_SCORE, _score(villager, EAT))
 
@@ -504,7 +504,7 @@ func _find_partner(
 	if villager.is_walking():
 		return null
 	for other: Villager in villagers:
-		if other == villager or other.is_walking() or not _wants_company(other):
+		if other == villager or other.is_walking() or not _wants_company(other, world):
 			continue
 		var distance := villager.position.distance_to(other.position)
 		if distance > reach:
