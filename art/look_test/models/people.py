@@ -317,9 +317,11 @@ def far_figure(who: kit.Building, skin: str, hair_paint: str, top: str, trousers
     who.add(ball, skin, Matrix.Translation(HEAD), **far)
     if extra == "grower":
         who.add(kit.turned([(0.205, 0.78), (0.215, 0.95)], 7), hair_paint, Matrix.Translation((0, 0.045, 0)), **far)
+        who.part("hat")
         who.add(kit.turned([(0.355, 0.94), (0.215, 0.98), (0.07, 1.11)], 8), "hair_1", **far)
     else:
         who.add(kit.turned([(0.205, 0.80), (0.215, 0.95)], 7), hair_paint, Matrix.Translation((0, 0.045, 0)), **far)
+        who.part("hat")
         who.add(kit.turned([(0.245, 0.94), (0.225, 1.03), (0.08, 1.11)], 8), "clothes_warm", **far)
 
 
@@ -339,11 +341,16 @@ def person(folder: str, name: str, skin: str, hair_paint: str, style: str, top: 
         who.add(kit.turned([(0.012, 0.03), (0.034, -0.03), (0.026, -0.075)], 8), "clothes_cool", knot)
         arm(who, 1, [(0.150, 0.0, 0.612), (0.250, -0.012, 0.500), (0.215, -0.135, 0.455)], top, skin)
         arm(who, -1, [(-0.150, 0.0, 0.612), (-0.255, 0.0, 0.480), (-0.268, -0.125, 0.400)], top, skin)
+        who.part("carried")
         basket(who, Vector((0.235, -0.155, 0.275)))
+        who.part("tool")
         hoe(who, Vector((-0.268, -0.150, 0.395)))
+        who.part("hat")
         straw_hat(who)
     elif extra == "woodcutter":
+        who.part("hat")
         cap(who, "clothes_warm")
+        who.part("body")
         who.add(hoop(0.100, 0.665, 0.034, 0.9, 0.12), "wall_shaded")
         for side in (-1, 1):
             strap = [
@@ -354,13 +361,22 @@ def person(folder: str, name: str, skin: str, hair_paint: str, style: str, top: 
             who.add(kit.tube(strap, [0.017] * 3, 6), "timber-light")
         arm(who, 1, [(0.150, 0.0, 0.612), (0.255, 0.0, 0.492), (0.150, -0.185, 0.470)], top, skin)
         arm(who, -1, [(-0.150, 0.0, 0.612), (-0.255, 0.0, 0.492), (-0.170, -0.185, 0.470)], top, skin)
+        who.part("carried")
         for i, (x, y, z) in enumerate([(0, 0, 0), (0.0, -0.075, 0.012), (0.0, -0.036, 0.074)]):
             log = Matrix.Translation((-0.02 + x, -0.205 + y, 0.50 + z)) @ Matrix.Rotation(
                 math.pi / 2 + 0.06 * i, 4, "Y"
             )
             who.add(kit.turned([(0.040, -0.17), (0.042, 0.0), (0.040, 0.17)], 9), "timber", log)
             who.add(kit.turned([(0.031, -0.176), (0.031, 0.176)], 9), "path", log)
+    who.part("body")
     far_figure(who, skin, hair_paint, top, trousers, extra)
+    left, right = ((0.215, -0.135, 0.455), (-0.268, -0.125, 0.400))
+    if extra == "woodcutter":
+        left, right = ((0.150, -0.185, 0.470), (-0.170, -0.185, 0.470))
+    who.spot("hand_left", left)
+    who.spot("hand_right", right)
+    who.spot("back", (0, 0.17, 0.52))
+    who.spot("head", (0, 0.02, 1.0))
     who.finish(folder, budget=(6000, 1500, 300), drop=(0.05, 0.16))
 
 

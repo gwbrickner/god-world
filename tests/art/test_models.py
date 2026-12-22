@@ -1,7 +1,7 @@
 """Every model must fit the game: docs/art-bible.md, "Made to fit the game".
 
-models.json lists each model with its kind, the content file it belongs to, and the spots
-it marks. Variants like house_03 share the entry of the name without its number.
+models.json lists each model with its kind, the content file it belongs to, the parts that
+can be switched off, and the spots it marks. Variants like house_03 share the entry of the name without its number.
 """
 
 import json
@@ -95,6 +95,12 @@ def test_root_and_spots(model):
     assert not {"translation", "rotation", "scale", "matrix"} & set(made.root), "the root must be clean"
     for spot in known.get("spots", []):
         assert spot in made.spots
+
+
+def test_parts(model):
+    _, known, made = model
+    parts = {re.sub(r"_lod\d$", "", name) for name in made.meshes}
+    assert set(known.get("parts", [])) <= parts
 
 
 def test_levels_and_budget(model):

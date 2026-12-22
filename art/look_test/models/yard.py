@@ -151,6 +151,7 @@ def vegetables(folder: str) -> None:
         for i in range(9):
             clod = kit.blob(draw.uniform(0.22, 0.27), 0.42, 0.22, 1, i + row * 11)
             bed.add(clod, "dark_wood", put(-1.12 + i * 0.28, y + draw.uniform(-0.02, 0.02), 0.0))
+    bed.part("greens")
     for i in range(5):
         cabbage(bed, put(-1.0 + i * 0.5, -0.74, 0.08), draw.uniform(0.95, 1.2))
     for i in range(9):
@@ -166,6 +167,7 @@ def vegetables(folder: str) -> None:
                 foot + out * 0.11 + Vector((0, 0, draw.uniform(0.13, 0.2))),
             ]
             bed.add(kit.tube(line, [0.010, 0.017, 0.004], 5), draw.choice(["green", "green-dark"]))
+    bed.part("pumpkins")
     for i, x in enumerate((-0.85, 0.05, 0.86)):
         size = (0.17, 0.21, 0.15)[i]
         pumpkin = kit.turned(
@@ -238,6 +240,7 @@ def washing(folder: str) -> None:
         line.beam("timber", (x * 1.02, -0.26, 1.58), (x * 1.02, 0.26, 1.60), 0.075, 0.02)
     rope = [Vector((-1.72 + 3.44 * i / 16, 0, hang(-1.72 + 3.44 * i / 16))) for i in range(17)]
     line.add(kit.tube(rope, [0.011] * 17, 6), "wall_shaded")
+    line.part("clothes")
     for x, wide, tall, paint, sway in (
         (-1.12, 0.62, 0.78, "snow", 0.4),
         (-0.42, 0.40, 0.46, "clothes_warm", 2.0),
@@ -254,6 +257,7 @@ def washing(folder: str) -> None:
         for side in (-1, 1):
             peg = put(x + side * wide * 0.40, 0, hang(x + side * wide * 0.4) - 0.045)
             line.add(kit.rounded((0.024, 0.04, 0.085), 0.007, 1.0), "timber-light", peg)
+    line.part("body")
     tub = [(0.20, 0.0), (0.27, 0.20), (0.285, 0.21), (0.255, 0.205), (0.24, 0.12)]
     line.add(kit.turned(tub, 18), "timber-light", put(0.4, -0.55, 0.0))
     line.add(

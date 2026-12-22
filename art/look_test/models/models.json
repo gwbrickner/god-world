@@ -6,13 +6,38 @@
       "door",
       "smoke",
       "light"
+    ],
+    "parts": [
+      "flowers"
     ]
   },
   "grower": {
-    "kind": "person"
+    "kind": "person",
+    "spots": [
+      "hand_left",
+      "hand_right",
+      "back",
+      "head"
+    ],
+    "parts": [
+      "body",
+      "hat",
+      "carried"
+    ]
   },
   "woodcutter": {
-    "kind": "person"
+    "kind": "person",
+    "spots": [
+      "hand_left",
+      "hand_right",
+      "back",
+      "head"
+    ],
+    "parts": [
+      "body",
+      "hat",
+      "carried"
+    ]
   },
   "tree": {
     "kind": "tree"
@@ -42,10 +67,19 @@
     "kind": "prop"
   },
   "vegetables": {
-    "kind": "big_prop"
+    "kind": "big_prop",
+    "parts": [
+      "body",
+      "greens",
+      "pumpkins"
+    ]
   },
   "washing": {
-    "kind": "prop"
+    "kind": "prop",
+    "parts": [
+      "body",
+      "clothes"
+    ]
   },
   "woodpile": {
     "kind": "prop"
