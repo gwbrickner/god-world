@@ -25,15 +25,45 @@ func test_a_path_that_gets_more_worn_does_not_draw_the_ground_again() -> void:
 	assert_eq(hills.version, drawn + 1)
 
 
-func test_the_shore_runs_down_into_the_sea() -> void:
+## How far out the ground dips under the sea, that way.
+func _waterline(hills: Hills, way: Vector2, from: float) -> float:
+	var out := from
+	while hills.height_at(way.x * out, way.y * out) > Hills.SEA_LEVEL and out < 100.0:
+		out += 0.05
+	return out
+
+
+func test_the_coast_has_no_teeth() -> void:
 	var hills := Hills.new()
-	var island := _ground()
-	island["heights"].fill(0)
-	island["heights"][30] = -100  # the sim's sea, at 1, -59
-	hills.apply(island, 58.0)
-	assert_almost_eq(hills.height_at(57.0, 1.0), 0.0, 0.001)
-	assert_almost_eq(hills.height_at(1.0, -59.0), -0.5, 0.01, "not a step")
-	assert_almost_eq(hills.height_at(500.0, 0.0), Hills.SEA, 0.01)
+	var bumpy := _ground()
+	for i in 3600:
+		var at := Vector2(i % 60 - 29.5, i / 60 - 29.5) * 2.0
+		bumpy["heights"][i] = -100 if at.length() >= 60.0 else i * 7919 % 60
+	hills.apply(bumpy, 60.0)
+	for i in 180:
+		var out := _waterline(hills, Vector2.from_angle(TAU * i / 180.0), 50.0)
+		assert_almost_eq(out, 63.0, 0.15)
+	assert_almost_eq(hills.height_at(500.0, 0.0), -1.5, 1.1, "sea all around")
+	assert_lt(hills.height_at(500.0, 0.0), Hills.SEA_LEVEL)
+
+
+func test_a_bay_brings_the_sea_to_a_place() -> void:
+	var hills := Hills.new()
+	hills.apply(_ground(), 60.0)
+	var before := hills.height_at(-20.0, 0.0)
+	var bay := Hills.Bay.new()
+	bay.at = Vector2(0.0, 52.0)
+	bay.out = Vector2.DOWN  # toward +z
+	bay.line = -0.85
+	bay.half = 2.6
+	bay.inland = 1.9
+	hills.set_bays([bay] as Array[Hills.Bay])
+	assert_almost_eq(_waterline(hills, Vector2.DOWN, 50.5), 51.15, 0.6)
+	assert_almost_eq(hills.height_at(0.0, 50.5), Hills.SEA_LEVEL + Hills.DRY, 0.02)
+	for out in range(53, 70):
+		assert_lt(hills.height_at(0.0, out), Hills.SEA_LEVEL, "the sea goes on")
+	assert_almost_eq(hills.height_at(20.0, 52.0), 7.9, 0.01, "hills beside it stay")
+	assert_almost_eq(hills.height_at(-20.0, 0.0), before, 0.001)
 
 
 ## A message with hills that go up by 10 cm for each metre along x.
