@@ -47,12 +47,12 @@ under 8 ms.
 
 | Season, weather, time | ms a frame |
 | --- | --- |
-| summer, clear, noon | 5.18 |
-| summer, storm, noon | 5.34 |
-| summer, clear, night | 5.40 |
-| autumn, storm, night | 5.28 |
-| winter, clear, noon | 4.87 |
-| winter, storm, night | 4.95 |
+| summer, clear, noon | 5.19 |
+| summer, storm, noon | 5.33 |
+| summer, clear, night | 5.30 |
+| autumn, storm, night | 5.20 |
+| winter, clear, noon | 4.75 |
+| winter, storm, night | 5.00 |
 
 With 30 different houses, an earlier version of this village took the same time.
 
