@@ -188,6 +188,24 @@ func test_the_god_can_stop_a_building() -> void:
 		_world.step()
 
 
+func test_they_do_not_start_again_what_he_canceled() -> void:
+	_give({"wood": 200, "stone": 60})
+	_start()
+	assert_eq(_order("cancel_building", "field_1"), "")
+	_start()
+	assert_eq(_sites(), ["house_1"], "something else is fine")
+	assert_has(_offered(), "field", "and they may ask for it")
+	var store := SaveStore.new(DIR)
+	assert_true(store.write(_world), store.error)
+	var copy := NewWorld.create(_config)
+	assert_eq(copy.restore(store.read(store.path_for(_world.world_id))), "")
+	assert_eq(copy.self_build.stopped, {"field": _world.tick + 10 * DAY})
+	_world._tick += 9 * DAY
+	assert_false(_world.self_build.is_theirs("field", _world))
+	_world._tick += DAY
+	assert_true(_world.self_build.is_theirs("field", _world), "after a season they do")
+
+
 func test_the_god_can_stop_them_building_alone() -> void:
 	assert_eq(_menu_ids().filter(_is_about_it), ["stop_self_building"])
 	assert_eq(_order("stop_self_building", null), "")
