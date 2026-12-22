@@ -1,0 +1,11 @@
+{
+  "id": "care_for",
+  "label": "Care for",
+  "hint": "Look after someone who is ill: stay at their side until they're better. It can save them. For everyone, one of the family goes, or whoever is nearest.",
+  "target": "villager",
+  "can_wait": false,
+  "readback": {
+    "many": "look after {target}",
+    "one": "looks after {target}"
+  }
+}

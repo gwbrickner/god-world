@@ -66,8 +66,8 @@ func test_everyone_looks_back_once_a_day_when_they_go_to_bed() -> void:
 			assert_eq(_world.entities[id].activity, "sleep")
 			assert_eq(message["tick"], _world.tick)
 			asleep_since["%s %d" % [id, _world.entities[id].planned_day]] = true
-	assert_eq(_brain.got.size(), 24, "8 villagers, 3 evenings")
-	assert_eq(asleep_since.size(), 24)
+	assert_eq(_brain.got.size(), 21, "all but the child, 3 evenings")
+	assert_eq(asleep_since.size(), 21)
 	var schemas := MessageSchemas.new()
 	for message in _brain.got:
 		assert_eq(schemas.check(JSON.parse_string(JSON.stringify(message))), "")
@@ -94,7 +94,7 @@ func test_nothing_that_comes_back_changes_what_they_do() -> void:
 			body.merge({"re": request["request_id"], "villager_id": request["villager"]["id"]})
 			_brain.received.emit(_world, "action_response", body)
 			answered += 1
-	assert_eq(answered, 16)
+	assert_eq(answered, 14)
 	for villager: Villager in alone.entities_of("villager"):
 		assert_eq(_world.entities[villager.id].save_state(), villager.save_state())
 

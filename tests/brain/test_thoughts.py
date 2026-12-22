@@ -195,6 +195,12 @@ def test_the_prompt_names_the_family_without_husband_or_wife():
     assert "Family" not in build_prompt(REQUEST["body"] | {"villager": alone})
 
 
+def test_the_prompt_says_who_they_mourn():
+    assert "Grieving" not in build_prompt(REQUEST["body"])
+    sad = REQUEST["body"]["villager"] | {"mourning": ["Hanne Fenn", "Ana Reed"]}
+    assert "- Grieving for Hanne Fenn and Ana Reed, who died" in build_prompt(REQUEST["body"] | {"villager": sad})
+
+
 def test_without_weather_the_prompt_does_not_mention_it():
     situation = {k: v for k, v in REQUEST["body"]["situation"].items() if k != "weather"}
     prompt = build_prompt(REQUEST["body"] | {"situation": situation})

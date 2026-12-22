@@ -18,6 +18,11 @@ static func can_eat(villager: Villager, world: RefCounted) -> bool:
 	return not _held(villager).is_empty() or _store_with_food(villager, world) != null
 
 
+## In their hands.
+static func has_food(villager: Villager) -> bool:
+	return not _held(villager).is_empty()
+
+
 static func can_forage(villager: Villager, world: RefCounted) -> bool:
 	return _food_spot(villager, world) != null
 
@@ -40,6 +45,19 @@ static func set_off_to_eat(villager: Villager, hunger: float, world: RefCounted)
 	for item: String in Items.foods():
 		var units := ceili(maxf(FULL - hunger - villager.meal, 1.0) / Items.food(item))
 		if world.stores.reserve(villager, store.id, item, units, world) > 0:
+			return true
+	return false
+
+
+## For someone who stays at home: what they need to get full comes from the nearest store with
+## food, as if their family had brought it. Returns false if there's none.
+static func bring_to(villager: Villager, hunger: float, world: RefCounted) -> bool:
+	if not _held(villager).is_empty():
+		return true
+	for item: String in Items.foods():
+		var store: Place = world.stores.nearest_with(item, villager, world)
+		var units := ceili(maxf(FULL - hunger - villager.meal, 1.0) / Items.food(item))
+		if store != null and world.stores.bring(villager, store, item, units, world) > 0:
 			return true
 	return false
 
@@ -80,7 +98,8 @@ static func forage(villager: Villager, world: RefCounted) -> bool:
 		villager.task = {"id": Gathering.GATHER, "target": spot.id, "until_tick": 0}
 	if villager.place != spot.id:
 		return villager.walk_to(spot.id, world)
-	Gathering.work_a_minute(villager, villager.task, spot, 1.0, world)
+	var pace: float = world.ageing.forage_factor(villager)
+	Gathering.work_a_minute(villager, villager.task, spot, pace, world)
 	return _held(villager).is_empty()
 
 

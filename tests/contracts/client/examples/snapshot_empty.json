@@ -1,0 +1,15 @@
+{
+  "v": 1,
+  "type": "snapshot",
+  "id": "sim-000401",
+  "tick": 1442,
+  "body": {
+    "time_text": "spring day 2, year 1, 06:02",
+    "villagers": [],
+    "speed": {
+      "mode": "normal",
+      "until_tick": null
+    },
+    "village_empty": true
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "v": 1,
+  "type": "memory_event",
+  "id": "sim-000900",
+  "tick": 2890,
+  "body": {
+    "event_id": "ev-000041",
+    "villager_ids": [
+      "mira",
+      "tom"
+    ],
+    "kind": "death",
+    "text": "Hanne Fenn died of old age at 74.",
+    "importance": 0.9,
+    "related_ids": [
+      "well"
+    ]
+  }
+}

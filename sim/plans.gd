@@ -18,6 +18,8 @@ func _init(world: World, thoughts: Thoughts) -> void:
 
 
 func _on_day_started(world: World, villager: Villager) -> void:
+	if not world.ageing.plans_today(villager):
+		return
 	var on_answer := _on_answer.bind(villager.id, villager.planned_day)
 	var menu := Goals.menu(villager, world)
 	var others := world.entities_of("villager")
@@ -34,7 +36,7 @@ func _on_answer(world: World, body: Dictionary, villager_id: String, day: int) -
 	var villager := world.entities.get(villager_id) as Villager
 	if villager == null or body["status"] != "ok":
 		return
-	if villager.planned_day != day or world.is_bedtime():
+	if villager.planned_day != day or world.is_bedtime() or world.ageing.stays_home(villager):
 		return  # too late
 	if "propose" in body and not world.requests.ask_for(villager, body["propose"], world):
 		print("plan: %s can't ask for %s" % [villager.id, body["propose"]["building"]])

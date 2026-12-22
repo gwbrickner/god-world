@@ -242,7 +242,7 @@ def build_prompt(request: dict, memories: Mapping[str, list[str]] | None = None,
         name=villager["name"],
         age=villager["age"],
         life_stage=villager["life_stage"],
-        family=_family_line(villager.get("kin", [])),
+        family=_family_line(villager.get("kin", [])) + _mourning_line(villager.get("mourning", [])),
         traits=_numbers(villager["traits"]),
         skills=_numbers(villager["skills"]),
         trust=f"{villager['trust']:.2f}",
@@ -264,6 +264,12 @@ def _family_line(kin: list[dict]) -> str:
     if not kin:
         return ""
     return "- Family: " + ", ".join(f"{one['name']} ({_relation(one)})" for one in kin) + "\n"
+
+
+def _mourning_line(names: list[str]) -> str:
+    return (
+        f"- Grieving for {' and '.join(names)}, who died days ago. It weighs on everything they do.\n" if names else ""
+    )
 
 
 def _relation(one: dict) -> str:

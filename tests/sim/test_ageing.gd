@@ -106,7 +106,7 @@ func test_a_pair_goes_through_its_stages_together() -> void:
 
 func _config(years_per_season: float) -> Dictionary:
 	var config := Content.load_object("config", "world")
-	config["ageing"] = {"years_per_season": years_per_season}
+	config["ageing"]["years_per_season"] = years_per_season
 	return config
 
 

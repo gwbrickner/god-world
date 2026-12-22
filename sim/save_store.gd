@@ -13,17 +13,17 @@ extends RefCounted
 ## buildings that villagers asked for were part of the villagers, and move to the board.
 ## In v5 (before #249) there was no chronicle, so it starts empty.
 ## In v6 (before #286) villagers had an age that stayed the same, and no parents or partners.
-## All still load, and the next save turns the file into v7.
+## All still load, and the next save turns the file into v8.
 ##
 ## Every save is one transaction, so an interrupted save leaves the previous
 ## one intact. Changing the format needs a migration and an old-save test.
 
 const Requests := preload("res://requests.gd")
 
-const SAVE_VERSION := 7
+const SAVE_VERSION := 8
 
 ## Older versions this build can load.
-const READABLE_VERSIONS := [1, 2, 3, 4, 5, 6, 7]
+const READABLE_VERSIONS := [1, 2, 3, 4, 5, 6, 7, 8]
 
 const DEFAULT_DIR := "user://saves"
 const EXTENSION := "sqlite"
@@ -74,7 +74,7 @@ func write(world: RefCounted) -> bool:
 ## Returns {world_id, tick, entities: [{id, kind, state}], relationships: [[a, b,
 ## score]],
 ## goods: [[item, made, used]], has_starting_stock, requests, requests_made,
-## chronicle: [[tick, line]]}, and since v7
+## chronicle: [[tick, line]], dead (see deaths.gd)}, and since v7
 ## stages: [[a, b, stage]], or an empty
 ## Dictionary with `error` set.
 func read(path: String) -> Dictionary:
@@ -110,6 +110,7 @@ func _write_rows(db: Object, world: RefCounted) -> bool:
 		and _run(
 			db, "CREATE TABLE IF NOT EXISTS stages(a TEXT PRIMARY KEY, b TEXT UNIQUE, stage TEXT)"
 		)
+		and _run(db, "CREATE TABLE IF NOT EXISTS dead(id TEXT PRIMARY KEY, data TEXT)")
 		and _run(db, "CREATE TABLE IF NOT EXISTS chronicle(tick INTEGER, line TEXT)")
 		and _run(db, "SELECT value FROM meta WHERE key = 'tick'")
 	):
@@ -150,6 +151,16 @@ func _write_relationships(db: Object, world: RefCounted) -> bool:
 		return false
 	for row: Array in world.relationships.save_stage_rows():
 		if not _run(db, "INSERT INTO stages VALUES (?, ?, ?)", row):
+			return false
+	return _write_dead(db, world)
+
+
+func _write_dead(db: Object, world: RefCounted) -> bool:
+	if not _run(db, "DELETE FROM dead"):
+		return false
+	for one: Dictionary in world.deaths.save_rows():
+		var data := JSON.stringify(one, "", true, true)
+		if not _run(db, "INSERT INTO dead VALUES (?, ?)", [one["id"], data]):
 			return false
 	return true
 
@@ -202,6 +213,7 @@ func _read_rows(db: Object) -> Dictionary:
 	var requests := _read_requests(db) if version >= 5 else Requests.from_proposals(rows)
 	var chronicle := _read_chronicle(db) if version >= 6 else []
 	var families := _read_stages(db) if version >= 7 else {}
+	var dead := _read_dead(db) if version >= 8 else []
 	if not error.is_empty():
 		return {}
 	var saved := {
@@ -214,6 +226,7 @@ func _read_rows(db: Object) -> Dictionary:
 		"requests": requests,
 		"requests_made": int(meta.get("requests_made", requests.size())),
 		"chronicle": chronicle,
+		"dead": dead,
 	}
 	saved.merge(families)
 	return saved
@@ -261,6 +274,19 @@ func _read_stages(db: Object) -> Dictionary:
 		func(row: Dictionary) -> Array: return [row["a"], row["b"], row["stage"]]
 	)
 	return {"stages": rows}
+
+
+## Sets `error` if they can't be read.
+func _read_dead(db: Object) -> Array:
+	if not _run(db, "SELECT data FROM dead ORDER BY rowid"):
+		return []
+	var dead: Array = db.query_result.map(
+		func(row: Dictionary) -> Variant: return JSON.parse_string(row["data"])
+	)
+	if dead.any(func(one: Variant) -> bool: return not one is Dictionary):
+		error = "the dead have unreadable data"
+		return []
+	return dead
 
 
 ## Sets `error` if it can't be read.

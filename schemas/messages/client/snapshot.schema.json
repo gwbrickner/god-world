@@ -61,6 +61,13 @@
           "job": {
             "$ref": "../common.schema.json#/$defs/line",
             "description": "the label of their job (#198); left out for children and elders"
+          },
+          "health": {
+            "enum": [
+              "ill",
+              "starving"
+            ],
+            "description": "phase 7: left out while they're well. `ill`: an elder before dying of old age (#287). `starving`: sick from hunger (#288)."
           }
         }
       }
@@ -215,7 +222,8 @@
           "kind": {
             "enum": [
               "building",
-              "idea"
+              "idea",
+              "help"
             ]
           },
           "title": {
@@ -283,6 +291,10 @@
           }
         }
       }
+    },
+    "village_empty": {
+      "const": true,
+      "description": "phase 7 (#288): everyone has died. Left out otherwise."
     }
   }
 }

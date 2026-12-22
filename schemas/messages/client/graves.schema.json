@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/gwbrickner/god-world/schemas/messages/client/graves.schema.json",
+  "title": "graves (sim -> client)",
+  "description": "phase 7 (#288): every grave. Sent after world_static, and again with the whole list whenever a grave is added. Graves aren't places: people walk past them.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "graves"
+  ],
+  "properties": {
+    "graves": {
+      "type": "array",
+      "maxItems": 2000,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "age",
+          "tick",
+          "cause",
+          "x",
+          "z"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "../common.schema.json#/$defs/id"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "age": {
+            "type": "number",
+            "minimum": 0
+          },
+          "tick": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "cause": {
+            "enum": [
+              "old_age",
+              "hunger"
+            ]
+          },
+          "x": {
+            "type": "number"
+          },
+          "z": {
+            "type": "number"
+          }
+        }
+      }
+    }
+  }
+}

@@ -26,6 +26,7 @@ static func entries(
 				func(entity: RefCounted) -> bool:
 					return (
 						entity.id != except
+						and (entity.kind != "villager" or not world.ageing.is_small(entity))
 						and (entity.kind != "place" or entity.is_built())
 						and (not is_possible.is_valid() or is_possible.call(kind, entity))
 					)
