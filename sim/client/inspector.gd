@@ -1,7 +1,11 @@
 extends PanelContainer
-## The panel about the selected villager: who they are, what they're doing, all
-## their needs and what's on their mind. What doesn't fit scrolls, below the needs.
+## The panel about the selected villager: who they are, what they're doing, all their needs,
+## their family and what's on their mind. What doesn't fit scrolls, below the needs. For
+## someone who died, it's who they were. Clicking a relative chooses them.
 
+signal person_chosen(id: String)
+
+const People := preload("res://client/people.gd")
 const ViewModel := preload("res://client/view_model.gd")
 
 const WIDTH := 320.0
@@ -26,9 +30,12 @@ var _bars: Dictionary[String, ProgressBar] = {}
 var _rows := VBoxContainer.new()
 var _scroll := ScrollContainer.new()
 var _scrolled := VBoxContainer.new()
+var _family := RichTextLabel.new()
+var _known := Label.new()
 var _people := Label.new()
 var _mind := Label.new()
 var _shown_id := ""
+var _shown_family := []
 
 
 func _init() -> void:
@@ -44,10 +51,17 @@ func _init() -> void:
 	for label: Label in [_title, _about, _activity]:
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_needs.columns = 2
-	for label: Label in [_people, _mind]:
+	for label: Label in [_known, _people, _mind]:
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		label.add_theme_font_size_override("font_size", SMALL_FONT)
 		_scrolled.add_child(label)
+	_family.bbcode_enabled = true
+	_family.fit_content = true
+	_family.scroll_active = false
+	_family.add_theme_font_size_override("normal_font_size", SMALL_FONT)
+	_family.meta_clicked.connect(func(id: Variant) -> void: person_chosen.emit(str(id)))
+	_scrolled.add_child(_family)
+	_scrolled.move_child(_family, 0)
 	_scrolled.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_scroll.add_child(_scrolled)
@@ -64,16 +78,24 @@ func _gui_input(event: InputEvent) -> void:
 
 ## Uses the snapshot for what changes and the details for the rest.
 func show_villager(model: ViewModel) -> void:
-	visible = model.selected in model.villagers
+	var is_dead := model.is_dead(model.selected)
+	visible = model.selected in model.villagers or is_dead
 	if not visible:
+		return
+	_show_family(model)
+	for part: Control in [_activity, _needs, _known, _people, _mind]:
+		part.visible = not is_dead
+	if _shown_id != model.selected:
+		_shown_id = model.selected
+		_scroll.scroll_vertical = 0
+	if is_dead:
+		_show_the_dead(model.people[model.selected])
 		return
 	var villager := model.villagers[model.selected]
 	_title.text = villager.name
 	_about.text = "%s family" % villager.family.capitalize()
 	if not model.details.is_empty():
-		_about.text += ", age %d" % model.details["age"]
-		if "job" in model.details:
-			_about.text += ", %s" % model.details["job"]
+		_about.text += _about_text(model.details)
 		if "tool" in model.details:
 			var uses: int = model.details["tool"]
 			_about.text += "\nTool, %d use%s left" % [uses, "" if uses == 1 else "s"]
@@ -82,14 +104,65 @@ func show_villager(model: ViewModel) -> void:
 		_make_bars(villager.needs.keys())
 	for need in _bars:
 		_bars[need].value = villager.needs[need]
+	_known.text = _known_text(model.details)
+	_known.visible = not _known.text.is_empty()
 	_people.text = _people_text(model)
 	_people.visible = not _people.text.is_empty()
 	_mind.text = _mind_text(model.details)
 	_mind.visible = not _mind.text.is_empty()
-	if _shown_id != model.selected:
-		_shown_id = model.selected
-		_scroll.scroll_vertical = 0
 	_fit()
+
+
+func _show_the_dead(person: Dictionary) -> void:
+	_title.text = person["name"]
+	_about.text = "%s family\n%s" % [person["family"].capitalize(), People.death_text(person)]
+	_fit()
+
+
+func _show_family(model: ViewModel) -> void:
+	var now := [model.selected, model.people_version]
+	if _shown_family == now:
+		return
+	_shown_family = now
+	_family.text = People.family_text(model.selected, model)
+	_family.visible = not _family.text.is_empty()
+
+
+## What the details add to their family's name: age, work and health.
+static func _about_text(details: Dictionary) -> String:
+	var parts := PackedStringArray(["age %d" % details["age"]])
+	if "job" in details:
+		parts.append(details["job"])
+	var text := ", " + ", ".join(parts)
+	if "health" in details:
+		var health: String = details["health"]
+		text += "\n%s" % People.HEALTH.get(health, health.capitalize())
+	return text
+
+
+## Their trade, and what they and their family are known for. Each only if the server sent it.
+static func _known_text(details: Dictionary) -> String:
+	var lines := PackedStringArray()
+	if "expecting" in details:
+		lines.append("Expecting a child")
+	if "trade" in details:
+		var practice := _practice_text(details.get("practice", 0.0))
+		lines.append("Trade: %s, %s" % [details["trade"], practice])
+	if "reputation" in details:
+		lines.append("One of %s" % details["reputation"])
+	if "feuds" in details:
+		lines.append("Feuding with %s" % " and ".join(details["feuds"]))
+	for habit: String in details.get("habits", []):
+		lines.append(habit.left(1).to_upper() + habit.substr(1))
+	return "\n".join(lines)
+
+
+static func _practice_text(practice: float) -> String:
+	if practice >= 1.0:
+		return "a master"
+	return (
+		"new to it" if practice < 0.1 else "%d%% of the way to a master" % floori(practice * 100.0)
+	)
 
 
 ## Makes the scrolling part as tall as its text, or as the window has room for.
@@ -108,7 +181,7 @@ func text() -> String:
 	var lines := [_title.text, _about.text, _activity.text]
 	for need in _bars:
 		lines.append("%s %d" % [need, roundi(_bars[need].value)])
-	lines.append_array([_people.text, _mind.text])
+	lines.append_array([_family.get_parsed_text(), _known.text, _people.text, _mind.text])
 	return "\n".join(lines)
 
 

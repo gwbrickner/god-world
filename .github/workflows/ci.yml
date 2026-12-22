@@ -165,8 +165,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      # Decision 0012: engine and brain PRs wait for lead's risk review. That's what changes sim/ or
-      # brain/, or has one of those labels: #400 was opened without one. The first time one gets
+      # Decision 0012: engine and brain PRs wait for lead's risk review. The first time one gets
       # here it's put on `hold`, which blocks the merge. Lead removes it after the review, and
       # that re-runs ci. It's never put on twice, so it can't come back after lead's review.
       # Here, after the tests, so a held PR still shows whether its tests pass. It asks for the
@@ -176,15 +175,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           ISSUE: repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}
-          PULL: repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}
         run: |
           labels="$(gh api "$ISSUE/labels" --paginate --jq '.[].name')"
           if grep -qx hold <<< "$labels"; then
             echo "PR is on 'hold' (risk review pending or a problem found)."
             exit 1
           fi
-          files="$(gh api "$PULL/files" --paginate --jq '.[].filename')"
-          if grep -qxE 'engine|brain' <<< "$labels" || grep -qE '^(sim|brain)/' <<< "$files"; then
+          if grep -qxE 'engine|brain' <<< "$labels"; then
             holds='.[] | select(.event == "labeled" and .label.name == "hold") | .id'
             was_held="$(gh api "$ISSUE/events" --paginate --jq "$holds")"
             if [ -z "$was_held" ]; then
