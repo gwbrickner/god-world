@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" stroke-linecap="round" stroke-linejoin="round" fill="none">
+<g transform="translate(2 12) scale(0.82)"><path d="M4 40C0 24 14 14 30 14C46 14 60 24 56 40C54 46 6 46 4 40Z" fill="#DDA94A" />
+<path d="M5 38C16 42 44 42 56 37C55 45 6 46 5 38Z" fill="#A9742C" />
+<path d="M4 40C0 24 14 14 30 14C46 14 60 24 56 40C54 46 6 46 4 40ZM18 20 23 30M30 18 34 29M42 20 45 30" fill="none" stroke="#3B2F25" stroke-width="3.66"/>
+</g><path d="M30.5 41a12.5 12.5 0 1 0 25 0a12.5 12.5 0 1 0 -25 0Z" fill="#BF3A2B" />
+<path d="M35.875 37.25a2.75 2.75 0 1 0 5.5 0a2.75 2.75 0 1 0 -5.5 0Z" fill="#D88C84" />
+<path d="M30.5 41a12.5 12.5 0 1 0 25 0a12.5 12.5 0 1 0 -25 0Z" fill="none" stroke="#3B2F25" stroke-width="3.0" />
+<path d="M43 28.5q0 -4 3 -6" fill="none" stroke="#3B2F25" stroke-width="3.0" />
+<g transform="translate(45 27) rotate(62) scale(0.42)"><path d="M0 0C-13 -8 -13 -24 0 -34C13 -24 13 -8 0 0Z" fill="#4F9145" />
+<path d="M0 0C13 -8 13 -24 0 -34Z" fill="#4B7B3E" />
+<path d="M0 0C-13 -8 -13 -24 0 -34C13 -24 13 -8 0 0ZM0 0V-20" fill="none" stroke="#3B2F25" stroke-width="7.14"/>
+</g>
+</svg>

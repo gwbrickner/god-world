@@ -57,6 +57,7 @@ timeout 60 "$GODOT" --headless --path "$ROOT/sim" -- --self-test "ws://127.0.0.1
   || fail "client self-test failed"
 grep -q '^self-test: the client works' "$TMP/app.log" || fail "client self-test didn't say it worked"
 grep -qE '^self-test: [1-9][0-9]* of [0-9]+ places have a model' "$TMP/app.log" || fail "the client found no models"
+grep -qE '^self-test: [1-9][0-9]* of [0-9]+ villagers are people' "$TMP/app.log" || fail "the client found no kit for people"
 for bad in "" "not an address"; do
   timeout 60 "$GODOT" --headless --path "$ROOT/sim" -- --self-test "$bad" >"$TMP/bad.log" 2>&1
   [ $? -eq 1 ] || fail "client self-test accepted the address '$bad'"

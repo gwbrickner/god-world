@@ -1,0 +1,9 @@
+# An hourly backup of the real world; see infra/README.md. Installed once by hand.
+[Unit]
+Description=god-world: a backup of the real world
+
+[Service]
+Type=oneshot
+ExecStart=%h/godworld-live/current/infra/live.py backup
+CPUAffinity=11
+Nice=10

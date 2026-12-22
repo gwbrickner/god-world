@@ -16,6 +16,7 @@
         <p id="clock" class="clock"></p>
         <p id="date" class="date">The village</p>
         <p id="speed" class="speed"></p>
+        <p id="era" class="era"></p>
       </div>
     </header>
     <main>
@@ -36,6 +37,7 @@
         </button>
         <button id="open-news" class="quiet" type="button" aria-pressed="false">News</button>
         <button id="open-families" class="quiet" type="button" aria-pressed="false">Families</button>
+        <button id="open-knowledge" class="quiet" type="button" aria-pressed="false">Knowledge</button>
       </nav>
       <section id="village-screen">
         <h1 id="count" hidden></h1>
@@ -66,6 +68,16 @@
           <p id="tree-title" class="name"></p>
           <p id="tree-lines" class="lines"></p>
         </div>
+      </section>
+      <section id="knowledge-screen" hidden>
+        <h1 id="era-title">Knowledge</h1>
+        <p id="era-line" class="note" hidden></p>
+        <h2>Learning now</h2>
+        <p id="no-learning" class="note empty" hidden>There's nothing left for them to learn right now.</p>
+        <ul id="learning" class="cards"></ul>
+        <h2>What they know</h2>
+        <p id="no-known" class="note empty" hidden>Nothing yet beyond what everyone knows.</p>
+        <ul id="known" class="cards"></ul>
       </section>
       <section id="map-screen" hidden>
         <div class="map-frame">

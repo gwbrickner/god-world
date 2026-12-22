@@ -1,0 +1,15 @@
+# The phone panel of the real world, as a systemd *user* service on the live server.
+# infra/live.py installs it with each version.
+[Unit]
+Description=god-world: the panel of the real world
+
+[Service]
+# Every address, so that a phone can reach it. The page has no login, which is
+# fine only because this server is reached over Tailscale alone.
+ExecStart=%h/godworld-live/current/infra/panel-server.py --port 8771 --bind 0.0.0.0
+Restart=on-failure
+RestartSec=5
+CPUAffinity=11
+
+[Install]
+WantedBy=default.target
