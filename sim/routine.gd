@@ -616,8 +616,10 @@ func _score(villager: Villager, activity: String, world: RefCounted) -> float:
 		if need["active"] and need["satisfied_by"] == activity:
 			var value: float = villager.needs[need["id"]]
 			var act_below: float = need["act_below"]
-			if activity == TALK and world.courting.sweetheart_of(villager, world) != null:
-				act_below += COUPLES_TALK_SOONER
+			# Only asked when it could make a difference, because everyone asks it of everyone.
+			if activity == TALK and act_below + COUPLES_TALK_SOONER - value > score:
+				if world.courting.sweetheart_of(villager, world) != null:
+					act_below += COUPLES_TALK_SOONER
 			score = maxf(score, act_below - value)
 			is_full = is_full and value >= FULL
 	if villager.activity == activity and (activity == TALK or not is_full):
@@ -688,10 +690,10 @@ func _find_partner(
 	if villager.is_walking():
 		return null
 	for other: Villager in villagers:
-		if other == villager or other.is_walking() or not _wants_company(other, world):
+		if other == villager or other.is_walking():
 			continue
 		var distance := villager.position.distance_to(other.position)
-		if distance > reach:
+		if distance > reach or not _wants_company(other, world):
 			continue
 		var is_sweetheart: bool = world.courting.sweetheart_of(villager, world) == other
 		if world.feuds.are_feuding(villager, other) and not is_sweetheart:
