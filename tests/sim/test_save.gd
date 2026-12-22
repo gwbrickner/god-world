@@ -119,6 +119,11 @@ func test_save_format_v6() -> void:
 		db.query_result,
 		[
 			{
+				"key": "debts",
+				"value": '{"loans":[],"off":{},"season":0,"worked":{}}',
+				"type": "text"
+			},
+			{
 				"key": "eras",
 				"value": '{"current":"medieval","due":false,"until":0}',
 				"type": "text"
