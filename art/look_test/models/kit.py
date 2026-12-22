@@ -463,14 +463,18 @@ class Straw:
 
     PAINTS = ("roof", "roof", "roof-straw", "roof-dark")
 
-    def __init__(self, draw: random.Random):
+    def __init__(self, draw: random.Random, paints=PAINTS, blunt: float = 0.86):
+        """`blunt` is how wide a bundle still is at its cut end. Wide ones look like tiles
+        from afar, so the simple level has pointed ones."""
         self.draw = draw
+        self.paints = paints
+        self.blunt = blunt
         self.parts = {}
 
     def bundle(self, root: Vector, tip: Vector, out: Vector, width: float, thick: float, paint="", under=False) -> None:
         """One bundle, lying from root to tip with a ragged cut end. `out` is away from the roof."""
         draw = self.draw
-        paint = paint or draw.choice(self.PAINTS)
+        paint = paint or draw.choice(self.paints)
         if paint not in self.parts:
             self.parts[paint] = bmesh.new()
             self.parts[paint].verts.layers.float.new("tone")
@@ -481,7 +485,7 @@ class Straw:
         across = along.cross(out).normalized()
         out = across.cross(along)
         rows = []
-        for t, wide, high in ((0.0, 0.85, 0.7), (0.80, 1.08, 1.0), (1.0, 0.86, 0.62)):
+        for t, wide, high in ((0.0, 0.85, 0.7), (0.80, 1.08, 1.0), (1.0, self.blunt, 0.62)):
             row = []
             for u, up in ((-1.0, 0.05), (-0.42, 0.9), (0.38, 1.0), (1.0, 0.05)):
                 at = root.lerp(tip, t) + across * (u * wide * width / 2) + out * (up * high * thick)

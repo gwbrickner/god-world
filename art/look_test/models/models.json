@@ -11,6 +11,115 @@
       "flowers"
     ]
   },
+  "storehouse": {
+    "kind": "building",
+    "content": "buildings/storehouse",
+    "spots": [
+      "door",
+      "light"
+    ]
+  },
+  "workshop": {
+    "kind": "building",
+    "content": "buildings/workshop",
+    "spots": [
+      "door",
+      "smoke",
+      "light",
+      "work"
+    ]
+  },
+  "bakery": {
+    "kind": "building",
+    "content": "buildings/bakery",
+    "spots": [
+      "door",
+      "smoke",
+      "light",
+      "work"
+    ],
+    "parts": [
+      "goods"
+    ]
+  },
+  "drying_rack": {
+    "kind": "place",
+    "content": "buildings/drying_rack",
+    "spots": [
+      "work"
+    ],
+    "parts": [
+      "goods"
+    ]
+  },
+  "well": {
+    "kind": "place",
+    "content": "places/well",
+    "spots": [
+      "work",
+      "light"
+    ]
+  },
+  "field": {
+    "kind": "land",
+    "size": [
+      8,
+      6
+    ],
+    "spots": [
+      "work"
+    ],
+    "states": [
+      "empty",
+      "planted",
+      "growing",
+      "ripe"
+    ]
+  },
+  "animal_pen": {
+    "kind": "land",
+    "size": [
+      6,
+      5
+    ],
+    "spots": [
+      "work",
+      "door",
+      "seat"
+    ],
+    "parts": [
+      "ground",
+      "shelter"
+    ],
+    "states": [
+      "whole",
+      "broken"
+    ]
+  },
+  "building_site": {
+    "kind": "place",
+    "size": [
+      6,
+      5
+    ],
+    "spots": [
+      "work"
+    ],
+    "parts": [
+      "ground",
+      "scaffold",
+      "materials"
+    ]
+  },
+  "anvil": {
+    "kind": "prop"
+  },
+  "grindstone": {
+    "kind": "prop"
+  },
+  "workbench": {
+    "kind": "prop"
+  },
   "grower": {
     "kind": "person",
     "spots": [
@@ -64,7 +173,11 @@
     "kind": "prop"
   },
   "fence": {
-    "kind": "prop"
+    "kind": "prop",
+    "states": [
+      "whole",
+      "broken"
+    ]
   },
   "vegetables": {
     "kind": "big_prop",

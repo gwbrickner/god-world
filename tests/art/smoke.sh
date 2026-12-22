@@ -26,4 +26,8 @@ run "scene" --quit-after 5
 grep -q 'look-test: scene ready' "$LOG" || fail "ready marker missing"
 run "village" --quit-after 5 -- --village
 grep -q 'look-test: scene ready' "$LOG" || fail "ready marker missing in the village"
+run "small village" --quit-after 5 -- --small-village
+grep -q 'look-test: scene ready' "$LOG" || fail "ready marker missing in the small village"
+run "contact sheets" res://sheet.tscn --quit-after 5
+grep -q 'sheet: ready' "$LOG" || fail "ready marker missing in the contact sheets"
 echo "LOOK TEST OK"

@@ -12,16 +12,28 @@ var _random := RandomNumberGenerator.new()
 var _path: PackedVector2Array
 var _height_at: Callable
 var _beds: Array[Rect2]
+## Says where nothing grows: inside buildings and on trodden ground.
+var _taken: Callable
 
 
-func _init(path: PackedVector2Array, height_at: Callable, beds: Array[Rect2]) -> void:
+func _init(
+	path: PackedVector2Array, height_at: Callable, beds: Array[Rect2], taken: Callable
+) -> void:
 	_random.seed = 21
 	_path = path
 	_height_at = height_at
 	_beds = beds
+	_taken = taken
 
 
-func fill(trees: Array[Vector2], fences: Array[Vector2]) -> void:
+## `homes` are other buildings: where, which way they're turned, and half their size.
+func fill(trees: Array[Vector2], fences: Array[Vector2], homes: Array[Array]) -> void:
+	for home in homes:
+		for i in 240:
+			var beside := _beside(home[2], 0.30).rotated(-deg_to_rad(home[1]))
+			_put("grass", home[0] + beside, 0.5, 1.0 if i % 7 else 1.7)
+		for i in 4:
+			_cluster(home[0] + _beside(home[2], 0.35).rotated(-deg_to_rad(home[1])), 5, 0.22)
 	for i in _path.size() - 1:
 		var length := _path[i].distance_to(_path[i + 1])
 		var out := (_path[i + 1] - _path[i]).orthogonal().normalized()
@@ -38,11 +50,11 @@ func fill(trees: Array[Vector2], fences: Array[Vector2]) -> void:
 			var at := _path[i].lerp(_path[i + 1], (n + _random.randf()) / (length * 1.5))
 			_put("path_stone", at + out * _random.randf_range(-0.36, 0.36), 0.7, 1.25, true)
 	for i in 620:
-		_put("grass", _beside_house(0.30), 0.5, 1.0)
+		_put("grass", _beside(HOUSE_HALF, 0.30), 0.5, 1.0)
 	for i in 60:
-		_put("grass", _beside_house(0.10), 1.3, 1.9)
+		_put("grass", _beside(HOUSE_HALF, 0.10), 1.3, 1.9)
 	for i in 15:
-		_cluster(_beside_house(0.35), 5, 0.22)
+		_cluster(_beside(HOUSE_HALF, 0.35), 5, 0.22)
 	for tree in trees:
 		for i in 110:
 			var far := _random.randf_range(0.45, 1.5)
@@ -100,13 +112,13 @@ func _shuffle(places: Array) -> void:
 		places[j] = kept
 
 
-func _beside_house(spread: float) -> Vector2:
+func _beside(half: Vector2, spread: float) -> Vector2:
 	var along := _random.randf_range(-1.0, 1.0)
 	var side := 1.0 if _random.randf() < 0.5 else -1.0
 	var off := absf(_random.randfn(0.0, spread))
 	if _random.randf() < 0.5:
-		return Vector2(along * HOUSE_HALF.x, side * (HOUSE_HALF.y + off))
-	return Vector2(side * (HOUSE_HALF.x + off), along * HOUSE_HALF.y)
+		return Vector2(along * half.x, side * (half.y + off))
+	return Vector2(side * (half.x + off), along * half.y)
 
 
 ## A few flowers of one kind, close together.
@@ -119,6 +131,8 @@ func _cluster(middle: Vector2, count: int, spread: float) -> void:
 
 func _put(kind: String, at: Vector2, small: float, large: float, on_path := false) -> void:
 	if absf(at.x) < HOUSE_HALF.x and absf(at.y) < HOUSE_HALF.y:
+		return
+	if _taken.call(at):
 		return
 	for bed in _beds:
 		if bed.has_point(at):
