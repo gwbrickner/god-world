@@ -51,6 +51,8 @@ func describe() -> Array:
 			var about := {}
 			for key: String in ["id", "label", "line", "needs", "dangerous"]:
 				about[key] = kind[key]
+			if "on" in kind:
+				about["on"] = kind["on"]
 			if "gives" in kind:
 				about["count"] = int(kind["gives"].values()[0])
 			return about
