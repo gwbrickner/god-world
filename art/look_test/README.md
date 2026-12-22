@@ -28,7 +28,8 @@ godot --path art/look_test res://sheet.tscn -- --sheet=buildings   # shots/sheet
 ```
 
 The sheets are `buildings`, `houses`, `land`, `places`, `gather`, `dig`, `memory`, `people`,
-`people_any` and `people_at_work`.
+`people_any`, `people_at_work`, `animals`, `shore` and `first_day`, which is one big picture of
+the beach where the first families landed.
 
 Keys: 1 to 7 change the view, S the season, W the weather, T the time of day, and Space
 steps through all of them. More arguments: `--look=winter,storm,night`,
@@ -66,14 +67,15 @@ With 30 different houses, an earlier version of this village took the same time.
 | `small_village.gd` | What stands in the small village, and who lives there |
 | `model_set.gd` | Puts a model in the scene: paint, levels of detail, wind |
 | `people.gd`, `people.json` | Puts together a villager: size, trade, clothes, hair, colours and pose |
-| `sheet.gd`, `sheet_people.json`, `sheet_places.json` | The contact sheets |
+| `animals.gd`, `animals.json` | Puts an animal in the scene: its coat, its pose, hen or rooster |
+| `sheet.gd`, `sheet_*.json` | The contact sheets |
 | `ground_map.gd` | Worn trails and the shade beside walls, in one small texture for the ground |
 | `mood.gd` | Season, weather and time of day: numbers and colours that blend |
 | `paints.gd` | The two materials everything shares, and the palette texture they read |
 | `weather_fall.gd` | Rain, snow, petals and falling leaves |
 | `scatter.gd` | Where the grass, flowers, bushes and stones go |
 | `shapes.gd` | The ground's shape |
-| `models/` | The models: a `.py` script makes each `.glb`, from the parts in `kit.py`. `shell.py` has walls, roofs, doors and windows for every building. `house.py`, `works.py` (store, workshop, bakery, rack), `land.py` (field, pen, building site) and `places.py` (well, graves, monument) use them. `nature.py` makes the places where people gather, `items.py` small things. `people.py` makes the villagers |
+| `models/` | The models: a `.py` script makes each `.glb`, from the parts in `kit.py`. `shell.py` has walls, roofs, doors and windows for every building. `house.py`, `works.py` (store, workshop, bakery, rack), `land.py` (field, pen, building site) and `places.py` (well, graves, monument) use them. `nature.py` makes the places where people gather, `shore.py` the wreck, the boat and crates, `animals.py` the animals, and `items.py` small things. `people.py` makes the villagers |
 | `models/models.json` | What each model is, for the check |
 | `shaders/` | The painted feel (`paint.gdshaderinc`), shared by the models and the ground, and the sky |
 | `shots/` | The latest pictures |

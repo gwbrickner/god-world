@@ -149,7 +149,10 @@ const SHEETS := {
 
 ## More sheets, written the same way.
 const FILES: Array[String] = [
-	"res://sheet_people.json", "res://sheet_places.json", "res://sheet_animals.json"
+	"res://sheet_people.json",
+	"res://sheet_places.json",
+	"res://sheet_animals.json",
+	"res://sheet_shore.json",
 ]
 
 var _sheets := _all_sheets()

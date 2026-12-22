@@ -110,16 +110,17 @@ def shore(folder: str) -> None:
     """A long beach and the sea, for pictures. In the game the land itself has them."""
     place = kit.Building("shore", seed=109, part="sand")
     line = waterline(20.0, 0.0, 0.35, 60)
-    dunes = [(x, -4.6 - 0.8 * math.sin(x * 0.5) - 0.4 * math.sin(x * 1.3)) for x, _ in line]
+    line = [(-150.0, 0.0), *line, (150.0, 0.0)]
+    dunes = [(x, -7.4 - 0.8 * math.sin(x * 0.5) - 0.4 * math.sin(x * 1.3)) for x, _ in line]
     flat(place, [*dunes, *[(x, y + 0.6) for x, y in reversed(line)]], 0.012, "path-light")
     place.part("sea")
-    flat(place, [*line, (20.0, 30.0), (-20.0, 30.0)], 0.016, "clothes_cool-light")
+    flat(place, [*line, (320.0, 320.0), (-320.0, 320.0)], 0.016, "clothes_cool-light")
     for off, thick in ((0.04, 0.045), (0.75, 0.022)):
         foam = [Vector((x, y + off, 0.02)) for x, y in line]
         place.add(kit.tube(foam, [thick] * len(foam), 5), "snow", lods=(0, 1))
     draw = place.random
-    for _ in range(70):
-        x, at, wide = draw.uniform(-18, 18), 1.6 + 26 * draw.random() ** 1.6, draw.uniform(0.3, 0.7)
+    for _ in range(110):
+        x, at, wide = draw.uniform(-32, 26), 1.6 + 44 * draw.random() ** 1.6, draw.uniform(0.3, 0.7)
         ring = [Vector((x + wide * math.cos(a), at + wide * 0.3 * math.sin(a), 0.018)) for a in (0.3, 1.0, 1.8, 2.6)]
         place.add(kit.tube(ring, [0.004, 0.022, 0.022, 0.004], 4), "snow", lods=(0,))
     place.finish(folder, budget=(6000, 3000, 900), drop=(0.0, 0.0))
