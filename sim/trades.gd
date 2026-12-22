@@ -14,6 +14,7 @@ const Farming := preload("res://farming.gd")
 const Gathering := preload("res://gathering.gd")
 const Jobs := preload("res://jobs.gd")
 const Place := preload("res://place.gd")
+const Thinking := preload("res://thinking.gd")
 const Villager := preload("res://villager.gd")
 
 const MINUTES_PER_HOUR := 60
@@ -64,7 +65,7 @@ func pick(workers: Array, world: RefCounted) -> void:
 		var most := -INF
 		for id: String in short:
 			var taken := _count(id, world)
-			if Jobs.kind_of(id) == Jobs.HEAL and taken * VILLAGERS_PER_HEALER >= _people(world):
+			if taken >= _most(id, world):
 				continue
 			var fits: float = SHORT_WEIGHT * short[id] / (1 + taken) - TAKEN_WEIGHT * taken
 			for villager: Villager in without:
@@ -86,6 +87,16 @@ static func _count(trade: String, world: RefCounted) -> int:
 		)
 		. size()
 	)
+
+
+## A village needs only a few healers and scholars.
+static func _most(trade: String, world: RefCounted) -> int:
+	match Jobs.kind_of(trade):
+		Jobs.HEAL:
+			return ceili(_people(world) / float(VILLAGERS_PER_HEALER))
+		Jobs.THINK:
+			return world.routine.work.scholars_wanted(world)
+	return _people(world)
 
 
 static func _people(world: RefCounted) -> int:
@@ -125,6 +136,7 @@ static func is_at_it(villager: Villager) -> bool:
 		Jobs.BUILD: Construction.BUILD,
 		Jobs.CRAFT: Crafting.CRAFT,
 		Jobs.FARM: Farming.FARM,
+		Jobs.THINK: Thinking.THINK,
 	}
 	return villager.task.get("id") == work.get(kind, "")
 

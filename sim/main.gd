@@ -31,6 +31,7 @@ const ClientSelfTest := preload("res://client/self_test.gd")
 const ClientServer := preload("res://client_server.gd")
 const Commands := preload("res://commands.gd")
 const Content := preload("res://content.gd")
+const Ideas := preload("res://ideas.gd")
 const Meetings := preload("res://meetings.gd")
 const Memories := preload("res://memories.gd")
 const Minds := preload("res://minds.gd")
@@ -81,6 +82,7 @@ var _meetings: Meetings
 var _reflections: Reflections
 var _recaps: Recaps
 var _news: News
+var _ideas: Ideas
 var _minds: Minds
 var _fulfilments: Array[Dictionary] = []  # until the requests they're for are closed
 var _client_port := ""  # "" = the one in the world settings
@@ -172,6 +174,7 @@ func _start_server(save_dir: String) -> void:
 	_reflections = Reflections.new(_world, _thoughts)
 	_recaps = Recaps.new(_client_server, _thoughts)
 	_news = News.new(_world, _thoughts)
+	_ideas = Ideas.new(_world, _thoughts, _config)
 	_minds = Minds.new(_brain)
 	_client_server.minds = _minds
 	_fulfilments = Content.load_all_if_any("fulfilments")
