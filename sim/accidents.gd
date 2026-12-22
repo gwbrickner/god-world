@@ -76,6 +76,7 @@ static func _day(world: RefCounted) -> int:
 
 
 func hurt(villager: Villager, world: RefCounted) -> void:
+	world.taboos.hurt(villager.destination if villager.is_walking() else villager.place, world)
 	Ageing.take_to_bed(villager, world)
 	villager.injured_until = world.tick + roundi(_rules["days"] * MINUTES_PER_DAY)
 	world.was_hurt.emit(world, villager)
