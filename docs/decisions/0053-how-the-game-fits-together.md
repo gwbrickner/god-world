@@ -31,4 +31,4 @@ Settled on issues before, now here so that nobody asks twice:
 
 ## Left to Graeson
 
-Where they sleep on the first night, how big one village may get, and whether people can bargain. Each has options in the first plan, and nothing that depends on them starts before he answers.
+Where they sleep on the first night, how big one village may get, and whether people can bargain. Each has options in the first plan. He answered on 2026-12-22, see decision 0054.
