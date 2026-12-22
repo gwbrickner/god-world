@@ -21,6 +21,7 @@ const MAX_REQUEST_SNAPSHOTS := 2
 ## drawn, so they're easy to hit from far away.
 const CLICK_RADIUS := 0.9
 const HEIGHT := 1.7
+const GRAVE_HEIGHT := 0.9
 
 
 class Villager:
@@ -69,6 +70,17 @@ var commands: Dictionary[String, Dictionary] = {}
 ## Ids of the plans this client confirmed or cancelled.
 var answered_commands: Array[String] = []
 
+## Everyone who ever lived here, by id, as in the `families` message, and how often it came.
+var people := {}
+var people_version := 0
+
+var graves: Array = []  # as in the `graves` message
+var history: Array = []  # what the village keeps for good, oldest first
+var news: Array = []  # the daily news of the last days, oldest first
+
+## What happened while this viewer was away, until it's closed. "" without any.
+var recap := ""
+
 var _request_snapshots := 0
 var _who := {}  # villager id -> their entry in world_static
 var _slide_seconds := MIN_SLIDE_SECONDS
@@ -89,6 +101,12 @@ func apply(type: String, body: Dictionary, message_tick: int) -> void:
 			answered_commands.clear()
 			answered_requests.clear()
 			tick = -1  # the first snapshot places everyone without sliding
+			people = {}  # an older server sends none of these
+			people_version += 1
+			graves = []
+			history = []
+			news = []
+			recap = ""
 		"world_static":
 			_apply_static(body)
 		"snapshot":
@@ -97,6 +115,19 @@ func apply(type: String, body: Dictionary, message_tick: int) -> void:
 			_apply_detail(body)
 		"command_status":
 			_apply_command_status(body)
+		"families":
+			people = {}
+			for person: Dictionary in body["people"]:
+				people[person["id"]] = person
+			people_version += 1
+		"graves":
+			graves = body["graves"]
+		"history":
+			history.append_array(body["entries"])
+		"news":
+			news.append_array(body["entries"])
+		"recap":
+			recap = body["text"]
 
 
 ## Where to draw a villager now, in meters from the island center (x, z).
@@ -136,6 +167,11 @@ func addressee() -> String:
 	return villagers[selected].name if selected in villagers else "everyone"
 
 
+## Someone who died has a card too.
+func is_dead(id: String) -> bool:
+	return "died" in people.get(id, {})
+
+
 func select(id: String) -> void:
 	selected = id
 	details = {}
@@ -153,6 +189,22 @@ func villager_on_line(from: Vector3, direction: Vector3, length := 1000.0) -> St
 		var distance := from.distance_to(points[0])
 		if points[0].distance_to(points[1]) <= CLICK_RADIUS and distance < hit_distance:
 			hit = id
+			hit_distance = distance
+	return hit
+
+
+## The grave a line from the camera hits first, or {}.
+func grave_on_line(from: Vector3, direction: Vector3, length := 1000.0) -> Dictionary:
+	var hit := {}
+	var hit_distance := INF
+	for grave: Dictionary in graves:
+		var foot := Vector3(grave["x"], 0.0, grave["z"])
+		var points := Geometry3D.get_closest_points_between_segments(
+			from, from + direction * length, foot, foot + Vector3.UP * GRAVE_HEIGHT
+		)
+		var distance := from.distance_to(points[0])
+		if points[0].distance_to(points[1]) <= CLICK_RADIUS and distance < hit_distance:
+			hit = grave
 			hit_distance = distance
 	return hit
 
@@ -226,7 +278,8 @@ func _apply_speed(new_speed: Dictionary) -> void:
 
 func _apply_detail(body: Dictionary) -> void:
 	if not body["found"]:
-		select("")
+		if not is_dead(selected):
+			select("")
 	elif body["villager"]["id"] == selected:
 		details = body["villager"]
 

@@ -4,6 +4,7 @@ extends Node3D
 ## the art phase.
 
 const FlyCamera := preload("res://client/fly_camera.gd")
+const People := preload("res://client/people.gd")
 const ViewModel := preload("res://client/view_model.gd")
 
 const SEA := Color("3b7ea1")
@@ -20,17 +21,21 @@ const BODY_RADIUS := 0.35
 const PLACE_HEIGHT := 3.0
 const LOW_PLACE_HEIGHT := 1.0
 const SITE_HEIGHT := 0.2  # with nothing built yet
+const STONE := Color("b8b8b0")
+const GRAVE := Vector3(0.6, ViewModel.GRAVE_HEIGHT, 0.2)
 
 ## What's drawn, by villager id and place id.
 var bodies: Dictionary[String, MeshInstance3D] = {}
 var place_shapes: Dictionary[String, MeshInstance3D] = {}
 var project_shapes: Dictionary[String, MeshInstance3D] = {}
+var grave_shapes: Dictionary[String, MeshInstance3D] = {}
 
 var _model: ViewModel
 var _camera := FlyCamera.new()
 var _island := Node3D.new()  # rebuilt when the places change
 var _drawn_static_version := 0
 var _drawn_projects := []
+var _drawn_graves := []
 
 
 func _init(model: ViewModel) -> void:
@@ -63,6 +68,10 @@ func _process(_delta: float) -> void:
 	if _drawn_projects != _model.projects:
 		_drawn_projects = _model.projects
 		_draw_projects()
+	if _drawn_graves != _model.graves:
+		_drawn_graves = _model.graves
+		_draw_graves()
+	_point_at_graves()
 	_remove_bodies(func(id: String) -> bool: return id not in _model.villagers)
 	for id in _model.villagers:
 		if id not in bodies:
@@ -79,6 +88,40 @@ func villager_at(screen_position: Vector2) -> String:
 	return _model.villager_on_line(
 		_camera.project_ray_origin(screen_position), _camera.project_ray_normal(screen_position)
 	)
+
+
+## The dead villager whose grave is drawn at a point on the screen, or "".
+func grave_at(screen_position: Vector2) -> String:
+	var grave := _model.grave_on_line(
+		_camera.project_ray_origin(screen_position), _camera.project_ray_normal(screen_position)
+	)
+	return grave.get("id", "")
+
+
+## The name and years on a grave show while the mouse is on it.
+func _point_at_graves() -> void:
+	if grave_shapes.is_empty() or not is_inside_tree():
+		return
+	show_grave_text(grave_at(get_viewport().get_mouse_position()))
+
+
+func show_grave_text(pointed_at: String) -> void:
+	for id in grave_shapes:
+		grave_shapes[id].get_child(0).visible = id == pointed_at
+
+
+func _draw_graves() -> void:
+	for id in grave_shapes:
+		grave_shapes[id].queue_free()
+	grave_shapes.clear()
+	for grave: Dictionary in _drawn_graves:
+		var mesh := BoxMesh.new()
+		mesh.size = GRAVE
+		var shape := _shape(mesh, STONE, Vector3(grave["x"], GRAVE.y / 2.0, grave["z"]))
+		shape.add_child(_label(People.grave_text(grave, _model), GRAVE.y / 2.0 + 0.7, 64))
+		shape.get_child(0).visible = false
+		grave_shapes[grave["id"]] = shape
+		add_child(shape)
 
 
 func _build_island() -> void:
