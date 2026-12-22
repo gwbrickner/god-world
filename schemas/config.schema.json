@@ -29,7 +29,9 @@
     "farming",
     "self_build",
     "trades",
-    "techs"
+    "techs",
+    "tiredness",
+    "accidents"
   ],
   "properties": {
     "id": {
@@ -145,7 +147,8 @@
         "courtship",
         "wedding_guest",
         "birth",
-        "birth_others"
+        "birth_others",
+        "injury"
       ],
       "properties": {
         "talk": {
@@ -204,6 +207,11 @@
           "maximum": 1
         },
         "birth_others": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "injury": {
           "type": "number",
           "minimum": 0,
           "maximum": 1
@@ -950,6 +958,93 @@
           "minimum": 0,
           "maximum": 10000,
           "description": "points one scholar thought adds"
+        }
+      }
+    },
+    "tiredness": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "per_work_hour",
+        "per_sleep_hour",
+        "per_hungry_hour",
+        "slowest_work"
+      ],
+      "description": "phase 7.5 (#316, decision 0046): tiredness, 0 to 1, changes once each morning by the hours since the last one. Placeholders.",
+      "properties": {
+        "per_work_hour": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "per_sleep_hour": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "taken off"
+        },
+        "per_hungry_hour": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "slowest_work": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 1,
+          "description": "work speed at tiredness 1"
+        }
+      }
+    },
+    "accidents": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "on",
+        "chance_per_day",
+        "tired_factor",
+        "worn_tool_below",
+        "worn_tool_factor",
+        "days",
+        "healer_factor"
+      ],
+      "description": "phase 7.5 (#316, decision 0046): work accidents, at most one check per worker per day: chance_per_day * (1 + tired_factor * tiredness) * worn_tool_factor with a worn tool. Placeholders.",
+      "properties": {
+        "on": {
+          "type": "boolean"
+        },
+        "chance_per_day": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "tired_factor": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "worn_tool_below": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "a tool with less than this share of its uses left counts as worn"
+        },
+        "worn_tool_factor": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "days": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "days to mend"
+        },
+        "healer_factor": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 100,
+          "description": "how many times as fast they mend with a healer there"
         }
       }
     }

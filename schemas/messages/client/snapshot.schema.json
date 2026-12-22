@@ -65,9 +65,10 @@
           "health": {
             "enum": [
               "ill",
-              "starving"
+              "starving",
+              "injured"
             ],
-            "description": "phase 7: left out while they're well. `ill`: an elder before dying of old age (#287). `starving`: sick from hunger (#288)."
+            "description": "phase 7: left out while they're well. `ill`: an elder before dying of old age (#287). `starving`: sick from hunger (#288). injured: hurt at work, resting at home (#316)."
           },
           "expecting": {
             "type": "object",
