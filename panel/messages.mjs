@@ -17,8 +17,10 @@ export function envelope(type, body, number, tick) {
   return { v: VERSION, type, id: `client-${String(number).padStart(6, "0")}`, tick, body };
 }
 
-export function helloBody() {
-  return { client_version: PANEL_VERSION, kind: "panel" };
+/** `lastSeenTick` is null for someone new, who missed nothing. */
+export function helloBody(lastSeenTick = null) {
+  const body = { client_version: PANEL_VERSION, kind: "panel" };
+  return lastSeenTick === null ? body : { ...body, last_seen_tick: lastSeenTick };
 }
 
 /** The message in a frame from the sim, or null if this panel can't read it. */
