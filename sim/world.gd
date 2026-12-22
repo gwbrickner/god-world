@@ -84,6 +84,7 @@ const Rats := preload("res://rats.gd")
 const Overuse := preload("res://overuse.gd")
 const Taboos := preload("res://taboos.gd")
 const Talks := preload("res://talks.gd")
+const Eras := preload("res://eras.gd")
 const Techs := preload("res://techs.gd")
 const Sickness := preload("res://sickness.gd")
 const Diet := preload("res://diet.gd")
@@ -129,6 +130,7 @@ var births: Births
 var farming: Farming
 var self_build: SelfBuild
 var techs: Techs
+var eras := Eras.new()
 var overuse: Overuse
 var rats: Rats
 var evenings: Evenings
@@ -261,6 +263,7 @@ func step() -> void:
 	if routine != null:
 		routine.step(self)
 	techs.step(self)
+	eras.step(self)
 	reputation.step(self)
 	feuds.step(self)
 	guilds.step(self)
@@ -407,6 +410,7 @@ func restore(saved: Dictionary) -> String:
 	chronicle.load_history(saved.get("history", []))
 	chronicle.load_news(saved.get("news", []))
 	techs.load_rows(saved.get("techs", []))
+	eras.load_state(saved.get("eras", {}))  # new in #312
 	farming.load_seed(saved.get("seed", {}))  # new in #318
 	reputation.load_state(saved.get("reputation", {}), self)  # new in #338
 	feuds.load_state(saved.get("feuds", {}))  # new in #339

@@ -19,6 +19,7 @@ export class Connection {
   #url;
   #onMessage;
   #onStatus;
+  #lastSeenTick;
   #makeSocket;
   #timers;
   #socket = null;
@@ -30,12 +31,14 @@ export class Connection {
 
   /**
    * `onMessage(message)` gets every message from the sim. `onStatus(isOpen, reason)`
-   * hears when the world is there or gone, and why if the sim said.
+   * hears when the world is there or gone, and why if the sim said. `lastSeenTick()` is for
+   * the hello, or null.
    */
-  constructor(url, { onMessage, onStatus, makeSocket, timers }) {
+  constructor(url, { onMessage, onStatus, lastSeenTick, makeSocket, timers }) {
     this.#url = url;
     this.#onMessage = onMessage;
     this.#onStatus = onStatus;
+    this.#lastSeenTick = lastSeenTick ?? (() => null);
     this.#makeSocket = makeSocket ?? ((address) => new WebSocket(address));
     this.#timers = timers ?? {
       set: (run, ms) => setTimeout(run, ms),
@@ -50,7 +53,7 @@ export class Connection {
     const socket = this.#makeSocket(this.#url);
     this.#socket = socket;
     this.#wait(WELCOME_MS, () => this.#lose(socket, ""));
-    socket.onopen = () => this.#send(socket, "hello", helloBody());
+    socket.onopen = () => this.#send(socket, "hello", helloBody(this.#lastSeenTick()));
     socket.onmessage = (event) => this.#receive(socket, event.data);
     socket.onclose = (event) => this.#lose(socket, event.reason ?? "");
   }

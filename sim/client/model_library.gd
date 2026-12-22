@@ -1,0 +1,107 @@
+extends RefCounted
+## Finds the model for what the sim sends, by its content id: in the world's era, then in the
+## era before. Without one it gives null, and the island view draws a box. So art can arrive
+## one model at a time. models.json is written by art/to_game.py.
+
+const Materials := preload("res://client/look/materials.gd")
+const PlacedModel := preload("res://client/placed_model.gd")
+
+const FOLDER := "res://models"
+
+## Oldest first, as in content/eras/.
+const ERAS: Array[String] = ["medieval", "renaissance"]
+
+## What was there from the start has no `building`, but the sim counts these as one too (see
+## Construction._is_first): where people sleep is a house, and the food store is a storehouse.
+const STANDS_FOR := {"sleep": "house", "eat": "storehouse"}
+
+const GRAVE := "grave"
+
+## The world's era. The sim doesn't say yet which one it is.
+var era := ERAS[0]
+
+var _folder: String
+var _known := {}  # era -> content id -> what models.json says
+var _scenes: Dictionary[String, PackedScene] = {}  # null for a file that isn't there
+var _materials: Materials
+
+
+## With another folder, like "", there are no models at all.
+func _init(folder := FOLDER) -> void:
+	_folder = folder
+	var file := folder.path_join("models.json")
+	if FileAccess.file_exists(file):
+		_known = JSON.parse_string(FileAccess.get_file_as_string(file))
+
+
+## A place as in `world_static`, or a project as in a snapshot, where it stands. Null without
+## a model.
+func of_place(place: Dictionary) -> PlacedModel:
+	var model: PlacedModel = null
+	for id in _ids_of(place):
+		model = make(id, place)
+		if model != null:
+			break
+	# A field has no front, so it stays as the sim laid it out.
+	if model != null and (model.has_spot("door") or "w" not in place):
+		model.rotation.y = turn_to_well(Vector2(place["x"], place["z"]))
+	return model
+
+
+func of_grave(grave: Dictionary) -> PlacedModel:
+	return make(GRAVE, grave)
+
+
+## A model of this kind for one `thing` of the world, which has an `id`, `x` and `z`.
+func make(id: String, thing: Dictionary) -> PlacedModel:
+	for i in range(ERAS.find(era), -1, -1):
+		var about: Dictionary = _known.get(ERAS[i], {}).get(id, {})
+		if about.is_empty():
+			continue
+		var scene := _scene("%s/%s/%s.glb" % [_folder, ERAS[i], file_for(thing, about["files"])])
+		if scene == null:
+			continue
+		if _materials == null:
+			_materials = Materials.new()
+		var model := PlacedModel.new(scene, about, _materials)
+		model.position = Vector3(thing["x"], 0.0, thing["z"])
+		return model
+	return null
+
+
+## Which of a kind's models this thing gets. Always the same one, on every device. This is the
+## only place that chooses: once the sim saves a model with each place, it's read here.
+static func file_for(thing: Dictionary, files: Array) -> String:
+	return files[String(thing["id"]).hash() % files.size()]
+
+
+## Which way the front of a model has to look to face the well in the middle of the island, in
+## quarter turns, so that walls stay in line with the footprint.
+static func turn_to_well(at: Vector2) -> float:
+	return 0.0 if at.is_zero_approx() else snappedf(atan2(-at.x, -at.y), PI / 2.0)
+
+
+## The content ids to look for, the best first.
+static func _ids_of(place: Dictionary) -> Array[String]:
+	if "building" in place:
+		return [place["building"]]
+	var ids: Array[String] = [place["id"]]
+	for activity: String in STANDS_FOR:
+		if activity in place.get("provides", []):
+			ids.append(STANDS_FOR[activity])
+	return ids
+
+
+func _scene(path: String) -> PackedScene:
+	if path not in _scenes:
+		_scenes[path] = load(path) if _is_imported(path) else null
+	return _scenes[path]
+
+
+## Godot says that a model exists before the project was ever imported, and then can't load it.
+static func _is_imported(path: String) -> bool:
+	var about := ConfigFile.new()
+	return (
+		about.load(path + ".import") == OK
+		and ResourceLoader.exists(about.get_value("remap", "path", ""))
+	)

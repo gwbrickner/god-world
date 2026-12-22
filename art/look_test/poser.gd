@@ -90,6 +90,8 @@ func _offset() -> Vector3:
 	var place := Vector3(0.0, 0.0, float(_wanted.get("ahead", 0.0)))
 	if _wanted.get("stands", false):
 		place.y = -SOLE - lowest
+	# Heads and shoulders are wide, so whoever lies down lies a little higher.
+	place.y += float(_always.get(_wanted.get("lies", ""), 0.0))
 	place.y += float(_wanted.get("up", 0.0)) - float(_wanted.get("down", 0.0))
 	for i in feet.size():
 		feet[i] = Vector2(feet[i].x + ADULT_HIPS + place.y, feet[i].y) * _size

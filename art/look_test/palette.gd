@@ -33,12 +33,6 @@ func season_colors() -> Dictionary:
 	return _season.duplicate()
 
 
-## The roof in golden straw instead of orange, to compare the two.
-func use_golden_roof() -> void:
-	_constant["roof"] = "#DDA94A"
-	_constant["roof_edge"] = "#A9742C"
-
-
 ## Take the season's colours from a blend of two seasons.
 func use_season(colors: Dictionary) -> void:
 	for key: String in _season:

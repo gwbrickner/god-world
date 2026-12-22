@@ -27,8 +27,6 @@ const HOUSE_ARG := "--house="
 const VILLAGE_ARG := "--village"
 ## A small village round its well, in place of the house and its yard.
 const SMALL_ARG := "--small-village"
-## The roof in golden straw, to compare.
-const GOLD_ARG := "--gold"
 ## Everything in one grey, to judge the shapes alone.
 const CLAY_ARG := "--clay"
 ## Without the season, weather and hour in the corner.
@@ -230,8 +228,6 @@ func _ready() -> void:
 	_noise.seed = 7
 	_noise.frequency = 0.012
 	_noise.fractal_octaves = 2
-	if GOLD_ARG in arguments:
-		_palette.use_golden_roof()
 	_paints.clay = CLAY_ARG in arguments
 	_add_ground()
 	if _small:
@@ -433,7 +429,13 @@ func _place(name_of_model: String, at: Vector2, turn := 0.0, size := 1.0) -> Nod
 func _add_person(who: Dictionary, at: Vector2, up := 0.0, turn := 0.0) -> void:
 	var spot := Vector3(at.x, _height_at(at) + up, at.y)
 	_placed.append(["person", spot])
-	_people.place(self, who, spot, turn)
+	var model := _people.place(self, who, spot, turn)
+	if up == 0.0:
+		_people.moves.stand_on(model, _ground_at)
+
+
+func _ground_at(x: float, z: float) -> float:
+	return _height_at(Vector2(x, z))
 
 
 ## A house with smoke from its chimney and light from its lamps and windows.
@@ -526,7 +528,9 @@ func _add_small_village() -> void:
 	for i in SmallVillage.ANIMALS.size() if not _evening else 2:
 		var animal: Array = SmallVillage.ANIMALS[i]
 		var here: Vector2 = animal[1]
-		_animals.place(self, animal[0], Vector3(here.x, _height_at(here), here.y), animal[2])
+		var spot := Vector3(here.x, _height_at(here), here.y)
+		var model := _animals.place(self, animal[0], spot, animal[2])
+		_animals.stand_on(model, animal[0]["kind"], _ground_at, animal[2])
 	for spot: Array in _far_trees():
 		var at: Vector2 = spot[1]
 		var clear := at.length() > 14.5 and at.distance_to(SmallVillage.FIELD) > 6.5
