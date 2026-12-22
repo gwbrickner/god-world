@@ -8,7 +8,8 @@
       "light"
     ],
     "parts": [
-      "flowers"
+      "flowers",
+      "worn"
     ]
   },
   "storehouse": {
@@ -265,7 +266,15 @@
     ]
   },
   "woodpile": {
-    "kind": "prop"
+    "kind": "prop",
+    "parts": [
+      "body"
+    ],
+    "states": [
+      "low",
+      "half",
+      "full"
+    ]
   },
   "grass": {
     "kind": "cover"
@@ -643,5 +652,196 @@
   },
   "shell": {
     "kind": "cover"
+  },
+  "flower_arch": {
+    "kind": "place",
+    "size": [
+      3,
+      1
+    ],
+    "spots": [
+      "couple"
+    ],
+    "deep": 0.5
+  },
+  "garland": {
+    "kind": "prop"
+  },
+  "string": {
+    "kind": "prop"
+  },
+  "paper_lantern": {
+    "kind": "prop",
+    "spots": [
+      "light"
+    ],
+    "parts": [
+      "light"
+    ],
+    "states": [
+      "red",
+      "blue",
+      "yellow",
+      "green"
+    ],
+    "hangs": true
+  },
+  "pennant": {
+    "kind": "prop",
+    "states": [
+      "red",
+      "blue",
+      "yellow",
+      "green"
+    ],
+    "hangs": true
+  },
+  "banner": {
+    "kind": "prop",
+    "spots": [
+      "cloth",
+      "string"
+    ],
+    "deep": 0.7
+  },
+  "banner_cloth": {
+    "kind": "prop",
+    "states": [
+      "red",
+      "blue",
+      "yellow",
+      "green"
+    ],
+    "hangs": true
+  },
+  "long_table": {
+    "kind": "place",
+    "size": [
+      3,
+      2
+    ],
+    "parts": [
+      "table",
+      "food"
+    ],
+    "deep": 0.7
+  },
+  "long_bench": {
+    "kind": "prop",
+    "spots": [
+      "seat"
+    ],
+    "deep": 0.7
+  },
+  "stage": {
+    "kind": "place",
+    "size": [
+      4,
+      3
+    ],
+    "spots": [
+      "stand",
+      "string"
+    ],
+    "deep": 0.8
+  },
+  "candles": {
+    "kind": "prop",
+    "spots": [
+      "light"
+    ],
+    "parts": [
+      "candles",
+      "burning"
+    ]
+  },
+  "bouquet": {
+    "kind": "prop"
+  },
+  "gift_crate": {
+    "kind": "prop",
+    "parts": [
+      "food",
+      "wood",
+      "stone",
+      "tool"
+    ],
+    "states": [
+      "closed",
+      "open"
+    ]
+  },
+  "gift_sack": {
+    "kind": "prop",
+    "parts": [
+      "food",
+      "wood",
+      "stone",
+      "tool"
+    ],
+    "states": [
+      "closed",
+      "open"
+    ]
+  },
+  "gift_bundle": {
+    "kind": "prop",
+    "parts": [
+      "food",
+      "wood",
+      "stone",
+      "tool"
+    ],
+    "states": [
+      "closed",
+      "open"
+    ]
+  },
+  "house_age": {
+    "kind": "big_prop",
+    "size": [
+      6,
+      5
+    ],
+    "states": [
+      "old",
+      "empty"
+    ]
+  },
+  "stock_wood": {
+    "kind": "big_prop",
+    "size": [
+      5,
+      4
+    ],
+    "states": [
+      "low",
+      "half",
+      "full"
+    ]
+  },
+  "stock_stone": {
+    "kind": "big_prop",
+    "size": [
+      5,
+      4
+    ],
+    "states": [
+      "low",
+      "half",
+      "full"
+    ]
+  },
+  "stock_food": {
+    "kind": "big_prop",
+    "size": [
+      5,
+      4
+    ],
+    "states": [
+      "low",
+      "half",
+      "full"
+    ]
   }
 }

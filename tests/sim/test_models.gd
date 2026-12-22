@@ -125,13 +125,25 @@ func test_a_project_shows_its_stages_and_the_current_one_grows() -> void:
 	_snapshot({"projects": [_project(0.6)]})
 	assert_eq(_view.project_shapes["house_1"], site, "the same model goes on growing")
 	assert_gt(_built(site, "walls"), before)
-	assert_eq((site.get_child(0) as Label3D).text, "house_1: ?, 60%")
+	assert_eq((site.get_child(0) as Label3D).text, "House_1: ?, 60%")
 	_snapshot({"projects": [_project(1.0)]})
 	assert_true(site.is_showing("roof"))
 	var top: float = site._parts["roof"][0].get_aabb().end.y
 	assert_almost_eq(_built(site, "roof"), top, 0.01)
 	var walls: ShaderMaterial = site._parts["walls"][0].get_surface_override_material(0)
 	assert_eq(walls, done)
+
+
+func test_a_model_in_one_piece_goes_up_as_a_whole() -> void:
+	var project := _project(0.3)
+	project.merge({"id": "monument_1", "building": "monument"}, true)
+	_show([], {"projects": [project]})
+	var site := _view.project_shapes["monument_1"] as PlacedModel
+	assert_true(site.is_showing("body"))
+	var before := _built(site, "body")
+	_snapshot({"projects": [project.merged({"progress": 1.0}, true)]})
+	assert_gt(_built(site, "body"), before)
+	assert_almost_eq(_built(site, "body"), site.size().end.y, 0.01)
 
 
 func test_a_finished_house_keeps_the_face_it_was_built_with() -> void:
@@ -250,7 +262,7 @@ func test_everything_stands_on_the_hills() -> void:
 	assert_almost_eq(_view.place_shapes["old_ruin"].position.y, flat + 3.9, 0.001)
 	assert_almost_eq(_view.project_shapes["house_2"].position.y, 8.9, 0.001)
 	assert_almost_eq(_view.grave_shapes["g"].position.y, 5.9, 0.001)
-	assert_almost_eq(_view.bodies["tom"].position.y, 6.9 + ViewModel.HEIGHT / 2.0, 0.001)
+	assert_almost_eq(_view.bodies["tom"].position.y, 6.9, 0.001)
 	assert_eq(_model.villager_on_line(Vector3(10, 7.5, 20), Vector3.FORWARD), "tom")
 	assert_eq(_model.villager_on_line(Vector3(10, 0.5, 20), Vector3.FORWARD), "")
 	assert_eq(_model.grave_on_line(Vector3(0, 6.2, 20), Vector3.FORWARD), grave)

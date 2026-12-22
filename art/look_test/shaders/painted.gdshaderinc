@@ -11,6 +11,9 @@ global uniform float bare;
 global uniform float wind;
 global uniform float turning;
 
+// What only the camera of portrait.gd looks at: layer 20.
+const uint PORTRAIT = 524288u;
+
 // The palette, one column for each paint. Rows: its colour and snow line, the colour
 // at its foot, its strokes per metre along each axis and their strength, and then
 // where the foot starts and ends, how strong it is, and how much it glows as a lamp.
@@ -67,7 +70,7 @@ void vertex() {
 	origin = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
 	vec3 at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	float gust = 0.55 + 0.45 * sin(TIME * (1.4 + wind) + at.x * 0.45 + at.z * 0.3);
-	vec3 lean = vec3(-1.0, 0.0, 0.25) * wind * gust * sways * max(VERTEX.y, 0.0);
+	vec3 lean = vec3(-1.0, 0.0, 0.25) * wind * gust * sways * abs(VERTEX.y);
 	VERTEX += transpose(mat3(MODEL_MATRIX)) * lean / dot(MODEL_MATRIX[0].xyz, MODEL_MATRIX[0].xyz);
 	up = normalize(mat3(MODEL_MATRIX) * NORMAL).y;
 }
@@ -110,10 +113,12 @@ void fragment() {
 	float snow = smoothstep(base.a, base.a + 0.14, drift) * snow_cover * catches_snow * (1.0 - person);
 	snow *= smoothstep(snow_from, snow_from + 0.1, local.y);
 	color = mix(color, brushed(snow_color.rgb * 0.96, stroke, 0.04), snow);
-	color = weathered(color, 1.0 - 0.6 * person);
+	// Neither the night nor the weather gets into a portrait.
+	float outside = CAMERA_VISIBLE_LAYERS == PORTRAIT ? 0.0 : 1.0;
+	color = weathered(color, (1.0 - 0.6 * person) * outside);
 	ALBEDO = color;
 	// Lamps glow, but a yellow scarf doesn't.
-	EMISSION = base.rgb * more.w * lamps * lit * (1.0 - person) + color * vec3(0.72, 0.84, 1.0) * moonlit * person;
+	EMISSION = base.rgb * more.w * lamps * lit * (1.0 - person) + color * vec3(0.72, 0.84, 1.0) * moonlit * person * outside;
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
 }

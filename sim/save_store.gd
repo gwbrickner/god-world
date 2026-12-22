@@ -147,6 +147,7 @@ func _write_rows(db: Object, world: RefCounted) -> bool:
 	meta["things"] = JSON.stringify(world.belongings.save_rows())
 	meta["debts"] = JSON.stringify(world.debts.save_state())
 	meta["newcomers"] = JSON.stringify(world.newcomers.save_state())
+	meta["food_year"] = JSON.stringify(world.food_year.save_state(world))
 	meta["water"] = JSON.stringify(world.water.save_state(), "", true, true)
 	meta["powers"] = JSON.stringify(world.powers.save_state(), "", true, true)
 	meta["guilds"] = JSON.stringify(world.guilds.masters)
@@ -311,6 +312,7 @@ func _read_rows(db: Object) -> Dictionary:
 	saved["things"] = JSON.parse_string(meta.get("things", "[]"))  # new in #348
 	saved["debts"] = JSON.parse_string(meta.get("debts", "{}"))  # new in #349
 	saved["newcomers"] = JSON.parse_string(meta.get("newcomers", "{}"))  # new in #356
+	saved["food_year"] = JSON.parse_string(meta.get("food_year", "{}"))  # new in #351
 	saved["water"] = JSON.parse_string(meta.get("water", "{}"))  # new in #350
 	saved["powers"] = JSON.parse_string(meta.get("powers", "{}"))  # new in #326
 	saved["guilds"] = JSON.parse_string(meta.get("guilds", "{}"))  # new in #340

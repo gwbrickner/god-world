@@ -312,8 +312,9 @@ def fishing_spot(folder: str) -> None:
         place.add(kit.extruded(shape, 0.008, 0.0), "clothes_cool-deep", lying, lods=(0, 1, 2))
 
     left_over(place, 9, fish)
-    place.spot("work", (0.0, 1.35, 0.43), 0)
-    place.spot("seat", (0.0, 1.75, 0.43), 0)
+    # The sea is behind the front of the model, so whoever fishes or sits here looks the other way.
+    place.spot("work", (0.0, 1.35, 0.43), 180)
+    place.spot("seat", (0.0, 1.75, 0.43), 180)
     place.finish(folder, budget=limits(place), drop=(0.02, 0.06))
 
 
@@ -371,7 +372,7 @@ def shell_beach(folder: str) -> None:
         place.add(fan, paint, at, lods=(0, 1))
 
     left_over(place, 56, shell)
-    place.spot("work", (0.0, -0.9, 0.03))
+    place.spot("work", (0.0, -0.9, 0.03), 180)
     place.spot("work", (1.6, -0.4, 0.03), 60)
     place.finish(folder, budget=limits(place), drop=(0.02, 0.05))
 

@@ -1,0 +1,9 @@
+[Unit]
+Description=god-world: copy the real world's backups every day
+
+[Timer]
+OnCalendar=*-*-* 12:20:00 UTC
+Persistent=true
+
+[Install]
+WantedBy=timers.target

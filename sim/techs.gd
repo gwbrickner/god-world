@@ -16,6 +16,12 @@ const VillageNeeds := preload("res://village_needs.gd")
 const Villager := preload("res://villager.gd")
 
 const MINUTES_PER_HOUR := 60
+
+const EFFECT_LINES := {
+	"farming_harvest": "Bigger harvests", "spoil_factor": "Food keeps longer in the stores"
+}
+const MOST_LINES := 10
+
 ## Progress is kept in steps this small, so that a save has it exactly.
 const STEP := 1.0 / 64.0
 
@@ -58,6 +64,31 @@ func knows(id: String) -> bool:
 
 func knows_all(ids: Array) -> bool:
 	return ids.all(knows)
+
+
+## What a tech makes possible, a short line each, for the knowledge page. All of it comes from
+## content/: buildings, what its `effects` do, and the techs that build on it.
+static func unlocks(id: String) -> Array:
+	var lines := []
+	for building in Construction.all_kinds():
+		if id in building.get("requires_tech", []):
+			lines.append("Building: %s" % building["label"])
+	var effects: Dictionary = tech(id).get("effects", {})
+	for effect: String in EFFECT_LINES:
+		if effect in effects:
+			lines.append(EFFECT_LINES[effect])
+	for job: String in effects.get("work_speed", {}):
+		lines.append("A %s works faster" % Jobs.label(job))
+	for other: Dictionary in all_techs().values():
+		if id in other["requires"]:
+			lines.append("Learning: %s" % other["label"].to_lower())
+	return lines.slice(0, MOST_LINES)
+
+
+## How many of an era's key techs are known, and how many there are.
+func key_count(era: Dictionary) -> Dictionary:
+	var ids: Array = era["key_techs"]
+	return {"known": ids.filter(knows).size(), "all": ids.size()}
 
 
 ## The ones that aren't known yet but whose `requires` all are, in id order.

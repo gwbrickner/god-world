@@ -140,16 +140,50 @@ def test_parts(model):
 
 def test_a_place_with_nothing_left(model):
     """The game then hides `full`, `half` and `low`, so the rest has to look right by itself."""
-    _, known, made = model
-    if "low" in known.get("states", []):
+    name, known, made = model
+    # A stock lies in front of a storehouse, and with nothing left only that is there.
+    if "low" in known.get("states", []) and not name.startswith("stock_"):
         always = set(known["parts"]) - {"water"}
         assert always, "nothing would be there"
         assert all(f"{part}_lod{level}" in made.meshes for part in always for level in range(3))
 
 
+def test_every_house_can_grow_old():
+    """`house_age_03` lies over `house_03`, so each house needs its own."""
+    houses = {path.stem for path in FILES if base_name(path.stem) == "house"}
+    ages = {path.stem.replace("house_age", "house") for path in FILES if base_name(path.stem) == "house_age"}
+    assert houses == ages
+
+
+@pytest.mark.parametrize("kind", ["wood", "stone", "food"])
+def test_a_stock_grows(kind):
+    made = Model(MODELS / f"stock_{kind}.glb")
+    counts = [made.triangles(f"{state}_lod0") for state in ("low", "half", "full")]
+    assert counts[0] * 1.3 < counts[1] < counts[2]
+    tops = [made.bounds([f"{state}_lod0"])[1][1] for state in ("low", "half", "full")]
+    # The posts at the ends of the wood are as high when there's little.
+    assert tops[0] < tops[1] + 0.01 and tops[1] < tops[2] + 0.01
+
+
+def test_a_store_has_room_for_all_stocks():
+    """Wood is on the left, stone on the right and food in front, clear of each other."""
+    full = {kind: Model(MODELS / f"stock_{kind}.glb").bounds(["full_lod0"]) for kind in ("wood", "stone", "food")}
+    assert full["wood"][1][0] < -2.0 < 2.0 < full["stone"][0][0]
+    assert full["food"][0][2] > max(full["wood"][1][2], full["stone"][1][2]) - 0.45
+
+
 def test_the_sea_can_be_hidden():
     for name in ("fishing_spot", "shell_beach"):
         assert "water" in KNOWN[name]["parts"]
+
+
+def test_whoever_fishes_looks_at_the_sea():
+    """The front of a spot is its +z, and the sea is on the -z side of the jetty."""
+    nodes = {node["name"]: node for node in Model(MODELS / "fishing_spot.glb").nodes}
+    for name in ("work", "seat"):
+        x, _, z, w = nodes[name].get("rotation", (0, 0, 0, 1))
+        assert x * x + z * z < 0.01, "it stands upright"
+        assert w * w < 0.01, f"{name} looks at the land"
 
 
 def test_scaffolding_fits_in_a_row():
@@ -400,9 +434,14 @@ def test_nobody_follows_a_wrong_bone():
 
 
 def test_stands_on_the_ground(model):
-    _, _, made = model
+    """What `hangs` has its origin where it's tied. What stands on slopes says how `deep` it goes."""
+    _, known, made = model
     low, high = made.bounds([name for name in made.meshes if name.endswith("_lod0")])
-    assert -0.4 <= low[1] <= 0.12
+    if known.get("hangs"):
+        assert -0.05 <= high[1] <= 0.12
+        assert low[1] < 0
+        return
+    assert -known.get("deep", 0.4) <= low[1] <= 0.12
     assert high[1] > 0
 
 
