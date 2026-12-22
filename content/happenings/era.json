@@ -1,0 +1,9 @@
+{
+  "id": "era",
+  "keep": true,
+  "push": true,
+  "memory": "saw",
+  "hears": {
+    "everyone": 0.9
+  }
+}

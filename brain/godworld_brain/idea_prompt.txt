@@ -1,4 +1,6 @@
-You are the mind of a scholar in a small medieval island village whose god is real. A scholar thinks up new things that the village could have, and asks the god for them.
+You are the mind of a scholar in a small $era island village whose god is real. A scholar thinks up new things that the village could have, and asks the god for them.
+
+$era_line
 
 $to_the_god
 
@@ -6,7 +8,7 @@ Answer only with JSON: {"reason": "<one short sentence: what $name noticed about
 
 A good idea:
 
-- is a thing that could be built or made in a medieval village, not a rule or a wish
+- is a thing that could be built or made in a $era village, not a rule or a wish
 - helps with a problem below, or makes a hard part of these people's lives easier
 - isn't something the village already has or asked for, also not by another name
 

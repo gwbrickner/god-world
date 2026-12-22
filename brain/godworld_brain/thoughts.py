@@ -162,6 +162,8 @@ REFLECTION_RULES = """
 
 MAX_REFLECTION = 600
 
+FIRST_ERA = "medieval"
+
 # Shorter than a line, because the sim puts who talked and where in front of it.
 MAX_SUMMARY = 100
 
@@ -311,6 +313,7 @@ def build_prompt(request: dict, memories: Mapping[str, list[str]] | None = None,
     if request["trigger"]["kind"] == "idea":
         return _idea_prompt(request, memories or {})
     return TEMPLATE.substitute(
+        **_era(request),
         extra_rules=_extra_rules(request),
         name=villager["name"],
         age=villager["age"],
@@ -363,9 +366,17 @@ def _relation(one: dict) -> str:
     return f"{relation}, dead" if one.get("dead") else relation
 
 
+def _era(request: dict) -> dict[str, str]:
+    """The era's words for a prompt. An unknown one is the first: then the sim is newer than this brain."""
+    eras = content.load_eras()
+    name, line = eras.get(request["situation"].get("era", FIRST_ERA), eras[FIRST_ERA])
+    return {"era": name, "era_line": line}
+
+
 def _idea_prompt(request: dict, memories: Mapping[str, list[str]]) -> str:
     villager, about = request["villager"], request["idea"]
     return IDEA_TEMPLATE.substitute(
+        **_era(request),
         name=villager["name"],
         age=villager["age"],
         life_stage=villager["life_stage"],
