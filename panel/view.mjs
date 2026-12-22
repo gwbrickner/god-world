@@ -1,7 +1,8 @@
 // Draws the world on the page. Cards stay in place and only change what's new.
 
-import { capitalize, jobIcon, seasonIcon, speedText, splitTime, villagerCount } from "./format.mjs";
+import { capitalize, healthText, jobIcon, seasonIcon, speedText, splitTime, villagerCount } from "./format.mjs";
 import { shownCommand } from "./controls.mjs";
+import { familyLine } from "./families.mjs";
 import { cards } from "./world.mjs";
 
 export const FAMILY_COLORS = 5; // --family-0 and on in style.css
@@ -17,7 +18,8 @@ export function show(world) {
   const season = seasonIcon(world.timeText);
   find("season").toggleAttribute("hidden", season === null);
   if (season !== null) setIcon(find("season"), season);
-  showVillagers(cards(world));
+  showVillagers(cards(world), world);
+  find("village-empty").hidden = !world.villageEmpty;
   showCommand(shownCommand(world));
   const isFast = world.speed?.mode === "fast";
   press(find("normal"), world.speed?.mode === "normal");
@@ -47,8 +49,8 @@ export function showLink(isOpen, reason, hasShown) {
   write(find("away-text"), `${lost} Trying again… ${capitalize(reason)}`.trim());
 }
 
-function showVillagers(list) {
-  find("count").hidden = list === null;
+function showVillagers(list, world) {
+  find("count").hidden = list === null || list.length === 0;
   write(find("count"), villagerCount(list?.length ?? 0));
   const present = new Set((list ?? []).map((card) => card.id));
   for (const [id, card] of drawn) {
@@ -64,6 +66,12 @@ function showVillagers(list) {
     card.face.style.setProperty("--family", `var(--family-${about.family % FAMILY_COLORS})`);
     write(card.name, about.name);
     write(card.activity, capitalize(about.activity));
+    const family = familyLine(world, about.id);
+    card.family.hidden = family === "";
+    write(card.family, family);
+    card.item.classList.toggle("is-unwell", about.health !== null);
+    card.health.hidden = about.health === null;
+    write(card.health, healthText(about.health));
     card.job.hidden = about.job === null;
     write(card.jobLabel, capitalize(about.job ?? ""));
     if (about.job !== null) setIcon(card.jobIcon, jobIcon(about.job));
@@ -77,12 +85,14 @@ function newCard() {
   setIcon(faceIcon, "person");
   face.append(faceIcon);
   const [name, activity, job, jobLabel] = [make("p", "name"), make("p", "activity"), make("p", "job"), make("span")];
+  const health = make("p", "health");
+  const family = make("p", "family-line");
   const jobIconPart = makeIcon();
   job.append(jobIconPart, jobLabel);
   const about = make("div", "about");
-  about.append(name, activity, job);
+  about.append(name, health, family, activity, job);
   item.append(face, about);
-  return { item, face, name, activity, job, jobIcon: jobIconPart, jobLabel };
+  return { item, face, name, health, family, activity, job, jobIcon: jobIconPart, jobLabel };
 }
 
 export function make(tag, className = "") {
@@ -91,7 +101,7 @@ export function make(tag, className = "") {
   return element;
 }
 
-function makeIcon() {
+export function makeIcon() {
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   svg.setAttribute("class", "icon");
   svg.setAttribute("aria-hidden", "true");
@@ -99,7 +109,7 @@ function makeIcon() {
   return svg;
 }
 
-function setIcon(svg, name) {
+export function setIcon(svg, name) {
   const href = `icons.svg#${name}`;
   if (svg.firstElementChild.getAttribute("href") !== href) svg.firstElementChild.setAttribute("href", href);
 }

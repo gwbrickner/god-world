@@ -3,6 +3,7 @@ extends RefCounted
 ## that already has them gets the places that content/ has gained since.
 
 const Content := preload("res://content.gd")
+const Gathering := preload("res://gathering.gd")
 const Relationships := preload("res://relationships.gd")
 const Routine := preload("res://routine.gd")
 const World := preload("res://world.gd")
@@ -79,9 +80,10 @@ static func _married_in_content(content_dir: String) -> Array:
 	return rows
 
 
-## Adds the places that a loaded world doesn't have yet. What it has stays as it
-## is, also if content/ says otherwise by now: the world is permanent. Returns an
-## error message if a new place would break the island.
+## Adds the places that a loaded world doesn't have yet. What it has stays as it is, also if
+## content/ says otherwise by now: the world is permanent. Only whose job it is to gather
+## somewhere, and what kind of food is there, always come from content/. Returns an error
+## message if a new place would break the island.
 static func add_new_places(world: World, content_dir := Content.default_dir()) -> String:
 	var added := PackedStringArray()
 	for data in Content.load_all("places", content_dir):
@@ -91,6 +93,10 @@ static func add_new_places(world: World, content_dir := Content.default_dir()) -
 			added.append(id)
 		elif world.entities[id].kind != "place":
 			return "the new place %s has the same id as a %s" % [id, world.entities[id].kind]
+		elif "job" in data.get("resource", {}) and Gathering.is_spot(world.entities[id]):
+			world.entities[id].resource["job"] = data["resource"]["job"]  # new in #303
+		if "food_source" in data.get("resource", {}) and Gathering.is_spot(world.entities[id]):
+			world.entities[id].resource["food_source"] = data["resource"]["food_source"]  # and #317
 	if added.is_empty():
 		world.stores.add_starting_stock(world)
 		return ""

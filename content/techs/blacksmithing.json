@@ -1,0 +1,18 @@
+{
+  "id": "blacksmithing",
+  "label": "Blacksmithing",
+  "era": "medieval",
+  "requires": [
+    "smelting"
+  ],
+  "cost": 4800,
+  "learned_by": {
+    "jobs": [
+      "toolmaker"
+    ],
+    "needs": [
+      "tools"
+    ]
+  },
+  "line": "Hot iron hammered on an anvil takes any shape."
+}

@@ -3,7 +3,10 @@
 const SEASON_ICONS = { spring: "sprout", summer: "sun", autumn: "leaf", winter: "snowflake" };
 const JOB_ICONS = {
   builder: "hammer",
+  farmer: "wheat",
+  fisher: "fish",
   gatherer: "basket",
+  healer: "heart",
   scholar: "book",
   "stone cutter": "pick",
   toolmaker: "anvil",
@@ -40,6 +43,19 @@ export function speedText(speed, tick, requested = null) {
   if (speed.until_tick === null) return line;
   const until = speed.until_text ?? `${Math.max(speed.until_tick - tick, 0)} game minutes from now`;
   return `${line} until ${until}`;
+}
+
+const HEALTH = { ill: "Very ill", starving: "Sick from hunger" };
+const CAUSES = { old_age: "old age", hunger: "hunger" };
+
+/** What shows on a card for someone who isn't well, or "" for someone who is. */
+export function healthText(health) {
+  return health === null ? "" : (HEALTH[health] ?? capitalize(health));
+}
+
+/** For example "Died of old age at 74". */
+export function deathText(cause, age) {
+  return `Died of ${CAUSES[cause] ?? cause} at ${Math.floor(age)}`;
 }
 
 export function villagerCount(count) {

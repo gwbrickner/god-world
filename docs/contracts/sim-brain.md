@@ -75,7 +75,7 @@ The sim sends what the brain needs to build one prompt. The brain keeps no world
 
 **Building orders (Phase 5, decision 0031).** The `build` order's menu entry lists as `targets` the buildings that can be built now, each with a `detail`: the sim's read-back numbers ("2 builders, 30 wood, 10 stone, about 1 work day"). Its `near` lists the places a building can go near. A `build` order has the building as `target` and the place as `near` (`null` lets the sim choose). The plan's `summary` quotes the target's `detail` as it is, so Graeson never sees numbers the model made up. The order's `scope` is who starts building; when it's everyone, the sim takes up to the building's `workers`, people with the builder job first. The sim picks the spot when the plan is confirmed (decision 0028); with no room near that place, `carried_out` says so in its `detail`.
 
-**Building proposals (Phase 5, decision 0031).** A `morning_plan` request carries `proposals` (`buildings` with their `detail`, `near`, and optionally `village_needs`, up to 4 one-line facts the sim finds about what the village lacks, such as "food spoils, and there's no drying rack") when this villager may propose: they have no open proposal and the village has fewer than `proposals.max_open`. The answer may then include `propose` (`building` and `near` from those lists, and a one-line `reason`). It costs no extra thought. The sim checks it again and shows it to Graeson (sim-client: `proposals`); his answer becomes a `god` memory for the proposer ("The god approved my storehouse" or "The god turned down my storehouse").
+**Building proposals (Phase 5, decision 0031).** A `morning_plan` request carries `proposals` (`buildings` with their `detail`, `near`, and optionally `village_needs`, up to 5 one-line facts the sim finds about what the village lacks, such as "food spoils, and there's no drying rack") when this villager may propose: they have no open proposal and the village has fewer than `proposals.max_open`. The answer may then include `propose` (`building` and `near` from those lists, and a one-line `reason`). It costs no extra thought. The sim checks it again and shows it to Graeson (sim-client: `proposals`); his answer becomes a `god` memory for the proposer ("The god approved my storehouse" or "The god turned down my storehouse").
 
 **The request board (Phase 6, decision 0036).** The `proposals` offer may also list `open`: requests already on the board (`id`, `title`, `backers`). The answer then has either `propose` (something new), `back` (`request_id` from `open`, to agree with it), or neither. Backing costs no extra thought. `buildings` may be empty when the offer is only to back an open request.
 
@@ -112,3 +112,23 @@ Not used. Decision 0036 has the panel read the board from the sim (sim-client: `
 **Death (Phase 7, #288).** `memory_event` gains kind `death` (importance from `memory_importance.death`). A villager who is mourning someone has `mourning`, the names of the dead, in the request's `villager`. It's left out when there's nobody. `kin` names the dead with `dead: true`.
 
 **Courting (Phase 7, decision 0040, #289).** A `morning_plan` request may carry `courtship`. `ask` lists whom they may ask to court, or propose to (`step`). `answer` is who asked them and what. `can_end` is whom they're courting or engaged to. Each part is left out when it doesn't apply. The answer may carry `courtship` (`choice`: `court`, `propose`, `accept`, `decline` or `end`, and `villager_id`). It isn't a goal and takes no free time. `memory_event` gains kinds `courtship` and `wedding`. The god forbids or allows a match with the orders `forbid_match` and `allow_match` (content), which target a villager.
+
+**Births (Phase 7, #290).** While a couple is expecting, their `morning_plan` requests carry `name_child` (`names`: up to `births.names_offered` free names from `content/names/first.json`). The answer may carry `child_name`, one of them. `memory_event` gains kind `birth`.
+
+### News (phase 7)
+
+#291, decision 0040. At midnight the sim asks for one `news` thought on the day just ended, queued like `evening_reflection`. Like `recap`, it has no `villager` and no `menu`. It carries `news.date_text` and `news.lines`, the day's chronicle lines (1 to 40, oldest first). A day with no lines gets no thought. The answer is `news`, one or two sentences of at most 240 characters, with no `villager_id`.
+
+### Habits (phase 7.5)
+
+#320, decision 0046. `thought_request.villager` can carry `habits`: at most 2 short phrases for what they do about every day at the same time. Left out without any.
+
+### Reputation (phase 7.5)
+
+#338, decision 0046. `thought_request` can carry `reputation` on `villager` and on each of `others`: a short phrase for what their family is known for. Left out when it isn't known for anything.
+
+### Feuds (phase 7.5)
+
+#339, decision 0046. Each of `others` in a `thought_request` can carry `feud: true`, when their family and the villager's are feuding.
+
+#340, decision 0046. `villager` in a `thought_request` can carry `guild`, the same short line as in `villager_detail`. Older brains may ignore it.

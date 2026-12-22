@@ -1,0 +1,134 @@
+"""Phone pushes for births, weddings and deaths in the staging world (decision 0040, #294).
+
+    uv run --frozen python infra/village_alerts.py
+
+It connects to the world as a client and reads its `history` messages. The sim never knows
+the ntfy topic: this calls `infra/notify.sh village`, which reads it from outside the repo.
+
+- At most one push per game hour. What happens in the same hour goes into the next one.
+- None at night (22:00 to 07:00 in --timezone). What happens then comes in one push at 07:00.
+- No push while --off-file exists. It's read before every push, so there's no restart.
+- What was in the history before it started is never pushed, also after a reconnect.
+"""
+
+import argparse
+import asyncio
+import json
+import subprocess
+import sys
+from collections.abc import Callable
+from datetime import datetime, time
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+import websockets
+
+ROOT = Path(__file__).resolve().parents[1]
+CLIENT = "ws://127.0.0.1:8770/v1/client"
+KINDS = ("birth", "wedding", "death")
+GAME_HOUR = 60  # ticks
+MAX_SUMMARY = 200  # notify.sh's limit
+RETRY_SECONDS = 10
+
+
+class Alerts:
+    """Which pushes go out when. Pure, so it's tested without a world or a phone."""
+
+    def __init__(self, timezone: ZoneInfo, night_start: time = time(22), night_end: time = time(7)) -> None:
+        self._timezone = timezone
+        self._night = (night_start, night_end)
+        self._seen: set[tuple] | None = None  # None until the first history message
+        self._waiting: list[str] = []
+        self._last_tick: int | None = None
+
+    def heard(self, entries: list[dict]) -> None:
+        """A `history` message. The first one only says what was there already."""
+        keys = [(entry["tick"], entry["kind"], entry["text"]) for entry in entries]
+        if self._seen is None:
+            self._seen = set(keys)
+            return
+        for key, entry in zip(keys, entries, strict=True):
+            if key not in self._seen and entry["kind"] in KINDS:
+                self._waiting.append(entry["text"])
+            self._seen.add(key)
+
+    def is_night(self, now: datetime) -> bool:
+        clock = now.astimezone(self._timezone).time()
+        start, end = self._night
+        return clock >= start or clock < end if start > end else start <= clock < end
+
+    def due(self, tick: int, now: datetime) -> str | None:
+        """The push to send now, if there is one. `tick` is the world's, `now` the real time."""
+        if not self._waiting or self.is_night(now):
+            return None
+        if self._last_tick is not None and 0 <= tick - self._last_tick < GAME_HOUR:
+            return None  # a tick that went back is a world loaded from an older save
+        self._last_tick = tick
+        summary = summarize(self._waiting)
+        self._waiting = []
+        return summary
+
+    def drop(self) -> None:
+        """Forgets what's waiting, while alerts are off."""
+        self._waiting = []
+
+
+def summarize(texts: list[str]) -> str:
+    """For example "Pip Holt was born to Mira and Tom, and 2 more"."""
+    more = len(texts) - 1
+    tail = "" if more == 0 else f", and {more} more"
+    first = " ".join(texts[0].split())
+    if len(first) + len(tail) > MAX_SUMMARY:
+        first = first[: MAX_SUMMARY - len(tail) - 1].rstrip() + "…"
+    return first + tail
+
+
+def send(summary: str, notify: Path) -> None:
+    result = subprocess.run([str(notify), "village", summary, "-"], capture_output=True, text=True)
+    if result.returncode != 0:
+        print(f"village-alerts: push not sent: {result.stderr.strip()}", file=sys.stderr, flush=True)
+
+
+async def watch(args: argparse.Namespace, alerts: Alerts, clock: Callable[[], datetime]) -> None:
+    """One connection, until the world goes away."""
+    async with websockets.connect(args.client, max_size=None) as ws:
+        hello = {"client_version": "village-alerts", "kind": args.kind}
+        await ws.send(json.dumps({"v": 1, "type": "hello", "id": "alerts-1", "tick": 0, "body": hello}))
+        async for raw in ws:
+            message = json.loads(raw)
+            if message["type"] == "history":
+                alerts.heard(message["body"]["entries"])
+            elif message["type"] == "snapshot":
+                if args.off_file.exists():
+                    alerts.drop()
+                    continue
+                summary = alerts.due(message["tick"], clock())
+                if summary is not None:
+                    send(summary, args.notify)
+
+
+async def run(args: argparse.Namespace, clock: Callable[[], datetime] = lambda: datetime.now().astimezone()) -> None:
+    alerts = Alerts(ZoneInfo(args.timezone), time.fromisoformat(args.night_start), time.fromisoformat(args.night_end))
+    while True:
+        try:
+            await watch(args, alerts, clock)
+        except (OSError, websockets.WebSocketException) as e:
+            print(f"village-alerts: lost the world: {e!r}", file=sys.stderr, flush=True)
+        await asyncio.sleep(args.retry_seconds)
+
+
+def parser() -> argparse.ArgumentParser:
+    out = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    out.add_argument("--client", default=CLIENT, help="the world's client address")
+    out.add_argument("--kind", default="watcher", help="what it says it is in its hello")
+    out.add_argument("--notify", type=Path, default=ROOT / "infra/notify.sh")
+    out.add_argument("--off-file", type=Path, default=Path("/srv/godworld/village-alerts-off"))
+    out.add_argument("--timezone", default="America/New_York", help="Graeson's, for the night")
+    out.add_argument("--night-start", default="22:00")
+    out.add_argument("--night-end", default="07:00")
+    out.add_argument("--retry-seconds", type=float, default=RETRY_SECONDS)
+    return out
+
+
+if __name__ == "__main__":
+    asyncio.run(run(parser().parse_args()))

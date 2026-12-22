@@ -30,6 +30,7 @@
             "meeting",
             "evening_reflection",
             "recap",
+            "news",
             "idea"
           ]
         },
@@ -137,6 +138,28 @@
             "maxLength": 60
           },
           "description": "phase 7 (#288): names of the dead they're mourning. Left out when there's nobody."
+        },
+        "habits": {
+          "type": "array",
+          "maxItems": 2,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "description": "phase 7.5 (#320, decision 0046): what they do about every day at the same time, like \"goes to the well at dusk\". Left out without any."
+        },
+        "reputation": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "phase 7.5 (#338, decision 0046): what their family is known for, like \"the generous, hard-working Fenns\". Left out when it isn't known for anything."
+        },
+        "guild": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "phase 7.5 (#340, decision 0046): like \"master of the woodcutters' guild\" or \"in the woodcutters' guild\". Left out without one."
         }
       }
     },
@@ -240,6 +263,16 @@
               "maximum": 100
             },
             "description": "optional: their needs now, so a meeting's summary can't invent a hungry partner who is full (#160)"
+          },
+          "reputation": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "description": "phase 7.5 (#338, decision 0046): what their family is known for, like \"the generous, hard-working Fenns\". Left out when it isn't known for anything."
+          },
+          "feud": {
+            "const": true,
+            "description": "phase 7.5 (#339, decision 0046): their family and the villager's are feuding. Left out otherwise."
           }
         }
       }
@@ -300,7 +333,7 @@
         },
         "village_needs": {
           "type": "array",
-          "maxItems": 4,
+          "maxItems": 5,
           "items": {
             "$ref": "common.schema.json#/$defs/line"
           },
@@ -488,9 +521,91 @@
           }
         }
       }
+    },
+    "name_child": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "names"
+      ],
+      "description": "phase 7 (#290): morning_plan only, while they're expecting: the names they may pick from",
+      "properties": {
+        "names": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 50,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 20
+          }
+        }
+      }
+    },
+    "news": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "date_text",
+        "lines"
+      ],
+      "description": "`news` triggers only (decision 0040, #291): one thought a day at midnight, from that day's chronicle lines. A news request has no `villager` and no `menu`, and a day with no lines gets none.",
+      "properties": {
+        "date_text": {
+          "$ref": "common.schema.json#/$defs/line"
+        },
+        "lines": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 40,
+          "items": {
+            "$ref": "common.schema.json#/$defs/line"
+          },
+          "description": "what happened that day, oldest first"
+        }
+      }
     }
   },
   "allOf": [
+    {
+      "if": {
+        "properties": {
+          "trigger": {
+            "properties": {
+              "kind": {
+                "enum": [
+                  "recap",
+                  "news"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "villager"
+              ]
+            },
+            {
+              "required": [
+                "menu"
+              ]
+            }
+          ]
+        }
+      },
+      "else": {
+        "required": [
+          "villager",
+          "menu"
+        ]
+      }
+    },
     {
       "if": {
         "properties": {
@@ -509,16 +624,60 @@
         ]
       },
       "else": {
+        "not": {
+          "required": [
+            "recap"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "trigger": {
+            "properties": {
+              "kind": {
+                "const": "news"
+              }
+            }
+          }
+        }
+      },
+      "then": {
         "required": [
-          "villager",
-          "menu"
+          "news"
         ]
+      },
+      "else": {
+        "not": {
+          "required": [
+            "news"
+          ]
+        }
       }
     },
     {
       "if": {
         "required": [
           "courtship"
+        ]
+      },
+      "then": {
+        "properties": {
+          "trigger": {
+            "properties": {
+              "kind": {
+                "const": "morning_plan"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "name_child"
         ]
       },
       "then": {

@@ -1,0 +1,19 @@
+{
+  "id": "windmill",
+  "label": "Windmill",
+  "era": "medieval",
+  "requires": [
+    "milling",
+    "carpentry"
+  ],
+  "cost": 4800,
+  "learned_by": {
+    "jobs": [
+      "builder"
+    ],
+    "needs": [
+      "food"
+    ]
+  },
+  "line": "Sails turned by the wind grind the grain for the whole village."
+}

@@ -151,9 +151,73 @@
         "health": {
           "enum": [
             "ill",
-            "starving"
+            "starving",
+            "injured",
+            "sick"
           ],
-          "description": "phase 7: left out while they're well. `ill`: an elder before dying of old age (#287). `starving`: sick from hunger (#288)."
+          "description": "phase 7: left out while they're well. `ill`: an elder before dying of old age (#287). `starving`: sick from hunger (#288). injured: hurt at work, resting at home (#316). sick: ordinary sickness that passes (#317); ill stays the elders' last illness."
+        },
+        "expecting": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "partner",
+            "due_tick"
+          ],
+          "description": "phase 7 (#290): a child on the way. Left out otherwise.",
+          "properties": {
+            "partner": {
+              "$ref": "../common.schema.json#/$defs/id"
+            },
+            "due_tick": {
+              "$ref": "../common.schema.json#/$defs/tick"
+            }
+          }
+        },
+        "trade": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "phase 7 (#303): their trade's label, like `job`. Left out for those without one."
+        },
+        "practice": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "phase 7 (#303): how practised they are at their trade, 1 = mastered. Left out with `trade`."
+        },
+        "habits": {
+          "type": "array",
+          "maxItems": 2,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "description": "phase 7.5 (#320, decision 0046): what they do about every day at the same time, like \"goes to the well at dusk\". Left out without any."
+        },
+        "reputation": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "phase 7.5 (#338, decision 0046): what their family is known for, like \"the generous, hard-working Fenns\". Left out when it isn't known for anything."
+        },
+        "feuds": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 10,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "description": "phase 7.5 (#339, decision 0046): the families theirs is feuding with, like \"the Fenns\". Left out without any."
+        },
+        "guild": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "phase 7.5 (#340, decision 0046): like \"master of the woodcutters' guild\" or \"in the woodcutters' guild\". Left out without one."
         }
       }
     }

@@ -7,7 +7,8 @@ the ground. Everything is made straight, and `Shell.bend` makes it old.
 
 import math
 import random
-from dataclasses import dataclass
+from collections.abc import Callable
+from dataclasses import dataclass, replace
 
 import bmesh
 import kit
@@ -23,6 +24,12 @@ class Shell:
     depth: float = 4.1
     ridge: float = 4.4
     crooked: float = 1.0
+    # How old the straw is: fresh, worn or old.
+    age: str = "worn"
+    # Says of a point on the roof whether another roof covers it, so no straw goes there.
+    covered: Callable[[Vector], bool] | None = None
+    # The side of the roof that a dormer looks out of: -1, 1, or 0 for none.
+    open_side: int = 0
 
     @property
     def main(self) -> float:
@@ -63,26 +70,151 @@ class Shell:
         return Vector((x + (self.left - self.right) / 2, y, z))
 
 
+# The straw's paints at each age, and the paint of the roof's body.
+AGES = {
+    "fresh": (("roof-light", "roof-straw", "roof", "roof-straw"), "roof"),
+    "worn": (("roof", "roof", "roof-straw", "roof-dark"), "roof-dark"),
+    "old": (("roof-deep", "roof-deep", "roof-warm"), "roof-deep"),
+}
+# An old roof was mended here and there with new bundles.
+MENDED = ("roof-dark", "roof-deep", "roof-dark", "roof-warm")
+
+
 def walls(house: kit.Building, shell: Shell, paint: str = "wall_lit") -> None:
-    outline = [
-        (-shell.left, 0.24),
-        (shell.right, 0.24),
-        (shell.right, shell.ridge - shell.right),
-        (0.0, shell.ridge),
-        (-shell.left, shell.ridge - shell.left),
-    ]
+    """Up to the eaves, then a gable at each end. The rafters show until the roof is on."""
+    top = [(shell.right, shell.ridge - shell.right)]
+    if shell.right > shell.main:
+        top.append((shell.main, shell.wall))
+    if shell.left > shell.main:
+        top.append((-shell.main, shell.wall))
+    top.append((-shell.left, shell.ridge - shell.left))
+    outline = [(-shell.left, 0.24), (shell.right, 0.24), *top]
     house.add(kit.extruded(outline, shell.depth, 0.06, 0.7), paint, lods=(0,))
-    house.add(kit.extruded(outline, shell.depth, 0.03, 1.6), paint, lods=(1, 2))
+    house.add(kit.extruded(outline, shell.depth, 0.0, 1.6), paint, lods=(1, 2))
+    gable = [(-shell.main, shell.wall - 0.1), (shell.main, shell.wall - 0.1), (shell.main, shell.wall)]
+    gable += [(0.0, shell.ridge), (-shell.main, shell.wall)]
+    for end in (-1, 1):
+        at = Matrix.Translation((0.0, end * (shell.depth / 2 - 0.11), 0.0))
+        house.add(kit.extruded(gable, 0.22, 0.0, 0.7), paint, at, lods=(0,))
+        house.add(kit.extruded(gable, 0.22, 0.0, 1.6), paint, at.copy(), lods=(1, 2))
+    loft = (shell.main * 2 - 0.3, shell.depth - 0.4, 0.05)
+    house.block("timber-light", loft, (0, 0, shell.wall - 0.02), bevel=0.0, lods=(0, 1))
+    for i in range(1, 5):
+        y = shell.front + shell.depth * i / 5
+        for side in (-1, 1):
+            foot = (side * (shell.main - 0.05), y, shell.wall - 0.08)
+            house.beam("timber", foot, (side * 0.05, y, shell.ridge - 0.14), 0.12, 0.0, lods=(0, 1))
 
 
-def foundation(house: kit.Building, shell: Shell, door: float = 0.62) -> None:
-    """Two rows of rough stones. `door` is half the width left open for a doorway."""
+def moved(house: kit.Building, how: Matrix, build) -> None:
+    """Runs `build` and moves everything it made, to put a front's things on another side."""
+    pieces, spots = len(house.pieces), len(house.spots)
+    build()
+    for piece in house.pieces[pieces:]:
+        piece["verts"] = [(how @ at, tone) for at, tone in piece["verts"]]
+    turn = math.degrees(how.to_euler().z)
+    for i in range(spots, len(house.spots)):
+        name, at, was = house.spots[i]
+        house.spots[i] = (name, how @ at, was + turn)
+
+
+def dormer(house: kit.Building, shell: Shell, side: int, y: float, shutters: str) -> None:
+    """A small window with its own gable, looking out of the roof. Build it with the roof."""
+    small = dormer_shell(shell)
+    out = shell.main + 0.02
+    at = Matrix.Translation((side * (out - small.depth / 2), y, shell.wall + 0.05))
+    at = at @ Matrix.Rotation(side * math.pi / 2, 4, "Z")
+
+    def build() -> None:
+        walls(house, small)
+        window(house, small, 0, 0.0, 0.42, 0.56, shutters, False)
+        roof(house, small, 0, reach=0.22)
+
+    moved(house, at, build)
+    # Where the two roofs meet, bundles run down the valley and cover both edges.
+    for level, step, wide in ((0, 0.20, 0.25), (1, 0.42, 0.42)):
+        straw = kit.Straw(random.Random(5), AGES[shell.age][0], blunt=0.86 if level == 0 else 0.5)
+        for way in (-1, 1):
+            down = Vector((side, way, -1)).normalized()
+            up = Vector((side, way, 2)).normalized()
+            across = down.cross(up)
+            top = Vector((side * (shell.main - small.ridge - 0.05), y, shell.wall + 0.05 + small.ridge))
+            far = 1.62
+            while far > 0.15:
+                for k in (-1, 1) if level == 0 else (0,):
+                    tip = top + down * (far + 0.07 * k) + across * (k * wide * 0.42) + up * 0.20
+                    root = tip - down * 0.62 - up * 0.07
+                    straw.bundle(root, tip, up, wide, 0.12, under=True)
+                far -= step
+        straw.add_to(house, lods=(level,))
+
+
+def dormer_shell(shell: Shell) -> Shell:
+    """The dormer's own little house. Its straw stops where the big roof covers it."""
+    small = Shell(left=0.56, right=0.56, depth=1.5, ridge=1.62, crooked=shell.crooked, age=shell.age)
+
+    def under_the_big_roof(at: Vector) -> bool:
+        # `at.y` runs back into the big roof, which climbs as steeply as it goes.
+        return at.z + 0.05 < at.y + small.depth / 2 - 0.02 + 0.16
+
+    return replace(small, covered=under_the_big_roof)
+
+
+def with_dormer(shell: Shell, side: int, y: float) -> Shell:
+    """The big roof, open where the dormer comes through. Give this one to `roof`."""
+    small = dormer_shell(shell)
+
+    def under_the_dormer(at: Vector) -> bool:
+        height = at.z - shell.wall - 0.05
+        beside = abs(at.y - y)
+        return at.x * side > 0 and -0.12 < height < small.ridge + 0.22 - beside and beside < small.left + 0.16
+
+    return replace(shell, covered=under_the_dormer, open_side=side)
+
+
+def boards(house: kit.Building, shell: Shell, paint: str = "timber-light", foot: float = 0.26, sides=True) -> None:
+    """Upright planks all round, for a building that isn't a home. Every one is a bit off."""
+    draw = house.random
+
+    def plank(x: float, y: float, turn: float, wide: float, left: float, right: float) -> None:
+        paints = [paint, paint, paint + "-dark" if "-" not in paint else paint]
+        half = (wide - 0.015) / 2
+        shape = [(-half, foot), (half, foot), (half, right), (-half, left)]
+        place = Matrix.Translation((x, y, 0)) @ Matrix.Rotation(math.radians(turn), 4, "Z")
+        thick, own = 0.08 + draw.uniform(0, 0.03), draw.choice(paints)
+        house.add(kit.extruded(shape, thick, 0.012, 0.9), own, place.copy(), lods=(0,))
+        house.add(kit.extruded(shape, thick, 0.0, 9.0), own, place, lods=(1,))
+
+    for y in (shell.front, -shell.front) if sides else (shell.front,):
+        x = -shell.left
+        while x < shell.right - 0.08:
+            wide = min(draw.uniform(0.22, 0.34), shell.right - x)
+            if x < 0 < x + wide:
+                wide = -x
+            left, right = shell.ridge - abs(x), shell.ridge - abs(x + wide)
+            if min(left, right) > foot + 0.02:
+                plank(x + wide / 2, y, 0, wide, left, right)
+            x += wide
+    for side in (-1, 1) if sides else ():
+        y = shell.front
+        while y < -shell.front - 0.08:
+            wide = min(draw.uniform(0.22, 0.34), -shell.front - y)
+            top = shell.ridge - shell.half(side)
+            plank(side * shell.half(side), y + wide / 2, 90, wide, top, top)
+            y += wide
+
+
+def foundation(house: kit.Building, shell: Shell, door: float = 0.62, gap: int = 0) -> None:
+    """Two rows of rough stones round a floor of trodden earth. `door` is half the width left
+    open for a doorway, in the front, or in the right side when `gap` is 1."""
     draw = house.random
     slip = 3 * shell.crooked
     wide, middle = shell.left + shell.right, (shell.right - shell.left) / 2
     base = (wide + 0.06, shell.depth + 0.06, 0.42)
     house.block("stone-deep", base, (middle, 0, -0.1), bevel=0.04, lods=(0,))
     house.block("stone", (wide + 0.30, shell.depth + 0.30, 0.44), (middle, 0, -0.1), bevel=0.07, lods=(1, 2))
+    floor = (wide - 0.36, shell.depth - 0.36, 0.45)
+    house.block("path-dark", floor, (middle, 0, -0.1), bevel=0.0, lods=(0, 1))
     corners = [
         Vector((-shell.left, shell.front, 0)),
         Vector((shell.right, shell.front, 0)),
@@ -101,7 +233,7 @@ def foundation(house: kit.Building, shell: Shell, door: float = 0.62) -> None:
                     width = length - done
                 at = a + along * (done + width / 2)
                 done += width
-                if i == 0 and abs(at.x) < door:
+                if i == gap and abs(at.y if gap else at.x) < door:
                     continue
                 size = (width + 0.015, deep + draw.uniform(-0.04, 0.04), tall + draw.uniform(-0.03, 0.04))
                 paint = draw.choice(["stone", "stone", "stone-light", "stone-dark"])
@@ -109,8 +241,9 @@ def foundation(house: kit.Building, shell: Shell, door: float = 0.62) -> None:
                 house.block(paint, size, (at.x, at.y, low), lean, 0.07, lods=(0,))
 
 
-def timbers(house: kit.Building, shell: Shell, frame: str = "braced", door: float = 0.84) -> None:
-    """The timber frame. `frame` is the pattern of the front: braced, crossed or plain."""
+def timbers(house: kit.Building, shell: Shell, frame: str = "braced", door: float = 0.84, side_door: int = 0) -> None:
+    """The timber frame. `frame` is the pattern of the front: braced, crossed or plain.
+    `side_door` is the side with a door in it, if there is one."""
     draw = house.random
 
     def off(most: float) -> float:
@@ -158,7 +291,8 @@ def timbers(house: kit.Building, shell: Shell, frame: str = "braced", door: floa
         out = side * (half + 0.02)
         plate = top - 0.12
         house.beam("timber", (out, front_y, plate + off(0.04)), (out, -front_y, plate + off(0.04)), 0.2)
-        house.beam("timber", (out, off(0.05), 0.3), (out, off(0.05), top - 0.1), 0.17)
+        for y in (-door, door) if side == side_door else (0.0,):
+            house.beam("timber", (out, y + off(0.05), 0.3), (out, y + off(0.05), top - 0.1), 0.17)
         # Rafter ends poke out under the eaves.
         count = max(3, round(shell.depth / 0.72))
         for i in range(count):
@@ -365,24 +499,25 @@ def window(
     house.spot("light", base @ Vector((0.55, 0.0, size / 2)))
 
 
-def roof(house: kit.Building, shell: Shell, moss: int = 40) -> None:
+def roof(house: kit.Building, shell: Shell, moss: int = 40, reach: float = 0.60) -> None:
     """Courses of straw bundles, each lying on the one below, and a thick cap on the ridge."""
     draw = house.random
     length = shell.depth + 0.95
+    body = AGES[shell.age][1]
     for side in (-1, 1):
-        eaves = shell.half(side) / SLOPE + 0.60
+        eaves = shell.half(side) / SLOPE + reach
         place = Matrix.Translation(shell.on_roof(side, eaves / 2, 0.0, 0.0))
         place = place @ Matrix.Rotation(side * math.pi / 4, 4, "Y")
-        house.box("roof-dark", (eaves - 0.04, length + 0.02, 0.20), place, 0.07, lods=(0, 1))
-        house.box("roof", (eaves + 0.06, length + 0.10, 0.36), place, lods=(2,))
-    _straw(house, shell, 0, 0.185, 0.54, 1.12)
-    _straw(house, shell, 1, 0.42, 0.86, 2.3)
+        house.box(body, (eaves - 0.04, length + 0.02, 0.20), place, 0.07, lods=(0, 1))
+        house.box(AGES[shell.age][0][0], (eaves + 0.06, length + 0.10, 0.36), place, lods=(2,))
+    _straw(house, shell, 0, 0.185, 0.54, 1.12, reach)
+    _straw(house, shell, 1, 0.27, 1.15, 1.7, reach)
     top = []
     for i in range(-3, 4):
         top.append(Vector((0, i * length / 6, shell.ridge + 0.42 + draw.uniform(-0.02, 0.02))))
     radii = [0.10] + [draw.uniform(0.14, 0.17) for _ in top[1:-1]] + [0.10]
-    house.add(kit.tube(top, radii, 6), "roof", tone=0.6, lods=(0, 1))
-    house.add(kit.tube(top[::3], [0.2] * 3, 5), "roof", tone=0.6, lods=(2,))
+    house.add(kit.tube(top, radii, 6), AGES[shell.age][0][0], tone=0.6, lods=(0, 1))
+    house.add(kit.tube(top[::3], [0.2] * 3, 5), AGES[shell.age][0][0], tone=0.6, lods=(2,))
     up = 0.475
     for side in (-1, 1):
         for down in (0.08, 0.40):
@@ -407,15 +542,31 @@ def roof(house: kit.Building, shell: Shell, moss: int = 40) -> None:
         house.add(cushion, paint, Matrix.Translation(at) @ turn, lods=(0, 1) if i % 3 == 0 else (0,))
 
 
-def _straw(house: kit.Building, shell: Shell, level: int, gap: float, course: float, fat: float) -> None:
+def _straw(house: kit.Building, shell: Shell, level: int, gap: float, course: float, fat: float, reach: float) -> None:
     """All the straw for one level of detail: `gap` between bundles, `course` between rows."""
     draw = random.Random(house.random.random())
-    straw = kit.Straw(draw)
+    straw = kit.Straw(draw, AGES[shell.age][0], blunt=0.86 if level == 0 else 0.30)
     length = shell.depth + 0.95
+    spots = []
+    if shell.age == "old" and shell.depth > 2.0:
+        where = random.Random(round(shell.crooked * 1000))
+        spots = [
+            shell.on_roof(side, where.uniform(1.2, 2.6), 0.1, where.uniform(-0.3, 0.3) * length) for side in (-1, 1)
+        ]
+        if shell.open_side:
+            # Not beside a dormer: there the straw is all from the same year.
+            spots = [spot for spot in spots if spot.x * shell.open_side < 0]
+
+    def lay(root: Vector, tip: Vector, *how, **more) -> None:
+        if shell.covered and shell.covered(tip):
+            return
+        near = min(((tip - spot).length for spot in spots), default=9.0)
+        straw.bundle(root, tip, *how, paint=draw.choice(MENDED) if near < 0.6 else "", **more)
+
     count = round(length / gap)
     for side in (-1, 1):
         out = Vector((side * SLOPE, 0.0, SLOPE))
-        eaves = shell.half(side) / SLOPE + 0.62
+        eaves = shell.half(side) / SLOPE + reach + 0.02
         courses = [(eaves + 0.16, 0.10)] if level == 0 else []
         while eaves > 0.7:
             courses.append((eaves, 0.15 + 0.01 * len(courses)))
@@ -429,57 +580,66 @@ def _straw(house: kit.Building, shell: Shell, level: int, gap: float, course: fl
                 # The eaves hang over a little, like a fringe.
                 tip = shell.on_roof(side, end + hang, up - (0.10 if fringe else 0.0), y + sway)
                 root = shell.on_roof(side, end - course * 1.65, up - 0.08, y)
-                straw.bundle(root, tip, out, draw.uniform(0.18, 0.26) * fat, thick)
+                lay(root, tip, out, draw.uniform(0.18, 0.26) * fat, thick)
         # The gable ends: bundles that turn outward over the wall.
-        ends = round(eaves_length(shell, side) / (gap * 1.08))
+        ends = round((shell.half(side) / SLOPE + reach) / (gap * 1.08))
         for front in (-1, 1):
             for i in range(ends):
                 down = 0.12 + i * gap * 1.08 + draw.uniform(-0.05, 0.05)
                 root = shell.on_roof(side, down - 0.62, 0.24, front * (length / 2 - 0.50))
                 tip = shell.on_roof(side, down + 0.26, 0.10, front * (length / 2 + draw.uniform(-0.02, 0.14)))
-                straw.bundle(root, tip, out, draw.uniform(0.16, 0.22) * fat, draw.uniform(0.11, 0.17), under=True)
+                lay(root, tip, out, draw.uniform(0.16, 0.22) * fat, draw.uniform(0.11, 0.17), under=True)
         # The cap over the ridge.
         for i in range(count):
             y = (i + 0.5 + draw.uniform(-0.3, 0.3)) / count * length - length / 2
             tip = shell.on_roof(side, 0.66 + draw.uniform(-0.05, 0.07), 0.33, y + draw.uniform(-0.03, 0.03))
             root = shell.on_roof(side, -0.28, 0.33, y)
             last = i in (0, 1, count - 2, count - 1)
-            straw.bundle(root, tip, out, 0.21 * fat, draw.uniform(0.10, 0.14), under=last)
+            lay(root, tip, out, 0.21 * fat, draw.uniform(0.10, 0.14), under=last)
         # Loose straws that slipped out.
-        for i in range(60 if level == 0 else 0):
+        for i in range(60 if level == 0 and shell.depth > 2.0 else 0):
             end, up = courses[1 + i % (len(courses) - 1)] if i < 30 else courses[0]
             y = draw.uniform(-length / 2 + 0.1, length / 2 - 0.1)
             a = shell.on_roof(side, end - 0.12, up + 0.10, y)
             lift, drift = draw.uniform(-0.04, 0.16), draw.uniform(-0.1, 0.1)
             b = shell.on_roof(side, end + draw.uniform(0.14, 0.30), up + lift, y + drift)
+            if shell.covered and shell.covered(b):
+                continue
             strand = kit.tube([a, b], [0.011, 0.003], 3)
-            house.add(strand, draw.choice(["roof-straw", "roof"]), lods=(0,))
+            house.add(strand, draw.choice(AGES[shell.age][0]), lods=(0,))
     straw.add_to(house, lods=(level,))
 
 
-def eaves_length(shell: Shell, side: int) -> float:
-    return shell.half(side) / SLOPE + 0.60
-
-
-def chimney(house: kit.Building, shell: Shell, x: float, y: float, lean: float = 1.0, wide: float = 0.92) -> None:
-    """Stacked stones with a clay pot, standing through the roof."""
+def chimney(
+    house: kit.Building,
+    shell: Shell,
+    x: float,
+    y: float,
+    lean: float = 1.0,
+    wide: float = 0.92,
+    foot: float | None = None,
+    above: float = 0.95,
+    course: float = 0.24,
+) -> None:
+    """Stacked stones with a clay pot, standing through the roof, or on the
+    ground if `foot` says so. `course` is about how high a stone is."""
     draw = house.random
-    foot = shell.ridge - abs(x) - 0.75
-    top = shell.ridge + 0.95 - foot
+    foot = shell.ridge - abs(x) - 0.75 if foot is None else foot
+    top = shell.ridge + above - foot
     at = Matrix.Translation((x, y, foot)) @ Matrix.Rotation(math.radians(8.0 * lean * shell.crooked), 4, "Y")
-    at = at @ Matrix.Rotation(math.radians(-5.0 * shell.crooked), 4, "X")
+    at = at @ Matrix.Rotation(math.radians(-5.0 * shell.crooked * min(lean, 1.0)), 4, "X")
     core = kit.rounded((wide * 0.72, wide * 0.72, top), 0.05, 0.86)
     house.add(core, "stone-deep", at.copy(), lods=(0,))
     house.box("stone", (wide, wide, top), at.copy(), taper=0.80, lods=(1, 2))
     high = 0.0
     while high < top - 0.06:
-        tall = draw.uniform(0.19, 0.29)
-        now = wide - 0.10 * high + draw.uniform(-0.04, 0.04) * shell.crooked
+        tall = course + draw.uniform(-0.05, 0.05)
+        now = wide * (1.0 - 0.20 * high / top) + draw.uniform(-0.04, 0.04) * shell.crooked
         # A ring of stones, with the joints in a new place in every course.
         for quarter in range(4):
             turn = Matrix.Rotation(quarter * math.pi / 2, 4, "Z")
             split = draw.uniform(-0.16, 0.16)
-            for left, right in ((-now / 2, split), (split, now / 2 - 0.2)):
+            for left, right in ((-now / 2, split * now / wide), (split * now / wide, now / 2 - 0.2 * now / wide)):
                 stone = kit.rounded((right - left - 0.012, 0.22, tall - 0.012), 0.045, 1.0)
                 slip = Vector(((left + right) / 2, -now / 2 + 0.11 + draw.uniform(-0.02, 0.02), high))
                 paint = draw.choice(["stone", "stone", "stone-light", "stone-dark"])

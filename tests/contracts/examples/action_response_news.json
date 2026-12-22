@@ -1,0 +1,12 @@
+{
+  "v": 1,
+  "type": "action_response",
+  "id": "brain-000077",
+  "tick": 18262,
+  "body": {
+    "re": "tr-000045",
+    "status": "ok",
+    "reason": "the wind never stops on the hill",
+    "news": "Wren and Col were married by the well, and the Fenns started a storehouse by the forest. Hanne took ill in the evening."
+  }
+}

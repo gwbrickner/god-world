@@ -3,12 +3,15 @@ extends RefCounted
 ## memory_event). The lines are written here by rules. Only what a talk was about
 ## comes from the AI. Without a brain they're lost: nothing waits for one.
 
+const Chronicle := preload("res://chronicle.gd")
 const BrainLink := preload("res://brain_link.gd")
 const Construction := preload("res://construction.gd")
 const Content := preload("res://content.gd")
 const Courting := preload("res://courting.gd")
 const Deaths := preload("res://deaths.gd")
+const Families := preload("res://families.gd")
 const Goals := preload("res://goals.gd")
+const Place := preload("res://place.gd")
 const Pushback := preload("res://pushback.gd")
 const Villager := preload("res://villager.gd")
 const Wording := preload("res://wording.gd")
@@ -57,8 +60,12 @@ func _init(world: World, brain: BrainLink, importance: Dictionary) -> void:
 	world.birthday.connect(_on_birthday)
 	world.died.connect(_on_died)
 	world.recovered.connect(_on_recovered)
+	world.was_hurt.connect(_on_hurt)
 	world.courtship.connect(_on_courtship)
 	world.wedding.connect(_on_wedding)
+	world.moved_in.connect(_on_moved_in)
+	world.child_expected.connect(_on_child_expected)
+	world.child_born.connect(_on_child_born)
 	world.order_answered.connect(_on_order_answered)
 	world.goal_reached.connect(_on_goal_reached)
 	world.request_answered.connect(_on_request_answered)
@@ -115,15 +122,23 @@ func _on_request_answered(world: World, request: Dictionary, reply: String) -> v
 	var title: String = request["title"]
 	if "building" in request:
 		title = "the %s" % Construction.kind(request["building"])["label"]
-	_tell_askers(world, request, REPLIES[reply] % title)
+	var line: String = REPLIES[reply] % title
+	world.chronicle.add(world.tick, line)
+	_tell_askers(world, request, line)
 
 
 func _on_request_made(world: World, request: Dictionary, line: String) -> void:
+	var askers: Array = request["askers"].map(
+		func(asker: Dictionary) -> String: return asker["villager_id"]
+	)
+	if "title" in request:
+		world.chronicle.keep(world.tick, Chronicle.MADE, line, askers)
+	else:  # he had the work on it stopped, see orders.gd
+		world.chronicle.add(world.tick, line)
 	_tell_askers(world, request, line)
 
 
 func _tell_askers(world: World, request: Dictionary, line: String) -> void:
-	world.chronicle.add(world.tick, line)
 	var askers := []
 	for asker: Dictionary in request["askers"]:
 		if asker["villager_id"] in world.entities:
@@ -142,7 +157,7 @@ func _on_recovered(world: World, villager: Villager, carer: Villager) -> void:
 func _on_died(world: World, one: Dictionary, mourners: Array) -> void:
 	var cause: String = Deaths.CAUSE_WORDS[one["cause"]]
 	var line := "%s died of %s at %d" % [one["name"], cause, one["age"]]
-	world.chronicle.add(world.tick, line)
+	world.chronicle.keep(world.tick, Chronicle.DEATH, line, [one["id"]])
 	if not mourners.is_empty():
 		_send(world, "death", mourners, line)
 
@@ -151,11 +166,13 @@ func _on_courtship(world: World, a: Villager, b: Villager, event: String) -> voi
 	var line: String = COURTSHIPS[event] % [Wording.name_of(a, world), Wording.name_of(b, world)]
 	var is_from_god := event in [Courting.FORBIDDEN, Courting.ALLOWED]
 	_send(world, "god" if is_from_god else "courtship", [a, b], line)
+	if event in [Courting.STARTED, Courting.GOT_ENGAGED]:
+		world.chronicle.add(world.tick, line)  # so the news can tell (#295)
 
 
 func _on_wedding(world: World, a: Villager, b: Villager, guests: Array) -> void:
 	var line := "%s and %s got married" % [Wording.name_of(a, world), Wording.name_of(b, world)]
-	world.chronicle.add(world.tick, line)
+	world.chronicle.keep(world.tick, Chronicle.WEDDING, line, [a.id, b.id])
 	_send(world, "wedding", [a, b], line)
 	if not guests.is_empty():
 		_send(
@@ -163,9 +180,67 @@ func _on_wedding(world: World, a: Villager, b: Villager, guests: Array) -> void:
 		)
 
 
+func _on_moved_in(world: World, a: Villager, b: Villager, house: Place) -> void:
+	var names := [Wording.name_of(a, world), Wording.name_of(b, world)]
+	var where := Wording.place(house.id, world)
+	_send(world, "did", [a, b], "%s and %s moved in together at %s" % (names + [where]), [house.id])
+
+
+## The whole village sees it.
+func _on_child_expected(world: World, a: Villager, b: Villager) -> void:
+	var names := [Wording.name_of(a, world), Wording.name_of(b, world)]
+	var line := "%s and %s are expecting a child" % names
+	world.chronicle.add(world.tick, line)
+	_send_birth(world, _who_can_remember(world), line, [a.id, b.id], "birth_others")
+
+
+func _on_child_born(world: World, child: Villager) -> void:
+	var parents := Families.parents_of(child, world)
+	var names := parents.map(func(p: Villager) -> String: return Wording.name_of(p, world))
+	names.sort()
+	var line := "%s was born" % child.name
+	if not names.is_empty():
+		line += " to %s" % " and ".join(names)
+	world.chronicle.keep(world.tick, Chronicle.BIRTH, line, [child.id])
+	var kin := Families.kin(child, world).map(
+		func(one: Dictionary) -> String: return one["villager_id"]
+	)
+	var family := []
+	var others := []
+	for villager: Villager in _who_can_remember(world):
+		(family if villager.id in kin else others).append(villager)
+	_send_birth(world, family, line, [child.id], "birth")
+	_send_birth(world, others, line, [child.id], "birth_others")
+
+
+func _send_birth(world: World, who: Array, line: String, related: Array, how: String) -> void:
+	if not who.is_empty():
+		_send(world, "birth", who, line, related, world.tick, _importance[how])
+
+
+func _who_can_remember(world: World) -> Array:
+	return world.entities_of("villager").filter(
+		func(villager: Villager) -> bool: return not world.ageing.is_small(villager)
+	)
+
+
 func _on_birthday(world: World, villager: Villager) -> void:
 	var line := "%s turned %d" % [Wording.name_of(villager, world), floori(villager.age)]
 	_send(world, "did", [villager], line)
+	if world.ageing.has_come_of_age(villager):
+		world.chronicle.add(world.tick, "%s came of age" % Wording.name_of(villager, world))
+
+
+## For them and their family.
+func _on_hurt(world: World, villager: Villager) -> void:
+	var line := "%s got hurt at work" % Wording.name_of(villager, world)
+	world.chronicle.add(world.tick, line)
+	var kin := Families.kin(villager, world).map(
+		func(one: Dictionary) -> String: return one["villager_id"]
+	)
+	var who := [villager]
+	who += _who_can_remember(world).filter(func(v: Villager) -> bool: return v.id in kin)
+	_send(world, "did", who, line, [villager.id], world.tick, _importance["injury"])
 
 
 func _on_goal_reached(world: World, villager: Villager, goal: Dictionary) -> void:

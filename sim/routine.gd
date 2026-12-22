@@ -32,6 +32,7 @@ const SLEEP := "sleep"
 const TALK := "talk"
 
 const FULL := 100.0
+const PACE_STEP := 1.0 / 1024.0
 const MINUTES_PER_HOUR := 60.0
 
 ## A need scores by how far it is below its own `act_below` (content/needs/).
@@ -87,6 +88,21 @@ func step(world: RefCounted) -> void:
 		_plan_day(villager, world)
 	for villager: Villager in villagers:
 		_choose(villager, villagers, world)
+	work.trades.step(world)
+
+
+## The minute the night ends.
+func is_waking_time(world: RefCounted) -> bool:
+	return world.calendar.minute_of_day(world.tick) == _sleep_to
+
+
+## What they're doing, also while they look after someone, or "" on the way to it.
+func doing_of(villager: Villager, world: RefCounted) -> String:
+	return _doing_while_caring(villager, world) if _cares(villager) else villager.doing()
+
+
+func is_very_hungry(villager: Villager) -> bool:
+	return _shortfall(villager, EAT, _urgent_need_below) > 0.0
 
 
 func is_bedtime(minute_of_day: int) -> bool:
@@ -96,7 +112,7 @@ func is_bedtime(minute_of_day: int) -> bool:
 
 
 func _change_needs(villager: Villager, world: RefCounted) -> void:
-	var doing := _doing_while_caring(villager, world) if _cares(villager) else villager.doing()
+	var doing := doing_of(villager, world)
 	for need in _needs:
 		var id: String = need["id"]
 		if id not in villager.needs:
@@ -142,10 +158,26 @@ func _lose_trust_when_hungry(villager: Villager, world: RefCounted) -> void:
 		villager.set_trust(villager.trust - _hungry_trust_step)
 
 
-## How fast they work, as a share of the usual: slower while they're very hungry, or a child.
-func work_pace(villager: Villager) -> float:
-	var is_hungry := _shortfall(villager, EAT, _urgent_need_below) > 0.0
-	return work.pace_of(villager) * (_hungry_pace if is_hungry else 1.0)
+## How much of the need to eat everyone loses in a day.
+func hunger_a_day() -> float:
+	var sum := 0.0
+	for need in _needs:
+		if need["active"] and need["satisfied_by"] == EAT:
+			var hours := 24.0
+			if not need["decays_while_asleep"]:
+				hours -= posmod(_sleep_to - _sleep_from, 1440) / float(MINUTES_PER_HOUR)
+			sum += need["decay_per_hour"] * hours
+	return sum
+
+
+## How fast they work, as a share of the usual: slower while they're very hungry, tired (#316)
+## or a child. Known techs can make a job faster (#310). In small exact steps, because it's
+## added up every minute, and a save has to have exactly the same sum.
+func work_pace(villager: Villager, world: RefCounted) -> float:
+	var pace: float = work.pace_of(villager) * world.techs.work_speed(villager.job)
+	pace *= world.tiredness.work_factor(villager) * world.guilds.speed_of(villager, world)
+	pace *= _hungry_pace if is_very_hungry(villager) else 1.0
+	return snappedf(pace, PACE_STEP)
 
 
 ## Asks for a plan when they get up, and forgets what's left of it at bedtime.
@@ -219,8 +251,12 @@ func _choose(villager: Villager, villagers: Array, world: RefCounted) -> void:
 	if _works(villager, villagers, world):
 		return
 
+	if world.light.sits_up(villager, world):
+		_sit_by_the_lamp(villager, world)
+		return
+	var is_night: bool = world.is_bedtime() or world.light.is_early_night(villager, world)
 	var scores := {
-		SLEEP: BEDTIME_SCORE if is_bedtime(world.calendar.minute_of_day(world.tick)) else 0.0,
+		SLEEP: BEDTIME_SCORE if is_night else 0.0,
 		EAT: _score(villager, EAT, world),
 		TALK: _score(villager, TALK, world),
 		FORAGE: _score(villager, FORAGE, world),
@@ -240,6 +276,16 @@ func _choose(villager: Villager, villagers: Array, world: RefCounted) -> void:
 		_seek_company(villager, villagers, world)
 	elif best == WANDER and not villager.is_walking():
 		_spend_free_time(villager, world)
+
+
+func _sit_by_the_lamp(villager: Villager, world: RefCounted) -> void:
+	if villager.activity != IDLE:
+		villager.settle(world)
+		villager.leave_talk(world)
+		villager.linger_until = 0
+		villager.activity = IDLE
+	if villager.place != villager.house or villager.is_walking():
+		villager.walk_to(villager.house, world)
 
 
 ## Someone sick from hunger still gets up for food when the stores are empty, so that a famine
@@ -293,7 +339,7 @@ func _is_caring(villager: Villager, world: RefCounted) -> bool:
 	if villager.is_walking():
 		return true
 	var ill := world.entities.get(villager.order["target"]) as Villager
-	if ill == null or ill.ill_until == 0:
+	if ill == null or not ill.needs_care:
 		return false  # over, see _is_under_orders()
 	if _score(villager, EAT, world) > FREE_TIME_SCORE and villager.meal <= 0.0:
 		Meals.bring_to(villager, FULL - _shortfall(villager, EAT, FULL), world)
@@ -326,7 +372,7 @@ func _stay_home(villager: Villager, world: RefCounted) -> void:
 		return
 	if villager.activity == EAT and _shortfall(villager, EAT, FULL) > 0.0:
 		return
-	villager.activity = SLEEP if villager.is_ill else IDLE
+	villager.activity = SLEEP if villager.is_unwell else IDLE
 	var hunger := FULL - _shortfall(villager, EAT, FULL)
 	if _score(villager, EAT, world) > FREE_TIME_SCORE and Meals.bring_to(villager, hunger, world):
 		villager.activity = EAT
@@ -395,6 +441,13 @@ func _seek_company(villager: Villager, villagers: Array, world: RefCounted) -> v
 func _spend_free_time(villager: Villager, world: RefCounted) -> void:
 	if villager.goals.is_empty() and _keeps_company(villager, world):
 		return
+	if villager.goals.is_empty():
+		if world.evenings.spend(villager, world):
+			return
+		if world.habits.begin(villager, world):
+			villager.linger_until = 0
+			_move_on(villager, world)
+			return
 	if world.tick < villager.linger_until:
 		return
 	var goal: Dictionary = {} if villager.goals.is_empty() else villager.goals[0]
@@ -405,7 +458,7 @@ func _spend_free_time(villager: Villager, world: RefCounted) -> void:
 	if is_going and _is_at_goal(goal, villager, world):
 		goal["is_reached"] = true
 		villager.linger_until = world.tick + _wander_linger_minutes
-		world.goal_reached.emit(world, villager, goal)
+		_reached(goal, villager, world)
 	elif villager.linger_until == 0 and not is_going:
 		villager.linger_until = world.tick + _wander_linger_minutes
 	else:
@@ -423,9 +476,16 @@ func _gather_as_planned(goal: Dictionary, villager: Villager, world: RefCounted)
 	if Gathering.step(villager, goal, false, false, world):
 		return
 	if had_some and item not in villager.carrying:
-		world.goal_reached.emit(world, villager, goal)
+		_reached(goal, villager, world)
 	villager.goals.pop_front()
 	_move_on(villager, world)
+
+
+## Something they planned is worth remembering, and a habit isn't.
+func _reached(goal: Dictionary, villager: Villager, world: RefCounted) -> void:
+	world.habits.note(villager, goal["id"], goal["target"], world)
+	if not goal.get("is_habit", false):
+		world.goal_reached.emit(world, villager, goal)
 
 
 ## Sets off for the next goal of their plan, or strolls if there's none left. One
@@ -598,6 +658,8 @@ func _find_partner(
 		if distance > reach:
 			continue
 		var is_sweetheart: bool = world.courting.sweetheart_of(villager, world) == other
+		if world.feuds.are_feuding(villager, other) and not is_sweetheart:
+			continue
 		var rank := [not is_sweetheart, -world.relationships.score(villager, other), distance]
 		if best == null or rank < best_rank:
 			best = other

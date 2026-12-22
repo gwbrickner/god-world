@@ -6,12 +6,16 @@ extends RefCounted
 ## Builders fetch what's missing from the stores and work with what is there: with
 ## half of the wood, half of the building goes up.
 
+const Chronicle := preload("res://chronicle.gd")
 const Content := preload("res://content.gd")
 const Items := preload("res://items.gd")
 const Place := preload("res://place.gd")
 const Villager := preload("res://villager.gd")
 
 const BUILD := "build"
+
+## What the villagers' own buildings leave for making tools: two batches. A placeholder.
+const KEPT := {"wood": 4, "stone": 2}
 
 ## Between a new building and anything else, in meters. That's room to walk all around
 ## it, so it can never close anything off.
@@ -33,13 +37,18 @@ static func kind(id: String) -> Dictionary:
 	return _kinds()[id]
 
 
+## The ids of everything they know how to build: what needs no tech, or only known ones.
+static func known(world: RefCounted) -> Array:
+	return _kinds().keys().filter(
+		func(id: String) -> bool: return world.techs.knows_all(kind(id)["requires_tech"])
+	)
+
+
 ## The build order as it is on a menu: what can be built, and near what.
 static func menu_entry(order: Dictionary, world: RefCounted) -> Dictionary:
 	var targets := []
-	for id in _kinds():
-		if _kinds()[id]["requires_tech"].is_empty():
-			var label: String = _kinds()[id]["label"]
-			targets.append({"id": id, "label": label, "detail": detail(id, world)})
+	for id: String in known(world):
+		targets.append({"id": id, "label": kind(id)["label"], "detail": detail(id, world)})
 	var near := []
 	for place: Place in world.entities_of("place"):
 		if place.is_built():
@@ -65,7 +74,7 @@ static func detail(id: String, world: RefCounted) -> String:
 
 ## Why nothing like this can be built, or "". `near` is a place's id or null.
 static func problem_with(id: Variant, near: Variant, world: RefCounted) -> String:
-	if id == null or id not in _kinds() or not kind(id)["requires_tech"].is_empty():
+	if id == null or id not in _kinds() or not world.techs.knows_all(kind(id)["requires_tech"]):
 		return "nobody knows how to build that"
 	if near == null:
 		return ""
@@ -120,8 +129,79 @@ static func begin(id: String, site: Vector2, world: RefCounted) -> Place:
 	return place
 
 
+## Gives up on a site. What was brought there goes back to the nearest store, and everyone who
+## was there or on the way walks off.
+static func cancel(site: Place, world: RefCounted) -> void:
+	world.stores.give_back(site, site.project["delivered"], world)
+	var leaving := []
+	for villager: Villager in world.entities_of("villager"):
+		villager.settle(world)
+		if villager.order.get("target") == site.id:
+			villager.order = {}
+			villager.activity = "idle"
+			villager.reserved = {}
+		if villager.task.get("target") == site.id:
+			villager.task = {}
+			villager.reserved = {}
+		var is_there: bool = not villager.is_walking() and villager.place == site.id
+		if is_there or villager.is_walking() and villager.destination == site.id:
+			villager.leave_talk(world)
+			leaving.append(villager)
+	world.remove_place(site)
+	for villager: Villager in leaving:
+		var others: Array = world.entities_of("place").filter(
+			func(place: Place) -> bool: return place.is_built()
+		)
+		villager.walk_to(Place.nearest(others, villager, world).id, world)
+	world.routine.work.hand_out_again(world)
+
+
+## The god's come first (#372), and then the oldest.
 static func sites(world: RefCounted) -> Array:
-	return world.entities_of("place").filter(func(p: Place) -> bool: return not p.is_built())
+	var all: Array = world.entities_of("place").filter(
+		func(p: Place) -> bool: return not p.is_built()
+	)
+	return all.filter(is_from_god) + all.filter(func(p: Place) -> bool: return not is_from_god(p))
+
+
+## Whether he ordered it or granted it, instead of villagers starting it themselves.
+static func is_from_god(site: Place) -> bool:
+	return not site.project.get("self_started", false)
+
+
+## Whether a builder could do something there now: with what's on the site, or with what they can
+## fetch from a store.
+static func has_material(site: Place, world: RefCounted) -> bool:
+	return _can_build(site) or _fetchable(site, missing(site), world).size() > 0
+
+
+## Which of these missing items there are in the stores for this site. What a building of the
+## god's is waiting for doesn't go to another one.
+static func _fetchable(site: Place, items: Dictionary, world: RefCounted) -> Array:
+	var stock: Dictionary = world.stores.totals(world)
+	var kept := {}
+	if not is_from_god(site):
+		for other: Place in sites(world).filter(is_from_god):
+			kept.merge(missing(other))
+	var for_tools: Dictionary = {} if is_from_god(site) else _kept_for_tools(stock, world)
+	return items.keys().filter(
+		func(item: String) -> bool:
+			return stock.get(item, 0) > for_tools.get(item, 0) and item not in kept
+	)
+
+
+## While the village is short of tools and could make them, its own buildings leave this in the
+## stores. Without that, a village that's always building never gets a tool.
+static func _kept_for_tools(stock: Dictionary, world: RefCounted) -> Dictionary:
+	var has_shop: bool = world.entities_of("place").any(
+		func(place: Place) -> bool:
+			return (
+				not place.building.is_empty()
+				and place.is_built()
+				and kind(place.building)["place"].has("recipes")
+			)
+	)
+	return KEPT if has_shop and stock.get("tool", 0) < world.stores.target("tool", world) else {}
 
 
 ## Item id -> how many still have to be brought to a site.
@@ -135,9 +215,12 @@ static func missing(site: Place) -> Dictionary:
 	return left
 
 
-static func missing_everywhere(world: RefCounted) -> Dictionary:
+## With `is_only_his`, just at the sites that the god asked for.
+static func missing_everywhere(world: RefCounted, is_only_his := false) -> Dictionary:
 	var all := {}
 	for site: Place in sites(world):
+		if is_only_his and not is_from_god(site):
+			continue
 		var left := missing(site)
 		for item: String in left:
 			all[item] = all.get(item, 0) + left[item]
@@ -173,13 +256,15 @@ static func describe(site: Place, world: RefCounted) -> Dictionary:
 		"progress": progress(site),
 		"builders": builders_of(site, world).map(func(v: Villager) -> String: return v.id),
 	}
+	if site.project.get("self_started", false):
+		about["self_started"] = true
 	if not missing(site).is_empty():
 		about["missing"] = missing(site)
 	return about
 
 
-## Something to do for a builder at work, at the oldest site that needs them. {} if
-## there's nothing.
+## Something to do for a builder at work, at the first site that needs them. {} if there's
+## nothing.
 static func task_for(villager: Villager, world: RefCounted) -> Dictionary:
 	for site: Place in sites(world):
 		var others := builders_of(site, world)
@@ -219,7 +304,7 @@ static func step(
 ## Reserves a load of something that's missing and goes to get it.
 static func _fetch(villager: Villager, site: Place, world: RefCounted) -> bool:
 	var wanted := _still_to_fetch(site, villager, world)
-	for item: String in wanted:
+	for item: String in _fetchable(site, wanted, world):
 		var store: Place = world.stores.nearest_with(item, villager, world)
 		if store == null:
 			continue
@@ -240,15 +325,35 @@ static func _build(villager: Villager, site: Place, world: RefCounted) -> bool:
 	if villager.place != site.id:
 		return villager.walk_to(site.id, world)
 	if _can_build(site):
-		var pace: float = world.routine.work_pace(villager) * world.tools.speed_of(villager)
+		var pace: float = world.routine.work_pace(villager, world) * world.tools.speed_of(villager)
 		site.project["minutes"] = minf(site.project["minutes"] + pace, _minutes(site))
 		world.tools.wear(villager, pace / MINUTES_PER_HOUR, world)
 	if site.project["minutes"] < _minutes(site):
 		return true
+	var is_first := _is_first(site, world)
 	site.finish(kind(site.building)["place"])
-	world.chronicle.add(world.tick, "The %s was finished" % site.label)
+	if is_first:
+		var line := "The first %s was finished" % kind(site.building)["label"]
+		world.chronicle.keep(world.tick, Chronicle.FIRST, line)
+	else:
+		world.chronicle.add(world.tick, "The %s was finished" % site.label)
 	print("world: the %s is finished" % site.label)
 	return false
+
+
+## Whether the village has nothing like it yet. What was there from the start counts too: those
+## houses and the food store have no `building`, but people sleep there, or it's a store.
+static func _is_first(site: Place, world: RefCounted) -> bool:
+	var becomes: Dictionary = kind(site.building)["place"]
+	return not world.entities_of("place").any(
+		func(other: Place) -> bool:
+			if not other.building.is_empty():
+				return other.building == site.building and other.project.is_empty()
+			var is_like_it: bool = becomes["provides"].any(
+				func(activity: String) -> bool: return activity in other.provides
+			)
+			return is_like_it or becomes.get("stores", false) and other.is_store
+	)
 
 
 static func _needs(site: Place, villager: Villager, world: RefCounted) -> bool:
@@ -256,7 +361,7 @@ static func _needs(site: Place, villager: Villager, world: RefCounted) -> bool:
 		return true
 	if _is_more_coming(site, villager, world):
 		return true
-	return _still_to_fetch(site, villager, world).keys().any(
+	return _fetchable(site, _still_to_fetch(site, villager, world), world).any(
 		func(item: String) -> bool: return world.stores.nearest_with(item, villager, world) != null
 	)
 

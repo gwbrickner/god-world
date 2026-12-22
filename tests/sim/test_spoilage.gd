@@ -98,3 +98,13 @@ func test_a_save_keeps_what_is_half_spoiled() -> void:
 	var older: Place = _world.spawn("place", "older")
 	older.load_state(old)
 	assert_eq([older.spoiling, older.spoil_factor], [{}, 1.0])
+
+
+func test_known_techs_slow_it_too() -> void:
+	_next_midnights(10)
+	var without: int = FULL_STORE - _store.stock["food"]
+	before_each()
+	_world.techs.known["smoking"] = 1
+	_next_midnights(10)
+	var with_smoking: int = FULL_STORE - _store.stock["food"]
+	assert_almost_eq(float(with_smoking), without * 0.7, 2.0)

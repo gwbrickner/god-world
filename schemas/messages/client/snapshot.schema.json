@@ -65,9 +65,28 @@
           "health": {
             "enum": [
               "ill",
-              "starving"
+              "starving",
+              "injured",
+              "sick"
             ],
-            "description": "phase 7: left out while they're well. `ill`: an elder before dying of old age (#287). `starving`: sick from hunger (#288)."
+            "description": "phase 7: left out while they're well. `ill`: an elder before dying of old age (#287). `starving`: sick from hunger (#288). injured: hurt at work, resting at home (#316). sick: ordinary sickness that passes (#317); ill stays the elders' last illness."
+          },
+          "expecting": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "partner",
+              "due_tick"
+            ],
+            "description": "phase 7 (#290): a child on the way. Left out otherwise.",
+            "properties": {
+              "partner": {
+                "$ref": "../common.schema.json#/$defs/id"
+              },
+              "due_tick": {
+                "$ref": "../common.schema.json#/$defs/tick"
+              }
+            }
           }
         }
       }
@@ -186,6 +205,10 @@
             "items": {
               "$ref": "../common.schema.json#/$defs/id"
             }
+          },
+          "self_started": {
+            "const": true,
+            "description": "phase 7 (#302): villagers started it themselves. Left out when the god ordered it or granted a request."
           }
         }
       }
@@ -295,6 +318,92 @@
     "village_empty": {
       "const": true,
       "description": "phase 7 (#288): everyone has died. Left out otherwise."
+    },
+    "houses": {
+      "type": "array",
+      "maxItems": 200,
+      "description": "phase 7 (#290): the places people live in, with their beds and who lives there. Left out when the world has none.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "place",
+          "beds",
+          "residents"
+        ],
+        "properties": {
+          "place": {
+            "$ref": "../common.schema.json#/$defs/id"
+          },
+          "beds": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "residents": {
+            "type": "array",
+            "maxItems": 100,
+            "uniqueItems": true,
+            "items": {
+              "$ref": "../common.schema.json#/$defs/id"
+            }
+          },
+          "hearth": {
+            "type": "boolean",
+            "description": "phase 7.5 (#341): the fire is lit, so the chimney smokes. Left out by older sims."
+          },
+          "lamp": {
+            "type": "boolean",
+            "description": "phase 7.5 (#341): a lamp is lit, so the windows glow. Left out by older sims."
+          }
+        }
+      }
+    },
+    "fields": {
+      "type": "array",
+      "maxItems": 200,
+      "description": "phase 7 (#300): each field's state. `left` (food still to bring in) only while ripe. Left out when there are none.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "place",
+          "state"
+        ],
+        "properties": {
+          "place": {
+            "$ref": "../common.schema.json#/$defs/id"
+          },
+          "state": {
+            "enum": [
+              "empty",
+              "planted",
+              "growing",
+              "ripe"
+            ]
+          },
+          "left": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "required": [
+                "left"
+              ]
+            },
+            "then": {
+              "properties": {
+                "state": {
+                  "const": "ripe"
+                }
+              }
+            }
+          }
+        ]
+      }
     }
   }
 }

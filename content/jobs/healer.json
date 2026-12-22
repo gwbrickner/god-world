@@ -1,0 +1,6 @@
+{
+  "id": "healer",
+  "label": "healer",
+  "kind": "heal",
+  "trait": "kind"
+}

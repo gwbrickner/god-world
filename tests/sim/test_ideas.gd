@@ -3,7 +3,6 @@ extends "board_test.gd"
 
 const Ideas := preload("res://ideas.gd")
 const MessageSchemas := preload("res://message_schemas.gd")
-const Orders := preload("res://orders.gd")
 const Thinking := preload("res://thinking.gd")
 
 const WINDMILL := {"title": "a windmill", "reason": "The wind never stops on the hill."}
@@ -13,7 +12,7 @@ func before_each() -> void:
 	super()
 	_listeners.clear()  # only one can hand out request ids
 	var config := Content.load_object("config", "world")
-	_listeners.append(Ideas.new(_world, Thoughts.new(_brain, config), config))
+	_listeners.append(Ideas.new(_world, Thoughts.new(_brain, config)))
 
 
 func _scholars() -> Array:
@@ -100,7 +99,8 @@ func test_the_request_says_what_is_wrong_and_what_is_known() -> void:
 	var request: Dictionary = _requests()[0]
 	assert_eq([request["villager"]["id"], request["depth"]], ["mira", "deep"])
 	var idea: Dictionary = request["idea"]
-	assert_has(idea["problems"], "There's no workshop, so nobody can make tools")
+	assert_has(idea["problems"], "Every house has a family in it, and none is free")
+	assert_lte(idea["problems"].size(), 4)
 	var known := "\n".join(idea["known"])
 	for line: String in ["buildings and places: ", "items: ", "on the board: A boat"]:
 		assert_string_contains(known, line)
@@ -139,3 +139,13 @@ func test_nobody_is_asked_while_the_board_is_full() -> void:
 	for i in DAY:
 		_world.step()
 	assert_eq(_requests(), [])
+
+
+func test_every_thought_brings_a_tech_closer() -> void:
+	_step_until(func() -> bool: return not _requests().is_empty())
+	var before: Dictionary = _world.techs.progress.duplicate()
+	_give(_requests()[0], null)
+	var gained := 0.0
+	for id: String in _world.techs.progress:
+		gained += _world.techs.progress[id] - before.get(id, 0.0)
+	assert_eq(gained, 40.0)

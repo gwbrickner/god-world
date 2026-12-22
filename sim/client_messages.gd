@@ -5,13 +5,17 @@ extends RefCounted
 const Construction := preload("res://construction.gd")
 const Crafting := preload("res://crafting.gd")
 const Families := preload("res://families.gd")
+const Farming := preload("res://farming.gd")
 const Gathering := preload("res://gathering.gd")
 const Goals := preload("res://goals.gd")
+const Households := preload("res://households.gd")
+const Habits := preload("res://habits.gd")
 const Items := preload("res://items.gd")
 const Jobs := preload("res://jobs.gd")
 const Meals := preload("res://meals.gd")
 const Place := preload("res://place.gd")
 const Speed := preload("res://speed.gd")
+const Rats := preload("res://rats.gd")
 const Thinking := preload("res://thinking.gd")
 const Tools := preload("res://tools.gd")
 const Villager := preload("res://villager.gd")
@@ -23,6 +27,14 @@ const DOING_TEXT := {
 	"eat": "eating",
 	"sleep": "sleeping",
 	"talk": "talking",
+}
+
+## What someone in bed is doing, by their health.
+const IN_BED := {
+	"starving": "sick from hunger",
+	"ill": "ill in bed",
+	"injured": "hurt, in bed",
+	"sick": "sick in bed",
 }
 
 
@@ -81,6 +93,12 @@ static func snapshot(world: RefCounted, speed: Speed) -> Dictionary:
 	var requests: Array = world.requests.describe(world)
 	if not requests.is_empty():
 		body["requests"] = requests
+	var fields := Farming.describe(world)
+	if not fields.is_empty():
+		body["fields"] = fields
+	var houses := Households.describe(world)
+	if not houses.is_empty():
+		body["houses"] = houses
 	if villagers.is_empty():
 		body["village_empty"] = true
 	return body
@@ -96,6 +114,78 @@ static func _describe_grave(one: Dictionary) -> Dictionary:
 	for field: String in ["id", "name", "age", "tick", "cause", "x", "z"]:
 		grave[field] = one[field]
 	return grave
+
+
+## What the village knows, in the order learned, and what it can learn now (#310).
+static func techs(world: RefCounted) -> Dictionary:
+	var known: Array = world.techs.known.keys()
+	known.sort_custom(
+		func(a: String, b: String) -> bool:
+			return [world.techs.known[a], a] < [world.techs.known[b], b]
+	)
+	var describe_known := func(id: String) -> Dictionary:
+		var tech: Dictionary = world.techs.tech(id)
+		return {
+			"id": id, "label": tech["label"], "line": tech["line"], "tick": world.techs.known[id]
+		}
+	var describe_learnable := func(id: String) -> Dictionary:
+		var tech: Dictionary = world.techs.tech(id)
+		var progress: float = world.techs.progress.get(id, 0.0)
+		return {"id": id, "label": tech["label"], "progress": progress, "cost": tech["cost"]}
+	return {
+		"known": known.map(describe_known),
+		"learnable": world.techs.learnable().map(describe_learnable),
+	}
+
+
+## Everyone who ever lived here (#292): the living in snapshot order, then the dead oldest first.
+static func families(world: RefCounted) -> Dictionary:
+	var people := []
+	for villager: Villager in world.entities_of("villager"):
+		var partner: String = world.relationships.partner_of(villager.id)
+		(
+			people
+			. append(
+				{
+					"id": villager.id,
+					"name": villager.name,
+					"family": villager.family,
+					"age": floori(villager.age),
+					"parents": villager.parents.duplicate(),
+					"partner": _partner(partner, world.relationships.stage_of(villager.id)),
+				}
+			)
+		)
+	for one: Dictionary in world.deaths.dead:
+		var died := {
+			"tick": one["tick"],
+			"date": world.calendar.date_text(one["tick"]),
+			"cause": one["cause"],
+		}
+		var person := {"id": one["id"], "name": one["name"], "family": one["family"]}
+		person.merge({"age": one["age"], "parents": one["parents"].duplicate()})
+		person.merge({"partner": _partner(one["partner"], "married"), "died": died})
+		people.append(person)
+	return {"people": people}
+
+
+static func _partner(id: String, stage: String) -> Variant:
+	return null if id.is_empty() else {"villager_id": id, "stage": stage}
+
+
+## What the chronicle keeps for good, without the first `known` entries.
+static func history(world: RefCounted, known: int) -> Dictionary:
+	return {"entries": world.chronicle.history.slice(known).map(_with_date.bind(world))}
+
+
+## The news from after a tick.
+static func news(world: RefCounted, since: int) -> Dictionary:
+	var is_new := func(one: Dictionary) -> bool: return one["tick"] > since
+	return {"entries": world.chronicle.news.filter(is_new).map(_with_date.bind(world))}
+
+
+static func _with_date(entry: Dictionary, world: RefCounted) -> Dictionary:
+	return entry.merged({"date": world.calendar.date_text(entry["tick"])})
 
 
 ## The answer to the `inspect` message with id `re`. `mind` is from minds.gd.
@@ -119,6 +209,21 @@ static func villager_detail(
 			details["relationships"].append({"villager_id": other.id, "score": score})
 	details["trust"] = villager.trust
 	details["fear"] = villager.fear
+	if not villager.trade.is_empty():
+		details["trade"] = Jobs.label(villager.trade)
+		if world.routine != null:
+			details["practice"] = world.routine.work.trades.practice_of(villager)
+	var against: Array = world.feuds.texts(villager)
+	if not against.is_empty():
+		details["feuds"] = against
+	var guild: String = world.guilds.text(villager, world) if world.routine != null else ""
+	if not guild.is_empty():
+		details["guild"] = guild
+	var known_for: String = world.reputation.text(villager, world)
+	if not known_for.is_empty():
+		details["reputation"] = known_for
+	if not villager.habits.is_empty():
+		details["habits"] = Habits.texts(villager, world)
 	if villager.tool_uses > 0.0:
 		details["tool"] = ceili(villager.tool_uses)
 	for field: String in ["thought", "memories"]:
@@ -134,7 +239,7 @@ static func villager_detail(
 static func activity_text(villager: Villager, world: RefCounted) -> String:
 	if not villager.order.is_empty() or villager.activity in [Work.WORK, Meals.FORAGE]:
 		return _duty_text(villager, world)
-	if villager.is_ill or villager.activity in ["funeral", "wedding"]:
+	if villager.is_unwell or villager.activity in ["funeral", "wedding"]:
 		return _special_text(villager, world)
 	if villager.activity == "wander" and not villager.goals.is_empty():
 		return _goal_text(villager, world)
@@ -153,7 +258,16 @@ static func _special_text(villager: Villager, world: RefCounted) -> String:
 		return _wedding_text(villager, world)
 	if villager.is_walking() or villager.activity == "eat":
 		return _walking_text(villager, world) if villager.is_walking() else "eating"
-	return "sick from hunger" if villager.is_starving else "ill in bed"
+	return IN_BED[_health(villager)]
+
+
+## The worst of what keeps them in bed.
+static func _health(villager: Villager) -> String:
+	if villager.is_starving:
+		return "starving"
+	if villager.is_ill:
+		return "ill"
+	return "injured" if villager.injured_until > 0 else "sick"
 
 
 static func _funeral_text(villager: Villager, world: RefCounted) -> String:
@@ -227,16 +341,31 @@ static func _goal_text(villager: Villager, world: RefCounted) -> String:
 
 static func _duty_text(villager: Villager, world: RefCounted) -> String:
 	if villager.order.is_empty():
-		if villager.task["id"] == Construction.BUILD:
-			return _building_text(villager, villager.task, world)
-		if villager.task["id"] == Crafting.CRAFT:
-			return _crafting_text(villager, villager.task, world)
-		if villager.task["id"] == Thinking.THINK:
-			return _thinking_text(villager, world)
-		if villager.task["id"] == Tools.FETCH:
-			return "fetching a tool from %s" % place_text(villager.task["target"], world)
-		return _gathering_text(villager, villager.task, world)
-	return "%s (ordered)" % _order_text(villager, world)
+		return _task_text(villager, world)
+	var by_whom := "" if villager.order.get("is_own", false) else " (ordered)"
+	return _order_text(villager, world) + by_whom
+
+
+static func _task_text(villager: Villager, world: RefCounted) -> String:
+	var task := villager.task
+	var text := ""
+	match task["id"]:
+		Construction.BUILD:
+			text = _building_text(villager, task, world)
+		Crafting.CRAFT:
+			text = _crafting_text(villager, task, world)
+		Farming.FARM:
+			text = _farming_text(villager, world)
+		Rats.CLEAR:
+			var doing := "going to clear" if villager.is_walking() else "clearing"
+			text = "%s rats out of %s" % [doing, place_text(task["target"], world)]
+		Thinking.THINK:
+			text = _thinking_text(villager, world)
+		Tools.FETCH:
+			text = "fetching a tool from %s" % place_text(task["target"], world)
+		_:
+			text = _gathering_text(villager, task, world)
+	return text
 
 
 static func _order_text(villager: Villager, world: RefCounted) -> String:
@@ -264,6 +393,18 @@ static func _gathering_text(villager: Villager, task: Dictionary, world: RefCoun
 		return "gathering %s at %s" % [spot.resource["item"], place_text(spot.id, world)]
 	var where := place_text(villager.destination, world)
 	if villager.destination == spot.id or villager.carrying.is_empty():
+		return "going to %s" % where
+	return "carrying %s to %s" % [_goods_text(villager), where]
+
+
+## "going to the field", then "harvesting at the field", then "carrying 5 baskets of food to
+## the food store".
+static func _farming_text(villager: Villager, world: RefCounted) -> String:
+	if not villager.is_walking():
+		var field: Place = world.entities[villager.task["target"]]
+		return "%s at %s" % [Farming.doing_text(field), place_text(field.id, world)]
+	var where := place_text(villager.destination, world)
+	if villager.carrying.is_empty():
 		return "going to %s" % where
 	return "carrying %s to %s" % [_goods_text(villager), where]
 
@@ -323,6 +464,9 @@ static func _current_state(villager: Villager, world: RefCounted) -> Dictionary:
 	}
 	if Jobs.exists(villager.job):
 		state["job"] = Jobs.label(villager.job)
-	if villager.is_ill:
-		state["health"] = "starving" if villager.is_starving else "ill"
+	if villager.is_unwell:
+		state["health"] = _health(villager)
+	var expecting: Dictionary = world.births.describe(villager)
+	if not expecting.is_empty():
+		state["expecting"] = expecting
 	return state

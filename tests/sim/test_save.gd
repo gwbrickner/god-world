@@ -5,6 +5,7 @@ const Content := preload("res://content.gd")
 const Entity := preload("res://entity.gd")
 const SaveStore := preload("res://save_store.gd")
 const NewWorld := preload("res://new_world.gd")
+const Techs := preload("res://techs.gd")
 const World := preload("res://world.gd")
 
 const DIR := "user://gut_saves"
@@ -112,9 +113,24 @@ func test_save_format_v6() -> void:
 	assert_eq_deep(
 		db.query_result,
 		[
+			{
+				"key": "feuds",
+				"value": '{"families":{},"feuding":[],"flared_day":-1,"people":{}}',
+				"type": "text"
+			},
+			{"key": "guilds", "value": "{}", "type": "text"},
 			{"key": "has_starting_stock", "value": "0", "type": "text"},
+			{"key": "is_outbreak", "value": "0", "type": "text"},
+			{"key": "reputation", "value": '{"scores":{},"today":{}}', "type": "text"},
 			{"key": "requests_made", "value": "0", "type": "text"},
-			{"key": "save_version", "value": "9", "type": "text"},
+			{"key": "save_version", "value": "12", "type": "text"},
+			{
+				"key": "seed",
+				"value": '{"bad_years":0,"fields":-1,"harvested":0,"normal":0,"ripe":0}',
+				"type": "text"
+			},
+			{"key": "self_build_on", "value": "1", "type": "text"},
+			{"key": "self_build_stopped", "value": "{}", "type": "text"},
 			{"key": "tick", "value": "5", "type": "text"},
 			{"key": "world_id", "value": world.world_id, "type": "text"},
 		]
@@ -178,12 +194,12 @@ func test_unknown_kind_is_refused() -> void:
 func test_other_save_version_is_refused() -> void:
 	var world := _world_with_critters(1, 1)
 	_store.write(world)
-	_execute(world, "UPDATE meta SET value = '10' WHERE key = 'save_version'")
+	_execute(world, "UPDATE meta SET value = '13' WHERE key = 'save_version'")
 	assert_eq(_store.read(_store.path_for(world.world_id)), {})
-	assert_string_contains(_store.error, "save version 10")
+	assert_string_contains(_store.error, "save version 13")
 
 
-func test_a_v1_save_loads_and_is_saved_as_v9() -> void:
+func test_a_v1_save_loads_and_is_saved_as_v12() -> void:
 	var world := _world_with_critters(5)
 	_store.write(world)
 	# As the last build before relationships left it.
@@ -351,34 +367,6 @@ func test_incomplete_save_is_refused() -> void:
 	assert_string_contains(_store.error, "incomplete")
 
 
-func test_a_v7_save_loads_with_nobody_dead() -> void:
-	var world := _world_with_critters(5)
-	_store.write(world)
-	# As the last build before deaths left it.
-	_execute(world, "DROP TABLE dead")
-	_execute(world, "UPDATE meta SET value = '7' WHERE key = 'save_version'")
-	var loaded := _new_world()
-	assert_eq(loaded.restore(_store.read(_store.path_for(world.world_id))), "")
-	assert_eq(loaded.deaths.save_rows(), [])
-	loaded.step()
-	assert_true(_store.write(loaded), _store.error)
-	assert_eq(_store.read(_store.path_for(world.world_id))["dead"], [])
-
-
-func test_a_v8_save_loads_with_nothing_about_courting() -> void:
-	var world := _world_with_critters(5)
-	_store.write(world)
-	# As the last build before courting left it.
-	_execute(world, "DROP TABLE courting")
-	_execute(world, "UPDATE meta SET value = '8' WHERE key = 'save_version'")
-	var loaded := _new_world()
-	assert_eq(loaded.restore(_store.read(_store.path_for(world.world_id))), "")
-	assert_eq(loaded.courting.save_rows(), [])
-	loaded.step()
-	assert_true(_store.write(loaded), _store.error)
-	assert_eq(_store.read(_store.path_for(world.world_id))["courting"], [])
-
-
 func test_no_saves_in_a_missing_or_empty_folder() -> void:
 	assert_eq(SaveStore.new("user://gut_no_such_folder").find_saves().size(), 0)
 	FileAccess.open(DIR.path_join("unfinished.sqlite"), FileAccess.WRITE).close()
@@ -425,3 +413,50 @@ func test_a_v4_save_moves_what_villagers_asked_for_to_the_board() -> void:
 	var again := NewWorld.create(config)
 	assert_eq(again.restore(_store.read(path)), "")
 	assert_eq_deep(again.requests.board, loaded.requests.board)
+
+
+func test_a_v10_save_starts_the_history_and_the_news_empty() -> void:
+	var world := _world_with_critters(5)
+	world.chronicle.keep(3, "wedding", "Mira and Tom got married", ["mira", "tom"])
+	world.chronicle.add_news(4, "There was a wedding.")
+	assert_true(_store.write(world), _store.error)
+	# As the last build before the history left it.
+	_execute(world, "DROP TABLE history")
+	_execute(world, "DROP TABLE news")
+	_execute(world, "UPDATE meta SET value = '10' WHERE key = 'save_version'")
+	var path := _store.path_for(world.world_id)
+	var loaded := _new_world()
+	assert_eq(loaded.restore(_store.read(path)), "")
+	assert_eq([loaded.chronicle.history, loaded.chronicle.news], [[], []])
+	assert_eq(loaded.chronicle.save_rows(), world.chronicle.save_rows())
+
+	loaded.chronicle.keep(5, "birth", "Pip Holt was born", ["pip"])
+	loaded.chronicle.add_news(5, "A child was born.")
+	loaded.step()
+	assert_true(_store.write(loaded), _store.error)
+	var again := _new_world()
+	assert_eq(again.restore(_store.read(path)), "")
+	assert_eq(again.chronicle.history, loaded.chronicle.history)
+	assert_eq(again.chronicle.news, loaded.chronicle.news)
+
+
+func test_a_v11_save_knows_no_techs_and_then_keeps_them() -> void:
+	var world := _world_with_critters(5)
+	assert_true(_store.write(world), _store.error)
+	# As the last build before techs.
+	_execute(world, "DROP TABLE techs")
+	_execute(world, "UPDATE meta SET value = '11' WHERE key = 'save_version'")
+	var path := _store.path_for(world.world_id)
+	var loaded := _new_world()
+	assert_eq(loaded.restore(_store.read(path)), "")
+	assert_eq([loaded.techs.known, loaded.techs.progress], [{}, {}])
+
+	loaded.techs.add_points("carpentry", 1.0 / 3.0, loaded)
+	loaded.techs.add_points("pottery", Techs.tech("pottery")["cost"], loaded)
+	loaded.step()
+	assert_true(_store.write(loaded), _store.error)
+	var again := _new_world()
+	assert_eq(again.restore(_store.read(path)), "")
+	assert_eq(again.techs.known, {"pottery": 5})
+	assert_eq(again.techs.progress, loaded.techs.progress)
+	assert_eq(again.techs.progress["carpentry"], 0.328125, "kept in steps of 1/64")

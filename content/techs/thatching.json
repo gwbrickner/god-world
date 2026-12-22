@@ -1,0 +1,17 @@
+{
+  "id": "thatching",
+  "label": "Thatching",
+  "era": "medieval",
+  "requires": [],
+  "cost": 1200,
+  "learned_by": {
+    "jobs": [
+      "gatherer",
+      "builder"
+    ],
+    "needs": [
+      "houses"
+    ]
+  },
+  "line": "Bundles of reed laid thick make a roof that sheds the rain."
+}

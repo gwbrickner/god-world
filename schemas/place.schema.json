@@ -77,6 +77,21 @@
           "type": "number",
           "minimum": 0,
           "description": "units that grow back each game day, up to amount; needs amount"
+        },
+        "job": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "description": "phase 7 (#303): a job id; only villagers of this trade gather here as their trade. Left out: any gatherer."
+        },
+        "food_source": {
+          "enum": [
+            "berries",
+            "nuts",
+            "mushrooms",
+            "fish",
+            "crops"
+          ],
+          "description": "phase 7.5 (#317, decision 0046): which kind of food this is, for how varied people's diet is. Food stays one item."
         }
       }
     }

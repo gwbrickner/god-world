@@ -185,3 +185,13 @@ func test_a_tool_and_a_batch_survive_a_save() -> void:
 	old.erase("tool_uses")
 	_villager("ana").load_state(JSON.parse_string(JSON.stringify(old)))
 	assert_eq(_villager("ana").tool_uses, 0.0)
+
+
+func test_a_worn_tool_is_the_same_after_a_save() -> void:
+	var tom := _villager("tom")
+	tom.tool_uses = 40.0
+	for i in 50:
+		_world.tools.wear(tom, 1.0 / 60.0, _world)
+		var before := tom.tool_uses
+		tom.load_state(JSON.parse_string(JSON.stringify(tom.save_state(), "", true, true)))
+		assert_eq(tom.tool_uses, before)

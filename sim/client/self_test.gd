@@ -30,6 +30,8 @@ var _received := {}  # message type -> how many
 var _places: Array = []
 var _spots: Array[Dictionary] = []  # villager id -> position, per snapshot
 var _village := {}  # the newest snapshot
+var _graves: Array = []
+var _entries: Array = []  # of the history and the news
 
 
 func _init(address: String) -> void:
@@ -49,7 +51,11 @@ func _process(delta: float) -> void:
 		if _is_command_over:
 			set_process(false)
 			var problems := [
-				scene_problem(), village_problem(), mind_problem(), await fit_problem()
+				scene_problem(),
+				village_problem(),
+				mind_problem(),
+				lives_problem(),
+				await fit_problem()
 			]
 			_finish("; ".join(problems.filter(func(p: String) -> bool: return not p.is_empty())))
 	elif _seconds > GIVE_UP_SECONDS:
@@ -121,6 +127,34 @@ func mind_problem() -> String:
 	return ""
 
 
+## Whether the card has the family of the selected villager, the graves stand where they should,
+## and the chronicle has every entry that was sent.
+func lives_problem() -> String:
+	var model := client.model
+	var person: Dictionary = model.people.get(model.selected, {})
+	var expected: Array = person.get("parents", []).duplicate()
+	if person.get("partner") != null:
+		expected.append(person["partner"]["villager_id"])
+	client.inspector.show_villager(model)
+	for id: String in expected:
+		if client.People.name_of(id, model) not in client.inspector.text():
+			return "the inspector doesn't show their relative %s" % id
+	if client.view.grave_shapes.size() != _graves.size():
+		return "%d graves drawn, %d sent" % [client.view.grave_shapes.size(), _graves.size()]
+	for grave: Dictionary in _graves:
+		var at := Vector2(grave["x"], grave["z"])
+		if _ground(client.view.grave_shapes[grave["id"]]).distance_to(at) > TOLERANCE:
+			return "the grave of %s isn't drawn at %s" % [grave["id"], at]
+	client.chronicle.show()
+	client.chronicle.show_chronicle(model)
+	for entry: Dictionary in _entries:
+		var shown := client.chronicle.text("News") + client.chronicle.text("History")
+		if entry["text"] not in shown:
+			return "the chronicle doesn't show: %s" % entry["text"]
+	client.chronicle.hide()
+	return ""
+
+
 ## Whether the inspector fits a small window with the longest texts there can be.
 func fit_problem() -> String:
 	var window := SubViewport.new()
@@ -163,9 +197,26 @@ static func longest_model() -> ViewModel:
 		func(i: int) -> Dictionary:
 			return {"tick": i, "text": "x".repeat(160) if i == 0 else words.left(160)}
 	)
+	for i in 13:
+		var parents := [] if i in [0, 1] else ["v0", "v1"]
+		var partner: Variant = {"villager_id": "v1", "stage": "married"} if i == 0 else null
+		model.people["v%d" % i] = {
+			"id": "v%d" % i,
+			"name": "Bartholomew Longfellow %d" % i,
+			"family": "longfellow",
+			"age": 60 - i,
+			"parents": parents,
+			"partner": partner,
+		}
 	model.details = {
 		"id": "v0",
 		"age": 60,
+		"health": "injured",
+		"job": "stone cutter",
+		"trade": "stone cutter",
+		"practice": 0.55,
+		"reputation": "the grasping, hard-working, quarrelsome Longfellows",
+		"habits": [words.left(80), words.left(80)],
 		"trust": 0.5,
 		"fear": 0.2,
 		"thought": words.left(160),
@@ -192,6 +243,10 @@ func _on_received(type: String, body: Dictionary, _tick: int) -> void:
 	_received[type] = _received.get(type, 0) + 1
 	if type == "command_status" and body["status"] == "cancelled":
 		_is_command_over = true
+	if type == "graves":
+		_graves = body["graves"]
+	if type in ["history", "news"]:
+		_entries.append_array(body["entries"])
 	if type == "world_static":
 		_places = body["places"]
 	elif type == "snapshot":

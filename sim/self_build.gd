@@ -1,0 +1,185 @@
+extends RefCounted
+## Villagers put up the buildings they need themselves (decision 0043), by the rules in
+## village_needs.gd and without a thought. Every morning they start at most one. What they
+## can't build themselves they ask their god for, see requests.gd. The numbers are
+## `self_build` in the config.
+
+const Construction := preload("res://construction.gd")
+const Jobs := preload("res://jobs.gd")
+const Messages := preload("res://client_messages.gd")
+const Place := preload("res://place.gd")
+const VillageNeeds := preload("res://village_needs.gd")
+const Villager := preload("res://villager.gd")
+
+## The god's orders about it.
+const CANCEL := "cancel_building"
+const STOP := "stop_self_building"
+const ALLOW := "allow_self_building"
+
+## The part of a working day that goes into gathering, and not into walking and eating. A
+## placeholder.
+const SHARE_AT_IT := 0.6
+
+## How many days a building of the god's may wait for material before they start something else.
+## A placeholder too.
+const PATIENCE := 2
+const MINUTES_PER_DAY := 1440
+
+## Whether they do. The god can change it, and it's saved with the world.
+var is_on := true
+
+## Building -> the tick until which they don't start one, because the god canceled one (#302).
+var stopped: Dictionary = {}
+
+var _max_projects := 0
+var _stop_minutes := 0
+var _max_cost := 0.0
+
+
+## Takes the parsed content/config/world.json.
+func _init(config: Dictionary) -> void:
+	is_on = config["self_build"]["on"]
+	_max_projects = int(config["self_build"]["max_projects"])
+	_max_cost = config["self_build"]["max_cost"]
+	_stop_minutes = int(config["self_build"]["cancel_days"]) * MINUTES_PER_DAY
+
+
+func step(world: RefCounted) -> void:
+	if world.routine == null:
+		return
+	if world.calendar.minute_of_day(world.tick) == world.calendar.MORNING_MINUTE:
+		_start_one(world)
+
+
+## The god canceled a building like this. They don't start another for a season, but may ask
+## for one.
+func stop(building: String, world: RefCounted) -> void:
+	stopped[building] = world.tick + _stop_minutes
+
+
+## Whether a building is for them to put up, and not to ask for: they know how, it doesn't
+## cost too much, there's a way to get what it takes, and the god didn't just cancel one.
+func is_theirs(building: String, world: RefCounted) -> bool:
+	if not is_on or world.tick < stopped.get(building, 0):
+		return false
+	if not Construction.problem_with(building, null, world).is_empty():
+		return false
+	var cost: Dictionary = Construction.kind(building)["cost"]
+	var sum := 0
+	for item: String in cost:
+		sum += int(cost[item])
+		if not _can_get(item, int(cost[item]), world):
+			return false
+	return sum <= _max_cost
+
+
+static func _can_get(item: String, count: int, world: RefCounted) -> bool:
+	if world.stores.totals(world).get(item, 0) >= count:
+		return true
+	return world.entities_of("place").any(
+		func(place: Place) -> bool: return place.resource.get("item") == item and _comes_back(place)
+	)
+
+
+## Whether a building of the god's still keeps them from starting their own: while there's
+## something to do or fetch there, and for PATIENCE days after that (#372). Without an end to it,
+## one that can never be finished would stop the village for good. Looked at every morning.
+static func _goes_on(site: Place, world: RefCounted) -> bool:
+	if Construction.has_material(site, world):
+		site.project.erase("waits_since")
+		return true
+	var since: int = site.project.get_or_add("waits_since", world.tick)
+	return world.tick - since < PATIENCE * MINUTES_PER_DAY
+
+
+## Whether the stores have what it takes, or will within about a day, and enough is left for
+## tools (#372). What other sites still need isn't there for this one.
+func _can_afford(building: String, world: RefCounted) -> bool:
+	var stock: Dictionary = world.stores.totals(world)
+	var promised := Construction.missing_everywhere(world)
+	var cost: Dictionary = Construction.kind(building)["cost"]
+	return cost.keys().all(
+		func(item: String) -> bool:
+			var there: int = (
+				stock.get(item, 0) - promised.get(item, 0) - Construction.KEPT.get(item, 0)
+			)
+			return there + _in_a_day(item, world) >= int(cost[item])
+	)
+
+
+## About what one villager gathers of it in a working day, with the walking.
+static func _in_a_day(item: String, world: RefCounted) -> int:
+	var fastest := INF
+	for place: Place in world.entities_of("place"):
+		if place.resource.get("item") == item and place.has_some():
+			fastest = minf(fastest, place.resource["minutes_per_unit"])
+	return int(world.routine.work.day_minutes() * SHARE_AT_IT / fastest)
+
+
+static func _comes_back(place: Place) -> bool:
+	return place.has_some() or place.resource.get("regrow_per_day", 0.0) > 0.0
+
+
+## For the first need that a building of theirs answers.
+func _start_one(world: RefCounted) -> void:
+	var going_up := Construction.sites(world)
+	var his := going_up.filter(Construction.is_from_god)
+	if his.any(_goes_on.bind(world)):
+		return  # his comes first
+	var for_him := Construction.missing_everywhere(world, true)
+	var own := going_up.filter(
+		func(site: Place) -> bool: return site.project.get("self_started", false)
+	)
+	if own.size() >= _max_projects:
+		return
+	var coming := going_up.map(func(site: Place) -> String: return site.building)
+	for need: Dictionary in VillageNeeds.find(Construction.known(world), world):
+		if need["building"] in coming or not is_theirs(need["building"], world):
+			continue
+		if not _can_afford(need["building"], world):
+			continue
+		var cost: Dictionary = Construction.kind(need["building"])["cost"]
+		if cost.keys().any(func(item: String) -> bool: return item in for_him):
+			continue
+		if _start(need["building"], need["near"], world):
+			return
+
+
+## Near what it's for, or else around the middle, or else near any other place with room.
+func _start(building: String, near: Place, world: RefCounted) -> bool:
+	var spot := Construction.find_site(building, near, world)
+	if spot == Vector2.INF:
+		for other: Place in [null] + world.entities_of("place"):
+			near = other
+			spot = Construction.find_site(building, near, world)
+			if spot != Vector2.INF:
+				break
+	if spot == Vector2.INF:
+		return false
+	var site := Construction.begin(building, spot, world)
+	site.project["self_started"] = true
+	world.routine.work.hand_out_again(world)
+	var where := "" if near == null else " by %s" % Messages.place_text(near.id, world)
+	var what: String = Construction.kind(building)["label"]
+	var line := "%s started a %s%s" % [_who(world), what, where]
+	world.chronicle.add(world.tick, line)
+	print("world: %s" % line)
+	return true
+
+
+## The family of whoever likes building most, for example "The Fenns".
+static func _who(world: RefCounted) -> String:
+	var best: Villager = null
+	for villager: Villager in world.entities_of("villager"):
+		if not world.routine.work.is_worker(villager):
+			continue
+		if best == null or _likes_it(villager) > _likes_it(best):
+			best = villager
+	if best == null:
+		return "The village"
+	var family := best.name.get_slice(" ", 1) if " " in best.name else ""
+	return best.name if family.is_empty() else "The %ss" % family
+
+
+static func _likes_it(villager: Villager) -> float:
+	return villager.traits.get(Jobs.trait_for(Jobs.builder()), 0.0)

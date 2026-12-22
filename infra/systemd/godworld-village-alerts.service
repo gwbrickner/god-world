@@ -1,0 +1,15 @@
+# Phone pushes for births, weddings and deaths in the staging world (#294), as a systemd
+# *user* service on lead's user. It connects to the world as a watcher, which doesn't keep
+# the world awake. No push while /srv/godworld/village-alerts-off exists. See infra/README.md.
+[Unit]
+Description=god-world village alerts
+After=godworld-staging.service
+
+[Service]
+WorkingDirectory=%h/godworld-staging/repo
+ExecStart=%h/.local/bin/uv run --frozen --quiet python infra/village_alerts.py
+Restart=on-failure
+RestartSec=30
+
+[Install]
+WantedBy=default.target

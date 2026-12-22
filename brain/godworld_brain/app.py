@@ -107,6 +107,11 @@ def create_app(config: Config, llm: LLM | None = None) -> FastAPI:
     @app.get("/v1/stats")
     async def stats() -> dict:
         queue: ThoughtQueue = app.state.queue
-        return {"queue_length": len(queue), "last_minutes": queue.stats.report()}
+        stats = queue.stats
+        return {
+            "queue_length": len(queue),
+            "last_minutes": stats.report(),
+            "dropped_since_start": dict(stats.dropped_by_kind),
+        }
 
     return app

@@ -122,6 +122,13 @@ COURTSHIP_ANSWERS = {
     "propose": ("asked them to marry", "get engaged to {name}", "turn the proposal down"),
 }
 
+# Follows them when there's a child to name (decision 0040). Always there then too.
+NAME_RULES = """
+$name is expecting a child, and it needs a name. That takes none of their time. Add one more field:
+
+- "child_name": one of these names, whichever suits this family best, or null if they can't decide yet: $names
+"""
+
 # How two who court, or could, feel about each other, from this score up (-1 to 1). With this right above the choices,
 # the model picks what fits: without it, it said yes to everyone and never proposed (#289). Placeholders.
 LOVE = (
@@ -203,7 +210,9 @@ async def think(request: dict, llm: LLM, thought_log: ThoughtLog | None = None, 
         if (answer.get("courtship") or {}).get("choice") == "stay":
             answer["courtship"] = None  # nothing changes, and the sim doesn't have to know
         answer = {
-            name: value for name, value in answer.items() if value or name not in ("then", "propose", "courtship")
+            name: value
+            for name, value in answer.items()
+            if value or name not in ("then", "propose", "courtship", "child_name")
         }
         if "request_id" in answer.get("propose", {}):
             answer["back"] = answer.pop("propose")
@@ -212,7 +221,7 @@ async def think(request: dict, llm: LLM, thought_log: ThoughtLog | None = None, 
 
 
 def response_to(request: dict, status: str) -> dict:
-    """What every action_response has. A recap is nobody's thought, so its answer names no villager."""
+    """What every action_response has. Recaps and news are nobody's thoughts, so their answers name no villager."""
     whose = {"villager_id": request["villager"]["id"]} if "villager" in request else {}
     return {"re": request["request_id"], **whose, "status": status}
 
@@ -237,7 +246,7 @@ def _what_is_left_of_plan(request: dict, raw: str, failure: Failure) -> dict | F
     left = [goal for goal in goals if (goal["action"], goal["target"]) in allowed]
     if not left:
         return failure
-    extra = {name: plan[name] for name in ("courtship", "propose") if plan.get(name)}
+    extra = {name: plan[name] for name in ("courtship", "child_name", "propose") if plan.get(name)}
     return left[0] | {"reason": plan["reason"]} | ({"then": left[1:]} if left[1:] else {}) | extra
 
 
@@ -286,7 +295,11 @@ def build_prompt(request: dict, memories: Mapping[str, list[str]] | None = None,
         name=villager["name"],
         age=villager["age"],
         life_stage=villager["life_stage"],
-        family=_family_line(villager.get("kin", [])) + _mourning_line(villager.get("mourning", [])),
+        family=_family_line(villager.get("kin", []))
+        + _mourning_line(villager.get("mourning", []))
+        + _habits_line(villager.get("habits", []))
+        + _reputation_line(villager)
+        + (f"- Guild: {villager['guild']}\n" if "guild" in villager else ""),
         traits=_numbers(villager["traits"]),
         skills=_numbers(villager["skills"]),
         trust=f"{villager['trust']:.2f}",
@@ -314,6 +327,14 @@ def _mourning_line(names: list[str]) -> str:
     return (
         f"- Grieving for {' and '.join(names)}, who died days ago. It weighs on everything they do.\n" if names else ""
     )
+
+
+def _habits_line(habits: list[str]) -> str:
+    return f"- Habits: {' and '.join(habits)}, also without planning it\n" if habits else ""
+
+
+def _reputation_line(villager: dict) -> str:
+    return f"- Family: one of {villager['reputation']}, as others say\n" if "reputation" in villager else ""
 
 
 def _relation(one: dict) -> str:
@@ -365,7 +386,8 @@ def _choice(entry: dict) -> dict:
 
 def _plan_choices(request: dict) -> dict:
     """The fields of a plan besides its goals. Each can be null."""
-    return _courtship_choice(request) | _propose_choice(request)
+    name = {"child_name": {"enum": [*request["name_child"]["names"], None]}} if "name_child" in request else {}
+    return _courtship_choice(request) | name | _propose_choice(request)
 
 
 def _courtship_choice(request: dict) -> dict:
@@ -440,7 +462,7 @@ def _extra_rules(request: dict) -> str:
     if kind == "morning_plan":
         if _plan_choices(request):
             rules = PLAN_RULES.replace(LEAVE_OUT_THEN, EMPTY_THEN)
-            return rules + _courtship_rules(request) + _propose_rules(request)
+            return rules + _courtship_rules(request) + _name_rules(request) + _propose_rules(request)
         return PLAN_RULES
     if kind == "evening_reflection":
         return REFLECTION_RULES
@@ -464,6 +486,13 @@ def _courtship_rules(request: dict) -> str:
     return Template(COURTSHIP_RULES).substitute(
         name=request["villager"]["name"], asked=asked + _love_line(request), choices="".join(lines)
     )
+
+
+def _name_rules(request: dict) -> str:
+    if "name_child" not in request:
+        return ""
+    names = ", ".join(request["name_child"]["names"])
+    return Template(NAME_RULES).substitute(name=request["villager"]["name"], names=names)
 
 
 def _propose_rules(request: dict) -> str:
@@ -507,9 +536,12 @@ def _people(request: dict, memories: Mapping[str, list[str]]) -> str:
         return text + (f"\n## How {villager['name']} gets along with others\n\n" + "".join(others) if others else "")
     for other in request.get("others", []):
         text += f"\n## {other['name']}\n\n- Traits: {_numbers(other['traits'])}\n"
+        text += _reputation_line(other)
         if "needs" in other:
             text += f"- Needs: {_needs_in_words(other['needs'])}\n"
         text += f"- {villager['name']} and {other['name']} {_feeling(other['relationship'])}.\n"
+        if other.get("feud"):
+            text += "- Their families are feuding.\n"
         shared = memories.get(villager["id"], [])
         text += _memory_section(other["name"], [m for m in memories.get(other["id"], []) if m not in shared])
     return text

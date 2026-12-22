@@ -21,9 +21,27 @@ var project := {}
 ## drying rack.
 var spoil_factor := 1.0
 
+## What a field grows, an item id, and how its crop is doing (see farming.gd). "" and {} for
+## any other place.
+var grows := ""
+var crop := {}
+
 ## In a store: item id -> the part of a unit that has spoiled so far, since only
 ## whole units go. See Stores.step().
 var spoiling: Dictionary[String, float] = {}
+
+## In a store: how many rats there are, 0 to 1, whether there are so many that people do
+## something about it, and the part of a basket they've eaten so far. See rats.gd.
+var rats := 0.0:
+	set(value):
+		rats = PackedFloat32Array([clampf(value, 0.0, 1.0)])[0]  # the same after a save and load
+var has_many_rats := false
+var gnawed := 0.0:
+	set(value):
+		gnawed = PackedFloat32Array([value])[0]
+
+## In a house: the tick its lamp goes out. See light.gd.
+var lamp_until := 0
 
 ## Activities villagers can do here, such as "eat" or "sleep".
 var provides: Array[String] = []
@@ -34,6 +52,9 @@ var is_store := false
 ## Item id -> how many are here. Change it through stores.gd only.
 var stock: Dictionary[String, int] = {}
 
+## How many of the baskets of food in stock are of each source. See diet.gd.
+var food_from: Dictionary[String, int] = {}
+
 ## What villagers can gather here, as in content/places/. {} if nothing.
 var resource := {}
 
@@ -41,14 +62,18 @@ var resource := {}
 ## if the resource has an `amount`: without one it never runs out.
 var left := 0.0
 
+## Whether the village took too much here, and it hasn't recovered yet. See overuse.gd.
+var is_overused := false
+
 
 func setup(content: Dictionary) -> void:
 	spoil_factor = content.get("spoil_factor", 1.0)
 	label = content["label"]
 	position = Vector2(content["x"], content["z"])
-	radius = content["radius"]
+	radius = PackedFloat32Array([content["radius"]])[0]  # the same after a save and load
 	provides.assign(content["provides"])
 	is_store = content.get("stores", false)
+	_set_field(content.get("grows", ""), content.get("crop", {}))
 	building = content.get("building", "")
 	w = content.get("w", 0.0)
 	d = content.get("d", 0.0)
@@ -67,6 +92,16 @@ func finish(becomes: Dictionary) -> void:
 	provides.assign(becomes["provides"])
 	is_store = becomes.get("stores", false)
 	spoil_factor = becomes.get("spoil_factor", 1.0)
+	_set_field(becomes.get("grows", ""), {})
+
+
+func _set_field(item: String, state: Dictionary) -> void:
+	grows = item
+	crop = {}
+	if not grows.is_empty():
+		crop = {"state": "empty", "minutes": 0.0, "tended": 0, "left": 0}.merged(state, true)
+		crop["tended"] = int(crop["tended"])
+		crop["left"] = int(crop["left"])
 
 
 ## The one of these places closest to a villager, or null. Settles them first, since
@@ -83,10 +118,11 @@ static func nearest(places: Array, villager: Entity, world: RefCounted) -> Entit
 	return closest
 
 
-## Once a game day, at midnight, some of it grows back.
+## Once a game day, at midnight, some of it grows back: less when it's nearly empty.
 func step(world: RefCounted) -> void:
 	if "regrow_per_day" in resource and world.calendar.minute_of_day(world.tick) == 0:
-		_set_left(minf(left + resource["regrow_per_day"], resource["amount"]))
+		var grown: float = resource["regrow_per_day"] * world.overuse.regrowth(self)
+		_set_left(minf(left + grown, resource["amount"]))
 
 
 ## Whether there's at least one more to gather.
@@ -112,14 +148,22 @@ func save_state() -> Dictionary:
 		"provides": provides,
 		"stores": is_store,
 		"stock": stock,
+		"food_from": food_from,
 		"resource": resource,
 		"left": left,
+		"is_overused": is_overused,
+		"rats": rats,
+		"lamp_until": lamp_until,
+		"has_many_rats": has_many_rats,
+		"gnawed": gnawed,
 		"building": building,
 		"w": w,
 		"d": d,
 		"project": project,
 		"spoil_factor": spoil_factor,
 		"spoiling": spoiling,
+		"grows": grows,
+		"crop": crop,
 	}
 
 
@@ -127,10 +171,20 @@ func load_state(state: Dictionary) -> void:
 	setup(state)
 	for item: String in project.get("delivered", {}):  # new in #199
 		project["delivered"][item] = int(project["delivered"][item])
+	if "waits_since" in project:  # new in #372
+		project["waits_since"] = int(project["waits_since"])
 	stock.clear()
 	for item: String in state.get("stock", {}):  # new in #186
 		stock[item] = int(state["stock"][item])
+	food_from.clear()
+	for source: String in state.get("food_from", {}):  # new in #317
+		food_from[source] = int(state["food_from"][source])
 	_set_left(state.get("left", left))  # new in #190
+	is_overused = state.get("is_overused", false)  # new in #318
+	lamp_until = int(state.get("lamp_until", 0))  # new in #341
+	rats = state.get("rats", 0.0)  # these three: new in #319
+	has_many_rats = state.get("has_many_rats", false)
+	gnawed = state.get("gnawed", 0.0)
 	for item: String in state.get("spoiling", {}):  # new in #202
 		set_spoiling(item, state["spoiling"][item])
 

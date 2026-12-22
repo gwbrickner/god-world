@@ -1,0 +1,19 @@
+{
+  "id": "smelting",
+  "label": "Smelting",
+  "era": "medieval",
+  "requires": [
+    "charcoal",
+    "kiln"
+  ],
+  "cost": 2400,
+  "learned_by": {
+    "jobs": [
+      "toolmaker"
+    ],
+    "needs": [
+      "tools"
+    ]
+  },
+  "line": "Ore heated in a charcoal fire gives up its metal."
+}

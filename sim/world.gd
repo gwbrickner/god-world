@@ -10,11 +10,16 @@ signal talk_ended(world: RefCounted, a: Villager, b: Villager)
 signal birthday(world: RefCounted, villager: Villager)
 ## Someone was ill of old age, and `carer` pulled them through.
 signal recovered(world: RefCounted, villager: Villager, carer: Villager)
+signal was_hurt(world: RefCounted, villager: Villager)
 ## Something changed between two villagers who court or did (see courting.gd). `event` is one
 ## of its events, and `a` is who asked or ended it.
 signal courtship(world: RefCounted, a: Villager, b: Villager, event: String)
 ## Two villagers got married, and `guests` were there.
 signal wedding(world: RefCounted, a: Villager, b: Villager, guests: Array)
+## A married couple moved in together.
+signal moved_in(world: RefCounted, a: Villager, b: Villager, house: Place)
+signal child_expected(world: RefCounted, a: Villager, b: Villager)
+signal child_born(world: RefCounted, child: Villager)
 ## Someone died (see deaths.gd). `one` is what's kept of them, and `mourners` who was close.
 signal died(world: RefCounted, one: Dictionary, mourners: Array)
 signal need_got_urgent(world: RefCounted, villager: Villager, need: Dictionary)
@@ -35,14 +40,19 @@ signal day_started(world: RefCounted, villager: Villager)
 ## A villager goes to bed. Once per villager and day.
 signal day_ended(world: RefCounted, villager: Villager)
 
+## A new day starts, at 0:00.
+signal midnight(world: RefCounted)
 ## A scholar gets a thought for a new idea. A few times each working day.
 signal idea_due(world: RefCounted, villager: Villager)
 
 const Ageing := preload("res://ageing.gd")
+const Births := preload("res://births.gd")
 const Calendar := preload("res://calendar.gd")
 const Chronicle := preload("res://chronicle.gd")
 const Courting := preload("res://courting.gd")
 const Entity := preload("res://entity.gd")
+const Farming := preload("res://farming.gd")
+const Households := preload("res://households.gd")
 const PathFinder := preload("res://path_finder.gd")
 const Place := preload("res://place.gd")
 const Deaths := preload("res://deaths.gd")
@@ -51,6 +61,20 @@ const Requests := preload("res://requests.gd")
 const Relationships := preload("res://relationships.gd")
 const Routine := preload("res://routine.gd")
 const Tools := preload("res://tools.gd")
+const SelfBuild := preload("res://self_build.gd")
+const Evenings := preload("res://evenings.gd")
+const Feuds := preload("res://feuds.gd")
+const Guilds := preload("res://guilds.gd")
+const Light := preload("res://light.gd")
+const Habits := preload("res://habits.gd")
+const Reputation := preload("res://reputation.gd")
+const Rats := preload("res://rats.gd")
+const Overuse := preload("res://overuse.gd")
+const Techs := preload("res://techs.gd")
+const Sickness := preload("res://sickness.gd")
+const Diet := preload("res://diet.gd")
+const Tiredness := preload("res://tiredness.gd")
+const Accidents := preload("res://accidents.gd")
 const Stores := preload("res://stores.gd")
 const Villager := preload("res://villager.gd")
 
@@ -59,6 +83,9 @@ const PERSONAL_SPACE := 0.5
 
 ## How many spots around a villager to consider when joining them.
 const SPOTS_BESIDE := 16
+
+## For tests: the id that every new world gets, instead of one of its own.
+static var fixed_id := ""
 
 ## Game minutes since the world began. Read-only outside this class.
 var tick: int:
@@ -82,6 +109,22 @@ var chronicle := Chronicle.new()
 var ageing: Ageing
 var deaths: Deaths
 var courting: Courting
+var births: Births
+var farming: Farming
+var self_build: SelfBuild
+var techs: Techs
+var overuse: Overuse
+var rats: Rats
+var evenings: Evenings
+var habits: Habits
+var reputation: Reputation
+var feuds: Feuds
+var guilds: Guilds
+var light: Light
+var tiredness: Tiredness
+var accidents: Accidents
+var diet: Diet
+var sickness: Sickness
 
 var tools: Tools
 
@@ -124,12 +167,30 @@ func _init(config: Dictionary) -> void:
 	ageing = Ageing.new(config)
 	deaths = Deaths.new(config)
 	courting = Courting.new(config)
+	births = Births.new(config)
+	farming = Farming.new(config)
+	self_build = SelfBuild.new(config)
+	techs = Techs.new(config)
+	overuse = Overuse.new(config)
+	rats = Rats.new(config)
+	evenings = Evenings.new(config)
+	habits = Habits.new(config)
+	reputation = Reputation.new(config)
+	feuds = Feuds.new(config)
+	guilds = Guilds.new(config)
+	light = Light.new(config)
+	tiredness = Tiredness.new(config)
+	accidents = Accidents.new(config)
+	diet = Diet.new(config)
+	sickness = Sickness.new(config)
 	tools = Tools.new(config["economy"])
 	pushback = Pushback.new(config["pushback"])
 	# Not `Place.new` itself: that doesn't compile in an exported release (#98).
 	register_kind("place", func() -> Entity: return Place.new())
 	register_kind("villager", _new_villager.bind(config["pushback"]))
-	world_id = Crypto.new().generate_random_bytes(8).hex_encode()
+	world_id = fixed_id
+	if world_id.is_empty():
+		world_id = Crypto.new().generate_random_bytes(8).hex_encode()
 
 
 ## With what everyone feels about the god at first, also for villagers from a save
@@ -149,10 +210,27 @@ func step() -> void:
 	ageing.step(self)
 	deaths.step(self)
 	courting.step(self)
+	Households.step(self)
+	births.step(self)
 	stores.step(self)
+	rats.step(self)
+	farming.step(self)
+	overuse.step(self)
+	self_build.step(self)
 	requests.step(self)
+	light.step(self)
 	if routine != null:
 		routine.step(self)
+	techs.step(self)
+	reputation.step(self)
+	feuds.step(self)
+	guilds.step(self)
+	tiredness.step(self)
+	accidents.step(self)
+	sickness.step(self)
+	habits.step(self)
+	if calendar.minute_of_day(_tick) == 0:
+		midnight.emit(self)
 
 
 ## Also right after loading a save, which may have been made at either level.
@@ -187,6 +265,13 @@ func spawn(kind: String, id: String) -> Entity:
 	if entity is Place:
 		_new_places.append(entity)
 	return entity
+
+
+## Only for a site that nobody will finish. Villagers find their ways without it from now on.
+func remove_place(place: Place) -> void:
+	entities.erase(place.id)
+	_path_finder = null
+	_new_places.assign(entities_of("place"))
 
 
 func entities_of(kind: String) -> Array[Entity]:
@@ -272,11 +357,24 @@ func restore(saved: Dictionary) -> String:
 	relationships.load_stage_rows(saved.get("stages", []))
 	deaths.load_rows(saved.get("dead", []))
 	courting.load_rows(saved.get("courting", []))
+	births.load_rows(saved.get("births", []))
 	stores.load_rows(saved.get("goods", []))
 	stores.has_starting_stock = saved.get("has_starting_stock", false)
 	var rows: Array = saved.get("requests", [])
 	requests.load_rows(rows, saved.get("requests_made", rows.size()))
 	chronicle.load_rows(saved.get("chronicle", []))
+	chronicle.load_history(saved.get("history", []))
+	chronicle.load_news(saved.get("news", []))
+	techs.load_rows(saved.get("techs", []))
+	farming.load_seed(saved.get("seed", {}))  # new in #318
+	reputation.load_state(saved.get("reputation", {}), self)  # new in #338
+	feuds.load_state(saved.get("feuds", {}))  # new in #339
+	guilds.masters = saved.get("guilds", {}).duplicate()  # new in #340
+	sickness.is_outbreak = saved.get("is_outbreak", false)  # new in #317
+	self_build.is_on = saved.get("self_build_on", self_build.is_on)  # new in #302
+	self_build.stopped.clear()
+	for building: String in saved.get("self_build_stopped", {}):
+		self_build.stopped[building] = int(saved["self_build_stopped"][building])
 	return ""
 
 

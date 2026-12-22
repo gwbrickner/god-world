@@ -126,6 +126,8 @@ def check_references(content_dir: Path) -> list[str]:
             errors.append(f"content/places/{pid}.json: resource item {resource.get('item')!r} is not in content/items/")
         if "regrow_per_day" in resource and "amount" not in resource:
             errors.append(f"content/places/{pid}.json: regrow_per_day needs an amount")
+        if "job" in resource and resource["job"] not in load_folder(content_dir, "jobs"):
+            errors.append(f"content/places/{pid}.json: resource job {resource['job']!r} is not in content/jobs/")
     recipes = load_folder(content_dir, "recipes")
 
     def need_items(where: str, field: str, ids) -> None:

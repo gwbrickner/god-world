@@ -5,58 +5,104 @@ extends RefCounted
 
 const Construction := preload("res://construction.gd")
 const Crafting := preload("res://crafting.gd")
+const Farming := preload("res://farming.gd")
+const Households := preload("res://households.gd")
 const Items := preload("res://items.gd")
 const Messages := preload("res://client_messages.gd")
 const Place := preload("res://place.gd")
+const Rats := preload("res://rats.gd")
 
 ## The most lines a request can have.
-const MAX_LINES := 4
+const MAX_LINES := 5
 
 ## A spot this far from the nearest store counts as far, in meters. A placeholder.
 const FAR := 40.0
 
+## The kind of need for each rank, as techs name them in `learned_by.needs`.
+const KINDS := ["food", "houses", "spoiling", "far_store", "tools"]
 
-## `offered` are building ids, `stock_targets` is from content/config/world.json.
-static func lines(offered: Array, stock_targets: Dictionary, world: RefCounted) -> Array:
-	var found := []
+## Nobody asks for another field while there's one for so many villagers. A placeholder too.
+const VILLAGERS_PER_FIELD := 3
+
+
+## The ones that these buildings, by id, are for.
+static func lines(offered: Array, world: RefCounted) -> Array:
+	return find(offered, world).slice(0, MAX_LINES).map(
+		func(need: Dictionary) -> String: return need["line"]
+	)
+
+
+## What these buildings are needed for, the most pressing first: food, a home, keeping food,
+## stores and tools. Each has the `building`, the `line`, `near`, the place it's best next
+## to, or null, and its `kind` (KINDS).
+static func find(offered: Array, world: RefCounted) -> Array:
+	var by_rank := [[], [], [], [], []]
 	for id: String in offered:
 		var becomes: Dictionary = Construction.kind(id)["place"]
-		if becomes.get("stores", false):
-			found.append(_far_goods(stock_targets, world))
-		if becomes.get("spoil_factor", 1.0) < 1.0:
-			found.append(_spoiling(id, world))
+		if "grows" in becomes:
+			by_rank[0].append(_need(id, _short_of_food(id, world), _main_store(world)))
 		if "sleep" in becomes["provides"]:
-			found.append(_full_houses(world))
+			by_rank[1].append(_need(id, _short_of_homes(world), null))
+		if becomes.get("spoil_factor", 1.0) < 1.0:
+			by_rank[2].append(_need(id, _spoiling(id, world), _main_store(world)))
+		if becomes.get("stores", false):
+			var spot := _far_spot(world)
+			by_rank[3].append(_need(id, _far_goods(spot, world), spot))
 		for recipe: String in becomes.get("recipes", []):
-			found.append(_nothing_made(id, recipe, world))
-	return found.filter(func(line: String) -> bool: return not line.is_empty()).slice(0, MAX_LINES)
+			by_rank[4].append(_need(id, _nothing_made(id, recipe, world), _main_store(world)))
+	var found := []
+	for rank in by_rank.size():
+		for need: Dictionary in by_rank[rank]:
+			if not need["line"].is_empty():
+				found.append(need.merged({"kind": KINDS[rank]}))
+	return found
 
 
-## Of what the village has more than enough of, the item it has most of for what it
-## wants, if everyone carries it a long way.
-static func _far_goods(stock_targets: Dictionary, world: RefCounted) -> String:
-	var line := ""
+static func _need(building: String, line: String, near: Place) -> Dictionary:
+	return {"building": building, "line": line, "near": near}
+
+
+## The first there was.
+static func _main_store(world: RefCounted) -> Place:
+	for place: Place in world.entities_of("place"):
+		if place.is_store:
+			return place
+	return null
+
+
+## Where they gather what the village has more than enough of, if everyone carries it a long
+## way: the item it has most of for what it wants. Null if there's none.
+static func _far_spot(world: RefCounted) -> Place:
+	var far: Place = null
 	var most := 1.0
 	for spot: Place in world.entities_of("place"):
-		if not spot.has_some() or spot.resource["item"] not in stock_targets:
+		if not spot.has_some() or spot.resource["item"] not in world.stores.wanted():
 			continue
 		var item: String = spot.resource["item"]
 		var store := _nearest_store(spot, world)
 		if store == null or store.position.distance_to(spot.position) <= FAR:
 			continue
-		var count: int = store.stock.get(item, 0)
-		if float(count) / stock_targets[item] > most:
-			most = float(count) / stock_targets[item]
-			line = (
-				"There are plenty of %s (%d), but the nearest store, %s, is a long walk from %s"
-				% [
-					Items.plural(item),
-					count,
-					Messages.place_text(store.id, world),
-					Messages.place_text(spot.id, world)
-				]
-			)
-	return line
+		var share: float = store.stock.get(item, 0) / world.stores.target(item, world)
+		if share > most:
+			most = share
+			far = spot
+	return far
+
+
+static func _far_goods(spot: Place, world: RefCounted) -> String:
+	if spot == null:
+		return ""
+	var item: String = spot.resource["item"]
+	var store := _nearest_store(spot, world)
+	return (
+		"There are plenty of %s (%d), but the nearest store, %s, is a long walk from %s"
+		% [
+			Items.plural(item),
+			store.stock.get(item, 0),
+			Messages.place_text(store.id, world),
+			Messages.place_text(spot.id, world)
+		]
+	)
 
 
 static func _nearest_store(spot: Place, world: RefCounted) -> Place:
@@ -83,7 +129,36 @@ static func _spoiling(id: String, world: RefCounted) -> String:
 	)
 	if is_kept or not has_food:
 		return ""
-	return "Food in the stores spoils, and there's no %s" % Construction.kind(id)["label"]
+	var line := "Food in the stores spoils, and there's no %s" % Construction.kind(id)["label"]
+	return line + (", and rats get at it" if Rats.are_bad(world) else "")
+
+
+## Only while there are few fields for so many people.
+static func _short_of_food(id: String, world: RefCounted) -> String:
+	var fields := Farming.fields(world).size()
+	if not world.farming.is_food_short(world):
+		return ""
+	if fields * VILLAGERS_PER_FIELD >= world.entities_of("villager").size():
+		return ""
+	var label: String = Construction.kind(id)["label"]
+	var days := floori(world.farming.days_of_food(world))
+	var have := "there's no %s" % label
+	if fields > 0:
+		have = "there's only %d %s%s" % [fields, label, "" if fields == 1 else "s"]
+	return (
+		"The stores hold food for %d day%s, and %s to grow more"
+		% [days, "" if days == 1 else "s", have]
+	)
+
+
+static func _short_of_homes(world: RefCounted) -> String:
+	for couple: Array in Households.couples(world):
+		if couple[0].house != couple[1].house:
+			return (
+				"%s and %s are married, and no house has room for them both"
+				% [couple[0].name, couple[1].name]
+			)
+	return _full_houses(world)
 
 
 static func _full_houses(world: RefCounted) -> String:

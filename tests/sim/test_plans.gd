@@ -78,6 +78,7 @@ func _new_world(walk_speed := 0.0) -> World:
 	var config := Content.load_object("config", "world")
 	if walk_speed > 0.0:
 		config["walk_speed"] = walk_speed
+	config["self_build"]["on"] = false
 	var world := NewWorld.create(config)
 	assert_eq(NewWorld.populate(world), "")
 	return world
@@ -350,6 +351,7 @@ func test_a_save_from_before_plans_asks_for_one() -> void:
 func test_a_planned_day_is_the_same_at_both_detail_levels() -> void:
 	var worlds := [_new_world(2.3), _new_world(2.3)]
 	var brains := [_add_brain(worlds[0]), _add_brain(worlds[1])]
+	worlds[1].world_id = worlds[0].world_id  # chance goes by it
 	worlds[1].set_light(true)
 	var others := ["mira", "tom", "ana", "elsie", "jory", "lise", "hanne", "oskar"]
 	for i in 2 * DAY:

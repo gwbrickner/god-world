@@ -7,7 +7,7 @@ import time
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 
-from godworld_brain import recaps, thoughts
+from godworld_brain import news, recaps, thoughts
 from godworld_brain.config import DEFAULT_QUEUE_LIMIT
 from godworld_brain.llm import LLM
 from godworld_brain.minds import NO_MINDS, Minds
@@ -19,8 +19,11 @@ log = logging.getLogger(__name__)
 # Trigger kinds, the most important first (docs/contracts/sim-brain.md).
 PRIORITY = ("command", "emergency", "event", "morning_plan", "meeting", "evening_reflection", "idea")
 
-# Someone is waiting for these too.
-AS_IMPORTANT_AS = {"recap": "command"}
+# Kinds that wait in line with another. Someone is waiting for a recap, but nobody for the news.
+AS_IMPORTANT_AS = {"recap": "command", "news": "evening_reflection"}
+
+# The others are a villager's own.
+ABOUT_THE_VILLAGE = {"recap": recaps.think, "news": news.think}
 
 
 @dataclass(frozen=True)
@@ -29,6 +32,7 @@ class _Job:
     number: int  # goes up with each job
     think: Callable[[], Awaitable[str]]
     drop: Callable[[], Awaitable[object]]
+    kind: str = ""  # the trigger kind
 
 
 class ThoughtQueue:
@@ -74,18 +78,19 @@ class ThoughtQueue:
         `think` calls the model once and returns "ok" or "failed". When there's one
         job too many, the least important, oldest first, gets its `drop` called instead.
         """
-        self._waiting.append(_Job(PRIORITY.index(AS_IMPORTANT_AS.get(kind, kind)), next(self._numbers), think, drop))
+        rank = PRIORITY.index(AS_IMPORTANT_AS.get(kind, kind))
+        self._waiting.append(_Job(rank, next(self._numbers), think, drop, kind))
         self._has_work.set()
         if len(self._waiting) > self._limit:
             least = min(self._waiting, key=lambda job: (-job.rank, job.number))
             self._waiting.remove(least)
-            self.stats.add("dropped")
+            self.stats.add("dropped", kind=least.kind)
             await least.drop()
 
     def clear(self) -> None:
         """Drops everything that's waiting, with nobody left to tell."""
-        for _ in self._waiting:
-            self.stats.add("dropped")
+        for job in self._waiting:
+            self.stats.add("dropped", kind=job.kind)
         if self._waiting:
             log.info("dropped %d waiting thoughts", len(self._waiting))
         self._waiting.clear()
@@ -104,7 +109,7 @@ class ThoughtQueue:
 
     async def _think(self, request: dict, minds: Minds) -> str:
         try:
-            think = recaps.think if request["trigger"]["kind"] == "recap" else thoughts.think
+            think = ABOUT_THE_VILLAGE.get(request["trigger"]["kind"], thoughts.think)
             response = await think(request, self._llm, self._thought_log, minds)
         except Exception:
             # One bad thought mustn't stop all the others.

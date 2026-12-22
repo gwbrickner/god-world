@@ -26,6 +26,11 @@ func _init(seconds_per_tick: Dictionary) -> void:
 	_seconds_per_tick = seconds_per_tick
 
 
+## For a check on a throwaway world: how long a tick takes at fast instead (#295).
+func set_fast(seconds: float) -> void:
+	_seconds_per_tick = _seconds_per_tick.merged({FAST: seconds}, true)
+
+
 func seconds_per_tick() -> float:
 	return _seconds_per_tick[mode]
 

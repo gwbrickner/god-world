@@ -44,13 +44,14 @@ static func batches(recipe_id: String, stock: Dictionary) -> int:
 
 
 ## Making one batch, as a task (see work.gd). {} if there's nowhere to make it, or not
-## enough to make it from. What buildings still need isn't there for this.
+## enough to make it from. What the god's buildings still need isn't there
+## for this, but tools come before what they build by themselves.
 static func task_for(recipe_id: String, villager: Villager, world: RefCounted) -> Dictionary:
 	var shop: Place = Place.nearest(shops(recipe_id, world), villager, world)
 	if shop == null:
 		return {}
 	var spare := {}
-	var wanted := Construction.missing_everywhere(world)
+	var wanted := Construction.missing_everywhere(world, true)
 	for item: String in recipe(recipe_id)["inputs"]:
 		spare[item] = villager.carrying.get(item, 0) - wanted.get(item, 0)
 		for place: Place in world.entities_of("place"):
@@ -86,7 +87,7 @@ static func step(villager: Villager, task: Dictionary, is_time_up: bool, world: 
 			return _fetch(villager, item, left, world)
 	if villager.place != task["target"]:
 		return villager.walk_to(task["target"], world)
-	task["minutes"] = task.get("minutes", 0.0) + world.routine.work_pace(villager)
+	task["minutes"] = task.get("minutes", 0.0) + world.routine.work_pace(villager, world)
 	if task["minutes"] >= about["minutes"]:
 		task.erase("minutes")
 		for item: String in about["inputs"]:

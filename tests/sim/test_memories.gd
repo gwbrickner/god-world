@@ -172,6 +172,7 @@ func test_days_send_the_same_events_at_both_detail_levels() -> void:
 	var worlds := [_world, _new_world()]
 	var brains := [_brain, PretendBrain.new()]
 	var other := _watch(worlds[1], brains[1])
+	worlds[1].world_id = worlds[0].world_id  # chance goes by it
 	worlds[1].set_light(true)
 	var everyone := {"scope": {"all": true}, "action": "go_to", "target": "well"}
 	for i in 2 * DAY:

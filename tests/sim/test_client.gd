@@ -23,8 +23,10 @@ var _client: Client
 
 
 func before_each() -> void:
+	DirAccess.remove_absolute(SETTINGS)  # a client writes it when it goes, after after_each()
 	_speed = Speed.new({"idle": 15, "normal": 5, "fast": 0.8})
 	_world = NewWorld.create(Content.load_object("config", "world"))
+	_world.self_build.is_on = false
 	assert_eq(NewWorld.populate(_world), "")
 	_server = ClientServer.new(1000.0, _speed)
 	assert_eq(_server.listen(0), OK)
@@ -116,6 +118,7 @@ func test_comes_back_after_the_server_restarts() -> void:
 
 func test_opening_and_closing_changes_nothing_in_the_world() -> void:
 	var alone := NewWorld.create(Content.load_object("config", "world"))
+	alone.self_build.is_on = false
 	NewWorld.populate(alone)
 	if not await _until(_is_showing.bind(0), "first snapshot"):
 		return

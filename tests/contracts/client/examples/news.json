@@ -1,0 +1,15 @@
+{
+  "v": 1,
+  "type": "news",
+  "id": "sim-000500",
+  "tick": 90000,
+  "body": {
+    "entries": [
+      {
+        "tick": 2880,
+        "date": "spring day 2, year 1",
+        "text": "Wren and Col were married by the well, and the Fenns started a storehouse by the forest."
+      }
+    ]
+  }
+}

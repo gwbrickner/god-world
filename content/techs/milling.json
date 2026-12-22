@@ -1,0 +1,18 @@
+{
+  "id": "milling",
+  "label": "Milling",
+  "era": "medieval",
+  "requires": [
+    "the_wheel"
+  ],
+  "cost": 2400,
+  "learned_by": {
+    "jobs": [
+      "farmer"
+    ],
+    "needs": [
+      "food"
+    ]
+  },
+  "line": "Grain ground between turning stones becomes flour."
+}

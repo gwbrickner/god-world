@@ -228,6 +228,8 @@ func test_who_and_what_an_order_can_be_about() -> void:
 func test_a_site_is_no_place_to_send_anyone_yet() -> void:
 	var site := _build("house")
 	for option: Dictionary in _orders.menu(_world):
+		if option["id"] == "cancel_building":
+			continue
 		for list: String in ["targets", "near"]:
 			for target: Dictionary in option.get(list, []):
 				assert_ne(target["id"], site.id)
@@ -235,6 +237,14 @@ func test_a_site_is_no_place_to_send_anyone_yet() -> void:
 		_orders.hand_out({"scope": {"all": true}, "action": "go_to", "target": site.id}, _world),
 		"needs a place"
 	)
+
+
+func test_a_site_of_any_kind_is_the_same_after_a_save() -> void:
+	for id: String in Construction.known(_world):
+		var site := _build(id)
+		var before := site.save_state().duplicate(true)
+		site.load_state(JSON.parse_string(JSON.stringify(before, "", true, true)))
+		assert_eq(site.save_state(), before, id)
 
 
 func test_a_house_and_a_drying_rack_do_what_they_are_for() -> void:

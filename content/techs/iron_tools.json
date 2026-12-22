@@ -1,0 +1,24 @@
+{
+  "id": "iron_tools",
+  "label": "Iron tools",
+  "era": "medieval",
+  "requires": [
+    "blacksmithing"
+  ],
+  "cost": 4800,
+  "learned_by": {
+    "jobs": [
+      "toolmaker"
+    ],
+    "needs": [
+      "tools"
+    ]
+  },
+  "effects": {
+    "work_speed": {
+      "woodcutter": 1.2,
+      "stonecutter": 1.2
+    }
+  },
+  "line": "Iron axes and chisels cut faster and stay sharp longer."
+}

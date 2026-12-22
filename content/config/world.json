@@ -33,7 +33,10 @@
     "death": 0.9,
     "wedding": 0.9,
     "courtship": 0.6,
-    "wedding_guest": 0.4
+    "wedding_guest": 0.4,
+    "birth": 0.9,
+    "birth_others": 0.4,
+    "injury": 0.6
   },
   "relationships": {
     "start_family": 0.5,
@@ -97,7 +100,8 @@
       "stone": 20,
       "clay": 10,
       "fibre": 10,
-      "tool": 4
+      "tool": 4,
+      "lamp_oil": 8
     },
     "tool_speed": 1.5,
     "tool_uses": 40,
@@ -141,5 +145,177 @@
     "ends_below": 0.2,
     "max_age_gap": 15,
     "courting_age": 18
+  },
+  "births": {
+    "min_food_days": 3,
+    "chance_per_day": 0.1,
+    "days": 3,
+    "max_villagers": 30,
+    "names_offered": 10,
+    "max_parent_age": 50
+  },
+  "farming": {
+    "harvest": 240,
+    "plant_minutes": 480,
+    "tend_minutes": 60,
+    "harvest_minutes_per_unit": 4,
+    "untended_share": 0.5,
+    "food_days": 20
+  },
+  "self_build": {
+    "on": true,
+    "max_projects": 2,
+    "max_cost": 60,
+    "cancel_days": 10
+  },
+  "trades": {
+    "family_bonus": 0.3,
+    "max_speed": 1.5,
+    "days_to_master": 40,
+    "healer_bonus": 0.15
+  },
+  "techs": {
+    "need_factor": 1.5,
+    "scholar_points": 40
+  },
+  "tiredness": {
+    "per_work_hour": 0.05,
+    "per_sleep_hour": 0.07,
+    "per_hungry_hour": 0.02,
+    "slowest_work": 0.7
+  },
+  "accidents": {
+    "on": true,
+    "chance_per_day": 0.002,
+    "tired_factor": 4,
+    "worn_tool_below": 0.2,
+    "worn_tool_factor": 2,
+    "days": 4,
+    "healer_factor": 2
+  },
+  "sickness": {
+    "on": true,
+    "start_chance_per_day": 0.004,
+    "winter_factor": 2,
+    "poor_diet_factor": 2,
+    "varied_diet_factor": 0.75,
+    "house_chance": 0.15,
+    "talk_chance": 0.05,
+    "days": 3,
+    "healer_factor": 2,
+    "immune_days": 10,
+    "weak_death_chance": 0.3
+  },
+  "diet": {
+    "days": 10,
+    "poor_share": 0.7,
+    "varied_sources": 3,
+    "varied_share": 0.1,
+    "min_baskets": 10
+  },
+  "overuse": {
+    "on": true,
+    "items": [
+      "food",
+      "wood",
+      "fibre"
+    ],
+    "full_rate_from": 0.5,
+    "slowest": 0.15,
+    "avoid_below": 0.5,
+    "overused_below": 0.05,
+    "recovered_from": 0.5,
+    "hungry_days": 2
+  },
+  "seed": {
+    "on": true,
+    "poor_harvest_below": 0.5,
+    "max_bad_years": 2
+  },
+  "rats": {
+    "on": true,
+    "plenty": 40,
+    "up_per_day": 0.1,
+    "down_per_day": 0.1,
+    "rack_factor": 0.5,
+    "rack_within": 25,
+    "eat_per_day": 0.03,
+    "spare_days": 3,
+    "bad_from": 0.6,
+    "gone_below": 0.3,
+    "clear_minutes": 60,
+    "clear_by": 0.5
+  },
+  "evenings": {
+    "on": true,
+    "from": "19:00",
+    "until": "21:30",
+    "chance": 0.35,
+    "lonely_chance": 0.3,
+    "friend_chance": 0.25
+  },
+  "habits": {
+    "on": true,
+    "days": 10,
+    "times": 8,
+    "ends_after_days": 7,
+    "most": 2,
+    "minutes_around": 45
+  },
+  "reputation": {
+    "on": true,
+    "change_per_day": 0.01,
+    "known_from": 0.5,
+    "first_impression": 0.1
+  },
+  "feuds": {
+    "on": true,
+    "quarrel_grudge": 0.15,
+    "engagement_grudge": 0.6,
+    "spreads": 0.5,
+    "fade_per_day": 0.005,
+    "starts_at": 0.6,
+    "ends_at": 0.2,
+    "most": 2,
+    "flare_chance": 0.3,
+    "flare_grudge": 0.1,
+    "kindness": 0.3,
+    "courting_extra": 0.2
+  },
+  "guilds": {
+    "on": true,
+    "starts_at": 4,
+    "ends_below": 2,
+    "near_speed": 1.1,
+    "teach_every_days": 2,
+    "plenty_below": 0.5,
+    "plenty_penalty": 0.3,
+    "short_bonus": 0.2,
+    "member_child_bonus": 0.2
+  },
+  "light": {
+    "on": true,
+    "dark_from": "21:30",
+    "lamp_until": "22:30",
+    "oil": 1
+  },
+  "hearth": {
+    "meals": [
+      [
+        "06:00",
+        "07:30"
+      ],
+      [
+        "11:45",
+        "12:45"
+      ],
+      [
+        "18:00",
+        "19:30"
+      ]
+    ],
+    "cold_seasons": [
+      4
+    ]
   }
 }

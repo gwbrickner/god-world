@@ -35,8 +35,8 @@ test("a card has the job, or none for a child or an elder", () => {
     snapshot(1, [villager("mira", { job: "builder", activity: "sleeping" }), villager("tom")]),
   );
   assert.deepEqual(cards(world), [
-    { id: "mira", name: "Mira Holt", family: 0, activity: "sleeping", job: "builder" },
-    { id: "tom", name: "Tom Holt", family: 0, activity: "idle", job: null },
+    { id: "mira", name: "Mira Holt", family: 0, activity: "sleeping", job: "builder", health: null },
+    { id: "tom", name: "Tom Holt", family: 0, activity: "idle", job: null, health: null },
   ]);
 });
 
@@ -56,4 +56,14 @@ test("a restart keeps the same world's villagers, but not another world's", () =
 test("messages for other screens change nothing", () => {
   const world = after(example("welcome"));
   assert.equal(apply(world, example("villager_detail")), world);
+});
+
+test("a card says when someone isn't well, and an empty village says so", () => {
+  const world = after(
+    example("world_static"),
+    snapshot(1, [villager("mira", { health: "ill" }), villager("tom")]),
+  );
+  assert.deepEqual(cards(world).map((card) => card.health), ["ill", null]);
+  assert.equal(world.villageEmpty, false);
+  assert.equal(after(example("snapshot_empty")).villageEmpty, true);
 });

@@ -1,0 +1,16 @@
+{
+  "id": "charcoal",
+  "label": "Charcoal",
+  "era": "medieval",
+  "requires": [],
+  "cost": 1200,
+  "learned_by": {
+    "jobs": [
+      "woodcutter"
+    ],
+    "needs": [
+      "tools"
+    ]
+  },
+  "line": "Wood burned slowly under earth becomes charcoal, which burns hotter."
+}
