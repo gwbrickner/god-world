@@ -106,6 +106,41 @@ static func _describe_grave(one: Dictionary) -> Dictionary:
 	return grave
 
 
+## Everyone who ever lived here (#292): the living in snapshot order, then the dead oldest first.
+static func families(world: RefCounted) -> Dictionary:
+	var people := []
+	for villager: Villager in world.entities_of("villager"):
+		var partner: String = world.relationships.partner_of(villager.id)
+		(
+			people
+			. append(
+				{
+					"id": villager.id,
+					"name": villager.name,
+					"family": villager.family,
+					"age": floori(villager.age),
+					"parents": villager.parents.duplicate(),
+					"partner": _partner(partner, world.relationships.stage_of(villager.id)),
+				}
+			)
+		)
+	for one: Dictionary in world.deaths.dead:
+		var died := {
+			"tick": one["tick"],
+			"date": world.calendar.date_text(one["tick"]),
+			"cause": one["cause"],
+		}
+		var person := {"id": one["id"], "name": one["name"], "family": one["family"]}
+		person.merge({"age": one["age"], "parents": one["parents"].duplicate()})
+		person.merge({"partner": _partner(one["partner"], "married"), "died": died})
+		people.append(person)
+	return {"people": people}
+
+
+static func _partner(id: String, stage: String) -> Variant:
+	return null if id.is_empty() else {"villager_id": id, "stage": stage}
+
+
 ## What the chronicle keeps for good, without the first `known` entries.
 static func history(world: RefCounted, known: int) -> Dictionary:
 	return {"entries": world.chronicle.history.slice(known).map(_with_date.bind(world))}

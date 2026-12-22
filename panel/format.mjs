@@ -45,6 +45,19 @@ export function speedText(speed, tick, requested = null) {
   return `${line} until ${until}`;
 }
 
+const HEALTH = { ill: "Very ill", starving: "Sick from hunger" };
+const CAUSES = { old_age: "old age", hunger: "hunger" };
+
+/** What shows on a card for someone who isn't well, or "" for someone who is. */
+export function healthText(health) {
+  return health === null ? "" : (HEALTH[health] ?? capitalize(health));
+}
+
+/** For example "Died of old age at 74". */
+export function deathText(cause, age) {
+  return `Died of ${CAUSES[cause] ?? cause} at ${Math.floor(age)}`;
+}
+
 export function villagerCount(count) {
   return count === 1 ? "1 villager" : `${count} villagers`;
 }
