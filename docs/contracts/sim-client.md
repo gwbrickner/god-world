@@ -171,4 +171,6 @@ Adding an optional field isn't a breaking change. Removing or renaming a field, 
 
 #343, decision 0046. A snapshot has `tide: low` while the sea is out extra far. `villager_detail` can carry `treasures`, strange things from the beach that they keep.
 
+#346, decisions 0046 and 0050. A snapshot has `pens`: how many `sheep` and `chicken` are in each, how good its `fence` is (0 to 1), and `loose` for the ones in a field.
+
 #341, decision 0046. Each of a snapshot's `houses` can say whether its `hearth` and its `lamp` are lit. The client draws chimney smoke and lit windows from them.

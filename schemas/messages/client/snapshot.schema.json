@@ -441,6 +441,68 @@
     "tide": {
       "const": "low",
       "description": "phase 7.5 (#343): the sea is out extra far right now. Left out otherwise."
+    },
+    "pens": {
+      "type": "array",
+      "maxItems": 50,
+      "description": "phase 7.5 (#346): the animals at each pen. Left out without a pen.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "place",
+          "sheep",
+          "chicken",
+          "fence"
+        ],
+        "properties": {
+          "place": {
+            "$ref": "../common.schema.json#/$defs/id"
+          },
+          "sheep": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000,
+            "description": "in the pen, without the loose ones"
+          },
+          "chicken": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000
+          },
+          "fence": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "description": "1 is as new"
+          },
+          "loose": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "field",
+              "sheep",
+              "chicken"
+            ],
+            "description": "the ones that got out, and the field they're in. Left out while none are.",
+            "properties": {
+              "field": {
+                "$ref": "../common.schema.json#/$defs/id"
+              },
+              "sheep": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000
+              },
+              "chicken": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000
+              }
+            }
+          }
+        }
+      }
     }
   }
 }
