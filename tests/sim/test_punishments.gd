@@ -7,6 +7,7 @@ const Messages := preload("res://client_messages.gd")
 const NewWorld := preload("res://new_world.gd")
 const Place := preload("res://place.gd")
 const Punishments := preload("res://punishments.gd")
+const Speed := preload("res://speed.gd")
 const Villager := preload("res://villager.gd")
 const World := preload("res://world.gd")
 
@@ -140,6 +141,10 @@ func test_the_ladder_is_forgotten_after_a_year() -> void:
 	_use("warn", "tom", {"text": "Stop."})
 	var about: Dictionary = Messages.villager_detail(_world, "x", "tom")["villager"]
 	assert_eq(about["punished"], {"step": 1, "until_tick": _world.tick + 40 * DAY})
+	_use("sign")
+	var speed := Speed.new({"idle": 15, "normal": 5, "fast": 1})
+	for villager: Dictionary in Messages.snapshot(_world, speed)["villagers"]:
+		assert_eq(villager.get("punished", 0), 4 if villager["id"] == "tom" else 0, "for the menus")
 	_world._tick += 40 * DAY
 	about = Messages.villager_detail(_world, "x", "tom")["villager"]
 	assert_does_not_have(about, "punished")

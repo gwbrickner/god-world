@@ -595,6 +595,9 @@ static func _current_state(villager: Villager, world: RefCounted) -> Dictionary:
 		state["job"] = Jobs.label(villager.job)
 	if villager.is_unwell:
 		state["health"] = _health(villager)
+	var punished := Punishments.describe(villager, world)
+	if not punished.is_empty():
+		state["punished"] = punished["step"]
 	var expecting: Dictionary = world.births.describe(villager)
 	if not expecting.is_empty():
 		state["expecting"] = expecting
