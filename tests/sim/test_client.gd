@@ -6,6 +6,7 @@ const BrainLink := preload("res://brain_link.gd")
 const ClientServer := preload("res://client_server.gd")
 const Commands := preload("res://commands.gd")
 const Connection := preload("res://client/connection.gd")
+const ModelLibrary := preload("res://client/model_library.gd")
 const Construction := preload("res://construction.gd")
 const Content := preload("res://content.gd")
 const NewWorld := preload("res://new_world.gd")
@@ -198,6 +199,7 @@ func test_the_self_test_compares_the_panels_with_the_snapshot() -> void:
 
 
 func test_a_building_site_is_drawn_and_then_the_building() -> void:
+	_client.view.use_models(ModelLibrary.new(""))
 	if not await _until(_is_showing.bind(0), "first snapshot"):
 		return
 	var spot := Construction.find_site("storehouse", null, _world)
