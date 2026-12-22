@@ -479,6 +479,27 @@
       "a birch-bark basket"
     ]
   },
+  "debts": {
+    "on": true,
+    "lends_from": 0.1,
+    "tool_days": 3,
+    "food_days": 1,
+    "most_days_a_season": 3,
+    "forgiven_after_days": 20,
+    "forgiven_from": 0.2,
+    "grudge": 0.2
+  },
+  "wealth": {
+    "on": true,
+    "tool": 3,
+    "keepsake": 2,
+    "heirloom": 6,
+    "treasure": 1,
+    "sheep": 2,
+    "chicken": 0.5,
+    "master_chance": 0.01,
+    "gives_above": 3
+  },
   "light": {
     "on": true,
     "dark_from": "21:30",

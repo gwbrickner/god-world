@@ -69,6 +69,7 @@ const Mistakes := preload("res://mistakes.gd")
 const Pets := preload("res://pets.gd")
 const Place := preload("res://place.gd")
 const Deaths := preload("res://deaths.gd")
+const Debts := preload("res://debts.gd")
 const Pushback := preload("res://pushback.gd")
 const Requests := preload("res://requests.gd")
 const Relationships := preload("res://relationships.gd")
@@ -97,6 +98,7 @@ const Tiredness := preload("res://tiredness.gd")
 const Accidents := preload("res://accidents.gd")
 const Stores := preload("res://stores.gd")
 const Villager := preload("res://villager.gd")
+const Wealth := preload("res://wealth.gd")
 const Weather := preload("res://weather.gd")
 
 ## Two villagers never choose to stand closer together than this, in meters.
@@ -155,6 +157,8 @@ var animals: Animals
 var pets: Pets
 var geese: Geese
 var belongings: Belongings
+var debts: Debts
+var wealth: Wealth
 var tiredness: Tiredness
 var accidents: Accidents
 var diet: Diet
@@ -226,6 +230,8 @@ func _init(config: Dictionary) -> void:
 	pets = Pets.new(config)
 	geese = Geese.new(config)
 	belongings = Belongings.new(config)
+	debts = Debts.new(config)
+	wealth = Wealth.new(config)
 	tiredness = Tiredness.new(config)
 	accidents = Accidents.new(config)
 	diet = Diet.new(config)
@@ -275,6 +281,8 @@ func step() -> void:
 	requests.step(self)
 	light.step(self)
 	belongings.step(self)
+	debts.step(self)
+	wealth.step(self)
 	cold.step(self)
 	if routine != null:
 		routine.step(self)
@@ -437,6 +445,7 @@ func restore(saved: Dictionary) -> String:
 	geese.load_state(saved.get("geese", {}))  # these two: new in #347
 	pets.last_bark_day = saved.get("last_bark_day", -99)
 	belongings.load_rows(saved.get("things", []), self)  # new in #348
+	debts.load_state(saved.get("debts", {}))  # new in #349
 	if not ground.is_made():
 		ground.make(self)
 	guilds.masters = saved.get("guilds", {}).duplicate()  # new in #340
