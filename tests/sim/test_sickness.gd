@@ -72,6 +72,16 @@ func test_a_healer_shortens_it() -> void:
 
 
 func test_the_chance_by_house_talk_winter_and_diet() -> void:
+	_make_world(
+		{
+			"start_chance_per_day": 0.002,
+			"winter_factor": 2,
+			"poor_diet_factor": 2,
+			"varied_diet_factor": 0.75,
+			"house_chance": 0.05,
+			"talk_chance": 0.02
+		}
+	)
 	var sick := [_mira]
 	var chance := func(who: Array) -> float: return _world.sickness.chance(_tom, who, _world)
 	assert_almost_eq(chance.call([]), 0.002, 0.000001)
