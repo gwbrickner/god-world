@@ -125,10 +125,10 @@ def legs(person: kit.Building, trousers: str) -> None:
         person.add(
             kit.turned([(0.070, 0.148), (0.083, 0.152), (0.083, 0.185), (0.070, 0.19)], 12), "timber-light", turn
         )
-        sole = kit.rounded((0.125, 0.215, 0.022), 0.01, 1.0)
+        sole = kit.turned([(0.081, 0.0), (0.083, 0.010), (0.080, 0.020)], 16)
         for vert in sole.verts:
-            vert.co.x *= 1.0 - 1.8 * abs(vert.co.y) ** 1.6 * 2.0
-        person.add(sole, "eyes", turn @ Matrix.Translation((0, -0.035, 0.0)))
+            vert.co.y = vert.co.y * 1.42 - 0.035
+        person.add(sole, "dark_wood-deep", turn)
 
 
 def arm(person: kit.Building, side: int, points: list, sleeve: str, skin: str) -> None:
@@ -167,8 +167,8 @@ def head(person: kit.Building, skin: str) -> None:
         person.add(kit.blob(0.022, 1.0, 0.0, 2), "eyes", eye, tone=0.5)
         glint = HEAD + Vector((side * 0.070 + 0.007, -0.1815, 0.005))
         person.add(kit.blob(0.0058, 1.0, 0.0, 1), "snow", Matrix.Translation(glint), tone=1.0)
-        cheek = Matrix.Translation(HEAD + Vector((side * 0.112, -0.147, -0.062)))
-        cheek = cheek @ Matrix.Rotation(side * 0.62, 4, "Z") @ Matrix.Diagonal((1.15, 0.25, 0.8, 1))
+        cheek = Matrix.Translation(HEAD + Vector((side * 0.110, -0.143, -0.061)))
+        cheek = cheek @ Matrix.Rotation(side * 0.62, 4, "Z") @ Matrix.Diagonal((1.15, 0.17, 0.8, 1))
         person.add(kit.blob(0.032, 1.0, 0.0, 2), skin + "-warm", cheek, tone=0.6)
 
 
@@ -294,7 +294,7 @@ def basket(person: kit.Building, at: Vector) -> None:
 
 
 def hoe(person: kit.Building, at: Vector) -> None:
-    top, foot = at + Vector((0.02, 0.02, 0.62)), at + Vector((-0.02, -0.06, -0.36))
+    top, foot = at + Vector((-0.20, 0.02, 0.60)), at + Vector((0.09, -0.05, -0.37))
     line = [top.lerp(foot, i / 6) + Vector((0.006 * math.sin(i * 1.7), 0, 0)) for i in range(7)]
     person.add(kit.tube(line, [0.017] * 7, 8), "timber-light")
     person.beam("stone-dark", tuple(top + Vector((0, 0.03, -0.02))), tuple(top + Vector((0, -0.11, 0.0))), 0.022, 0.006)
@@ -330,15 +330,14 @@ def person(folder: str, name: str, skin: str, hair_paint: str, style: str, top: 
                 Vector((side * 0.085, -0.118, 0.645)),
             ]
             who.add(kit.tube(strap, [0.017] * 3, 6), "timber-light")
-        arm(who, 1, [(0.150, 0.0, 0.612), (0.258, 0.01, 0.490), (0.262, -0.09, 0.390)], top, skin)
-        arm(who, -1, [(-0.150, 0.0, 0.612), (-0.262, 0.02, 0.492), (-0.180, -0.150, 0.520)], top, skin)
+        arm(who, 1, [(0.150, 0.0, 0.612), (0.255, 0.0, 0.492), (0.150, -0.185, 0.470)], top, skin)
+        arm(who, -1, [(-0.150, 0.0, 0.612), (-0.255, 0.0, 0.492), (-0.170, -0.185, 0.470)], top, skin)
         for i, (x, y, z) in enumerate([(0, 0, 0), (0.0, -0.075, 0.012), (0.0, -0.036, 0.074)]):
             log = Matrix.Translation((-0.02 + x, -0.205 + y, 0.50 + z)) @ Matrix.Rotation(
                 math.pi / 2 + 0.06 * i, 4, "Y"
             )
             who.add(kit.turned([(0.040, -0.17), (0.042, 0.0), (0.040, 0.17)], 9), "timber", log)
             who.add(kit.turned([(0.031, -0.176), (0.031, 0.176)], 9), "path", log)
-        who.add(kit.blob(0.05, 1.0, 0.0, 2), skin, Matrix.Translation((0.17, -0.20, 0.475)), tone=0.5)
     who.finish(folder)
 
 

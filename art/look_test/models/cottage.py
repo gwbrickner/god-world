@@ -9,6 +9,7 @@ import math
 import sys
 from pathlib import Path
 
+import bmesh
 import bpy
 from mathutils import Matrix, Vector
 
@@ -117,31 +118,53 @@ def add_timbers(house: kit.Building, off) -> None:
 
 
 def add_plaster(house: kit.Building) -> None:
-    """Bare stones where the plaster fell off, one patched spot and a few cracks."""
+    """A hole in the plaster with the stones showing, one patched spot and a few cracks."""
     draw = house.random
-    y = FRONT - 0.015
-    for row, (left, count) in enumerate([(1.20, 3), (1.12, 3), (1.24, 2), (1.30, 1)]):
+    spot = Matrix.Translation((1.48, FRONT, 0.72))
+    outline = kit.ragged(draw, 0.36, 0.33, 13, 0.16)
+    house.add(kit.layered(outline, [(1.0, 0.004)], True), "wall_shaded-dark", spot.copy(), tone=0.1, closed=False)
+    lip = [(1.20, 0.0), (1.13, 0.035), (1.05, 0.045), (0.97, 0.004)]
+    house.add(kit.layered(outline, lip, False), "wall_lit", spot.copy(), tone=0.45, closed=False)
+    for row, (left, count) in enumerate([(-0.25, 2), (-0.33, 3), (-0.29, 3), (-0.17, 2)]):
         x = left
         for _ in range(count):
-            width = draw.uniform(0.15, 0.23)
-            size = (width, 0.07, 0.115)
-            place = (x + width / 2, y, 0.44 + row * 0.13)
-            house.block(
-                draw.choice(["stone", "stone-light", "stone-dark"]), size, place, (0, draw.uniform(-4, 4), 0), 0.03
-            )
-            x += width + 0.018
-    patch = kit.blob(0.25, 0.95, 0.12, 3, 2.0)
-    house.add(patch, "wall_shaded", Matrix.Translation((-1.38, FRONT + 0.005, 1.12)) @ Matrix.Diagonal((1, 0.16, 1, 1)))
+            width = draw.uniform(0.17, 0.22)
+            place = spot @ Matrix.Translation((x + width / 2, 0.02, -0.27 + row * 0.135))
+            stone = kit.rounded((width, 0.07, 0.115), 0.03, 1.0)
+            house.add(stone, draw.choice(["stone", "stone-light", "stone-dark"]), place)
+            x += width + 0.02
+    patch = kit.ragged(draw, 0.25, 0.22, 11, 0.13)
+    steps_in = [(1.0, 0.0), (0.95, 0.014), (0.80, 0.018)]
+    house.add(
+        kit.layered(patch, steps_in, True), "wall_shaded-light", Matrix.Translation((-1.38, FRONT, 1.12)), closed=False
+    )
     cracks = [
-        [(1.05, 1.92), (1.13, 1.78), (1.08, 1.66), (1.19, 1.52), (1.16, 1.42)],
-        [(1.13, 1.78), (1.24, 1.72), (1.29, 1.63)],
-        [(-1.05, 0.52), (-1.12, 0.64), (-1.06, 0.75), (-1.15, 0.86)],
-        [(-0.55, 2.72), (-0.47, 2.62), (-0.52, 2.50)],
+        [(1.05, 1.92), (1.13, 1.78), (1.08, 1.66), (1.19, 1.52), (1.16, 1.42), (1.21, 1.30)],
+        [(1.13, 1.78), (1.24, 1.72), (1.29, 1.63), (1.38, 1.60)],
+        [(-1.05, 0.52), (-1.12, 0.64), (-1.06, 0.75), (-1.15, 0.86), (-1.12, 0.93)],
+        [(-0.55, 2.72), (-0.47, 2.62), (-0.52, 2.50), (-0.46, 2.42)],
     ]
     for crack in cracks:
-        points = [Vector((x, FRONT - 0.004, z)) for x, z in crack]
-        radii = [0.013 * (1.0 - 0.7 * i / (len(points) - 1)) for i in range(len(points))]
-        house.add(kit.tube(points, radii, 5), "wall_shaded-dark")
+        house.add(cut(crack), "wall_shaded-deep", closed=False, tone=0.4)
+
+
+def cut(crack: list[tuple[float, float]]):
+    """A crack: a thin dark line in the wall that starts wide and runs out to nothing."""
+    part = bmesh.new()
+    pairs = []
+    for i, (x, z) in enumerate(crack):
+        wide = 0.011 * (1.0 - i / (len(crack) - 1)) + 0.0015
+        a, b = crack[max(i - 1, 0)], crack[min(i + 1, len(crack) - 1)]
+        way = Vector((b[0] - a[0], 0.0, b[1] - a[1])).normalized()
+        side = Vector((-way.z, 0.0, way.x)) * wide
+        middle = Vector((x, FRONT - 0.007, z))
+        pairs.append((part.verts.new(middle - side), part.verts.new(middle + side)))
+    for a, b in zip(pairs, pairs[1:], strict=False):
+        part.faces.new((a[0], b[0], b[1], a[1]))
+    part.normal_update()
+    if part.faces[:][0].normal.y > 0:
+        bmesh.ops.reverse_faces(part, faces=part.faces[:])
+    return part
 
 
 def add_door(house: kit.Building, off) -> None:
@@ -251,46 +274,71 @@ def on_roof(side: int, down: float, up: float, y: float) -> Vector:
 
 
 def add_roof(house: kit.Building) -> None:
+    """Courses of straw bundles from the eaves up, each lying on the one below."""
     draw = house.random
+    straw = kit.Straw(draw)
     length = DEPTH + 0.95
-    # From the eaves up, so each layer lies on the one below it.
-    layers = [
-        (2.30, 3.44, 0.02),
-        (1.74, 2.86, 0.08),
-        (1.18, 2.28, 0.14),
-        (0.62, 1.70, 0.20),
-        (-0.50, 1.10, 0.26),
-    ]
+    count = 38
     for side in (-1, 1):
-        for i, (start, end, lift) in enumerate(layers):
-            layer = kit.thatch(draw, side, start, end, lift, RIDGE + 0.05, length - 0.04 * i)
-            house.add(layer, "roof" if i % 2 == 0 else "roof-dark")
-            # Loose bundles that slipped out of the layer.
-            for _ in range(7):
-                y = draw.uniform(-length / 2 + 0.3, length / 2 - 0.3)
-                a = on_roof(side, end - 0.34, lift + 0.21, y)
-                b = on_roof(side, end + draw.uniform(0.06, 0.17), lift + 0.20, y + draw.uniform(-0.05, 0.05))
-                width = draw.uniform(0.035, 0.06)
-                house.add(kit.tube([a, (a + b) / 2, b], [width * 0.6, width, width * 0.45], 6), "roof-light")
+        slab = kit.rounded((3.42, length + 0.02, 0.20), 0.07, 1.0)
+        middle = on_roof(side, 1.70, 0.0, 0.0)
+        house.add(slab, "roof-dark", Matrix.Translation(middle) @ Matrix.Rotation(side * math.pi / 4, 4, "Y"), tone=0.1)
+        out = Vector((side * SLOPE, 0.0, SLOPE))
+        courses = [(3.62, 0.10), (3.46, 0.15), (2.94, 0.16), (2.42, 0.17), (1.90, 0.18), (1.38, 0.19), (0.90, 0.20)]
+        for course, (end, up) in enumerate(courses):
+            for i in range(count):
+                y = (i + 0.5 + draw.uniform(-0.35, 0.35)) / count * length - length / 2
+                hang = draw.uniform(-0.10, 0.13)
+                sway = draw.uniform(-0.07, 0.07)
+                thick = draw.uniform(0.13, 0.20) if course > 1 else draw.uniform(0.18, 0.27)
+                # The eaves hang over a little, like a fringe.
+                tip = on_roof(side, end + hang, up - (0.10 if course < 2 else 0.0), y + sway)
+                straw.bundle(on_roof(side, end - 0.86, up - 0.08, y), tip, out, draw.uniform(0.17, 0.25), thick)
+        # The gable ends: bundles that turn outward over the wall.
+        for front in (-1, 1):
+            for i in range(20):
+                down = 0.12 + i * 0.168 + draw.uniform(-0.05, 0.05)
+                root = on_roof(side, down - 0.42, 0.24, front * (length / 2 - 0.42))
+                tip = on_roof(side, down + 0.10, 0.13, front * (length / 2 + draw.uniform(0.02, 0.13)))
+                straw.bundle(root, tip, out, draw.uniform(0.18, 0.24), draw.uniform(0.15, 0.22))
+        # Loose straws that slipped out.
+        for i in range(70):
+            end, up = courses[1 + i % 6] if i < 40 else courses[0]
+            y = draw.uniform(-length / 2 + 0.1, length / 2 - 0.1)
+            a = on_roof(side, end - 0.12, up + 0.10, y)
+            b = on_roof(
+                side, end + draw.uniform(0.14, 0.30), up + draw.uniform(-0.04, 0.16), y + draw.uniform(-0.1, 0.1)
+            )
+            house.add(kit.tube([a, (a + b) / 2, b], [0.011, 0.009, 0.003], 3), draw.choice(["roof-straw", "roof"]))
+    straw.add_to(house)
 
 
 def add_ridge(house: kit.Building) -> None:
-    """A thick cap over the ridge, held down by crossed hazel rods."""
+    """A thick cap of the same straw over the ridge, held down by crossed hazel rods."""
     draw = house.random
-    length = DEPTH + 1.05
+    length = DEPTH + 0.95
+    straw = kit.Straw(draw)
+    top = [Vector((0, y * length / 16, RIDGE + 0.42 + draw.uniform(-0.02, 0.02))) for y in range(-8, 9)]
+    house.add(kit.tube(top, [0.10] + [draw.uniform(0.14, 0.17) for _ in top[1:-1]] + [0.10], 8), "roof", tone=0.6)
+    count = 38
     for side in (-1, 1):
-        house.add(kit.thatch(draw, side, -0.75, 0.62, 0.44, RIDGE + 0.03, length), "roof_edge")
-        up = 0.80
-        for down in (0.10, 0.44):
-            rod = [on_roof(side, down, up - 0.02, -length / 2 + 0.2 + i * (length - 0.4) / 10) for i in range(11)]
-            house.add(kit.tube(rod, [0.026] * 11, 6), "timber-light")
-        count = 13
+        out = Vector((side * SLOPE, 0.0, SLOPE))
         for i in range(count):
-            y = -length / 2 + 0.25 + i * (length - 0.5) / count
-            wide = (length - 0.5) / count
-            for a, b in ((0.10, 0.44), (0.44, 0.10)):
-                rod = [on_roof(side, a, up, y), on_roof(side, b, up, y + wide)]
-                house.add(kit.tube(rod, [0.019, 0.019], 5), "timber-light")
+            y = (i + 0.5 + draw.uniform(-0.3, 0.3)) / count * length - length / 2
+            tip = on_roof(side, 0.66 + draw.uniform(-0.05, 0.07), 0.33, y + draw.uniform(-0.03, 0.03))
+            straw.bundle(on_roof(side, -0.28, 0.33, y), tip, out, 0.21, draw.uniform(0.10, 0.14))
+        up = 0.475
+        for down in (0.08, 0.40):
+            rod = [on_roof(side, down, up, -length / 2 + 0.2 + i * (length - 0.4) / 10) for i in range(11)]
+            house.add(kit.tube(rod, [0.022] * 11, 5), "timber-light")
+        crosses = 13
+        for i in range(crosses):
+            y = -length / 2 + 0.25 + i * (length - 0.5) / crosses
+            wide = (length - 0.5) / crosses
+            for a, b in ((0.08, 0.40), (0.40, 0.08)):
+                rod = [on_roof(side, a, up + 0.012, y), on_roof(side, b, up + 0.012, y + wide)]
+                house.add(kit.tube(rod, [0.016, 0.016], 4), "timber-light")
+    straw.add_to(house)
 
 
 def add_moss(house: kit.Building) -> None:

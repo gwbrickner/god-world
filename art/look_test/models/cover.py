@@ -20,18 +20,23 @@ def blade(thing, foot: Vector, way: Vector, tall: float, wide: float, paint: str
         foot + way * tall * 0.12 + Vector((0, 0, tall * 0.55)),
         foot + way * tall * 0.5 + Vector((0, 0, tall)),
     ]
-    blade_ = kit.tube(points, [wide, wide * 0.8, wide * 0.1], 3)
-    thing.add(blade_, paint, puff=Vector((0, 0, -0.6)), tone=tone)
+    part = kit.tube(points, [wide, wide * 0.8, wide * 0.1], 3)
+    # Dark at the root, so it grows out of the ground.
+    layer = part.verts.layers.float.new("tone")
+    for vert in part.verts:
+        vert[layer] = tone * min(vert.co.z / (tall * 0.7), 1.0)
+    thing.add(part, paint, puff=Vector((0, 0, -0.6)))
 
 
 def grass(folder: str) -> None:
     tuft = kit.Building("grass", seed=1)
     draw = tuft.random
-    for i in range(11):
+    for i in range(9):
         angle = i * 2.4
         way = Vector((math.cos(angle), math.sin(angle), 0))
-        paint = "near_hills" if i % 4 == 0 else "grass"
-        blade(tuft, way * draw.uniform(0.0, 0.05), way, draw.uniform(0.10, 0.23), 0.013, paint, draw.uniform(0.35, 0.8))
+        blade(
+            tuft, way * draw.uniform(0.0, 0.06), way, draw.uniform(0.09, 0.19), 0.010, "grass", draw.uniform(0.4, 0.75)
+        )
     tuft.finish(folder)
 
 
@@ -39,7 +44,7 @@ def flowers(folder: str) -> None:
     """Three kinds: daisies, poppies and buttercups."""
     for name, paint, heart, petals, wide in (
         ("daisy", "snow", "lamplight", 9, 0.030),
-        ("poppy", "clothes_warm", "eyes", 5, 0.042),
+        ("poppy", "clothes_warm", "eyes", 5, 0.032),
         ("buttercup", "lamplight", "roof", 5, 0.030),
     ):
         flower = kit.Building(name, seed=petals)
@@ -97,10 +102,13 @@ def stones(folder: str) -> None:
         )
     pebble.finish(folder)
     flag = kit.Building("path_stone", seed=6)
-    slab = kit.blob(0.25, 0.24, 0.16, 3, 5)
-    for vert in slab.verts:
-        vert.co.z = min(vert.co.z, 0.032)
-    flag.add(slab, "stone", tone=0.7)
+    outline = kit.ragged(draw, 0.27, 0.23, 12, 0.10)
+    # Laid flat: a skirt of dark earth, then a thick stone with a rounded edge.
+    down = Matrix.Rotation(-math.pi / 2, 4, "X")
+    earth = [(1.24, -0.004), (1.12, 0.010), (1.0, 0.004)]
+    flag.add(kit.layered(outline, earth, False), "path-dark", down.copy(), tone=0.3, closed=False)
+    stone = [(1.0, -0.02), (1.0, 0.030), (0.95, 0.052), (0.84, 0.062)]
+    flag.add(kit.layered(outline, stone, True), "stone", down.copy(), tone=0.75, closed=False)
     flag.finish(folder)
 
 

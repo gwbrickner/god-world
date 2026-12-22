@@ -17,7 +17,7 @@ func _init(season: String) -> void:
 
 ## A colour by its name. The bible allows one step lighter or darker for shading, and
 ## a name can ask for that: "stone-dark", "roof-light". "-deep" is two steps down, for
-## iron and gaps, and "-warm" is a blush.
+## iron and gaps, "-warm" is a blush, and "-straw" is sun-bleached.
 func color(key: String) -> Color:
 	var parts := key.split("-")
 	var name := parts[0]
@@ -29,6 +29,8 @@ func color(key: String) -> Color:
 			return found.darkened(0.55)
 		"light":
 			return found.lightened(0.22)
+		"straw":
+			return found.lerp(Color(String(_constant["lamplight"])), 0.34)
 		"warm":
 			return found.lerp(Color(String(_constant["clothes_warm"])), 0.28)
 	return found

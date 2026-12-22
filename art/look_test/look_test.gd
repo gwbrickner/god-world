@@ -19,9 +19,9 @@ const TIMED_FRAMES := 400
 ## Where the camera stands, what it looks at, and how wide it sees.
 const VIEWS := {
 	"close": [Vector3(7.3, 2.9, 12.6), Vector3(0.1, 1.95, 0.6), 35.0],
-	"above": [Vector3(26.0, 27.0, 36.0), Vector3(0.0, 0.0, -1.0), 34.0],
+	"above": [Vector3(-15.0, 25.0, 38.0), Vector3(0.0, 0.0, -1.0), 34.0],
 	"low": [Vector3(3.9, 0.5, 10.4), Vector3(-0.3, 2.1, 0.0), 47.0],
-	"people": [Vector3(3.0, 1.0, 7.6), Vector3(0.55, 0.72, 4.0), 30.0],
+	"people": [Vector3(1.5, 1.25, 10.6), Vector3(0.05, 0.95, 3.5), 34.0],
 }
 
 ## The colour a paint turns to at its foot, and the heights where it starts and ends.
@@ -29,13 +29,16 @@ const FEET := {
 	"wall_lit": ["wall_shaded", 0.0, 1.2],
 	"timber": ["dark_wood", 0.0, 2.2],
 	"roof": ["roof_edge", 1.4, 3.4],
+	"grass": ["leaves", 0.0, 0.13],
 }
 
 const CLAY := Color(0.72, 0.71, 0.70)
 
 const GROWER := Vector2(2.35, 4.5)
 const WOODCUTTER := Vector2(-2.35, 4.35)
-const NEAR_TREES: Array[Vector2] = [Vector2(-4.6, 0.6), Vector2(10.8, 10.2)]
+## The old tree that shades the front of the roof.
+const BIG_TREE := Vector2(10.3, 4.9)
+const NEAR_TREES: Array[Vector2] = [Vector2(-4.6, 0.6), BIG_TREE]
 
 ## What stands in the yard: model, place, turn and size.
 const YARD := [
@@ -64,7 +67,7 @@ const FENCES := [
 ]
 const BEDS: Array[Rect2] = [Rect2(4.9, -1.1, 2.9, 3.2)]
 
-const SUN_ANGLES := Vector2(25.0, 66.0)
+const SUN_ANGLES := Vector2(29.0, 71.0)
 
 var _palette := Palette.new("summer")
 var _paints := {}
@@ -82,7 +85,7 @@ func _ready() -> void:
 	_add_ground()
 	_add_house()
 	for tree in NEAR_TREES:
-		_add_tree(tree, 1.0 + 0.02 * tree.x * float(tree.x > 0.0), 40.0)
+		_add_tree(tree, 1.5 if tree == BIG_TREE else 1.0, 40.0)
 	for spot: Array in _far_trees():
 		_add_tree(spot[0], spot[1], spot[2])
 	for thing: Array in YARD:
@@ -116,11 +119,11 @@ func _add_light() -> void:
 	sun.rotation_degrees = Vector3(-SUN_ANGLES.x, SUN_ANGLES.y, 0.0)
 	_sun_direction = sun.basis.z
 	sun.light_color = _palette.color("sun")
-	sun.light_energy = 0.72
-	sun.light_angular_distance = 0.9
+	sun.light_energy = 0.86
+	sun.light_angular_distance = 0.0
 	sun.shadow_enabled = true
 	sun.shadow_opacity = 0.92
-	sun.shadow_blur = 1.4
+	sun.shadow_blur = 2.2
 	sun.directional_shadow_max_distance = 170.0
 	sun.shadow_normal_bias = 4.0
 	sun.shadow_bias = 0.2
@@ -142,7 +145,7 @@ func _add_light() -> void:
 	environment.background_mode = Environment.BG_SKY
 	environment.sky = sky
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	environment.ambient_light_energy = 0.92
+	environment.ambient_light_energy = 0.78
 	environment.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 	environment.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 	environment.ssao_enabled = true
@@ -252,8 +255,10 @@ func _model_paint(key: String) -> ShaderMaterial:
 		material.set_shader_parameter("stroke_strength", 0.06)
 	elif key.begins_with("roof"):
 		# Straw runs down the slope, so the strokes do too.
-		material.set_shader_parameter("stroke_scale", Vector3(0.9, 0.9, 7.0))
-		material.set_shader_parameter("stroke_strength", 0.17)
+		material.set_shader_parameter("stroke_scale", Vector3(1.2, 1.2, 17.0))
+		material.set_shader_parameter("stroke_strength", 0.24)
+	elif key == "grass":
+		material.set_shader_parameter("foot_strength", 0.75)
 	elif key.begins_with("clothes") or key.begins_with("skin") or key.begins_with("hair"):
 		# Small things, so the strokes are smaller too, and soft.
 		material.set_shader_parameter("stroke_scale", Vector3(8.0, 4.0, 8.0))
@@ -302,13 +307,19 @@ func _add_cover() -> void:
 		add_child(instance)
 
 
-## Round puffs that rise from the chimney, grow, and shrink away.
+## Soft puffs that rise from the chimney, grow, drift and thin out.
 func _add_smoke() -> void:
+	var smoke := ShaderMaterial.new()
+	smoke.shader = load("res://shaders/smoke.gdshader")
+	smoke.set_shader_parameter(
+		"smoke_color", _palette.color("snow").lerp(_palette.color("wall_shaded"), 0.24)
+	)
 	for i in SMOKE_PUFFS:
 		var ball := SphereMesh.new()
 		ball.radius = 0.2
 		ball.height = 0.36
-		_smoke.append(_add(self, ball, _shared_paint("snow"), CHIMNEY))
+		_smoke.append(_add(self, ball, smoke, CHIMNEY))
+		_smoke[i].cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_move_smoke(0.0)
 
 
@@ -319,11 +330,11 @@ func _process(_delta: float) -> void:
 func _move_smoke(seconds: float) -> void:
 	for i in _smoke.size():
 		var age := fposmod(seconds * 0.09 + float(i) / _smoke.size(), 1.0)
-		var drift := Vector3(-age * 1.1 + 0.12 * sin(age * 9.0 + i), age * 2.5, -age * 0.4)
+		var drift := Vector3(-age * age * 2.6 + 0.10 * sin(age * 9.0 + i), age * 3.0, -age * 0.6)
 		_smoke[i].position = CHIMNEY + drift
-		_smoke[i].scale = (
-			Vector3.ONE * (0.62 + age * 1.7 + 0.22 * sin(i * 2.4)) * smoothstep(1.0, 0.72, age)
-		)
+		_smoke[i].scale = (Vector3.ONE * (0.6 + age * 3.0 + 0.2 * sin(i * 2.4)))
+		var thickness := 0.62 * pow(1.0 - age, 1.3) * smoothstep(0.0, 0.05, age)
+		_smoke[i].set_instance_shader_parameter("thickness", thickness)
 
 
 func _far_trees() -> Array:
@@ -347,7 +358,11 @@ func _paint(key: String, foot_key: String, foot_y: float, top_y: float) -> Shade
 	var material := ShaderMaterial.new()
 	material.shader = load("res://shaders/painted.gdshader")
 	var clay := CLAY_ARG in OS.get_cmdline_user_args()
-	material.set_shader_parameter("base_color", CLAY if clay else _palette.color(key))
+	var base := _palette.color(key)
+	if key.begins_with("stone") and not key.ends_with("deep"):
+		# The blue shade turns a true grey lavender, so stone starts a little warm.
+		base = base.lerp(_palette.color("wall_shaded"), 0.2)
+	material.set_shader_parameter("base_color", CLAY if clay else base)
 	material.set_shader_parameter("foot_color", CLAY if clay else _palette.color(foot_key))
 	material.set_shader_parameter("foot_y", foot_y)
 	material.set_shader_parameter("top_y", top_y)

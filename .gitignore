@@ -56,3 +56,6 @@ credentials.json
 .DS_Store
 *.swp
 *~
+
+# --- Blender ---
+*.blend1
