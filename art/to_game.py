@@ -30,9 +30,11 @@ LOOK = [
     "shaders/painted.gdshader",
     "shaders/leaf.gdshader",
     "shaders/smoke.gdshader",
+    "shaders/flame.gdshader",
+    "fire.gd",
 ]
 # Models that stand in the world without a content file of their own.
-OTHERS = ["building_site", "grave", "scaffold"]
+OTHERS = ["building_site", "grave", "scaffold", "open_fire"]
 # What has no era is there from the first one on.
 FIRST_ERA = "medieval"
 

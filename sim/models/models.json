@@ -120,6 +120,16 @@
       ],
       "amount": 60
     },
+    "open_fire": {
+      "files": [
+        "open_fire"
+      ],
+      "states": [
+        "burning",
+        "glowing",
+        "cold"
+      ]
+    },
     "ore_outcrop": {
       "files": [
         "ore_outcrop"
