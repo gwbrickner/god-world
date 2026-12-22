@@ -1,0 +1,1124 @@
+{
+  "moves": [
+    4,
+    [
+      [
+        "walk",
+        3.9,
+        0.5,
+        [
+          {
+            "who": {
+              "trade": "fisher",
+              "doing": "walk",
+              "start": 0,
+              "still": true
+            },
+            "at": [
+              -0.93,
+              0
+            ],
+            "turn": 75
+          },
+          {
+            "who": {
+              "trade": "fisher",
+              "doing": "walk",
+              "start": 0.25,
+              "still": true
+            },
+            "at": [
+              -0.31,
+              0
+            ],
+            "turn": 75
+          },
+          {
+            "who": {
+              "trade": "fisher",
+              "doing": "walk",
+              "start": 0.5,
+              "still": true
+            },
+            "at": [
+              0.31,
+              0
+            ],
+            "turn": 75
+          },
+          {
+            "who": {
+              "trade": "fisher",
+              "doing": "walk",
+              "start": 0.75,
+              "still": true
+            },
+            "at": [
+              0.93,
+              0
+            ],
+            "turn": 75
+          }
+        ]
+      ],
+      [
+        "carry",
+        3.9,
+        0.5,
+        [
+          {
+            "who": {
+              "trade": "stonecutter",
+              "skin": 5,
+              "top": "stone",
+              "hair_colour": "hair_4",
+              "doing": "carry",
+              "start": 0,
+              "still": true
+            },
+            "at": [
+              -0.93,
+              0
+            ],
+            "turn": 75
+          },
+          {
+            "who": {
+              "trade": "stonecutter",
+              "skin": 5,
+              "top": "stone",
+              "hair_colour": "hair_4",
+              "doing": "carry",
+              "start": 0.25,
+              "still": true
+            },
+            "at": [
+              -0.31,
+              0
+            ],
+            "turn": 75
+          },
+          {
+            "who": {
+              "trade": "stonecutter",
+              "skin": 5,
+              "top": "stone",
+              "hair_colour": "hair_4",
+              "doing": "carry",
+              "start": 0.5,
+              "still": true
+            },
+            "at": [
+              0.31,
+              0
+            ],
+            "turn": 75
+          },
+          {
+            "who": {
+              "trade": "stonecutter",
+              "skin": 5,
+              "top": "stone",
+              "hair_colour": "hair_4",
+              "doing": "carry",
+              "start": 0.75,
+              "still": true
+            },
+            "at": [
+              0.93,
+              0
+            ],
+            "turn": 75
+          }
+        ]
+      ],
+      [
+        "chop",
+        3.9,
+        0.5,
+        [
+          {
+            "who": {
+              "trade": "woodcutter",
+              "beard": true,
+              "skin": 3,
+              "top": "clothes_warm",
+              "family": "clothes_cool",
+              "doing": "chop",
+              "start": 0.1,
+              "still": true
+            },
+            "at": [
+              -0.78,
+              0
+            ],
+            "turn": 20
+          },
+          {
+            "who": {
+              "trade": "woodcutter",
+              "beard": true,
+              "skin": 3,
+              "top": "clothes_warm",
+              "family": "clothes_cool",
+              "doing": "chop",
+              "start": 0.38,
+              "still": true
+            },
+            "at": [
+              0.0,
+              0
+            ],
+            "turn": 20
+          },
+          {
+            "who": {
+              "trade": "woodcutter",
+              "beard": true,
+              "skin": 3,
+              "top": "clothes_warm",
+              "family": "clothes_cool",
+              "doing": "chop",
+              "start": 0.58,
+              "still": true
+            },
+            "at": [
+              0.78,
+              0
+            ],
+            "turn": 20
+          }
+        ]
+      ],
+      [
+        "dig",
+        3.9,
+        0.5,
+        [
+          {
+            "who": {
+              "trade": "stonecutter",
+              "skin": 5,
+              "top": "stone",
+              "family": "lamplight",
+              "hair_colour": "hair_4",
+              "doing": "dig",
+              "start": 0.1,
+              "still": true
+            },
+            "at": [
+              -0.78,
+              0
+            ],
+            "turn": 20
+          },
+          {
+            "who": {
+              "trade": "stonecutter",
+              "skin": 5,
+              "top": "stone",
+              "family": "lamplight",
+              "hair_colour": "hair_4",
+              "doing": "dig",
+              "start": 0.36,
+              "still": true
+            },
+            "at": [
+              0.0,
+              0
+            ],
+            "turn": 20
+          },
+          {
+            "who": {
+              "trade": "stonecutter",
+              "skin": 5,
+              "top": "stone",
+              "family": "lamplight",
+              "hair_colour": "hair_4",
+              "doing": "dig",
+              "start": 0.56,
+              "still": true
+            },
+            "at": [
+              0.78,
+              0
+            ],
+            "turn": 20
+          }
+        ]
+      ],
+      [
+        "gather",
+        3.9,
+        0.5,
+        [
+          {
+            "who": {
+              "trade": "gatherer",
+              "cut": "dress",
+              "hair": "hair_long",
+              "top": "green",
+              "doing": "gather",
+              "start": 0.05,
+              "still": true
+            },
+            "at": [
+              -0.78,
+              0
+            ],
+            "turn": 20
+          },
+          {
+            "who": {
+              "trade": "gatherer",
+              "cut": "dress",
+              "hair": "hair_long",
+              "top": "green",
+              "doing": "gather",
+              "start": 0.3,
+              "still": true
+            },
+            "at": [
+              0.0,
+              0
+            ],
+            "turn": 20
+          },
+          {
+            "who": {
+              "trade": "gatherer",
+              "cut": "dress",
+              "hair": "hair_long",
+              "top": "green",
+              "doing": "gather",
+              "start": 0.56,
+              "still": true
+            },
+            "at": [
+              0.78,
+              0
+            ],
+            "turn": 20
+          }
+        ]
+      ],
+      [
+        "fish",
+        3.9,
+        0.5,
+        [
+          {
+            "who": {
+              "trade": "fisher",
+              "skin": 4,
+              "hair": "hair_long",
+              "hair_colour": "hair_4",
+              "doing": "fish",
+              "start": 0.1,
+              "still": true
+            },
+            "at": [
+              -0.78,
+              0
+            ],
+            "turn": 20
+          },
+          {
+            "who": {
+              "trade": "fisher",
+              "skin": 4,
+              "hair": "hair_long",
+              "hair_colour": "hair_4",
+              "doing": "fish",
+              "start": 0.45,
+              "still": true
+            },
+            "at": [
+              0.0,
+              0
+            ],
+            "turn": 20
+          },
+          {
+            "who": {
+              "trade": "fisher",
+              "skin": 4,
+              "hair": "hair_long",
+              "hair_colour": "hair_4",
+              "doing": "fish",
+              "start": 0.67,
+              "still": true
+            },
+            "at": [
+              0.78,
+              0
+            ],
+            "turn": 20
+          }
+        ]
+      ],
+      [
+        "plant",
+        3.9,
+        0.32,
+        [
+          {
+            "who": {
+              "trade": "farmer",
+              "cut": "dress",
+              "hair": "hair_bun",
+              "skin": 1,
+              "family": "green",
+              "doing": "plant",
+              "start": 0.04,
+              "still": true
+            },
+            "at": [
+              -0.78,
+              0
+            ],
+            "turn": 20
+          },
+          {
+            "who": {
+              "trade": "farmer",
+              "cut": "dress",
+              "hair": "hair_bun",
+              "skin": 1,
+              "family": "green",
+              "doing": "plant",
+              "start": 0.3,
+              "still": true
+            },
+            "at": [
+              0.0,
+              0
+            ],
+            "turn": 20
+          },
+          {
+            "who": {
+              "trade": "farmer",
+              "cut": "dress",
+              "hair": "hair_bun",
+              "skin": 1,
+              "family": "green",
+              "doing": "plant",
+              "start": 0.62,
+              "still": true
+            },
+            "at": [
+              0.78,
+              0
+            ],
+            "turn": 20
+          }
+        ]
+      ],
+      [
+        "harvest",
+        3.9,
+        0.5,
+        [
+          {
+            "who": {
+              "trade": "farmer",
+              "skin": 3,
+              "top": "roof_edge",
+              "beard": true,
+              "doing": "harvest",
+              "start": 0.08,
+              "still": true
+            },
+            "at": [
+              -0.78,
+              0
+            ],
+            "turn": 20
+          },
+          {
+            "who": {
+              "trade": "farmer",
+              "skin": 3,
+              "top": "roof_edge",
+              "beard": true,
+              "doing": "harvest",
+              "start": 0.5,
+              "still": true
+            },
+            "at": [
+              0.0,
+              0
+            ],
+            "turn": 20
+          },
+          {
+            "who": {
+              "trade": "farmer",
+              "skin": 3,
+              "top": "roof_edge",
+              "beard": true,
+              "doing": "harvest",
+              "start": 0.7,
+              "still": true
+            },
+            "at": [
+              0.78,
+              0
+            ],
+            "turn": 20
+          }
+        ]
+      ],
+      [
+        "build",
+        3.9,
+        0.5,
+        [
+          {
+            "who": {
+              "trade": "builder",
+              "skin": 2,
+              "top": "path",
+              "doing": "build",
+              "start": 0.06,
+              "still": true
+            },
+            "at": [
+              -0.78,
+              0
+            ],
+            "turn": 20
+          },
+          {
+            "who": {
+              "trade": "builder",
+              "skin": 2,
+              "top": "path",
+              "doing": "build",
+              "start": 0.15,
+              "still": true
+            },
+            "at": [
+              0.0,
+              0
+            ],
+            "turn": 20
+          },
+          {
+            "who": {
+              "trade": "builder",
+              "skin": 2,
+              "top": "path",
+              "doing": "build",
+              "start": 0.85,
+              "still": true
+            },
+            "at": [
+              0.78,
+              0
+            ],
+            "turn": 20
+          }
+        ]
+      ],
+      [
+        "craft",
+        3.9,
+        0.5,
+        [
+          {
+            "who": {
+              "trade": "toolmaker",
+              "skin": 4,
+              "top": "clothes_warm",
+              "beard": true,
+              "hair_colour": "hair_3",
+              "doing": "craft",
+              "start": 0.05,
+              "still": true
+            },
+            "at": [
+              -0.78,
+              0
+            ],
+            "turn": 20
+          },
+          {
+            "who": {
+              "trade": "toolmaker",
+              "skin": 4,
+              "top": "clothes_warm",
+              "beard": true,
+              "hair_colour": "hair_3",
+              "doing": "craft",
+              "start": 0.14,
+              "still": true
+            },
+            "at": [
+              0.0,
+              0
+            ],
+            "turn": 20
+          },
+          {
+            "who": {
+              "trade": "toolmaker",
+              "skin": 4,
+              "top": "clothes_warm",
+              "beard": true,
+              "hair_colour": "hair_3",
+              "doing": "craft",
+              "start": 0.8,
+              "still": true
+            },
+            "at": [
+              0.78,
+              0
+            ],
+            "turn": 20
+          }
+        ]
+      ],
+      [
+        "tend",
+        3.9,
+        0.32,
+        [
+          {
+            "who": {
+              "trade": "healer",
+              "cut": "dress",
+              "skin": 3,
+              "top": "wall_lit",
+              "doing": "tend",
+              "start": 0,
+              "still": true
+            },
+            "at": [
+              -0.78,
+              0
+            ],
+            "turn": 20
+          },
+          {
+            "who": {
+              "trade": "healer",
+              "cut": "dress",
+              "skin": 3,
+              "top": "wall_lit",
+              "doing": "tend",
+              "start": 0.25,
+              "still": true
+            },
+            "at": [
+              0.0,
+              0
+            ],
+            "turn": 20
+          },
+          {
+            "who": {
+              "trade": "healer",
+              "cut": "dress",
+              "skin": 3,
+              "top": "wall_lit",
+              "doing": "tend",
+              "start": 0.7,
+              "still": true
+            },
+            "at": [
+              0.78,
+              0
+            ],
+            "turn": 20
+          }
+        ]
+      ],
+      [
+        "talk",
+        3.9,
+        0.5,
+        [
+          {
+            "who": {
+              "trade": "baker",
+              "cut": "dress",
+              "hair": "hair_bun",
+              "skin": 2,
+              "doing": "talk",
+              "start": 0,
+              "still": true
+            },
+            "at": [
+              -0.78,
+              0
+            ],
+            "turn": 20
+          },
+          {
+            "who": {
+              "trade": "baker",
+              "cut": "dress",
+              "hair": "hair_bun",
+              "skin": 2,
+              "doing": "talk",
+              "start": 0.2,
+              "still": true
+            },
+            "at": [
+              0.0,
+              0
+            ],
+            "turn": 20
+          },
+          {
+            "who": {
+              "trade": "baker",
+              "cut": "dress",
+              "hair": "hair_bun",
+              "skin": 2,
+              "doing": "talk",
+              "start": 0.64,
+              "still": true
+            },
+            "at": [
+              0.78,
+              0
+            ],
+            "turn": 20
+          }
+        ]
+      ],
+      [
+        "think",
+        3.9,
+        0.5,
+        [
+          {
+            "who": {
+              "trade": "scholar",
+              "skin": 3,
+              "top": "clothes_cool",
+              "cut": "robe",
+              "doing": "think",
+              "start": 0.1,
+              "still": true
+            },
+            "at": [
+              -0.78,
+              0
+            ],
+            "turn": 20
+          },
+          {
+            "who": {
+              "trade": "scholar",
+              "skin": 3,
+              "top": "clothes_cool",
+              "cut": "robe",
+              "doing": "think",
+              "start": 0.4,
+              "still": true
+            },
+            "at": [
+              0.0,
+              0
+            ],
+            "turn": 20
+          },
+          {
+            "who": {
+              "trade": "scholar",
+              "skin": 3,
+              "top": "clothes_cool",
+              "cut": "robe",
+              "doing": "think",
+              "start": 0.65,
+              "still": true
+            },
+            "at": [
+              0.78,
+              0
+            ],
+            "turn": 20
+          }
+        ]
+      ],
+      [
+        "eat",
+        3.9,
+        0.32,
+        [
+          {
+            "who": {
+              "trade": "farmer",
+              "hat": "",
+              "skin": 2,
+              "top": "green",
+              "doing": "eat",
+              "start": 0,
+              "still": true
+            },
+            "at": [
+              -0.78,
+              0
+            ],
+            "turn": 20
+          },
+          {
+            "who": {
+              "trade": "farmer",
+              "hat": "",
+              "skin": 2,
+              "top": "green",
+              "doing": "eat",
+              "start": 0.28,
+              "still": true
+            },
+            "at": [
+              0.0,
+              0
+            ],
+            "turn": 20
+          },
+          {
+            "who": {
+              "trade": "farmer",
+              "hat": "",
+              "skin": 2,
+              "top": "green",
+              "doing": "eat",
+              "start": 0.6,
+              "still": true
+            },
+            "at": [
+              0.78,
+              0
+            ],
+            "turn": 20
+          }
+        ]
+      ],
+      [
+        "sit",
+        3.9,
+        0.32,
+        [
+          {
+            "who": {
+              "size": "elder",
+              "cut": "robe",
+              "beard": true,
+              "hair": "hair_ring",
+              "skin": 4,
+              "top": "hair_3",
+              "doing": "sit",
+              "start": 0,
+              "still": true
+            },
+            "at": [
+              -0.78,
+              0
+            ],
+            "turn": 20
+          },
+          {
+            "who": {
+              "size": "elder",
+              "cut": "robe",
+              "beard": true,
+              "hair": "hair_ring",
+              "skin": 4,
+              "top": "hair_3",
+              "doing": "sit",
+              "start": 0.25,
+              "still": true
+            },
+            "at": [
+              0.0,
+              0
+            ],
+            "turn": 20
+          },
+          {
+            "who": {
+              "size": "elder",
+              "cut": "robe",
+              "beard": true,
+              "hair": "hair_ring",
+              "skin": 4,
+              "top": "hair_3",
+              "doing": "sit",
+              "start": 0.7,
+              "still": true
+            },
+            "at": [
+              0.78,
+              0
+            ],
+            "turn": 20
+          }
+        ]
+      ],
+      [
+        "sleep",
+        3.9,
+        0.32,
+        [
+          {
+            "who": {
+              "trade": "",
+              "cut": "tunic",
+              "skin": 2,
+              "top": "wall_lit",
+              "hair": "hair_long",
+              "doing": "sleep",
+              "start": 0,
+              "still": true
+            },
+            "at": [
+              -0.5,
+              0
+            ],
+            "turn": 95
+          },
+          {
+            "who": {
+              "trade": "",
+              "cut": "tunic",
+              "skin": 2,
+              "top": "wall_lit",
+              "hair": "hair_long",
+              "doing": "sleep",
+              "start": 0.45,
+              "still": true
+            },
+            "at": [
+              0.5,
+              0
+            ],
+            "turn": 95
+          }
+        ]
+      ],
+      [
+        "rest_ill",
+        3.9,
+        0.32,
+        [
+          {
+            "who": {
+              "trade": "",
+              "skin": 1,
+              "top": "wall_lit",
+              "hair": "hair_short",
+              "doing": "rest_ill",
+              "start": 0.1,
+              "still": true
+            },
+            "at": [
+              -0.5,
+              0
+            ],
+            "turn": 60
+          },
+          {
+            "who": {
+              "trade": "",
+              "skin": 1,
+              "top": "wall_lit",
+              "hair": "hair_short",
+              "doing": "rest_ill",
+              "start": 0.6,
+              "still": true
+            },
+            "at": [
+              0.5,
+              0
+            ],
+            "turn": 60
+          }
+        ]
+      ],
+      [
+        "mourn",
+        3.9,
+        0.5,
+        [
+          {
+            "who": {
+              "trade": "",
+              "cut": "dress",
+              "hair": "hair_long",
+              "skin": 4,
+              "top": "clothes_cool",
+              "hair_colour": "hair_4",
+              "family": "lamplight",
+              "doing": "mourn",
+              "start": 0.1,
+              "still": true
+            },
+            "at": [
+              -0.78,
+              0
+            ],
+            "turn": 20
+          },
+          {
+            "who": {
+              "trade": "",
+              "cut": "dress",
+              "hair": "hair_long",
+              "skin": 4,
+              "top": "clothes_cool",
+              "hair_colour": "hair_4",
+              "family": "lamplight",
+              "doing": "mourn",
+              "start": 0.62,
+              "still": true
+            },
+            "at": [
+              0.0,
+              0
+            ],
+            "turn": 20
+          },
+          {
+            "who": {
+              "trade": "",
+              "cut": "dress",
+              "hair": "hair_long",
+              "skin": 4,
+              "top": "clothes_cool",
+              "hair_colour": "hair_4",
+              "family": "lamplight",
+              "doing": "mourn",
+              "start": 0.8,
+              "still": true
+            },
+            "at": [
+              0.78,
+              0
+            ],
+            "turn": 20
+          }
+        ]
+      ],
+      [
+        "celebrate",
+        3.9,
+        0.5,
+        [
+          {
+            "who": {
+              "trade": "",
+              "cut": "tunic",
+              "skin": 5,
+              "top": "clothes_warm",
+              "hair_colour": "hair_4",
+              "doing": "celebrate",
+              "start": 0,
+              "still": true
+            },
+            "at": [
+              -0.78,
+              0
+            ],
+            "turn": 20
+          },
+          {
+            "who": {
+              "trade": "",
+              "cut": "tunic",
+              "skin": 5,
+              "top": "clothes_warm",
+              "hair_colour": "hair_4",
+              "doing": "celebrate",
+              "start": 0.12,
+              "still": true
+            },
+            "at": [
+              0.0,
+              0
+            ],
+            "turn": 20
+          },
+          {
+            "who": {
+              "trade": "",
+              "cut": "tunic",
+              "skin": 5,
+              "top": "clothes_warm",
+              "hair_colour": "hair_4",
+              "doing": "celebrate",
+              "start": 0.66,
+              "still": true
+            },
+            "at": [
+              0.78,
+              0
+            ],
+            "turn": 20
+          }
+        ]
+      ],
+      [
+        "play",
+        3.9,
+        0.5,
+        [
+          {
+            "who": {
+              "size": "child",
+              "skin": 3,
+              "top": "clothes_cool",
+              "family": "lamplight",
+              "doing": "play",
+              "start": 0.12,
+              "still": true
+            },
+            "at": [
+              -0.78,
+              0
+            ],
+            "turn": 20
+          },
+          {
+            "who": {
+              "size": "child",
+              "skin": 3,
+              "top": "clothes_cool",
+              "family": "lamplight",
+              "doing": "play",
+              "start": 0.25,
+              "still": true
+            },
+            "at": [
+              0.0,
+              0
+            ],
+            "turn": 20
+          },
+          {
+            "who": {
+              "size": "child",
+              "skin": 3,
+              "top": "clothes_cool",
+              "family": "lamplight",
+              "doing": "play",
+              "start": 0.7,
+              "still": true
+            },
+            "at": [
+              0.78,
+              0
+            ],
+            "turn": 20
+          }
+        ]
+      ]
+    ]
+  ]
+}

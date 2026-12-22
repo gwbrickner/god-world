@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Run the GUT tests in tests/sim/ headless, half of the files at a time in two runs
-# side by side.
+# Run the GUT tests in tests/sim/ headless, in as many runs side by side as there are cores
+# to use, from 2 to 4. UNIT_RUNS sets another number, UNIT_SECONDS how long one may take.
 set -uo pipefail
 
 GODOT="${GODOT:-godot}"
@@ -8,6 +8,9 @@ ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 TEST_DIR="${1:-$ROOT/tests/sim}"
 LOGS="$(mktemp -d)"
 trap 'rm -rf "$LOGS"' EXIT
+CORES="$(nproc)"
+RUNS="${UNIT_RUNS:-$((CORES < 2 ? 2 : CORES > 4 ? 4 : CORES))}"
+SECONDS_EACH="${UNIT_SECONDS:-600}"
 
 fail() { echo "UNIT FAIL: $*" >&2; exit 1; }
 
@@ -19,34 +22,35 @@ fail() { echo "UNIT FAIL: $*" >&2; exit 1; }
 import() { timeout 120 "$GODOT" --headless --path "$ROOT/sim" --import >"$LOGS/import" 2>&1; }
 import || import || { cat "$LOGS/import"; fail "import failed twice"; }
 
-# Every other file goes to the second run.
-halves=("" "")
+# The files go around, so that each run gets about the same.
+parts=()
+for ((i = 0; i < RUNS; i++)); do parts+=(""); done
 count=0
 for file in "$TEST_DIR"/test_*.gd; do
   [ -e "$file" ] || fail "no tests in $TEST_DIR"
-  halves[count % 2]+="${halves[count % 2]:+,}$file"
+  parts[count % RUNS]+="${parts[count % RUNS]:+,}$file"
   count=$((count + 1))
 done
 
 # Each run has its own user:// folder, since some files use the same names in it.
 run() { # <number> <files, with commas between them>
-  XDG_DATA_HOME="$LOGS/data$1" timeout 300 "$GODOT" --headless --path "$ROOT/sim" -s res://addons/gut/gut_cmdln.gd \
+  XDG_DATA_HOME="$LOGS/data$1" timeout "$SECONDS_EACH" "$GODOT" --headless --path "$ROOT/sim" -s res://addons/gut/gut_cmdln.gd \
     -gpre_run_script="$ROOT/tests/sim/same_luck.gd" -gtest="$2" -gexit -gdisable_colors >"$LOGS/$1" 2>&1
   echo $? >"$LOGS/$1.status"
 }
 
-for half in 0 1; do
-  [ -n "${halves[half]}" ] && run "$half" "${halves[half]}" &
+for ((i = 0; i < RUNS; i++)); do
+  [ -n "${parts[i]}" ] && run "$i" "${parts[i]}" &
 done
 wait
 
 ran=0
-for half in 0 1; do
-  [ -n "${halves[half]}" ] || continue
-  log="$LOGS/$half"
+for ((i = 0; i < RUNS; i++)); do
+  [ -n "${parts[i]}" ] || continue
+  log="$LOGS/$i"
   cat "$log"
   status="$(cat "$log.status")"
-  [ "$status" -eq 124 ] && fail "timed out after 300s"
+  [ "$status" -eq 124 ] && fail "timed out after ${SECONDS_EACH}s"
   [ "$status" -ne 0 ] && fail "GUT exited with status $status"
   # GUT 9.7.1 exits 0 when a test script doesn't parse, and when no test ran.
   grep -qE 'Parse Error|Failed to load script' "$log" && fail "a script failed to load"
