@@ -32,10 +32,16 @@ const SHEETS := {
 			["bakery", 13.6, 1.7, [["bakery", Vector2.ZERO, 0.0, []]]],
 			["drying_rack", 7.4, 0.9, [["drying_rack", Vector2.ZERO, 0.0, []]]],
 			[
-				"animal_pen (whole)",
+				"animal_pen (posts)",
 				13.0,
 				0.4,
-				[["animal_pen", Vector2.ZERO, 0.0, ["ground", "whole", "shelter"]]]
+				[["animal_pen", Vector2.ZERO, 0.0, ["ground", "posts"]]]
+			],
+			[
+				"animal_pen",
+				13.0,
+				0.4,
+				[["animal_pen", Vector2.ZERO, 0.0, ["ground", "posts", "fence", "shelter"]]]
 			],
 			[
 				"animal_pen (broken)",
@@ -53,7 +59,6 @@ const SHEETS := {
 					["workbench", Vector2(1.3, 0.0), 0.0, []],
 				]
 			],
-			["storehouse from above", 24.0, 0.5, [["storehouse", Vector2.ZERO, 0.0, []]], 48.0],
 			["bakery from above", 24.0, 0.5, [["bakery", Vector2.ZERO, 0.0, []]], 48.0],
 		]
 	],

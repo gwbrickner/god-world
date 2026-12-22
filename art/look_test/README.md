@@ -51,7 +51,7 @@ The sheets are `buildings`, `houses`, `land`, `places`, `gather`, `dig`, `memory
 
 Keys: 1 to 7 change the view, S the season, W the weather, T the time of day, and Space
 steps through all of them. More arguments: `--look=winter,storm,night`,
-`--house=house_03`, `--gold` (roofs in golden straw) and `--clay` (shapes only).
+`--house=house_03` and `--clay` (shapes only).
 
 The pictures and times need a graphics card, so they don't work with `--headless`.
 

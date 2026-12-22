@@ -18,8 +18,10 @@ Every model picks from these. No other hues. One step lighter or darker is fine 
 | Walls, shaded side | `#DDB87E` |
 | Timber | `#6E4527` |
 | Doors, dark wood | `#5B3820` |
-| Roofs | `#E07B39` |
-| Roof edges | `#B04F22` |
+| Roofs, golden straw | `#DDA94A` |
+| Roof edges | `#A9742C` |
+| Clay: pots, jugs, rust | `#B04F22` |
+| Beaks, carrots, ore | `#E07B39` |
 | Stone | `#A9A7A6` |
 | Paths, sand | `#E8C98A` |
 | Clothes, warm | `#BF3A2B` |

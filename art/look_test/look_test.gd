@@ -27,8 +27,6 @@ const HOUSE_ARG := "--house="
 const VILLAGE_ARG := "--village"
 ## A small village round its well, in place of the house and its yard.
 const SMALL_ARG := "--small-village"
-## The roof in golden straw, to compare.
-const GOLD_ARG := "--gold"
 ## Everything in one grey, to judge the shapes alone.
 const CLAY_ARG := "--clay"
 ## Without the season, weather and hour in the corner.
@@ -230,8 +228,6 @@ func _ready() -> void:
 	_noise.seed = 7
 	_noise.frequency = 0.012
 	_noise.fractal_octaves = 2
-	if GOLD_ARG in arguments:
-		_palette.use_golden_roof()
 	_paints.clay = CLAY_ARG in arguments
 	_add_ground()
 	if _small:

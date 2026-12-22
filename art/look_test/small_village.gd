@@ -105,7 +105,7 @@ const PEOPLE := [
 			"hair_colour": "hair_4",
 			"top": "stone",
 			"legs": "dark_wood",
-			"family": "roof_edge",
+			"family": "clay",
 		},
 		Vector2(3.3, 6.2),
 		0.0,
