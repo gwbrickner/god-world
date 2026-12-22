@@ -133,17 +133,17 @@ class Building:
         part.free()
 
     def follow(self, points: list) -> list | None:
-        """For each point the two bones it follows, by number, and how much the second one."""
+        """For each point the bones it follows, by number, and how much it follows each."""
         if self.bone is None:
             return None
         order = list(self.bones)
         if callable(self.bone):
-            ways = [self.bone(at) for at in points]
-            return [(order.index(lower), order.index(upper), share) for lower, upper, share in ways]
+            return [{order.index(name): share for name, share in self.bone(at).items()} for at in points]
         if isinstance(self.bone, str):
-            return [(order.index(self.bone), order.index(self.bone), 0.0)] * len(points)
+            return [{order.index(self.bone): 1.0}] * len(points)
         lower, upper, start_, end = self.bone
-        return [(order.index(lower), order.index(upper), smoothstep(start_, end, at.z)) for at in points]
+        shares = [smoothstep(start_, end, at.z) for at in points]
+        return [{order.index(lower): 1.0 - share, order.index(upper): share} for share in shares]
 
     def block(
         self,
@@ -310,14 +310,11 @@ class Building:
 
     def bind(self, thing, root) -> None:
         """Ties every point to its bones."""
-        order = list(self.bones)
-        groups = [thing.vertex_groups.new(name=name) for name in order]
-        lower, upper, blend = (thing.data.attributes[key].data for key in ("lower", "upper", "blend"))
-        for i in range(len(thing.data.vertices)):
-            share = min(max(blend[i].value, 0.0), 1.0)
-            groups[round(lower[i].value)].add([i], 1.0 - share, "ADD")
-            if share > 0.0:
-                groups[round(upper[i].value)].add([i], share, "ADD")
+        for name in self.bones:
+            group = thing.vertex_groups.new(name=name)
+            for i, share in enumerate(thing.data.attributes[f"bone_{name}"].data):
+                if share.value > 0.004:
+                    group.add([i], min(share.value, 1.0), "REPLACE")
         thing.modifiers.new("bones", "ARMATURE").object = root
 
     def mesh(self, name: str, pieces: list) -> bpy.types.Mesh:
@@ -326,14 +323,15 @@ class Building:
         layers = mesh.verts.layers
         tone, boxy = layers.float.new("tone"), layers.float.new("boxy")
         puff = layers.float_vector.new("puff")
-        lower, upper, blend = (layers.float.new(key) for key in ("lower", "upper", "blend"))
+        # One for each bone, so that thinning out blends how much, and never which.
+        bones = [layers.float.new(f"bone_{name}") for name in self.bones]
         for piece in pieces:
             verts = []
             for i, (at, shade) in enumerate(piece["verts"]):
                 vert = mesh.verts.new(at)
                 vert[tone], vert[boxy], vert[puff] = shade, piece["boxy"], piece["puff"]
-                if piece["bones"]:
-                    vert[lower], vert[upper], vert[blend] = piece["bones"][i]
+                for bone, share in (piece["bones"][i] if piece["bones"] else {}).items():
+                    vert[bones[bone]] = share
                 verts.append(vert)
             for face in piece["faces"]:
                 copy = mesh.faces.new([verts[i] for i in face])
