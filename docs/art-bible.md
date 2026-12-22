@@ -101,6 +101,14 @@ A tint over the whole scene, on top of any season. It's never a separate set of 
 - Everything has a reason. Someone put the axe in that block and hung out that washing.
 - Models have levels of detail. From far above only the big and medium shapes are left, and it still looks right.
 
+## Small life and water
+
+- It's there to make the world feel alive, never to be watched. People always stand out more. If something keeps pulling the eye away from them, it gets smaller, softer or slower, or goes.
+- At most two kinds of small life at once, and about ten animals in view: butterflies and birds by day, fireflies on summer nights, nothing in the rain.
+- Butterflies are bigger than real ones, but always smaller than a villager's head is wide.
+- The sea is one calm blue with thin light lines and a white edge of foam. It has no mirror and no shine like glass.
+- Rain and feet leave something behind: puddles in the low spots, prints in snow and mud. Both fade slowly.
+
 ## Scale (*start*)
 
 1 Godot unit is 1 metre.
