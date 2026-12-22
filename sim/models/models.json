@@ -63,11 +63,6 @@
         "building_site"
       ]
     },
-    "buttercup": {
-      "files": [
-        "buttercup"
-      ]
-    },
     "candles": {
       "files": [
         "candles"
@@ -103,16 +98,6 @@
       ],
       "amount": 150
     },
-    "clover": {
-      "files": [
-        "clover"
-      ]
-    },
-    "daisy": {
-      "files": [
-        "daisy"
-      ]
-    },
     "drying_rack": {
       "files": [
         "drying_rack"
@@ -125,11 +110,6 @@
     "elder": {
       "files": [
         "elder"
-      ]
-    },
-    "fallen_leaf": {
-      "files": [
-        "fallen_leaf"
       ]
     },
     "fibre": {
@@ -233,11 +213,6 @@
       "states": [
         "closed",
         "open"
-      ]
-    },
-    "grass": {
-      "files": [
-        "grass"
       ]
     },
     "grave": {
@@ -392,11 +367,6 @@
         "green"
       ]
     },
-    "poppy": {
-      "files": [
-        "poppy"
-      ]
-    },
     "quarry_1": {
       "files": [
         "quarry_1"
@@ -418,12 +388,6 @@
         "low"
       ],
       "amount": 120
-    },
-    "rock": {
-      "files": [
-        "rock",
-        "rock_02"
-      ]
     },
     "scaffold": {
       "files": [
@@ -504,11 +468,6 @@
     "string": {
       "files": [
         "string"
-      ]
-    },
-    "tall_grass": {
-      "files": [
-        "tall_grass"
       ]
     },
     "tool": {

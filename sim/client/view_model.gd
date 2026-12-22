@@ -372,7 +372,9 @@ func _apply_snapshot(body: Dictionary, message_tick: int) -> void:
 	weather = body.get("weather", {})
 	minute_of_day = int(body.get("minute_of_day", -1))
 	_apply_speed(body["speed"])
-	_minutes_per_second = maxf(message_tick - tick, 0.0) / maxf(_since_snapshot, 0.001)
+	# The first one after connecting says nothing about it.
+	var minutes := maxf(message_tick - tick, 0.0) if tick >= 0 else 0.0
+	_minutes_per_second = minutes / maxf(_since_snapshot, 0.001)
 	_slide_ticks = message_tick - tick if slides else 1
 	tick = message_tick
 	_slide_seconds = clampf(_since_snapshot, MIN_SLIDE_SECONDS, MAX_SLIDE_SECONDS)
