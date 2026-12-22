@@ -275,14 +275,15 @@ func _choose(villager: Villager, villagers: Array, world: RefCounted) -> void:
 		if scores[activity] > best_score and _can_do(activity, villager, villagers, world):
 			best = activity
 			best_score = scores[activity]
-	if best != villager.activity:
+	if best == WANDER and world.weather.is_storming():
+		_stay_in(villager, world)
+		best = ""  # and nothing else now
+	elif best != villager.activity:
 		_start(best, villager, villagers, world)
 	elif best == FORAGE and not Meals.forage(villager, world):
 		_start(EAT if Meals.can_eat(villager, world) else IDLE, villager, villagers, world)
 	if best == IDLE and not villager.is_walking():
 		_seek_company(villager, villagers, world)
-	elif best == WANDER and world.weather.is_storming():
-		_stay_in(villager, world)
 	elif best == WANDER and not villager.is_walking():
 		_spend_free_time(villager, world)
 
