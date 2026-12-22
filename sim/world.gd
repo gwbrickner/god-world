@@ -310,6 +310,9 @@ func restore(saved: Dictionary) -> String:
 	chronicle.load_history(saved.get("history", []))
 	chronicle.load_news(saved.get("news", []))
 	self_build.is_on = saved.get("self_build_on", self_build.is_on)  # new in #302
+	self_build.stopped.clear()
+	for building: String in saved.get("self_build_stopped", {}):
+		self_build.stopped[building] = int(saved["self_build_stopped"][building])
 	return ""
 
 
