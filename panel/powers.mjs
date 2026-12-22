@@ -1,6 +1,6 @@
 // What the god can do himself: which powers there are, and the one that's being used right now
 // (decision 0049). The sim lists the powers and says what came of one, so nothing here knows
-// any of them by name except for the pictures.
+// any of them by name.
 
 import { capitalize } from "./format.mjs";
 import { whoIs } from "./world.mjs";
@@ -8,9 +8,6 @@ import { whoIs } from "./world.mjs";
 /** As in the use_power schema. */
 export const MOST = 1000;
 export const LONGEST_TEXT = 200;
-
-/** One picture for each kind, by the start of its id. Anything else has a star. */
-const ICONS = { gift_food: "basket", gift_wood: "axe", gift_stone: "pick", gift_tools: "hammer", bless_field: "wheat", bless_building: "hammer", heal: "heart", bring_rain: "drop", clear_sky: "sun", calm_storm: "leaf", dream: "candle" };
 
 const NOTHING_THERE = { field: "There are no fields yet.", site: "Nothing is being built right now." };
 
@@ -20,8 +17,9 @@ export function noPowers() {
   return { powers: [], gifts: [], fields: [], aim: null };
 }
 
-export function iconOf(power) {
-  return ICONS[power.id] ?? "star";
+/** The artist's picture, the same as in the PC app. A new power may not have one yet: then there's a star. */
+export function pictureOf(power) {
+  return `powers/${power.id}.svg`;
 }
 
 export function aimed(world) {

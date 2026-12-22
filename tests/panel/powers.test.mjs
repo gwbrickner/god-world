@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { cardFor, hit, shapes, targetAt, WHOLE } from "../../panel/map.mjs";
-import { aimHint, iconOf, powerBody, pressed, targets, withAim, withoutPower, withPower, withSentPower } from "../../panel/powers.mjs";
+import { aimHint, pictureOf, powerBody, pressed, targets, withAim, withoutPower, withPower, withSentPower } from "../../panel/powers.mjs";
 import { apply, emptyWorld } from "../../panel/world.mjs";
 
 function example(name) {
@@ -28,10 +28,19 @@ function village() {
   return [example("welcome"), statics, snapshot].reduce(apply, emptyWorld());
 }
 
-test("the powers come from the world, and an unknown one has a star", () => {
+test("the powers come from the world", () => {
   assert.deepEqual(village().powers.map((power) => power.id), POWERS.map((power) => power.id));
-  assert.equal(iconOf({ id: "something_new" }), "star");
   assert.deepEqual(apply(emptyWorld(), example("world_static")).powers, [], "an older world has none");
+});
+
+test("the pictures are the PC app's", () => {
+  const folder = (path) => new URL(`../../${path}/`, import.meta.url);
+  const [app, panel] = [folder("sim/client/look/ui/powers"), folder("panel/powers")];
+  const names = readdirSync(app).filter((name) => name.endsWith(".svg"));
+  assert.ok(names.includes("heal.svg"));
+  assert.deepEqual(readdirSync(panel), names, "copy them from sim/client/look/ui/powers");
+  for (const name of names) assert.equal(readFileSync(new URL(name, panel), "utf8"), readFileSync(new URL(name, app), "utf8"), name);
+  assert.equal(pictureOf({ id: "heal" }), "powers/heal.svg");
 });
 
 test("a gift needs a spot and has the usual number", () => {

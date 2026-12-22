@@ -1,6 +1,6 @@
 // Draws the Powers screen, and the note at the bottom for the power that's being used.
 
-import { aimed, aimHint, iconOf, powerBody, targets } from "./powers.mjs";
+import { aimed, aimHint, pictureOf, powerBody, targets } from "./powers.mjs";
 import { make, makeIcon, setIcon, write } from "./view.mjs";
 
 const find = (id) => document.getElementById(id);
@@ -22,8 +22,7 @@ function cardFor(power, buttons) {
   const card = make("li", "power-item");
   const button = make("button", "card power");
   button.type = "button";
-  const icon = makeIcon();
-  setIcon(icon, iconOf(power));
+  const icon = pictureFor(power);
   const about = make("span", "about");
   const [name, line] = [make("span", "name"), make("span", "line")];
   write(name, power.label);
@@ -33,6 +32,18 @@ function cardFor(power, buttons) {
   button.addEventListener("click", () => buttons.pick(power.id));
   card.append(button);
   return card;
+}
+
+function pictureFor(power) {
+  const picture = make("img", "picture");
+  picture.alt = "";
+  picture.addEventListener("error", () => {
+    const star = makeIcon();
+    setIcon(star, "star");
+    picture.replaceWith(star);
+  });
+  picture.src = pictureOf(power);
+  return picture;
 }
 
 function showAim(world, buttons) {
@@ -45,7 +56,6 @@ function showAim(world, buttons) {
   }
   const { aim } = world;
   const isOpen = ["aim", "sure"].includes(aim.step);
-  setIcon(find("aim-icon"), iconOf(power));
   write(find("aim-name"), power.label);
   write(find("aim-hint"), aimHint(world));
   find("aim-fields").hidden = !isOpen;
@@ -56,6 +66,7 @@ function showAim(world, buttons) {
   showTargets(world);
   if (drawnAim !== power.id) {
     drawnAim = power.id;
+    find("aim-icon").replaceChildren(pictureFor(power));
     find("aim-count").value = aim.count;
     find("aim-text").value = aim.text;
     find("aim-hour").value = aim.hour;

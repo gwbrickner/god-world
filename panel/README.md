@@ -35,6 +35,7 @@ Then open `http://<the machine>:9001/?port=9000`.
 | `families.mjs` | Who is whose partner, parent and child: the card's family line and the family tree |
 | `chronicle.mjs` | The News screen: the days' news and the history, newest first |
 | `requests.mjs` | The request board: what a card says, which answers it takes, and the GitHub link (`REPO_URL`) |
+| `powers/` | The artist's pictures of the powers, copied from `sim/client/look/ui/powers/`. A power without one has a star |
 | `powers.mjs` | The powers: what one still needs, what it can be used on, and what came of it. The world lists them, so a new one shows up by itself |
 | `format.mjs` | The sim's words, made ready to show |
 | `view.mjs`, `map-view.mjs`, `requests-view.mjs`, `chronicle-view.mjs`, `families-view.mjs`, `powers-view.mjs`, `main.mjs` | Drawing the page, the map, the board, the news and the family tree, and putting it all together |

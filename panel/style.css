@@ -679,6 +679,18 @@ input::placeholder {
   text-align: left;
 }
 
+.picture {
+  flex: none;
+}
+
+.aim-icon,
+.aim-icon > * {
+  display: block;
+  width: 2rem;
+  height: 2rem;
+}
+
+.power > .picture,
 .power > .icon {
   width: 2.25rem;
   height: 2.25rem;
