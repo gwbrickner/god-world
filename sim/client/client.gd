@@ -217,7 +217,7 @@ func _meant_at(screen_position: Vector2) -> Dictionary:
 			if ground.is_finite():
 				return {"at": {"x": snappedf(ground.x, 0.01), "z": snappedf(ground.z, 0.01)}}
 		PowerMenu.VILLAGER:
-			var villager := view.villager_near(screen_position)
+			var villager := view.villager_for(screen_position)
 			if not villager.is_empty():
 				return {"target": villager}
 		PowerMenu.PLACE:

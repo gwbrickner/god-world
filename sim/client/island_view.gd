@@ -221,7 +221,7 @@ func place_at(screen_position: Vector2) -> String:
 
 
 ## The ground drawn at a point on the screen, or Vector3.INF where a gift can't lie: in the
-## sky, in the sea or in a building.
+## sky, in the sea, in a building or hidden behind one.
 func ground_at(screen_position: Vector2) -> Vector3:
 	var from := _camera.project_ray_origin(screen_position)
 	var way := _camera.project_ray_normal(screen_position)
@@ -235,9 +235,21 @@ func ground_at(screen_position: Vector2) -> Vector3:
 					next = half
 				else:
 					at = half
-			return at if _is_free_ground(at) else Vector3.INF
+			var is_seen := _is_free_ground(at) and not _is_behind_a_house(from, way, at)
+			return at if is_seen else Vector3.INF
 		at = next
 	return Vector3.INF
+
+
+func _is_behind_a_house(from: Vector3, way: Vector3, at: Vector3) -> bool:
+	for shape: Node3D in place_shapes.values():
+		var model := shape as PlacedModel
+		if model == null or WALLS not in model.parts():
+			continue
+		var hit: Variant = box_of(model).intersects_ray(from, way)
+		if hit != null and from.distance_to(hit) < from.distance_to(at):
+			return true
+	return false
 
 
 func _is_free_ground(at: Vector3) -> bool:
@@ -251,9 +263,11 @@ func _is_free_ground(at: Vector3) -> bool:
 	return true
 
 
-## Who a power would be for: the villager whose name shows there, or "".
-func villager_near(screen_position: Vector2) -> String:
-	return _closest_to(screen_position)
+## Who a power would be for: whoever a click finds there, or else whose name shows. The name alone
+## isn't enough, because it hides behind the whole box of a quarry.
+func villager_for(screen_position: Vector2) -> String:
+	var hit := villager_at(screen_position)
+	return _closest_to(screen_position) if hit.is_empty() else hit
 
 
 ## Where somebody or a place is, and how much room they take, for a light around them. Whoever

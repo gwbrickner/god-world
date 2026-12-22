@@ -2,20 +2,23 @@ extends Node3D
 ## Shows on the island what a power is about to do, and says there what became of it (#509): a
 ## soft ring on the ground, or a glow around somebody or a place.
 
-const Names := preload("res://client/names.gd")
+const Frames := preload("res://client/look/frames.gd")
 
 const WARM := Color("ffd267")
 ## The ring of a gift, and the room around a person, in metres.
 const SPOT := Vector3(2.4, 5.0, 2.4)
 const PULSES := 2.6
 const PIXELS := 96
-## The answer rises a little and fades, in metres and seconds.
+## The answer stands on paper above the spot, for so many seconds, and then fades. Where the spot
+## isn't in the picture, it stands at the bottom.
 const SAYS_FOR := 7.0
 const FADES_FOR := 1.2
-const RISES := 0.5
 const ABOVE := 1.9
-const WIDE := 760.0
-const FONT_SIZE := 42
+const INK := Color("3b2f25")
+const FONT_SIZE := 18
+const WIDEST := 420.0
+const EDGE := 12.0
+const FROM_BELOW := 90.0
 const WAITS := "…"
 const NO_ANSWER := "No answer came."
 const GIVES_UP := 15.0
@@ -24,7 +27,7 @@ const GIVES_UP := 15.0
 ## What the sim said about one use, or that it hasn't yet.
 class Answer:
 	extends RefCounted
-	var label: Label3D
+	var label: Label
 	var where: Callable  # () -> Vector3, because people walk on
 	var seconds := 0.0
 	var is_waiting := true
@@ -33,6 +36,7 @@ class Answer:
 static var _picture: Texture2D
 
 var _ring := Decal.new()
+var _papers := CanvasLayer.new()
 var _seconds := 0.0
 var _answers: Dictionary[String, Answer] = {}  # by the id of the message
 
@@ -45,6 +49,8 @@ func _init() -> void:
 	_ring.lower_fade = 0.3
 	_ring.visible = false
 	add_child(_ring)
+	_papers.layer = 0  # under the windows
+	add_child(_papers)
 
 
 func _process(delta: float) -> void:
@@ -75,13 +81,14 @@ func is_marking() -> bool:
 func wait_for(id: String, where: Callable) -> void:
 	var answer := Answer.new()
 	answer.where = where
-	answer.label = Names.label(WAITS)
-	answer.label.visible = true
-	answer.label.font_size = FONT_SIZE
-	answer.label.width = WIDE
-	answer.label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	answer.label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
-	add_child(answer.label)
+	answer.label = Label.new()
+	answer.label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	answer.label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	answer.label.add_theme_stylebox_override("normal", Frames.box("paper"))
+	answer.label.add_theme_color_override("font_color", INK)
+	answer.label.add_theme_font_size_override("font_size", FONT_SIZE)
+	_papers.add_child(answer.label)
+	_write(answer.label, WAITS)
 	_answers[id] = answer
 	_show(id, 0.0)
 
@@ -89,7 +96,7 @@ func wait_for(id: String, where: Callable) -> void:
 ## The sim has answered. Does nothing when nobody waits for it.
 func say(id: String, text: String) -> void:
 	if id in _answers:
-		_answers[id].label.text = text
+		_write(_answers[id].label, text)
 		_answers[id].is_waiting = false
 		_answers[id].seconds = 0.0
 
@@ -116,12 +123,37 @@ func _show(id: String, delta: float) -> void:
 		answer.label.queue_free()
 		_answers.erase(id)
 		return
-	var share := 0.0 if answer.is_waiting else answer.seconds / SAYS_FOR
-	var at: Vector3 = answer.where.call()
-	answer.label.position = at + Vector3.UP * (ABOVE + RISES * share)
+	var spot: Vector3 = answer.where.call()
+	answer.label.reset_size()
+	answer.label.position = _place_for(answer.label.size, spot + Vector3.UP * ABOVE)
 	var left := SAYS_FOR - answer.seconds
 	answer.label.modulate.a = 1.0 if answer.is_waiting else clampf(left / FADES_FOR, 0.0, 1.0)
-	answer.label.outline_modulate.a = answer.label.modulate.a
+
+
+## On as many lines as it needs, and no wider than it has to be.
+static func _write(label: Label, text: String) -> void:
+	label.autowrap_mode = TextServer.AUTOWRAP_OFF
+	label.custom_minimum_size.x = 0.0
+	label.text = text
+	if label.get_combined_minimum_size().x > WIDEST:
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		label.custom_minimum_size.x = WIDEST
+		label.size = Vector2(WIDEST, 0.0)  # it only knows its lines once it's that wide
+		label.get_line_count()
+	label.reset_size()
+
+
+## Where a paper of this size goes on the screen.
+func _place_for(size: Vector2, at: Vector3) -> Vector2:
+	var screen := get_viewport().get_visible_rect().size
+	var below := Vector2(screen.x / 2.0, screen.y - FROM_BELOW)
+	var camera := get_viewport().get_camera_3d()
+	if camera != null and not camera.is_position_behind(at):
+		var there := camera.unproject_position(at)
+		if Rect2(Vector2.ZERO, screen).has_point(there):
+			below = there
+	var most := (screen - size - Vector2.ONE * EDGE).max(Vector2.ONE * EDGE)
+	return (below - Vector2(size.x / 2.0, size.y)).clamp(Vector2.ONE * EDGE, most)
 
 
 ## A soft ring with a little light in it.
