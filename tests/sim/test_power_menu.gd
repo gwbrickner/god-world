@@ -239,6 +239,49 @@ func test_blessing_a_building_site() -> void:
 	assert_gt(int(site.project.get("blessed_until", 0)), 0)
 
 
+func test_only_places_that_fit_are_offered() -> void:
+	var model := ViewModel.new()
+	model.places = [
+		{"id": "well", "label": "The well", "provides": []},
+		{"id": "north_field", "label": "The north field", "provides": []},
+	]
+	model.fields = {"north_field": "ripe"}
+	model.projects = [{"id": "barn", "label": "a barn"}]
+	var ids := func(power: Dictionary) -> Array:
+		return PowerMenu.places_for(power, model).map(func(one: Array) -> String: return one[2])
+	assert_eq(ids.call({"on": "field"}), ["north_field"])
+	assert_eq(ids.call({"on": "site"}), ["barn"])
+	assert_eq(ids.call({}), ["barn", "north_field", "well"], "an older sim doesn't say")
+	assert_eq(ids.call({"on": "bridge"}), ["barn", "north_field", "well"], "a newer one")
+
+
+func test_it_says_when_there_is_nothing_to_bless() -> void:
+	var is_well := func(place: Dictionary) -> bool: return place["id"] == "well"
+	var well: Dictionary = _client.model.places.filter(is_well)[0]
+	_menu.pick(_power("bless_building").merged({"on": "site"}, true))
+	await _frame()
+	assert_eq(_menu.hint(), "Nothing is being built right now.")
+	var at := _look_at(Vector2(well["x"], well["z"]))
+	_client.aim_at(at)
+	assert_false(_client.view.aim.is_marking())
+	_click(at)
+	assert_eq(_used, [])
+	assert_true(_menu.is_holding())
+
+
+func test_a_second_quick_click_and_a_strange_answer_do_nothing() -> void:
+	var at := _look_at(Vector2(6.0, 9.0))
+	_menu.pick(_power("gift_wood"))
+	_client.model.selected = "mira"
+	_click(at)
+	_click(at)
+	assert_eq(_used.size(), 1)
+	assert_eq(_client.model.selected, "mira", "it isn't a click on the island either")
+	_client._on_received("power_result", {"re": "someone", "done": true, "text": "Hm."}, 0)
+	assert_eq(_answers(), ["…"])
+	assert_eq(_menu._answer.text, "")
+
+
 func test_escape_and_a_right_click_put_it_away_but_looking_around_does_not() -> void:
 	var middle := Vector2(400.0, 300.0)
 	_menu.pick(_power("gift_wood"))

@@ -7,6 +7,7 @@ extends Control
 signal used(wish: Dictionary)
 
 const Frames := preload("res://client/look/frames.gd")
+const Names := preload("res://client/names.gd")
 const ViewModel := preload("res://client/view_model.gd")
 
 const SPOT := "spot"
@@ -29,6 +30,13 @@ const MOST := 1000
 const LONGEST := 200
 ## How long the answer to a power without a place stays, in seconds.
 const ANSWER_SECONDS := 8.0
+
+## What a power for a place can be `on`, and what's said when there's none.
+const FIELD := "field"
+const SITE := "site"
+const NONE_THERE := {
+	FIELD: "There's no field right now.", SITE: "Nothing is being built right now."
+}
 
 const POINT := {
 	SPOT: "Click a spot on the island.",
@@ -56,7 +64,7 @@ var away := Button.new()
 
 var _grid := GridContainer.new()
 var _shown_powers := []
-var _shown_people := []
+var _shown_names: Variant = null  # not looked for yet
 var _wish := {}  # what waits for a yes
 var _title: Label
 var _line: Label
@@ -82,6 +90,8 @@ func _init() -> void:
 	button.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE)
 	button.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	button.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	button.offset_left = -EDGE
+	button.offset_top = -EDGE
 	button.offset_right = -EDGE
 	button.offset_bottom = -EDGE
 	_build_cards()
@@ -105,12 +115,15 @@ func _process(delta: float) -> void:
 ## Once a frame, with what the sim has right now.
 func show_powers(model: ViewModel) -> void:
 	button.visible = not model.powers.is_empty() and power.is_empty()
+	if cards.visible:  # as high as the cards, until there are too many
+		var scroll: ScrollContainer = _grid.get_parent()
+		scroll.custom_minimum_size.y = minf(_grid.get_combined_minimum_size().y, CARDS_HEIGHT)
 	if _shown_powers != model.powers:
 		_shown_powers = model.powers.duplicate(true)
 		put_away()
 		_fill_cards()
-	if power.get("needs", "") == VILLAGER:
-		_show_people(model)
+	if power.get("needs", "") in [VILLAGER, PLACE]:
+		_show_names(model)
 
 
 func is_holding() -> bool:
@@ -134,7 +147,10 @@ func pick(chosen: Dictionary) -> void:
 	count.value = power.get("count", 1)
 	text.clear()
 	hour.select(0)
-	_shown_people = []
+	_shown_names = null
+	for old in names.get_children():
+		names.remove_child(old)
+		old.queue_free()
 	_show_sheet()
 	sheet.show()
 
@@ -209,36 +225,66 @@ func _show_sheet() -> void:
 	var is_asking := not _wish.is_empty()
 	var needs: String = power["needs"]
 	var asks: Array = power.get("asks", [])
-	_hint.text = "Really? This can't be taken back." if is_asking else str(POINT.get(needs, ""))
+	_hint.text = str(POINT.get(needs, ""))
+	if is_asking:
+		_hint.text = "Really? This can't be taken back."
+	elif needs == PLACE and _shown_names is Array and _shown_names.is_empty():
+		_hint.text = NONE_THERE.get(power.get("on", ""), "There's no place for it right now.")
 	_hint.visible = not _hint.text.is_empty()
 	_count_row.visible = "count" in power and not is_asking
 	text.visible = TEXT in asks and not is_asking
 	_hour_row.visible = HOUR in asks and not is_asking
-	_names_box.visible = needs == VILLAGER and not is_asking
+	_names_box.visible = not names.get_children().is_empty() and not is_asking
 	go.visible = needs == NOTHING and not is_asking
 	yes.visible = is_asking
 	no.visible = is_asking
 	away.visible = not is_asking
 
 
-## Whoever isn't well first: they're in bed at home, where nobody can click on them.
-func _show_people(model: ViewModel) -> void:
-	var people := []
-	for id in model.villagers:
-		var villager := model.villagers[id]
-		people.append([villager.health.is_empty(), villager.name, id, villager.health])
-	people.sort()
-	if people == _shown_people:
+## Names to pick from, for who or what's hard to click on, the likeliest first.
+func _show_names(model: ViewModel) -> void:
+	var found := _people(model) if power["needs"] == VILLAGER else places_for(power, model)
+	if found == _shown_names:
 		return
-	_shown_people = people
+	_shown_names = found
 	for old in names.get_children():
 		names.remove_child(old)
 		old.queue_free()
-	for person: Array in people:
-		var health: String = person[3]
-		var chosen := _small_button(person[1] + ("" if health.is_empty() else " (%s)" % health))
-		chosen.pressed.connect(point.bind({"target": person[2]}))
+	for one: Array in found:
+		var chosen := _small_button(one[1])
+		chosen.pressed.connect(point.bind({"target": one[2]}))
 		names.add_child(chosen)
+	_show_sheet()
+
+
+## Whoever isn't well first: they're in bed at home, where nobody can click on them.
+static func _people(model: ViewModel) -> Array:
+	var found := []
+	for id in model.villagers:
+		var villager := model.villagers[id]
+		var is_well := villager.health.is_empty()
+		found.append([is_well, villager.name + ("" if is_well else " (%s)" % villager.health), id])
+	found.sort()
+	return found
+
+
+## The places a power can be for, each as [order, label, id]: only fields or only building sites
+## if the sim says so, and otherwise all of them, with fields and sites first.
+static func places_for(one: Dictionary, model: ViewModel) -> Array:
+	var on: String = one.get("on", "")
+	var found := []
+	for site: Dictionary in model.projects:
+		if on != FIELD:
+			found.append([0, Names.capital(site["label"]) + " (being built)", site["id"]])
+	var sites := found.map(func(site: Array) -> String: return site[2])
+	for place: Dictionary in model.places:
+		var is_field: bool = place["id"] in model.fields
+		if place["id"] not in sites and on != SITE and (is_field or on != FIELD):
+			var label: String = place["label"]
+			var words: String = Names.capital(label if not label.is_empty() else place["id"])
+			found.append([0 if is_field else 1, words, place["id"]])
+	found.sort()
+	return found
 
 
 func _build_cards() -> void:
@@ -259,9 +305,6 @@ func _fill_cards() -> void:
 		old.queue_free()
 	for one: Dictionary in _shown_powers:
 		_grid.add_child(_card(one))
-	var rows := ceili(_shown_powers.size() / float(COLUMNS))
-	var scroll: ScrollContainer = _grid.get_parent()
-	scroll.custom_minimum_size.y = minf(rows * (CARD.y + 8.0), CARDS_HEIGHT)
 
 
 ## The whole card is a button that lies over what's written on it.

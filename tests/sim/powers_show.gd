@@ -13,6 +13,7 @@ const ClientServer := preload("res://client_server.gd")
 const Commands := preload("res://commands.gd")
 const Construction := preload("res://construction.gd")
 const Content := preload("res://content.gd")
+const Landing := preload("res://client/look/landing.gd")
 const NewWorld := preload("res://new_world.gd")
 const Speed := preload("res://speed.gd")
 const World := preload("res://world.gd")
@@ -65,6 +66,8 @@ func _take(folder: String) -> void:
 	while _client.model.tick < 0:
 		await process_frame
 	await process_frame
+	# Without a graphics card a frame can take longer than a heartbeat.
+	_client.connection._dialer._peer.heartbeat_interval = 0.0
 	_client.view._plants.finish()
 	_client.power_menu.cards.show()
 	_look(SPOT)
@@ -72,18 +75,33 @@ func _take(folder: String) -> void:
 	_client.power_menu.pick(_power("gift_food"))
 	await _shot(folder, "aim", _look(SPOT))
 	_client._point_at(_look(SPOT))
-	await _wait(12)
-	_until_step = 0.0
-	await _shot(folder, "landing")
-	await _wait(20)
-	await _shot(folder, "gift")
+	await _answered()
+	while _client.view.gifts.shapes.is_empty():
+		_until_step = 0.0
+		await process_frame
+	var gift: Node3D = _client.view.gifts.shapes.values()[0]
+	for one in gift.get_children():
+		if one is Landing:
+			(one as Landing).stop_at(0.62)
+			await _shot(folder, "landing")
+			(one as Landing).stop_at(1.3)
+			await _shot(folder, "gift")
+			(one as Landing).set_process(true)
+	_client.view.aim.forget()
 	_client.power_menu.pick(_power("bless_building"))
 	await _shot(folder, "aim_building", _look(_site_at))
 	_client._point_at(_look(_site_at))
+	await _answered()
 	await _shot(folder, "blessing")
+	_client.view.aim.forget()
 	_client.power_menu.pick(_power("heal"))
 	await _shot(folder, "heal", _look(SPOT))
 	quit()
+
+
+func _answered() -> void:
+	while "…" in _client.view.aim.texts():
+		await process_frame
 
 
 func _power(id: String) -> Dictionary:
@@ -96,11 +114,6 @@ func _look(spot: Vector2) -> Vector2:
 	var camera := root.get_camera_3d()
 	camera.look_at_from_position(ground + EYE, ground)
 	return camera.unproject_position(ground)
-
-
-func _wait(frames: int) -> void:
-	for i in frames:
-		await process_frame
 
 
 ## `aimed` is where the mouse would be.

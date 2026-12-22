@@ -25,6 +25,8 @@ const SETTINGS_PATH := "user://client.cfg"
 
 ## A right click that moves less than this puts a power away. More is looking around.
 const STILL := 6.0
+## A second quick click after a power does nothing, in milliseconds.
+const SECOND_CLICK := 450
 ## The light around a place or a person is this much wider than they are, and at least this wide.
 const AROUND := 1.5
 const LEAST_ROOM := 1.7
@@ -54,6 +56,7 @@ var _address := LineEdit.new()
 var _address_row := HBoxContainer.new()
 var _asked_at_tick := -1
 var _wishes := {}  # message id -> the use_power that waits for an answer
+var _used_at := -SECOND_CLICK  # when the last power was
 var _dragged := 0.0  # with the right button, in pixels
 var _shown_address := ""  # where the model's world is from
 var _saved_seconds := 0.0  # since the last tick seen was written down
@@ -146,6 +149,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().gui_release_focus()  # so the keys fly the camera again
 		if event.button_index == MOUSE_BUTTON_LEFT and power_menu.is_open():
 			_point_at(event.position)  # and never selects anybody
+		elif Time.get_ticks_msec() - _used_at < SECOND_CLICK:
+			return
 		elif event.button_index == MOUSE_BUTTON_LEFT:
 			var id := view.villager_at(event.position)
 			select(view.grave_at(event.position) if id.is_empty() else id)
@@ -188,7 +193,8 @@ func _meant_at(screen_position: Vector2) -> Dictionary:
 				return {"target": villager}
 		PowerMenu.PLACE:
 			var place := view.place_at(screen_position)
-			if not place.is_empty():
+			var fitting := PowerMenu.places_for(power_menu.power, model)
+			if fitting.any(func(one: Array) -> bool: return one[2] == place):
 				return {"target": place}
 	return {}
 
@@ -272,6 +278,7 @@ func _on_power_used(wish: Dictionary) -> void:
 		power_menu.say("There's no connection.")
 		return
 	_wishes[id] = wish
+	_used_at = Time.get_ticks_msec()
 	if "at" in wish:
 		var spot := Vector2(wish["at"]["x"], wish["at"]["z"])
 		view.aim.wait_for(id, func() -> Vector3: return model.on_ground(spot))
@@ -289,7 +296,9 @@ func _still_at(id: String, last: Array) -> Vector3:
 
 
 func _on_power_result(body: Dictionary) -> void:
-	var wish: Dictionary = _wishes.get(body["re"], {})
+	if body["re"] not in _wishes:
+		return  # not for anything that was done here
+	var wish: Dictionary = _wishes[body["re"]]
 	_wishes.erase(body["re"])
 	if "at" in wish or "target" in wish:
 		view.aim.say(body["re"], body["text"])
