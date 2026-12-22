@@ -413,6 +413,17 @@ add_child(Frames.face(face, 120))       # in its ring, 120 pixels wide
 It has its own light, and night and weather don't reach it. Taking one draws a single extra
 picture of 256 pixels, so keep it until the villager looks different.
 
+## The next era, as an idea
+
+`ideas/` holds a first look at the Renaissance: one house, one workshop and one person, next to
+today's. It's for a picture and isn't in the game. The models aren't in the repo, so make them first:
+
+```bash
+blender --background --factory-startup --python art/look_test/ideas/renaissance.py -- art/look_test/ideas
+godot --headless --path art/look_test --import
+godot --path art/look_test -s ideas/next_era.gd   # shots/next_era.jpg, _street and _people
+```
+
 ## Made with
 
 - Godot 4.7.2, Forward+ renderer. The soft darkening where things touch (SSAO)

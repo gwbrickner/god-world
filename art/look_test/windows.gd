@@ -126,7 +126,8 @@ func _time_sign() -> void:
 	var speeds := HBoxContainer.new()
 	speeds.position = Vector2(745, 94)
 	_view.add_child(speeds)
-	for id: String in ["idle", "normal", "fast", "until_morning", "until_season", "days"]:
+	# No pause: the world never stands still.
+	for id: String in ["normal", "fast", "until_morning", "until_season", "days"]:
 		var button := _button("", "button", "speeds", id)
 		if id == "normal":
 			button.add_theme_stylebox_override("normal", Frames.box("button_down"))
