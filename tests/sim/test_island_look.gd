@@ -65,6 +65,13 @@ func test_the_forest_is_trees_that_become_stumps() -> void:
 	assert_eq(counts[2], 1, "a last one while there's any wood")
 
 
+func test_a_forest_that_the_god_planted_has_trees_too() -> void:
+	var forest := ModelLibrary.new().of_place(_place("forest_2", 0, 0, 6).merged({"amount": 200}))
+	assert_true(forest is Forest)
+	assert_gt((forest as Forest).standing(), 5)
+	forest.free()
+
+
 func test_the_same_forest_grows_everywhere() -> void:
 	var library := ModelLibrary.new()
 	var spots := []
