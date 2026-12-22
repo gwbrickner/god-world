@@ -50,7 +50,9 @@
     "ground",
     "mud",
     "flood",
-    "cold"
+    "cold",
+    "taboos",
+    "mistakes"
   ],
   "properties": {
     "id": {
@@ -2472,6 +2474,116 @@
           "minimum": 0,
           "maximum": 1000,
           "description": "how much for each house"
+        }
+      }
+    },
+    "taboos": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "on",
+        "times",
+        "within_days",
+        "chance",
+        "most",
+        "ends_after_days",
+        "ends_after_good",
+        "order_cost"
+      ],
+      "description": "phase 7.5 (#342, decision 0046): the village avoids a place where bad things happened twice. Never the last place with an item, so it can't starve anyone, and the god's order overrules it. Placeholders.",
+      "properties": {
+        "on": {
+          "type": "boolean"
+        },
+        "times": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 20,
+          "description": "bad things at one place"
+        },
+        "within_days": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 400,
+          "description": "within so many days"
+        },
+        "chance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "that it becomes a taboo then"
+        },
+        "most": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 20,
+          "description": "at once"
+        },
+        "ends_after_days": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4000,
+          "description": "without anything bad"
+        },
+        "ends_after_good": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "description": "or after so many people worked there and nothing happened"
+        },
+        "order_cost": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "what a taboo adds to the pushback score"
+        }
+      }
+    },
+    "mistakes": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "on",
+        "harvest_below",
+        "rats_ate",
+        "stopped_from",
+        "monument_after",
+        "most_lines"
+      ],
+      "description": "phase 7.5 (#342): big failures, and the monument that lists them. Placeholders.",
+      "properties": {
+        "on": {
+          "type": "boolean"
+        },
+        "harvest_below": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "a harvest under this share of normal counts"
+        },
+        "rats_ate": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000,
+          "description": "and so many baskets eaten in one store before it was cleared"
+        },
+        "stopped_from": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "and a building the god stopped that was at least so far along"
+        },
+        "monument_after": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "description": "the village builds the monument after so many"
+        },
+        "most_lines": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 12,
+          "description": "on the monument, the newest"
         }
       }
     }

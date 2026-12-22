@@ -167,4 +167,6 @@ Adding an optional field isn't a breaking change. Removing or renaming a field, 
 
 #345, decision 0046. A flood shows as `is water` in `ground`: the cells that went under, and later the ones that are dry again.
 
+#342, decision 0046. A place in `world_static` can have `lines`, each with a `date` and a `text`: what the village wrote on its monument.
+
 #341, decision 0046. Each of a snapshot's `houses` can say whether its `hearth` and its `lamp` are lit. The client draws chimney smoke and lit windows from them.
