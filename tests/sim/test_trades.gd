@@ -86,6 +86,23 @@ func test_a_trade_without_work_does_something_else() -> void:
 	assert_does_not_have(_jobs(), "")
 
 
+func test_the_first_tool_comes_before_their_own_buildings_and_not_before_his() -> void:
+	_give_everyone("woodcutter")
+	_stock("wood", 40)
+	_stock("stone", 40)
+	_stock("food", 2000)
+	var jobs: RefCounted = _world.routine.work._jobs
+	var workshop: Place = Construction.begin("workshop", Vector2(-14, -20), _world)
+	workshop.finish(Construction.kind("workshop")["place"])
+	var site: Place = Construction.begin("storehouse", Vector2(14, -20), _world)
+	var stock: Dictionary = _world.stores.totals(_world)
+	stock.erase("tool")
+	var hands := {"builder": 2}
+	assert_eq(jobs._badly_needed(hands, stock, [], [], _world), ["builder", "builder", "toolmaker"])
+	site.project["self_started"] = true
+	assert_eq(jobs._badly_needed(hands, stock, [], [], _world), ["toolmaker", "builder", "builder"])
+
+
 func test_practice_makes_them_faster() -> void:
 	var trades: Object = _world.routine.work.trades
 	_tom.trade = "woodcutter"
