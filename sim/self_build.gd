@@ -16,6 +16,12 @@ const CANCEL := "cancel_building"
 const STOP := "stop_self_building"
 const ALLOW := "allow_self_building"
 
+## What stays in the stores for making tools: two batches. Placeholders, like the next one.
+const KEPT := {"wood": 4, "stone": 2}
+
+## The part of a working day that goes into gathering, and not into walking and eating.
+const SHARE_AT_IT := 0.6
+
 ## Whether they do. The god can change it, and it's saved with the world.
 var is_on := true
 
@@ -59,6 +65,28 @@ static func _can_get(item: String, count: int, world: RefCounted) -> bool:
 	)
 
 
+## Whether the stores have what it takes, or will within about a day, and enough is left for
+## tools (#372). What other sites still need isn't there for this one.
+func _can_afford(building: String, world: RefCounted) -> bool:
+	var stock: Dictionary = world.stores.totals(world)
+	var promised := Construction.missing_everywhere(world)
+	var cost: Dictionary = Construction.kind(building)["cost"]
+	return cost.keys().all(
+		func(item: String) -> bool:
+			var there: int = stock.get(item, 0) - promised.get(item, 0) - KEPT.get(item, 0)
+			return there + _in_a_day(item, world) >= int(cost[item])
+	)
+
+
+## About what one villager gathers of it in a working day, with the walking.
+static func _in_a_day(item: String, world: RefCounted) -> int:
+	var fastest := INF
+	for place: Place in world.entities_of("place"):
+		if place.resource.get("item") == item and place.has_some():
+			fastest = minf(fastest, place.resource["minutes_per_unit"])
+	return int(world.routine.work.day_minutes() * SHARE_AT_IT / fastest)
+
+
 static func _comes_back(place: Place) -> bool:
 	return place.has_some() or place.resource.get("regrow_per_day", 0.0) > 0.0
 
@@ -66,6 +94,8 @@ static func _comes_back(place: Place) -> bool:
 ## For the first need that a building of theirs answers.
 func _start_one(world: RefCounted) -> void:
 	var going_up := Construction.sites(world)
+	if going_up.any(Construction.is_from_god):
+		return  # his comes first
 	var own := going_up.filter(
 		func(site: Place) -> bool: return site.project.get("self_started", false)
 	)
@@ -74,6 +104,8 @@ func _start_one(world: RefCounted) -> void:
 	var coming := going_up.map(func(site: Place) -> String: return site.building)
 	for need: Dictionary in VillageNeeds.find(Construction.known(), world):
 		if need["building"] in coming or not is_theirs(need["building"], world):
+			continue
+		if not _can_afford(need["building"], world):
 			continue
 		if _start(need["building"], need["near"], world):
 			return
