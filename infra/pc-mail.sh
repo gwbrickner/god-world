@@ -6,7 +6,8 @@
 #
 # On the PC:
 #   ssh <agent>@<dev VM> send "<message>"    or pipe a longer one in: ssh ... send < note.md
-#   ssh <agent>@<dev VM> read                new messages from lead, then file them
+#   ssh <agent>@<dev VM> tell-graeson "..."  a message for Graeson's mail screen (village_mail.py)
+#   ssh <agent>@<dev VM> read                new messages from lead or Graeson, then file them
 #   ssh <agent>@<dev VM> watch               print "MAIL" for each new message (for Monitor)
 # As lead on the dev VM:
 #   pc-mail.sh send <agent> "<message>" | read | watch
@@ -104,13 +105,15 @@ if [ "${1:-}" = pc ]; then
   text="${line#"$cmd"}"
   text="${text#[[:space:]]}"
   case "$cmd" in
-    send)
+    send | tell-graeson)
+      box=out
+      [ "$cmd" = send ] || box=graeson
       [ -n "$text" ] || text="$(head -c $((MAX_BYTES + 1)) | clean)"
-      deliver "$ROOT/$me/out" "$me" "$text"
+      deliver "$ROOT/$me/$box" "$me" "$text"
       ;;
     read) show "$ROOT/$me/in" "$LEAD" ;;
     watch) watch "$LEAD" "$ROOT/$me/in" ;;
-    *) fail "only send, read and watch" ;;
+    *) fail "only send, tell-graeson, read and watch" ;;
   esac
   exit 0
 fi
@@ -130,5 +133,5 @@ case "${1:-}" in
     for a in $agents; do boxes+=("$ROOT/$a/out"); done
     watch "${GODWORLD_PC_MAIL_OWNER:-}" "${boxes[@]}"
     ;;
-  *) sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
+  *) sed -n '2,21p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
 esac

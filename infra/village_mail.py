@@ -22,10 +22,11 @@ from zoneinfo import ZoneInfo
 
 AGENTS = ("lead", "builder")
 ME = "graeson"
+ALL = "everyone"
 SHORT_LINES = 8
 KEEP = 300
 REFRESH_SECONDS = 1.0
-HELP = "Tab: who to   Enter: send   PgUp/PgDn: scroll   F2: long messages   F3: filter   Esc: quit"
+HELP = "Tab: who to   F4: everyone   Enter: send   PgUp/PgDn: scroll   F2: long mail   F3: filter   Esc: quit"
 CONTROL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f-\x9f]")
 NAME = re.compile(r"^(\d{8}T\d{6})Z-([a-z]+)-")
 
@@ -58,6 +59,7 @@ class Boxes:
         found = [(self.agents / name, name) for name in (*AGENTS, ME)]
         for name in self.pc_agents():
             found += [(self.pc / name / "in", name), (self.pc / name / "out", "lead")]
+            found.append((self.pc / name / "graeson", ME))
         return [(box / state, to) for box, to in found for state in ("new", "cur")]
 
 
@@ -102,11 +104,28 @@ def send(boxes: Boxes, to: str, text: str) -> None:
     part.rename(box / "new" / name)
 
 
+def send_all(boxes: Boxes, text: str) -> list[str]:
+    """To every agent. Returns who got it: one box that fails doesn't stop the others."""
+    if not text.strip():
+        raise ValueError("empty message")
+    got, failed = [], []
+    for name in boxes.recipients():
+        try:
+            send(boxes, name, text)
+            got.append(name)
+        except OSError:
+            failed.append(name)
+    if failed:
+        raise OSError(f"{', '.join(failed)} didn't get it, {', '.join(got) or 'nobody'} did")
+    return got
+
+
 def lines(mails: list[Mail], width: int, zone: ZoneInfo, in_full: bool) -> list[tuple[str, str]]:
     """What to draw, as (who it's from, text). An empty `who` is the message itself."""
     out = []
     for mail in mails:
-        out.append((mail.sender, f"{mail.when.astimezone(zone):%a %H:%M}  {mail.sender} → {mail.to}"))
+        to = "YOU" if mail.to == ME else mail.to
+        out.append((mail.sender, f"{mail.when.astimezone(zone):%a %H:%M}  {mail.sender} → {to}"))
         body = []
         for line in mail.text.split("\n"):
             body += textwrap.wrap(line, max(width - 2, 10), subsequent_indent="  " if line[:2] == "- " else "") or [""]
@@ -163,8 +182,10 @@ class Screen:
         if key in ("\n", "\r", curses.KEY_ENTER):
             self.send()
         elif key == "\t":
-            names = self.boxes.recipients()
+            names = [*self.boxes.recipients(), ALL]
             self.to = names[(names.index(self.to) + 1) % len(names)] if self.to in names else names[0]
+        elif key == curses.KEY_F4:
+            self.to = "lead" if self.to == ALL else ALL
         elif key in ("\x7f", "\b", curses.KEY_BACKSPACE):
             self.typed = self.typed[:-1]
         elif key == "\x15":  # Ctrl+U
@@ -176,7 +197,7 @@ class Screen:
         elif key == curses.KEY_F2:
             self.in_full = not self.in_full
         elif key == curses.KEY_F3:
-            names = ["", *self.boxes.recipients()]
+            names = ["", ME, *self.boxes.recipients()]
             self.only = names[(names.index(self.only) + 1) % len(names)] if self.only in names else ""
         elif isinstance(key, str) and key.isprintable():
             self.typed += key
@@ -187,8 +208,12 @@ class Screen:
         if not self.typed.strip():
             return
         try:
-            send(self.boxes, self.to, self.typed)
-            self.typed, self.note, self.up = "", f"sent to {self.to}", 0
+            if self.to == ALL:
+                got = ", ".join(send_all(self.boxes, self.typed))
+            else:
+                send(self.boxes, self.to, self.typed)
+                got = self.to
+            self.typed, self.note, self.up = "", f"sent to {got}", 0
         except (OSError, ValueError) as error:
             self.note = f"not sent: {error}"
 

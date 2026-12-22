@@ -98,7 +98,7 @@ def test_a_longer_message_can_be_piped_in(box: Path):
 def test_anything_else_is_refused(box: Path, command: str):
     done = pc(box, command)
     assert done.returncode != 0
-    assert "only send, read and watch" in done.stderr
+    assert "only send, tell-graeson, read and watch" in done.stderr
     assert done.stdout == ""
 
 
