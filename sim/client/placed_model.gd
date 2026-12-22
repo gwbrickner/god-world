@@ -8,10 +8,11 @@ const Materials := preload("res://client/look/materials.gd")
 
 ## A gathering place is `full` above the first share of what it can hold, `half` above the
 ## second, and `low` below that. With nothing left it shows none of them. Placeholders.
-## How long a lamp takes to go on or out, in seconds.
-const LAMP_FADES := 0.5
 const FULL_ABOVE := 2.0 / 3.0
 const HALF_ABOVE := 1.0 / 3.0
+
+## How long a lamp takes to go on or out, in seconds.
+const LAMP_FADES := 0.5
 
 ## A part lower than this, like a foundation, is there from the start of its stage. A cut that
 ## runs along its floor would tear it.

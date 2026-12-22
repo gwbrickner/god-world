@@ -218,7 +218,9 @@ func date() -> Dictionary:
 	var found := {"season": SEASONS[1], "day": 5, "is_first": false}
 	if _date.get("season", "") in SEASONS:
 		var is_first: bool = _date["season"] == SEASONS[0] and _date.get("year", 0) == 1
-		return {"season": _date["season"], "day": _date["season_day"], "is_first": is_first}
+		return {
+			"season": _date["season"], "day": int(_date.get("season_day", 5)), "is_first": is_first
+		}
 	var words := time_text.replace(",", "").split(" ")
 	if words.size() < 5 or words[0] not in SEASONS:
 		return found
