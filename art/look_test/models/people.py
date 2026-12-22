@@ -866,7 +866,7 @@ def carried(person: kit.Building, kinds: tuple) -> None:
             loaf = kit.blob(0.055, 0.72, 0.06, 2, i)
             for vert in loaf.verts:
                 vert.co.x *= 1.25
-            person.add(loaf, ("path-dark", "roof_edge-light", "hair_1-dark")[i % 3], put(x, -0.285 + y, 0.535, i * 40))
+            person.add(loaf, ("path-dark", "clay-light", "hair_1-dark")[i % 3], put(x, -0.285 + y, 0.535, i * 40))
     if "book" in kinds:
         person.part("book")
         for side in (-1, 1):

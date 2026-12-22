@@ -93,10 +93,11 @@
     ],
     "parts": [
       "ground",
+      "posts",
       "shelter"
     ],
     "states": [
-      "whole",
+      "fence",
       "broken"
     ]
   },
