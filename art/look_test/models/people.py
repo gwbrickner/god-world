@@ -955,8 +955,14 @@ def tools(person: kit.Building, kinds: tuple) -> None:
                 person.add(kit.blob(0.022, 1.0, 0.0, 1), "lamplight", Matrix.Translation(right + way * 1.1))
     if "stick" in kinds:
         person.part("stick")
-        line = [Vector((0, -0.02, -0.385)), Vector((0.006, -0.01, -0.1)), Vector((0, 0, 0.12)), Vector((0, 0.03, 0.20))]
-        line += [Vector((0, 0.09, 0.215)), Vector((0, 0.12, 0.17))]
+        line = [
+            Vector((0, -0.02, -0.385)),
+            Vector((0.006, -0.01, -0.1)),
+            Vector((0, 0, 0.01)),
+            Vector((0, 0.02, 0.055)),
+        ]
+        # It ends at the hand: any longer, and it would go into a cape.
+        line += [Vector((0, 0.07, 0.070)), Vector((0, 0.10, 0.03))]
         person.add(kit.tube([right + at for at in line], [0.017, 0.018, 0.019, 0.021, 0.021, 0.015], 7), "timber")
     if "toy" in kinds:
         # A horse's head on a stick.
@@ -1249,7 +1255,7 @@ def from_afar(person: kit.Building, parts: list) -> None:
         "herbs": ("green", (0.13, 0.13, 0.12), (0, 0, 0.06)),
         "toy": ("path-dark", (0.09, 0.18, 0.14), (0, -0.05, 0.24)),
         "rod": ("path-dark", (0.02, 0.02, 0.9), (0, 0.05, -0.1)),
-        "stick": ("timber", (0.035, 0.035, 0.58), (0, 0, -0.38)),
+        "stick": ("timber", (0.035, 0.035, 0.45), (0, 0, -0.38)),
         "shovel": ("path-dark", (0.25, 0.03, 0.24), (0, 0, 0.46)),
     }
     for name, (paint, size, at, bone) in boxes.items():
