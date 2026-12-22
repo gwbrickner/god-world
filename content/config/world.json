@@ -686,6 +686,15 @@
     "high_from": 120,
     "field_room": 12
   },
+  "powers": {
+    "see_within": 25,
+    "trust": 0.02,
+    "most": 200,
+    "harvest": 1.5,
+    "build_pace": 2,
+    "build_hours": 24,
+    "fetch_within": 60
+  },
   "drift": {
     "every_days": 7,
     "max_step": 0.05

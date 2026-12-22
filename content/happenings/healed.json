@@ -1,0 +1,8 @@
+{
+  "id": "healed",
+  "memory": "god",
+  "hears": {
+    "them": 0.95,
+    "near": 0.7
+  }
+}

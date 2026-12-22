@@ -137,6 +137,11 @@ func _tell_askers(kind: String, line: String, request: Dictionary, world: World)
 
 
 func _on_recovered(world: World, villager: Villager, carer: Villager) -> void:
+	if carer == null:  # the god eased the illness, and nobody sat with them
+		var alone := "%s was very ill and got better" % Wording.name_of(villager, world)
+		var from_god := {"cause": Happenings.GOD}
+		world.happenings.tell("recovered", alone, [villager.id], world, from_god)
+		return
 	var names := [Wording.name_of(carer, world), Wording.name_of(villager, world)]
 	var line := "%s cared for %s, who was very ill and got better" % names
 	var more := {"cause": carer.id}

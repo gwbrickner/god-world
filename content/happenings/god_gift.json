@@ -1,0 +1,7 @@
+{
+  "id": "god_gift",
+  "memory": "god",
+  "hears": {
+    "near": 0.6
+  }
+}

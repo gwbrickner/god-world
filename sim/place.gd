@@ -207,6 +207,8 @@ func load_state(state: Dictionary) -> void:
 	setup(state)
 	for item: String in project.get("delivered", {}):  # new in #199
 		project["delivered"][item] = int(project["delivered"][item])
+	if "blessed_until" in project:  # new in #326
+		project["blessed_until"] = int(project["blessed_until"])
 	if "waits_since" in project:  # new in #372
 		project["waits_since"] = int(project["waits_since"])
 	stock.clear()

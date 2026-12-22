@@ -481,9 +481,10 @@ func _seek_company(villager: Villager, villagers: Array, world: RefCounted) -> v
 		villager.walk_beside(company, _talk_radius / 2.0, world)
 
 
-## What comes before anything they planned: water, a festival, then what the sea left on the beach.
+## What comes before anything they planned: gifts from the god, water, a
+## festival, then what the sea left on the beach.
 static func _has_something_on(villager: Villager, world: RefCounted) -> bool:
-	return [world.water, world.eras, world.tide].any(
+	return [world.powers, world.water, world.eras, world.tide].any(
 		func(what: RefCounted) -> bool: return what.spend(villager, world)
 	)
 

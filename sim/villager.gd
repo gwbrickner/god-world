@@ -20,6 +20,8 @@ var is_ill: bool:
 	get:
 		return ill_until > 0 or is_starving
 var is_dying := false
+## The god eased this illness of old age (powers.gd): once for each.
+var is_eased := false
 
 ## The tick someone who got hurt at work is well again, or 0. See accidents.gd.
 var injured_until := 0
@@ -310,10 +312,13 @@ func walk_to(place_id: String, world: RefCounted) -> bool:
 	return _set_off(place_id, world.free_spot_at(place_id, position, self), world)
 
 
-## Sets off to stand `distance` meters from someone who is standing still.
-func walk_beside(other: RefCounted, distance: float, world: RefCounted) -> bool:
-	var spot: Vector2 = world.free_spot_beside(other, distance, self)
-	return spot.is_finite() and _set_off(other.place, spot, world)
+## Sets off to stand `distance` meters from someone who is standing still, or from a point that
+## isn't at any place.
+func walk_beside(other: Variant, distance: float, world: RefCounted) -> bool:
+	var is_point := other is Vector2
+	var at: Vector2 = other if is_point else other.position
+	var spot: Vector2 = world.free_spot_beside(at, distance, self)
+	return spot.is_finite() and _set_off("" if is_point else other.place, spot, world)
 
 
 ## After new places appeared: gets out from under one if they have to, and walks
@@ -366,6 +371,7 @@ func save_state() -> Dictionary:
 		"looks": looks,
 		"ill_until": ill_until,
 		"is_dying": is_dying,
+		"is_eased": is_eased,
 		"injured_until": injured_until,
 		"sick_until": sick_until,
 		"immune_until": immune_until,
@@ -431,6 +437,7 @@ func load_state(state: Dictionary) -> void:
 	birth_tick = int(state.get("birth_tick", 0))  # new in #286: see world.gd
 	ill_until = int(state.get("ill_until", 0))  # these two: new in #287
 	is_dying = state.get("is_dying", false)
+	is_eased = state.get("is_eased", false)  # new in #326
 	injured_until = int(state.get("injured_until", 0))  # these six: new in #316
 	accident_at = int(state.get("accident_at", 0))
 	sick_until = int(state.get("sick_until", 0))  # these five: new in #317

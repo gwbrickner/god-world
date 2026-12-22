@@ -83,6 +83,7 @@ static func world_static(world: RefCounted) -> Dictionary:
 		"places": places,
 		"villagers": villagers,
 		"era": world.eras.describe(),
+		"powers": world.powers.describe(),
 	}
 
 
@@ -123,6 +124,8 @@ static func snapshot(world: RefCounted, speed: Speed) -> Dictionary:
 		body["festival"] = {"until_tick": world.eras.festival_until}
 	if world.weather.is_on:
 		body["weather"] = world.weather.describe(world)
+	if not world.powers.gifts.is_empty():
+		body["gifts"] = world.powers.gifts
 	if world.water.is_on:
 		body["water"] = world.water.describe()
 	if world.tide.is_low(world):

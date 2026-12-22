@@ -1,0 +1,277 @@
+extends RefCounted
+## What the god can do himself (#326, decisions 0048 and 0049): free, at once and without the
+## AI. A power is a file in content/powers/. It either `gives` things, which lie where they land
+## until people bring them to a store, or it `does` one of the words in DOES. Whoever sees it
+## remembers it, and trusts the god a little more. The numbers are `powers` in the config.
+
+const Content := preload("res://content.gd")
+const Construction := preload("res://construction.gd")
+const Farming := preload("res://farming.gd")
+const Items := preload("res://items.gd")
+const Place := preload("res://place.gd")
+const Villager := preload("res://villager.gd")
+const Wording := preload("res://wording.gd")
+
+const SPOT := "spot"
+const VILLAGER := "villager"
+const PLACE := "place"
+
+const GOD := "god"
+const MINUTES_PER_HOUR := 60
+
+## Someone this close to a gift can pick it up, in meters.
+const REACH := 2.0
+const BESIDE := 1.0
+
+## As many as fit in a snapshot.
+const MOST_GIFTS := 200
+
+## What's still lying there: {id, x, z, item, count}.
+var gifts: Array[Dictionary] = []
+
+var _bringing: Array = []  # ids of those with something from a gift in their hands
+var _count := 0
+var _kinds: Dictionary[String, Dictionary] = {}
+var _rules: Dictionary
+
+
+## Takes the parsed content/config/world.json.
+func _init(config: Dictionary) -> void:
+	_rules = config["powers"]
+	for kind in Content.load_all("powers"):
+		_kinds[kind["id"]] = kind
+
+
+## For the menus, as `powers` in world_static.
+func describe() -> Array:
+	return _kinds.values().map(
+		func(kind: Dictionary) -> Dictionary:
+			var about := {}
+			for key: String in ["id", "label", "line", "needs", "dangerous"]:
+				about[key] = kind[key]
+			if "gives" in kind:
+				about["count"] = int(kind["gives"].values()[0])
+			return about
+	)
+
+
+## Uses a power. `wish` is the body of a use_power message. Returns {done, text}: what happened,
+## or why it couldn't.
+func use(wish: Dictionary, world: RefCounted) -> Dictionary:
+	var kind: Dictionary = _kinds.get(wish["power"], {})
+	if kind.is_empty():
+		return _no("There's no such power.")
+	if "count" in wish and "gives" not in kind:
+		return _no("Only a gift can have a number.")
+	return {SPOT: _on_spot, VILLAGER: _on_villager, PLACE: _on_place}[kind["needs"]].call(
+		kind, wish, world
+	)
+
+
+func _on_spot(kind: Dictionary, wish: Dictionary, world: RefCounted) -> Dictionary:
+	if "at" not in wish:
+		return _no("It needs a spot.")
+	var at := Vector2(wish["at"]["x"], wish["at"]["z"])
+	return _give(kind, at, int(wish.get("count", 0)), world)
+
+
+func _on_villager(_kind: Dictionary, wish: Dictionary, world: RefCounted) -> Dictionary:
+	var villager := world.entities.get(wish.get("target", "")) as Villager
+	return _no("It needs a villager.") if villager == null else _heal(villager, world)
+
+
+func _on_place(kind: Dictionary, wish: Dictionary, world: RefCounted) -> Dictionary:
+	var place := world.entities.get(wish.get("target", "")) as Place
+	if place == null:
+		return _no("It needs a place.")
+	if kind["does"] == "bless_field":
+		return _bless_field(place, world)
+	return _bless_building(place, world)
+
+
+static func _no(why: String) -> Dictionary:
+	return {"done": false, "text": why}
+
+
+static func _yes(what: String) -> Dictionary:
+	return {"done": true, "text": what}
+
+
+func _give(kind: Dictionary, at: Vector2, count: int, world: RefCounted) -> Dictionary:
+	if count > _rules["most"]:
+		return _no("At most %d at once." % _rules["most"])
+	if gifts.size() + kind["gives"].size() > MOST_GIFTS:
+		return _no("There are too many gifts lying around already.")
+	if not world.can_stand_on(at) or world.find_path(at, world.spots_at("well")[0]).is_empty():
+		return _no("Nobody could get it there. Pick a free spot on the island.")
+	at = at.snappedf(0.125)  # so that a save has it exactly
+	var names := PackedStringArray()
+	for item: String in kind["gives"]:
+		var how_many: int = count if count > 0 else int(kind["gives"][item])
+		_count += 1
+		var gift := {"id": "gift_%d" % _count, "x": at.x, "z": at.y}
+		gifts.append(gift.merged({"item": item, "count": how_many}))
+		names.append(Items.count_text(item, how_many))
+	var near := _place_near(at, world)
+	var line := "The god left %s by %s" % [" and ".join(names), Wording.place(near.id, world)]
+	_tell("god_gift", line, at, [], [], near, world)
+	return _yes("%s." % line)
+
+
+func _heal(villager: Villager, world: RefCounted) -> Dictionary:
+	var name := villager.name.get_slice(" ", 0)
+	if villager.ill_until > 0:
+		return _ease(villager, world)
+	if maxi(villager.sick_until, villager.injured_until) == 0:
+		return _no("%s is well already." % name)
+	if villager.sick_until > 0:
+		world.sickness.get_well(villager, world)
+	villager.injured_until = 0
+	world.requests.close_help(villager.id, world.requests.CARE)
+	var line := "The god made %s well again" % name
+	_tell("healed", line, villager.position, [villager], _home_of(villager, world), null, world)
+	return _yes("%s." % line)
+
+
+## Old age is more than a power can heal. Most of them get well again after it, but not all.
+func _ease(villager: Villager, world: RefCounted) -> Dictionary:
+	var name := villager.name.get_slice(" ", 0)
+	if villager.is_eased:
+		return _no("%s's illness is eased already. The rest is up to them." % name)
+	world.ageing.ease_illness(villager)
+	var line := "The god eased %s's illness" % name
+	_tell("healed", line, villager.position, [villager], _home_of(villager, world), null, world)
+	return _yes("%s. The rest is up to them." % line)
+
+
+static func _home_of(villager: Villager, world: RefCounted) -> Array:
+	return world.entities_of("villager").filter(
+		func(other: Villager) -> bool: return other.house == villager.house
+	)
+
+
+func _bless_field(field: Place, world: RefCounted) -> Dictionary:
+	if field not in Farming.fields(world):
+		return _no("That isn't a field.")
+	if field.crop.get("blessed", false):
+		return _no("That field is blessed already.")
+	if not world.farming.bless(field, _rules["harvest"], world):
+		return _no("Nothing grows there before spring.")
+	var line := "The god blessed %s" % Wording.place(field.id, world)
+	_tell("blessing", line, field.position, [], [], field, world)
+	return _yes("%s. Its harvest will be bigger this year." % line)
+
+
+func _bless_building(site: Place, world: RefCounted) -> Dictionary:
+	if site.is_built():
+		return _no("That's finished already.")
+	site.project["blessed_until"] = world.tick + int(_rules["build_hours"]) * MINUTES_PER_HOUR
+	var line := "The god blessed the work on %s" % Wording.place(site.id, world)
+	_tell("blessing", line, site.position, Construction.builders_of(site, world), [], site, world)
+	return _yes("%s. It goes faster for a day." % line)
+
+
+## How much faster a building goes up than usual.
+func build_pace(site: Place, world: RefCounted) -> float:
+	return _rules["build_pace"] if world.tick < site.project.get("blessed_until", 0) else 1.0
+
+
+## `them` it's for. They and whoever stands near trust the god a little more.
+func _tell(
+	kind: String,
+	line: String,
+	at: Vector2,
+	them: Array,
+	home: Array,
+	where: Place,
+	world: RefCounted
+) -> void:
+	var seen_by: Array = world.entities_of("villager").filter(
+		func(villager: Villager) -> bool:
+			return villager in home or villager.position.distance_to(at) <= _rules["see_within"]
+	)
+	for villager: Villager in world.entities_of("villager"):
+		if (villager in them or villager in seen_by) and not world.ageing.is_small(villager):
+			villager.set_trust(villager.trust + _rules["trust"])
+	var ids := them.map(func(villager: Villager) -> String: return villager.id)
+	var more := {"cause": GOD, "them": them, "near": seen_by}
+	if where != null:
+		more["where"] = where.id
+	world.happenings.tell(kind, line, ids, world, more)
+
+
+static func _place_near(at: Vector2, world: RefCounted) -> Place:
+	var best: Place = null
+	for place: Place in world.entities_of("place"):
+		if best == null or place.position.distance_to(at) < best.position.distance_to(at):
+			best = place
+	return best
+
+
+## A minute of free time: bringing gifts to a store. Returns false if there's nothing to do for
+## them.
+func spend(villager: Villager, world: RefCounted) -> bool:
+	if villager.id in _bringing:
+		if not villager.carrying.is_empty() and world.stores.put_away(villager, world):
+			return true
+		_bringing.erase(villager.id)
+	var gift := _nearest(villager, world) if _is_free(villager, world) else {}
+	if gift.is_empty():
+		return false
+	var at := Vector2(gift["x"], gift["z"])
+	if villager.position.distance_to(at) > REACH:
+		return villager.is_walking() or villager.walk_beside(at, BESIDE, world)
+	if villager.is_walking():
+		return true
+	var count := mini(gift["count"], Items.carry(gift["item"]))
+	world.stores.make(villager, gift["item"], count, world.stores.GIFT)
+	gift["count"] -= count
+	if gift["count"] == 0:
+		gifts.erase(gift)
+	_bringing.append(villager.id)
+	return world.stores.put_away(villager, world)
+
+
+func _is_free(villager: Villager, world: RefCounted) -> bool:
+	return (
+		not gifts.is_empty()
+		and villager.carrying.is_empty()
+		and not world.ageing.stays_home(villager)
+		and not world.weather.is_storming()
+	)
+
+
+## The nearest gift that others aren't already on their way to for all of it.
+func _nearest(villager: Villager, world: RefCounted) -> Dictionary:
+	var best := {}
+	var shortest: float = _rules["fetch_within"]
+	for gift in gifts:
+		var at := Vector2(gift["x"], gift["z"])
+		var distance := villager.position.distance_to(at)
+		if distance > shortest:
+			continue
+		var others := _on_their_way(at, villager, world)
+		if others * Items.carry(gift["item"]) < gift["count"]:
+			best = gift
+			shortest = distance
+	return best
+
+
+static func _on_their_way(at: Vector2, villager: Villager, world: RefCounted) -> int:
+	var count := 0
+	for other: Villager in world.entities_of("villager"):
+		if other != villager and other.is_walking() and other.destination.is_empty():
+			count += int(other.standing_spot().distance_to(at) <= REACH)
+	return count
+
+
+func save_state() -> Dictionary:
+	return {"gifts": gifts.duplicate(true), "bringing": _bringing.duplicate(), "count": _count}
+
+
+func load_state(saved: Dictionary) -> void:
+	gifts.clear()
+	for gift: Dictionary in saved.get("gifts", []):
+		gifts.append(gift.merged({"count": int(gift["count"])}, true))
+	_bringing = saved.get("bringing", []).duplicate()
+	_count = int(saved.get("count", 0))

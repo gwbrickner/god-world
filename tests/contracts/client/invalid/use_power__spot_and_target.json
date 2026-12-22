@@ -1,0 +1,14 @@
+{
+  "v": 1,
+  "type": "use_power",
+  "id": "pc-9",
+  "tick": 0,
+  "body": {
+    "power": "heal",
+    "target": "v-wren",
+    "at": {
+      "x": 0,
+      "z": 0
+    }
+  }
+}
