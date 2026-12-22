@@ -7,6 +7,7 @@ extends RefCounted
 ## A field is a building whose place `grows` an item. How its crop is doing is in Place.crop:
 ## `state`, `minutes` of planting or of tending today, `tended` days, and `left` to harvest.
 
+const Calendar := preload("res://calendar.gd")
 const Items := preload("res://items.gd")
 const Place := preload("res://place.gd")
 const Villager := preload("res://villager.gd")
@@ -25,7 +26,7 @@ const SPRING := 1
 const SUMMER := 2
 const AUTUMN := 3
 
-const DAYS_PER_SUMMER := 10
+const DAYS_PER_SUMMER := Calendar.DAYS_PER_SEASON
 const MINUTES_PER_HOUR := 60
 
 const FIELDS_PER_FARMER := 3
