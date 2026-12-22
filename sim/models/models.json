@@ -115,6 +115,15 @@
         "roof"
       ]
     },
+    "monument": {
+      "files": [
+        "monument"
+      ],
+      "stages": [
+        "base",
+        "stones"
+      ]
+    },
     "mushroom_glade": {
       "files": [
         "mushroom_glade"
