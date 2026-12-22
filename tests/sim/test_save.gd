@@ -124,6 +124,7 @@ func test_save_format_v6() -> void:
 				"type": "text"
 			},
 			{"key": "self_build_on", "value": "1", "type": "text"},
+			{"key": "self_build_stopped", "value": "{}", "type": "text"},
 			{"key": "tick", "value": "5", "type": "text"},
 			{"key": "world_id", "value": world.world_id, "type": "text"},
 		]

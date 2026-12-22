@@ -358,6 +358,9 @@ func restore(saved: Dictionary) -> String:
 	reputation.load_state(saved.get("reputation", {}), self)  # new in #338
 	sickness.is_outbreak = saved.get("is_outbreak", false)  # new in #317
 	self_build.is_on = saved.get("self_build_on", self_build.is_on)  # new in #302
+	self_build.stopped.clear()
+	for building: String in saved.get("self_build_stopped", {}):
+		self_build.stopped[building] = int(saved["self_build_stopped"][building])
 	return ""
 
 
