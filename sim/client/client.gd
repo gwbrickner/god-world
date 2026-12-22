@@ -99,14 +99,8 @@ func _process(delta: float) -> void:
 
 ## Escape has to be seen before the text box takes it.
 func _input(event: InputEvent) -> void:
-	if not event.is_action_pressed("ui_cancel"):
-		return
-	if command_box.input.visible:
+	if event.is_action_pressed("ui_cancel") and command_box.input.visible:
 		command_box.close_input()
-	elif recap_box.visible:
-		recap_box.close.pressed.emit()
-	elif chronicle.visible:
-		chronicle.hide()
 
 
 func _unhandled_input(event: InputEvent) -> void:

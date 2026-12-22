@@ -77,16 +77,4 @@ func _write(title: String, entries: Array, model: ViewModel) -> void:
 		if not about.is_empty():
 			part += "\n%s" % People.links(about, model)
 		parts.append(part)
-	_replace(_texts[title], NOTHING[title] if parts.is_empty() else "\n\n".join(parts))
-
-
-## New entries go in at the top. Whoever has scrolled down keeps their place, so it's measured from
-## the bottom. The new height is only known a frame later.
-func _replace(box: RichTextLabel, new_text: String) -> void:
-	var bar := box.get_v_scroll_bar()
-	var from_bottom := bar.max_value - bar.value
-	var is_reading := bar.value > 0.0
-	box.text = new_text
-	if is_reading and is_inside_tree():
-		await get_tree().process_frame
-		bar.value = bar.max_value - from_bottom
+	_texts[title].text = NOTHING[title] if parts.is_empty() else "\n\n".join(parts)
