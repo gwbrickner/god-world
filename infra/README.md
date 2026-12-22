@@ -7,6 +7,7 @@ VM setup notes, systemd units, and deploy and backup scripts. Only lead has a sh
 - `deploy-staging.sh` and `systemd/godworld-staging.service`: the staging world, below.
 - `agent-msg.sh`: the lead ↔ builder mailbox in `/srv/godworld/mailbox` (group `godworld`): `send`, `read`, `list`, and `watch` for Claude Code's Monitor tool. Both Linux users must be in `godworld` (`sudo usermod -aG godworld builder`).
 - `auto-deploy-staging.sh` and `systemd/godworld-staging-deploy.{service,timer}`: deploy `main` to staging on their own, below.
+- `live.py`, `live_watch.py`, `world_ping.py`, `pull-live-backups.sh` and `systemd/godworld-live-*`: the real world, below.
 - `backup-staging.sh`, `restore-staging.sh` and `systemd/godworld-staging-backup.{service,timer}`: backups of the staging world, below.
 - `systemd/godworld-model.service`: the shared dev model server on `127.0.0.1:8080` (Gemma 4 E4B, the decision 0001 settings), run by `lead`. Check it with `curl localhost:8080/health`. The brain's real-model checks and the staging world use it. CI never does.
 - `village_alerts.py` and `systemd/godworld-village-alerts.service`: phone pushes for what matters in the staging world, such as births, weddings, deaths and a new age (#294). Which kinds is in `content/happenings/` (`push`). It connects as a client of kind `watcher`, which doesn't keep the world awake, reads `history`, and calls `notify.sh village` with a one-line summary: at most one push per game hour, and none from 22:00 to 07:00 in America/New_York (`--timezone`, `--night-start`, `--night-end`). What happens at night comes in one push at 07:00, except for a new age, which goes out at any hour (`push_at_night`). **To turn it off,** create `/srv/godworld/village-alerts-off` (`--off-file`), and delete it to turn alerts back on; no restart needed. What was in the history before it started is never pushed. The deploy doesn't install it yet: `systemctl --user link ~/godworld-staging/repo/infra/systemd/godworld-village-alerts.service` and `systemctl --user enable --now godworld-village-alerts`.
@@ -184,3 +185,46 @@ These run against the staging world with the real model, never in CI.
 - `infra/phase5_check.py --days 7`: decision 0028's done-when, about 10 real hours. Days run at normal speed, nights fast-forward. It orders a storehouse on the second morning and leaves proposals for Graeson. The report has one row per part: work hours, stock, low food and foraging, regrowth, the building and a proposal. Its bookkeeping is tested in `tests/infra/test_phase5_check.py`.
 - `infra/phase6_check.py --days 3 --recap`: decision 0035's done-when, about 6 real hours at normal speed. It watches the request board, and checks that Graeson's yes, no and build it reach everyone who asked, that a build it has all its GitHub issue needs, the recap, and the map. It only reads, and never answers a request. **Run it with `python -u` and `tee`:** a line that starts with `<!-- READY FOR GRAESON` means the board has a request for each answer that's left, so lead can push him. It exits with 1 if any part failed. Tests in `tests/infra/test_phase6_check.py`.
 - `infra/phase7_check.py`: decision 0040's done-when, in two parts. `--fast` needs no staging and no model: it runs its own throwaway world (`--fast-tick-seconds`, which the server allows only with a `.throwaway` file in the save folder) and a brain whose model is the script in `infra/phase7_brain.py`, starts Elsie at 15 and Hanne at 79, and waits for a courtship, an engagement, a wedding, a birth, a child coming of age and getting a job, and an elder dying of old age with a funeral. Each has to be in the lines the news was written from and in the news, and the wedding, birth and death in the history. `--days 3` watches staging with the real model, as lead: no errors from the world or in the journal, no command, recap or plan dropped (`dropped_since_start` in /v1/stats), and the model's seconds per thought by kind.
+
+## The real world
+
+The permanent world runs on the live server as `lead`'s user services: `godworld-live-model`, `-brain`, `-world` and `-panel`. **It isn't started yet** (#385, #387). `infra/live.py` is the only thing that updates it, and needs nothing but Python and git. Everything is in `~/godworld-live`.
+
+**An update works, or everything goes back by itself:**
+
+1. The new version is made ready while the old one runs.
+2. The world stops and saves. That save is copied (`backups/pre-update/`).
+3. The new version starts and has to prove that time goes on in it and the brain answers (`infra/world_ping.py`, at most 90 seconds).
+4. If it doesn't, the old version comes back with the copy from step 2, and Graeson gets a push. What the new version did is kept in `backups/failed-update/`.
+
+The world stands still for about a minute. Only commits of `main` are taken, and only one that staging has run for a while without trouble.
+
+| On the live server, in `~/godworld-live/current` | What it does |
+| --- | --- |
+| `infra/live.py status` | which version runs, how old the newest backup is, whether updates are frozen |
+| `infra/live.py update <commit>` | an update, as above |
+| `infra/live.py freeze "why"` and `infra/live.py unfreeze` | no updates until you say so |
+| `infra/live.py restore <backup folder>` | after a crash or a bug only: the world has no rewind (core rule 3). What was there is kept in `backups/before-restore/` |
+| `journalctl --user -u godworld-live-world -n 50` | what the world said last |
+
+**Backups** are made every hour, 7 minutes past. The last 48 stay, and of every day (14), week (8) and month (24) the first one. They take the last autosave, so at most a game hour is missing. A failed one sends a push.
+
+**Trouble is noticed by itself.** Every 5 minutes `live_watch.py` looks whether every service runs, whether time goes on fast enough, whether the brain answers, how full the disk is and how old the last backup is. Graeson gets one push when something is wrong twice in a row, and one when it's over.
+
+**A second home for the backups.** Every day `pull-live-backups.sh` copies them to the dev server (`~/godworld-live-copies`), where the weekly and monthly ones stay for good. On Mondays it loads the newest one into a throwaway folder and lets the world run for a game hour, so we know that a backup really opens. Both servers are virtual machines on the same computer, so **this doesn't help if that computer breaks**: for that, a copy has to go somewhere else too (#386).
+
+**The first time**, as `lead` on the live server: put Godot (the version in `ci.yml`) and `uv` into `~/.local/bin`, build llama.cpp in `~/src/llama.cpp` and put the model in `/srv/models` (as on the dev server), then:
+
+```bash
+git clone https://github.com/gwbrickner/god-world ~/setup
+mkdir -p ~/.config/systemd/user
+cp ~/setup/infra/systemd/godworld-live-{model.service,backup.service,backup.timer,watch.service,watch.timer} ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user enable --now godworld-live-model
+python3 ~/setup/infra/live.py update <commit>
+systemctl --user enable --now godworld-live-backup.timer godworld-live-watch.timer
+```
+
+And once on the dev server: copy `godworld-live-copy.service` and `.timer` to `~/.config/systemd/user/` and `systemctl --user enable --now godworld-live-copy.timer`.
+
+For pushes, the ntfy topic goes where `infra/notify.sh` reads it, outside the repo.

@@ -1,0 +1,304 @@
+{
+  "big_days": [
+    2,
+    [
+      [
+        "flower_arch",
+        5.6,
+        0.95,
+        [
+          [
+            "flower_arch",
+            [
+              0,
+              0
+            ],
+            0,
+            []
+          ],
+          {
+            "who": {
+              "skin": 1,
+              "hair_colour": "hair_1",
+              "top": "clothes_cool",
+              "family": "clothes_warm",
+              "cut": "dress",
+              "hair": "hair_short",
+              "trade": "",
+              "with": "none",
+              "wreath": {
+                "model": "wreath"
+              },
+              "pose": "stand"
+            },
+            "at": [
+              1.6,
+              0
+            ],
+            "turn": 0
+          }
+        ],
+        16.0
+      ],
+      [
+        "garland, lanterns, pennants",
+        6.4,
+        1.35,
+        [
+          {
+            "string": [
+              "garland",
+              [
+                -2.2,
+                2.3,
+                0
+              ],
+              [
+                2.2,
+                2.3,
+                0
+              ],
+              0.35
+            ]
+          },
+          {
+            "string": [
+              "lanterns",
+              [
+                -2.2,
+                1.75,
+                0
+              ],
+              [
+                2.2,
+                1.75,
+                0
+              ],
+              0.3
+            ]
+          },
+          {
+            "string": [
+              "pennants",
+              [
+                -2.2,
+                0.95,
+                0
+              ],
+              [
+                2.2,
+                0.95,
+                0
+              ],
+              0.25
+            ]
+          }
+        ],
+        6.0
+      ],
+      [
+        "banner, banner_cloth",
+        9.5,
+        1.5,
+        [
+          {
+            "banner": "red",
+            "at": [
+              -2.4,
+              0
+            ]
+          },
+          {
+            "banner": "yellow",
+            "at": [
+              -0.8,
+              0
+            ]
+          },
+          {
+            "banner": "blue",
+            "at": [
+              0.8,
+              0
+            ]
+          },
+          {
+            "banner": "green",
+            "at": [
+              2.4,
+              0
+            ]
+          },
+          {
+            "who": {
+              "skin": 2,
+              "hair_colour": "hair_4",
+              "top": "clothes_warm",
+              "family": "clothes_cool",
+              "cut": "dress",
+              "hair": "hair_bun",
+              "trade": "",
+              "with": "none",
+              "pose": "stand"
+            },
+            "at": [
+              0,
+              0.8
+            ],
+            "turn": 0
+          }
+        ],
+        8.0
+      ],
+      [
+        "long_table, long_bench",
+        4.6,
+        0.45,
+        [
+          [
+            "long_table",
+            [
+              0,
+              0
+            ],
+            0,
+            []
+          ],
+          [
+            "long_bench",
+            [
+              0,
+              -0.7
+            ],
+            0,
+            []
+          ],
+          [
+            "long_bench",
+            [
+              0,
+              0.7
+            ],
+            180,
+            []
+          ],
+          {
+            "who": {
+              "trade": "",
+              "doing": "eat",
+              "top": "green"
+            },
+            "at": [
+              -0.8,
+              -0.7
+            ],
+            "up": 0.42,
+            "turn": 0
+          },
+          {
+            "who": {
+              "trade": "",
+              "doing": "eat",
+              "size": "child",
+              "top": "clothes_warm"
+            },
+            "at": [
+              0,
+              -0.7
+            ],
+            "up": 0.42,
+            "turn": 0
+          }
+        ],
+        30.0
+      ],
+      [
+        "stage",
+        8.2,
+        1.0,
+        [
+          [
+            "stage",
+            [
+              0,
+              0
+            ],
+            0,
+            []
+          ],
+          {
+            "who": {
+              "skin": 1,
+              "hair_colour": "hair_2",
+              "top": "wall_lit",
+              "family": "snow",
+              "cut": "dress",
+              "hair": "hair_short",
+              "trade": "",
+              "with": "none",
+              "doing": "celebrate"
+            },
+            "at": [
+              -0.75,
+              -0.1
+            ],
+            "up": 0.36,
+            "turn": 10
+          }
+        ],
+        16.0
+      ],
+      [
+        "candles, bouquet, wreath",
+        2.6,
+        0.35,
+        [
+          [
+            "candles",
+            [
+              -0.5,
+              0
+            ],
+            0,
+            []
+          ],
+          [
+            "bouquet",
+            [
+              0.12,
+              0
+            ],
+            20,
+            []
+          ],
+          [
+            "wreath",
+            [
+              0.6,
+              0.05
+            ],
+            0,
+            []
+          ],
+          {
+            "who": {
+              "trade": "",
+              "cut": "dress",
+              "top": "path",
+              "pose": "carry",
+              "item": {
+                "model": "bouquet"
+              }
+            },
+            "at": [
+              -0.1,
+              -1.0
+            ],
+            "turn": 10
+          }
+        ],
+        28.0
+      ]
+    ]
+  ]
+}
