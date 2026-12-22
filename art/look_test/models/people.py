@@ -277,10 +277,12 @@ def apron(person: kit.Building, paint: str, wide_: float = 0.92, low_: float = 0
         person.add(part, colour, tone=0.6, lods=lods)
 
 
-def hoop(radius: float, z: float, thick: float, tall: float = 1.0, lumps: float = 0.0) -> bmesh.types.BMesh:
+def hoop(
+    radius: float, z: float, thick: float, tall: float = 1.0, lumps: float = 0.0, around: int = 28, sides: int = 8
+) -> bmesh.types.BMesh:
     """A ring round the body, for belts, cuffs and scarves."""
     part = bmesh.new()
-    around, sides, rings = 28, 8, []
+    rings = []
     for i in range(around):
         angle = math.tau * i / around
         fat = thick * (1.0 + lumps * math.sin(angle * 5 + 1.0))
@@ -557,6 +559,134 @@ def haircuts(person: kit.Building, styles: tuple) -> None:
             person.add(kit.tube(line, [0.018, 0.019, 0.006], 6), paint, tone=0.8)
 
 
+def mantle(person: kit.Building, paint: str, wide: float, hem, tufts=None, sides: int = 32) -> None:
+    """Something round the shoulders that opens downward. `hem` says how far down it goes at
+    each angle, and `tufts` how much its surface goes in and out. Inside it's folded back up."""
+
+    def radius(angle: float, z: float) -> float:
+        behind = max(math.sin(angle), 0.0)
+        # Wider where the shoulders are, so they stay inside when an arm goes up.
+        side = math.cos(angle) ** 2 * kit.smoothstep(0.705, 0.645, z) * (1.0 - 0.6 * kit.smoothstep(0.58, 0.48, z))
+        wide_here = (wide - 0.030 * behind) * kit.smoothstep(0.70, 0.50, z) + 0.088 * side
+        # And over whatever hangs down in front.
+        wide_here += 0.026 * max(-math.sin(angle), 0.0) * kit.smoothstep(0.700, 0.640, z)
+        return 0.110 + wide_here + 0.05 * kit.smoothstep(0.48, 0.24, z)
+
+    for lods, count, shares in (
+        ((0,), sides, (0.0, 0.16, 0.36, 0.56, 0.78, 1.0)),
+        ((1,), 14, (0.0, 0.35, 0.70, 1.0)),
+    ):
+        part = bmesh.new()
+        tone = part.verts.layers.float.new("tone")
+        rings = []
+        for i, share in enumerate((*shares, -1.0, -2.0)):
+            ring = []
+            for k in range(count):
+                angle = math.tau * k / count
+                low = hem(angle)
+                z = 0.705 - (0.705 - low) * max(share, 0.0)
+                r = radius(angle, z)
+                if share < 0.0:
+                    z = low + (0.010 if share == -1.0 else 0.09)
+                    r = radius(angle, z) - (0.022 if share == -1.0 else 0.05)
+                bump = tufts(k, i) if tufts and lods == (0,) and 0.0 < share else 0.0
+                r += 0.016 * bump
+                vert = part.verts.new((r * math.cos(angle), r * math.sin(angle) * FLAT, z - 0.008 * bump))
+                vert[tone] = 0.55 + 0.35 * bump
+                ring.append(vert)
+            rings.append(ring)
+        for a, b in zip(rings, rings[1:], strict=False):
+            for k in range(count):
+                j = (k + 1) % count
+                part.faces.new((a[k], a[j], b[j], b[k]))
+        part.faces.new(reversed(rings[0]))
+        part.faces.new(rings[-1])
+        person.add(part, paint, lods=lods)
+
+
+def hanging(at: Vector) -> dict:
+    """Bends at the waist, and stays behind the legs."""
+    spine = kit.smoothstep(0.34, 0.52, at.z)
+    return {"hips": 1.0 - spine, "spine": spine}
+
+
+def wool(k: int, i: int) -> float:
+    """Tufts, one next to the other: from 0 to 1."""
+    return 0.5 + 0.5 * math.sin(k * 2.35 + i * 1.9) * math.cos(k * 0.9 - i * 2.6)
+
+
+def weather_clothes(person: kit.Building) -> None:
+    """What people put on for rain and winter, over anything a trade wears."""
+    person.part("cape")
+    # Goes with the hood. Short in front and at the sides, so arms are free, and long behind.
+    person.bone = hanging
+
+    def cape_hem(angle: float) -> float:
+        behind = max(math.sin(angle), 0.0)
+        return 0.485 - 0.205 * kit.smoothstep(0.10, 0.62, behind) + 0.006 * math.sin(angle * 9)
+
+    mantle(person, "own_accent", 0.140, cape_hem)
+    person.bone = "spine"
+    person.add(kit.blob(0.027, 1.0, 0.0, 1), "lamplight", Matrix.Translation((0.0, -0.150, 0.632)))
+
+    person.part("sleeves")
+    for name in SIDES.values():
+        elbow, hand = (Vector(BONES[f"{joint}_{name}"][0]) for joint in ("fore", "wrist"))
+        person.bone = f"fore_{name}"
+        person.add(kit.blob(0.052, 1.0, 0.0, 1), "own_top", Matrix.Translation(elbow), tone=0.55)
+        end = elbow.lerp(hand, 0.80)
+        person.add(kit.tube([elbow, elbow.lerp(end, 0.5), end], [0.050, 0.047, 0.048], 8), "own_top", tone=0.55)
+
+    person.part("mittens")
+    for side, name in SIDES.items():
+        elbow, hand = (Vector(BONES[f"{joint}_{name}"][0]) for joint in ("fore", "wrist"))
+        way = (hand - elbow).normalized()
+        person.bone = f"wrist_{name}"
+        person.add(kit.blob(0.061, 1.05, 0.0, 2), "own_accent", Matrix.Translation(hand + way * 0.006))
+        thumb = hand + Vector((-side * 0.030, -0.048, 0.006))
+        person.add(kit.blob(0.026, 1.2, 0.0, 1), "own_accent", Matrix.Translation(thumb))
+        cuff = [hand - way * d for d in (0.066, 0.047, 0.028)]
+        person.add(kit.tube(cuff, [0.050, 0.060, 0.048], 8), "own_accent-light")
+
+    person.part("scarf")
+    # Knitted and thick, up to the chin, with one end in front and one behind.
+    person.bone = "spine"
+    person.add(hoop(0.118, 0.655, 0.046, 0.86, 0.07, 16, 6), "own_accent")
+    person.add(hoop(0.112, 0.700, 0.038, 0.80, -0.08, 16, 5), "own_accent-light")
+    for x, y in ((0.062, -1), (-0.050, 1)):
+        # It lies on the sheepskin.
+        ways = ((1.0, 0.125, 0.660), (1.1, 0.196, 0.602), (1.2, 0.236, 0.552), (1.25, 0.256, 0.500))
+        line = [Vector((x * wide, y * far, z)) for wide, far, z in ways]
+        person.add(flat_band(line, 0.042, 0.020), "own_accent")
+        end = line[-1]
+        person.block("own_accent-light", (0.088, 0.040, 0.026), tuple(end + Vector((0, 0, 0.018))), bevel=0.0)
+        for k in (-1, 0, 1):
+            tassel = end + Vector((k * 0.026, 0, 0.004))
+            person.add(kit.tube([tassel, tassel + Vector((0, 0, -0.034))], [0.011, 0.007], 3), "own_accent", lods=(0,))
+
+    person.part("fur")
+    # A sheepskin round the shoulders, and wool in the boots.
+    person.bone = "spine"
+    mantle(person, "path", 0.156, lambda angle: 0.492 + 0.010 * math.sin(angle * 6), wool, 24)
+    for side, name in SIDES.items():
+        person.bone = f"leg_{name}"
+        ring = kit.turned([(0.068, 0.148), (0.096, 0.176), (0.070, 0.206)], 10)
+        for i, vert in enumerate(ring.verts):
+            out = 1.0 + 0.09 * wool(i, 1)
+            vert.co = Vector((vert.co.x * out, vert.co.y * out, vert.co.z))
+        person.add(ring, "path", put(side * 0.082, 0, 0))
+
+
+def flat_band(points: list, wide: float, thick: float) -> bmesh.types.BMesh:
+    """A strip of cloth that hangs along these points, facing front and back."""
+    band = kit.tube(points, [1.0] * len(points), 6)
+    for vert in band.verts:
+        near = min(points, key=lambda at: (at - vert.co).length)
+        off = vert.co - near
+        vert.co = near + Vector((off.x * wide, off.y * thick, off.z * thick))
+    return band
+
+
 def straw_hat(person: kit.Building) -> None:
     person.bone = "neck"
     lean = Matrix.Translation(HEAD + Vector((0, 0.026, 0.112))) @ Matrix.Rotation(math.radians(-9), 4, "X")
@@ -622,6 +752,21 @@ def hats(person: kit.Building, kinds: tuple) -> None:
         ]
         person.add(kit.tube(rim, [0.021] * 23, 6), "own_accent-light")
         person.add(kit.turned([(0.205, 0.585), (0.215, 0.595), (0.150, 0.665), (0.12, 0.70)], 20), "own_accent")
+    if "fur_hat" in kinds:
+        # For winter: a woolly brim with flaps over the ears, and the family's colour on top.
+        person.part("fur_hat")
+        lean = Matrix.Translation(HEAD + Vector((0, 0.03, 0.095)))
+        top = kit.blob(1.0, 1.0, 0.0, 2)
+        for vert in top.verts:
+            vert.co = Vector((vert.co.x * 0.221, vert.co.y * 0.219, max(vert.co.z, -0.1) * 0.152 + 0.03))
+        person.add(top, "own_accent", lean)
+        person.add(woolly(hoop(0.224, 0.012, 0.042, 1.15, 0.0, 22, 6), 0.006), "path", lean)
+        for side in (-1, 1):
+            flap = kit.blob(1.0, 1.0, 0.0, 2)
+            for vert in flap.verts:
+                vert.co = Vector((vert.co.x * 0.036, vert.co.y * 0.078, vert.co.z * 0.105))
+            at = HEAD + Vector((side * 0.222, 0.018, 0.010))
+            person.add(woolly(flap, 0.004), "path", Matrix.Translation(at) @ Matrix.Rotation(side * 0.10, 4, "Y"))
     if "headscarf" in kinds:
         person.part("headscarf")
         shell = kit.blob(1.0, 1.0, 0.0, 3)
@@ -689,6 +834,16 @@ def hats(person: kit.Building, kinds: tuple) -> None:
         rim = [(0.214, -0.030), (0.238, -0.028), (0.240, 0.004), (0.216, 0.010)]
         person.add(kit.turned(rim, 24), "wall_lit", lean @ Matrix.Rotation(-0.10, 4, "X"))
         person.add(hoop(0.226, 0.018, 0.011, 1.0), "own_accent", lean @ Matrix.Rotation(-0.10, 4, "X"))
+
+
+def woolly(part: bmesh.types.BMesh, much: float) -> bmesh.types.BMesh:
+    """The same thing with tufts."""
+    part.normal_update()
+    ways = [vert.normal.copy() for vert in part.verts]
+    for vert, way in zip(part.verts, ways, strict=True):
+        around = math.atan2(vert.co.y, vert.co.x)
+        vert.co += way * much * math.sin(around * 9.0 + vert.co.z * 50.0)
+    return part
 
 
 def basket(person: kit.Building, at: Vector) -> None:
@@ -1031,6 +1186,12 @@ def from_afar(person: kit.Building, parts: list) -> None:
         "flat_cap": [([(0.25, 0.95), (0.20, 1.04), (0.06, 1.06)], "timber-light", "neck")],
         "hood": [([(0.21, 0.60), (0.235, 0.88), (0.17, 1.04), (0.03, 1.12)], "own_accent", "neck")],
         "headscarf": [([(0.21, 0.77), (0.23, 0.92), (0.16, 1.05), (0.05, 1.085)], "own_accent", "neck")],
+        "fur_hat": [
+            ([(0.262, 0.86), (0.255, 0.99)], "path", "neck"),
+            ([(0.225, 0.99), (0.10, 1.11)], "own_accent", "neck"),
+        ],
+        "cape": [([(0.255, 0.44), (0.12, 0.70)], "own_accent", "spine")],
+        "fur": [([(0.265, 0.50), (0.13, 0.70)], "path", "spine")],
         "brim_hat": [([(0.30, 0.92), (0.215, 0.98), (0.07, 1.10)], "green-dark", "neck")],
         "scholar_cap": [([(0.225, 0.95), (0.27, 1.00), (0.10, 1.08)], "own_top-dark", "neck")],
         "linen_cap": [([(0.235, 0.89), (0.23, 1.01), (0.09, 1.10)], "snow", "neck")],
@@ -1118,8 +1279,14 @@ OWN_BUDGETS = {
     "flour": (130, 60, 20),
     "loaves": (380, 130, 40),
     "hair_fringe": (270, 110, 30),
+    "cape": (560, 120, 40),
+    "fur": (500, 110, 40),
+    "fur_hat": (500, 120, 48),
+    "scarf": (400, 70, 20),
+    "mittens": (240, 56, 20),
+    "sleeves": (130, 44, 20),
 }
-HATS = ("straw_hat", "cap", "flat_cap", "hood", "headscarf", "brim_hat", "scholar_cap", "linen_cap")
+HATS = ("straw_hat", "cap", "flat_cap", "hood", "fur_hat", "headscarf", "brim_hat", "scholar_cap", "linen_cap")
 HAIR = ("hair_fringe", "hair_short", "hair_long", "hair_bun", "hair_braids", "hair_ring", "hair_top", "beard")
 TOOLS = (
     "axe",
@@ -1150,9 +1317,9 @@ SIZES = {
         0.80,
         ("beard", "hair_ring", "robe", "scholar_cap", "linen_cap", "leather", "quill", "flour", *LOADS),
     ),
-    "small_child": (0.44, 0.70, ("stick", "beard", "hair_ring", "robe", "hood", "straw_hat", "leather", *LOADS)),
+    "small_child": (0.44, 0.70, ("stick", "beard", "hair_ring", "robe", "straw_hat", "leather", *LOADS)),
 }
-FOR_CHILDREN = ("basket", "toy", "bread", "cap", "straw_hat", "headscarf", "hood")
+FOR_CHILDREN = ("basket", "toy", "bread", "cap", "straw_hat", "headscarf", "hood", "fur_hat")
 
 
 def person(folder: str, size: str) -> None:
@@ -1172,6 +1339,7 @@ def person(folder: str, size: str) -> None:
     lids(who)
     garments(who)
     overclothes(who)
+    weather_clothes(who)
     haircuts(who, has(HAIR))
     hats(who, has(HATS))
     tools(who, has(TOOLS))

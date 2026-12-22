@@ -168,6 +168,9 @@ var linger_until := 0
 ## settle(). 0 when they're standing still or walking step by step.
 var arrival_tick := 0
 
+## The colours of their skin and hair, as numbers of the palette (see looks.gd).
+var looks := {}
+
 ## How they feel about the god, 0 to 1. Change them with set_trust() and
 ## set_fear() only.
 var trust := 0.0
@@ -176,6 +179,14 @@ var fear := 0.0
 ## The share of the usual speed they walk at until they arrive. Change it with
 ## set_pace() only.
 var pace := 1.0
+
+## How fast mud lets them walk on the way they're on, as a share of the usual (ground.gd).
+var footing := 1.0
+
+## See cold.gd: whether they're at home to warm up, and the hours they were too cold since the
+## last morning.
+var is_warming := false
+var hours_cold := 0
 
 ## The tick `position` was right at, while arrival_tick is set.
 var _position_tick := 0
@@ -191,6 +202,8 @@ func setup(content: Dictionary, starting_needs: Dictionary) -> void:
 	age = float(content["age"])
 	parents.assign(content.get("parents", []))
 	traits = content["traits"].duplicate()
+	for colour: String in content.get("looks", {}):
+		looks[colour] = int(content["looks"][colour])
 	needs = {}
 	for id: String in starting_needs:
 		set_need(id, starting_needs[id])
@@ -347,6 +360,7 @@ func save_state() -> Dictionary:
 		"age": age,
 		"birth_tick": birth_tick,
 		"parents": parents,
+		"looks": looks,
 		"ill_until": ill_until,
 		"is_dying": is_dying,
 		"injured_until": injured_until,
@@ -379,6 +393,9 @@ func save_state() -> Dictionary:
 		"trust": trust,
 		"fear": fear,
 		"pace": pace,
+		"footing": footing,
+		"is_warming": is_warming,
+		"hours_cold": hours_cold,
 		"goals": goals,
 		"carrying": carrying,
 		"reserved": reserved,
@@ -458,6 +475,9 @@ func load_state(state: Dictionary) -> void:
 	set_trust(state.get("trust", trust))
 	set_fear(state.get("fear", fear))
 	pace = state.get("pace", 1.0)
+	footing = state.get("footing", 1.0)  # these three: new in #345
+	is_warming = state.get("is_warming", false)
+	hours_cold = int(state.get("hours_cold", 0))
 	goals = state.get("goals", []).duplicate(true)  # new in #110
 	for goal: Dictionary in goals:
 		for field: String in ["wait_until", "until_tick", "work_until", "last_tick"]:
@@ -484,6 +504,9 @@ func load_state(state: Dictionary) -> void:
 	for field: String in ["until_tick", "work_until"]:
 		if field in task:
 			task[field] = int(task[field])
+	looks = {}
+	for colour: String in state.get("looks", {}):  # new in #382
+		looks[colour] = int(state["looks"][colour])
 	planned_day = int(state.get("planned_day", -1))
 	night_plan = state.get("night_plan", {}).duplicate(true)  # these two: new in #391
 	if not night_plan.is_empty():
@@ -503,6 +526,7 @@ func _set_off(place_id: String, spot: Vector2, world: RefCounted) -> bool:
 	var path: PackedVector2Array = world.find_path(position, spot)
 	if path.is_empty():
 		return false
+	footing = world.ground.footing(position, path)
 	world.ground.tread(position, path)
 	place = ""
 	destination = place_id
@@ -516,7 +540,7 @@ func _set_off(place_id: String, spot: Vector2, world: RefCounted) -> bool:
 ## Walks the whole way to count the ticks, then puts everything back.
 func _ticks_to_walk(distance_per_tick: float) -> int:
 	assert(distance_per_tick > 0.0)
-	var before := [position, _path.duplicate(), place, destination, pace]
+	var before := [position, _path.duplicate(), place, destination, pace, footing]
 	var ticks := 0
 	while is_walking():
 		_walk(distance_per_tick)
@@ -526,6 +550,7 @@ func _ticks_to_walk(distance_per_tick: float) -> int:
 	place = before[2]
 	destination = before[3]
 	pace = before[4]
+	footing = before[5]
 	return ticks
 
 
@@ -548,11 +573,12 @@ func _arrive() -> void:
 	place = destination
 	destination = ""
 	pace = 1.0
+	footing = 1.0
 
 
 ## In meters a tick.
 func _speed(world: RefCounted) -> float:
-	return world.walk_speed * pace * world.ageing.walk_factor(self)
+	return world.walk_speed * pace * footing * world.ageing.walk_factor(self)
 
 
 ## A save has every number as a float.

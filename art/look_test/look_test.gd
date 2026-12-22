@@ -204,6 +204,9 @@ var _ground := ShaderMaterial.new()
 ## Each kind of ground cover, and which number of the mood says how much of it shows.
 var _cover := {}
 var _lamps: Array[OmniLight3D] = []
+## Who's there: what they look like, where they stand, which way they face, and their model.
+var _villagers: Array[Dictionary] = []
+var _dressed_for := ""
 var _sign := Label.new()
 var _smoke: ShaderMaterial
 var _puff := SphereMesh.new()
@@ -328,6 +331,9 @@ func _on_mood_changed(now: Dictionary) -> void:
 	for lamp in _lamps:
 		lamp.light_energy = float(lamp.get_meta("bright")) * float(now["lamps"])
 		lamp.visible = lamp.light_energy > 0.01
+	if _dressed_for != _mood.season + _mood.weather:
+		_dressed_for = _mood.season + _mood.weather
+		_villagers.map(_dress)
 	_fall.show_look(now, _palette)
 	_sign.text = "%s, %s, %s" % [_mood.season, _mood.weather, _mood.time]
 
@@ -429,9 +435,18 @@ func _place(name_of_model: String, at: Vector2, turn := 0.0, size := 1.0) -> Nod
 func _add_person(who: Dictionary, at: Vector2, up := 0.0, turn := 0.0) -> void:
 	var spot := Vector3(at.x, _height_at(at) + up, at.y)
 	_placed.append(["person", spot])
-	var model := _people.place(self, who, spot, turn)
-	if up == 0.0:
-		_people.moves.stand_on(model, _ground_at)
+	_villagers.append({"who": who, "spot": spot, "turn": turn, "on_ground": up == 0.0})
+	_dress(_villagers[-1])
+
+
+## Puts somebody there in clothes for the season and the weather.
+func _dress(one: Dictionary) -> void:
+	if one.has("model"):
+		(one["model"] as Node3D).queue_free()
+	var who := _people.dressed(one["who"], _mood.season, _mood.weather)
+	one["model"] = _people.place(self, who, one["spot"], one["turn"])
+	if one["on_ground"]:
+		_people.moves.stand_on(one["model"], _ground_at)
 
 
 func _ground_at(x: float, z: float) -> float:

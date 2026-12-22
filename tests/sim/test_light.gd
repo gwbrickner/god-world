@@ -100,8 +100,8 @@ func test_a_hearth_burns_when_someone_is_home_and_it_is_mealtime_or_cold() -> vo
 	assert_true(_world.light.is_hearth_lit(house, _world))
 	_world._tick += 4 * 60
 	assert_false(_world.light.is_hearth_lit(house, _world), "half past ten")
-	_world._tick += 30 * DAY
-	assert_true(_world.light.is_hearth_lit(house, _world), "in winter")
+	house.fire_until = _world.tick + 60  # in the cold, see cold.gd
+	assert_true(_world.light.is_hearth_lit(house, _world))
 
 
 func test_oil_waits_for_tools_and_for_food() -> void:

@@ -1,12 +1,12 @@
 {
   "id": "warmth",
   "label": "Warmth",
-  "active": false,
-  "start": 70,
+  "active": true,
+  "start": 90,
   "decay_per_hour": 0,
   "decays_while_asleep": false,
-  "satisfied_by": "none",
+  "satisfied_by": "hearth",
   "refill_per_hour": 0,
-  "act_below": 50,
+  "act_below": 0,
   "urgent_memory": "{name} was freezing"
 }

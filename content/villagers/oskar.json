@@ -4,6 +4,10 @@
   "family": "fenn",
   "house": "fenn_house",
   "age": 38,
+  "looks": {
+    "skin": 1,
+    "hair": 3
+  },
   "parents": [
     "hanne"
   ],
