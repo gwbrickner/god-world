@@ -138,6 +138,8 @@ func _describe(villager: Villager, world: World) -> Dictionary:
 		described["mourning"] = villager.mourning.keys()
 	if not villager.habits.is_empty():
 		described["habits"] = Habits.texts(villager, world)
+	if not villager.treasures.is_empty():
+		described["treasures"] = villager.treasures
 	var guild: String = world.guilds.text(villager, world) if world.routine != null else ""
 	if not guild.is_empty():
 		described["guild"] = guild

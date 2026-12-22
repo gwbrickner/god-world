@@ -1,0 +1,9 @@
+# Copies the real world's backups to the dev server; see infra/README.md. Installed once by hand.
+[Unit]
+Description=god-world: a copy of the real world's backups
+
+[Service]
+Type=oneshot
+ExecStart=%h/godworld-staging/repo/infra/pull-live-backups.sh
+CPUAffinity=7
+Nice=19

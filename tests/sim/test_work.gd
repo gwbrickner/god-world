@@ -36,7 +36,8 @@ func after_each() -> void:
 
 
 func _new_world(changes := {}) -> World:
-	var config := Content.load_object("config", "world")
+	var config := Content.load_object("config", "world").duplicate(true)
+	config["tide"]["on"] = false  # finds stay in their hands after work
 	config.merge(changes, true)
 	var world := NewWorld.create(config)
 	assert_eq(NewWorld.populate(world), "")
@@ -145,6 +146,22 @@ func test_an_urgent_need_comes_first_if_they_can_do_something_about_it() -> void
 	for i in 80:
 		_world.step()
 	assert_eq(_tom.activity, "work")
+
+
+func test_someone_lonely_in_a_storm_stays_in_and_has_no_work_in_hand() -> void:
+	_run_well_to(START + 30)
+	_world.weather._spells.assign([{"kind": "storm", "until": 9999, "cause": "nature"}])
+	for villager: Villager in _world.entities_of("villager"):
+		villager.set_need("social", 40.0)
+		villager.activity = "idle"
+		villager.task = {}
+	for i in 90:
+		_world.step()
+		for villager: Villager in _world.entities_of("villager"):
+			var is_busy: bool = villager.activity in ["work", "forage"]
+			assert_eq(villager.task.is_empty(), not is_busy, villager.name)
+			if villager.activity == "idle" and not villager.is_walking() and i > 40:
+				assert_eq(villager.place, villager.house, villager.name)
 
 
 func test_an_order_comes_first_and_then_they_work_on() -> void:
