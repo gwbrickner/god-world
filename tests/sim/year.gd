@@ -11,6 +11,7 @@ const DAYS_PER_YEAR := 40
 
 var _deaths: Dictionary[String, int] = {}
 var _events: Dictionary[String, int] = {}
+var _outbreaks := 0
 
 
 func _initialize() -> void:
@@ -27,19 +28,31 @@ func _initialize() -> void:
 	if world.has_signal("was_hurt"):
 		world.was_hurt.connect(func(_w: RefCounted, _v: RefCounted) -> void: _add(_events, "hurt"))
 	var food := []
+	var was_outbreak := false
 	var most_tired := 0.0
 	var away := 0
+	var sick := {}
+	var diets := {}
 	while world.tick < years * DAYS_PER_YEAR * DAY:
 		world.step()
 		if world.calendar.minute_of_day(world.tick) != 0:
 			continue
 		village.hold_ages()
+		_outbreaks += int(world.sickness.is_outbreak and not was_outbreak)
+		was_outbreak = world.sickness.is_outbreak
 		food.append(world.farming.days_of_food(world))
 		for villager: RefCounted in world.entities_of("villager"):
 			most_tired = maxf(
 				most_tired, villager.get("tiredness") if "tiredness" in villager else 0.0
 			)
 			away += int(world.ageing.stays_home(villager))
+			if villager.sick_until > 0 and villager.id not in sick:
+				_add(_events, "sick")
+				sick[villager.id] = true
+			elif villager.sick_until == 0:
+				sick.erase(villager.id)
+			var diet: String = world.diet.kind_of(villager, world)
+			diets[diet] = diets.get(diet, 0) + 1
 	var sorted := food.duplicate()
 	sorted.sort()
 	print("RESULT %s" % JSON.stringify(changes))
@@ -58,6 +71,8 @@ func _initialize() -> void:
 			% [world.stores.made.get("food", 0), world.stores.used.get("food", 0)]
 		)
 	)
+	print("  diets, in villager days: %s" % [diets])
+	print("  outbreaks: %d" % _outbreaks)
 	quit()
 
 
