@@ -165,6 +165,8 @@ func _on_courtship(world: World, a: Villager, b: Villager, event: String) -> voi
 	var line: String = COURTSHIPS[event] % [Wording.name_of(a, world), Wording.name_of(b, world)]
 	var is_from_god := event in [Courting.FORBIDDEN, Courting.ALLOWED]
 	_send(world, "god" if is_from_god else "courtship", [a, b], line)
+	if event in [Courting.STARTED, Courting.GOT_ENGAGED]:
+		world.chronicle.add(world.tick, line)  # so the news can tell (#295)
 
 
 func _on_wedding(world: World, a: Villager, b: Villager, guests: Array) -> void:
