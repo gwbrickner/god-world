@@ -8,6 +8,7 @@ const Ageing := preload("res://ageing.gd")
 const Farming := preload("res://farming.gd")
 const Jobs := preload("res://jobs.gd")
 const Light := preload("res://light.gd")
+const Looks := preload("res://looks.gd")
 const Place := preload("res://place.gd")
 const Villager := preload("res://villager.gd")
 
@@ -147,6 +148,7 @@ func _welcome(number: int, today: int, world: RefCounted) -> Villager:
 	var surname := _surname(about, world)
 	newcomer.name = "%s %s" % [first, surname]
 	newcomer.family = surname.to_lower()
+	Looks.give(newcomer, world)
 	var ages: Array = _rules["ages"]
 	newcomer.age = float(floori(lerpf(ages[0], ages[1], Ageing.roll(id, "age", world))))
 	world.ageing.set_birth_tick(newcomer, world)
