@@ -27,11 +27,11 @@ const VILLAGERS_PER_FIELD := 2
 
 ## The ones that these buildings, by id, are for.
 static func lines(offered: Array, world: RefCounted) -> Array:
-	var found := find(offered, world).slice(0, MAX_LINES).map(
-		func(need: Dictionary) -> String: return need["line"]
-	)
+	var found := find(offered, world).map(func(need: Dictionary) -> String: return need["line"])
 	var firewood: String = world.cold.needs_line(world)
-	return found if firewood.is_empty() or found.is_empty() else [firewood] + found
+	if not firewood.is_empty() and not found.is_empty():
+		found.push_front(firewood)
+	return found.slice(0, MAX_LINES)
 
 
 ## What these buildings are needed for, the most pressing first: food, a home, keeping food,

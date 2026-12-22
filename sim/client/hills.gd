@@ -3,12 +3,43 @@ extends RefCounted
 ## on `height_at`, and `mesh` is exactly that surface, so nothing floats or sinks. Flat until
 ## the message comes, and with an older sim.
 
+## How high the sea is that the app draws.
+const SEA_LEVEL := -0.6
+## A place on the shore stands this high: its sand is thin, and has to lie on the ground.
+const SHORE_PLACE := SEA_LEVEL + 0.04
+
 ## The sea is one flat depth in the message, which would give the island a coast of steps. So
-## the ground runs down into it here instead: this deep for each metre from the island's edge.
-const SHORE_SLOPE := 0.5
-const SEA := -1.0
+## here the ground runs down into it, this much for each metre from the island's edge. It's so
+## little that the waterline lies a whole cell outside the island: then the sim's own heights
+## can't bend it.
+const SHORE_SLOPE := 0.2
+const DEEPEST := -2.5
 ## Cells of sea around the sim's grid, for that slope.
-const MARGIN := 2
+const MARGIN := 5
+## The mesh is this many times finer than the sim's grid.
+const FINER := 2
+
+## Around a place on the shore the ground lies just above the sea, and outward from its
+## waterline it runs down into it.
+const DRY := 0.02
+const BAY_SLOPE := 0.15
+const BAY_BLEND := 4.0
+## How much wider a bay gets for each metre outward.
+const BAY_WIDENS := 0.35
+## Farther out than this is only sea.
+const BAY_REACH := 24.0
+
+
+## A place that has the sea in front of it: `out` is the way to the sea, `line` how far along it
+## the water begins, and `half` half of how wide it is there.
+class Bay:
+	extends RefCounted
+	var at := Vector2.ZERO
+	var out := Vector2.ZERO
+	var line := 0.0
+	var half := 0.0
+	var inland := 0.0  # how far the low ground reaches the other way
+
 
 ## Goes up with every change of a height. A path that gets more worn is no reason to draw it all
 ## again.
@@ -17,7 +48,14 @@ var version := 0
 var _size := 0  # cells along each side, with the margin
 var _cell := 1.0
 var _radius := 0.0
-var _heights := PackedFloat32Array()  # in metres, one in the middle of each cell
+var _sent := PackedFloat32Array()  # in metres, one in the middle of each cell
+var _bays: Array[Bay] = []
+
+## What's drawn, on a finer grid.
+var _fine := PackedFloat32Array()
+var _fine_size := 0
+var _fine_cell := 1.0
+var _corners := PackedInt32Array()
 
 
 func apply(body: Dictionary, island_radius: float) -> void:
@@ -25,60 +63,135 @@ func apply(body: Dictionary, island_radius: float) -> void:
 		_cell = body["cell"]
 		_radius = island_radius
 		_size = int(body["size"]) + 2 * MARGIN
-		_heights.resize(_size * _size)
-		_heights.fill(SEA)
+		_sent.resize(_size * _size)
+		for i in _sent.size():
+			_sent[i] = _shore(i)
 		for i: int in body["heights"].size():
 			_set_height(i, body["heights"][i])
-		for i in _heights.size():
-			_heights[i] = maxf(_heights[i], _shore(i))
 	var is_other := "heights" in body
 	for one: Array in body.get("changed", []):
 		is_other = _set_height(int(one[0]), one[1]) or is_other
-	version += int(is_other)
+	if is_other:
+		_refine()
 
 
 func clear() -> void:
 	_size = 0
-	_heights.clear()
+	_sent.clear()
+	_fine.clear()
 	version += 1
 
 
 func is_flat() -> bool:
-	return _heights.is_empty()
+	return _fine.is_empty()
 
 
-## In metres. Between the middles of four cells there are two triangles, as in the mesh.
+func set_bays(bays: Array[Bay]) -> void:
+	if bays.is_empty() and _bays.is_empty():
+		return
+	_bays = bays
+	if not _sent.is_empty():
+		_refine()
+
+
+## In metres. Between the points of the grid there are two triangles, as in the mesh.
 func height_at(x: float, z: float) -> float:
-	if is_flat():
-		return 0.0
-	var across := clampf(x / _cell + (_size - 1) / 2.0, 0.0, _size - 1.001)
-	var along := clampf(z / _cell + (_size - 1) / 2.0, 0.0, _size - 1.001)
-	var first := int(along) * _size + int(across)
-	var u := fmod(across, 1.0)
-	var v := fmod(along, 1.0)
-	var right := _heights[first + 1]
-	var below := _heights[first + _size]
-	if u + v <= 1.0:
-		var corner := _heights[first]
-		return corner + (right - corner) * u + (below - corner) * v
-	var opposite := _heights[first + _size + 1]
-	return opposite + (below - opposite) * (1.0 - u) + (right - opposite) * (1.0 - v)
+	return 0.0 if is_flat() else _between(_fine, _fine_size, _fine_cell, x, z)
 
 
 func mesh() -> ArrayMesh:
-	var tool := SurfaceTool.new()
-	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	tool.set_smooth_group(0)
-	for i in _heights.size():
-		var spot := _spot_of(i)
-		tool.add_vertex(Vector3(spot.x, _heights[i], spot.y))
-	for row in _size - 1:
-		for column in _size - 1:
-			var first := row * _size + column
-			for corner: int in [0, 1, _size, 1, _size + 1, _size]:
-				tool.add_index(first + corner)
-	tool.generate_normals()
-	return tool.commit()
+	var points := PackedVector3Array()
+	points.resize(_fine.size())
+	var half := (_fine_size - 1) / 2.0
+	for i in _fine.size():
+		points[i] = Vector3(
+			(i % _fine_size - half) * _fine_cell, _fine[i], (i / _fine_size - half) * _fine_cell
+		)
+	var normals := PackedVector3Array()
+	normals.resize(points.size())
+	for i in _fine.size():
+		var column := i % _fine_size
+		var row := i / _fine_size
+		var left := _fine[i - int(column > 0)]
+		var right := _fine[i + int(column < _fine_size - 1)]
+		var above := _fine[i - _fine_size * int(row > 0)]
+		var below := _fine[i + _fine_size * int(row < _fine_size - 1)]
+		normals[i] = Vector3(left - right, 2.0 * _fine_cell, above - below).normalized()
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = points
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_INDEX] = _corners_of_grid()
+	var made := ArrayMesh.new()
+	made.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return made
+
+
+## Which points make up the triangles. That never changes, so it's worked out once.
+func _corners_of_grid() -> PackedInt32Array:
+	if _corners.is_empty():
+		for row in _fine_size - 1:
+			for column in _fine_size - 1:
+				var i := row * _fine_size + column
+				for corner: int in [0, 1, _fine_size, 1, _fine_size + 1, _fine_size]:
+					_corners.append(i + corner)
+	return _corners
+
+
+func _refine() -> void:
+	var fine_size := (_size - 1) * FINER + 1
+	if fine_size != _fine_size:
+		_fine_size = fine_size
+		_corners.clear()
+	_fine_cell = _cell / FINER
+	_fine.resize(_fine_size * _fine_size)
+	var half := (_fine_size - 1) / 2.0
+	for i in _fine.size():
+		var x := (i % _fine_size - half) * _fine_cell
+		var z := (i / _fine_size - half) * _fine_cell
+		_fine[i] = _between(_sent, _size, _cell, x, z)
+	for bay in _bays:
+		_cut(bay)
+	version += 1
+
+
+## Lowers the ground of one bay, blending into the hills around it.
+func _cut(bay: Bay) -> void:
+	var half := (_fine_size - 1) / 2.0
+	var middle := Vector2i((bay.at / _fine_cell + Vector2(half, half)).round())
+	var reach := ceili(BAY_REACH / _fine_cell)
+	var room := Rect2i(middle - Vector2i(reach, reach), Vector2i(reach, reach) * 2)
+	room = room.intersection(Rect2i(0, 0, _fine_size, _fine_size))
+	for n in room.get_area():
+		var column := room.position.x + n % room.size.x
+		var row := room.position.y + n / room.size.x
+		var i := row * _fine_size + column
+		var way := Vector2(column - half, row - half) * _fine_cell - bay.at
+		var along := way.dot(bay.out)
+		var wide := bay.half + maxf(along - bay.line, 0.0) * BAY_WIDENS
+		var beyond := Vector2(
+			maxf(absf(way.dot(bay.out.orthogonal())) - wide, 0.0), maxf(-along - bay.inland, 0.0)
+		)
+		var share := 1.0 - smoothstep(0.0, BAY_BLEND, beyond.length())
+		if share <= 0.0:
+			continue
+		var low := SEA_LEVEL + clampf((bay.line - along) * BAY_SLOPE, DEEPEST - SEA_LEVEL, DRY)
+		_fine[i] = minf(_fine[i], lerpf(_fine[i], low, share))
+
+
+static func _between(grid: PackedFloat32Array, size: int, cell: float, x: float, z: float) -> float:
+	var across := clampf(x / cell + (size - 1) / 2.0, 0.0, size - 1.001)
+	var along := clampf(z / cell + (size - 1) / 2.0, 0.0, size - 1.001)
+	var first := int(along) * size + int(across)
+	var u := fmod(across, 1.0)
+	var v := fmod(along, 1.0)
+	var right := grid[first + 1]
+	var below := grid[first + size]
+	if u + v <= 1.0:
+		var corner := grid[first]
+		return corner + (right - corner) * u + (below - corner) * v
+	var opposite := grid[first + size + 1]
+	return opposite + (below - opposite) * (1.0 - u) + (right - opposite) * (1.0 - v)
 
 
 ## `cell` is the sim's number, and its height is in centimetres. Returns whether it's a new one.
@@ -87,15 +200,15 @@ func _set_height(cell: int, centimetres: float) -> bool:
 	if inner <= 0 or cell >= inner * inner:
 		return false
 	var i := (cell / inner + MARGIN) * _size + cell % inner + MARGIN
-	var before := _heights[i]
-	_heights[i] = maxf(centimetres / 100.0, _shore(i))
-	return _heights[i] != before
+	var is_outside := _spot_of(i).length() >= _radius
+	var before := _sent[i]
+	_sent[i] = _shore(i) if is_outside else centimetres / 100.0
+	return _sent[i] != before
 
 
-## How high the shore is outside the island. Inside it, as low as the sea, so the sim decides.
+## How high the ground is outside the island.
 func _shore(i: int) -> float:
-	var beyond := _spot_of(i).length() - _radius
-	return SEA if beyond < 0.0 else maxf(-beyond * SHORE_SLOPE, SEA)
+	return maxf((_radius - _spot_of(i).length()) * SHORE_SLOPE, DEEPEST)
 
 
 func _spot_of(i: int) -> Vector2:

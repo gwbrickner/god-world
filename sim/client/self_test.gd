@@ -96,10 +96,10 @@ func scene_problem() -> String:
 func models_problem() -> String:
 	var with_model := 0
 	for id: String in client.view.place_shapes:
+		with_model += int(not client.view.place_shapes[id] is MeshInstance3D)
 		var model := client.view.place_shapes[id] as PlacedModel
 		if model == null:
 			continue
-		with_model += 1
 		var home: Dictionary = client.model.homes.get(id, {})
 		if model.has_smoke() != (home.get("hearth", false) and model.has_spot("smoke")):
 			return "the smoke over %s is wrong" % id
@@ -114,7 +114,7 @@ func boxes_problem() -> String:
 	client.view.use_models(ModelLibrary.new(""))
 	await get_tree().process_frame
 	for shape in client.view.place_shapes.values():
-		if shape is PlacedModel:
+		if not shape is MeshInstance3D:
 			return "there's still a model on the island"
 	for problem: String in [scene_problem(), village_problem()]:
 		if not problem.is_empty():
