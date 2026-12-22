@@ -85,14 +85,21 @@ static func _today(world: RefCounted) -> int:
 func _lend_tools(workers: Array, world: RefCounted) -> void:
 	if world.stores.totals(world).get(TOOL, 0) > 0:
 		return
+	var lenders: Array = []
+	var is_listed := false
 	for villager: Villager in workers:
 		if villager.tool_uses > 0.0 or not _needs_a_tool(villager) or _owes(villager, TOOL):
 			continue
-		var lenders: Array = world.entities_of("villager").filter(
-			func(other: Villager) -> bool:
-				return other.tool_uses > 0.0 and not world.routine.work.is_worker(other)
+		if not is_listed:
+			# Once for all of them: only workers borrow, and only others lend.
+			is_listed = true
+			lenders = world.entities_of("villager").filter(
+				func(other: Villager) -> bool: return not world.routine.work.is_worker(other)
+			)
+		var with_tools := lenders.filter(
+			func(other: Villager) -> bool: return other.tool_uses > 0.0
 		)
-		var lender := _who_lends(villager, lenders, world)
+		var lender := _who_lends(villager, with_tools, world)
 		if lender == null:
 			continue
 		villager.tool_uses = lender.tool_uses
