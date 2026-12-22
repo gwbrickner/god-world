@@ -12,7 +12,7 @@ const ModelSet := preload("res://client/look/model_set.gd")
 const SHY := 2.4
 const SPREAD := 0.75
 ## How long it takes them to fly to another place, in seconds, and how high they go.
-const FLIES := Vector2(2.6, 3.6)
+const FLIES := Vector2(3.4, 4.6)
 const HIGH := Vector2(2.6, 4.2)
 ## Not all of them take off in the same moment.
 const LATER := 0.45
@@ -181,7 +181,7 @@ func _fly(bird: Bird, delta: float) -> void:
 		return
 	var share := clampf(bird.age / bird.seconds, 0.0, 1.0)
 	# Off at once, and slower toward the end.
-	var way := 1.0 - pow(1.0 - share, 1.7)
+	var way := 1.0 - pow(1.0 - share, 1.4)
 	var before := bird.at
 	bird.at = bird.from.lerp(bird.to, way)
 	bird.at.y += bird.high * sin(PI * pow(way, 0.75))
@@ -229,9 +229,14 @@ func _draw() -> void:
 		var open := 0.0
 		if bird.is_flying and bird.age > 0.0:
 			var left := bird.seconds - bird.age
-			open = smoothstep(0.0, 0.12, bird.age) * (1.0 if place < 0 else smoothstep(0.0, 0.25, left))
+			open = (
+				smoothstep(0.0, 0.12, bird.age)
+				* (1.0 if place < 0 else smoothstep(0.0, 0.25, left))
+			)
 		var beat := sin((_seconds + i * 0.37) * BEATS * TAU)
 		var tilt := Basis(Vector3.RIGHT, -0.35 * open)
-		var facing := Basis(Vector3.UP, bird.turn) * tilt * Basis.from_scale(Vector3.ONE * bird.size)
+		var facing := (
+			Basis(Vector3.UP, bird.turn) * tilt * Basis.from_scale(Vector3.ONE * bird.size)
+		)
 		multimesh.set_instance_transform(i, Transform3D(facing, bird.at))
 		multimesh.set_instance_custom_data(i, Color(0.25 + 0.85 * beat, open, bird.peck))

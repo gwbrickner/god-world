@@ -74,13 +74,9 @@ func butterflies(places: Array[Vector3], start := 1) -> MultiMeshInstance3D:
 	random.seed = start
 	for i in places.size():
 		var size := random.randf_range(0.85, 1.2)
-		many.set_instance_transform(
-			i, Transform3D(Basis.from_scale(Vector3.ONE * size), places[i])
-		)
+		many.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * size), places[i]))
 		var wings := _column(WINGS[(i + start) % WINGS.size()])
-		many.set_instance_custom_data(
-			i, Color(wings, random.randf(), ROAM / size, PERCH / size)
-		)
+		many.set_instance_custom_data(i, Color(wings, random.randf(), ROAM / size, PERCH / size))
 	var node := _node(many, "butterflies", SEEN)
 	node.custom_aabb = _around(places, Vector3(ROAM + 0.4, 1.6, ROAM + 0.4))
 	node.set_instance_shader_parameter("catches_snow", 0.0)

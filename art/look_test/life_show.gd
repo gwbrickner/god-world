@@ -12,7 +12,10 @@ const BIRD_PLACES: Array[Vector3] = [
 	Vector3(1.6, 0.0, 2.0), Vector3(-4.0, 0.0, -2.0), Vector3(4.6, 0.0, -4.0)
 ]
 const FLOWERS: Array[Vector3] = [
-	Vector3(-1.8, 0.0, 2.6), Vector3(-2.6, 0.0, 1.9), Vector3(-1.1, 0.0, 3.3), Vector3(-2.3, 0.0, 3.5)
+	Vector3(-1.8, 0.0, 2.6),
+	Vector3(-2.6, 0.0, 1.9),
+	Vector3(-1.1, 0.0, 3.3),
+	Vector3(-2.3, 0.0, 3.5)
 ]
 const WALK := 3.1
 const PACE := 0.6
@@ -58,7 +61,9 @@ func _ready() -> void:
 		part.visible = not part.name.begins_with("sea")
 	add_child(_water.rings_of("fishing_spot", jetty.global_transform, SEA_LEVEL))
 	for i in 34:
-		var at := FLOWERS[i % FLOWERS.size()] + Vector3(sin(i * 2.4), 0.0, cos(i * 2.4)) * (i % 7) * 0.16
+		var at := (
+			FLOWERS[i % FLOWERS.size()] + Vector3(sin(i * 2.4), 0.0, cos(i * 2.4)) * (i % 7) * 0.16
+		)
 		_models.place(self, ["daisy", "poppy", "buttercup", "grass"][i % 4], at, i * 50.0)
 	add_child(_life.butterflies(FLOWERS))
 	add_child(_life.fireflies(FLOWERS.slice(0, 2)))
@@ -128,7 +133,9 @@ func _on_mood_changed(now: Dictionary) -> void:
 	for key: String in ["grass", "near_hills", "far_hills"]:
 		_ground.set_shader_parameter(key, _palette.color(key))
 	_ground.set_shader_parameter("path_color", _palette.color("path"))
-	_ground.set_shader_parameter("meadow", _palette.color("grass").lerp(_palette.color("green"), 0.4))
+	_ground.set_shader_parameter(
+		"meadow", _palette.color("grass").lerp(_palette.color("green"), 0.4)
+	)
 
 
 ## Flat, and then down into the sea.

@@ -58,7 +58,11 @@ def sparrow(folder: str) -> None:
     for side in (1, -1):
         it.add(kit.blob(0.017, 1.0, 0.0, 1), "wall_lit", Matrix.Translation((side * 0.018, -0.068, 0.118)), tone=0.6)
         it.add(kit.blob(0.0062, 1.0, 0.0, 1), "eyes", Matrix.Translation((side * 0.024, -0.079, 0.133)), tone=0.4)
-        leg = [Vector((side * 0.015, 0.004, 0.045)), Vector((side * 0.017, 0.0, 0.002)), Vector((side * 0.017, -0.026, 0.002))]
+        leg = [
+            Vector((side * 0.015, 0.004, 0.045)),
+            Vector((side * 0.017, 0.0, 0.002)),
+            Vector((side * 0.017, -0.026, 0.002)),
+        ]
         it.add(kit.tube(leg, [0.0038, 0.0034, 0.0020], 4), "clay", tone=0.4)
     beak = kit.turned([(0.011, 0.0), (0.001, 0.026)], 5)
     it.add(beak, "dark_wood", Matrix.Translation((0, -0.086, 0.123)) @ Matrix.Rotation(math.radians(98), 4, "X"))
