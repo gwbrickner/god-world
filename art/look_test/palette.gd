@@ -69,5 +69,5 @@ func color(key: String) -> Color:
 		"straw":
 			found = found.lerp(Color(String(_constant["lamplight"])), 0.34)
 		"warm":
-			found = found.lerp(Color(String(_constant["clothes_warm"])), 0.28)
+			found = found.lerp(Color(String(_constant["clothes_warm"])), 0.25)
 	return found

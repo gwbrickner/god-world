@@ -88,7 +88,7 @@ Until Gemini is set up, `builder` also writes villager content and `lead` does a
 
 - `sim/` — Godot 4.7.x, GDScript. One project builds both the headless server and the PC client.
 - `brain/` — Python 3 service (FastAPI). Thought queue, villager memory, prompt building. Talks to llama.cpp's OpenAI-compatible HTTP server.
-- `panel/` — phone and web panel (stack chosen by lead when phase 6 starts).
+- `panel/` — phone and web panel: plain JavaScript modules, no framework, no build step (decision 0036).
 - `content/` — JSON data files (items, buildings, actions, techs, eras, needs, traits, events). Every file must validate against `schemas/`.
 - Storage — SQLite for world state and villager memory.
 - `tests/` — sim soak tests, brain tests, content checks. `make test` runs everything.

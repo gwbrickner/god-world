@@ -44,7 +44,7 @@ const PEOPLE := [
 			"legs": "timber",
 			"family": "clothes_cool",
 		},
-		Vector2(7.75, 5.2),
+		Vector2(7.98, 5.27),
 		0.0,
 		70.0
 	],
@@ -61,7 +61,7 @@ const PEOPLE := [
 			"legs": "dark_wood",
 			"family": "clothes_warm",
 		},
-		Vector2(10.35, 1.95),
+		Vector2(10.62, 1.62),
 		0.0,
 		130.0
 	],
