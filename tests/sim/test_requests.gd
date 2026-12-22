@@ -3,6 +3,8 @@ extends "board_test.gd"
 
 
 func test_approving_makes_a_site_with_builders() -> void:
+	# something for builders to work with (#372)
+	_world.stores._change(_world.entities["food_store"].stock, "wood", 40)
 	_ask("mira")
 	_world.requests.answer("request-1", "yes", _world)
 	assert_eq(_open(), [])
