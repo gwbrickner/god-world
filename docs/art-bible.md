@@ -4,7 +4,7 @@ What god-world looks like, for anyone who makes a model, a texture, an icon or a
 
 ## The look in one line
 
-A cozy storybook island in bold seasonal colours, read through a hand-kept parchment chronicle.
+A cozy storybook island in bold seasonal colours, low-poly but rich in handmade detail, read through a hand-kept parchment chronicle.
 
 ## Colours
 
@@ -26,6 +26,26 @@ Every model picks from these. No other hues. One step lighter or darker is fine 
 | Clothes, cool | `#2F7F93` |
 | Lamplight, lit windows | `#FFD267` |
 | Snow | `#FBFDFE` |
+
+### People
+
+| Use | Colours |
+| --- | --- |
+| Skin | `#F6D3B0` `#E8B888` `#CC9060` `#9E673F` `#7D5136` |
+| Hair | `#D8A74E` `#AE5529` `#6E4527` `#3B2B24` |
+| Hair, elders | `#B8B1A8` |
+| Eyes | `#2E1F1A` |
+
+### Light colours
+
+| Use | Colour |
+| --- | --- |
+| Sun | `#FFF1E0` |
+| Glow around the sun | `#FFF1CF` |
+| Shade, from above | `#AEB6EA` |
+| Shade, from below | `#E2C8A6` |
+
+These four are the look test's (#323) and may still move a little.
 
 ### Changes with the season
 
@@ -65,8 +85,18 @@ A tint over the whole scene, on top of any season. It's never a separate set of 
 - **No outlines in the 3D world.** Shapes, light and colour do that work, so every model needs a clear silhouette from above, from the side and from far away.
 - Chunky and rounded. Every edge has a small bevel that catches light. No razor-sharp corners.
 - A little too big where it's charming: roofs, chimneys, doors, tree crowns.
-- 3 to 5 colours a model. In greyscale it still reads.
+- 3 to 5 main colours a model. In greyscale it still reads.
 - Colour shifts gently across a roof, a wall or a field, as if painted by hand. No photo textures, no gloss.
+
+## Detail
+
+**Low-poly, but very detailed** (Graeson, decision 0052). Look closely anywhere, and there's something made with care.
+
+- Detail is made of shapes: layers of thatch, joints and pegs, single stones, planks, hinges, folds, tufts of grass. Never noise, and never a photo.
+- Big shapes first, then medium, then small. If the big shape isn't charming in plain grey, no detail will save it.
+- It gathers where life happens: doors, paths, workplaces, gardens. Open land is calmer, so the eye can rest.
+- Everything has a reason. Someone put the axe in that block and hung out that washing.
+- Models have levels of detail. From far above only the big and medium shapes are left, and it still looks right.
 
 ## Scale (*start*)
 
@@ -86,7 +116,7 @@ People and doors are the same size everywhere, because that's how the eye judges
 ## Villagers
 
 - A big round head, a short rounded body, simple arms with no fingers, small feet.
-- Two dot eyes and a little colour in the cheeks. No nose or mouth detail.
+- Two dot eyes and a little colour in the cheeks. No nose or mouth detail. The richness is in the clothes: folds, belts, aprons, rolled sleeves, hoods and boots.
 - Clothes and one prop show the trade: a basket, an axe, an apron. Families share a colour accent.
 - Children are smaller with an even bigger head. Elders stoop a little and have grey hair.
 
@@ -112,7 +142,7 @@ People and doors are the same size everywhere, because that's how the eye judges
 | Judge a model in the game, from the real camera | Judge it alone in Blender |
 | Recolour a free pack to this palette | Drop a pack in as it comes |
 | A few deliberate marks of wear | Dirt and noise on everything |
-| Leave calm, empty space | Add clutter, rivets and random detail |
+| Rich detail with a reason, and calm land around it | Clutter, rivets and random detail |
 | Icons drawn in our style | Emoji, stock icons, gradient washes, glossy plastic |
 
 ## How something gets in
