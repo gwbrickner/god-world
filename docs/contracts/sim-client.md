@@ -191,7 +191,7 @@ Adding an optional field isn't a breaking change. Removing or renaming a field, 
 
 #327. A snapshot can have `village_says`: up to 3 short lines on how the village sees its god, such as that people wait for gifts, or that one family gets more than the others.
 
-#329. A power in `world_static` can have `asks`: `text`, `hour` or both, which the client asks for and sends in `use_power`. While an omen is in the sky, a snapshot has `omen` with its `until_tick`.
+#329. A power in `world_static` can have `asks`: `text`, `hour` or both, which the client asks for and sends in `use_power`. While an omen is in the sky, a snapshot has `omen` with its `until_tick`. `dreaming` has the ids of those who are asleep and dreaming what the god sent them, so that clients can show it over their roof.
 
 #330, decision 0058. A power with a `step` (1 to 5) is a punishment. `villager_detail` has `punished` for whoever had one lately: the highest `step`, and `until_tick`, when it's forgotten. Clients offer step 5 only for somebody who's at 4, and the sim checks it either way. `struck` is the cause of death of the last step.
 
