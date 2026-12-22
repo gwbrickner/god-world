@@ -1,0 +1,454 @@
+extends Node3D
+## What grows by itself: grass, flowers, bushes, stones and single trees. Where they could grow
+## comes from the world's id, once and for all. What people build or tread on only takes some of
+## them away, and they come back when it's gone. So the same world looks the same everywhere.
+
+const Hills := preload("res://client/hills.gd")
+const ModelLibrary := preload("res://client/model_library.gd")
+const ModelSet := preload("res://client/look/model_set.gd")
+
+## Drawn together in squares this wide, so that what's out of view costs nothing.
+const SQUARE := 14.0
+const FADES_AT := 70.0
+## So many are looked at in one frame after a change. All of them at once would be seen.
+const SQUARES_A_FRAME := 5
+## The map of where nothing grows, in cells to a side and metres for each.
+const WIDE := 256
+const CELL := 0.5
+
+## How many of each there could be. Open land is calm, and the edges of the island are fuller.
+const CLUMPS := 2400
+const DRIFTS := 110
+const FLOWERS := 170
+const CLOVER := 90
+const BUSHES := 46
+const ROCKS := 30
+const TREES := 34
+## Trees keep to the outer part of the island, and this far from anything.
+const TREES_FROM := 0.52
+const TREE_ROOM := 3.2
+const LEAVES_PER_TREE := 60
+const BY_A_WALL := 260
+
+const TREE_FILES: Array[String] = ["tree", "tree_02", "tree_03"]
+const FLOWER_KINDS: Array[String] = ["daisy", "poppy", "buttercup", "daisy"]
+const ROCK_KINDS: Array[String] = ["rock", "rock_02"]
+const FLAT_THINGS: Array[String] = ["grass", "clover", "fallen_leaf"]
+## Never closer to the water's level than this.
+const ABOVE_SEA := 0.35
+const SHORE_FROM := 0.65
+
+
+## One plant that could grow somewhere.
+class Plant:
+	extends RefCounted
+	var kind := ""
+	var at := Vector2.ZERO
+	var turn := 0.0
+	var size := 1.0
+	var room := 0.0  # how far from anything it has to be
+
+
+var _library: ModelLibrary
+var _hills: Hills
+var _seed := ""
+var _radius := 0.0
+var _all: Dictionary[Vector2i, Array] = {}  # square -> the plants that could be there
+var _trees: Array[Plant] = []
+var _beside: Dictionary[String, Array] = {}  # place id -> the plants along its walls
+var _taken := PackedByteArray()
+var _blocked := PackedByteArray()  # the same without the walls: grass comes right up to them
+var _to_do := {}  # squares where something is different, for the next frames
+var _stale := {}  # squares to draw again even with the same plants
+var _news := []  # what grow() was told, until there's time for it
+var _thinking := -1  # the task that thinks of the plants
+var _areas := {}  # everything that was in the way last time
+var _drawn: Dictionary[Vector2i, Array] = {}  # square -> its MultiMeshInstance3Ds
+var _drawn_trees: Dictionary[Plant, Node3D] = {}
+var _kept: Dictionary[Vector2i, Array] = {}  # square -> the plants that are drawn there
+var _beside_walls := {}  # place id -> the footprint that its plants were put along
+var _low := PackedByteArray()  # where there's sea or beach
+var _hills_version := -1
+var _look := {}
+var _meshes := {}
+
+
+func _init(hills: Hills) -> void:
+	_hills = hills
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		_wait_for_thinking()
+
+
+## Forgets everything: another world, or another library. Thinking of all the plants takes a
+## while, so it's done on the side.
+func start(library: ModelLibrary, world: String, radius: float) -> void:
+	_wait_for_thinking()
+	_clear()
+	_library = library
+	_seed = world
+	_radius = radius
+	_meshes.clear()
+	_beside.clear()
+	_all.clear()
+	_trees.clear()
+	_hills_version = -1
+	_to_do.clear()
+	_news = []
+	if library.people() != null:  # the models are there
+		_thinking = WorkerThreadPool.add_task(_think_of_plants)
+
+
+func _wait_for_thinking() -> void:
+	if _thinking >= 0:
+		WorkerThreadPool.wait_for_task_completion(_thinking)
+		_thinking = -1
+
+
+## `walls` are the footprints of buildings by place id, and `busy` every other spot where nothing
+## grows. It shows over the next frames.
+func grow(walls: Dictionary, busy: Array[Rect2]) -> void:
+	_news = [walls, busy]
+
+
+## Only the squares around what's different are looked at again.
+func _hear_news() -> void:
+	var walls: Dictionary = _news[0]
+	var busy: Array[Rect2] = _news[1]
+	_news = []
+	if _all.is_empty():
+		return
+	for id: String in _beside.keys():
+		if id not in walls or _beside_walls[id] != walls[id]:
+			_beside.erase(id)
+	for id: String in walls:
+		if id not in _beside:
+			_beside[id] = _along_walls(id, walls[id])
+			_beside_walls[id] = walls[id]
+	_to_do.merge(_mark_taken(walls, busy))
+
+
+func _process(_delta: float) -> void:
+	if _thinking >= 0:
+		if not WorkerThreadPool.is_task_completed(_thinking):
+			return
+		_wait_for_thinking()
+	if not _news.is_empty():
+		_hear_news()
+	elif not _to_do.is_empty():
+		_look_at_squares(_to_do.keys().slice(0, SQUARES_A_FRAME))
+
+
+## Everything that would come with the next frames, at once.
+func finish() -> void:
+	_wait_for_thinking()
+	if not _news.is_empty():
+		_hear_news()
+	_look_at_squares(_to_do.keys())
+
+
+## Draws these squares again if something else grows there now.
+func _look_at_squares(squares: Array) -> void:
+	var by_square: Dictionary[Vector2i, Array] = {}
+	for square: Vector2i in squares:
+		_to_do.erase(square)
+		by_square[square] = _all.get(square, []).filter(_can_grow)
+	for plants: Array in _beside.values():
+		for plant: Plant in plants:
+			var square := _square_of(plant.at)
+			if square in by_square and not _is_marked(_blocked, plant.at):
+				by_square[square].append(plant)
+	for square: Vector2i in by_square:
+		if square in _stale or _kept.get(square, []) != by_square[square]:
+			_stale.erase(square)
+			_clear_square(square)
+			_draw_square(square, by_square[square])
+			_kept[square] = by_square[square]
+	for tree in _trees:
+		if _square_of(tree.at) not in by_square:
+			continue
+		var can_grow := _can_grow(tree)
+		if can_grow and tree not in _drawn_trees:
+			_draw_tree(tree)
+		elif can_grow:
+			_drawn_trees[tree].position = _place_of(tree).origin
+		elif tree in _drawn_trees:
+			_drawn_trees[tree].queue_free()
+			_drawn_trees.erase(tree)
+	if not _look.is_empty():
+		show_season(_look)
+
+
+## Fewer tufts and flowers in autumn, and nearly none in winter.
+func show_season(look: Dictionary) -> void:
+	_look = look
+	var share := _library.materials().strength("plants") if _library != null else 1.0
+	for square: Vector2i in _drawn:
+		for many: MultiMeshInstance3D in _drawn[square]:
+			var shown := _share_of(many.get_meta("kind"), look) * share
+			many.multimesh.visible_instance_count = roundi(many.multimesh.instance_count * shown)
+
+
+## How many there are of a kind right now, for tests.
+func count(kind: String) -> int:
+	var found := 0
+	for square: Vector2i in _drawn:
+		for many: MultiMeshInstance3D in _drawn[square]:
+			if many.get_meta("kind") == kind:
+				found += many.multimesh.instance_count
+	return _drawn_trees.size() if kind == "tree" else found
+
+
+static func _share_of(kind: String, look: Dictionary) -> float:
+	match kind:
+		"grass", "tall_grass":
+			return look["tufts"]
+		"fallen_leaf":
+			return look["litter"]
+		"bush", "rock", "rock_02":
+			return 1.0
+	return look["flowers"]
+
+
+func _think_of_plants() -> void:
+	var random := RandomNumberGenerator.new()
+	random.seed = ("plants" + _seed).hash()
+	for i in TREES:
+		var tree := _plant("tree", _somewhere(random, TREES_FROM), 0.9, 1.15, random)
+		tree.kind = TREE_FILES[random.randi() % TREE_FILES.size()]
+		tree.room = TREE_ROOM
+		var is_free := _trees.all(
+			func(other: Plant) -> bool: return other.at.distance_to(tree.at) > TREE_ROOM
+		)
+		if is_free:
+			_trees.append(tree)
+			for leaf in LEAVES_PER_TREE:
+				var off := Vector2.from_angle(random.randf() * TAU) * absf(random.randfn(0.0, 1.7))
+				_add(_plant("fallen_leaf", tree.at + off, 0.7, 1.3, random))
+			for tuft in 40:
+				var off := Vector2.from_angle(random.randf() * TAU) * random.randf_range(0.45, 1.5)
+				_add(_plant("grass", tree.at + off, 0.5, 1.05, random))
+	for i in CLUMPS:
+		_clump("grass", _somewhere(random), random.randi_range(7, 15), 0.42, random)
+	for i in DRIFTS:
+		var middle := _somewhere(random, 0.22)
+		var way := Vector2.from_angle(random.randf() * TAU)
+		for n in random.randi_range(18, 40):
+			var off := way * random.randfn(0.0, 1.7) + way.orthogonal() * random.randfn(0.0, 0.55)
+			_add(_plant("tall_grass", middle + off, 0.7, 1.3, random))
+	for i in FLOWERS:
+		var kind := FLOWER_KINDS[random.randi() % FLOWER_KINDS.size()]
+		_clump(kind, _somewhere(random), random.randi_range(4, 8), 0.4, random)
+	for i in CLOVER:
+		_add(_plant("clover", _somewhere(random), 0.8, 1.6, random))
+	for i in BUSHES:
+		var bush := _plant("bush", _somewhere(random, 0.35), 0.8, 1.8, random)
+		bush.room = 1.2
+		_add(bush)
+	for i in ROCKS:
+		var rock := _plant(ROCK_KINDS[i % 2], _somewhere(random, 0.4), 0.7, 1.6, random)
+		rock.room = 0.8
+		_add(rock)
+	# Mixed, so that a season can show only some of them and leave no bare spots.
+	for square: Vector2i in _all:
+		_mix(_all[square], random)
+
+
+func _along_walls(id: String, walls: Rect2) -> Array:
+	var random := RandomNumberGenerator.new()
+	random.seed = ("walls" + _seed + id).hash()
+	var found := []
+	for i in BY_A_WALL:
+		var side := random.randi() % 4
+		var along := random.randf()
+		var out := 0.08 + absf(random.randfn(0.0, 0.28))
+		var at := walls.position + walls.size * Vector2(along, 0.0) - Vector2(0.0, out)
+		match side:
+			1:
+				at = walls.position + Vector2(walls.size.x * along, walls.size.y + out)
+			2:
+				at = walls.position + Vector2(-out, walls.size.y * along)
+			3:
+				at = walls.position + Vector2(walls.size.x + out, walls.size.y * along)
+		var kind := "grass" if i % 9 else FLOWER_KINDS[random.randi() % FLOWER_KINDS.size()]
+		found.append(_plant(kind, at, 0.7, 1.3 if i % 7 else 1.9, random))
+	return found
+
+
+## Somewhere on the island. `from` is how much of it is left out in the middle.
+func _somewhere(random: RandomNumberGenerator, from := 0.0) -> Vector2:
+	var out := sqrt(lerpf(from * from, 1.0, random.randf())) * _radius
+	return Vector2.from_angle(random.randf() * TAU) * out
+
+
+func _clump(
+	kind: String, middle: Vector2, number: int, spread: float, random: RandomNumberGenerator
+) -> void:
+	for i in number:
+		var off := Vector2(random.randfn(0.0, spread), random.randfn(0.0, spread))
+		_add(_plant(kind, middle + off, 0.6, 1.35, random))
+
+
+static func _plant(
+	kind: String, at: Vector2, small: float, large: float, random: RandomNumberGenerator
+) -> Plant:
+	var plant := Plant.new()
+	plant.kind = kind
+	plant.at = at
+	plant.turn = random.randf() * TAU
+	plant.size = random.randf_range(small, large)
+	return plant
+
+
+func _add(plant: Plant) -> void:
+	_all.get_or_add(_square_of(plant.at), []).append(plant)
+
+
+static func _square_of(at: Vector2) -> Vector2i:
+	return Vector2i((at / SQUARE).floor())
+
+
+static func _mix(plants: Array, random: RandomNumberGenerator) -> void:
+	for i in range(plants.size() - 1, 0, -1):
+		var j := random.randi() % (i + 1)
+		var kept: Plant = plants[i]
+		plants[i] = plants[j]
+		plants[j] = kept
+
+
+## Returns the squares where something is different now.
+func _mark_taken(walls: Dictionary, busy: Array[Rect2]) -> Dictionary:
+	var squares := {}
+	if _hills_version != _hills.version:
+		_hills_version = _hills.version
+		_find_low_ground()
+		for square: Vector2i in _all.keys() + _kept.keys():
+			squares[square] = true
+			_stale[square] = true  # every plant stands at another height
+	var areas := {}
+	for area: Rect2 in walls.values() + busy:
+		areas[area] = true
+	for area: Rect2 in areas.keys() + _areas.keys():
+		if area in areas and area in _areas:
+			continue
+		var low := _square_of(area.position - Vector2.ONE * TREE_ROOM)
+		var high := _square_of(area.end + Vector2.ONE * TREE_ROOM)
+		for x in range(low.x, high.x + 1):
+			for y in range(low.y, high.y + 1):
+				squares[Vector2i(x, y)] = true
+	_areas = areas
+	_blocked = _low.duplicate()
+	for area in busy:
+		_mark(_blocked, area)
+	_taken = _blocked.duplicate()
+	for area: Rect2 in walls.values():
+		_mark(_taken, area)
+	return squares
+
+
+static func _mark(map: PackedByteArray, area: Rect2) -> void:
+	var low := _cell_of(area.position + Vector2(CELL, CELL) / 2.0)
+	var high := _cell_of(area.end - Vector2(CELL, CELL) / 2.0)
+	for row in range(maxi(low.y, 0), mini(high.y + 1, WIDE)):
+		for column in range(maxi(low.x, 0), mini(high.x + 1, WIDE)):
+			map[row * WIDE + column] = 1
+
+
+func _find_low_ground() -> void:
+	_low.resize(WIDE * WIDE)
+	_low.fill(0)
+	for i in _low.size():
+		var at := (Vector2(i % WIDE, i / WIDE) + Vector2(0.5, 0.5)) * CELL - _half()
+		var out := at.length()
+		if out > _radius * SHORE_FROM:  # only bays and the beach are low
+			_low[i] = int(
+				out > _radius or _hills.height_at(at.x, at.y) < Hills.SEA_LEVEL + ABOVE_SEA
+			)
+
+
+static func _half() -> Vector2:
+	return Vector2(WIDE, WIDE) * CELL / 2.0
+
+
+static func _cell_of(at: Vector2) -> Vector2i:
+	return Vector2i(((at + _half()) / CELL).floor())
+
+
+func _can_grow(plant: Plant) -> bool:
+	if _is_marked(_taken, plant.at):
+		return false
+	if plant.room == 0.0:
+		return true
+	for i in 8:
+		var way := Vector2.from_angle(TAU * i / 8.0) * plant.room
+		if _is_marked(_taken, plant.at + way) or _is_marked(_taken, plant.at + way / 2.0):
+			return false
+	return true
+
+
+static func _is_marked(map: PackedByteArray, at: Vector2) -> bool:
+	var cell := _cell_of(at)
+	if cell.x < 0 or cell.y < 0 or cell.x >= WIDE or cell.y >= WIDE:
+		return true
+	return map[cell.y * WIDE + cell.x] == 1
+
+
+func _draw_square(square: Vector2i, plants: Array) -> void:
+	var kinds := {}
+	for plant: Plant in plants:
+		kinds.get_or_add(plant.kind, []).append(plant)
+	for kind: String in kinds:
+		var many := MultiMesh.new()
+		many.transform_format = MultiMesh.TRANSFORM_3D
+		many.mesh = _mesh_of(kind)
+		many.instance_count = kinds[kind].size()
+		for i in many.instance_count:
+			many.set_instance_transform(i, _place_of(kinds[kind][i]))
+		var drawn := MultiMeshInstance3D.new()
+		drawn.multimesh = many
+		drawn.set_meta("kind", kind)
+		if kind in FLAT_THINGS:
+			drawn.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			drawn.visibility_range_end = FADES_AT
+		drawn.set_instance_shader_parameter("lit", 0.0)
+		drawn.set_instance_shader_parameter("sways", ModelSet.sway(kind))
+		drawn.set_instance_shader_parameter("late", 0.55 if kind == "bush" else 0.0)
+		add_child(drawn)
+		_drawn.get_or_add(square, []).append(drawn)
+
+
+func _place_of(plant: Plant) -> Transform3D:
+	var turned := Basis(Vector3.UP, plant.turn).scaled(Vector3.ONE * plant.size)
+	return Transform3D(
+		turned, Vector3(plant.at.x, _hills.height_at(plant.at.x, plant.at.y), plant.at.y)
+	)
+
+
+func _mesh_of(kind: String) -> Mesh:
+	if kind not in _meshes:
+		_meshes[kind] = _library.model_set().shared_mesh(kind)
+	return _meshes[kind]
+
+
+func _draw_tree(tree: Plant) -> void:
+	var at := _place_of(tree).origin
+	var turn := rad_to_deg(tree.turn)
+	_drawn_trees[tree] = _library.model_set().place(self, tree.kind, at, turn, tree.size)
+
+
+func _clear_square(square: Vector2i) -> void:
+	for many: Node3D in _drawn.get(square, []):
+		many.queue_free()
+	_drawn.erase(square)
+
+
+func _clear() -> void:
+	for square: Vector2i in _drawn.keys():
+		_clear_square(square)
+	_kept.clear()
+	_areas.clear()
+	for tree: Node3D in _drawn_trees.values():
+		tree.queue_free()
+	_drawn_trees.clear()

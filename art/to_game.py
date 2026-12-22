@@ -32,6 +32,11 @@ LOOK = [
     "gestures.gd",
     "gesture_layer.gd",
     "lead.gd",
+    "mood.gd",
+    "weather_fall.gd",
+    "shaders/ground.gdshader",
+    "shaders/sky.gdshader",
+    "shaders/falling.gdshader",
     "poser.gd",
     "scaffolding.gd",
     "feet.gd",
@@ -58,6 +63,10 @@ LOOK += sorted(path.relative_to(LOOK_TEST).as_posix() for path in (LOOK_TEST / "
 OTHERS = ["building_site", "grave", "scaffold", "open_fire", "lead", "adult", "elder", "child", "small_child"]
 # What comes out on a big day. big_days.json says what stands where.
 OTHERS += ["flower_arch", "garland", "string", "paper_lantern", "pennant", "banner", "banner_cloth"]
+# What stands around a house.
+OTHERS += ["chopping_block", "barrel", "bench"]
+# What grows by itself. It's drawn many at a time, so the app needs to know nothing about it.
+COVER = ["grass", "tall_grass", "clover", "daisy", "poppy", "buttercup", "fallen_leaf", "rock", "rock_02"]
 OTHERS += ["long_table", "long_bench", "stage", "candles", "bouquet"]
 # Models have the name of their content file, except for these.
 OTHER_NAMES = {"lamp_oil": "oil", "pen": "animal_pen"}
@@ -73,6 +82,7 @@ CLASSES = {
     "Poser": "poser",
     "Feet": "feet",
     "Lead": "lead",
+    "Mood": "mood",
     "Scaffolding": "scaffolding",
 }
 # What the god sends down.
@@ -163,6 +173,8 @@ def wanted() -> dict[Path, bytes]:
         for entry in things.values():
             for name in files_of(entry):
                 files[SIM / "models" / era / f"{name}.glb"] = (LOOK_TEST / "models" / f"{name}.glb").read_bytes()
+    for name in COVER:
+        files[SIM / "models" / FIRST_ERA / f"{name}.glb"] = (LOOK_TEST / "models" / f"{name}.glb").read_bytes()
     return files
 
 
