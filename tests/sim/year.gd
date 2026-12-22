@@ -36,6 +36,7 @@ func _initialize() -> void:
 	)
 	if world.has_signal("was_hurt"):
 		world.was_hurt.connect(func(_w: RefCounted, _v: RefCounted) -> void: _add(_events, "hurt"))
+	var society: RefCounted = load(here.path_join("society.gd")).new(world)
 	var food := []
 	var was_outbreak := false
 	var most_tired := 0.0
@@ -47,6 +48,7 @@ func _initialize() -> void:
 		if world.calendar.minute_of_day(world.tick) != 0:
 			continue
 		village.hold_ages()
+		society.count(world, world.chronicle.lines_since(_last_tick, 100))
 		for line: String in world.chronicle.lines_since(_last_tick, 100):
 			if "Too much" in line or "recovered" in line or "seed" in line:
 				_add(_land, line)
@@ -81,6 +83,10 @@ func _initialize() -> void:
 			% [sorted[0], sorted[sorted.size() / 2], food[-1]]
 		)
 	)
+	var years_low := []
+	for first in range(0, food.size(), DAYS_PER_YEAR):
+		years_low.append(snappedf(food.slice(first, first + DAYS_PER_YEAR).min(), 0.1))
+	print("  lowest days of food in each year: %s" % [years_low])
 	print("  hazards: %s, most tired %.2f" % [_events, most_tired])
 	print("  days in bed or too small to leave home, all together: %d" % away)
 	print(
@@ -98,6 +104,7 @@ func _initialize() -> void:
 			% [world.farming.fields(world).size(), world.farming.fields_with_seed]
 		)
 	)
+	society.report(world)
 	quit()
 
 
