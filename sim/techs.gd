@@ -156,18 +156,27 @@ func add_points(id: String, points: float, world: RefCounted) -> void:
 		_learn(id, world)
 
 
-## For each scholar's thought: `scholar_points` to a tech they can learn now. Until ideas are
-## matched to techs (#311), to the one closest to done, the first by id if it's a tie.
-func add_scholar_points(world: RefCounted, id := "") -> void:
-	var can := learnable()
-	if can.is_empty():
-		return
-	if id.is_empty() or id not in can:
-		id = can[0]
-		for other: String in can:
-			if _share_done(other) > _share_done(id):
-				id = other
-	add_points(id, _rules["scholar_points"], world)
+## What they can learn now, closest to done first and then by id.
+func closest() -> Array:
+	var ids := learnable()
+	ids.sort_custom(
+		func(a: String, b: String) -> bool:
+			var ahead := _share_done(a) - _share_done(b)
+			return a < b if ahead == 0.0 else ahead > 0.0
+	)
+	return ids
+
+
+## A scholar's idea was about this one (#311).
+func add_idea_points(id: String, world: RefCounted) -> void:
+	add_points(id, _rules["idea_points"], world)
+
+
+## For every other thought of a scholar: `scholar_points` to the one closest to done.
+func add_scholar_points(world: RefCounted) -> void:
+	var can := closest()
+	if not can.is_empty():
+		add_points(can[0], _rules["scholar_points"], world)
 
 
 func _share_done(id: String) -> float:

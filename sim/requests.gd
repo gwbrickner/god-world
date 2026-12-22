@@ -42,7 +42,6 @@ const MAX_LISTED := 8
 
 ## For the GitHub issue about an idea, until the game has villages with names and eras.
 const VILLAGE := "the first village"
-const ERA := "medieval"
 
 ## How many there have ever been. Ids come from it, so an answer can't be about a later one.
 var made := 0
@@ -422,7 +421,7 @@ static func _issue_text(request: Dictionary, world: RefCounted) -> String:
 	if names.size() > 1:
 		lines.append("Backed by: %s" % ", ".join(names.slice(1)))
 	lines.append("Village: %s" % VILLAGE)
-	lines.append("Era: %s" % ERA)
+	lines.append("Era: %s" % world.eras.current)
 	# Whoever makes it puts these in content/fulfilments/, see close_made().
 	lines.append("request: %s/%s" % [world.world_id, request["id"]])
 	return "\n\n".join(lines)
