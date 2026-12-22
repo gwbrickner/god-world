@@ -6,7 +6,6 @@ extends RefCounted
 ## Builders fetch what's missing from the stores and work with what is there: with
 ## half of the wood, half of the building goes up.
 
-const Chronicle := preload("res://chronicle.gd")
 const Content := preload("res://content.gd")
 const Items := preload("res://items.gd")
 const Place := preload("res://place.gd")
@@ -332,11 +331,9 @@ static func _build(villager: Villager, site: Place, world: RefCounted) -> bool:
 		return true
 	var is_first := _is_first(site, world)
 	site.finish(kind(site.building)["place"])
-	if is_first:
-		var line := "The first %s was finished" % kind(site.building)["label"]
-		world.chronicle.keep(world.tick, Chronicle.FIRST, line)
-	else:
-		world.chronicle.add(world.tick, "The %s was finished" % site.label)
+	var what: String = "first %s" % kind(site.building)["label"] if is_first else site.label
+	var line := "The %s was finished" % what
+	world.happenings.tell("first" if is_first else "built", line, [], world, {"where": site.id})
 	print("world: the %s is finished" % site.label)
 	return false
 

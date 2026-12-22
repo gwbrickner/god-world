@@ -1,0 +1,8 @@
+{
+  "id": "small_talk",
+  "quiet": true,
+  "memory": "talk",
+  "hears": {
+    "them": 0.4
+  }
+}

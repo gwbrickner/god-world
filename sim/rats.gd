@@ -49,7 +49,8 @@ func _come_and_go(store: Place, world: RefCounted) -> void:
 	if not store.has_many_rats and store.rats >= _rules["bad_from"]:
 		store.has_many_rats = true
 		var name := store.label.to_lower().trim_prefix("the ")
-		world.chronicle.add(world.tick, "Rats got into the %s" % name)
+		var more := {"where": store.id, "cause": "nature"}
+		world.happenings.tell("rats", "Rats got into the %s" % name, [], world, more)
 	elif store.rats < _rules["gone_below"]:
 		store.has_many_rats = false
 

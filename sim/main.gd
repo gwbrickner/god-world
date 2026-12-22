@@ -172,7 +172,7 @@ func _start_server(save_dir: String) -> void:
 	_speed.watched_changed.connect(func(is_watched: bool) -> void: _world.set_light(not is_watched))
 	if not _listen_for_clients():
 		return
-	_memories = Memories.new(_world, _brain, _config["memory_importance"])
+	_memories = Memories.new(_world, _brain)
 	_thoughts = Thoughts.new(_brain, _config)
 	_commands = Commands.new(_client_server, _brain, _thoughts)
 	_commands.resume(_world)

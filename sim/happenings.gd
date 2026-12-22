@@ -32,23 +32,26 @@ func _init(config: Dictionary) -> void:
 		_kinds[kind["id"]] = kind
 
 
-## `who` it's about, as villager ids. `more` can have `where` (a place id), the `cause`, and
+## `who` it's about, as villager ids. `more` can have `where` (a place id), what else it was
+## `about` (an id, only for memories), the `cause`, and
 ## who hears of it when that's not who it's about or who stands near: `them` and `near`, as
-## villagers.
+## villagers. And the `tick`, if it wasn't just now.
 func tell(kind: String, text: String, who: Array, world: RefCounted, more := {}) -> void:
 	var about := _kinds[kind]
 	var one := {
-		"tick": world.tick,
+		"tick": more.get("tick", world.tick),
 		"kind": kind,
-		"text": text,
+		"text": text.left(world.chronicle.MAX_LINE),
 		"villager_ids": who,
 		"where": more.get("where", ""),
 		"cause": more.get("cause", UNKNOWN),
 	}
+	if more.get("about") != null:
+		one["about"] = more["about"]
 	if about.get("keep", false):
-		world.chronicle.keep(world.tick, kind, text, who)
+		world.chronicle.keep(one["tick"], kind, text, who)
 	elif not about.get("quiet", false):
-		world.chronicle.add(world.tick, text)
+		world.chronicle.add(one["tick"], text)
 	world.happened.emit(world, one, about.get("memory", ""), _heard(about, one, more, world))
 
 

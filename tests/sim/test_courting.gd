@@ -48,7 +48,7 @@ func before_each() -> void:
 	assert_eq(NewWorld.populate(_world), "")
 	_world.relationships.set_stage("mira", "tom", "")
 	_brain = PretendBrain.new()
-	_listeners = [Memories.new(_world, _brain, _config["memory_importance"])]
+	_listeners = [Memories.new(_world, _brain)]
 	_tom = _world.entities["tom"]
 	_mira = _world.entities["mira"]
 	_ana = _world.entities["ana"]
@@ -150,7 +150,7 @@ func test_a_no_is_remembered_and_blocks_asking_for_some_days() -> void:
 	assert_eq(_asks(_tom), [])
 	assert_eq(_asks(_mira), ["tom"], "they can still change their mind")
 	var memory: Dictionary = _memories_of("courtship")[0]
-	assert_eq(memory["villager_ids"], ["tom", "mira"])
+	assert_eq(memory["villager_ids"], ["mira", "tom"])
 	assert_eq(memory["text"], "Tom asked Mira to court and was turned down")
 	assert_eq(memory["importance"], 0.6)
 	_run(5 * DAY - 1)

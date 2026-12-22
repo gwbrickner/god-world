@@ -64,7 +64,9 @@ func step(world: RefCounted) -> void:
 		var name := place.label.to_lower().trim_prefix("the ")
 		if not place.is_overused and _share(place) < _rules["overused_below"]:
 			place.is_overused = true
-			world.chronicle.add(world.tick, "Too much was taken from the %s" % name)
+			var line := "Too much was taken from the %s" % name
+			world.happenings.tell("land", line, [], world, {"where": place.id})
 		elif place.is_overused and _share(place) >= _rules["recovered_from"]:
 			place.is_overused = false
-			world.chronicle.add(world.tick, "The %s recovered" % name)
+			var line := "The %s recovered" % name
+			world.happenings.tell("land", line, [], world, {"where": place.id})

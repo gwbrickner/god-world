@@ -59,7 +59,7 @@ func _start(offers_per_day: int) -> void:
 	_brain = PretendBrain.new()
 	_listeners = [
 		Plans.new(_world, Thoughts.new(_brain, config)),
-		Memories.new(_world, _brain, config["memory_importance"]),
+		Memories.new(_world, _brain),
 	]
 	_world.step()
 

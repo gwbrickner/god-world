@@ -143,7 +143,7 @@ func test_a_healer_leaves_the_hurt_for_the_gravely_ill() -> void:
 func test_the_chronicle_has_it() -> void:
 	const Memories := preload("res://memories.gd")
 	const BrainLink := preload("res://brain_link.gd")
-	var memories := Memories.new(_world, BrainLink.new(), _config["memory_importance"])
+	var memories := Memories.new(_world, BrainLink.new())
 	assert_not_null(memories)
 	_world.accidents.hurt(_tom, _world)
 	assert_has(_world.chronicle.lines_since(-1, 10), "Tom got hurt at work")

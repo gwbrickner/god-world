@@ -1,0 +1,7 @@
+{
+  "id": "stopped",
+  "memory": "god",
+  "hears": {
+    "them": 0.8
+  }
+}

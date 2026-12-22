@@ -15,15 +15,9 @@ const MAX_LINE := 160
 ## Placeholder. One a day.
 const MAX_NEWS := 200
 
-## Every kind of thing that goes in the history.
+## Two of the kinds in the history. All of them are in content/happenings/.
 const BIRTH := "birth"
 const WEDDING := "wedding"
-const DEATH := "death"
-const FIRST := "first"
-const MADE := "made"
-const TECH := "tech"
-const FEUD := "feud"
-const GUILD := "guild"
 
 ## {tick, kind, text, villager_ids}, oldest first.
 var history: Array[Dictionary] = []

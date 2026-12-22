@@ -1,0 +1,7 @@
+{
+  "id": "courtship",
+  "memory": "courtship",
+  "hears": {
+    "them": 0.6
+  }
+}

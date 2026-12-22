@@ -52,7 +52,7 @@ func before_each() -> void:
 	_world = NewWorld.create(_config)
 	assert_eq(NewWorld.populate(_world), "")
 	_brain = PretendBrain.new()
-	_listeners = [Memories.new(_world, _brain, _config["memory_importance"])]
+	_listeners = [Memories.new(_world, _brain)]
 	_tom = _world.entities["tom"]
 	_mira = _world.entities["mira"]
 	_ana = _world.entities["ana"]

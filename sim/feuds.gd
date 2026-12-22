@@ -7,7 +7,6 @@ extends RefCounted
 ## gets hurt. The numbers are `feuds` in the config, and `on` turns it off.
 
 const Ageing := preload("res://ageing.gd")
-const Chronicle := preload("res://chronicle.gd")
 const Villager := preload("res://villager.gd")
 
 ## A tense talk is a quarrel for two who feel like this about each other, or worse.
@@ -176,7 +175,8 @@ func _may_flare_up(world: RefCounted) -> void:
 		add(a, b, _rules["flare_grudge"], world)
 		world.relationships.nudge(a, b, "tense")
 		var names := [a.name.get_slice(" ", 0), b.name.get_slice(" ", 0), a.activity]
-		world.chronicle.add(world.tick, "%s and %s quarreled at the %s" % names)
+		var line := "%s and %s quarreled at the %s" % names
+		world.happenings.tell("quarrel", line, [a.id, b.id], world, {"where": a.place})
 
 
 static func _first_of(family: String, guests: Array) -> Villager:
@@ -215,12 +215,12 @@ func _start_and_end(world: RefCounted) -> void:
 		var has_reason: bool = families[pair] >= _rules["starts_at"] and pair not in feuding
 		if has_reason and feuding.size() < most and _are_both_here(pair, world):
 			feuding.append(pair)
-			world.chronicle.keep(world.tick, Chronicle.FEUD, "%s are feuding" % _names(pair), [])
+			world.happenings.tell("feud", "%s are feuding" % _names(pair), [], world)
 
 
 func _end(pair: String, how: String, world: RefCounted) -> void:
 	feuding.erase(pair)
-	world.chronicle.keep(world.tick, Chronicle.FEUD, "%s %s" % [_names(pair), how], [])
+	world.happenings.tell("feud", "%s %s" % [_names(pair), how], [], world)
 
 
 static func _are_both_here(pair: String, world: RefCounted) -> bool:
