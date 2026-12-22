@@ -36,6 +36,7 @@ const ROCK_KINDS: Array[String] = ["rock", "rock_02"]
 const FLAT_THINGS: Array[String] = ["grass", "clover", "fallen_leaf"]
 ## Never closer to the water's level than this.
 const ABOVE_SEA := 0.35
+const SHORE_FROM := 0.65
 
 
 ## One plant that could grow somewhere.
@@ -58,6 +59,9 @@ var _beside: Dictionary[String, Array] = {}  # place id -> the plants along its 
 var _taken := PackedByteArray()
 var _blocked := PackedByteArray()  # the same without the walls: grass comes right up to them
 var _to_do := {}  # squares where something is different, for the next frames
+var _stale := {}  # squares to draw again even with the same plants
+var _news := []  # what grow() was told, until there's time for it
+var _thinking := -1  # the task that thinks of the plants
 var _areas := {}  # everything that was in the way last time
 var _drawn: Dictionary[Vector2i, Array] = {}  # square -> its MultiMeshInstance3Ds
 var _drawn_trees: Dictionary[Plant, Node3D] = {}
@@ -73,8 +77,15 @@ func _init(hills: Hills) -> void:
 	_hills = hills
 
 
-## Forgets everything: another world, or another library.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		_wait_for_thinking()
+
+
+## Forgets everything: another world, or another library. Thinking of all the plants takes a
+## while, so it's done on the side.
 func start(library: ModelLibrary, world: String, radius: float) -> void:
+	_wait_for_thinking()
 	_clear()
 	_library = library
 	_seed = world
@@ -85,13 +96,28 @@ func start(library: ModelLibrary, world: String, radius: float) -> void:
 	_trees.clear()
 	_hills_version = -1
 	_to_do.clear()
+	_news = []
 	if library.people() != null:  # the models are there
-		_think_of_plants()
+		_thinking = WorkerThreadPool.add_task(_think_of_plants)
+
+
+func _wait_for_thinking() -> void:
+	if _thinking >= 0:
+		WorkerThreadPool.wait_for_task_completion(_thinking)
+		_thinking = -1
 
 
 ## `walls` are the footprints of buildings by place id, and `busy` every other spot where nothing
-## grows. Only the squares around what's different are looked at again.
+## grows. It shows over the next frames.
 func grow(walls: Dictionary, busy: Array[Rect2]) -> void:
+	_news = [walls, busy]
+
+
+## Only the squares around what's different are looked at again.
+func _hear_news() -> void:
+	var walls: Dictionary = _news[0]
+	var busy: Array[Rect2] = _news[1]
+	_news = []
 	if _all.is_empty():
 		return
 	for id: String in _beside.keys():
@@ -101,19 +127,25 @@ func grow(walls: Dictionary, busy: Array[Rect2]) -> void:
 		if id not in _beside:
 			_beside[id] = _along_walls(id, walls[id])
 			_beside_walls[id] = walls[id]
-	var is_first := _kept.is_empty()
 	_to_do.merge(_mark_taken(walls, busy))
-	if is_first or _kept.is_empty():
-		finish()
 
 
 func _process(_delta: float) -> void:
-	if not _to_do.is_empty():
+	if _thinking >= 0:
+		if not WorkerThreadPool.is_task_completed(_thinking):
+			return
+		_wait_for_thinking()
+	if not _news.is_empty():
+		_hear_news()
+	elif not _to_do.is_empty():
 		_look_at_squares(_to_do.keys().slice(0, SQUARES_A_FRAME))
 
 
 ## Everything that would come with the next frames, at once.
 func finish() -> void:
+	_wait_for_thinking()
+	if not _news.is_empty():
+		_hear_news()
 	_look_at_squares(_to_do.keys())
 
 
@@ -129,7 +161,8 @@ func _look_at_squares(squares: Array) -> void:
 			if square in by_square and not _is_marked(_blocked, plant.at):
 				by_square[square].append(plant)
 	for square: Vector2i in by_square:
-		if _kept.get(square, []) != by_square[square]:
+		if square in _stale or _kept.get(square, []) != by_square[square]:
+			_stale.erase(square)
 			_clear_square(square)
 			_draw_square(square, by_square[square])
 			_kept[square] = by_square[square]
@@ -139,7 +172,9 @@ func _look_at_squares(squares: Array) -> void:
 		var can_grow := _can_grow(tree)
 		if can_grow and tree not in _drawn_trees:
 			_draw_tree(tree)
-		elif not can_grow and tree in _drawn_trees:
+		elif can_grow:
+			_drawn_trees[tree].position = _place_of(tree).origin
+		elif tree in _drawn_trees:
 			_drawn_trees[tree].queue_free()
 			_drawn_trees.erase(tree)
 	if not _look.is_empty():
@@ -288,10 +323,10 @@ func _mark_taken(walls: Dictionary, busy: Array[Rect2]) -> Dictionary:
 	var squares := {}
 	if _hills_version != _hills.version:
 		_hills_version = _hills.version
-		_clear()  # every plant stands at another height
 		_find_low_ground()
-		for square: Vector2i in _all:
+		for square: Vector2i in _all.keys() + _kept.keys():
 			squares[square] = true
+			_stale[square] = true  # every plant stands at another height
 	var areas := {}
 	for area: Rect2 in walls.values() + busy:
 		areas[area] = true
@@ -323,10 +358,14 @@ static func _mark(map: PackedByteArray, area: Rect2) -> void:
 
 func _find_low_ground() -> void:
 	_low.resize(WIDE * WIDE)
+	_low.fill(0)
 	for i in _low.size():
 		var at := (Vector2(i % WIDE, i / WIDE) + Vector2(0.5, 0.5)) * CELL - _half()
-		var is_out := at.length() > _radius
-		_low[i] = int(is_out or _hills.height_at(at.x, at.y) < Hills.SEA_LEVEL + ABOVE_SEA)
+		var out := at.length()
+		if out > _radius * SHORE_FROM:  # only bays and the beach are low
+			_low[i] = int(
+				out > _radius or _hills.height_at(at.x, at.y) < Hills.SEA_LEVEL + ABOVE_SEA
+			)
 
 
 static func _half() -> Vector2:
