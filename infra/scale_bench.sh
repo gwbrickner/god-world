@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # How long a tick of the world takes with more and more villagers (#389), as a Markdown table. Throwaway worlds with
-# the same seed, no model. Minutes of work on one core.
+# the same seed, no model. Times are CPU time of the thread (where /proc has it), so a busy core doesn't
+# stretch them. Minutes of work on one core.
 #
 #   infra/scale_bench.sh [villagers...]      # 30 100 300 500 without any
 #

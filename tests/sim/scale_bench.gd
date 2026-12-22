@@ -29,12 +29,15 @@ const SYSTEMS := [
 	"requests",
 	"light",
 	"water",
+	"favor",
+	"food_year",
 	"belongings",
 	"debts",
 	"wealth",
 	"cold",
 	"routine",
 	"techs",
+	"eras",
 	"reputation",
 	"feuds",
 	"guilds",
@@ -45,7 +48,7 @@ const SYSTEMS := [
 	"habits"
 ]
 const PEOPLE_PER_HOUSE := 5
-const SHOWN := 6
+const SHOWN := 10
 
 
 func _initialize() -> void:
@@ -61,9 +64,9 @@ func _initialize() -> void:
 	var slowest := 0
 	var all := 0
 	for i in ticks:
-		var before := Time.get_ticks_usec()
+		var before := _now()
 		world.step()
-		var took := Time.get_ticks_usec() - before
+		var took := _now() - before
 		all += took
 		slowest = maxi(slowest, took)
 	print(
@@ -100,10 +103,12 @@ func _by_system(world: RefCounted, ticks: int) -> String:
 	var took := {}
 	for i in ticks:
 		world._tick += 1
+		_time(took, "villagers", func() -> void: _step_entities(world, true))
+		_time(took, "other entities", func() -> void: _step_entities(world, false))
+		_time(took, "households", func() -> void: world.Households.step(world))
 		for system: String in SYSTEMS:
-			var before := Time.get_ticks_usec()
-			world.get(system).step(world)
-			took[system] = took.get(system, 0) + Time.get_ticks_usec() - before
+			_time(took, system, func() -> void: world.get(system).step(world))
+		_time(took, "signals", func() -> void: _emit(world))
 	var names := took.keys()
 	names.sort_custom(func(a: String, b: String) -> bool: return took[a] > took[b])
 	var parts := PackedStringArray()
@@ -112,11 +117,40 @@ func _by_system(world: RefCounted, ticks: int) -> String:
 	return ", ".join(parts)
 
 
+## CPU time of this thread in microseconds, so other programs on the core don't count. Falls back to
+## the clock where /proc isn't there.
+func _now() -> int:
+	var file := FileAccess.open("/proc/thread-self/schedstat", FileAccess.READ)
+	if file == null:
+		return Time.get_ticks_usec()
+	return file.get_line().get_slice(" ", 0).to_int() / 1000
+
+
+func _time(took: Dictionary, name: String, work: Callable) -> void:
+	var before := _now()
+	work.call()
+	took[name] = took.get(name, 0) + _now() - before
+
+
+## World.step() steps every entity right after the tide. Villagers apart from the rest.
+func _step_entities(world: RefCounted, is_villager: bool) -> void:
+	for id in world.entities.keys():
+		var entity = world.entities.get(id)
+		if entity != null and (entity.kind == "villager") == is_villager:
+			entity.step(world)
+
+
+func _emit(world: RefCounted) -> void:
+	if world.calendar.minute_of_day(world._tick) == 0:
+		world.midnight.emit(world)
+	world.minute_passed.emit(world)
+
+
 func _save(world: RefCounted, folder: String) -> String:
 	var store := SaveStore.new(folder)
-	var before := Time.get_ticks_usec()
+	var before := _now()
 	var is_saved: bool = store.write(world)
-	var took := (Time.get_ticks_usec() - before) / 1000.0
+	var took := (_now() - before) / 1000.0
 	if not is_saved:
 		return "not saved"
 	var size := 0
