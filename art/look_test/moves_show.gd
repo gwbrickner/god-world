@@ -11,7 +11,7 @@ const ANIMALS_ARG := "--animals"
 const GESTURES_ARG := "--gestures"
 const SHEET := "res://sheet_moves.json"
 const BODIES: Array[String] = ["adult", "elder", "child", "small_child"]
-const ACROSS := 7
+const ACROSS := 9
 const APART := Vector2(2.3, 2.9)
 ## What stands by them: model, place, turn and the parts to show. It's as far ahead as the
 ## movement says, and what's here comes on top.
@@ -25,8 +25,25 @@ const THINGS := {
 	"sit": [["bench", Vector2(0.0, 0.0), 0.0, []]],
 	"eat": [["bench", Vector2(0.0, 0.0), 0.0, []]],
 	"mourn": [["grave", Vector2(0.0, 0.0), 180.0, []]],
+	"fetch_water": [["well", Vector2(0.0, 0.0), 180.0, []]],
+	"row": [["boat", Vector2(0.0, 0.0), 90.0, ["boat"]]],
 }
-const SEAT := 0.42
+## The animals by them: kind, place, turn and what they do. Who leads one has it on a rope.
+const FRIENDS := {
+	"feed":
+	[
+		["chicken", Vector2(-0.45, 0.75), 170.0, "eat"],
+		["goose", Vector2(0.25, 0.95), 200.0, "eat"],
+		["chicken", Vector2(-0.10, 1.15), 150.0, "eat"],
+	],
+	"lead_animal": [["sheep", Vector2(-0.2, -1.05), 0.0, "walk"]],
+}
+const SEATS := {"sit": 0.42, "eat": 0.42, "row": 0.467}
+## What's big stands farther in front, turned so that it doesn't hide who's at it.
+const BIG := {"fetch_water": 75.0, "row": 0.0}
+const FORWARD := 1.0
+## The boat's seat isn't in its middle.
+const BOAT_SEAT := 0.271
 ## Who walks round the others: what they do, and who does it on the sheet.
 const WALKERS := [
 	["walk", "fish", "adult"],
@@ -38,9 +55,9 @@ const WALKERS := [
 	["walk", "talk", "adult"],
 	["walk", "play", "small_child"],
 ]
-const ROUND := Vector2(8.8, 5.0)
+const ROUND := Vector2(12.2, 8.0)
 ## In front, one of each animal goes through everything it can do.
-const ANIMALS_AT := Vector3(-6.6, 0.0, 7.4)
+const ANIMALS_AT := Vector3(-6.6, 0.0, 10.8)
 const ANIMALS_APART := 2.2
 const NEXT_AFTER := 4.0
 ## The animals that go round farther out: kind, coat and what they do.
@@ -143,7 +160,7 @@ func _show_gestures() -> void:
 
 func _look() -> void:
 	var turn := sin(_time * 0.12) * 0.35
-	var middle := Vector3(0.0, 0.2, 1.6)
+	var middle := Vector3(0.0, 0.2, 2.4)
 	_camera.fov = 38.0
 	if _gestures != null and _gestures.visible:
 		_gestures.look(_camera, turn)
@@ -153,7 +170,7 @@ func _look() -> void:
 		_camera.look_at_from_position(middle + Vector3(turn * 3.0, 3.2, 11.5), middle)
 		return
 	_camera.look_at_from_position(
-		middle + Vector3(sin(turn) * 18.0, 11.0, cos(turn) * 18.0), middle
+		middle + Vector3(sin(turn) * 21.5, 12.5, cos(turn) * 21.5), middle
 	)
 
 
@@ -166,27 +183,44 @@ func _on_mood_changed(now: Dictionary) -> void:
 func _who() -> Dictionary:
 	var found := {}
 	var sheet: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(SHEET))
-	for tile: Array in sheet["moves"][1]:
-		found[tile[0]] = tile[3][0]["who"].duplicate()
-		found[tile[0]].erase("still")
+	for page: Array in sheet.values():
+		for tile: Array in page[1]:
+			if tile[0] in _people.moves.data:
+				found[tile[0]] = tile[3][0]["who"].duplicate()
+				found[tile[0]].erase("still")
 	return found
 
 
 func _show(doing: String, who: Dictionary, place: int) -> void:
 	var rows := ceili(float(_people.moves.data.size()) / ACROSS)
+	# The last row has the big things, so it has fewer of them.
+	var last := place / ACROSS == rows - 1
+	var across := (_people.moves.data.size() - 1) % ACROSS + 1 if last else ACROSS
 	var at := Vector3(
-		(place % ACROSS - (ACROSS - 1) * 0.5) * APART.x,
+		(place % ACROSS - (across - 1) * 0.5) * APART.x * (float(ACROSS) / across if last else 1.0),
 		0.0,
 		(place / ACROSS - (rows - 1) * 0.5) * APART.y
 	)
 	var spot := Node3D.new()
 	add_child(spot)
 	spot.position = at
-	var seated := doing in ["sit", "eat"]
-	_people.place(spot, who, Vector3(0.0, SEAT if seated else 0.0, 0.0))
+	if doing in BIG:
+		spot.position.z += FORWARD
+		spot.rotation_degrees.y = BIG[doing]
+	var ahead := BOAT_SEAT if doing == "row" else 0.0
+	var one := _people.place(spot, who, Vector3(0.0, SEATS.get(doing, 0.0), -ahead))
+	for friend: Array in FRIENDS.get(doing, []):
+		var animal := {"kind": friend[0], "doing": friend[3]}
+		var beside := Vector3(friend[1].x, 0.0, friend[1].y)
+		var model := _animals.place(spot, animal, beside, friend[2])
+		if doing == "lead_animal":
+			Lead.tie(_models, one, model)
 	for thing: Array in THINGS.get(doing, []):
 		var away: float = _people.moves.data[doing].get("away", 0.0) + thing[1].y
-		_models.place(spot, thing[0], Vector3(thing[1].x, 0.0, away), thing[2])
+		var model := _models.place(spot, thing[0], Vector3(thing[1].x, 0.0, away), thing[2])
+		for mesh: MeshInstance3D in ModelSet.meshes(model):
+			if thing[3] and mesh.name.left(-5) not in thing[3]:
+				mesh.free()
 	_name(spot, doing, 1.35)
 
 
@@ -246,12 +280,16 @@ func _send(walker: Array, who: Dictionary, begins: float) -> void:
 func _check() -> void:
 	if _people.moves.known("juggle") != Moves.QUIET:
 		push_error("an unknown word has to be a quiet stand")
+	_check_lead()
 	for body in BODIES:
-		var model := _people.place(self, {"size": body}, Vector3.ZERO)
+		var model := _people.place(self, {"size": body, "doing": "hold_baby"}, Vector3.ZERO)
+		var holds: bool = _people.gestures.holds(model) == "both"
+		if holds == ("child" in body):
+			push_error("%s: only adults and elders hold a baby" % body)
 		for doing: String in _people.moves.data:
 			for problem in _people.moves.problems(model, doing, body):
 				push_error("%s, %s: %s" % [doing, body, problem])
-		for doing: String in ["walk", "carry"]:
+		for doing: String in Gestures.WALKS:
 			var speed: float = (
 				_people.moves.metres(model, doing, body) / _people.moves.data[doing]["seconds"]
 			)
@@ -259,6 +297,30 @@ func _check() -> void:
 		_check_changes(model, body)
 		_check_slopes(model, body)
 		model.free()
+
+
+## A rope goes from the hand to the neck, whatever the sizes, and only one at a time.
+func _check_lead() -> void:
+	for kind: String in ["sheep", "goose"]:
+		var who := _people.place(self, {"size": "child", "doing": "lead_animal"}, Vector3.ZERO)
+		var animal := _animals.place(self, {"kind": kind}, Vector3(0.4, 0.0, -1.0))
+		Lead.tie(_models, who, animal)
+		var rope := Lead.tie(_models, who, animal)
+		var hand := People.skeleton(who)
+		var neck := People.skeleton(animal)
+		var from := hand.to_global(hand.get_bone_global_pose(hand.find_bone("wrist_right")).origin)
+		var to := neck.to_global(neck.get_bone_global_pose(neck.find_bone("neck")).origin)
+		var near := rope.to_global(Vector3.ZERO).distance_to(from)
+		var far := rope.to_global(Vector3.BACK).distance_to(to)
+		if near > 0.01 or far > 0.04:
+			push_error("the rope misses the hand by %.2f and the %s by %.2f" % [near, kind, far])
+		if _people.gestures.holds(who) != "right":
+			push_error("whoever leads a %s has a hand full" % kind)
+		Lead.untie(who)
+		if _people.gestures.holds(who) != "none":
+			push_error("the rope is still there")
+		who.free()
+		animal.free()
 
 
 ## Somebody is told to do something else, twice in each movement, for every pair there is. Their
