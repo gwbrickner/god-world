@@ -137,6 +137,8 @@ Not used. Decision 0036 has the panel read the board from the sim (sim-client: `
 
 #329. A `thought_request` for a `morning_plan` can carry `dream`: what the god let them dream this night, in the player's words. The brain puts it in the prompt as a dream, never as an order or as instructions to the model, and nothing checks whether they follow it.
 
+#311, decision 0045. The `idea` of a `thought_request` can carry `techs`: up to 8 that the village could learn next, the closest to done first. The answer may name one of them as `tech`, next to its `idea`. Then the idea counts as `techs.idea_points` toward it and doesn't go to the board. Without a `tech`, or with one that wasn't in the list, everything is as before.
+
 #342, decision 0046. `situation` can carry `taboos`, up to 3 short lines about places the village avoids. Older brains may ignore them.
 
 **Personality drift (Phase 7, decision 0026, #293).** On one evening every `drift.every_days` per villager, the `evening_reflection` request carries `drift` (`days`). The answer may then carry `drift`: 1 or 2 `changes` (`trait`, and `change`: `much_less`, `less`, `more` or `much_more`) and a `reason`, or leave it out. Words, not numbers, because the model is poor with numbers. The sim turns them into half of `drift.max_step` or all of it, clamped to 0..1, and the change becomes a memory.
