@@ -1,0 +1,9 @@
+{
+  "id": "strike",
+  "label": "Strike down",
+  "line": "They die. Only after everything else was tried on them.",
+  "needs": "villager",
+  "dangerous": true,
+  "does": "strike",
+  "step": 5
+}

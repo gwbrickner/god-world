@@ -382,7 +382,7 @@ func test_a_dream_needs_words_and_an_omen_can_have_an_hour() -> void:
 	_menu.hour.select(22)
 	_menu.go.pressed.emit()
 	assert_eq(_used.size(), 1, "a dangerous one asks once more")
-	assert_string_contains(_menu.hint(), "Really?")
+	assert_eq(_menu.hint(), "A comet? This can't be taken back.")
 	_menu.no.pressed.emit()
 	assert_eq(_used.size(), 1)
 	_menu.pick(COMET)

@@ -91,6 +91,9 @@ func hand_out_thoughts(world: RefCounted) -> void:
 		return
 	for villager: Villager in world.entities_of("villager"):
 		if villager.job == Jobs.scholar() and is_worker(villager):
+			var luck := Ageing.roll(villager.id, "idea %d" % world.tick, world)
+			if luck >= world.punishments.idea_factor(villager):
+				continue  # fear leaves little room for ideas
 			if not world.ageing.stays_home(villager):
 				world.idea_due.emit(world, villager)
 

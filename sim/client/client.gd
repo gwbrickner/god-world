@@ -190,7 +190,8 @@ func _meant_at(screen_position: Vector2) -> Dictionary:
 				return {"at": {"x": snappedf(ground.x, 0.01), "z": snappedf(ground.z, 0.01)}}
 		PowerMenu.VILLAGER:
 			var villager := view.villager_for(screen_position)
-			if not villager.is_empty():
+			var those := PowerMenu.people_for(power_menu.power, model)
+			if those.any(func(one: Array) -> bool: return one[2] == villager):
 				return {"target": villager}
 		PowerMenu.PLACE:
 			var place := view.place_at(screen_position)

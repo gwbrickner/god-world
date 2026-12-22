@@ -65,7 +65,8 @@
     "powers",
     "drift",
     "favor",
-    "food_year"
+    "food_year",
+    "punishment"
   ],
   "properties": {
     "id": {
@@ -3644,6 +3645,99 @@
           "minimum": 0.1,
           "maximum": 1,
           "description": "what a field gives in an average year, as a share of a perfect one"
+        }
+      }
+    },
+    "punishment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "withhold_days",
+        "remembered_days",
+        "fair_days",
+        "see_within",
+        "trust_fair",
+        "trust_unfair",
+        "trust_seen_unfair",
+        "fear",
+        "fear_seen",
+        "fear_fades",
+        "crop_loss",
+        "idea_factor"
+      ],
+      "description": "phase 7.6 (#330, decisions 0048 and 0058): the ladder from a warning to the last step",
+      "properties": {
+        "withhold_days": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 400,
+          "description": "#330: how long their household gets no gifts and no answers"
+        },
+        "remembered_days": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4000,
+          "description": "#330: after so many days without a punishment the ladder starts again"
+        },
+        "fair_days": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 400,
+          "description": "#330: a refused order this long ago still makes it fair"
+        },
+        "see_within": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000,
+          "description": "#330: who's this near sees it, in metres"
+        },
+        "trust_fair": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "#330: what they lose for each step when it's fair"
+        },
+        "trust_unfair": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "#330: and when it isn't"
+        },
+        "trust_seen_unfair": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "#330: what those who see an unfair one lose, for each step"
+        },
+        "fear": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "#330: what they fear more, for each step"
+        },
+        "fear_seen": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "#330: and those who see it"
+        },
+        "fear_fades": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "#330: a day, down to where it was before"
+        },
+        "crop_loss": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "#330: what hail takes of a field"
+        },
+        "idea_factor": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "#330: how often scholars have ideas under a lot of fear, as a share of the usual"
         }
       }
     }

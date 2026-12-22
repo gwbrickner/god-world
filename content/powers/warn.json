@@ -1,0 +1,12 @@
+{
+  "id": "warn",
+  "label": "Warn someone",
+  "line": "They hear your voice, and what you say.",
+  "needs": "villager",
+  "dangerous": false,
+  "does": "warn",
+  "step": 1,
+  "asks": [
+    "text"
+  ]
+}
