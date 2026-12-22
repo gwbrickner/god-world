@@ -134,6 +134,7 @@ func _write_rows(db: Object, world: RefCounted) -> bool:
 	meta["self_build_on"] = int(world.self_build.is_on)
 	meta["seed"] = JSON.stringify(world.farming.save_seed())
 	meta["is_outbreak"] = int(world.sickness.is_outbreak)
+	meta["self_build_stopped"] = JSON.stringify(world.self_build.stopped)
 	for key: String in meta:
 		if not _run(db, "INSERT OR REPLACE INTO meta VALUES (?, ?)", [key, str(meta[key])]):
 			return false
@@ -282,6 +283,7 @@ func _read_rows(db: Object) -> Dictionary:
 	saved["is_outbreak"] = meta.get("is_outbreak", "0") == "1"  # new in #317
 	if "self_build_on" in meta:  # new in #302
 		saved["self_build_on"] = meta["self_build_on"] == "1"
+		saved["self_build_stopped"] = JSON.parse_string(meta.get("self_build_stopped", "{}"))
 	return saved
 
 
