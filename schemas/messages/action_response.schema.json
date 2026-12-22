@@ -250,6 +250,11 @@
           "maxLength": 160
         }
       }
+    },
+    "tech": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "description": "phase 8 (#311): the id of one of the request's `idea.techs` that this idea leads to. Only together with `idea`. The sim ignores one that wasn't in the list."
     }
   },
   "allOf": [
@@ -394,5 +399,10 @@
         }
       }
     }
-  ]
+  ],
+  "dependentRequired": {
+    "tech": [
+      "idea"
+    ]
+  }
 }

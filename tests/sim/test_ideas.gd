@@ -39,9 +39,11 @@ func _step_until(is_done: Callable) -> void:
 	fail_test("that never happened")
 
 
-func _give(request: Dictionary, idea: Variant) -> void:
+func _give(request: Dictionary, idea: Variant, tech: Variant = null) -> void:
 	var body := {"re": request["request_id"], "villager_id": request["villager"]["id"]}
 	body.merge({"status": "ok", "idea": idea, "reason": "I looked at the hill."})
+	if tech != null:
+		body["tech"] = tech
 	_brain.received.emit(_world, "action_response", body)
 
 
@@ -125,6 +127,35 @@ func test_an_idea_goes_on_the_board_once() -> void:
 	assert_eq(_askers(_open()[0]), ["mira"])
 	_give(requests[1], WINDMILL.merged({"title": "A Windmill"}, true))
 	assert_eq(_open().size(), 1, "it's there already")
+
+
+func test_an_idea_that_leads_somewhere_helps_with_that_and_stays_off_the_board() -> void:
+	for i in DAY:
+		_world.step()
+	var requests := _requests()
+	var techs: Array = requests[0]["idea"]["techs"]
+	assert_between(techs.size(), 1, 8)
+	assert_eq(
+		techs.map(func(t: Dictionary) -> int: return t.size()),
+		techs.map(func(_t: Dictionary) -> int: return 3)
+	)
+	var id: String = techs[-1]["id"]
+	var before: float = _world.techs.progress.get(id, 0.0)
+	_give(requests[0], WINDMILL, id)
+	assert_eq(_open(), [])
+	assert_eq(_world.techs.progress[id], before + 120.0)
+	var line := "Mira has an idea that could lead to %s: a windmill" % techs[-1]["label"].to_lower()
+	assert_has(_world.chronicle.lines_since(-1, 200), line)
+	_give(requests[1], WINDMILL, "something_unknown")
+	assert_eq(_open()[0]["title"], "a windmill", "as if it had none")
+
+
+func test_the_closest_to_done_comes_first() -> void:
+	var can: Array = _world.techs.learnable()
+	assert_gt(can.size(), 2)
+	_world.techs.progress[can[2]] = 50.0
+	assert_eq(_world.techs.closest()[0], can[2])
+	assert_eq(_world.techs.closest()[1], can[0], "and then by id")
 
 
 func test_no_idea_is_fine_too() -> void:

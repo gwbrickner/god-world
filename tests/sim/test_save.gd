@@ -150,7 +150,7 @@ func test_save_format_v6() -> void:
 				"value":
 				(
 					'{"calm_until":0,"nest":[],"since_day":0,"stash":{},'
-					+ '"theft_days":[],"treasures":[],"visiting":""}'
+					+ '"theft_days":[],"told_season":-1,"treasures":[],"visiting":""}'
 				),
 				"type": "text"
 			},

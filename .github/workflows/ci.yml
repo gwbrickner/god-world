@@ -1,5 +1,6 @@
 # The single required check for main is the `ci` job at the bottom, which the
-# ruleset requires. It passes only if the Linux checks and the Windows test pass.
+# ruleset requires. It passes only if every job above it passes. The jobs run side by
+# side, and a new label doesn't run the tests again for code that passed them (decision 0059).
 name: ci
 
 on:
@@ -13,6 +14,7 @@ permissions:
   contents: read
   pull-requests: write  # the review gate adds `hold` to new engine/brain PRs
   issues: write
+  checks: read  # `before` looks for tests that passed already
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -23,7 +25,36 @@ env:
   GODOT_VERSION: 4.7.2-stable
 
 jobs:
+  # Lead takes `hold` off after the review, and that starts a new run for the same commit. Its
+  # tests have passed by then, so they don't run again. Everything else runs them: a push, a new
+  # PR, an edited description. Main runs all of them again after the merge.
+  before:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      passed: ${{ steps.look.outputs.passed }}
+    steps:
+      - name: Have the tests passed for this commit?
+        id: look
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IS_LABEL: ${{ github.event.action == 'labeled' || github.event.action == 'unlabeled' }}
+          CHECKS: repos/${{ github.repository }}/commits/${{ github.event.pull_request.head.sha }}/check-runs
+        run: |
+          passed=false
+          if [ "$IS_LABEL" = true ]; then
+            passed=true
+            good='.check_runs[] | select(.app.slug == "github-actions" and .conclusion == "success") | .name'
+            names="$(gh api "$CHECKS?filter=all&per_page=100" --paginate --jq "$good")"
+            for job in linux "unit (1)" "unit (2)" windows; do
+              grep -qxF "$job" <<< "$names" || { echo "not yet: $job"; passed=false; }
+            done
+          fi
+          echo "passed=$passed" | tee -a "$GITHUB_OUTPUT"
+
   linux:
+    needs: before
+    if: needs.before.outputs.passed != 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -62,36 +93,52 @@ jobs:
       - name: Infra script tests
         run: make test-infra
 
-      - name: Cache Godot
-        id: godot-cache
-        uses: actions/cache@v6.1.0
+      - uses: ./.github/actions/godot
         with:
-          path: ~/godot
-          key: godot-${{ env.GODOT_VERSION }}-linux-x86_64
+          version: ${{ env.GODOT_VERSION }}
 
-      - name: Download Godot
-        if: steps.godot-cache.outputs.cache-hit != 'true'
-        run: |
-          mkdir -p ~/godot && cd ~/godot
-          zip="Godot_v${GODOT_VERSION}_linux.x86_64.zip"
-          base="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}"
-          curl -fsSLO "$base/$zip"
-          curl -fsSLO "$base/SHA512-SUMS.txt"
-          grep " $zip\$" SHA512-SUMS.txt | sha512sum -c -
-          unzip -q "$zip"
-          mv "Godot_v${GODOT_VERSION}_linux.x86_64" godot
-          rm "$zip"
-
-      - name: Sim headless smoke test
+      - name: Sim, everything but the unit tests
         run: |
           ~/godot/godot --headless --version
-          make test-sim GODOT="$HOME/godot/godot"
+          make test-links test-soak GODOT="$HOME/godot/godot"
 
       - name: Art checks
         run: make test-art GODOT="$HOME/godot/godot"
 
-      # Decision 0023: Windows is tested automatically. Build the client here,
-      # where Godot already is, and hand it to the Windows job.
+  # The sim's unit tests, half of the files each.
+  unit:
+    needs: before
+    if: needs.before.outputs.passed != 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - uses: ./.github/actions/godot
+        with:
+          version: ${{ env.GODOT_VERSION }}
+
+      - name: Unit tests
+        run: make test-unit GODOT="$HOME/godot/godot" UNIT_PART="${{ matrix.part }}/2"
+
+  # Decision 0023: Windows is tested automatically. Build the client here and hand it to the
+  # Windows job.
+  export:
+    needs: before
+    if: needs.before.outputs.passed != 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - uses: ./.github/actions/godot
+        with:
+          version: ${{ env.GODOT_VERSION }}
+
       - name: Cache Godot export templates
         uses: actions/cache@v6.1.0
         with:
@@ -109,7 +156,7 @@ jobs:
           retention-days: 14
 
   windows:
-    needs: linux
+    needs: export
     runs-on: windows-latest
     timeout-minutes: 30
     defaults:
@@ -160,7 +207,7 @@ jobs:
 
   # The required check. It fails unless every job above passed.
   ci:
-    needs: [linux, windows]
+    needs: [before, linux, unit, windows]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -195,13 +242,17 @@ jobs:
           fi
           echo "No hold."
 
-      - name: Linux and Windows both passed
+      - name: Every test passed, now or before for this commit
         env:
+          BEFORE: ${{ needs.before.result }}
+          PASSED: ${{ needs.before.outputs.passed }}
           LINUX: ${{ needs.linux.result }}
+          UNIT: ${{ needs.unit.result }}
           WINDOWS: ${{ needs.windows.result }}
         run: |
-          echo "linux: $LINUX, windows: $WINDOWS"
-          [ "$LINUX" = success ] && [ "$WINDOWS" = success ]
+          echo "passed before: $PASSED, linux: $LINUX, unit: $UNIT, windows: $WINDOWS"
+          [ "$BEFORE" = success ]
+          [ "$PASSED" = true ] || [ "$LINUX $UNIT $WINDOWS" = "success success success" ]
 
   # After a green run on main: the Windows client as the `latest` pre-release, which
   # anyone can download without signing in (decision 0038). Never on pull requests.

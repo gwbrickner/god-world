@@ -77,6 +77,11 @@ func walked(id: String, at: Vector3, soft: float, is_snow: bool, size := 1.0) ->
 	_next = (_next + 1) % MOST
 
 
+## How much rain stands on the ground, from 0 to 1: a print ends where a puddle begins.
+func show_puddles(level: float) -> void:
+	_paint.set_shader_parameter("puddles", level)
+
+
 ## Forget whoever isn't there anymore.
 func forget(id: String) -> void:
 	_last.erase(id)
