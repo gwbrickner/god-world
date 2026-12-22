@@ -17,15 +17,16 @@ var world: World
 var _ages: Dictionary[String, float] = {}
 
 
-## `changes` go over content/config/world.json, like {"accidents": {"on": false}}.
-func _init(changes: Dictionary) -> void:
+## `changes` go over content/config/world.json, like {"accidents": {"on": false}}. Another `luck`
+## is another world: the same one is as lucky with a hazard on as off.
+func _init(changes: Dictionary, luck := "big village") -> void:
 	var config := Content.load_object("config", "world").duplicate(true)
 	for block: String in changes:
 		config[block].merge(changes[block], true)
 	config["births"]["max_villagers"] = 0
 	config["ageing"]["death_chance_per_year"] = 0.0
 	world = NewWorld.create(config)
-	world.world_id = "big village"  # the same luck with a hazard on and off
+	world.world_id = luck
 	NewWorld.populate(world)
 	for i in VILLAGERS - world.entities_of("villager").size():
 		var villager: Villager = world.spawn("villager", "extra_%d" % i)
