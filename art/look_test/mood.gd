@@ -210,6 +210,12 @@ static func look(of_season: String, of_weather: String, of_time: String) -> Dict
 		if key != "sky":
 			color = color.lerp(Color(grey, grey, grey), 0.45 * moon_snow)
 		found["light_" + key] = color
+	if of_time == "dusk":
+		# On snow the shade is blue grey, not violet, and the last sun is gold.
+		var blue := Palette.new(of_season).color("rain").lightened(0.38)
+		found["light_above"] = (found["light_above"] as Color).lerp(blue, 0.62 * cold)
+		var gold := palette.color("lamplight")
+		found["light_sun"] = (found["light_sun"] as Color).lerp(gold, 0.42 * cold)
 	return found
 
 

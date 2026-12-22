@@ -17,6 +17,8 @@ const SWAY := {
 	"buttercup": 0.6,
 	"clover": 0.0,
 }
+## Buildings you can look into, and how high their roof starts: below that it stays dry.
+const SNOW_FROM := {"workshop": 1.75, "bakery": 1.75}
 
 var _paints: Paints
 var _scenes := {}
@@ -43,6 +45,7 @@ func place(parent: Node3D, name: String, at: Vector3, turn := 0.0, size := 1.0) 
 		part.set_instance_shader_parameter("person", 1.0 if name in PEOPLE else 0.0)
 		part.set_instance_shader_parameter("sways", sway(name))
 		part.set_instance_shader_parameter("late", _late(at) if sway(name) > 0.0 else 0.0)
+		part.set_instance_shader_parameter("snow_from", SNOW_FROM.get(name, -9.0))
 		_set_range(part, reach)
 	return model
 

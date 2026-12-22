@@ -255,5 +255,190 @@
   },
   "path_stone": {
     "kind": "cover"
+  },
+  "berry_bushes": {
+    "kind": "land",
+    "content": "places/berry_bushes",
+    "spots": [
+      "work"
+    ],
+    "parts": [
+      "bushes"
+    ],
+    "states": [
+      "full",
+      "half",
+      "low"
+    ]
+  },
+  "nut_trees": {
+    "kind": "land",
+    "size": [
+      6,
+      6
+    ],
+    "spots": [
+      "work"
+    ],
+    "parts": [
+      "trees"
+    ],
+    "states": [
+      "full",
+      "half",
+      "low"
+    ]
+  },
+  "mushroom_glade": {
+    "kind": "land",
+    "size": [
+      5,
+      5
+    ],
+    "spots": [
+      "work"
+    ],
+    "parts": [
+      "glade"
+    ],
+    "states": [
+      "full",
+      "half",
+      "low"
+    ]
+  },
+  "fishing_spot": {
+    "kind": "land",
+    "content": "places/fishing_spot",
+    "spots": [
+      "work",
+      "seat"
+    ],
+    "parts": [
+      "jetty",
+      "water"
+    ],
+    "states": [
+      "full",
+      "half",
+      "low"
+    ]
+  },
+  "shell_beach": {
+    "kind": "land",
+    "size": [
+      6,
+      5
+    ],
+    "spots": [
+      "work"
+    ],
+    "parts": [
+      "sand",
+      "water"
+    ],
+    "states": [
+      "full",
+      "half",
+      "low"
+    ]
+  },
+  "reed_bed": {
+    "kind": "land",
+    "content": "places/reed_bed",
+    "spots": [
+      "work"
+    ],
+    "parts": [
+      "bank",
+      "water"
+    ],
+    "states": [
+      "full",
+      "half",
+      "low"
+    ]
+  },
+  "clay_pit": {
+    "kind": "land",
+    "content": "places/clay_pit",
+    "spots": [
+      "work"
+    ],
+    "parts": [
+      "ground"
+    ],
+    "states": [
+      "full",
+      "half",
+      "low"
+    ]
+  },
+  "quarry": {
+    "kind": "land",
+    "content": "places/quarry_1",
+    "spots": [
+      "work"
+    ],
+    "parts": [
+      "ground"
+    ],
+    "states": [
+      "full",
+      "half",
+      "low"
+    ]
+  },
+  "ore_outcrop": {
+    "kind": "land",
+    "content": "places/ore_outcrop",
+    "spots": [
+      "work"
+    ],
+    "parts": [
+      "rock"
+    ],
+    "states": [
+      "full",
+      "half",
+      "low"
+    ]
+  },
+  "stump": {
+    "kind": "prop"
+  },
+  "grave": {
+    "kind": "place",
+    "size": [
+      2,
+      3
+    ]
+  },
+  "monument": {
+    "kind": "place",
+    "size": [
+      4,
+      4
+    ],
+    "spots": [
+      "seat"
+    ]
+  },
+  "lantern": {
+    "kind": "prop",
+    "spots": [
+      "light"
+    ]
+  },
+  "shore": {
+    "kind": "land",
+    "size": [
+      60,
+      60
+    ],
+    "parts": [
+      "sand",
+      "sea"
+    ]
   }
 }

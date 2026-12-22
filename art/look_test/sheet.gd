@@ -147,12 +147,10 @@ const SHEETS := {
 	],
 }
 
-## The sheets of villagers, written the same way.
-const PEOPLE_FILE := "res://sheet_people.json"
+## More sheets, written the same way.
+const FILES: Array[String] = ["res://sheet_people.json", "res://sheet_places.json"]
 
-var _sheets: Dictionary = SHEETS.merged(
-	JSON.parse_string(FileAccess.get_file_as_string(PEOPLE_FILE))
-)
+var _sheets := _all_sheets()
 var _palette := Palette.new("summer")
 var _paints := Paints.new(_palette)
 var _models := ModelSet.new(_paints)
@@ -161,6 +159,13 @@ var _mood := Mood.new()
 var _ground := ShaderMaterial.new()
 var _stage := Node3D.new()
 var _camera := Camera3D.new()
+
+
+static func _all_sheets() -> Dictionary:
+	var all := SHEETS.duplicate()
+	for file in FILES:
+		all.merge(JSON.parse_string(FileAccess.get_file_as_string(file)))
+	return all
 
 
 func _ready() -> void:
