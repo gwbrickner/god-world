@@ -1,9 +1,10 @@
 shader_type spatial;
-// One palette colour with a gentle hand-painted shift across it, and a little
-// darker toward the foot of the shape.
-render_mode diffuse_lambert_wrap, specular_disabled;
+// One palette colour, painted: brush strokes, a darker foot, and bevels worn a
+// little lighter. A mesh marks its bevels in the vertex colour: red is 1 on flat
+// parts and 0 in the middle of a bevel.
+render_mode specular_disabled;
 
-#include "noise.gdshaderinc"
+#include "paint.gdshaderinc"
 
 uniform vec3 base_color : source_color;
 uniform vec3 foot_color : source_color;
@@ -11,21 +12,34 @@ uniform vec3 foot_color : source_color;
 uniform float foot_y = 0.0;
 uniform float top_y = 1.0;
 uniform float foot_strength = 0.35;
-uniform float paint_scale = 1.1;
-uniform float paint_strength = 0.10;
+// Strokes per metre along each of the shape's own axes.
+uniform vec3 stroke_scale = vec3(3.2, 1.1, 3.2);
+uniform float stroke_strength = 0.12;
+uniform float wear_strength = 0.13;
 
 varying vec3 local;
+varying flat vec3 origin;
+varying float stroke;
 
 void vertex() {
 	local = VERTEX;
+	origin = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
 }
 
 void fragment() {
-	vec3 origin = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
-	float paint = patches(local * paint_scale + origin * 0.37) - 0.5;
+	// In the shape's own space, so the paint moves with whatever it's on.
+	stroke = strokes(local + origin * 0.37, stroke_scale, -VERTEX.z);
 	float height = clamp((local.y - foot_y) / max(top_y - foot_y, 0.001), 0.0, 1.0);
-	vec3 color = mix(foot_color, base_color, mix(1.0, smoothstep(0.0, 1.0, height), foot_strength));
-	ALBEDO = color * (1.0 + paint * 2.0 * paint_strength);
-	ROUGHNESS = 0.45;
+	float foot = foot_strength * (1.0 - smoothstep(0.0, 1.0, height + (stroke - 0.5) * 0.35));
+	vec3 color = brushed(mix(base_color, foot_color, foot), stroke, stroke_strength);
+	// Dabs along the bevel, not a line: a full line looks like a glossy highlight.
+	float dab = smoothstep(0.48, 0.66, noise3(local * 2.6 + origin + 21.0));
+	color *= 1.0 + (1.0 - COLOR.r) * dab * wear_strength;
+	ALBEDO = color;
+	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
+}
+
+void light() {
+	DIFFUSE_LIGHT += painted_light(dot(NORMAL, LIGHT), ATTENUATION, stroke) * LIGHT_COLOR / PI;
 }

@@ -28,6 +28,9 @@ static func rounded_box(size: Vector3, radius: float) -> ArrayMesh:
 					)
 					var out := (on_face - inner).normalized()
 					surface.set_normal(out)
+					# Red marks the bevel for the worn edge: 1 when flat, 0 in its middle.
+					var flat := smoothstep(0.76, 0.99, out.dot(normal))
+					surface.set_color(Color(flat, 1.0, 1.0))
 					surface.add_vertex(inner + out * radius + Vector3.UP * half.y)
 			_grid_indices(surface, count, us.size(), vs.size())
 			count += us.size() * vs.size()

@@ -12,10 +12,13 @@ the seasons, the weather and the times of day.
 
 ```bash
 godot --path art/look_test              # keys 1, 2 and 3 change the view
-godot --path art/look_test -- --shots   # saves shots/*.png and prints frame times
+godot --path art/look_test -- --shots   # saves shots/*.jpg and prints frame times
 ```
 
 The pictures need a graphics card, so `--shots` doesn't work with `--headless`.
+
+Tests: `tests/art/smoke.sh` loads the scene headless, and `pytest tests/art` checks
+`palette.json` against the art bible.
 
 ## What's here
 
@@ -24,7 +27,7 @@ The pictures need a graphics card, so `--shots` doesn't work with `--headless`.
 | `palette.json` | Every colour. The art bible's, plus the four that light the scene |
 | `look_test.gd` | The scene: light, ground, house, trees, villager, views |
 | `shapes.gd` | Rounded placeholder shapes, made in code |
-| `shaders/` | The painted look, the ground with its path, and the sky |
+| `shaders/` | The painted feel (`paint.gdshaderinc`), shared by the models and the ground, and the sky |
 | `shots/` | The latest pictures, 1920 by 1080 |
 
 ## Made with

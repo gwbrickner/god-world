@@ -16,10 +16,18 @@
   "light": {
     "sun": "#FFF1E0",
     "sun_glow": "#FFF1CF",
-    "shade_from_above": "#C3CBEA",
-    "shade_from_below": "#EAD0A4"
+    "shade_from_above": "#AEB6EA",
+    "shade_from_below": "#E2C8A6"
   },
   "seasons": {
+    "spring": {
+      "sky": "#FCEFC8",
+      "far_hills": "#D3E3A6",
+      "near_hills": "#AFD07A",
+      "grass": "#93C15C",
+      "leaves": "#64A54B",
+      "second_leaf": "#F59DA8"
+    },
     "summer": {
       "sky": "#C6E8E4",
       "far_hills": "#BBD88C",
@@ -27,6 +35,21 @@
       "grass": "#6FAE4B",
       "leaves": "#3F7F3C",
       "second_leaf": "#4F9145"
+    },
+    "autumn": {
+      "sky": "#FBD594",
+      "far_hills": "#E8B763",
+      "near_hills": "#D79C45",
+      "grass": "#C2A548",
+      "leaves": "#DB642C",
+      "second_leaf": "#B9362C"
+    },
+    "winter": {
+      "sky": "#CFE3EF",
+      "far_hills": "#B9D1E1",
+      "near_hills": "#D6E5EE",
+      "grass": "#F1F6F9",
+      "leaves": "#3E6B55"
     }
   }
 }

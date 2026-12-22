@@ -7,6 +7,7 @@ extends Node3D
 const SHOTS_ARG := "--shots"
 const SHOT_SIZE := Vector2i(1920, 1080)
 const PATH_POINTS := 24
+const FOOTPRINTS := 16
 const TIMED_FRAMES := 400
 
 ## Where the camera stands, what it looks at, and how wide it sees.
@@ -16,7 +17,7 @@ const VIEWS := {
 	"low": [Vector3(3.6, 0.5, 9.2), Vector3(-0.3, 1.9, 0.0), 46.0],
 }
 
-const SUN_ANGLES := Vector2(31.0, 70.0)
+const SUN_ANGLES := Vector2(25.0, 66.0)
 
 var _palette := Palette.new("summer")
 var _camera := Camera3D.new()
@@ -32,11 +33,14 @@ func _ready() -> void:
 	_add_ground()
 	_add_house()
 	_add_tree(Vector2(-4.6, 0.6), 1.0, 0.4)
+	# Out of sight close up, but its shadow falls across the grass in front.
+	_add_tree(Vector2(10.8, 10.2), 1.15, 2.2)
 	for spot: Array in _far_trees():
 		_add_tree(spot[0], spot[1], spot[2])
 	_add_villager(Vector2(1.75, 4.2))
 	add_child(_camera)
 	_show_view("close")
+	print("look-test: scene ready")
 	if SHOTS_ARG in OS.get_cmdline_user_args():
 		_take_shots()
 
@@ -59,13 +63,14 @@ func _add_light() -> void:
 	sun.rotation_degrees = Vector3(-SUN_ANGLES.x, SUN_ANGLES.y, 0.0)
 	_sun_direction = sun.basis.z
 	sun.light_color = _palette.color("sun")
-	sun.light_energy = 0.98
+	sun.light_energy = 0.72
 	sun.light_angular_distance = 1.6
 	sun.shadow_enabled = true
 	sun.shadow_opacity = 0.92
 	sun.shadow_blur = 1.4
 	sun.directional_shadow_max_distance = 170.0
-	sun.shadow_normal_bias = 1.6
+	sun.shadow_normal_bias = 2.6
+	sun.shadow_bias = 0.12
 	sun.directional_shadow_blend_splits = true
 	add_child(sun)
 
@@ -84,7 +89,7 @@ func _add_light() -> void:
 	environment.background_mode = Environment.BG_SKY
 	environment.sky = sky
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	environment.ambient_light_energy = 0.94
+	environment.ambient_light_energy = 0.92
 	environment.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 	environment.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 	environment.ssao_enabled = true
@@ -124,7 +129,20 @@ func _add_ground() -> void:
 		material.set_shader_parameter(key, _palette.color(key))
 	material.set_shader_parameter("path_color", _palette.color("path"))
 	material.set_shader_parameter("path_points", _path())
+	material.set_shader_parameter("footprints", _footprints())
 	_add(self, Shapes.terrain(330.0, _height_at), material, Vector3.ZERO)
+
+
+## Where the ground gets a soft dark patch: x, z and radius.
+func _footprints() -> PackedVector3Array:
+	var prints := PackedVector3Array([Vector3(1.75, 4.2, 0.55)])
+	for at: Vector2 in [Vector2(-4.6, 0.6), Vector2(10.8, 10.2)]:
+		prints.append(Vector3(at.x, at.y, 1.3))
+	for spot: Array in _far_trees():
+		var at: Vector2 = spot[0]
+		prints.append(Vector3(at.x, at.y, 1.3 * float(spot[1])))
+	prints.resize(FOOTPRINTS)
+	return prints
 
 
 ## From the door, past the camera, and away over the first rise.
@@ -147,8 +165,8 @@ func _add_house() -> void:
 	var house := Node3D.new()
 	add_child(house)
 	var wall := _paint("wall_lit", "wall_shaded", 0.0, 1.2)
-	wall.set_shader_parameter("foot_strength", 0.16)
-	wall.set_shader_parameter("paint_strength", 0.05)
+	wall.set_shader_parameter("foot_strength", 0.2)
+	wall.set_shader_parameter("stroke_strength", 0.06)
 	var roof := _paint("roof", "roof_edge", -1.6, 1.6)
 	var timber := _paint("timber", "dark_wood", 0.0, 2.2)
 	var stone := _paint("stone", "stone", 0.0, 1.0)
@@ -292,8 +310,8 @@ func _take_shots() -> void:
 		_camera.make_current()
 		for i in 20:
 			await RenderingServer.frame_post_draw
-		var file := ProjectSettings.globalize_path("res://shots/%s.png" % view)
-		viewport.get_texture().get_image().save_png(file)
+		var file := ProjectSettings.globalize_path("res://shots/%s.jpg" % view)
+		viewport.get_texture().get_image().save_jpg(file, 0.85)
 		var gpu := 0.0
 		var started := Time.get_ticks_usec()
 		for i in TIMED_FRAMES:
