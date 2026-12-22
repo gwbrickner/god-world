@@ -454,6 +454,31 @@
     "found_within": 8,
     "calm_days": 10
   },
+  "belongings": {
+    "on": true,
+    "home_per_person": 2,
+    "home_most": 10,
+    "home_from_days": 6,
+    "home_back_below_days": 3,
+    "keepsake_chance": 0.5,
+    "heirloom_owners": 3,
+    "mend": {
+      "wood": 1,
+      "ore": 1
+    },
+    "keepsakes": [
+      "a carved spoon",
+      "a clay cup",
+      "a woven ribbon",
+      "a small wooden bird",
+      "a painted bowl",
+      "a bone comb",
+      "a braided bracelet",
+      "a carved box",
+      "a little clay sheep",
+      "a birch-bark basket"
+    ]
+  },
   "light": {
     "on": true,
     "dark_from": "21:30",

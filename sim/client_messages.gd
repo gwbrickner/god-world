@@ -260,6 +260,9 @@ static func villager_detail(
 	var against: Array = world.feuds.texts(villager)
 	if not against.is_empty():
 		details["feuds"] = against
+	var belongings: Array = world.belongings.texts(villager)
+	if not belongings.is_empty():
+		details["belongings"] = belongings
 	if not villager.treasures.is_empty():
 		details["treasures"] = villager.treasures
 	var guild: String = world.guilds.text(villager, world) if world.routine != null else ""

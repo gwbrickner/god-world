@@ -55,6 +55,7 @@ signal idea_due(world: RefCounted, villager: Villager)
 const Ageing := preload("res://ageing.gd")
 const Animal := preload("res://animal.gd")
 const Animals := preload("res://animals.gd")
+const Belongings := preload("res://belongings.gd")
 const Births := preload("res://births.gd")
 const Calendar := preload("res://calendar.gd")
 const Chronicle := preload("res://chronicle.gd")
@@ -153,6 +154,7 @@ var tide: Tide
 var animals: Animals
 var pets: Pets
 var geese: Geese
+var belongings: Belongings
 var tiredness: Tiredness
 var accidents: Accidents
 var diet: Diet
@@ -223,6 +225,7 @@ func _init(config: Dictionary) -> void:
 	animals = Animals.new(config)
 	pets = Pets.new(config)
 	geese = Geese.new(config)
+	belongings = Belongings.new(config)
 	tiredness = Tiredness.new(config)
 	accidents = Accidents.new(config)
 	diet = Diet.new(config)
@@ -271,6 +274,7 @@ func step() -> void:
 	self_build.step(self)
 	requests.step(self)
 	light.step(self)
+	belongings.step(self)
 	cold.step(self)
 	if routine != null:
 		routine.step(self)
@@ -432,6 +436,7 @@ func restore(saved: Dictionary) -> String:
 	tide.load_rows(saved.get("finds", []))  # new in #343
 	geese.load_state(saved.get("geese", {}))  # these two: new in #347
 	pets.last_bark_day = saved.get("last_bark_day", -99)
+	belongings.load_rows(saved.get("things", []), self)  # new in #348
 	if not ground.is_made():
 		ground.make(self)
 	guilds.masters = saved.get("guilds", {}).duplicate()  # new in #340

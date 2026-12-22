@@ -191,6 +191,8 @@ func _be_born(child: Dictionary, world: RefCounted) -> void:
 	newborn.place = newborn.house
 	newborn.position = world.free_spot_at(newborn.house, Vector2.ZERO, newborn)
 	world.child_born.emit(world, newborn)
+	if not here.is_empty():
+		world.belongings.may_make_keepsake(here[0], "the birth of %s" % child["name"], world)
 	var names := Families.parents_of(newborn, world).map(
 		func(parent: Villager) -> String: return Wording.name_of(parent, world)
 	)

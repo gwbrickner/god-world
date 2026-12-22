@@ -142,13 +142,14 @@ func take(villager: Villager, world: RefCounted) -> int:
 	return count
 
 
-## As if someone had brought it to them: up to `count` from a store they aren't at. Returns how
-## many.
-func bring(villager: Villager, from: Place, item: String, count: int, world: RefCounted) -> int:
-	var brought := clampi(count, 0, available(from.id, item, world))
-	_move_sources(item, from.food_from, villager.food_from, brought, from.stock.get(item, 0))
+## Up to `count` go straight from a place to someone's hands, or to another place, as if somebody
+## had carried them there. Returns how many. What's reserved in a store stays.
+func bring(to: RefCounted, from: Place, item: String, count: int, world: RefCounted) -> int:
+	var there: int = from.stock.get(item, 0)
+	var brought := clampi(count, 0, available(from.id, item, world) if from.is_store else there)
+	_move_sources(item, from.food_from, to.food_from, brought, there)
 	_change(from.stock, item, -brought)
-	_change(villager.carrying, item, brought)
+	_change(to.stock if to is Place else to.carrying, item, brought)
 	return brought
 
 
@@ -174,6 +175,7 @@ func count_worn_out(item: String) -> void:
 
 ## When someone is gone: what they carried is in the nearest store, and their tool is used up.
 func leave_everything(villager: Villager, world: RefCounted) -> void:
+	world.belongings.inherit(villager, world)
 	var stores: Array = world.entities_of("place").filter(
 		func(place: Place) -> bool: return place.is_store
 	)
