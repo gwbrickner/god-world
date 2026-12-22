@@ -29,6 +29,7 @@ func test_who_asked_remembers_when_he_stops_it_again() -> void:
 	var line := "The god had the work on the storehouse stopped"
 	assert_eq(_memories()[-1], [["mira"], line])
 	assert_eq(_world.chronicle.lines_since(-1, 9).count(line), 1)
+	assert_eq(_world.chronicle.history, [], "nothing was made")
 
 
 func test_turning_one_down_is_remembered() -> void:
