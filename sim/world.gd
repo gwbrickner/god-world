@@ -53,6 +53,7 @@ signal minute_passed(world: RefCounted)
 signal idea_due(world: RefCounted, villager: Villager)
 
 const Ageing := preload("res://ageing.gd")
+const Animals := preload("res://animals.gd")
 const Births := preload("res://births.gd")
 const Calendar := preload("res://calendar.gd")
 const Chronicle := preload("res://chronicle.gd")
@@ -149,6 +150,7 @@ var cold: Cold
 var taboos: Taboos
 var mistakes: Mistakes
 var tide: Tide
+var animals: Animals
 var tiredness: Tiredness
 var accidents: Accidents
 var diet: Diet
@@ -216,6 +218,7 @@ func _init(config: Dictionary) -> void:
 	taboos = Taboos.new(config)
 	mistakes = Mistakes.new(config)
 	tide = Tide.new(config)
+	animals = Animals.new(config)
 	tiredness = Tiredness.new(config)
 	accidents = Accidents.new(config)
 	diet = Diet.new(config)
@@ -256,6 +259,7 @@ func step() -> void:
 	stores.step(self)
 	rats.step(self)
 	farming.step(self)
+	animals.step(self)
 	overuse.step(self)
 	self_build.step(self)
 	requests.step(self)

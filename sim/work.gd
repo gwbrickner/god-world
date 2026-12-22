@@ -2,6 +2,7 @@ extends RefCounted
 ## What adults do during work hours (decision 0028): build, make things, or gather one
 ## load at a time of what their job is about, or of what the village needs most if that has run out.
 
+const Animals := preload("res://animals.gd")
 const Ageing := preload("res://ageing.gd")
 const Construction := preload("res://construction.gd")
 const Crafting := preload("res://crafting.gd")
@@ -182,6 +183,8 @@ func _go_on(villager: Villager, world: RefCounted) -> bool:
 			goes_on = Crafting.step(villager, task, is_time_up, world)
 		Farming.FARM:
 			goes_on = world.farming.step_work(villager, task, is_time_up, world)
+		Animals.HERD:
+			goes_on = world.animals.step_work(villager, task, is_time_up, world)
 		Rats.CLEAR:
 			goes_on = world.rats.step_work(villager, task, is_time_up, world)
 		Thinking.THINK:
@@ -208,6 +211,8 @@ func _next_task(villager: Villager, world: RefCounted) -> Dictionary:
 		task = Construction.task_for(villager, world)
 	if task.is_empty() and villager.job == Jobs.farmer():
 		task = world.farming.task_for(villager, world)
+		if task.is_empty():
+			task = world.animals.task_for(villager, world)
 	if task.is_empty():
 		var is_theirs := func(place: Place) -> bool:
 			return Jobs.gathers_at(villager.job, place, world)

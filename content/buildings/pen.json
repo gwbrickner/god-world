@@ -1,0 +1,24 @@
+{
+  "id": "pen",
+  "label": "pen",
+  "era": "medieval",
+  "requires_tech": [
+    "animal_husbandry"
+  ],
+  "cost": {
+    "wood": 20
+  },
+  "build_hours": 8,
+  "workers": 2,
+  "footprint": {
+    "w": 6,
+    "d": 5
+  },
+  "stages": [
+    "posts",
+    "fence"
+  ],
+  "place": {
+    "provides": []
+  }
+}

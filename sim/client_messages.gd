@@ -2,6 +2,7 @@ extends RefCounted
 ## Message bodies of the sim-client contract (docs/contracts/sim-client.md).
 ## Only reads the world.
 
+const Animals := preload("res://animals.gd")
 const Construction := preload("res://construction.gd")
 const Crafting := preload("res://crafting.gd")
 const Entity := preload("res://entity.gd")
@@ -122,6 +123,9 @@ static func snapshot(world: RefCounted, speed: Speed) -> Dictionary:
 	var fields := Farming.describe(world)
 	if not fields.is_empty():
 		body["fields"] = fields
+	var pens := Animals.describe(world)
+	if not pens.is_empty():
+		body["pens"] = pens
 	var houses := Households.describe(world)
 	if not houses.is_empty():
 		body["houses"] = houses
@@ -417,6 +421,8 @@ static func _task_text(villager: Villager, world: RefCounted) -> String:
 			text = _crafting_text(villager, task, world)
 		Farming.FARM:
 			text = _farming_text(villager, world)
+		Animals.HERD:
+			text = _herding_text(villager, world)
 		Rats.CLEAR:
 			var doing := "going to clear" if villager.is_walking() else "clearing"
 			text = "%s rats out of %s" % [doing, place_text(task["target"], world)]
@@ -464,6 +470,15 @@ static func _farming_text(villager: Villager, world: RefCounted) -> String:
 	if not villager.is_walking():
 		var field: Place = world.entities[villager.task["target"]]
 		return "%s at %s" % [Farming.doing_text(field), place_text(field.id, world)]
+	var where := place_text(villager.destination, world)
+	if villager.carrying.is_empty():
+		return "going to %s" % where
+	return "carrying %s to %s" % [_goods_text(villager), where]
+
+
+static func _herding_text(villager: Villager, world: RefCounted) -> String:
+	if not villager.is_walking():
+		return Animals.doing_text(world.entities[villager.task["target"]])
 	var where := place_text(villager.destination, world)
 	if villager.carrying.is_empty():
 		return "going to %s" % where
