@@ -83,7 +83,7 @@ Sections: what and why, issue, how it was tested, risk, docs updated, decisions 
 
 **Merging:** `gh pr merge --auto --squash`. The repo's squash setting uses the PR title and body as the commit on main.
 
-**Risk review gate (decision 0012):** when a PR changes `sim/` or `brain/`, or has the label `engine` or `brain`, `ci` adds `hold` and fails, so it can't merge before lead reviews it. The gate is the last step of the required `ci` job, so the Linux and Windows tests still run on a held PR and show whether it's green otherwise.
+**Risk review gate (decision 0012):** when an `engine` or `brain` PR is opened, `ci` adds `hold` and fails, so it can't merge before lead reviews it. The gate is the last step of the required `ci` job, so the Linux and Windows tests still run on a held PR and show whether it's green otherwise.
 
 - Lead reviews and posts a comment. If there's no real problem, lead removes `hold`, which re-runs `ci`, and auto-merge goes ahead.
 - If there is a real problem, `hold` stays and the comment says what to fix.

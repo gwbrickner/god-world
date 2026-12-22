@@ -1,9 +1,7 @@
 """Every model must fit the game: docs/art-bible.md, "Made to fit the game".
 
-models.json lists each model with its kind, the content file it belongs to (or its size, while
-the game has none yet), the parts that can be switched off, the states of which only one
-shows at a time, and the spots it marks. Variants like house_03 share the entry of the name
-without its number.
+models.json lists each model with its kind, the content file it belongs to, the parts that
+can be switched off, and the spots it marks. Variants like house_03 share the entry of the name without its number.
 """
 
 import json
@@ -16,17 +14,13 @@ import pytest
 REPO_ROOT = Path(__file__).resolve().parents[2]
 MODELS = REPO_ROOT / "art" / "look_test" / "models"
 PALETTE = REPO_ROOT / "art" / "look_test" / "palette.json"
-PEOPLE = json.loads((REPO_ROOT / "art" / "look_test" / "people.json").read_text(encoding="utf-8"))
 KNOWN = json.loads((MODELS / "models.json").read_text(encoding="utf-8"))
 FILES = sorted(MODELS.glob("*.glb"))
 
 # The most triangles at each level of detail.
 BUDGETS = {
     "building": (25000, 6000, 1500),
-    "place": (12000, 3000, 900),
-    "land": (25000, 6000, 1500),
     "person": (6000, 1500, 300),
-    "animal": (3000, 800, 200),
     "tree": (5000, 1500, 300),
     "old_tree": (9000, 2500, 500),
     "prop": (3500, 1000, 600),
@@ -35,8 +29,7 @@ BUDGETS = {
 }
 # Roofs and flower boxes may stick out this far over the footprint.
 OVERHANG = 0.6
-# How many columns a UV counts in, whatever the palette has by now: COLUMNS in kit.py.
-COLUMNS = 180
+SUFFIXES = 6
 
 
 def base_name(name: str) -> str:
@@ -72,6 +65,7 @@ class Model:
 
     def columns(self) -> set[int]:
         """Which columns of the palette texture its faces use."""
+        wide = len(json.loads(PALETTE.read_text(encoding="utf-8"))["order"]) * SUFFIXES
         found = set()
         for name in self.meshes:
             for part in self.primitives(name):
@@ -79,7 +73,7 @@ class Model:
                 view = self.gltf["bufferViews"][accessor["bufferView"]]
                 start = view.get("byteOffset", 0) + accessor.get("byteOffset", 0)
                 numbers = struct.unpack_from(f"<{accessor['count'] * 2}f", self.blob, start)
-                found |= {u * COLUMNS for u in numbers[::2]}
+                found |= {u * wide for u in numbers[::2]}
         return found
 
 
@@ -109,61 +103,17 @@ def test_root_and_spots(model):
 def test_parts(model):
     _, known, made = model
     parts = {re.sub(r"_lod\d$", "", name) for name in made.meshes}
-    assert set(known.get("parts", []) + known.get("states", [])) <= parts
+    assert set(known.get("parts", [])) <= parts
 
 
 def test_levels_and_budget(model):
     _, known, made = model
-    if known["kind"] == "person":
-        return  # test_everyone_is_within_budget: nobody wears all the parts at once.
     budget = BUDGETS[known["kind"]]
-    states = known.get("states", [])
     for level, most in enumerate(budget):
         parts = [name for name in made.meshes if name.endswith(f"_lod{level}")]
         assert parts, f"no level {level}"
-        counts = {name.removesuffix(f"_lod{level}"): made.triangles(name) for name in parts}
-        # Only one state shows, so the fullest one counts.
-        fullest = max((counts.pop(state) for state in states if state in counts), default=0)
-        assert sum(counts.values()) + fullest <= most, f"level {level}"
+        assert sum(made.triangles(name) for name in parts) <= most, f"level {level}"
     assert all(re.search(r"_lod[0-2]$", name) for name in made.meshes)
-
-
-def looks(parts: set[str]) -> list[set[str]]:
-    """Everything somebody of this size can wear together."""
-    found = []
-    hair = {part for part in parts if part.startswith("hair_")} - {"hair_top", "hair_fringe"}
-    for trade in [*PEOPLE["trades"].values(), {"hat": "", "wears": ["shawl"], "tool": "stick", "load": ""}]:
-        for cut in ("tunic", "dress", "robe"):
-            for style in hair:
-                for held in (trade["tool"], trade["load"]):
-                    top = trade["hat"] or "hair_top"
-                    under = "hair_fringe" if trade["hat"] in PEOPLE["covers_hair"] else style
-                    beard = "beard" if cut != "dress" else ""
-                    found.append({"body", cut, under, top, beard, held, *trade["wears"]} & parts)
-    return found
-
-
-def test_everyone_is_within_budget(model):
-    _, known, made = model
-    if known["kind"] != "person":
-        return
-    for level, most in enumerate(BUDGETS["person"]):
-        end = f"_lod{level}"
-        counts = {name.removesuffix(end): made.triangles(name) for name in made.meshes if name.endswith(end)}
-        fullest = max(looks(set(counts)), key=lambda worn: sum(counts[part] for part in worn))
-        assert sum(counts[part] for part in fullest) <= most, f"level {level}: {sorted(fullest)}"
-
-
-def test_every_trade_has_its_parts():
-    parts = {re.sub(r"_lod\d$", "", name) for name in Model(MODELS / "adult.glb").meshes}
-    paints = set(json.loads(PALETTE.read_text(encoding="utf-8"))["order"])
-    for trade in PEOPLE["trades"].values():
-        assert {trade["hat"], trade["tool"], trade["load"], *trade["wears"]} - {""} <= parts
-    for colours in PEOPLE["colours"].values():
-        assert set(colours) <= paints
-    bones = {name for name in Model(MODELS / "adult.glb").spots}
-    for pose in PEOPLE["poses"].values():
-        assert set(pose) - {"down", "left_hand", "right_hand", "left_on_tool"} <= bones
 
 
 def test_stands_on_the_ground(model):
@@ -182,18 +132,12 @@ def test_paints(model):
 
 def test_buildings_fit_the_game(model):
     _, known, made = model
-    if "content" in known:
-        content = json.loads((REPO_ROOT / "content" / f"{known['content']}.json").read_text(encoding="utf-8"))
-    elif "size" in known:
-        content = {"footprint": dict(zip("wd", known["size"], strict=True))}
-    else:
+    if "content" not in known:
         return
-    # A place in content/ has a radius instead of a footprint.
-    wide = content.get("radius", 0) * 2
-    footprint = content.get("footprint", {"w": wide, "d": wide})
+    content = json.loads((REPO_ROOT / "content" / f"{known['content']}.json").read_text(encoding="utf-8"))
     parts = {re.sub(r"_lod\d$", "", name) for name in made.meshes}
-    assert set(content.get("stages", [])) <= parts
-    half = [footprint["w"] / 2, footprint["d"] / 2]
+    assert set(content["stages"]) <= parts
+    half = [content["footprint"]["w"] / 2, content["footprint"]["d"] / 2]
     for part in parts:
         extra = 0.05 if part == "foundation" else OVERHANG + 0.05
         low, high = made.bounds([f"{part}_lod0"])
