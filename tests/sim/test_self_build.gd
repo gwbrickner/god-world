@@ -62,6 +62,37 @@ func test_what_the_god_ordered_comes_first() -> void:
 	assert_eq(Construction._fetchable(field, {"wood": 10}, _world), ["wood"], "he has enough")
 
 
+func test_a_building_of_his_that_can_never_be_finished_does_not_stop_them_for_good() -> void:
+	_order("build", "workshop")  # wood, stone and clay
+	for place: Place in _world.entities_of("place"):
+		if place.resource.get("item") == "clay":
+			place.resource = {}
+	_world.entities["workshop_1"].project["delivered"] = {"wood": 30, "stone": 15}
+	_world.entities["workshop_1"].project["minutes"] = 1.0
+	_give({"wood": 100, "stone": 60})
+	assert_false(Construction.has_material(_world.entities["workshop_1"], _world))
+	_start()
+	assert_eq(_sites(), ["workshop_1"], "they wait for it at first")
+	_world._tick += DAY
+	_start()
+	assert_eq(_sites(), ["workshop_1"])
+	_world._tick += DAY
+	_start()
+	assert_eq(_sites(), ["workshop_1", "field_1"], "a field needs no clay")
+	_give({"clay": 10})
+	_start()
+	assert_eq(_sites().size(), 2, "and now his goes on")
+	var copy := Place.new()
+	_world._tick += DAY
+	_world.entities["workshop_1"].project["waits_since"] = 1440
+	copy.load_state(
+		JSON.parse_string(
+			JSON.stringify(_world.entities["workshop_1"].save_state(), "", true, true)
+		)
+	)
+	assert_eq(copy.save_state(), _world.entities["workshop_1"].save_state())
+
+
 func test_they_start_only_what_they_can_afford() -> void:
 	assert_true(_world.self_build._can_afford("field", _world), "a day's wood is enough")
 	assert_false(_world.self_build._can_afford("house", _world))
@@ -155,6 +186,24 @@ func test_the_god_can_stop_a_building() -> void:
 	assert_eq(_order("cancel_building", "well"), "nobody is building that")
 	for i in DAY:
 		_world.step()
+
+
+func test_they_do_not_start_again_what_he_canceled() -> void:
+	_give({"wood": 200, "stone": 60})
+	_start()
+	assert_eq(_order("cancel_building", "field_1"), "")
+	_start()
+	assert_eq(_sites(), ["house_1"], "something else is fine")
+	assert_has(_offered(), "field", "and they may ask for it")
+	var store := SaveStore.new(DIR)
+	assert_true(store.write(_world), store.error)
+	var copy := NewWorld.create(_config)
+	assert_eq(copy.restore(store.read(store.path_for(_world.world_id))), "")
+	assert_eq(copy.self_build.stopped, {"field": _world.tick + 10 * DAY})
+	_world._tick += 9 * DAY
+	assert_false(_world.self_build.is_theirs("field", _world))
+	_world._tick += DAY
+	assert_true(_world.self_build.is_theirs("field", _world), "after a season they do")
 
 
 func test_the_god_can_stop_them_building_alone() -> void:

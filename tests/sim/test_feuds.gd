@@ -48,6 +48,21 @@ func _lines() -> Array:
 	return _world.chronicle.lines_since(-1, 100)
 
 
+func test_a_feud_ends_without_a_word_when_one_family_is_gone() -> void:
+	_feud()
+	_world.feuds.families["holt reed"] = 0.3
+	_world.feuds._forget_the_gone(_world)
+	assert_eq(_world.feuds.feuding, ["fenn holt"], "both are here")
+	var lines := _lines()
+	for villager: Villager in _world.entities_of("villager"):
+		if villager.family == "fenn":
+			villager.family = "reed"
+	_world.feuds._forget_the_gone(_world)
+	assert_eq(_world.feuds.feuding, [])
+	assert_eq(_world.feuds.families, {"holt reed": 0.3})
+	assert_eq(_lines(), lines)
+
+
 func test_only_a_tense_talk_between_two_who_dislike_each_other_leaves_a_grudge() -> void:
 	_world.feuds.talked(_tom, _oskar, "tense", _world)
 	assert_eq(_world.feuds.people, {}, "they hardly know each other")
