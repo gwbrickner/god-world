@@ -15,5 +15,12 @@
   "effects": {
     "farming_harvest": 1.2
   },
-  "line": "Planting the fields in turn, and resting one, keeps the soil rich."
+  "line": "Planting the fields in turn, and resting one, keeps the soil rich.",
+  "words": [
+    "crop rotation",
+    "fields in turn",
+    "rest the field",
+    "resting the field",
+    "tired soil"
+  ]
 }

@@ -15,5 +15,10 @@
       "tools"
     ]
   },
-  "line": "Ore heated in a charcoal fire gives up its metal."
+  "line": "Ore heated in a charcoal fire gives up its metal.",
+  "words": [
+    "smelt",
+    "melt ore",
+    "melt the ore"
+  ]
 }

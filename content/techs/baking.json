@@ -14,5 +14,12 @@
       "food"
     ]
   },
-  "line": "Flour, water and a hot oven make bread that feeds many."
+  "line": "Flour, water and a hot oven make bread that feeds many.",
+  "words": [
+    "oven",
+    "bread",
+    "bake",
+    "baking",
+    "dough"
+  ]
 }

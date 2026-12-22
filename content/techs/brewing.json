@@ -11,5 +11,10 @@
       "farmer"
     ]
   },
-  "line": "Grain soaked and left to work becomes ale."
+  "line": "Grain soaked and left to work becomes ale.",
+  "words": [
+    "brew",
+    "beer",
+    "barley"
+  ]
 }

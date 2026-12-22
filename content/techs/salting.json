@@ -17,5 +17,8 @@
   "effects": {
     "spoil_factor": 0.8
   },
-  "line": "Packing food in salt keeps it through the winter."
+  "line": "Packing food in salt keeps it through the winter.",
+  "words": [
+    "salt"
+  ]
 }
