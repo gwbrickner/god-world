@@ -196,6 +196,15 @@ def test_the_prompt_names_the_family_without_husband_or_wife():
     assert "Family" not in build_prompt(REQUEST["body"] | {"villager": alone})
 
 
+def test_habits_are_one_line():
+    asked = json.loads((EXAMPLES / "thought_request_habits.json").read_text())["body"]
+    habits = asked["villager"]["habits"]
+    line = f"- Habits: {' and '.join(habits)}, also without planning it\n"
+    assert build_prompt(asked).count(line) == 1
+    without = {name: value for name, value in asked["villager"].items() if name != "habits"}
+    assert "Habits" not in build_prompt(asked | {"villager": without})
+
+
 def test_the_prompt_says_who_they_mourn():
     assert "Grieving" not in build_prompt(REQUEST["body"])
     sad = REQUEST["body"]["villager"] | {"mourning": ["Hanne Fenn", "Ana Reed"]}

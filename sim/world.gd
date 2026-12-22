@@ -62,6 +62,8 @@ const Relationships := preload("res://relationships.gd")
 const Routine := preload("res://routine.gd")
 const Tools := preload("res://tools.gd")
 const SelfBuild := preload("res://self_build.gd")
+const Evenings := preload("res://evenings.gd")
+const Habits := preload("res://habits.gd")
 const Rats := preload("res://rats.gd")
 const Overuse := preload("res://overuse.gd")
 const Techs := preload("res://techs.gd")
@@ -109,6 +111,8 @@ var self_build: SelfBuild
 var techs: Techs
 var overuse: Overuse
 var rats: Rats
+var evenings: Evenings
+var habits: Habits
 var tiredness: Tiredness
 var accidents: Accidents
 var diet: Diet
@@ -161,6 +165,8 @@ func _init(config: Dictionary) -> void:
 	techs = Techs.new(config)
 	overuse = Overuse.new(config)
 	rats = Rats.new(config)
+	evenings = Evenings.new(config)
+	habits = Habits.new(config)
 	tiredness = Tiredness.new(config)
 	accidents = Accidents.new(config)
 	diet = Diet.new(config)
@@ -206,6 +212,7 @@ func step() -> void:
 	tiredness.step(self)
 	accidents.step(self)
 	sickness.step(self)
+	habits.step(self)
 	if calendar.minute_of_day(_tick) == 0:
 		midnight.emit(self)
 
