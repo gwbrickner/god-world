@@ -1,0 +1,19 @@
+# The brain of the real world, as a systemd *user* service on the live server.
+# infra/live.py installs it with each version. It thinks with godworld-live-model.
+[Unit]
+Description=god-world: the brain of the real world
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
+[Service]
+WorkingDirectory=%h/godworld-live/current/brain
+Environment=GODWORLD_LLAMA_URL=http://127.0.0.1:8080
+Environment=GODWORLD_MEMORY_DB=%h/godworld-live/memory/memory.sqlite
+Environment=GODWORLD_THOUGHT_LOG=%h/godworld-live/thoughts/thoughts.jsonl
+ExecStart=%h/.local/bin/uv run --frozen --quiet python -m godworld_brain
+Restart=on-failure
+RestartSec=5
+CPUAffinity=11
+
+[Install]
+WantedBy=default.target
