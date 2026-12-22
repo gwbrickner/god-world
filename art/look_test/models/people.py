@@ -727,7 +727,7 @@ def tools(person: kit.Building, kinds: tuple) -> None:
     person.bone = "wrist_right"
     if "axe" in kinds:
         person.part("axe")
-        handle(person, right, -0.24, 0.42)
+        handle(person, right, -0.10, 0.42)
         blade = kit.extruded([(-0.035, -0.04), (0.035, -0.04), (0.035, 0.04), (-0.035, 0.04)], 0.045, 0.008)
         top = right + Vector((0, 0, 0.36))
         person.add(blade, "stone-deep", Matrix.Translation(top))
@@ -737,7 +737,7 @@ def tools(person: kit.Building, kinds: tuple) -> None:
         person.add(edge, "stone-light", Matrix.Translation(top) @ Matrix.Rotation(-math.pi / 2, 4, "Z"))
     if "pick" in kinds:
         person.part("pick")
-        handle(person, right, -0.24, 0.40)
+        handle(person, right, -0.10, 0.40)
         top = right + Vector((0, 0, 0.37))
         arc = [
             top + Vector((0, 0.19 * math.sin(a), 0.035 * math.cos(a) - 0.03 * abs(a)))
@@ -768,7 +768,7 @@ def tools(person: kit.Building, kinds: tuple) -> None:
         )
     if "rod" in kinds:
         person.part("rod")
-        line = [Vector((0, 0.10, -0.22)), Vector((0, 0, 0)), Vector((0, -0.24, 0.50)), Vector((0, -0.62, 0.96))]
+        line = [Vector((0, 0.05, -0.11)), Vector((0, 0, 0)), Vector((0, -0.24, 0.50)), Vector((0, -0.62, 0.96))]
         person.add(kit.tube([right + at for at in line], [0.018, 0.016, 0.011, 0.005], 6), "path-dark")
         string = [right + Vector((0, -0.62, 0.96)), right + Vector((0, -0.70, 0.52)), right + Vector((0, -0.70, 0.20))]
         person.add(kit.tube(string, [0.004] * 3, 3), "snow")
@@ -1027,7 +1027,7 @@ LOADS = ("logs", "stone", "loaves", "book", "plank", "bundle")
 # For each size: how big the body and the head are, next to an adult's, and what it leaves out.
 SIZES = {
     "adult": (1.0, 1.0, ("toy", "stick", "hair_braids")),
-    "elder": (0.96, 0.97, ("toy", "hair_braids", "logs", "stone", "plank", "bundle", "axe", "pick")),
+    "elder": (0.96, 0.97, ("toy", "hair_braids", "logs", "stone", "plank", "bundle")),
     "child": (
         0.60,
         0.80,
@@ -1043,10 +1043,12 @@ def person(folder: str, size: str) -> None:
     who = kit.Building(size, seed=7)
     who.bones = {name: (Vector(at), parent) for name, (at, parent) in BONES.items()}
     small = "child" in size
+    # Older children help with everything, so they need every tool.
+    for_children = (*FOR_CHILDREN, *TOOLS) if size == "child" else FOR_CHILDREN
 
     def has(names: tuple) -> tuple:
         return tuple(
-            n for n in names if n not in without and not (small and n in (*HATS, *TOOLS) and n not in FOR_CHILDREN)
+            n for n in names if n not in without and not (small and n in (*HATS, *TOOLS) and n not in for_children)
         )
 
     body(who)

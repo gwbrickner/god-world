@@ -12,7 +12,7 @@ people who are all busy with something.
 
 ## Everyone at work
 
-Double-click `moves.cmd` to see all twenty things villagers do, at once, and some of them walking
+Double-click `moves.cmd` to see everything villagers do, at once, and some of them walking
 round the others. Esc ends it. `shots/sheet_moves.jpg` has a few moments of each.
 
 ## The slide show
@@ -90,6 +90,8 @@ With 30 different houses, an earlier version of this village took the same time.
 | `first_day.gd`, `first_day.json` | The first day: the beach, the sea, the wreck, the first families and their footprints |
 | `moves.gd`, `moves.json` | What villagers do, as movements that repeat |
 | `poser.gd` | Bends the bones, for poses and for movements |
+| `feet.gd` | Keeps feet on the ground, between two movements and on a slope |
+| `checks/` | Finds hands and tools that go through a body or clothes, for whoever makes a movement |
 | `moves_show.gd` | All the movements at once, and the check that they fit every size of body |
 | `slideshow.gd`, `slideshow.json` | The slide show |
 | `ground_map.gd` | Worn trails and the shade beside walls, in one small texture for the ground |
@@ -153,13 +155,23 @@ _people.moves.play(ann, "walk", "adult")
 
 - They hold what the work needs, unless `with` says otherwise. Asleep, ill or mourning they wear no
   hat, and their eyes are shut (`lids`). Those parts are picked when they're placed: `moves.play`
-  changes only the movement, over a quarter of a second.
+  changes only the movement, over a quarter of a second. To or from the knees, a seat or lying down
+  it's half a second. It may be cut off at any moment.
+- A word without a movement makes them `stand` there quietly, and the log says so once. `stand` is
+  also for anybody with nothing to do.
+- `away` in `moves.json` is how far an adult stands from the middle of what they work at. Multiply
+  it by `Poser.size_of` for the others.
 - The sickle, the seed bag and the bread belong to no trade: harvest, plant and eat bring them.
-- `start` is how far in they begin, from 0 to 1. Give everybody another one.
+- `start` is how far in they begin, from 0 to 1. Without it, it comes from where they stand, so a
+  crowd isn't in step.
 - `moves.metres` says how far one round of `walk` or `carry` goes for each size. An adult's
-  own pace is 0.54 metres a second, and 0.36 with a load. Play it faster or slower to fit how fast
-  the game moves them, and their feet don't slide.
-- `sit` and `eat` are for a seat: put them at its height (0.42 for the bench). `sleep` and
+  own pace is 0.54 metres a second, and 0.36 with a load. `moves.pace` plays it as fast as the game
+  moves them, so their feet don't slide. It stops at twice their own pace: in fast time feet slide
+  a little, but legs are never a blur.
+- On a hill, give `moves.stand_on` a function with the ground's height. Legs then get a little
+  longer or shorter. It's right to 3 centimetres on 20 degrees and on a step of 10 centimetres.
+- `sit` and `eat` are for a seat: put them at its height (0.42 for the bench), and
+  say how high it is with `seat`. On a low crate or on the ground (0) their legs lie ahead. `sleep` and
   `rest_ill` lie with the head away from where the villager faces, about 1.1 metres long.
 - Nobody leaves their place by themselves: the game moves them.
 
@@ -167,6 +179,8 @@ _people.moves.play(ann, "walk", "adult")
 ordinary Godot animation of it, once for each size of body, so everybody shares it. A new movement
 needs no code. `godot --headless --path art/look_test res://moves.tscn --quit-after 5` tries each
 one on every body: no feet in the ground, no jump at the end, and hands that get where they should.
+It also cuts every movement off and goes on with every other one, and tries slopes and steps. What
+goes through what is for `checks/through.py`, which says at its top how to run it.
 
 ## Items
 
