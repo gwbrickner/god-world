@@ -497,5 +497,80 @@
   },
   "crate": {
     "kind": "prop"
+  },
+  "wood": {
+    "kind": "prop",
+    "item": "wood",
+    "states": [
+      "carried",
+      "stack"
+    ]
+  },
+  "stone": {
+    "kind": "prop",
+    "item": "stone",
+    "states": [
+      "carried",
+      "stack"
+    ]
+  },
+  "clay": {
+    "kind": "prop",
+    "item": "clay",
+    "states": [
+      "carried",
+      "stack"
+    ]
+  },
+  "fibre": {
+    "kind": "prop",
+    "item": "fibre",
+    "states": [
+      "carried",
+      "stack"
+    ]
+  },
+  "ore": {
+    "kind": "prop",
+    "item": "ore",
+    "states": [
+      "carried",
+      "stack"
+    ]
+  },
+  "tool": {
+    "kind": "prop",
+    "item": "tool",
+    "states": [
+      "carried",
+      "stack"
+    ]
+  },
+  "food": {
+    "kind": "prop",
+    "item": "food",
+    "parts": [
+      "basket"
+    ],
+    "states": [
+      "berries",
+      "nuts",
+      "mushrooms",
+      "fish",
+      "crops",
+      "meat"
+    ]
+  },
+  "oil": {
+    "kind": "prop"
+  },
+  "spoon": {
+    "kind": "prop"
+  },
+  "cup": {
+    "kind": "prop"
+  },
+  "wreath": {
+    "kind": "prop"
   }
 }

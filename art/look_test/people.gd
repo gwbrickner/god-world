@@ -12,6 +12,9 @@ extends RefCounted
 const FILE := "res://people.json"
 ## How high an adult's hips are. Poses are written for that size.
 const ADULT_HIPS := 0.3
+## Where an adult holds things in both arms, and where a wreath sits.
+const ARMS := Vector3(0.0, 0.445, 0.275)
+const BROW := Vector3(0.0, 0.985, 0.0)
 
 var data: Dictionary
 
@@ -45,7 +48,30 @@ func place(parent: Node3D, who: Dictionary, at: Vector3, turn := 0.0) -> Node3D:
 			"own_accent", _order.find(who.get("family", "clothes_warm"))
 		)
 	pose(model, who.get("pose", "stand"), body)
+	for held: String in ["item", "wreath"]:
+		if who.has(held):
+			_give(model, held, who[held])
 	return model
+
+
+## Puts a model from items.py in someone's arms, or a wreath on their head. `parts` are the
+## ones to show: `{"item": {"model": "food", "parts": ["basket", "fish"]}}`.
+func _give(model: Node3D, held: String, what: Dictionary) -> void:
+	var bones: Skeleton3D = model.find_children("*", "Skeleton3D", true, false)[0]
+	var size := bones.get_bone_global_rest(0).origin.y / ADULT_HIPS
+	var bone := bones.find_bone("spine" if held == "item" else "neck")
+	var place := ARMS if held == "item" else BROW
+	var hook := BoneAttachment3D.new()
+	hook.bone_name = bones.get_bone_name(bone)
+	bones.add_child(hook)
+	var thing := _models.place(hook, what["model"], Vector3.ZERO)
+	var rest := bones.get_bone_global_rest(bone)
+	thing.transform = (
+		rest.affine_inverse() * Transform3D(Basis.from_scale(Vector3.ONE * size), place * size)
+	)
+	for mesh: MeshInstance3D in ModelSet.meshes(thing):
+		if what.has("parts") and mesh.name.left(-5) not in what["parts"]:
+			mesh.free()
 
 
 ## Somebody made up, for filling a village: the same numbers give the same person.
