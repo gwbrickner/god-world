@@ -84,9 +84,13 @@ void fragment() {
 	// Meadow and drier spots, in big uneven shapes with a painted edge.
 	float field = patches(vec3(at.x * 0.085, 3.0, at.y * 0.11)) + (stroke - 0.5) * 0.05;
 	float dry = patches(vec3(at.x * 0.13 + 40.0, 8.0, at.y * 0.10)) + (stroke - 0.5) * 0.05;
+	// Smaller spots break the big ones up, or they'd lie there like a rug.
+	float broken = patches(vec3(at.x * 0.52, 21.0, at.y * 0.61)) - 0.5;
+	field += broken * 0.16;
+	dry += broken * 0.42 - 0.04;
 	float open_grass = 1.0 - snow_cover;
-	color = mix(color, meadow, smoothstep(0.52, 0.57, field) * 0.75 * open_grass);
-	color = mix(color, mix(near_hills, path_color, 0.22), smoothstep(0.60, 0.65, dry) * 0.55 * open_grass);
+	color = mix(color, meadow, smoothstep(0.51, 0.59, field) * 0.65 * open_grass);
+	color = mix(color, mix(near_hills, path_color, 0.22), smoothstep(0.58, 0.70, dry) * 0.42 * open_grass);
 	color = mix(color, near_hills, smoothstep(24.0, 66.0, r + (drift - 0.5) * 20.0));
 	color = mix(color, far_hills, smoothstep(95.0, 170.0, r + (drift - 0.5) * 30.0));
 	color = brushed(color, stroke, 0.085);

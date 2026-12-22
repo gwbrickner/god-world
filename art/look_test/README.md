@@ -7,7 +7,8 @@ nothing in `sim/` uses it.
 **What it shows:** a thatched house, trees, two villagers, a yard and a garden, in four
 seasons, three kinds of weather and three times of day. It's always the same set of
 models. `--village` adds 29 more homes round a well, and `--small-village` shows a small
-village instead: three houses, a store, a workshop and a field round their well.
+village instead: three houses, a store, a workshop and a field round their well, and fifteen
+people who are all busy with something.
 
 ## Run it
 
@@ -21,13 +22,13 @@ godot --path art/look_test -- --village --times=village # frame times in six kin
 Contact sheets show the models side by side with their names, and a villager for scale:
 
 ```bash
-godot --path art/look_test -- --small-village --shots              # shots/small_village.jpg
+godot --path art/look_test -- --small-village --shots              # shots/small_village.jpg and small_village_people.jpg
 godot --path art/look_test res://sheet.tscn -- --sheet=buildings   # shots/sheet_buildings.jpg
 ```
 
-The sheets are `buildings`, `houses`, `land` and `places`.
+The sheets are `buildings`, `houses`, `land`, `places`, `people` and `people_at_work`.
 
-Keys: 1 to 6 change the view, S the season, W the weather, T the time of day, and Space
+Keys: 1 to 7 change the view, S the season, W the weather, T the time of day, and Space
 steps through all of them. More arguments: `--look=winter,storm,night`,
 `--house=house_03`, `--gold` (roofs in golden straw) and `--clay` (shapes only).
 
@@ -40,17 +41,17 @@ parts, spots, levels of detail, paints and number of triangles.
 ## Frame times
 
 On Graeson's PC (RTX 4060 Ti), 1920 by 1080, 4x MSAA, shadows on, 400 frames each. In
-view: 30 homes made from the 8 different houses, 31 people and 255 trees. The goal is
+view: 30 homes made from the 8 different houses, 31 people and 258 trees. The goal is
 under 8 ms.
 
 | Season, weather, time | ms a frame |
 | --- | --- |
-| summer, clear, noon | 5.03 |
-| summer, storm, noon | 5.15 |
-| summer, clear, night | 5.17 |
-| autumn, storm, night | 5.07 |
-| winter, clear, noon | 4.67 |
-| winter, storm, night | 4.88 |
+| summer, clear, noon | 5.18 |
+| summer, storm, noon | 5.34 |
+| summer, clear, night | 5.40 |
+| autumn, storm, night | 5.28 |
+| winter, clear, noon | 4.87 |
+| winter, storm, night | 4.95 |
 
 With 30 different houses, an earlier version of this village took the same time.
 
@@ -60,7 +61,9 @@ With 30 different houses, an earlier version of this village took the same time.
 | --- | --- |
 | `palette.json` | Every colour, the art bible's. `order` is each paint's column in the palette texture: only ever add to its end |
 | `look_test.gd` | The scene: ground, house, yard, trees, village, views |
+| `small_village.gd` | What stands in the small village, and who lives there |
 | `model_set.gd` | Puts a model in the scene: paint, levels of detail, wind |
+| `people.gd`, `people.json` | Puts together a villager: size, trade, clothes, hair, colours and pose |
 | `sheet.gd` | The contact sheets |
 | `ground_map.gd` | Worn trails and the shade beside walls, in one small texture for the ground |
 | `mood.gd` | Season, weather and time of day: numbers and colours that blend |
@@ -68,7 +71,7 @@ With 30 different houses, an earlier version of this village took the same time.
 | `weather_fall.gd` | Rain, snow, petals and falling leaves |
 | `scatter.gd` | Where the grass, flowers, bushes and stones go |
 | `shapes.gd` | The ground's shape |
-| `models/` | The models: a `.py` script makes each `.glb`, from the parts in `kit.py`. `shell.py` has walls, roofs, doors and windows for every building. `house.py`, `works.py` (store, workshop, bakery, rack), `land.py` (field, pen, building site) and `places.py` (the well) use them |
+| `models/` | The models: a `.py` script makes each `.glb`, from the parts in `kit.py`. `shell.py` has walls, roofs, doors and windows for every building. `house.py`, `works.py` (store, workshop, bakery, rack), `land.py` (field, pen, building site) and `places.py` (the well) use them. `people.py` makes the villagers |
 | `models/models.json` | What each model is, for the check |
 | `shaders/` | The painted feel (`paint.gdshaderinc`), shared by the models and the ground, and the sky |
 | `shots/` | The latest pictures |
@@ -80,6 +83,21 @@ marks a place, and `.finish(folder, budget=...)` writes the three levels of deta
 model to `models.json`, and the check tells you what doesn't fit. A model with
 states, like a field, has all of them in one file, and `models.json` lists them: the game shows
 one at a time.
+
+## Make a villager
+
+There are four bodies (`adult`, `elder`, `child`, `small_child`), each with its own bones and
+with every garment, haircut, hat, tool and load as a part. `People.place` takes a dictionary
+and shows only the parts that person has:
+
+```gdscript
+_people.place(self, {"trade": "farmer", "cut": "dress", "hair": "hair_bun", "skin": 1,
+    "top": "clothes_cool", "family": "green", "pose": "bend"}, Vector3.ZERO)
+```
+
+Skin, hair, clothes and the family's colour are set for each person, so everybody shares the same
+meshes and the same material. What a trade wears and how a pose bends the bones is in
+`people.json`: a new trade or pose needs no code. Poses stand still for now.
 
 ## Made with
 

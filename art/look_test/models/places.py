@@ -92,19 +92,27 @@ def well(folder: str) -> None:
     bucket(place, put(-0.52, -0.60, 0.76, 60))
     bucket(place, put(1.32, -0.95, 0.03, -30), full=False)
     # The roof, two rows of straw a side and a bound ridge.
-    straw = kit.Straw(draw, blunt=0.55)
+    # The same straw as on the houses: wide bundles, cut straight.
+    straw = kit.Straw(draw)
     for side in (-1, 1):
         out = Vector((0, side * 0.64, 0.77))
-        for row, (near, far) in enumerate(((0.50, 0.92), (0.26, 0.66), (0.0, 0.40))):
-            count = 30
+        for row, (near, far) in enumerate(((0.24, 0.96), (-0.06, 0.60), (-0.12, 0.26))):
+            count = 19
             for i in range(count):
-                x = -1.30 + 2.60 * (i + draw.uniform(0.15, 0.85)) / count
-                up = 2.46 + row * 0.035
+                x = -1.30 + 2.60 * (i + 0.5 + draw.uniform(-0.3, 0.3)) / count
+                up = 2.44 + row * 0.045
                 root = Vector((x, side * near, up - near * 0.82))
                 tip = Vector((x + draw.uniform(-0.05, 0.05), 0, 0))
-                reach = far + draw.uniform(0, 0.09)
+                reach = far + draw.uniform(-0.08, 0.08)
                 tip.y, tip.z = side * reach, up - reach * 0.82
-                straw.bundle(root, tip, out, 0.125, 0.07, under=True)
+                straw.bundle(root, tip, out, draw.uniform(0.17, 0.24), draw.uniform(0.08, 0.12), under=True)
+        # Loose straws that slipped out.
+        for _ in range(26):
+            x, y = draw.uniform(-1.25, 1.25), draw.choice([0.94, 0.94, 0.58])
+            a = Vector((x, side * (y - 0.12), 2.53 - (y - 0.12) * 0.82))
+            drop = draw.uniform(0.08, 0.20)
+            b = Vector((x + draw.uniform(-0.08, 0.08), side * (y + drop), 2.55 - (y + drop) * 0.86))
+            place.add(kit.tube([a, b], [0.010, 0.003], 3), draw.choice(straw.paints), lods=(0,))
     straw.add_to(place, lods=(0, 1))
     ridge = [Vector((-1.36, 0, 2.52)), Vector((0, 0, 2.47)), Vector((1.36, 0, 2.53))]
     place.add(kit.tube(ridge, [0.095, 0.085, 0.095], 7), "roof", tone=0.6, lods=(0, 1))

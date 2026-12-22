@@ -118,9 +118,10 @@ def build(folder: str, number: int) -> None:
         else:
             getattr(parts, kind)(house, shell, x, z, size)
     house.part("roof")
-    parts.roof(house, shell, own["moss"])
+    tall = own["shape"] == "tall"
+    parts.roof(house, parts.with_dormer(shell, own["side"], -0.35) if tall else shell, own["moss"])
     parts.chimney(house, shell, *own["chimney"])
-    if own["shape"] == "tall":
+    if tall:
         parts.dormer(house, shell, own["side"], -0.35, own["shutters"])
 
     def bend(at: Vector) -> Vector:

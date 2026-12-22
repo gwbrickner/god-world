@@ -69,8 +69,12 @@
     "spots": [
       "work"
     ],
+    "parts": [
+      "fence",
+      "turned soil"
+    ],
     "states": [
-      "empty",
+      "cleared ground",
       "planted",
       "growing",
       "ripe"
@@ -120,7 +124,7 @@
   "workbench": {
     "kind": "prop"
   },
-  "grower": {
+  "adult": {
     "kind": "person",
     "spots": [
       "hand_left",
@@ -130,11 +134,11 @@
     ],
     "parts": [
       "body",
-      "hat",
-      "carried"
+      "tunic",
+      "dress"
     ]
   },
-  "woodcutter": {
+  "elder": {
     "kind": "person",
     "spots": [
       "hand_left",
@@ -144,8 +148,36 @@
     ],
     "parts": [
       "body",
-      "hat",
-      "carried"
+      "tunic",
+      "dress"
+    ]
+  },
+  "child": {
+    "kind": "person",
+    "spots": [
+      "hand_left",
+      "hand_right",
+      "back",
+      "head"
+    ],
+    "parts": [
+      "body",
+      "tunic",
+      "dress"
+    ]
+  },
+  "small_child": {
+    "kind": "person",
+    "spots": [
+      "hand_left",
+      "hand_right",
+      "back",
+      "head"
+    ],
+    "parts": [
+      "body",
+      "tunic",
+      "dress"
     ]
   },
   "tree": {

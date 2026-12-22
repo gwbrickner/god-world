@@ -44,6 +44,7 @@ const VIEWS := {
 	"people": [Vector3(1.5, 1.25, 10.6), Vector3(0.05, 0.95, 3.5), 34.0],
 	"village": [Vector3(-26.0, 46.0, 46.0), Vector3(0.0, 0.0, -17.0), 46.0],
 	"small_village": [Vector3(-8.5, 11.5, 22.5), Vector3(0.2, 0.9, -3.6), 43.0],
+	"small_village_people": [Vector3(-3.2, 4.4, 14.2), Vector3(0.9, 0.9, 0.6), 44.0],
 }
 
 const GROWER := Vector2(2.35, 4.5)
@@ -106,10 +107,41 @@ const SHEETS := {
 	],
 }
 
+## Who stands in the yard: who, place, height and turn.
+const YARD_PEOPLE := [
+	[
+		{
+			"trade": "farmer",
+			"pose": "hold",
+			"hair": "hair_bun",
+			"cut": "dress",
+			"skin": 2,
+			"hair_colour": "hair_2",
+			"top": "clothes_cool",
+			"family": "clothes_warm",
+		},
+		GROWER,
+		0.0,
+		18.0
+	],
+	[
+		{
+			"trade": "woodcutter",
+			"with": "load",
+			"pose": "carry",
+			"skin": 4,
+			"hair_colour": "hair_4",
+			"beard": true,
+			"top": "path",
+			"family": "clothes_warm",
+		},
+		WOODCUTTER,
+		0.0,
+		30.0
+	],
+]
 ## What stands in the yard: model, place, turn and size.
 const YARD := [
-	["grower", GROWER, 18.0, 1.0],
-	["woodcutter", WOODCUTTER, 30.0, 1.0],
 	["woodpile", Vector2(-3.25, 2.55), 62.0, 1.0],
 	["chopping_block", Vector2(-3.55, 4.75), 20.0, 1.0],
 	["barrel", Vector2(2.95, 2.55), 0.0, 1.0],
@@ -137,44 +169,12 @@ const BEDS: Array[Rect2] = [Rect2(4.9, -1.1, 2.9, 3.2)]
 ## The big village has this many homes, from the houses in models/, over and over.
 const HOMES := 30
 const VILLAGE_MIDDLE := Vector2(0.0, -18.0)
-## The small village: model, place, and how far its door is turned away from the well,
-## which stands in the middle.
-const SMALL_VILLAGE := [
-	["house_02", Vector2(-10.6, 0.4), -6.0],
-	["house_04", Vector2(-6.6, -8.6), 4.0],
-	["storehouse", Vector2(1.6, -11.4), 5.0],
-	["house_07", Vector2(9.0, -7.8), 8.0],
-	["workshop", Vector2(11.2, 1.0), 40.0],
-]
-const FIELD := Vector2(-15.6, -13.6)
-## What else stands there: model, place, turn, and the parts to show.
-const SMALL_THINGS := [
-	["field", FIELD, 32.0, ["ripe"]],
-	["drying_rack", Vector2(6.0, -14.6), -24.0, []],
-	["anvil", Vector2(11.1, 1.2), -55.0, []],
-	["workbench", Vector2(12.7, 1.6), -55.0, []],
-	["barrel", Vector2(-3.4, -8.0), 0.0, []],
-	["bench", Vector2(-3.4, 1.9), 118.0, []],
-	["woodpile", Vector2(11.0, 5.2), 35.0, []],
-	["chopping_block", Vector2(8.6, 5.5), 20.0, []],
-	["vegetables", Vector2(-11.8, -5.0), 20.0, []],
-	["washing", Vector2(-15.2, -5.6), 60.0, []],
-	["grower", Vector2(-1.5, 1.5), 20.0, []],
-	["woodcutter", Vector2(7.4, 5.2), -30.0, []],
-	["grower", Vector2(-3.4, -5.2), 20.0, []],
-	["woodcutter", Vector2(2.6, -6.4), -30.0, []],
-	["woodcutter", Vector2(-6.4, 2.6), -10.0, []],
-	["bush", Vector2(-12.6, 5.0), 0.0, []],
-	["bush", Vector2(4.9, -10.2), 70.0, []],
-	["bush", Vector2(-9.6, -10.4), 170.0, []],
-	["bush", Vector2(13.0, -6.2), 220.0, []],
-]
 ## Half the width and depth of the walls, for the shade at their foot.
 const HALF := {
 	"house": Vector2(2.3, 2.1),
 	"storehouse": Vector2(2.2, 1.8),
 	"workshop": Vector2(2.3, 2.3),
-	"field": Vector2(3.6, 2.6),
+	"field": Vector2(4.0, 3.0),
 }
 const TREES: Array[String] = ["tree", "tree_02", "tree_03"]
 ## Small woods: the middle, how wide, how many trees, and the kind most of them are.
@@ -202,6 +202,7 @@ var _sign := Label.new()
 var _smoke: ShaderMaterial
 var _puff := SphereMesh.new()
 var _models := ModelSet.new(_paints)
+var _people := People.new(_models, _palette)
 var _placed: Array[Array] = []
 ## Every building but the first house: where, its turn, half its size.
 var _buildings: Array[Array] = []
@@ -247,7 +248,7 @@ func _ready() -> void:
 	for argument in OS.get_cmdline_user_args():
 		if argument.begins_with(SHOTS_ARG):
 			# A village is a picture of its own: its houses stand in the other views' way.
-			var all := "small_village" if _small else "village"
+			var all := "small_village,small_village_people" if _small else "village"
 			if not (_small or _village):
 				var views := VIEWS.keys() + SHEETS.keys()
 				all = ",".join(
@@ -345,6 +346,8 @@ func _add_yard() -> void:
 		_place(spot[0], spot[1], spot[3], spot[2])
 	for thing: Array in YARD:
 		_place(thing[0], thing[1], thing[2], thing[3])
+	for person: Array in YARD_PEOPLE:
+		_add_person(person[0], person[1], person[2], person[3])
 	for fence: Array in FENCES:
 		_only(_place("fence", fence[0], fence[1]), ["whole"])
 
@@ -367,6 +370,8 @@ func _footprints() -> PackedVector3Array:
 		var at: Vector2 = thing[1]
 		if thing[0] not in ["vegetables", "washing"]:
 			prints.append(Vector3(at.x, at.y, 0.55 * float(thing[3])))
+	for person: Array in YARD_PEOPLE:
+		prints.append(Vector3(person[1].x, person[1].y, 0.55))
 	for at in NEAR_TREES:
 		prints.append(Vector3(at.x, at.y, 1.3))
 	prints.resize(FOOTPRINTS)
@@ -404,6 +409,12 @@ func _place(name_of_model: String, at: Vector2, turn := 0.0, size := 1.0) -> Nod
 	var spot := Vector3(at.x, _height_at(at), at.y)
 	_placed.append([name_of_model, spot])
 	return _models.place(self, name_of_model, spot, turn, size)
+
+
+func _add_person(who: Dictionary, at: Vector2, up := 0.0, turn := 0.0) -> void:
+	var spot := Vector3(at.x, _height_at(at) + up, at.y)
+	_placed.append(["person", spot])
+	_people.place(self, who, spot, turn)
 
 
 ## A house with smoke from its chimney and light from its lamps and windows.
@@ -465,7 +476,7 @@ func _add_small_village() -> void:
 	_add_house("well", Vector2.ZERO, 15.0)
 	_marks.circle(Vector2.ZERO, 1.7, 4.2)
 	var made: Array[Node3D] = []
-	for thing: Array in SMALL_VILLAGE:
+	for thing: Array in SmallVillage.BUILDINGS:
 		made.append(_add_building(thing[0], thing[1], Vector2.ZERO, thing[2]))
 	for i in made.size():
 		_wear(made[i], [Vector2.ZERO], 1.0)
@@ -474,12 +485,14 @@ func _add_small_village() -> void:
 			var door := ModelSet.spots(made[i - 1], "door")[0].global_position
 			var at := Vector2(door.x, door.z)
 			_wear(made[i], [at * 0.86, at], 0.74)
-	_buildings.append([FIELD, 32.0, HALF["field"]])
-	for thing: Array in SMALL_THINGS:
+	_buildings.append([SmallVillage.FIELD, 32.0, HALF["field"]])
+	for thing: Array in SmallVillage.THINGS:
 		_only(_place(thing[0], thing[1], thing[2]), thing[3])
+	for person: Array in SmallVillage.PEOPLE:
+		_add_person(person[0], person[1], person[2], person[3])
 	for spot: Array in _far_trees():
 		var at: Vector2 = spot[1]
-		var clear := at.length() > 14.5 and at.distance_to(FIELD) > 6.5
+		var clear := at.length() > 14.5 and at.distance_to(SmallVillage.FIELD) > 6.5
 		if clear and not (at.y > 9.0 and at.x < 8.0):
 			_place(spot[0], at, spot[3], spot[2])
 
@@ -602,7 +615,7 @@ func _add_village() -> void:
 		)
 		_wear(house, _way_in(at, homes), 1.0)
 		var beside := at + Vector2.from_angle(random.randf() * TAU) * 4.4
-		_place("grower" if i % 2 else "woodcutter", beside, random.randf() * 360.0)
+		_add_person(_people.someone(random), beside, 0.0, random.randf() * 360.0)
 		_place(
 			["barrel", "woodpile", "bench"][i % 3],
 			at + Vector2.from_angle(random.randf() * TAU) * 3.9
@@ -726,7 +739,7 @@ func _count_in_view() -> void:
 		var kind: String = thing[0]
 		if kind.begins_with("house"):
 			seen["houses"] += 1
-		elif kind in ModelSet.PEOPLE:
+		elif kind == "person":
 			seen["people"] += 1
 		elif kind.begins_with("tree") or kind == "old_oak":
 			seen["trees"] += 1
