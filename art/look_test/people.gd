@@ -63,15 +63,16 @@ func place(parent: Node3D, who: Dictionary, at: Vector3, turn := 0.0) -> Node3D:
 		pose(model, who.get("pose", "stand"), body)
 	for held: String in ["item", "wreath"]:
 		if who.has(held):
-			_give(model, held, who[held])
+			give(model, held, who[held])
 	if who.has("gesture"):
 		gestures.play(model, who["gesture"], body, null, who.get("gesture_at", -1.0))
 	return model
 
 
 ## Puts a model from items.py in someone's arms, or a wreath on their head. `parts` are the
-## ones to show: `{"item": {"model": "food", "parts": ["basket", "fish"]}}`.
-func _give(model: Node3D, held: String, what: Dictionary) -> void:
+## ones to show: `{"item": {"model": "food", "parts": ["basket", "fish"]}}`. Free what it returns
+## to take the thing away again.
+func give(model: Node3D, held: String, what: Dictionary) -> Node3D:
 	var bones: Skeleton3D = skeleton(model)
 	var size := bones.get_bone_global_rest(0).origin.y / Poser.ADULT_HIPS
 	var bone := bones.find_bone("spine" if held == "item" else "neck")
@@ -88,6 +89,7 @@ func _give(model: Node3D, held: String, what: Dictionary) -> void:
 	for mesh: MeshInstance3D in ModelSet.meshes(thing):
 		if what.has("parts") and mesh.name.left(-5) not in what["parts"]:
 			mesh.free()
+	return hook
 
 
 ## Somebody made up, for filling a village: the same numbers give the same person.

@@ -1,5 +1,10 @@
 {
   "medieval": {
+    "adult": {
+      "files": [
+        "adult"
+      ]
+    },
     "bakery": {
       "files": [
         "bakery"
@@ -53,6 +58,20 @@
         "candles"
       ]
     },
+    "child": {
+      "files": [
+        "child"
+      ]
+    },
+    "clay": {
+      "files": [
+        "clay"
+      ],
+      "states": [
+        "carried",
+        "stack"
+      ]
+    },
     "clay_pit": {
       "files": [
         "clay_pit"
@@ -71,6 +90,20 @@
       "stages": [
         "frame",
         "racks"
+      ]
+    },
+    "elder": {
+      "files": [
+        "elder"
+      ]
+    },
+    "fibre": {
+      "files": [
+        "fibre"
+      ],
+      "states": [
+        "carried",
+        "stack"
       ]
     },
     "field": {
@@ -104,6 +137,19 @@
     "flower_arch": {
       "files": [
         "flower_arch"
+      ]
+    },
+    "food": {
+      "files": [
+        "food"
+      ],
+      "states": [
+        "berries",
+        "nuts",
+        "mushrooms",
+        "fish",
+        "crops",
+        "meat"
       ]
     },
     "forest_1": {
@@ -178,6 +224,32 @@
         "roof"
       ]
     },
+    "house_age": {
+      "files": [
+        "house_age",
+        "house_age_02",
+        "house_age_03",
+        "house_age_04",
+        "house_age_05",
+        "house_age_06",
+        "house_age_07",
+        "house_age_08"
+      ],
+      "states": [
+        "old",
+        "empty"
+      ]
+    },
+    "lamp_oil": {
+      "files": [
+        "oil"
+      ]
+    },
+    "lead": {
+      "files": [
+        "lead"
+      ]
+    },
     "long_bench": {
       "files": [
         "long_bench"
@@ -223,6 +295,15 @@
         "burning",
         "glowing",
         "cold"
+      ]
+    },
+    "ore": {
+      "files": [
+        "ore"
+      ],
+      "states": [
+        "carried",
+        "stack"
       ]
     },
     "ore_outcrop": {
@@ -297,9 +378,53 @@
       "amount": 70,
       "shore": -1.25
     },
+    "small_child": {
+      "files": [
+        "small_child"
+      ]
+    },
     "stage": {
       "files": [
         "stage"
+      ]
+    },
+    "stock_food": {
+      "files": [
+        "stock_food"
+      ],
+      "states": [
+        "low",
+        "half",
+        "full"
+      ]
+    },
+    "stock_stone": {
+      "files": [
+        "stock_stone"
+      ],
+      "states": [
+        "low",
+        "half",
+        "full"
+      ]
+    },
+    "stock_wood": {
+      "files": [
+        "stock_wood"
+      ],
+      "states": [
+        "low",
+        "half",
+        "full"
+      ]
+    },
+    "stone": {
+      "files": [
+        "stone"
+      ],
+      "states": [
+        "carried",
+        "stack"
       ]
     },
     "storehouse": {
@@ -317,9 +442,37 @@
         "string"
       ]
     },
+    "tool": {
+      "files": [
+        "tool"
+      ],
+      "states": [
+        "carried",
+        "stack"
+      ]
+    },
     "well": {
       "files": [
         "well"
+      ]
+    },
+    "wood": {
+      "files": [
+        "wood"
+      ],
+      "states": [
+        "carried",
+        "stack"
+      ]
+    },
+    "woodpile": {
+      "files": [
+        "woodpile"
+      ],
+      "states": [
+        "low",
+        "half",
+        "full"
       ]
     },
     "workshop": {

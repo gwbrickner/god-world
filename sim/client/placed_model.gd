@@ -62,6 +62,17 @@ func size() -> AABB:
 	return _size
 
 
+## What the building's stages are called, in order.
+func stages() -> Array:
+	return _stages
+
+
+## How much a gathering place holds when it's full. 0 leaves what models.json says.
+func set_amount(amount: float) -> void:
+	if amount > 0.0:
+		_amount = amount
+
+
 func parts() -> Array:
 	return _parts.keys()
 
@@ -167,6 +178,14 @@ func has_lamplight() -> bool:
 
 func has_spot(kind: String) -> bool:
 	return not _spots(kind).is_empty()
+
+
+## Where people stand to use it, on the island: +z is the way they look.
+func work_spots() -> Array[Transform3D]:
+	var found: Array[Transform3D] = []
+	for spot: Node3D in _spots("work"):
+		found.append(spot.global_transform)
+	return found
 
 
 ## Every marked spot of one kind: `light`, `light_2` and so on.

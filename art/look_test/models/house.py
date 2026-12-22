@@ -9,7 +9,6 @@ it takes to make it again.
 import math
 import random
 import sys
-from dataclasses import replace
 from pathlib import Path
 
 from mathutils import Matrix, Vector
@@ -44,7 +43,8 @@ def plan(number: int) -> dict:
     draw = random.Random(number * 7919)
     shape = SHAPES[(number - 1) % 4]
     side = draw.choice((-1, 1))
-    age = ("worn", "old", "fresh")[number % 3]
+    # Every roof is golden when it's new. What years do to it is in age.py.
+    age = ("worn", "worn", "fresh")[number % 3]
     shell = parts.Shell(crooked=draw.uniform(0.6, 1.2), age=age)
     windows, marks = [], []
     if shape == "long":
@@ -88,8 +88,24 @@ def plan(number: int) -> dict:
         "chimney": chimney,
         "windows": windows,
         "marks": marks,
-        "moss": {"fresh": 0, "worn": 32, "old": 104}[age],
+        "moss": {"fresh": 0, "worn": 32}[age],
     }
+
+
+def roof_of(own: dict) -> parts.Shell:
+    """The shell as its roof needs it: with a hole for the dormer of a tall house."""
+    return parts.with_dormer(own["shell"], own["side"], -0.35) if own["shape"] == "tall" else own["shell"]
+
+
+def bend_of(own: dict):
+    """How this house has settled, and which way it stands: a long one with its side to the front."""
+    shell = own["shell"]
+
+    def bend(at: Vector) -> Vector:
+        at = shell.bend(at)
+        return Vector((at.y, -at.x, at.z)) if own["shape"] == "long" else at
+
+    return bend
 
 
 def build(folder: str, number: int) -> None:
@@ -97,7 +113,7 @@ def build(folder: str, number: int) -> None:
     shell, long = own["shell"], own["shape"] == "long"
     house = kit.Building("house" if number == 1 else f"house_{number:02}", seed=number * 31 + 11, part="foundation")
     # A long house has its door in the side. It's built like a front and then moved there.
-    face = replace(shell, depth=shell.right * 2) if long else shell
+    face = parts.front_of(shell) if long else shell
     turned = Matrix.Rotation(math.pi / 2, 4, "Z") if long else Matrix()
     parts.foundation(house, shell, gap=1 if long else 0)
     parts.moved(house, turned, lambda: parts.step(house, face))
@@ -112,6 +128,7 @@ def build(folder: str, number: int) -> None:
         # The beam of the upper floor.
         for y in (shell.front - 0.03, -shell.front + 0.03):
             house.beam("timber", (-shell.main - 0.08, y, 1.98), (shell.main + 0.08, y, 2.0), 0.17)
+    house.part("worn")
     for kind, x, z, size in own["marks"]:
         if kind == "patch":
             parts.patch(house, shell, x, z)
@@ -119,16 +136,15 @@ def build(folder: str, number: int) -> None:
             getattr(parts, kind)(house, shell, x, z, size)
     house.part("roof")
     tall = own["shape"] == "tall"
-    parts.roof(house, parts.with_dormer(shell, own["side"], -0.35) if tall else shell, own["moss"])
+    parts.roof(house, roof_of(own))
+    house.part("worn")
+    parts.moss(house, roof_of(own), own["moss"])
+    house.part("roof")
     parts.chimney(house, shell, *own["chimney"])
     if tall:
         parts.dormer(house, shell, own["side"], -0.35, own["shutters"])
 
-    def bend(at: Vector) -> Vector:
-        at = shell.bend(at)
-        return Vector((at.y, -at.x, at.z)) if long else at
-
-    house.finish(folder, bend, BUDGET, drop=(0.02, 0.09))
+    house.finish(folder, bend_of(own), BUDGET, drop=(0.02, 0.09))
 
 
 if __name__ == "__main__":

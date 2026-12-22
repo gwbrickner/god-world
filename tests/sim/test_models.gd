@@ -125,7 +125,7 @@ func test_a_project_shows_its_stages_and_the_current_one_grows() -> void:
 	_snapshot({"projects": [_project(0.6)]})
 	assert_eq(_view.project_shapes["house_1"], site, "the same model goes on growing")
 	assert_gt(_built(site, "walls"), before)
-	assert_eq((site.get_child(0) as Label3D).text, "house_1: ?, 60%")
+	assert_eq((site.get_child(0) as Label3D).text, "House_1: ?, 60%")
 	_snapshot({"projects": [_project(1.0)]})
 	assert_true(site.is_showing("roof"))
 	var top: float = site._parts["roof"][0].get_aabb().end.y
@@ -262,7 +262,7 @@ func test_everything_stands_on_the_hills() -> void:
 	assert_almost_eq(_view.place_shapes["old_ruin"].position.y, flat + 3.9, 0.001)
 	assert_almost_eq(_view.project_shapes["house_2"].position.y, 8.9, 0.001)
 	assert_almost_eq(_view.grave_shapes["g"].position.y, 5.9, 0.001)
-	assert_almost_eq(_view.bodies["tom"].position.y, 6.9 + ViewModel.HEIGHT / 2.0, 0.001)
+	assert_almost_eq(_view.bodies["tom"].position.y, 6.9, 0.001)
 	assert_eq(_model.villager_on_line(Vector3(10, 7.5, 20), Vector3.FORWARD), "tom")
 	assert_eq(_model.villager_on_line(Vector3(10, 0.5, 20), Vector3.FORWARD), "")
 	assert_eq(_model.grave_on_line(Vector3(0, 6.2, 20), Vector3.FORWARD), grave)
