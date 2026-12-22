@@ -21,6 +21,9 @@ const ERAS: Array[String] = ["medieval", "renaissance"]
 ## Construction._is_first): where people sleep is a house, and the food store is a storehouse.
 const STANDS_FOR := {"sleep": "house", "eat": "storehouse"}
 
+## Buildings that look like something else that has a model.
+const LOOKS_LIKE := {"dug_well": "well"}
+
 const GRAVE := "grave"
 const BODIES: Array[String] = ["adult", "elder", "child", "small_child"]
 
@@ -139,7 +142,8 @@ static func turn_to_well(at: Vector2) -> float:
 ## The content ids to look for, the best first.
 static func _ids_of(place: Dictionary) -> Array[String]:
 	if "building" in place:
-		return [place["building"]]
+		var building: String = place["building"]
+		return [building, LOOKS_LIKE[building]] if building in LOOKS_LIKE else [building]
 	var ids: Array[String] = [place["id"]]
 	for activity: String in STANDS_FOR:
 		if activity in place.get("provides", []):

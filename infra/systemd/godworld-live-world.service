@@ -8,7 +8,7 @@ StartLimitBurst=5
 
 [Service]
 Environment=GODOT=%h/.local/bin/godot
-ExecStart=%h/godworld-live/current/infra/run-server.sh --save-dir %h/godworld-live/saves
+ExecStart=%h/godworld-live/current/infra/run-server.sh --save-dir %h/godworld-live/saves --never-idle
 Restart=on-failure
 RestartSec=5
 # The model has the other cores.

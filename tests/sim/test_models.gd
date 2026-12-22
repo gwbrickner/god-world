@@ -65,6 +65,12 @@ func test_homes_and_the_food_store_from_the_first_day_have_one_too() -> void:
 	assert_true("goods" in _drawn("food_store").parts())
 
 
+func test_a_well_that_they_dug_looks_like_the_first_one() -> void:
+	_show([_place("well", {"x": 0.0}), _building("dug_well_1", "dug_well")])
+	assert_not_null(_drawn("dug_well_1"))
+	assert_eq(_drawn("dug_well_1").parts(), _drawn("well").parts())
+
+
 func test_the_same_place_always_gets_the_same_variant() -> void:
 	var files := ["house", "house_02", "house_03", "house_04"]
 	var chosen := range(1, 5).map(
