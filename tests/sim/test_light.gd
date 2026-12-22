@@ -87,6 +87,8 @@ func test_neither_costs_them_sleep() -> void:
 
 
 func test_a_hearth_burns_when_someone_is_home_and_it_is_mealtime_or_cold() -> void:
+	_config["cold"]["on"] = false  # with it on, it takes wood, see test_cold_and_wet.gd
+	_make_world()
 	var house: Place = _world.entities["fenn_house"]
 	var lise: Villager = _world.entities["lise"]
 	for villager: Villager in _world.entities_of("villager"):

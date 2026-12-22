@@ -24,7 +24,7 @@ func _morning(worked: float, slept: float, hungry := 0.0) -> void:
 	_tom.minutes_worked = roundi(worked * 60)
 	_tom.minutes_slept = roundi(slept * 60)
 	_tom.minutes_hungry = roundi(hungry * 60)
-	_world.tiredness._add_up(_tom)
+	_world.tiredness._add_up(_tom, _world)
 
 
 func test_ten_usual_days_tire_nobody() -> void:
