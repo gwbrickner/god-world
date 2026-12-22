@@ -60,10 +60,11 @@ func step(world: RefCounted) -> void:
 	if world.calendar.minute_of_day(world.tick) != 0:
 		return
 	for field: Place in fields(world):
-		_grow(field.crop, world.calendar.season(world.tick))
+		_grow(field.crop, world.calendar.season(world.tick), world.techs.farming_harvest())
 
 
-func _grow(crop: Dictionary, season: int) -> void:
+## `harvest` is what known techs do to the harvest (#310).
+func _grow(crop: Dictionary, season: int, harvest: float) -> void:
 	if crop["state"] == GROWING:
 		crop["tended"] += int(crop["minutes"] >= _rules["tend_minutes"])
 		crop["minutes"] = 0.0
@@ -79,15 +80,15 @@ func _grow(crop: Dictionary, season: int) -> void:
 		PLANTED:
 			crop.merge({"state": GROWING, "minutes": 0.0, "tended": 0}, true)
 		GROWING:
-			crop.merge({"state": RIPE, "left": _yield(crop["tended"])}, true)
+			crop.merge({"state": RIPE, "left": _yield(crop["tended"], harvest)}, true)
 		_:
 			crop.merge(NOTHING_YET, true)  # what wasn't planted or harvested in time is lost
 
 
-func _yield(tended: int) -> int:
+func _yield(tended: int, harvest: float) -> int:
 	var untended: float = _rules["untended_share"]
 	var share := untended + (1.0 - untended) * minf(float(tended) / DAYS_PER_SUMMER, 1.0)
-	return roundi(_rules["harvest"] * share)
+	return roundi(_rules["harvest"] * share * harvest)
 
 
 ## Whether there's anything to do at a field today.
@@ -167,7 +168,7 @@ func step_work(villager: Villager, task: Dictionary, is_time_up: bool, world: Re
 
 
 func _work_a_minute(villager: Villager, task: Dictionary, field: Place, world: RefCounted) -> void:
-	var pace: float = world.routine.work_pace(villager) * world.tools.speed_of(villager)
+	var pace: float = world.routine.work_pace(villager, world) * world.tools.speed_of(villager)
 	world.tools.wear(villager, pace / MINUTES_PER_HOUR, world)
 	var crop := field.crop
 	if crop["state"] == RIPE:

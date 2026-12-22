@@ -106,6 +106,28 @@ static func _describe_grave(one: Dictionary) -> Dictionary:
 	return grave
 
 
+## What the village knows, in the order learned, and what it can learn now (#310).
+static func techs(world: RefCounted) -> Dictionary:
+	var known: Array = world.techs.known.keys()
+	known.sort_custom(
+		func(a: String, b: String) -> bool:
+			return [world.techs.known[a], a] < [world.techs.known[b], b]
+	)
+	var describe_known := func(id: String) -> Dictionary:
+		var tech: Dictionary = world.techs.tech(id)
+		return {
+			"id": id, "label": tech["label"], "line": tech["line"], "tick": world.techs.known[id]
+		}
+	var describe_learnable := func(id: String) -> Dictionary:
+		var tech: Dictionary = world.techs.tech(id)
+		var progress: float = world.techs.progress.get(id, 0.0)
+		return {"id": id, "label": tech["label"], "progress": progress, "cost": tech["cost"]}
+	return {
+		"known": known.map(describe_known),
+		"learnable": world.techs.learnable().map(describe_learnable),
+	}
+
+
 ## Everyone who ever lived here (#292): the living in snapshot order, then the dead oldest first.
 static func families(world: RefCounted) -> Dictionary:
 	var people := []

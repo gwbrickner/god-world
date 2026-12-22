@@ -59,14 +59,14 @@ func _send(client: WebSocketPeer, type: String, body: Dictionary, changes := {})
 	client.send_text(JSON.stringify(message))
 
 
-## The next message, without the history, the news and the families: test_news.gd and
-## test_families.gd have those.
+## The next message, without the history, the news, the families and the techs: test_news.gd,
+## test_families.gd and test_techs.gd have those.
 func _receive(client: WebSocketPeer) -> Dictionary:
 	while true:
 		if not _pump(client, func() -> bool: return client.get_available_packet_count() > 0):
 			return {}
 		var message: Dictionary = JSON.parse_string(client.get_packet().get_string_from_utf8())
-		if message["type"] not in ["history", "news", "families"]:
+		if message["type"] not in ["history", "news", "families", "techs"]:
 			return message
 	return {}
 
@@ -273,3 +273,22 @@ func test_a_watcher_does_not_keep_the_world_awake() -> void:
 	pc.close()
 	_pump(pc, func() -> bool: return _server.client_count() == 1)
 	assert_eq(_speed.mode, "idle", "only a watcher is left")
+
+
+func test_techs_come_once_and_again_when_they_change() -> void:
+	var client := _connect()
+	_send(client, "hello", {"client_version": "0.1.0"})
+	assert_eq(_next_techs(client)["known"], [])
+	_world.techs.known["pottery"] = 0
+	_world.step()
+	var techs := _next_techs(client)
+	assert_eq(techs["known"][0]["id"], "pottery")
+	assert_true(techs["learnable"].any(func(t: Dictionary) -> bool: return t["id"] == "kiln"))
+
+
+func _next_techs(client: WebSocketPeer) -> Dictionary:
+	while _pump(client, func() -> bool: return client.get_available_packet_count() > 0):
+		var message: Dictionary = JSON.parse_string(client.get_packet().get_string_from_utf8())
+		if message["type"] == "techs":
+			return message["body"]
+	return {}

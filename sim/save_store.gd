@@ -14,17 +14,18 @@ extends RefCounted
 ## In v5 (before #249) there was no chronicle, so it starts empty.
 ## In v6 (before #286) villagers had an age that stayed the same, and no parents or partners.
 ## In v10 (before #291) there was no history and no news, so both start empty.
-## All still load, and the next save turns the file into v11.
+## In v11 (before #310) there were no techs, so the village knows none.
+## All still load, and the next save turns the file into v12.
 ##
 ## Every save is one transaction, so an interrupted save leaves the previous
 ## one intact. Changing the format needs a migration and an old-save test.
 
 const Requests := preload("res://requests.gd")
 
-const SAVE_VERSION := 11
+const SAVE_VERSION := 12
 
 ## Older versions this build can load.
-const READABLE_VERSIONS := [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+const READABLE_VERSIONS := [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
 
 const DEFAULT_DIR := "user://saves"
 const EXTENSION := "sqlite"
@@ -118,6 +119,7 @@ func _write_rows(db: Object, world: RefCounted) -> bool:
 		and _run(db, "CREATE TABLE IF NOT EXISTS chronicle(tick INTEGER, line TEXT)")
 		and _run(db, "CREATE TABLE IF NOT EXISTS history(data TEXT)")
 		and _run(db, "CREATE TABLE IF NOT EXISTS news(data TEXT)")
+		and _run(db, "CREATE TABLE IF NOT EXISTS techs(data TEXT)")
 		and _run(db, "SELECT value FROM meta WHERE key = 'tick'")
 	):
 		return false
@@ -225,6 +227,7 @@ func _write_chronicle(db: Object, world: RefCounted) -> bool:
 	return (
 		_write_json(db, "history", world.chronicle.history)
 		and _write_json(db, "news", world.chronicle.news)
+		and _write_json(db, "techs", world.techs.save_rows())
 	)
 
 
@@ -253,6 +256,7 @@ func _read_rows(db: Object) -> Dictionary:
 	var births := _read_json(db, "births") if version >= 10 else []
 	var history := _read_json(db, "history") if version >= 11 else []
 	var news := _read_json(db, "news") if version >= 11 else []
+	var techs := _read_json(db, "techs") if version >= 12 else []
 	if not error.is_empty():
 		return {}
 	var saved := {
@@ -267,6 +271,7 @@ func _read_rows(db: Object) -> Dictionary:
 		"chronicle": chronicle,
 		"history": history,
 		"news": news,
+		"techs": techs,
 		"dead": dead,
 		"courting": courting,
 		"births": births,

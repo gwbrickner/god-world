@@ -57,6 +57,7 @@ class Client:
 	var static_text := ""  # the world_static body they have
 	var graves := 0  # how many they know of
 	var families_text := ""  # the families body they have
+	var techs_text := ""  # the techs body they have
 	var history := -1  # how many entries of it they know of, or -1 before the first message
 	var news_tick := -1  # up to when they have the news, or -1 before the first message
 	var snapshot_tick := -1
@@ -336,7 +337,7 @@ func _is_until(value: Variant) -> bool:
 	)
 
 
-## Sends the static world, the graves, the families, the history and the news if they're
+## Sends the static world, the graves, the families, the techs, the history and the news if they're
 ## new to them, and a snapshot if there's a tick they haven't seen, they aren't getting
 ## them too fast and the last one is out the door. A slow client therefore skips to the
 ## newest.
@@ -363,6 +364,12 @@ func _send_updates(client: Client, world: RefCounted) -> void:
 	if families_text != client.families_text:
 		client.families_text = families_text
 		send(client, "families", families)
+	# Progress only moves on the hour, so this goes out at most once a game hour (#310).
+	var techs := Messages.techs(world)
+	var techs_text := JSON.stringify(techs)
+	if techs_text != client.techs_text:
+		client.techs_text = techs_text
+		send(client, "techs", techs)
 	send(client, "snapshot", Messages.snapshot(world, _speed))
 	client.snapshot_tick = world.tick
 	client.next_snapshot_msec = now + ceili(1000.0 / _max_snapshots_per_second)

@@ -5,6 +5,7 @@ const Content := preload("res://content.gd")
 const Entity := preload("res://entity.gd")
 const SaveStore := preload("res://save_store.gd")
 const NewWorld := preload("res://new_world.gd")
+const Techs := preload("res://techs.gd")
 const World := preload("res://world.gd")
 
 const DIR := "user://gut_saves"
@@ -114,7 +115,7 @@ func test_save_format_v6() -> void:
 		[
 			{"key": "has_starting_stock", "value": "0", "type": "text"},
 			{"key": "requests_made", "value": "0", "type": "text"},
-			{"key": "save_version", "value": "11", "type": "text"},
+			{"key": "save_version", "value": "12", "type": "text"},
 			{"key": "self_build_on", "value": "1", "type": "text"},
 			{"key": "self_build_stopped", "value": "{}", "type": "text"},
 			{"key": "tick", "value": "5", "type": "text"},
@@ -180,12 +181,12 @@ func test_unknown_kind_is_refused() -> void:
 func test_other_save_version_is_refused() -> void:
 	var world := _world_with_critters(1, 1)
 	_store.write(world)
-	_execute(world, "UPDATE meta SET value = '12' WHERE key = 'save_version'")
+	_execute(world, "UPDATE meta SET value = '13' WHERE key = 'save_version'")
 	assert_eq(_store.read(_store.path_for(world.world_id)), {})
-	assert_string_contains(_store.error, "save version 12")
+	assert_string_contains(_store.error, "save version 13")
 
 
-func test_a_v1_save_loads_and_is_saved_as_v11() -> void:
+func test_a_v1_save_loads_and_is_saved_as_v12() -> void:
 	var world := _world_with_critters(5)
 	_store.write(world)
 	# As the last build before relationships left it.
@@ -424,3 +425,25 @@ func test_a_v10_save_starts_the_history_and_the_news_empty() -> void:
 	assert_eq(again.restore(_store.read(path)), "")
 	assert_eq(again.chronicle.history, loaded.chronicle.history)
 	assert_eq(again.chronicle.news, loaded.chronicle.news)
+
+
+func test_a_v11_save_knows_no_techs_and_then_keeps_them() -> void:
+	var world := _world_with_critters(5)
+	assert_true(_store.write(world), _store.error)
+	# As the last build before techs.
+	_execute(world, "DROP TABLE techs")
+	_execute(world, "UPDATE meta SET value = '11' WHERE key = 'save_version'")
+	var path := _store.path_for(world.world_id)
+	var loaded := _new_world()
+	assert_eq(loaded.restore(_store.read(path)), "")
+	assert_eq([loaded.techs.known, loaded.techs.progress], [{}, {}])
+
+	loaded.techs.add_points("carpentry", 1.0 / 3.0, loaded)
+	loaded.techs.add_points("pottery", Techs.tech("pottery")["cost"], loaded)
+	loaded.step()
+	assert_true(_store.write(loaded), _store.error)
+	var again := _new_world()
+	assert_eq(again.restore(_store.read(path)), "")
+	assert_eq(again.techs.known, {"pottery": 5})
+	assert_eq(again.techs.progress, loaded.techs.progress)
+	assert_eq(again.techs.progress["carpentry"], 0.328125, "kept in steps of 1/64")

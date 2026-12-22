@@ -76,7 +76,10 @@ static func _list(what: String, names: Array) -> Array:
 
 func _on_answer(world: World, body: Dictionary, villager_id: String) -> void:
 	var villager := world.entities.get(villager_id) as Villager
-	if villager == null or body["status"] != "ok" or body.get("idea") == null:
+	if villager == null or body["status"] != "ok":
+		return
+	world.techs.add_scholar_points(world)
+	if body.get("idea") == null:
 		return
 	var idea: Dictionary = body["idea"]
 	if not world.requests.post_idea(villager, idea["title"], idea["reason"], world):

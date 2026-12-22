@@ -74,6 +74,7 @@ func step(world: RefCounted) -> void:
 	var share := _spoil_per_day
 	for place: Place in places:
 		share = minf(share, _spoil_per_day * place.spoil_factor)
+	share *= world.techs.spoil_factor()
 	for place: Place in places:
 		for item: String in Items.foods():
 			if item not in place.stock:

@@ -87,7 +87,7 @@ static func step(villager: Villager, task: Dictionary, is_time_up: bool, world: 
 			return _fetch(villager, item, left, world)
 	if villager.place != task["target"]:
 		return villager.walk_to(task["target"], world)
-	task["minutes"] = task.get("minutes", 0.0) + world.routine.work_pace(villager)
+	task["minutes"] = task.get("minutes", 0.0) + world.routine.work_pace(villager, world)
 	if task["minutes"] >= about["minutes"]:
 		task.erase("minutes")
 		for item: String in about["inputs"]:

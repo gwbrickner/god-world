@@ -6,7 +6,7 @@
     "milling",
     "carpentry"
   ],
-  "cost": 1200,
+  "cost": 4800,
   "learned_by": {
     "jobs": [
       "builder"

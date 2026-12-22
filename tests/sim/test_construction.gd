@@ -240,7 +240,7 @@ func test_a_site_is_no_place_to_send_anyone_yet() -> void:
 
 
 func test_a_site_of_any_kind_is_the_same_after_a_save() -> void:
-	for id: String in Construction.known():
+	for id: String in Construction.known(_world):
 		var site := _build(id)
 		var before := site.save_state().duplicate(true)
 		site.load_state(JSON.parse_string(JSON.stringify(before, "", true, true)))

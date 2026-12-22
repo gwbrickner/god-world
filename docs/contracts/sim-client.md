@@ -132,3 +132,7 @@ Adding an optional field isn't a breaking change. Removing or renaming a field, 
 ### Families (phase 7)
 
 #292. `families` lists everyone who ever lived in the world, for the panel's cards and family tree. It's sent after `world_static`, and again with the whole list whenever it changes: a birth, a death, a new stage or a birthday. The living come first in snapshot order, then the dead oldest first. Each person has `id`, `name`, `family`, `age` (whole years; at death for the dead), `parents` (0 to 2 ids, who may be dead), `partner` (`{villager_id, stage}` or null; for the dead, the one they had when they died) and, for the dead only, `died` (`tick`, `date`, `cause`). Children aren't listed: they're the people who name this one as a parent.
+
+### Techs (phase 8)
+
+#310, decision 0045. `techs` is sent after `world_static`, and again whenever it changes, at most once a game hour. `known` lists the techs the village knows in the order learned (`id`, `label`, `line`, `tick`). `learnable` lists the techs whose `requires` are all known, with `progress` (0 up to `cost`). A learned tech also adds a `history` entry of kind `tech`.

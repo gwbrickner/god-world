@@ -143,10 +143,15 @@ func speed_of(villager: Villager) -> float:
 
 ## Whether what they do right now is work of their own trade.
 static func is_at_it(villager: Villager) -> bool:
-	var kind := Jobs.kind_of(villager.trade)
+	return is_working_at(villager, villager.trade)
+
+
+## Whether what they do right now is work of this job, as their job or as a healer's care.
+static func is_working_at(villager: Villager, job: String) -> bool:
+	var kind := Jobs.kind_of(job)
 	if kind == Jobs.HEAL:
 		return villager.order.get("id") == Ageing.CARE_FOR and not villager.is_walking()
-	if villager.activity != "work" or villager.job != villager.trade:
+	if villager.activity != "work" or villager.job != job:
 		return false
 	var work := {
 		Jobs.GATHER: Gathering.GATHER,

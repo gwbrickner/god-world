@@ -1,0 +1,43 @@
+extends RefCounted
+## A village of 15 for long runs without a model: 11 adults, 2 children and 2 elders. Without a
+## model nobody courts, so there are no births, and their ages are held where they are, because
+## otherwise the village would die out. Only hunger and hazards can shrink it.
+
+const Content := preload("res://content.gd")
+const NewWorld := preload("res://new_world.gd")
+const Villager := preload("res://villager.gd")
+const World := preload("res://world.gd")
+
+const VILLAGERS := 15
+const HOMES := ["holt_house", "fenn_house", "reed_house"]
+const NEW_AGES := [30, 24, 35, 28, 40, 10, 63]
+
+var world: World
+
+var _ages: Dictionary[String, float] = {}
+
+
+## `changes` go over content/config/world.json, like {"accidents": {"on": false}}.
+func _init(changes: Dictionary) -> void:
+	var config := Content.load_object("config", "world").duplicate(true)
+	for block: String in changes:
+		config[block].merge(changes[block], true)
+	config["births"]["max_villagers"] = 0
+	config["ageing"]["death_chance_per_year"] = 0.0
+	world = NewWorld.create(config)
+	NewWorld.populate(world)
+	for i in VILLAGERS - world.entities_of("villager").size():
+		var villager: Villager = world.spawn("villager", "extra_%d" % i)
+		var state: Dictionary = world.entities["jory"].save_state().duplicate(true)
+		state.merge({"name": "Extra %d" % i, "family": "extra_%d" % i, "parents": []}, true)
+		state.merge({"house": HOMES[i % HOMES.size()], "age": NEW_AGES[i]}, true)
+		villager.load_state(state)
+	for villager: Villager in world.entities_of("villager"):
+		_ages[villager.id] = villager.age
+	world.set_light(true)
+
+
+## At least once a season.
+func hold_ages() -> void:
+	for villager: Villager in world.entities_of("villager"):
+		villager.age = _ages[villager.id]

@@ -17,6 +17,9 @@ const MAX_LINES := 5
 ## A spot this far from the nearest store counts as far, in meters. A placeholder.
 const FAR := 40.0
 
+## The kind of need for each rank, as techs name them in `learned_by.needs`.
+const KINDS := ["food", "houses", "spoiling", "far_store", "tools"]
+
 ## Nobody asks for another field while there's one for so many villagers. A placeholder too.
 const VILLAGERS_PER_FIELD := 3
 
@@ -29,8 +32,8 @@ static func lines(offered: Array, world: RefCounted) -> Array:
 
 
 ## What these buildings are needed for, the most pressing first: food, a home, keeping food,
-## stores and tools. Each has the `building`, the `line`, and `near`, the place it's best next
-## to, or null.
+## stores and tools. Each has the `building`, the `line`, `near`, the place it's best next
+## to, or null, and its `kind` (KINDS).
 static func find(offered: Array, world: RefCounted) -> Array:
 	var by_rank := [[], [], [], [], []]
 	for id: String in offered:
@@ -47,10 +50,10 @@ static func find(offered: Array, world: RefCounted) -> Array:
 		for recipe: String in becomes.get("recipes", []):
 			by_rank[4].append(_need(id, _nothing_made(id, recipe, world), _main_store(world)))
 	var found := []
-	for needs: Array in by_rank:
-		found.append_array(
-			needs.filter(func(need: Dictionary) -> bool: return not need["line"].is_empty())
-		)
+	for rank in by_rank.size():
+		for need: Dictionary in by_rank[rank]:
+			if not need["line"].is_empty():
+				found.append(need.merged({"kind": KINDS[rank]}))
 	return found
 
 

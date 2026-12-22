@@ -37,17 +37,17 @@ static func kind(id: String) -> Dictionary:
 	return _kinds()[id]
 
 
-## The ids of everything they know how to build.
-static func known() -> Array:
+## The ids of everything they know how to build: what needs no tech, or only known ones.
+static func known(world: RefCounted) -> Array:
 	return _kinds().keys().filter(
-		func(id: String) -> bool: return kind(id)["requires_tech"].is_empty()
+		func(id: String) -> bool: return world.techs.knows_all(kind(id)["requires_tech"])
 	)
 
 
 ## The build order as it is on a menu: what can be built, and near what.
 static func menu_entry(order: Dictionary, world: RefCounted) -> Dictionary:
 	var targets := []
-	for id: String in known():
+	for id: String in known(world):
 		targets.append({"id": id, "label": kind(id)["label"], "detail": detail(id, world)})
 	var near := []
 	for place: Place in world.entities_of("place"):
@@ -74,7 +74,7 @@ static func detail(id: String, world: RefCounted) -> String:
 
 ## Why nothing like this can be built, or "". `near` is a place's id or null.
 static func problem_with(id: Variant, near: Variant, world: RefCounted) -> String:
-	if id == null or id not in _kinds() or not kind(id)["requires_tech"].is_empty():
+	if id == null or id not in _kinds() or not world.techs.knows_all(kind(id)["requires_tech"]):
 		return "nobody knows how to build that"
 	if near == null:
 		return ""
@@ -325,7 +325,7 @@ static func _build(villager: Villager, site: Place, world: RefCounted) -> bool:
 	if villager.place != site.id:
 		return villager.walk_to(site.id, world)
 	if _can_build(site):
-		var pace: float = world.routine.work_pace(villager) * world.tools.speed_of(villager)
+		var pace: float = world.routine.work_pace(villager, world) * world.tools.speed_of(villager)
 		site.project["minutes"] = minf(site.project["minutes"] + pace, _minutes(site))
 		world.tools.wear(villager, pace / MINUTES_PER_HOUR, world)
 	if site.project["minutes"] < _minutes(site):
