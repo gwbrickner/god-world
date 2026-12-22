@@ -33,7 +33,9 @@
     "tiredness",
     "accidents",
     "sickness",
-    "diet"
+    "diet",
+    "overuse",
+    "seed"
   ],
   "properties": {
     "id": {
@@ -1167,6 +1169,89 @@
           "minimum": 0,
           "maximum": 1000,
           "description": "under this many known ones the diet counts neither way"
+        }
+      }
+    },
+    "overuse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "on",
+        "items",
+        "full_rate_from",
+        "slowest",
+        "avoid_below",
+        "overused_below",
+        "recovered_from"
+      ],
+      "description": "phase 7.5 (#318, decision 0046): the emptier a place, the slower it grows back. Regrowth is regrow_per_day times a factor going straight from slowest at empty to 1 at full_rate_from. Placeholders.",
+      "properties": {
+        "on": {
+          "type": "boolean"
+        },
+        "items": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "description": "item ids it applies to"
+        },
+        "full_rate_from": {
+          "type": "number",
+          "minimum": 0.01,
+          "maximum": 1,
+          "description": "share of the place's amount"
+        },
+        "slowest": {
+          "type": "number",
+          "minimum": 0.01,
+          "maximum": 1
+        },
+        "avoid_below": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "gatherers pass a place under this if there's another"
+        },
+        "overused_below": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "counts as overused at midnight"
+        },
+        "recovered_from": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
+    },
+    "seed": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "on",
+        "poor_harvest_below",
+        "max_bad_years"
+      ],
+      "description": "phase 7.5 (#318, decision 0046): a poor harvest leaves seed for fewer fields next spring, at least one. Placeholders.",
+      "properties": {
+        "on": {
+          "type": "boolean"
+        },
+        "poor_harvest_below": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "share of what that year's fields normally give"
+        },
+        "max_bad_years": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10,
+          "description": "after this many in a row they find wild seed"
         }
       }
     }
