@@ -64,6 +64,28 @@
             "type": "number",
             "exclusiveMinimum": 0
           },
+          "lines": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 12,
+            "description": "phase 7.5 (#342): what's written on the monument, oldest first. Only the monument has it.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "date",
+                "text"
+              ],
+              "properties": {
+                "date": {
+                  "$ref": "../common.schema.json#/$defs/line"
+                },
+                "text": {
+                  "$ref": "../common.schema.json#/$defs/line"
+                }
+              }
+            }
+          },
           "amount": {
             "type": "integer",
             "minimum": 1,

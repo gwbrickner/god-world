@@ -105,6 +105,7 @@ func step(world: RefCounted) -> void:
 ## make more than a few bad years in a row.
 func _set_seed_aside(world: RefCounted) -> void:
 	var share := float(_harvested) / _normal
+	world.mistakes.harvested(share, world)
 	var poor: float = _seed_rules["poor_harvest_below"]
 	var had_little := fields_with_seed != ENOUGH
 	fields_with_seed = ENOUGH

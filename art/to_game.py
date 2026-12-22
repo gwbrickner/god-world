@@ -63,6 +63,13 @@ def variants(name: str) -> list[str]:
     return sorted(stem for stem in found if re.fullmatch(rf"{name}(_\d\d)?", stem))
 
 
+def parts(name: str) -> set[str]:
+    """The parts a model's meshes are named after: `walls` for `walls_lod0`."""
+    data = (LOOK_TEST / "models" / f"{name}.glb").read_bytes()
+    size = int.from_bytes(data[12:16], "little")
+    return {re.sub(r"_lod\d$", "", node["name"]) for node in json.loads(data[20 : 20 + size])["nodes"]}
+
+
 def index() -> dict[str, dict[str, dict]]:
     """Era -> content id -> what the app has to know about its models."""
     about = json.loads((LOOK_TEST / "models" / "models.json").read_text(encoding="utf-8"))
@@ -81,7 +88,8 @@ def index() -> dict[str, dict[str, dict]]:
             continue
         made = about.get(name) or about[re.sub(r"_\d+$", "", name)]
         entry: dict = {"files": files}
-        if "stages" in content:
+        # A model in one piece, like the monument, goes up as a whole.
+        if "stages" in content and set(content["stages"]) <= parts(files[0]):
             entry["stages"] = content["stages"]
         if "states" in made:
             entry["states"] = made["states"]
