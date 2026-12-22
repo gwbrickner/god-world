@@ -47,6 +47,7 @@
     "talks",
     "happenings",
     "weather",
+    "ground",
     "drift"
   ],
   "properties": {
@@ -2216,6 +2217,71 @@
             }
           },
           "description": "how likely people come to the well in the evening, as a share of the usual"
+        }
+      }
+    },
+    "ground": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "hills",
+        "hill_size",
+        "level_radius",
+        "beach",
+        "per_walk",
+        "fade_per_day",
+        "high_from",
+        "field_room"
+      ],
+      "description": "phase 7.5 (#381, decision 0053): the grid under the island, 60 by 60 cells of 2 metres: heights, how trodden it is, and water. Placeholders.",
+      "properties": {
+        "hills": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2000,
+          "description": "how high the hills get, in centimetres"
+        },
+        "hill_size": {
+          "type": "number",
+          "minimum": 5,
+          "maximum": 100,
+          "description": "how wide a hill is, in metres"
+        },
+        "level_radius": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 50,
+          "description": "level ground around the well, in metres"
+        },
+        "beach": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 30,
+          "description": "how far from the edge the ground runs down to the sea, in metres"
+        },
+        "per_walk": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255,
+          "description": "what a walk adds to each cell on its way"
+        },
+        "fade_per_day": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "the share of it that wears off each day, at least 1"
+        },
+        "high_from": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2000,
+          "description": "above this a flood never comes, in centimetres"
+        },
+        "field_room": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "how many fields have to fit on ground that high near the middle, or a new world rolls its hills again"
         }
       }
     },

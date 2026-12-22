@@ -1,0 +1,134 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/gwbrickner/god-world/schemas/messages/client/ground.schema.json",
+  "title": "ground (sim -> client)",
+  "description": "phase 7.5 (#381, decision 0053): the ground under the island. After world_static all of it, and then at most once a game day the cells that changed enough to see. Cells go row by row, along x first, from the corner with the smallest x and z; the grid's middle is the island's. Walking stays flat: heights are only for showing and for floods.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "size": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 200,
+      "description": "cells along each side"
+    },
+    "cell": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 20,
+      "description": "how wide a cell is, in metres"
+    },
+    "heights": {
+      "type": "array",
+      "maxItems": 40000,
+      "items": {
+        "type": "integer",
+        "minimum": -10000,
+        "maximum": 10000
+      },
+      "description": "centimetres, one for each cell"
+    },
+    "trodden": {
+      "type": "array",
+      "maxItems": 40000,
+      "items": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 255
+      },
+      "description": "one for each cell: 0 is untouched, 255 bare earth"
+    },
+    "water": {
+      "type": "array",
+      "maxItems": 40000,
+      "uniqueItems": true,
+      "items": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 39999
+      },
+      "description": "the numbers of the cells under water"
+    },
+    "changed": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 40000,
+      "description": "only these cells: number, height, trodden, whether it's water",
+      "items": {
+        "type": "array",
+        "minItems": 4,
+        "maxItems": 4,
+        "prefixItems": [
+          {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 39999
+          },
+          {
+            "type": "integer",
+            "minimum": -10000,
+            "maximum": 10000
+          },
+          {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 255
+          },
+          {
+            "type": "boolean"
+          }
+        ]
+      }
+    }
+  },
+  "oneOf": [
+    {
+      "required": [
+        "size",
+        "cell",
+        "heights",
+        "trodden",
+        "water"
+      ],
+      "not": {
+        "required": [
+          "changed"
+        ]
+      }
+    },
+    {
+      "required": [
+        "changed"
+      ],
+      "not": {
+        "anyOf": [
+          {
+            "required": [
+              "size"
+            ]
+          },
+          {
+            "required": [
+              "cell"
+            ]
+          },
+          {
+            "required": [
+              "heights"
+            ]
+          },
+          {
+            "required": [
+              "trodden"
+            ]
+          },
+          {
+            "required": [
+              "water"
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

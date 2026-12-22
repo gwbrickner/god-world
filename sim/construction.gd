@@ -28,6 +28,9 @@ const SEARCH_DIRECTIONS := 16
 
 const MINUTES_PER_HOUR := 60.0
 
+## A field may go this much further off for higher ground, in metres (#381).
+const HIGHER_WITHIN := 8.0
+
 static var _all: Dictionary[String, Dictionary] = {}
 
 
@@ -90,14 +93,21 @@ static func find_site(id: String, near: Place, world: RefCounted) -> Vector2:
 	# Starts on the side of the middle of the island.
 	var towards := (-center).angle()
 	var distance := closest
-	while distance <= closest + NEAR:
+	var is_field: bool = "grows" in kind(id)["place"]
+	var low := Vector2.INF  # the closest spot for a field, if a flood could reach it
+	var farthest := closest + NEAR
+	while distance <= farthest:
 		for i in SEARCH_DIRECTIONS:
 			var turn := TAU * i / SEARCH_DIRECTIONS
 			var site := center + Vector2.from_angle(towards + turn) * distance
 			if _fits(site, radius, world) and not world.deaths.has_grave(site, radius + 1.0):
-				return site
+				if not is_field or world.ground.is_high(site):
+					return site
+				if low == Vector2.INF:
+					low = site
+					farthest = minf(farthest, distance + HIGHER_WITHIN)
 		distance += SEARCH_STEP
-	return Vector2.INF
+	return low
 
 
 ## Marks out the site. Whoever is in the way steps aside, or walks around it.
@@ -123,6 +133,7 @@ static func begin(id: String, site: Vector2, world: RefCounted) -> Place:
 			}
 		)
 	)
+	world.ground.level(site, place.radius)
 	for villager: Villager in world.entities_of("villager"):
 		villager.make_way(world)
 	return place
