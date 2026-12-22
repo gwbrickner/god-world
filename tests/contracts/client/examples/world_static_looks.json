@@ -1,0 +1,46 @@
+{
+  "v": 1,
+  "type": "world_static",
+  "id": "sim-000401",
+  "tick": 1441,
+  "body": {
+    "island_radius": 60,
+    "places": [
+      {
+        "id": "well",
+        "label": "The well",
+        "x": 0,
+        "z": 0,
+        "radius": 1.5,
+        "provides": []
+      },
+      {
+        "id": "holt_house",
+        "label": "Holt house",
+        "x": -18,
+        "z": 6,
+        "radius": 4,
+        "provides": [
+          "sleep"
+        ]
+      }
+    ],
+    "villagers": [
+      {
+        "id": "mira",
+        "name": "Mira Holt",
+        "family": "holt",
+        "looks": {
+          "skin": 3,
+          "hair": 2,
+          "body": "adult"
+        }
+      },
+      {
+        "id": "tom",
+        "name": "Tom Holt",
+        "family": "holt"
+      }
+    ]
+  }
+}
