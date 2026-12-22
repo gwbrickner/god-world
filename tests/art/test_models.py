@@ -152,6 +152,15 @@ def test_the_sea_can_be_hidden():
         assert "water" in KNOWN[name]["parts"]
 
 
+def test_whoever_fishes_looks_at_the_sea():
+    """The front of a spot is its +z, and the sea is on the -z side of the jetty."""
+    nodes = {node["name"]: node for node in Model(MODELS / "fishing_spot.glb").nodes}
+    for name in ("work", "seat"):
+        x, _, z, w = nodes[name].get("rotation", (0, 0, 0, 1))
+        assert x * x + z * z < 0.01, "it stands upright"
+        assert w * w < 0.01, f"{name} looks at the land"
+
+
 def test_scaffolding_fits_in_a_row():
     """A bay is 2 metres long, with nothing nearer to the wall than its origin."""
     made = Model(MODELS / "scaffold.glb")
