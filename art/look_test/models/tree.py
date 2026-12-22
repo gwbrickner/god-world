@@ -145,7 +145,7 @@ def birch(folder: str) -> None:
     draw = tree.random
     line = [Vector((0, 0, -0.1)), Vector((0.02, 0, 0.5)), Vector((0.08, 0.02, 1.5)), Vector((0.02, 0.06, 2.7))]
     line.append(Vector((0.08, 0.05, 4.0)))
-    tree.add(kit.tube(line, [0.17, 0.12, 0.10, 0.075, 0.03], 10), "hair_elder-light", tone=0.9)
+    tree.add(kit.tube(line, [0.17, 0.12, 0.10, 0.075, 0.03], 10), "wall_lit-dark", tone=0.9)
     for i in range(13):
         # Dark scars on the white bark.
         z = 0.25 + i * 0.19
@@ -157,7 +157,7 @@ def birch(folder: str) -> None:
             kit.tube(
                 [Vector(a), Vector(a).lerp(Vector(b), 0.5) + Vector((0, 0, -0.06)), Vector(b)], [r, r * 0.7, 0.02], 7
             ),
-            "hair_elder-light",
+            "wall_lit-dark",
         )
     balls = [
         (Vector((0.05, 0.05, 3.9)), 0.62),
