@@ -178,6 +178,22 @@
         "roof"
       ]
     },
+    "house_age": {
+      "files": [
+        "house_age",
+        "house_age_02",
+        "house_age_03",
+        "house_age_04",
+        "house_age_05",
+        "house_age_06",
+        "house_age_07",
+        "house_age_08"
+      ],
+      "states": [
+        "old",
+        "empty"
+      ]
+    },
     "long_bench": {
       "files": [
         "long_bench"
@@ -302,6 +318,36 @@
         "stage"
       ]
     },
+    "stock_food": {
+      "files": [
+        "stock_food"
+      ],
+      "states": [
+        "low",
+        "half",
+        "full"
+      ]
+    },
+    "stock_stone": {
+      "files": [
+        "stock_stone"
+      ],
+      "states": [
+        "low",
+        "half",
+        "full"
+      ]
+    },
+    "stock_wood": {
+      "files": [
+        "stock_wood"
+      ],
+      "states": [
+        "low",
+        "half",
+        "full"
+      ]
+    },
     "storehouse": {
       "files": [
         "storehouse"
@@ -320,6 +366,16 @@
     "well": {
       "files": [
         "well"
+      ]
+    },
+    "woodpile": {
+      "files": [
+        "woodpile"
+      ],
+      "states": [
+        "low",
+        "half",
+        "full"
       ]
     },
     "workshop": {

@@ -15,6 +15,8 @@ import shell as parts
 
 BUDGET = (25000, 6000, 1500)
 DROP = (0.02, 0.09)
+# The storehouse, which stocks.py piles things up around.
+STORE = parts.Shell(left=2.08, right=2.08, depth=3.14, ridge=4.2, crooked=0.75)
 
 
 def put(x: float, y: float, z: float, turn: float = 0.0) -> Matrix:
@@ -67,7 +69,7 @@ def storehouse(folder: str) -> None:
     """Boarded, with wide doors and a hoist to the loft. The goods at the door are a part of
     their own, so an empty store looks empty."""
     house = kit.Building("storehouse", seed=17, part="foundation")
-    shell = parts.Shell(left=2.08, right=2.08, depth=3.14, ridge=4.2, crooked=0.75)
+    shell = STORE
     parts.foundation(house, shell, door=0.85)
     parts.step(house, shell, 1.8)
     house.part("walls")
@@ -107,7 +109,8 @@ def storehouse(folder: str) -> None:
     crate(house, -2.0, front - 0.32, 0, -6, 0.46)
     crate(house, -1.52, front - 0.34, 0.45, 20, 0.40)
     house.part("roof")
-    parts.roof(house, shell, 24)
+    parts.roof(house, shell)
+    parts.moss(house, shell, 24)
     house.finish(folder, shell.bend, BUDGET, DROP)
 
 
@@ -163,7 +166,8 @@ def workshop(folder: str) -> None:
     house.spot("work", (1.45, -1.15, 0.24), 90)
     house.spot("door", (0.0, shell.front - 0.65, 0.0))
     house.part("roof")
-    parts.roof(house, shell, 40, reach=0.38)
+    parts.roof(house, shell, reach=0.38)
+    parts.moss(house, shell, 40)
     parts.chimney(house, shell, -1.25, 1.35, 0.8)
     house.finish(folder, shell.bend, BUDGET, DROP)
 
@@ -229,7 +233,8 @@ def bakery(folder: str) -> None:
     house.spot("light", (2.66, -1.45, 1.1))
     house.spot("work", (2.66, -1.95, 0.0))
     house.part("roof")
-    parts.roof(house, shell, 24)
+    parts.roof(house, shell)
+    parts.moss(house, shell, 24)
 
     def bend(at: Vector) -> Vector:
         return shell.bend(at) + Vector((-0.70, 0.0, 0.0))

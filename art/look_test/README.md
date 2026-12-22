@@ -53,7 +53,7 @@ godot --path art/look_test res://windows.tscn -- --shots           # shots/windo
 
 The sheets are `buildings`, `houses`, `land`, `places`, `gather`, `dig`, `memory`, `people`,
 `people_any`, `people_at_work`, `moves`, `more_moves`, `walks`, `gestures`, `pairs`, `animals`,
-`animal_moves`, `scaffold`, `fire`, `weather`, `weather_trades`, `big_days`, `gifts`,
+`animal_moves`, `ages`, `stores`, `scaffold`, `fire`, `weather`, `weather_trades`, `big_days`, `gifts`,
 `blessings`, `shore` and `items`.
 
 Keys: 1 to 7 change the view, S the season, W the weather, T the time of day, and Space
@@ -123,7 +123,7 @@ With 30 different houses, an earlier version of this village took the same time.
 | `weather_fall.gd` | Rain, snow, petals and falling leaves |
 | `scatter.gd` | Where the grass, flowers, bushes and stones go |
 | `shapes.gd` | The ground's shape |
-| `models/` | The models: a `.py` script makes each `.glb`, from the parts in `kit.py`. `shell.py` has walls, roofs, doors and windows for every building. `house.py`, `works.py` (store, workshop, bakery, rack), `land.py` (field, pen, building site, scaffolding) and `places.py` (well, graves, monument) use them. `nature.py` makes the places where people gather, `shore.py` the wreck, the boat and crates, `animals.py` the animals, and `items.py` small things. `people.py` makes the villagers |
+| `models/` | The models: a `.py` script makes each `.glb`, from the parts in `kit.py`. `shell.py` has walls, roofs, doors and windows for every building. `house.py`, `works.py` (store, workshop, bakery, rack), `land.py` (field, pen, building site, scaffolding) and `places.py` (well, graves, monument) use them. `age.py` makes what the years do to a house, and `stocks.py` what a store has piled up around it. `nature.py` makes the places where people gather, `shore.py` the wreck, the boat and crates, `animals.py` the animals, and `items.py` small things. `people.py` makes the villagers |
 | `models/models.json` | What each model is, for the check |
 | `shaders/` | The painted feel (`paint.gdshaderinc`), shared by the models and the ground, the sky, and the beach and the sea |
 | `shots/` | The latest pictures |
@@ -346,6 +346,32 @@ person.add_child(blessing)                                       # it takes itse
 - `stop_at(seconds)` holds one moment for a picture.
 
 `-- --day=gifts --shots=gifts` saves `shots/gifts.jpg`.
+
+## A house that ages, and a store that fills up
+
+```gdscript
+var turn := 12.0
+var house := _models.place(self, "house_03", spot, turn)
+BigDays.show_only(house, ["foundation", "walls", "roof", "flowers"])   # brand new; add "worn" later
+var age := _models.place(self, "house_age_03", spot, turn)             # the same number, place and turn
+BigDays.show_only(age, ["old"])                                        # or "empty"
+
+_models.place(self, "storehouse", spot, turn)                          # without its part `goods`
+BigDays.show_only(_models.place(self, "stock_wood", spot, turn), ["half"])
+```
+
+- **A new house is clean.** `worn` has its first cracks, patches and moss, and is on every house after
+  a while. An old one gets `house_age` over it: weathered straw, a mended roof, ivy, and a pole
+  that holds up the wall. Its flowers stay.
+- **`empty` is for a house where nobody lives:** boards over door and windows, a hole in the roof and
+  high weeds. Hide `flowers` with it, and put out the light and the smoke. It has all that `old` has
+  except the mended roof and the pole, so only one of them shows.
+- **Every roof is golden** when it's new (decision 0054). Grey straw comes with the years.
+- **Stocks stand where the storehouse stands,** with the same turn: `stock_wood` along its left wall,
+  `stock_stone` along the right one, `stock_food` at the door. Each is `low`, `half` or `full`, or
+  isn't there at all. A store can have all three, and the door stays free.
+- **`stock_food` stands in for the storehouse's part `goods`,** so hide that one with it.
+- **`woodpile`** has the same three states on top of its `body`.
 
 ## Let the animals move
 
