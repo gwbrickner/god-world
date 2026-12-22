@@ -1,0 +1,8 @@
+{
+  "id": "bring_rain",
+  "label": "Bring rain",
+  "line": "It rains for a third of a day, or snows in winter.",
+  "needs": "nothing",
+  "dangerous": false,
+  "does": "bring_rain"
+}

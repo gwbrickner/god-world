@@ -64,7 +64,8 @@
     "water",
     "powers",
     "drift",
-    "favor"
+    "favor",
+    "food_year"
   ],
   "properties": {
     "id": {
@@ -3422,7 +3423,12 @@
         "harvest",
         "build_pace",
         "build_hours",
-        "fetch_within"
+        "fetch_within",
+        "rain_hours",
+        "clear_hours",
+        "weather_minutes",
+        "believe_from",
+        "omen_minutes"
       ],
       "description": "phase 7.6 (#326, decision 0048): what powers do, and who sees them. Placeholders.",
       "properties": {
@@ -3467,6 +3473,36 @@
           "minimum": 0,
           "maximum": 200,
           "description": "who is free and this near carries a gift to a store, in metres"
+        },
+        "rain_hours": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 240,
+          "description": "#328: how long the rain he brings lasts"
+        },
+        "clear_hours": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 240,
+          "description": "#328: and a clear sky"
+        },
+        "weather_minutes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1440,
+          "description": "#328: until it's there"
+        },
+        "believe_from": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "#328: who trusts him this much believes that it was him"
+        },
+        "omen_minutes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1440,
+          "description": "#329: how long an omen lasts"
         }
       }
     },
@@ -3578,6 +3614,36 @@
           "minimum": 0,
           "maximum": 40,
           "description": "help in and so long after a disaster never counts"
+        }
+      }
+    },
+    "food_year": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "spare",
+        "ahead",
+        "average_summer"
+      ],
+      "description": "phase 7.5 (#351): when the village has food for more people, and how many fields it wants",
+      "properties": {
+        "spare": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 3,
+          "description": "a year's food has to be so many times what everyone eats"
+        },
+        "ahead": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 50,
+          "description": "fields are planned for so many more people"
+        },
+        "average_summer": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 1,
+          "description": "what a field gives in an average year, as a share of a perfect one"
         }
       }
     }

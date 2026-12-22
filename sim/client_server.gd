@@ -324,19 +324,25 @@ func _on_use_power(client: Client, message: Dictionary, world: RefCounted) -> St
 	if not client.greeted:
 		return "say hello first"
 	var body: Dictionary = message["body"]
-	var known := ["power", "at", "target", "count"]
+	var known := ["power", "at", "target", "count", "text", "hour"]
 	if (
 		not body.keys().all(func(key: String) -> bool: return key in known)
 		or not _is_id(body.get("power"))
 		or "at" in body and ("target" in body or not _is_spot(body["at"]))
 		or "target" in body and not _is_id(body["target"])
 		or "count" in body and not _is_count(body["count"])
+		or "text" in body and not body["text"] is String
+		or "hour" in body and not _is_hour(body["hour"])
 	):
 		return "bad use_power"
 	var result: Dictionary = world.powers.use(body, world)
 	result.merge({"re": message["id"], "power": body["power"]})
 	send(client, "power_result", result)
 	return ""
+
+
+func _is_hour(value: Variant) -> bool:
+	return value is float and value == floorf(value) and value >= 0 and value < 24
 
 
 func _is_count(value: Variant) -> bool:

@@ -117,6 +117,8 @@ Warm and holy, never like a laser show.
 - It comes slowly, stays a few seconds and goes slowly. It never flashes, and leaves nothing behind but what the power did.
 - What rises out of it is small: lights, a few petals, a little dust. Whoever it's about can always be seen.
 - As long as a blessing lasts, a few small lights come up now and then. That's all.
+- Big things happen in the sky, slowly: his clouds gather from every side, and an omen hangs over the hills in curtains of gold, rose and blue.
+- A dream is small and private: a cloud, a moon and a few stars over one roof.
 
 ## Scale (*start*)
 

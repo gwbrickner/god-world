@@ -1,0 +1,109 @@
+{
+  "v": 1,
+  "type": "snapshot",
+  "id": "sim-000401",
+  "tick": 1442,
+  "body": {
+    "time_text": "spring day 2, year 1, 06:02",
+    "villagers": [
+      {
+        "id": "mira",
+        "x": -12.5,
+        "z": 4.0,
+        "place": null,
+        "activity": "walking to the food store",
+        "needs": {
+          "hunger": 31,
+          "rest": 88,
+          "warmth": 70,
+          "safety": 80,
+          "social": 64,
+          "purpose": 60
+        },
+        "expecting": {
+          "partner": "tom",
+          "due_tick": 20000
+        }
+      },
+      {
+        "id": "tom",
+        "x": -18.0,
+        "z": 6.0,
+        "place": "holt_house",
+        "activity": "sleeping",
+        "needs": {
+          "hunger": 52,
+          "rest": 71,
+          "warmth": 70,
+          "safety": 80,
+          "social": 58,
+          "purpose": 60
+        }
+      }
+    ],
+    "speed": {
+      "mode": "normal",
+      "until_tick": null
+    },
+    "houses": [
+      {
+        "place": "holt_house",
+        "beds": 4,
+        "residents": [
+          "tom",
+          "mira",
+          "elsie"
+        ],
+        "hearth": true,
+        "lamp": false
+      }
+    ],
+    "weather": {
+      "kind": "rain",
+      "temperature": 9,
+      "coming": "storm"
+    },
+    "pens": [
+      {
+        "place": "pen_1",
+        "sheep": 3,
+        "chicken": 5,
+        "fence": 0.28,
+        "loose": {
+          "field": "field_1",
+          "sheep": 1,
+          "chicken": 0
+        }
+      }
+    ],
+    "animals": [
+      {
+        "id": "dog_1",
+        "kind": "dog",
+        "x": 3.5,
+        "z": -8,
+        "name": "Biscuit",
+        "owner": "v-wren"
+      },
+      {
+        "id": "goose_1",
+        "kind": "goose",
+        "x": -40,
+        "z": 12
+      }
+    ],
+    "cats": {
+      "food_store": 1
+    },
+    "water": {
+      "level": 0.21,
+      "low": true
+    },
+    "omen": {
+      "until_tick": 1532
+    },
+    "dreaming": [
+      "mira"
+    ]
+  }
+}

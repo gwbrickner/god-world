@@ -127,6 +127,11 @@ static func snapshot(world: RefCounted, speed: Speed) -> Dictionary:
 	var says: Array = world.favor.texts(world)
 	if not says.is_empty():
 		body["village_says"] = says
+	var dreaming: Array = world.omens.dreaming(world)
+	if not dreaming.is_empty():
+		body["dreaming"] = dreaming
+	if world.omens.is_there(world):
+		body["omen"] = {"until_tick": world.omens.until_tick}
 	if not world.powers.gifts.is_empty():
 		body["gifts"] = world.powers.gifts
 	if world.water.is_on:
@@ -418,6 +423,8 @@ static func _walking_text(villager: Villager, world: RefCounted) -> String:
 	var verb := "wandering" if villager.activity == "wander" else "walking"
 	if villager.destination == villager.house:
 		return "%s home" % verb
+	if villager.destination.is_empty():  # a spot and no place: a gift that lies there (powers.gd)
+		return "fetching a gift"
 	return "%s to %s" % [verb, place_text(villager.destination, world)]
 
 

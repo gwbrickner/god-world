@@ -1,0 +1,11 @@
+{
+  "id": "omen",
+  "label": "Lights in the sky",
+  "line": "Everyone who's awake and outside sees them, and wonders what they mean.",
+  "needs": "nothing",
+  "dangerous": false,
+  "does": "omen",
+  "asks": [
+    "hour"
+  ]
+}

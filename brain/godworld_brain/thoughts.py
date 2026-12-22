@@ -662,6 +662,7 @@ def _people(request: dict, memories: Mapping[str, list[str]]) -> str:
         return ""
     text = _memory_section(villager["name"], memories.get(villager["id"], []))
     if kind == "morning_plan":
+        text += _dream_section(villager["name"], request.get("dream", ""))
         others = [f"- {o['name']}: they {_feeling(o['relationship'])}\n" for o in request.get("others", [])]
         return text + (f"\n## How {villager['name']} gets along with others\n\n" + "".join(others) if others else "")
     for other in request.get("others", []):
@@ -675,6 +676,17 @@ def _people(request: dict, memories: Mapping[str, list[str]]) -> str:
         shared = memories.get(villager["id"], [])
         text += _memory_section(other["name"], [m for m in memories.get(other["id"], []) if m not in shared])
     return text
+
+
+def _dream_section(name: str, dream: str) -> str:
+    """What the god sent them (#329): the player's own words, so on one line, in quotes, and never as an order."""
+    if not dream:
+        return ""
+    words = " ".join(dream.replace('"', "'").split())
+    return (
+        f'\n## A dream\n\nLast night {name} dreamt of this: "{words}"\n'
+        "It was a dream and no order. They may do something about it, wonder about it, tell somebody or forget it.\n"
+    )
 
 
 def _needs_line(needs: Mapping[str, float]) -> str:

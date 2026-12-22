@@ -6,6 +6,7 @@ extends RefCounted
 
 const Ageing := preload("res://ageing.gd")
 const Crafting := preload("res://crafting.gd")
+const Families := preload("res://families.gd")
 const Farming := preload("res://farming.gd")
 const Place := preload("res://place.gd")
 const Villager := preload("res://villager.gd")
@@ -220,7 +221,7 @@ func _tell_slaughter(kind: String, pen: Place, world: RefCounted) -> void:
 		return
 	pen.herd["told"] = season
 	var family: String = pen.herd["family"]
-	var who := "The village" if family.is_empty() else "The %ss" % family.capitalize()
+	var who := "The village" if family.is_empty() else "The %s" % Families.plural(family)
 	var why := (
 		" for the winter" if world.calendar.season(world.tick) > 2 else ", because food is short"
 	)

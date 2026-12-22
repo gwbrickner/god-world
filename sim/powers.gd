@@ -15,6 +15,24 @@ const Wording := preload("res://wording.gd")
 const SPOT := "spot"
 const VILLAGER := "villager"
 const PLACE := "place"
+const NOTHING := "nothing"
+
+const BRING_RAIN := "bring_rain"
+const CLEAR_SKY := "clear_sky"
+const CALM_STORM := "calm_storm"
+
+## Words in what someone asked for that mean they wanted it, and what then happened.
+const WEATHER := {
+	BRING_RAIN: [["rain", "drought", "dry"], "Rain came over the island"],
+	CLEAR_SKY: [["sun", "clear", "rain to stop"], "The sky cleared"],
+	CALM_STORM: [["storm"], "The storm calmed down"],
+}
+
+const OMEN := "omen"
+const DREAM := "dream"
+
+## A dream has at most as many characters.
+const LONGEST_DREAM := 200
 
 const GOD := "god"
 const MINUTES_PER_HOUR := 60
@@ -25,6 +43,12 @@ const BESIDE := 1.0
 
 ## As many as fit in a snapshot.
 const MOST_GIFTS := 200
+
+const DONE := {
+	BRING_RAIN: "Rain is on its way",
+	CLEAR_SKY: "The sky clears",
+	CALM_STORM: "The storm calms down",
+}
 
 ## What's still lying there: {id, x, z, item, count}.
 var gifts: Array[Dictionary] = []
@@ -51,6 +75,8 @@ func describe() -> Array:
 			var about := {}
 			for key: String in ["id", "label", "line", "needs", "dangerous"]:
 				about[key] = kind[key]
+			if "asks" in kind:
+				about["asks"] = kind["asks"]
 			if "on" in kind:
 				about["on"] = kind["on"]
 			if "gives" in kind:
@@ -67,8 +93,12 @@ func use(wish: Dictionary, world: RefCounted) -> Dictionary:
 		return _no("There's no such power.")
 	if "count" in wish and "gives" not in kind:
 		return _no("Only a gift can have a number.")
-	return {SPOT: _on_spot, VILLAGER: _on_villager, PLACE: _on_place}[kind["needs"]].call(
-		kind, wish, world
+	for word: String in ["text", "hour"]:
+		if word in wish and word not in kind.get("asks", []):
+			return _no("This power has no %s." % word)
+	return (
+		{SPOT: _on_spot, VILLAGER: _on_villager, PLACE: _on_place, NOTHING: _on_nothing}[kind["needs"]]
+		. call(kind, wish, world)
 	)
 
 
@@ -79,9 +109,38 @@ func _on_spot(kind: Dictionary, wish: Dictionary, world: RefCounted) -> Dictiona
 	return _give(kind, at, int(wish.get("count", 0)), world)
 
 
-func _on_villager(_kind: Dictionary, wish: Dictionary, world: RefCounted) -> Dictionary:
+func _on_villager(kind: Dictionary, wish: Dictionary, world: RefCounted) -> Dictionary:
 	var villager := world.entities.get(wish.get("target", "")) as Villager
-	return _no("It needs a villager.") if villager == null else _heal(villager, world)
+	if villager == null:
+		return _no("It needs a villager.")
+	if kind["does"] == DREAM:
+		return _send_dream(villager, str(wish.get("text", "")), world)
+	return _heal(villager, world)
+
+
+## They have it the next time they sleep.
+static func _send_dream(villager: Villager, text: String, world: RefCounted) -> Dictionary:
+	var name := villager.name.get_slice(" ", 0)
+	var dream := " ".join(text.strip_edges().split("\n", false))
+	if dream.is_empty():
+		return _no("What should %s dream of?" % name)
+	if dream.length() > LONGEST_DREAM:
+		return _no("A dream has at most %d characters." % LONGEST_DREAM)
+	if world.ageing.is_small(villager):
+		return _no("%s is too small to remember a dream." % name)
+	if not villager.dream.is_empty():
+		return _no("There's a dream waiting for %s already." % name)
+	villager.dream = dream
+	return _yes("%s will dream it the next time they sleep." % name)
+
+
+func _show_omen(hour: int, world: RefCounted) -> Dictionary:
+	if world.omens.is_planned():
+		return _no("There are lights in the sky already, or soon.")
+	world.omens.plan(hour, int(_rules["omen_minutes"]), world)
+	if hour < 0:
+		return _yes("Lights move across the sky.")
+	return _yes("Lights will move across the sky at %02d:00." % hour)
 
 
 func _on_place(kind: Dictionary, wish: Dictionary, world: RefCounted) -> Dictionary:
@@ -91,6 +150,52 @@ func _on_place(kind: Dictionary, wish: Dictionary, world: RefCounted) -> Diction
 	if kind["does"] == "bless_field":
 		return _bless_field(place, world)
 	return _bless_building(place, world)
+
+
+func _on_nothing(kind: Dictionary, wish: Dictionary, world: RefCounted) -> Dictionary:
+	if kind["does"] == OMEN:
+		return _show_omen(int(wish.get("hour", -1)), world)
+	return _on_weather(kind, world)
+
+
+func _on_weather(kind: Dictionary, world: RefCounted) -> Dictionary:
+	var weather: RefCounted = world.weather
+	if not weather.is_on:
+		return _no("There's no weather in this world.")
+	var minutes := int(_rules["weather_minutes"])
+	var does: String = kind["does"]
+	if does == CALM_STORM:
+		if not weather.calm(minutes, world):
+			return _no("There's no storm to calm.")
+	elif does == CLEAR_SKY:
+		var hours := int(_rules["clear_hours"])
+		if weather.stays(weather.CLEAR, world.tick + minutes + hours * MINUTES_PER_HOUR):
+			return _no("The sky stays clear for longer than that already.")
+		weather.change(weather.CLEAR, minutes, hours, world)
+	elif does == BRING_RAIN:
+		var is_winter: bool = world.calendar.season(world.tick) == weather.WINTER
+		var falls: String = weather.SNOW if is_winter else weather.RAIN
+		weather.change(falls, minutes, int(_rules["rain_hours"]), world)
+	else:
+		return _no("The world doesn't know how to do that yet.")
+	return _tell_of_weather(does, world)
+
+
+## Who asked for it knows, and who trusts the god believes it. The others call it luck.
+func _tell_of_weather(does: String, world: RefCounted) -> Dictionary:
+	var words: Array = WEATHER[does][0]
+	var line: String = WEATHER[does][1]
+	var asked: Array = world.requests.askers_about(words)
+	var them: Array = world.entities_of("villager").filter(
+		func(villager: Villager) -> bool:
+			return villager.id in asked or villager.trust >= _rules["believe_from"]
+	)
+	for villager: Villager in them:
+		thank(villager, "god_weather", world)
+	world.favor.helped(1.0, "", Vector2.INF, world)
+	var more := {"cause": GOD, "them": them}
+	world.happenings.tell("god_weather", "%s, and some say it was the god" % line, [], world, more)
+	return _yes("%s: it takes about an hour." % DONE[does])
 
 
 static func _no(why: String) -> Dictionary:
@@ -188,7 +293,7 @@ func _tell(
 	)
 	for villager: Villager in world.entities_of("villager"):
 		if (villager in them or villager in seen_by) and not world.ageing.is_small(villager):
-			_thank(villager, kind, world)
+			thank(villager, kind, world)
 	var ids := them.map(func(villager: Villager) -> String: return villager.id)
 	var more := {"cause": GOD, "them": them, "near": seen_by}
 	if where != null:
@@ -197,7 +302,7 @@ func _tell(
 
 
 ## Once a day for each kind of help, or fifty small gifts would be worth more than a big one.
-func _thank(villager: Villager, kind: String, world: RefCounted) -> void:
+func thank(villager: Villager, kind: String, world: RefCounted) -> void:
 	var today: int = world.calendar.days_elapsed(world.tick)
 	if today != _thanked_day:
 		_thanked_day = today
