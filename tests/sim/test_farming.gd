@@ -25,6 +25,7 @@ var _field: Place
 func before_each() -> void:
 	_config = Content.load_object("config", "world").duplicate(true)
 	_config["births"]["max_villagers"] = 0
+	_config["self_build"]["on"] = false  # only the fields a test puts there
 	_world = _new_world()
 	_field = _add_field()
 
@@ -69,9 +70,12 @@ func test_a_field_not_planted_by_summer_stays_empty() -> void:
 	assert_eq([_field.crop["state"], _field.crop["minutes"]], ["empty", 0.0])
 
 
-func test_farmers_are_for_when_food_is_short_or_a_crop_is_in_the_ground() -> void:
+func test_farmers_are_for_when_crops_are_needed_or_in_the_ground() -> void:
 	assert_true(_world.farming.is_food_short(_world))
 	assert_eq(_world.farming.farmers_needed(_world), 1)
+	_stock(1000)
+	assert_false(_world.farming.is_food_short(_world))
+	assert_eq(_world.farming.farmers_needed(_world), 1, "for next year")
 	_stock(1000)
 	assert_eq(_world.farming.farmers_needed(_world), 0)
 	_field.crop["state"] = "growing"
@@ -146,13 +150,15 @@ func test_villagers_notice_when_food_is_short_and_there_are_few_fields() -> void
 	var line := "The stores hold food for %d days, and there's only 1 field to grow more"
 	line = line % floori(_world.farming.days_of_food(_world))
 	assert_eq(VillageNeeds.lines(["field"], _world), [line])
-	for i in 2:
+	for i in 3:
 		_add_field()
-	assert_eq(VillageNeeds.lines(["field"], _world), [], "one for every three people")
+	assert_eq(VillageNeeds.lines(["field"], _world), [], "one for every two people")
 	_world = _new_world()
 	assert_string_ends_with(
 		VillageNeeds.lines(["field"], _world)[0], "there's no field to grow more"
 	)
+	_stock(1000)  # a month's worth, but a field that isn't planted now feeds nobody next autumn
+	assert_eq(VillageNeeds.lines(["field"], _world).size(), 1)
 	_stock(1000)
 	assert_eq(VillageNeeds.lines(["field"], _world), [])
 
