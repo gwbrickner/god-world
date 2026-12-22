@@ -20,10 +20,19 @@ const ALLOW := "allow_self_building"
 ## placeholder.
 const SHARE_AT_IT := 0.6
 
+## How many days a building of the god's may wait for material before they start something else.
+## A placeholder too.
+const PATIENCE := 2
+const MINUTES_PER_DAY := 1440
+
 ## Whether they do. The god can change it, and it's saved with the world.
 var is_on := true
 
+## Building -> the tick until which they don't start one, because the god canceled one (#302).
+var stopped: Dictionary = {}
+
 var _max_projects := 0
+var _stop_minutes := 0
 var _max_cost := 0.0
 
 
@@ -32,6 +41,7 @@ func _init(config: Dictionary) -> void:
 	is_on = config["self_build"]["on"]
 	_max_projects = int(config["self_build"]["max_projects"])
 	_max_cost = config["self_build"]["max_cost"]
+	_stop_minutes = int(config["self_build"]["cancel_days"]) * MINUTES_PER_DAY
 
 
 func step(world: RefCounted) -> void:
@@ -41,10 +51,18 @@ func step(world: RefCounted) -> void:
 		_start_one(world)
 
 
+## The god canceled a building like this. They don't start another for a season, but may ask
+## for one.
+func stop(building: String, world: RefCounted) -> void:
+	stopped[building] = world.tick + _stop_minutes
+
+
 ## Whether a building is for them to put up, and not to ask for: they know how, it doesn't
-## cost too much, and there's a way to get what it takes.
+## cost too much, there's a way to get what it takes, and the god didn't just cancel one.
 func is_theirs(building: String, world: RefCounted) -> bool:
-	if not is_on or not Construction.problem_with(building, null, world).is_empty():
+	if not is_on or world.tick < stopped.get(building, 0):
+		return false
+	if not Construction.problem_with(building, null, world).is_empty():
 		return false
 	var cost: Dictionary = Construction.kind(building)["cost"]
 	var sum := 0
@@ -61,6 +79,17 @@ static func _can_get(item: String, count: int, world: RefCounted) -> bool:
 	return world.entities_of("place").any(
 		func(place: Place) -> bool: return place.resource.get("item") == item and _comes_back(place)
 	)
+
+
+## Whether a building of the god's still keeps them from starting their own: while there's
+## something to do or fetch there, and for PATIENCE days after that (#372). Without an end to it,
+## one that can never be finished would stop the village for good. Looked at every morning.
+static func _goes_on(site: Place, world: RefCounted) -> bool:
+	if Construction.has_material(site, world):
+		site.project.erase("waits_since")
+		return true
+	var since: int = site.project.get_or_add("waits_since", world.tick)
+	return world.tick - since < PATIENCE * MINUTES_PER_DAY
 
 
 ## Whether the stores have what it takes, or will within about a day, and enough is left for
@@ -94,8 +123,10 @@ static func _comes_back(place: Place) -> bool:
 ## For the first need that a building of theirs answers.
 func _start_one(world: RefCounted) -> void:
 	var going_up := Construction.sites(world)
-	if going_up.any(Construction.is_from_god):
+	var his := going_up.filter(Construction.is_from_god)
+	if his.any(_goes_on.bind(world)):
 		return  # his comes first
+	var for_him := Construction.missing_everywhere(world, true)
 	var own := going_up.filter(
 		func(site: Place) -> bool: return site.project.get("self_started", false)
 	)
@@ -106,6 +137,9 @@ func _start_one(world: RefCounted) -> void:
 		if need["building"] in coming or not is_theirs(need["building"], world):
 			continue
 		if not _can_afford(need["building"], world):
+			continue
+		var cost: Dictionary = Construction.kind(need["building"])["cost"]
+		if cost.keys().any(func(item: String) -> bool: return item in for_him):
 			continue
 		if _start(need["building"], need["near"], world):
 			return
