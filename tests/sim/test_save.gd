@@ -142,7 +142,11 @@ func test_save_format_v6() -> void:
 			},
 			{
 				"key": "geese",
-				"value": '{"calm_until":0,"nest":[],"since_day":0,"stash":{},"treasures":[]}',
+				"value":
+				(
+					'{"calm_until":0,"nest":[],"since_day":0,"stash":{},'
+					+ '"theft_days":[],"treasures":[],"visiting":""}'
+				),
 				"type": "text"
 			},
 			{"key": "ground", "value": "{}", "type": "text"},

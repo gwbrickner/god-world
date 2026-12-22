@@ -41,3 +41,12 @@ def test_a_bad_port_is_refused(port):
         load([f"--port={port}"], {})
     with pytest.raises(SystemExit):
         load([], {"GODWORLD_BRAIN_PORT": port})
+
+
+def test_time_limits_are_settings():
+    assert (load([], {}).timeout, load([], {}).patient_timeout) == (60.0, 120.0)
+    env = {"GODWORLD_LLM_TIMEOUT": "30", "GODWORLD_LLM_PATIENT_TIMEOUT": "200"}
+    config = load(["--timeout", "45"], env)
+    assert (config.timeout, config.patient_timeout) == (45.0, 200.0)
+    with pytest.raises(SystemExit):
+        load(["--timeout", "0"], {})

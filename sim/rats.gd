@@ -1,8 +1,9 @@
 extends RefCounted
 ## Rats come to stores with a lot of food (decision 0046, #319). Every store has a level of them,
 ## 0 to 1, that moves once a day, and every day they eat a small share of what's there. A drying
-## rack nearby keeps them down, and once they're bad, someone who brings in food spends an hour
-## clearing them out. The numbers are `rats` in the config, and `on` turns them off.
+## rack nearby keeps them down, cats catch some of them every day, and once they're bad, someone
+## who brings in food spends an hour clearing them out. The numbers are `rats` in the config, and
+## `on` turns them off.
 
 const Farming := preload("res://farming.gd")
 const Items := preload("res://items.gd")
@@ -32,6 +33,8 @@ func step(world: RefCounted) -> void:
 		if place.is_store and is_on:
 			_eat(place, world)
 			_come_and_go(place, world)
+			place.rats -= place.rats * _caught(place, world)
+			place.cat_days = 0 if place.cats == 0 else place.cat_days + 1
 		elif place.rats > 0.0:
 			place.rats = 0.0
 			place.has_many_rats = false
@@ -57,7 +60,16 @@ func _come_and_go(store: Place, world: RefCounted) -> void:
 		store.lost_to_rats = 0
 
 
-## What keeps them from coming, as a share. Cats will be here too, once there are any (#347).
+## The share of them that the cats catch today. A cat needs some days to know the place. So there
+## are always a few rats where there's a lot of food, but never too many.
+func _caught(store: Place, world: RefCounted) -> float:
+	if store.cats == 0 or not world.pets.is_on:
+		return 0.0
+	var knows := minf(store.cat_days / float(_rules["cat_learns_days"]), 1.0)
+	return minf(store.cats * _rules["cat_catches"] * knows, 1.0)
+
+
+## What keeps them from coming, as a share.
 func _held_back(store: Place, world: RefCounted) -> float:
 	var has_rack: bool = world.entities_of("place").any(
 		func(place: Place) -> bool:

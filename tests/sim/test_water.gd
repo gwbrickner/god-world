@@ -125,6 +125,37 @@ func test_another_well_for_many_people_or_a_far_home() -> void:
 	assert_eq(Water.wells(_world).size(), 2)
 
 
+func test_no_well_for_a_far_home_that_it_would_not_help() -> void:
+	_world.techs.known["wells"] = 1
+	var home: Place = _world.entities["holt_house"]
+	home.position = Vector2(48, 0)
+	assert_true(_water.wants_well(_world), "there's room, and it's far")
+	assert_eq(_water.where_next(_world), home)
+	for i in 40:  # everything around it is taken
+		var rock: Place = _world.spawn("place", "rock_%d" % i)
+		rock.position = home.position + Vector2.from_angle(i * 2.4) * (4.0 + i * 0.9)
+		rock.radius = 5.0
+	assert_false(_water.wants_well(_world))
+	for i in 5:
+		_world.stores._change(_world.entities["food_store"].stock, "stone", 100)
+		_world.stores._change(_world.entities["food_store"].stock, "wood", 100)
+		_world.self_build._start_one(_world)
+		for site: Place in Construction.sites(_world):
+			site.finish(Construction.kind(site.building)["place"])
+	assert_eq(Water.wells(_world).size(), 1)
+
+
+func test_whoever_is_late_gives_up() -> void:
+	_world._tick = 10 * 60 - 1
+	_let_pass(1)
+	var house: String = _water.fetching.keys()[0]
+	var villager: Villager = _world.entities[_water.fetching[house]]
+	assert_true(_water.spend(villager, _world))
+	_let_pass(5 * 60)
+	assert_eq(_world.calendar.minute_of_day(_world.tick), Water.FETCH_UNTIL)
+	assert_false(_water.spend(villager, _world))
+
+
 func test_it_is_saved_shown_and_can_be_turned_off() -> void:
 	_water.level = 0.2
 	_let_pass(DAY)

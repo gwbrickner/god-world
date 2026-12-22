@@ -328,6 +328,19 @@
         "green"
       ]
     },
+    "pen": {
+      "files": [
+        "animal_pen"
+      ],
+      "stages": [
+        "posts",
+        "fence"
+      ],
+      "states": [
+        "fence",
+        "broken"
+      ]
+    },
     "pennant": {
       "files": [
         "pennant"

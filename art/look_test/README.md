@@ -212,7 +212,8 @@ _people.moves.play(ann, "walk", "adult")
 - A word without a movement makes them `stand` there quietly, and the log says so once. `stand` is
   also for anybody with nothing to do.
 - `away` in `moves.json` is how far an adult stands from the middle of what they work at. Multiply
-  it by `Poser.size_of` for the others.
+  it by `Poser.size_of` for the others. For `chop` it's from the bark of a tree, so the blade bites
+  about 7 centimetres deep. A chopping block is low, and its middle is 18 centimetres closer.
 - The sickle, the seed bag and the bread belong to no trade: harvest, plant and eat bring them.
 - The shovel, the rope, the oars and the baby come the same way. After `fetch_water` they go home with
   `{"doing": "carry", "with": "bucket"}`: any work can have `"with": "bucket"`. Only adults and
