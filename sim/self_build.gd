@@ -28,7 +28,11 @@ const MINUTES_PER_DAY := 1440
 ## Whether they do. The god can change it, and it's saved with the world.
 var is_on := true
 
+## Building -> the tick until which they don't start one, because the god canceled one (#302).
+var stopped: Dictionary = {}
+
 var _max_projects := 0
+var _stop_minutes := 0
 var _max_cost := 0.0
 
 
@@ -37,6 +41,7 @@ func _init(config: Dictionary) -> void:
 	is_on = config["self_build"]["on"]
 	_max_projects = int(config["self_build"]["max_projects"])
 	_max_cost = config["self_build"]["max_cost"]
+	_stop_minutes = int(config["self_build"]["cancel_days"]) * MINUTES_PER_DAY
 
 
 func step(world: RefCounted) -> void:
@@ -46,10 +51,18 @@ func step(world: RefCounted) -> void:
 		_start_one(world)
 
 
+## The god canceled a building like this. They don't start another for a season, but may ask
+## for one.
+func stop(building: String, world: RefCounted) -> void:
+	stopped[building] = world.tick + _stop_minutes
+
+
 ## Whether a building is for them to put up, and not to ask for: they know how, it doesn't
-## cost too much, and there's a way to get what it takes.
+## cost too much, there's a way to get what it takes, and the god didn't just cancel one.
 func is_theirs(building: String, world: RefCounted) -> bool:
-	if not is_on or not Construction.problem_with(building, null, world).is_empty():
+	if not is_on or world.tick < stopped.get(building, 0):
+		return false
+	if not Construction.problem_with(building, null, world).is_empty():
 		return false
 	var cost: Dictionary = Construction.kind(building)["cost"]
 	var sum := 0
