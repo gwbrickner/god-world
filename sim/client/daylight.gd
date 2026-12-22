@@ -49,6 +49,9 @@ const FILLS_IN := 45.0
 const DRIES_IN := 420.0
 const PARCHES_IN := 1440.0
 const GREENS_IN := 960.0
+## A storm breaks branches, and so long they lie about.
+const BREAKS_IN := 60.0
+const CLEARED_IN := 4320.0
 ## How far the clouds in the sky go in a second, in degrees, and how dark their shadows are.
 const CLOUDS_GO := 0.10
 const CLOUD_SHADE := 0.45
@@ -70,6 +73,8 @@ var look := {}
 ## Water on the paths and yellow grass, from 0 to 1.
 var puddles := 0.0
 var parched := 0.0
+## How many of the branches that a storm can break lie on the ground.
+var branches := 0.0
 
 var _model: ViewModel
 var _mood := Mood.new()
@@ -141,6 +146,7 @@ func wanted() -> Dictionary:
 	elif into > DAYS_PER_SEASON - 1:
 		now = _mixed(now, _at(seasons[(at + 1) % 4], hour), (into - DAYS_PER_SEASON + 1) / 2.0)
 	now["parched"] = parched
+	now["branches"] = branches
 	return now
 
 
@@ -170,6 +176,9 @@ func _leave_behind() -> void:
 	puddles = move_toward(puddles, float(is_wet), minutes / (FILLS_IN if is_wet else DRIES_IN))
 	var is_dry := kind == "drought"
 	parched = move_toward(parched, float(is_dry), minutes / (PARCHES_IN if is_dry else GREENS_IN))
+	var is_storm := kind == "storm"
+	var broken := minutes / (BREAKS_IN if is_storm else CLEARED_IN)
+	branches = move_toward(branches, float(is_storm), broken)
 	if _materials != null:
 		_materials.leave_behind(puddles, parched)
 

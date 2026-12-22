@@ -457,9 +457,12 @@ func _plant() -> void:
 	_planted = now
 	var walls := {}
 	var fences := {}
+	var woods := {}
 	var busy := _model.worn.cells_above(WORN_MOST)
 	_life.land_on(busy.duplicate())
 	for id in place_shapes:
+		if place_shapes[id] is Forest:
+			woods[id] = (place_shapes[id] as Forest).spots()
 		var model := place_shapes[id] as PlacedModel
 		if model == null:
 			continue
@@ -480,7 +483,7 @@ func _plant() -> void:
 		busy.append(
 			Rect2(Vector2(shape.position.x, shape.position.z) - GRAVE_ROOM / 2.0, GRAVE_ROOM)
 		)
-	_plants.grow(walls, busy, fences)
+	_plants.grow(walls, busy, fences, woods)
 
 
 static func _ground_of(box: AABB) -> Rect2:

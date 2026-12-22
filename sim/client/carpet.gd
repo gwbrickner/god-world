@@ -4,16 +4,30 @@ extends MultiMeshInstance3D
 ## grows.
 
 const Hills := preload("res://client/hills.gd")
-const Materials := preload("res://client/look/materials.gd")
+const ModelLibrary := preload("res://client/model_library.gd")
 
 ## The high grass, and the low grass that closes the gaps right in front of the camera: tufts to
 ## a side of the square around the camera, and the metres between them.
 const HIGH := {
-	"across": 160, "spacing": 0.27, "blades": 7, "height": [0.13, 0.25], "wide": 0.012, "out": 0.07
+	"name": "high",
+	"across": 160,
+	"spacing": 0.27,
+	"blades": 7,
+	"height": [0.13, 0.25],
+	"wide": 0.012,
+	"out": 0.07
 }
 const LOW := {
-	"across": 190, "spacing": 0.125, "blades": 5, "height": [0.07, 0.13], "wide": 0.020, "out": 0.10
+	"name": "low",
+	"across": 190,
+	"spacing": 0.125,
+	"blades": 5,
+	"height": [0.07, 0.13],
+	"wide": 0.020,
+	"out": 0.10
 }
+## The artist's low wide tuft, under both and farther out.
+const TUFT := {"name": "tuft", "across": 110, "spacing": 0.42, "file": "ground_tuft"}
 ## From higher up than this, nobody sees it.
 const HIGHEST := 24.0
 
@@ -25,7 +39,8 @@ func _init(kind: Dictionary) -> void:
 	_kind = kind
 	multimesh = MultiMesh.new()
 	multimesh.transform_format = MultiMesh.TRANSFORM_3D
-	multimesh.mesh = _tuft(kind)
+	if "blades" in kind:
+		multimesh.mesh = _tuft(kind)
 	multimesh.instance_count = kind["across"] * kind["across"]
 	for i in multimesh.instance_count:
 		multimesh.set_instance_transform(i, Transform3D.IDENTITY)
@@ -34,14 +49,19 @@ func _init(kind: Dictionary) -> void:
 	custom_aabb = AABB(Vector3.ONE * -500.0, Vector3.ONE * 1000.0)
 
 
-func use_materials(materials: Materials) -> void:
-	var is_low := _kind == LOW
-	_paint = materials.carpet(is_low)
+func use_library(library: ModelLibrary) -> void:
+	if "file" in _kind and library.people() != null:  # the models are there
+		multimesh.mesh = _with_tips(library.model_set().shared_mesh(_kind["file"]))
+	_paint = library.materials().carpet(_kind["name"])
 	_paint.set_shader_parameter("across", _kind["across"])
 	_paint.set_shader_parameter("spacing", _kind["spacing"])
 	_paint.set_shader_parameter("reach", _kind["across"] * _kind["spacing"] / 2.0)
-	_paint.set_shader_parameter("closed", float(is_low))
+	_paint.set_shader_parameter("closed", 0.0 if _kind == HIGH else 1.0)
 	material_override = _paint
+
+
+func show_share(share: float) -> void:
+	_paint.set_shader_parameter("share", share)
 
 
 ## `taken` has a byte for each cell of a square `wide` metres across: 0 where grass grows.
@@ -92,3 +112,18 @@ static func _tuft(kind: Dictionary) -> ArrayMesh:
 			tool.set_normal(Vector3.UP)
 			tool.add_vertex(points[corner])
 	return tool.commit()
+
+
+## A model for the shader: UV.y says how far up a point is, as in _tuft().
+static func _with_tips(model: Mesh) -> ArrayMesh:
+	var arrays := model.surface_get_arrays(0)
+	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var top := maxf(model.get_aabb().end.y, 0.001)
+	var tips := PackedVector2Array()
+	for point in points:
+		tips.append(Vector2(0.0, clampf(point.y / top, 0.0, 1.0)))
+	arrays[Mesh.ARRAY_TEX_UV] = tips
+	arrays[Mesh.ARRAY_COLOR] = null
+	var made := ArrayMesh.new()
+	made.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return made

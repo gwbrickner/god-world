@@ -42,6 +42,7 @@ const LAWN := [Vector3(30, 1.1, 34), Vector3(26, 0.3, 28)]
 const BIRDS := [Vector3(4, 2, 12), Vector3.ZERO]
 const BUTTERFLIES := [Vector3(30, 1.2, 34), Vector3.ZERO]
 const PATH := [Vector3(6, 2.2, 16), Vector3(0, 0, 6)]
+const WOOD := [Vector3(14, 1.9, 44), Vector3(22, 0.8, 49)]
 const LOOKS := {
 	"morning": ["summer", 390, "clear", VILLAGE],
 	"noon": ["summer", 720, "clear", VILLAGE],
@@ -66,6 +67,8 @@ const LOOKS := {
 	"snow": ["winter", 700, "clear", PATH],
 	"drought": ["summer", 780, "drought", MEADOW],
 	"above_drought": ["summer", 780, "drought", ABOVE],
+	"wood": ["summer", 900, "clear", WOOD],
+	"wood_autumn": ["autumn", 900, "storm", WOOD],
 	"lawn": ["summer", 900, "clear", LAWN],
 	"lawn_night": ["summer", 1400, "clear", LAWN],
 	"above": ["summer", 720, "clear", ABOVE],

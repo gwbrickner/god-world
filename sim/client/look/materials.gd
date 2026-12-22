@@ -20,7 +20,7 @@ var paints := Paints.new(palette)
 
 var _effects: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(EFFECTS))
 var _ground: ShaderMaterial
-var _carpets: Dictionary[bool, ShaderMaterial] = {}  # high and low grass
+var _carpets: Dictionary[String, ShaderMaterial] = {}  # by the name in carpet.gd
 var _water: ShaderMaterial
 var _puddles := 0.0
 var _parched := 0.0
@@ -69,13 +69,13 @@ func ground() -> ShaderMaterial:
 
 
 ## The thick grass that stands on it, close to the camera.
-func carpet(is_low := false) -> ShaderMaterial:
-	if is_low not in _carpets:
-		_carpets[is_low] = ShaderMaterial.new()
-		_carpets[is_low].shader = load("res://client/look/shaders/carpet.gdshader")
+func carpet(kind := "high") -> ShaderMaterial:
+	if kind not in _carpets:
+		_carpets[kind] = ShaderMaterial.new()
+		_carpets[kind].shader = load("res://client/look/shaders/carpet.gdshader")
 		color_ground()
 		_show_what_is_left()
-	return _carpets[is_low]
+	return _carpets[kind]
 
 
 ## The sea. Its colours are the look test's, and the same in every season.
