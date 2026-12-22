@@ -387,8 +387,13 @@ def head(person: kit.Building, skin: str) -> None:
         glint = HEAD + Vector((side * 0.070 + 0.007, -0.1815, 0.005))
         person.add(kit.blob(0.0058, 1.0, 0.0, 1), "snow", Matrix.Translation(glint), tone=1.0, lods=(0,))
         # Farther away an eye is a dark dot, too simple to be thinned into a triangle.
-        person.add(on_face(side * 0.070, -0.008, 0.019, 0.027, 0.007, 9), "eyes", tone=0.5, lods=(1,))
-        person.add(on_face(side * 0.083, -0.060, 0.025, 0.017, 0.0012, 14), skin + "-warm", tone=0.75, lods=(0,))
+        person.add(on_face(side * 0.070, -0.008, 0.019, 0.027, 0.007, 9), "eyes", closed=False, tone=0.5, lods=(1,))
+        # Skin on skin, so it can't be seen until they blush.
+        cheek = on_face(side * 0.088, -0.056, 0.044, 0.031, 0.0012, 14, 1.0)
+        person.add(cheek, skin, closed=False, tone=0.5, lods=(0,))
+    person.keep = True
+    person.add(mouth(), "eyes", tone=0.5, lods=(0,))
+    person.keep = False
 
 
 def lids(person: kit.Building) -> None:
@@ -405,29 +410,50 @@ def lids(person: kit.Building) -> None:
         person.add(kit.tube(lash, [0.003, 0.0045, 0.005, 0.0045, 0.003], 5), "eyes", tone=0.5, lods=(0, 1))
 
 
-def on_face(x: float, z: float, wide: float, tall: float, lift: float, sides: int) -> bmesh.types.BMesh:
-    """A flat oval that lies on the skin, so it never shows at the edge of the face."""
+def skin_at(u: float, v: float, up: float) -> Vector:
+    """A place on the face, `u` to the side and `v` up from its middle, and `up` out of it."""
+    low = max(1.0 - (u / 0.196) ** 2 - (v / 0.182) ** 2, 0.0)
+    cheek = 1.0 + 0.05 * math.exp(-(((v / 0.182 + 0.35) / 0.4) ** 2))
+    return HEAD + Vector((u, -0.176 * cheek * math.sqrt(low) - up, v))
+
+
+def on_face(
+    x: float, z: float, wide: float, tall: float, lift: float, sides: int, blush: float = 0.0
+) -> bmesh.types.BMesh:
+    """A flat oval that lies on the skin, so it never shows at the edge of the face. `blush` is how
+    pink its middle can get. Add it with `closed=False`: it faces the right way already."""
     part = bmesh.new()
-
-    def at(u: float, v: float, up: float) -> Vector:
-        low = max(1.0 - (u / 0.196) ** 2 - (v / 0.182) ** 2, 0.0)
-        cheek = 1.0 + 0.05 * math.exp(-(((v / 0.182 + 0.35) / 0.4) ** 2))
-        return HEAD + Vector((u, -0.176 * cheek * math.sqrt(low) - up, v))
-
-    middle = part.verts.new(at(x, z, lift + 0.0015))
+    pink = part.verts.layers.float.new("blush")
+    middle = part.verts.new(skin_at(x, z, lift + 0.0015))
+    middle[pink] = blush
     rings = []
     for share in (0.6, 1.0):
         ring = []
         for k in range(sides):
             angle = math.tau * k / sides
-            ring.append(
-                part.verts.new(at(x + wide * share * math.cos(angle), z + tall * share * math.sin(angle), lift))
-            )
+            at = skin_at(x + wide * share * math.cos(angle), z + tall * share * math.sin(angle), lift)
+            vert = part.verts.new(at)
+            # The rim is hardly pink, but the shader has to know that it's part of a cheek.
+            vert[pink] = blush * (0.62 if share < 1.0 else 0.02)
+            ring.append(vert)
         rings.append(ring)
     for k in range(sides):
         j = (k + 1) % sides
         part.faces.new((middle, rings[0][k], rings[0][j]))
         part.faces.new((rings[0][k], rings[1][k], rings[1][j], rings[0][j]))
+    return part
+
+
+def mouth() -> bmesh.types.BMesh:
+    """A small smile. It's as thin as nothing until the game says how much they smile."""
+    along = [k / 3 for k in range(-3, 4)]
+    fat = [0.0052 * (1.0 - 0.55 * k * k) for k in along]
+    line = [skin_at(0.030 * k, -0.088 + 0.013 * k * k, -0.001) for k in along]
+    part = kit.tube(line, fat, 6)
+    thick = part.verts.layers.float.new("smile")
+    for vert in part.verts:
+        near = min(range(len(line)), key=lambda k: (vert.co - line[k]).length)
+        vert[thick] = (vert.co - line[near]).length
     return part
 
 
@@ -1289,7 +1315,7 @@ def from_afar(person: kit.Building, parts: list) -> None:
 
 # The most triangles a part may have at each level. What somebody wears together has to stay
 # under 6000, 1500 and 300: tests/art checks every trade.
-BUDGETS = {"body": (2300, 530, 130), "hair": (860, 180, 60), "hat": (650, 150, 60), "garment": (850, 260, 70)}
+BUDGETS = {"body": (2480, 530, 130), "hair": (860, 180, 60), "hat": (650, 150, 60), "garment": (850, 260, 70)}
 SMALL = (680, 132, 40)
 OWN_BUDGETS = {
     "hair_braids": (860, 250, 60),
@@ -1375,6 +1401,7 @@ def person(folder: str, size: str) -> None:
     for piece in who.pieces:
         on_head = order.index("neck") in piece["bones"][0]
         piece["verts"] = [(fit(at, on_head), tone) for at, tone in piece["verts"]]
+        piece["smile"] = piece["smile"] and [thick * head_size for thick in piece["smile"]]
     who.bones = {name: (fit(at, False), parent) for name, (at, parent) in who.bones.items()}
     who.spots = [(name, fit(at, name == "head"), turn) for name, at, turn in who.spots]
 

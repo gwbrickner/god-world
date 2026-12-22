@@ -49,6 +49,12 @@ uniform ivec2 leaf_columns = ivec2(-1);
 uniform vec3 still_green : source_color;
 // What glass shows when there's a lamp behind it.
 uniform vec3 lamp_color : source_color;
+// How much somebody blushes and smiles, 0 to 1. stance_layer.gd and gesture_layer.gd set them.
+instance uniform float blush = 0.0;
+instance uniform float smile = 0.0;
+// SMILE in kit.py: how thick the mouth is, where the vertex colour's blue is 1.
+const float SMILE = 0.008;
+const vec3 BLUSH = vec3(0.80, 0.16, 0.13);
 
 varying vec3 local;
 varying flat vec3 origin;
@@ -63,6 +69,13 @@ void vertex() {
 	turned = step(abs(NORMAL.x) * 1.15, abs(NORMAL.z));
 	column = int(UV.x * COLUMNS);
 	int slot = int(round((UV.y - 0.5) * 16.0));
+	if (person > 0.0) {
+		VERTEX -= NORMAL * COLOR.b * SMILE * (1.0 - smile);
+		// Cheeks and a mouth that aren't needed fold up into one point.
+		if ((COLOR.a < 0.995 && blush <= 0.0) || (COLOR.b > 0.0 && smile <= 0.0)) {
+			VERTEX = vec3(0.0, 0.3, 0.0);
+		}
+	}
 #ifdef MOVED
 	// Drawn many at a time: the first number of each is the colour of its own.
 	if (slot > 0) {
@@ -114,6 +127,9 @@ void fragment() {
 		base.rgb = mix(base.rgb * mix(0.42, 1.35, shine), lamp_color, min(lamps * lit, 1.0));
 		more.w = -more.w;
 	}
+	// Dark skin turns warmer, light skin turns pink.
+	vec3 pink = mix(base.rgb * vec3(1.35, 0.80, 0.78), BLUSH, 0.34);
+	base.rgb = mix(base.rgb, pink, person * blush * (1.0 - COLOR.a));
 	vec3 foot_color = texelFetch(palette, ivec2(column, 1), 0).rgb;
 	vec4 brush = texelFetch(palette, ivec2(column, 2), 0);
 	if (brush.z > brush.x * 4.0 && turned > 0.5) {
