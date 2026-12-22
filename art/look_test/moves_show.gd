@@ -99,6 +99,7 @@ func _ready() -> void:
 	if DisplayServer.get_name() == "headless":
 		_check()
 		AnimalChecks.new(_animals).run(self)
+		GestureChecks.new(_people).run(self, BODIES)
 		print("moves: ready")
 	elif SHOTS_ARG in OS.get_cmdline_user_args():
 		_take()

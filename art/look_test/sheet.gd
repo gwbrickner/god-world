@@ -162,6 +162,7 @@ const FILES: Array[String] = [
 	"res://sheet_items.json",
 	"res://sheet_moves.json",
 	"res://sheet_gestures.json",
+	"res://sheet_pairs.json",
 ]
 
 var _sheets := _all_sheets()
@@ -242,7 +243,9 @@ func _show_tile(tile: Array) -> void:
 		if thing is Dictionary:
 			crowd = true
 			var spot := Vector3(thing["at"][0], thing.get("up", 0.0), thing["at"][1])
-			if thing.has("animal"):
+			if thing.has("pair"):
+				model = _pair(thing, spot)
+			elif thing.has("animal"):
 				model = _animals.place(_stage, thing["animal"], spot, thing["turn"])
 			else:
 				model = _people.place(_stage, thing["who"], spot, thing["turn"])
@@ -299,3 +302,23 @@ func _take(sheet: String) -> void:
 		)
 	page.save_jpg(ProjectSettings.globalize_path("res://shots/sheet_%s.jpg" % sheet), 0.85)
 	get_tree().quit()
+
+
+## Two people who make a gesture together, as far apart as they should be for it.
+func _pair(thing: Dictionary, spot: Vector3) -> Node3D:
+	var both := Node3D.new()
+	_stage.add_child(both)
+	both.position = spot
+	both.rotation_degrees.y = thing["turn"]
+	var models: Array[Node3D] = []
+	for i in 2:
+		models.append(_people.place(both, thing["pair"][i], Vector3(0.0, 0.0, i * 0.5)))
+	var places := _people.gestures.places(thing["gesture"], models[0], models[1])
+	for i in 2:
+		models[i].position = places[i][0]
+		models[i].rotation_degrees.y = places[i][1]
+	for i in 2:
+		var word: String = thing["gesture"] if i == 0 else thing.get("answers", thing["gesture"])
+		var body: String = thing["pair"][i].get("size", "adult")
+		_people.gestures.play(models[i], word, body, models[1 - i], thing["gesture_at"])
+	return both

@@ -1,5 +1,5 @@
 extends SceneTree
-## Writes down where every bone is at 16 moments of each movement, for through.py.
+## Writes down where every bone is at 16 moments of each movement and gesture, for through.py.
 ##   godot --headless --path art/look_test -s res://checks/through.gd -- <file.json>
 
 const MOMENTS := 16
@@ -28,6 +28,17 @@ func _init() -> void:
 				for i in MOMENTS:
 					Poser.put(bones, people.moves.moment(way, float(i) / MOMENTS), always)
 					moves[way].append(_places(bones, bones.get_bone_pose))
+		for word: String in people.gestures.data:
+			for holds: String in ["none", "right", "left"]:
+				var mirrored: bool = people.gestures.data[word]["hands"] == 1 and holds == "right"
+				var way := {
+					"word": word, "body": body, "holds": holds, "size": 1.0, "left": mirrored
+				}
+				var name := "%s@%s" % [word, holds]
+				moves[name] = []
+				for i in MOMENTS:
+					Poser.put(bones, people.gestures.moment(way, (i + 0.5) / MOMENTS), always)
+					moves[name].append(_places(bones, bones.get_bone_pose))
 		found[body] = {"bones": names, "rest": _places(bones, bones.get_bone_rest), "moves": moves}
 	var animals := Animals.new(ModelSet.new(Paints.new(palette)), palette)
 	for kind: String in animals.data:

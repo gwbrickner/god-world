@@ -122,6 +122,8 @@ def check(name: str, known: dict, moves: dict) -> None:
 
     for doing, moments in known["moves"].items():
         tool = moves.get(doing.split("@")[0], {}).get("with", "none")
+        # Gestures are checked with a tool that many carry.
+        tool = "hammer" if doing.endswith("@right") else tool
         for i, numbers in enumerate(moments):
             bones = matrices(numbers) @ back
             when = i / len(moments)

@@ -177,14 +177,18 @@ func moment(way: Dictionary, when: float) -> Dictionary:
 func _fit(now: Dictionary, size: float) -> void:
 	var lower := maxf(1.0 - size, 0.0)
 	var higher := maxf(size - 1.0, 0.0)
-	var spine: Array = now.get("spine", [0.0, 0.0, 0.0])
-	var neck: Array = now.get("neck", [0.0, 0.0, 0.0])
+	var spine := _three(now.get("spine", 0.0))
+	var neck := _three(now.get("neck", 0.0))
 	now["spine"] = [spine[0] + lower * 55.0, spine[1], spine[2]]
 	now["neck"] = [neck[0] - higher * 28.0 + lower * 10.0, neck[1], neck[2]]
 	for hand: String in ["left_hand", "right_hand"]:
 		if now.has(hand):
 			var at: Array = now[hand]
 			now[hand] = [at[0], at[1] - lower * 0.45 + higher * 0.1, at[2]]
+
+
+func _three(angle: Variant) -> Array:
+	return angle if angle is Array else [angle, 0.0, 0.0]
 
 
 ## The bones a gesture moves by itself, by number.
