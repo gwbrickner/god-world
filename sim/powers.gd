@@ -49,6 +49,8 @@ var gifts: Array[Dictionary] = []
 
 var _bringing: Array = []  # ids of those with something from a gift in their hands
 var _count := 0
+var _thanked := {}  # today: kind of help -> ids of those who trust the god more for it already
+var _thanked_day := -1
 var _kinds: Dictionary[String, Dictionary] = {}
 var _rules: Dictionary
 
@@ -254,12 +256,24 @@ func _tell(
 	)
 	for villager: Villager in world.entities_of("villager"):
 		if (villager in them or villager in seen_by) and not world.ageing.is_small(villager):
-			villager.set_trust(villager.trust + _rules["trust"])
+			_thank(villager, kind, world)
 	var ids := them.map(func(villager: Villager) -> String: return villager.id)
 	var more := {"cause": GOD, "them": them, "near": seen_by}
 	if where != null:
 		more["where"] = where.id
 	world.happenings.tell(kind, line, ids, world, more)
+
+
+## Once a day for each kind of help, or fifty small gifts would be worth more than a big one.
+func _thank(villager: Villager, kind: String, world: RefCounted) -> void:
+	var today: int = world.calendar.days_elapsed(world.tick)
+	if today != _thanked_day:
+		_thanked_day = today
+		_thanked.clear()
+	var ids: Array = _thanked.get_or_add(kind, [])
+	if villager.id not in ids:
+		ids.append(villager.id)
+		villager.set_trust(villager.trust + _rules["trust"])
 
 
 static func _place_near(at: Vector2, world: RefCounted) -> Place:
@@ -328,7 +342,13 @@ static func _on_their_way(at: Vector2, villager: Villager, world: RefCounted) ->
 
 
 func save_state() -> Dictionary:
-	return {"gifts": gifts.duplicate(true), "bringing": _bringing.duplicate(), "count": _count}
+	return {
+		"gifts": gifts.duplicate(true),
+		"bringing": _bringing.duplicate(),
+		"count": _count,
+		"thanked": _thanked.duplicate(true),
+		"thanked_day": _thanked_day,
+	}
 
 
 func load_state(saved: Dictionary) -> void:
@@ -337,3 +357,5 @@ func load_state(saved: Dictionary) -> void:
 		gifts.append(gift.merged({"count": int(gift["count"])}, true))
 	_bringing = saved.get("bringing", []).duplicate()
 	_count = int(saved.get("count", 0))
+	_thanked = saved.get("thanked", {}).duplicate(true)  # these two: new in #327
+	_thanked_day = int(saved.get("thanked_day", -1))
