@@ -398,11 +398,18 @@
           ]
         }
       }
+    },
+    {
+      "if": {
+        "required": [
+          "tech"
+        ]
+      },
+      "then": {
+        "required": [
+          "idea"
+        ]
+      }
     }
-  ],
-  "dependentRequired": {
-    "tech": [
-      "idea"
-    ]
-  }
+  ]
 }
