@@ -11,7 +11,7 @@ const ANIMALS_ARG := "--animals"
 const GESTURES_ARG := "--gestures"
 const SHEET := "res://sheet_moves.json"
 const BODIES: Array[String] = ["adult", "elder", "child", "small_child"]
-const ACROSS := 9
+const ACROSS := 10
 const APART := Vector2(2.3, 2.9)
 ## What stands by them: model, place, turn and the parts to show. It's as far ahead as the
 ## movement says, and what's here comes on top.
@@ -48,16 +48,20 @@ const BOAT_SEAT := 0.271
 const WALKERS := [
 	["walk", "fish", "adult"],
 	["carry", "build", "adult"],
-	["walk", "sit", "elder"],
+	["walk_cane", "sit", "elder"],
 	["walk", "gather", "adult"],
-	["walk", "play", "child"],
 	["carry", "carry", "adult"],
 	["walk", "talk", "adult"],
 	["walk", "play", "small_child"],
+	["limp", "limp", "adult"],
+	["walk_tired", "walk_tired", "adult"],
+	["walk_grumpy", "walk_grumpy", "adult"],
+	["run", "run", "child"],
+	["run", "play", "small_child"],
 ]
-const ROUND := Vector2(12.2, 8.0)
+const ROUND := Vector2(13.4, 8.6)
 ## In front, one of each animal goes through everything it can do.
-const ANIMALS_AT := Vector3(-6.6, 0.0, 10.8)
+const ANIMALS_AT := Vector3(-6.6, 0.0, 11.4)
 const ANIMALS_APART := 2.2
 const NEXT_AFTER := 4.0
 ## The animals that go round farther out: kind, coat and what they do.
@@ -272,7 +276,8 @@ func _send(walker: Array, who: Dictionary, begins: float) -> void:
 	var ahead := _people.moves.metres(model, walker[0], walker[2])
 	_walkers.append(model)
 	_ways.append(begins * TAU)
-	_rounds.append(ROUND)
+	# Whoever runs has their own way round, outside the animals.
+	_rounds.append(ROUND + Vector2.ONE * (FARTHER * 2.0 if walker[0] == "run" else 0.0))
 	_speeds.append(ahead / float(_people.moves.data[walker[0]]["seconds"]))
 
 

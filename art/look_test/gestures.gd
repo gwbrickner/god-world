@@ -37,7 +37,9 @@ const IN_RIGHT: Array[String] = [
 const IN_BED: Array[String] = ["cough", "shiver", "yawn"]
 ## Next to an adult, everybody smaller than this is a child.
 const GROWN_FROM := 0.8
-const WALKS: Array[String] = ["walk", "carry", "lead_animal"]
+const WALKS: Array[String] = [
+	"walk", "carry", "lead_animal", "run", "walk_cane", "limp", "walk_tired", "walk_grumpy"
+]
 const UPPER: Array[String] = ["spine", "neck", "arm", "fore", "wrist"]
 
 var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(FILE))
