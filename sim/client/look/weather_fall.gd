@@ -1,8 +1,10 @@
 extends Node3D
 ## Rain, snow, petals and leaves in the air around the camera.
 
+## Snowflakes catch what light there is at night.
 const Palette := preload("res://client/look/palette.gd")
 
+const SNOW_GLOWS := 0.42
 const BOX := Vector3(26.0, 14.0, 26.0)
 ## How many of each, how fast they fall, how much they sway and spin, and how solid.
 const KINDS := {
@@ -37,6 +39,7 @@ func _add(kind: String) -> void:
 	paint.shader = load("res://client/look/shaders/falling.gdshader")
 	for key: String in ["sway", "spin", "alpha", "count"]:
 		paint.set_shader_parameter(key, float(KINDS[kind][key]))
+	paint.set_shader_parameter("glow", SNOW_GLOWS if kind == "snowfall" else 0.0)
 	paint.set_shader_parameter("box", BOX)
 	paint.set_shader_parameter("streak", 1.0 if kind == "rain" else 0.0)
 	_paints[kind] = paint
