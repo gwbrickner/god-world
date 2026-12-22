@@ -102,7 +102,7 @@ func test_only_what_the_server_sends_is_on_the_card() -> void:
 func test_the_dead_have_a_card_and_a_grave() -> void:
 	await _until(_is_showing, "the families")
 	_client.select("hanne")
-	_world.deaths._die(_world.entities["hanne"], "old_age", _world)
+	_world.deaths.die(_world.entities["hanne"], "old_age", _world)
 	for i in 2 * 1440:
 		_world.step()
 	await _until(func() -> bool: return _client.model.graves.size() == 1, "a grave")
