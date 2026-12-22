@@ -871,6 +871,12 @@
   "moss": {
     "kind": "cover"
   },
+  "butterfly": {
+    "kind": "cover"
+  },
+  "sparrow": {
+    "kind": "cover"
+  },
   "leaf_drift": {
     "kind": "cover"
   },
