@@ -300,6 +300,7 @@ func _warms_up(villager: Villager, world: RefCounted) -> bool:
 
 ## By the lamp at night, while there's a storm, or to get warm.
 func _stay_in(villager: Villager, world: RefCounted) -> void:
+	villager.task = {}
 	if villager.activity != IDLE:
 		villager.settle(world)
 		villager.leave_talk(world)
