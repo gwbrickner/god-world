@@ -531,7 +531,7 @@ func _set_off(place_id: String, spot: Vector2, world: RefCounted) -> bool:
 ## Walks the whole way to count the ticks, then puts everything back.
 func _ticks_to_walk(distance_per_tick: float) -> int:
 	assert(distance_per_tick > 0.0)
-	var before := [position, _path.duplicate(), place, destination, pace]
+	var before := [position, _path.duplicate(), place, destination, pace, footing]
 	var ticks := 0
 	while is_walking():
 		_walk(distance_per_tick)
@@ -541,6 +541,7 @@ func _ticks_to_walk(distance_per_tick: float) -> int:
 	place = before[2]
 	destination = before[3]
 	pace = before[4]
+	footing = before[5]
 	return ticks
 
 
