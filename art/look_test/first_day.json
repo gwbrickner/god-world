@@ -387,5 +387,214 @@
       ],
       "foot": 0.72
     }
-  ]
+  ],
+  "night": {
+    "fire": [
+      0.15,
+      3.3
+    ],
+    "people": [
+      {
+        "who": {
+          "trade": "woodcutter",
+          "with": "none",
+          "skin": 3,
+          "hair_colour": "hair_3",
+          "beard": true,
+          "top": "clothes_warm",
+          "legs": "timber",
+          "family": "clothes_cool",
+          "doing": "warm_up",
+          "start": 0.1
+        },
+        "at": [
+          -0.72,
+          3.25
+        ],
+        "turn": 87
+      },
+      {
+        "who": {
+          "trade": "gatherer",
+          "with": "baby",
+          "hair": "hair_long",
+          "cut": "dress",
+          "skin": 2,
+          "hair_colour": "hair_1",
+          "top": "green",
+          "family": "clothes_warm",
+          "doing": "hold_baby",
+          "start": 0.2
+        },
+        "at": [
+          0.88,
+          2.8
+        ],
+        "turn": -55
+      },
+      {
+        "who": {
+          "size": "child",
+          "hair": "hair_braids",
+          "cut": "dress",
+          "skin": 2,
+          "hair_colour": "hair_1",
+          "top": "clothes_cool",
+          "family": "clothes_warm",
+          "with": "none",
+          "doing": "sit",
+          "seat": 0.0,
+          "start": 0.3
+        },
+        "at": [
+          1.06,
+          3.46
+        ],
+        "turn": -100,
+        "up": 0.0
+      },
+      {
+        "who": {
+          "size": "elder",
+          "hair": "hair_ring",
+          "beard": true,
+          "cut": "robe",
+          "skin": 4,
+          "top": "hair_3",
+          "family": "clothes_warm",
+          "with": "none",
+          "doing": "sit",
+          "start": 0.25
+        },
+        "at": [
+          -2.6,
+          2.36
+        ],
+        "turn": 60,
+        "up": 0.555
+      },
+      {
+        "who": {
+          "trade": "builder",
+          "with": "none",
+          "skin": 5,
+          "hair_colour": "hair_4",
+          "top": "path",
+          "legs": "stone",
+          "family": "lamplight",
+          "doing": "sleep",
+          "start": 0.4
+        },
+        "at": [
+          2.25,
+          2.05
+        ],
+        "turn": 60
+      },
+      {
+        "who": {
+          "trade": "stonecutter",
+          "hat": "",
+          "with": "none",
+          "hair": "hair_bun",
+          "cut": "dress",
+          "skin": 5,
+          "hair_colour": "hair_4",
+          "top": "clay",
+          "family": "lamplight",
+          "doing": "warm_up",
+          "start": 0.62
+        },
+        "at": [
+          0.24,
+          2.42
+        ],
+        "turn": -4
+      },
+      {
+        "who": {
+          "trade": "fisher",
+          "hair": "hair_long",
+          "skin": 1,
+          "hair_colour": "hair_2",
+          "top": "clothes_cool",
+          "legs": "stone",
+          "family": "clothes_warm",
+          "doing": "stand"
+        },
+        "at": [
+          -6.1,
+          1.0
+        ],
+        "turn": 150
+      },
+      {
+        "who": {
+          "size": "child",
+          "hat": "cap",
+          "skin": 5,
+          "hair_colour": "hair_4",
+          "top": "wall_lit",
+          "family": "lamplight",
+          "with": "none",
+          "doing": "sleep",
+          "start": 0.1
+        },
+        "at": [
+          1.9,
+          2.75
+        ],
+        "turn": 75
+      }
+    ],
+    "animals": [
+      {
+        "animal": {
+          "kind": "dog",
+          "coat": 1,
+          "doing": "sleep"
+        },
+        "at": [
+          -0.45,
+          4.15
+        ],
+        "turn": 130
+      },
+      {
+        "animal": {
+          "kind": "chicken",
+          "coat": 1,
+          "doing": "sleep"
+        },
+        "at": [
+          -1.65,
+          3.65
+        ],
+        "turn": 60
+      },
+      {
+        "animal": {
+          "kind": "chicken",
+          "coat": 0,
+          "doing": "sleep"
+        },
+        "at": [
+          -2.0,
+          3.75
+        ],
+        "turn": 20
+      },
+      {
+        "animal": {
+          "kind": "goose",
+          "doing": "sleep"
+        },
+        "at": [
+          -3.3,
+          3.0
+        ],
+        "turn": 50
+      }
+    ]
+  }
 }
