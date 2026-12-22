@@ -18,8 +18,10 @@ Every model picks from these. No other hues. One step lighter or darker is fine 
 | Walls, shaded side | `#DDB87E` |
 | Timber | `#6E4527` |
 | Doors, dark wood | `#5B3820` |
-| Roofs | `#E07B39` |
-| Roof edges | `#B04F22` |
+| Roofs, golden straw | `#DDA94A` |
+| Roof edges | `#A9742C` |
+| Clay: pots, jugs, rust | `#B04F22` |
+| Beaks, carrots, ore | `#E07B39` |
 | Stone | `#A9A7A6` |
 | Paths, sand | `#E8C98A` |
 | Clothes, warm | `#BF3A2B` |
@@ -152,7 +154,7 @@ Graeson: "make sure that the models are easily reusable and stuff, obviously we 
 - **Origin on the ground, in the middle** of the footprint. Y is up, the front (the door) looks along +z. No scale or rotation left on the root, so it drops in at the game's position.
 - **The name is the content id:** `house.glb`, `well.glb`, `farmer.glb`. Variants add a number, `house_03.glb`.
 - **Building stages are the game's.** A building is split into parts named like its `stages` (`foundation`, `walls`, `roof`), so it can grow while people work on it.
-- **States are parts too,** named by the game's words: a field `empty`, `planted`, `growing`, `ripe`; a berry bush `full`, `half`, `empty`; a fence `whole`, `broken`.
+- **States are parts too,** named by the game's words: a field `empty`, `planted`, `growing`, `ripe`; a berry bush `full`, `half`, `low` (and none of them when nothing is left); a fence `whole`, `broken`.
 - **Marked spots,** as empty nodes with the same names everywhere: `door`, `smoke`, `light` (each window and lamp), `seat`, `work` (where someone stands to use it), and on people `hand_left`, `hand_right`, `back`, `head`.
 - **Things made to be combined.** Yard props are models of their own (`barrel`, `woodpile`, `bench`, `fence`), never baked into a house, so the game can place them. A tool goes in any hand, a load on any back.
 - **One kit, one palette, few materials.** Every model uses the shared materials and `palette.json`, so a season, night or snow changes everything at once without touching a model.

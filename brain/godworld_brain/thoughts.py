@@ -4,7 +4,7 @@ Everything comes from the thought_request. The brain keeps no world state.
 """
 
 import hashlib
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 from string import Template
 
@@ -162,6 +162,19 @@ REFLECTION_RULES = """
 
 MAX_REFLECTION = 600
 
+FIRST_ERA = "medieval"
+
+# Follows REFLECTION_RULES once a week (decision 0026).
+DRIFT_RULES = """
+- "drift": how this past week changed who they are, or null if it didn't. Most weeks change little, so only name a
+  trait if something that happened explains it: {"changes": [{"trait": <one of $traits>, "change": "much_less", "less",
+  "more" or "much_more"}], "reason": "<one short sentence in the villager's own voice: what changed them>"}.
+  Name one trait, or two at most.
+"""
+
+MAX_DRIFTS = 2
+DRIFT_CHANGES = ["much_less", "less", "more", "much_more"]
+
 # Shorter than a line, because the sim puts who talked and where in front of it.
 MAX_SUMMARY = 100
 
@@ -205,7 +218,8 @@ async def think(request: dict, llm: LLM, thought_log: ThoughtLog | None = None, 
         # A replay of the log has its topic already.
         request = {"topic": talks.topic(request, to_tell, minds)} | request
     reflection = minds.reflection(request["villager"]["id"])
-    messages = [{"role": "user", "content": build_prompt(request, memories, reflection)}]
+    week = minds.last_days(request["villager"]["id"], request["drift"]["days"]) if "drift" in request else []
+    messages = [{"role": "user", "content": build_prompt(request, memories, reflection, week)}]
     reply = await llm.ask(messages, answer_schema(request), MAX_TOKENS * factor)
     if thought_log is not None:
         thought_log.write(request, messages, reply, memories, reflection)
@@ -220,6 +234,8 @@ async def think(request: dict, llm: LLM, thought_log: ThoughtLog | None = None, 
             return failed(request, "the reflection is empty")
         minds.keep_reflection(request["villager"]["id"], text)
         answer = {name: value for name, value in answer.items() if name != "reflection"}
+        if answer.get("drift") is None:
+            answer.pop("drift", None)
     if kind == "morning_plan":
         if (answer.get("courtship") or {}).get("choice") == "stay":
             answer["courtship"] = None  # nothing changes, and the sim doesn't have to know
@@ -287,7 +303,8 @@ def answer_schema(request: dict) -> dict:
             tone = {} if "mood" in request else {"tone": {"enum": list(MOODS)}}
             options.append(_object(fields | {"summary": summary} | tone))
         elif request["trigger"]["kind"] == "evening_reflection":
-            options.append(_object(fields | {"reflection": LINE | {"maxLength": MAX_REFLECTION}}))
+            looking_back = {"reflection": LINE | {"maxLength": MAX_REFLECTION}}
+            options.append(_object(fields | looking_back | _drift_choice(request)))
         elif request["trigger"]["kind"] == "morning_plan":
             goal = {"anyOf": [_object(other) for other in choices]}
             then = {"type": "array", "maxItems": MAX_THEN, "items": goal}
@@ -300,10 +317,16 @@ def answer_schema(request: dict) -> dict:
     return {"anyOf": options}
 
 
-def build_prompt(request: dict, memories: Mapping[str, list[str]] | None = None, reflection: str | None = None) -> str:
+def build_prompt(
+    request: dict,
+    memories: Mapping[str, list[str]] | None = None,
+    reflection: str | None = None,
+    week: Sequence[str] = (),
+) -> str:
     """Starts with what every thought shares, so that llama.cpp can reuse it (see brain/README.md).
 
     `memories` are those of everyone it's about, by villager id. `reflection` is the villager's last one.
+    `week` is how they saw each day of it, when the week is what they look back on.
     """
     kind = request["trigger"]["kind"]
     villager = request["villager"]
@@ -311,6 +334,7 @@ def build_prompt(request: dict, memories: Mapping[str, list[str]] | None = None,
     if request["trigger"]["kind"] == "idea":
         return _idea_prompt(request, memories or {})
     return TEMPLATE.substitute(
+        **_era(request),
         extra_rules=_extra_rules(request),
         name=villager["name"],
         age=villager["age"],
@@ -333,7 +357,7 @@ def build_prompt(request: dict, memories: Mapping[str, list[str]] | None = None,
         activity=villager["activity"],
         stores=_numbers(situation["stores"]),
         trigger=_trigger_text(request["trigger"]),
-        people=_reflection_section(request, reflection) + _people(request, memories or {}),
+        people=_past_section(request, reflection, week) + _people(request, memories or {}),
         menu="\n".join(_menu_lines(request["menu"])),
     )
 
@@ -364,9 +388,17 @@ def _relation(one: dict) -> str:
     return f"{relation}, dead" if one.get("dead") else relation
 
 
+def _era(request: dict) -> dict[str, str]:
+    """The era's words for a prompt. An unknown one is the first: then the sim is newer than this brain."""
+    eras = content.load_eras()
+    name, line = eras.get(request["situation"].get("era", FIRST_ERA), eras[FIRST_ERA])
+    return {"era": name, "era_line": line}
+
+
 def _idea_prompt(request: dict, memories: Mapping[str, list[str]]) -> str:
     villager, about = request["villager"], request["idea"]
     return IDEA_TEMPLATE.substitute(
+        **_era(request),
         name=villager["name"],
         age=villager["age"],
         life_stage=villager["life_stage"],
@@ -453,6 +485,15 @@ def _love_line(request: dict) -> str:
     return f"\n{' '.join(lines)} Their choice fits that.\n" if lines else ""
 
 
+def _drift_choice(request: dict) -> dict:
+    """Always there when it's asked for, if need be as null: a field that may be left out is never added (#229)."""
+    if "drift" not in request:
+        return {}
+    change = _object({"trait": {"enum": sorted(request["villager"]["traits"])}, "change": {"enum": DRIFT_CHANGES}})
+    changes = {"type": "array", "minItems": 1, "maxItems": MAX_DRIFTS, "items": change}
+    return {"drift": {"anyOf": [_object({"changes": changes, "reason": LINE}), {"type": "null"}]}}
+
+
 def _propose_choice(request: dict) -> dict:
     if "proposals" not in request:
         return {}
@@ -487,7 +528,10 @@ def _extra_rules(request: dict) -> str:
             return rules + _courtship_rules(request) + _name_rules(request) + _propose_rules(request)
         return PLAN_RULES
     if kind == "evening_reflection":
-        return REFLECTION_RULES
+        if "drift" not in request:
+            return REFLECTION_RULES
+        traits = ", ".join(sorted(request["villager"]["traits"]))
+        return REFLECTION_RULES + DRIFT_RULES.replace("$traits", traits)
     if kind == "meeting":
         partners = " and ".join(other["name"] for other in request.get("others", [])) or "the other"
         name = request["villager"]["name"]
@@ -545,7 +589,10 @@ def _propose_rules(request: dict) -> str:
     return Template(PROPOSE_RULES).substitute(needs=needs, forms=forms, offered=offered)
 
 
-def _reflection_section(request: dict, reflection: str | None) -> str:
+def _past_section(request: dict, reflection: str | None, week: Sequence[str]) -> str:
+    if week:
+        days = "".join(f"- {text}\n" for text in week)
+        return f"\n## How {request['villager']['name']} saw the past days, oldest first\n\n{days}"
     if reflection is None:
         return ""
     return f"\n## What {request['villager']['name']} thought at the end of an earlier day\n\n{reflection}\n"

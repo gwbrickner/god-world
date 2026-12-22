@@ -67,7 +67,12 @@ func ask_about_village(
 	var body := {
 		"request_id": id,
 		"trigger": trigger,
-		"situation": {"time_text": world.time_text(), "stores": _stores(world)},
+		"situation":
+		{
+			"time_text": world.time_text(),
+			"stores": _stores(world),
+			"era": world.eras.current,
+		},
 	}
 	if world.weather.is_on:
 		body["situation"]["weather"] = world.weather.text(world)

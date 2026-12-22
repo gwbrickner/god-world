@@ -2,12 +2,14 @@ extends Node
 ## Checks the whole client against a real server, with no window or person
 ## needed: it connects, inspects a villager and their mind, gives a command and
 ## cancels its plan, and compares the island and the village panel with what the server
-## sent. CI runs the exported client this way.
+## sent, first with models and then with boxes. CI runs the exported client this way.
 
 ## Emitted once, with what went wrong, or "" if everything worked.
 signal finished(problem: String)
 
 const Client := preload("res://client/client.gd")
+const ModelLibrary := preload("res://client/model_library.gd")
+const PlacedModel := preload("res://client/placed_model.gd")
 const ViewModel := preload("res://client/view_model.gd")
 
 const GIVE_UP_SECONDS := 30.0
@@ -55,6 +57,8 @@ func _process(delta: float) -> void:
 				village_problem(),
 				mind_problem(),
 				lives_problem(),
+				models_problem(),
+				await boxes_problem(),
 				await fit_problem()
 			]
 			_finish("; ".join(problems.filter(func(p: String) -> bool: return not p.is_empty())))
@@ -84,6 +88,37 @@ func scene_problem() -> String:
 		var nearest := Geometry2D.get_closest_point_to_segment(drawn, before, newest[id])
 		if drawn.distance_to(nearest) > TOLERANCE:
 			return "villager %s is drawn at %s, not on the way to %s" % [id, drawn, newest[id]]
+	return ""
+
+
+## Whether every model shows what the newest snapshot says about its place. Says how many places
+## have one, because in a checkout that was never imported none has.
+func models_problem() -> String:
+	var with_model := 0
+	for id: String in client.view.place_shapes:
+		var model := client.view.place_shapes[id] as PlacedModel
+		if model == null:
+			continue
+		with_model += 1
+		var home: Dictionary = client.model.homes.get(id, {})
+		if model.has_smoke() != (home.get("hearth", false) and model.has_spot("smoke")):
+			return "the smoke over %s is wrong" % id
+		if model.has_lamplight() != (home.get("lamp", false) and model.has_spot("light")):
+			return "the light in %s is wrong" % id
+	print("self-test: %d of %d places have a model" % [with_model, client.view.place_shapes.size()])
+	return ""
+
+
+## The island again, without any models.
+func boxes_problem() -> String:
+	client.view.use_models(ModelLibrary.new(""))
+	await get_tree().process_frame
+	for shape in client.view.place_shapes.values():
+		if shape is PlacedModel:
+			return "there's still a model on the island"
+	for problem: String in [scene_problem(), village_problem()]:
+		if not problem.is_empty():
+			return "without models: %s" % problem
 	return ""
 
 

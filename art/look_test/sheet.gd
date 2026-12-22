@@ -32,10 +32,16 @@ const SHEETS := {
 			["bakery", 13.6, 1.7, [["bakery", Vector2.ZERO, 0.0, []]]],
 			["drying_rack", 7.4, 0.9, [["drying_rack", Vector2.ZERO, 0.0, []]]],
 			[
-				"animal_pen (whole)",
+				"animal_pen (posts)",
 				13.0,
 				0.4,
-				[["animal_pen", Vector2.ZERO, 0.0, ["ground", "whole", "shelter"]]]
+				[["animal_pen", Vector2.ZERO, 0.0, ["ground", "posts"]]]
+			],
+			[
+				"animal_pen",
+				13.0,
+				0.4,
+				[["animal_pen", Vector2.ZERO, 0.0, ["ground", "posts", "fence", "shelter"]]]
 			],
 			[
 				"animal_pen (broken)",
@@ -53,7 +59,6 @@ const SHEETS := {
 					["workbench", Vector2(1.3, 0.0), 0.0, []],
 				]
 			],
-			["storehouse from above", 24.0, 0.5, [["storehouse", Vector2.ZERO, 0.0, []]], 48.0],
 			["bakery from above", 24.0, 0.5, [["bakery", Vector2.ZERO, 0.0, []]], 48.0],
 		]
 	],
@@ -138,7 +143,7 @@ const SHEETS := {
 				14.0,
 				1.5,
 				[
-					["building_site", Vector2.ZERO, 0.0, ["ground", "scaffold", "materials"]],
+					["building_site", Vector2.ZERO, 0.0, ["ground", "materials"]],
 					["house_03", Vector2.ZERO, 0.0, ["foundation", "walls"]],
 				]
 			],
@@ -152,9 +157,12 @@ const FILES: Array[String] = [
 	"res://sheet_people.json",
 	"res://sheet_places.json",
 	"res://sheet_animals.json",
+	"res://sheet_animal_moves.json",
+	"res://sheet_scaffold.json",
 	"res://sheet_shore.json",
 	"res://sheet_items.json",
 	"res://sheet_moves.json",
+	"res://sheet_gestures.json",
 ]
 
 var _sheets := _all_sheets()
@@ -233,9 +241,18 @@ func _show_tile(tile: Array) -> void:
 		var model: Node3D
 		var parts := []
 		if thing is Dictionary:
-			crowd = true
-			var spot := Vector3(thing["at"][0], thing.get("up", 0.0), thing["at"][1])
-			if thing.has("animal"):
+			crowd = not thing.has("scaffold")
+			var at: Array = thing.get("at", [0.0, 0.0])
+			var spot := Vector3(at[0], thing.get("up", 0.0), at[1])
+			if thing.has("scaffold"):
+				# Round a model that already stands there.
+				var about: Node3D = _stage.get_child(-1)
+				model = Scaffolding.put(
+					_models, about, _box_of(thing), thing["scaffold"], thing["upper"]
+				)
+			elif thing.has("pair"):
+				model = _pair(thing, spot)
+			elif thing.has("animal"):
 				model = _animals.place(_stage, thing["animal"], spot, thing["turn"])
 			else:
 				model = _people.place(_stage, thing["who"], spot, thing["turn"])
@@ -248,7 +265,8 @@ func _show_tile(tile: Array) -> void:
 			mesh.visibility_range_begin = 0.0
 			mesh.visibility_range_end = 0.0
 			var part := mesh.name.left(-5)
-			mesh.visible = mesh.name.ends_with(level) and (parts.is_empty() or part in parts)
+			var wanted: bool = parts.is_empty() or part in parts
+			mesh.visible = mesh.visible and wanted and mesh.name.ends_with(level)
 	var far: float = tile[1]
 	if not crowd:
 		_people.place(_stage, {"trade": "farmer"}, Vector3(-far * 0.21, 0.0, far * 0.245), 20.0)
@@ -291,3 +309,31 @@ func _take(sheet: String) -> void:
 		)
 	page.save_jpg(ProjectSettings.globalize_path("res://shots/sheet_%s.jpg" % sheet), 0.85)
 	get_tree().quit()
+
+
+## Two people who make a gesture together, as far apart as they should be for it.
+func _pair(thing: Dictionary, spot: Vector3) -> Node3D:
+	var both := Node3D.new()
+	_stage.add_child(both)
+	both.position = spot
+	both.rotation_degrees.y = thing["turn"]
+	var models: Array[Node3D] = []
+	for i in 2:
+		models.append(_people.place(both, thing["pair"][i], Vector3(0.0, 0.0, i * 0.5)))
+	var places := _people.gestures.places(thing["gesture"], models[0], models[1])
+	for i in 2:
+		models[i].position = places[i][0]
+		models[i].rotation_degrees.y = places[i][1]
+	for i in 2:
+		var word: String = thing["gesture"] if i == 0 else thing.get("answers", thing["gesture"])
+		var body: String = thing["pair"][i].get("size", "adult")
+		_people.gestures.play(models[i], word, body, models[1 - i], thing["gesture_at"])
+	return both
+
+
+## All of a building, also the parts that aren't there yet.
+func _box_of(thing: Dictionary) -> AABB:
+	var whole := _models.place(self, thing["about"], Vector3.ZERO)
+	var box := ModelSet.box(whole)
+	whole.free()
+	return box

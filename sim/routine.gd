@@ -405,7 +405,8 @@ func _stay_home(villager: Villager, world: RefCounted) -> void:
 func _works(villager: Villager, villagers: Array, world: RefCounted) -> bool:
 	if villager.activity != Work.WORK and _score(villager, villager.activity, world) == BUSY_SCORE:
 		return false
-	if world.is_bedtime() or not work.has_work(villager, world):
+	var is_off: bool = world.is_bedtime() or world.eras.is_festival(world)
+	if is_off or not work.has_work(villager, world):
 		return false
 	if world.weather.is_storming() and not Jobs.is_indoors(villager.job):
 		return false
@@ -463,6 +464,8 @@ func _seek_company(villager: Villager, villagers: Array, world: RefCounted) -> v
 
 ## Stays a while after arriving somewhere, then moves on.
 func _spend_free_time(villager: Villager, world: RefCounted) -> void:
+	if world.eras.spend(villager, world):
+		return
 	if villager.goals.is_empty() and _keeps_company(villager, world):
 		return
 	if villager.goals.is_empty():

@@ -1,0 +1,935 @@
+{
+  "animal_moves": [
+    5,
+    [
+      [
+        "chicken: stand, walk, run, eat",
+        2.5,
+        0.213,
+        [
+          {
+            "animal": {
+              "kind": "chicken",
+              "coat": 0,
+              "doing": "stand",
+              "start": 0.2,
+              "still": true
+            },
+            "at": [
+              -0.75,
+              0
+            ],
+            "turn": 60
+          },
+          {
+            "animal": {
+              "kind": "chicken",
+              "coat": 1,
+              "doing": "walk",
+              "start": 0.05,
+              "still": true
+            },
+            "at": [
+              -0.25,
+              0
+            ],
+            "turn": 60
+          },
+          {
+            "animal": {
+              "kind": "chicken",
+              "coat": 2,
+              "doing": "run",
+              "start": 0.0,
+              "still": true
+            },
+            "at": [
+              0.25,
+              0
+            ],
+            "turn": 60
+          },
+          {
+            "animal": {
+              "kind": "chicken",
+              "coat": 0,
+              "doing": "eat",
+              "start": 0.08,
+              "still": true
+            },
+            "at": [
+              0.75,
+              0
+            ],
+            "turn": 35
+          }
+        ]
+      ],
+      [
+        "chicken: scratch, flap, lie, sleep",
+        2.5,
+        0.213,
+        [
+          {
+            "animal": {
+              "kind": "chicken",
+              "coat": 1,
+              "doing": "scratch",
+              "start": 0.09,
+              "still": true
+            },
+            "at": [
+              -0.75,
+              0
+            ],
+            "turn": 60
+          },
+          {
+            "animal": {
+              "kind": "chicken",
+              "coat": 2,
+              "doing": "flap",
+              "start": 0.1,
+              "still": true
+            },
+            "at": [
+              -0.25,
+              0
+            ],
+            "turn": 25
+          },
+          {
+            "animal": {
+              "kind": "chicken",
+              "coat": 0,
+              "doing": "lie",
+              "start": 0.3,
+              "still": true
+            },
+            "at": [
+              0.25,
+              0
+            ],
+            "turn": 60
+          },
+          {
+            "animal": {
+              "kind": "chicken",
+              "coat": 1,
+              "doing": "sleep",
+              "start": 0.3,
+              "still": true
+            },
+            "at": [
+              0.75,
+              0
+            ],
+            "turn": 35
+          }
+        ]
+      ],
+      [
+        "chick: walk, run, eat, sleep",
+        1.15,
+        0.098,
+        [
+          {
+            "animal": {
+              "kind": "chick",
+              "coat": 0,
+              "doing": "walk",
+              "start": 0.0,
+              "still": true
+            },
+            "at": [
+              -0.33,
+              0
+            ],
+            "turn": 60
+          },
+          {
+            "animal": {
+              "kind": "chick",
+              "coat": 0,
+              "doing": "run",
+              "start": 0.0,
+              "still": true
+            },
+            "at": [
+              -0.11,
+              0
+            ],
+            "turn": 60
+          },
+          {
+            "animal": {
+              "kind": "chick",
+              "coat": 0,
+              "doing": "eat",
+              "start": 0.12,
+              "still": true
+            },
+            "at": [
+              0.11,
+              0
+            ],
+            "turn": 60
+          },
+          {
+            "animal": {
+              "kind": "chick",
+              "coat": 0,
+              "doing": "sleep",
+              "start": 0.3,
+              "still": true
+            },
+            "at": [
+              0.33,
+              0
+            ],
+            "turn": 35
+          }
+        ]
+      ],
+      [
+        "goose: stand, walk, run, eat",
+        3.3,
+        0.281,
+        [
+          {
+            "animal": {
+              "kind": "goose",
+              "coat": 0,
+              "doing": "stand",
+              "start": 0.2,
+              "still": true
+            },
+            "at": [
+              -0.99,
+              0
+            ],
+            "turn": 60
+          },
+          {
+            "animal": {
+              "kind": "goose",
+              "coat": 1,
+              "doing": "walk",
+              "start": 0.0,
+              "still": true
+            },
+            "at": [
+              -0.33,
+              0
+            ],
+            "turn": 60
+          },
+          {
+            "animal": {
+              "kind": "goose",
+              "coat": 2,
+              "doing": "run",
+              "start": 0.0,
+              "still": true
+            },
+            "at": [
+              0.33,
+              0
+            ],
+            "turn": 60
+          },
+          {
+            "animal": {
+              "kind": "goose",
+              "coat": 0,
+              "doing": "eat",
+              "start": 0.12,
+              "still": true
+            },
+            "at": [
+              0.99,
+              0
+            ],
+            "turn": 35
+          }
+        ]
+      ],
+      [
+        "goose: hiss, stretch, lie, sleep",
+        3.3,
+        0.281,
+        [
+          {
+            "animal": {
+              "kind": "goose",
+              "coat": 1,
+              "doing": "hiss",
+              "start": 0.25,
+              "still": true
+            },
+            "at": [
+              -0.99,
+              0
+            ],
+            "turn": 25
+          },
+          {
+            "animal": {
+              "kind": "goose",
+              "coat": 2,
+              "doing": "stretch",
+              "start": 0.25,
+              "still": true
+            },
+            "at": [
+              -0.33,
+              0
+            ],
+            "turn": 25
+          },
+          {
+            "animal": {
+              "kind": "goose",
+              "coat": 0,
+              "doing": "lie",
+              "start": 0.3,
+              "still": true
+            },
+            "at": [
+              0.33,
+              0
+            ],
+            "turn": 60
+          },
+          {
+            "animal": {
+              "kind": "goose",
+              "coat": 1,
+              "doing": "sleep",
+              "start": 0.3,
+              "still": true
+            },
+            "at": [
+              0.99,
+              0
+            ],
+            "turn": 35
+          }
+        ]
+      ],
+      [
+        "sheep: stand, walk, run, eat",
+        4.4,
+        0.374,
+        [
+          {
+            "animal": {
+              "kind": "sheep",
+              "coat": 2,
+              "doing": "stand",
+              "start": 0.3,
+              "still": true
+            },
+            "at": [
+              -1.425,
+              0
+            ],
+            "turn": 60
+          },
+          {
+            "animal": {
+              "kind": "sheep",
+              "coat": 0,
+              "doing": "walk",
+              "start": 0.0,
+              "still": true
+            },
+            "at": [
+              -0.475,
+              0
+            ],
+            "turn": 60
+          },
+          {
+            "animal": {
+              "kind": "sheep",
+              "coat": 1,
+              "doing": "run",
+              "start": 0.0,
+              "still": true
+            },
+            "at": [
+              0.475,
+              0
+            ],
+            "turn": 60
+          },
+          {
+            "animal": {
+              "kind": "sheep",
+              "coat": 2,
+              "doing": "eat",
+              "start": 0.1,
+              "still": true
+            },
+            "at": [
+              1.425,
+              0
+            ],
+            "turn": 35
+          }
+        ]
+      ],
+      [
+        "sheep: shake, lie, sleep",
+        4.4,
+        0.374,
+        [
+          {
+            "animal": {
+              "kind": "sheep",
+              "coat": 0,
+              "doing": "shake",
+              "start": 0.2,
+              "still": true
+            },
+            "at": [
+              -0.95,
+              0
+            ],
+            "turn": 25
+          },
+          {
+            "animal": {
+              "kind": "sheep",
+              "coat": 1,
+              "doing": "lie",
+              "start": 0.3,
+              "still": true
+            },
+            "at": [
+              0.0,
+              0
+            ],
+            "turn": 60
+          },
+          {
+            "animal": {
+              "kind": "sheep",
+              "coat": 2,
+              "doing": "sleep",
+              "start": 0.3,
+              "still": true
+            },
+            "at": [
+              0.95,
+              0
+            ],
+            "turn": 60
+          }
+        ]
+      ],
+      [
+        "dog: stand, walk, run, eat",
+        3.2,
+        0.272,
+        [
+          {
+            "animal": {
+              "kind": "dog",
+              "coat": 1,
+              "doing": "stand",
+              "start": 0.3,
+              "still": true
+            },
+            "at": [
+              -1.05,
+              0
+            ],
+            "turn": 60
+          },
+          {
+            "animal": {
+              "kind": "dog",
+              "coat": 2,
+              "doing": "walk",
+              "start": 0.0,
+              "still": true
+            },
+            "at": [
+              -0.35,
+              0
+            ],
+            "turn": 60
+          },
+          {
+            "animal": {
+              "kind": "dog",
+              "coat": 0,
+              "doing": "run",
+              "start": 0.5,
+              "still": true
+            },
+            "at": [
+              0.35,
+              0
+            ],
+            "turn": 60
+          },
+          {
+            "animal": {
+              "kind": "dog",
+              "coat": 1,
+              "doing": "eat",
+              "start": 0.1,
+              "still": true
+            },
+            "at": [
+              1.05,
+              0
+            ],
+            "turn": 35
+          }
+        ]
+      ],
+      [
+        "dog: wag, bark, sit",
+        3.2,
+        0.272,
+        [
+          {
+            "animal": {
+              "kind": "dog",
+              "coat": 2,
+              "doing": "wag",
+              "start": 0.1,
+              "still": true
+            },
+            "at": [
+              -0.7,
+              0
+            ],
+            "turn": 60
+          },
+          {
+            "animal": {
+              "kind": "dog",
+              "coat": 0,
+              "doing": "bark",
+              "start": 0.08,
+              "still": true
+            },
+            "at": [
+              0.0,
+              0
+            ],
+            "turn": 60
+          },
+          {
+            "animal": {
+              "kind": "dog",
+              "coat": 1,
+              "doing": "sit",
+              "start": 0.3,
+              "still": true
+            },
+            "at": [
+              0.7,
+              0
+            ],
+            "turn": 60
+          }
+        ]
+      ],
+      [
+        "dog: lie, sleep",
+        3.2,
+        0.272,
+        [
+          {
+            "animal": {
+              "kind": "dog",
+              "coat": 0,
+              "doing": "lie",
+              "start": 0.3,
+              "still": true
+            },
+            "at": [
+              -0.35,
+              0
+            ],
+            "turn": 60
+          },
+          {
+            "animal": {
+              "kind": "dog",
+              "coat": 1,
+              "doing": "sleep",
+              "start": 0.3,
+              "still": true
+            },
+            "at": [
+              0.35,
+              0
+            ],
+            "turn": 60
+          }
+        ]
+      ],
+      [
+        "cat: stand, walk, run, eat",
+        2.35,
+        0.2,
+        [
+          {
+            "animal": {
+              "kind": "cat",
+              "coat": 1,
+              "doing": "stand",
+              "start": 0.3,
+              "still": true
+            },
+            "at": [
+              -0.75,
+              0
+            ],
+            "turn": 60
+          },
+          {
+            "animal": {
+              "kind": "cat",
+              "coat": 2,
+              "doing": "walk",
+              "start": 0.0,
+              "still": true
+            },
+            "at": [
+              -0.25,
+              0
+            ],
+            "turn": 60
+          },
+          {
+            "animal": {
+              "kind": "cat",
+              "coat": 0,
+              "doing": "run",
+              "start": 0.5,
+              "still": true
+            },
+            "at": [
+              0.25,
+              0
+            ],
+            "turn": 60
+          },
+          {
+            "animal": {
+              "kind": "cat",
+              "coat": 1,
+              "doing": "eat",
+              "start": 0.1,
+              "still": true
+            },
+            "at": [
+              0.75,
+              0
+            ],
+            "turn": 35
+          }
+        ]
+      ],
+      [
+        "cat: wash, stretch, sit, sleep",
+        2.35,
+        0.2,
+        [
+          {
+            "animal": {
+              "kind": "cat",
+              "coat": 2,
+              "doing": "wash",
+              "start": 0.12,
+              "still": true
+            },
+            "at": [
+              -0.75,
+              0
+            ],
+            "turn": 25
+          },
+          {
+            "animal": {
+              "kind": "cat",
+              "coat": 0,
+              "doing": "stretch",
+              "start": 0.45,
+              "still": true
+            },
+            "at": [
+              -0.25,
+              0
+            ],
+            "turn": 25
+          },
+          {
+            "animal": {
+              "kind": "cat",
+              "coat": 1,
+              "doing": "sit",
+              "start": 0.3,
+              "still": true
+            },
+            "at": [
+              0.25,
+              0
+            ],
+            "turn": 60
+          },
+          {
+            "animal": {
+              "kind": "cat",
+              "coat": 2,
+              "doing": "sleep",
+              "start": 0.3,
+              "still": true
+            },
+            "at": [
+              0.75,
+              0
+            ],
+            "turn": 35
+          }
+        ]
+      ],
+      [
+        "rat: walk, run, eat, sniff",
+        1.05,
+        0.089,
+        [
+          {
+            "animal": {
+              "kind": "rat",
+              "coat": 0,
+              "doing": "walk",
+              "start": 0.0,
+              "still": true
+            },
+            "at": [
+              -0.39,
+              0
+            ],
+            "turn": 60
+          },
+          {
+            "animal": {
+              "kind": "rat",
+              "coat": 1,
+              "doing": "run",
+              "start": 0.5,
+              "still": true
+            },
+            "at": [
+              -0.13,
+              0
+            ],
+            "turn": 60
+          },
+          {
+            "animal": {
+              "kind": "rat",
+              "coat": 2,
+              "doing": "eat",
+              "start": 0.1,
+              "still": true
+            },
+            "at": [
+              0.13,
+              0
+            ],
+            "turn": 60
+          },
+          {
+            "animal": {
+              "kind": "rat",
+              "coat": 0,
+              "doing": "sniff",
+              "start": 0.3,
+              "still": true
+            },
+            "at": [
+              0.39,
+              0
+            ],
+            "turn": 35
+          }
+        ]
+      ],
+      [
+        "rat: stand, lie, sleep",
+        1.05,
+        0.089,
+        [
+          {
+            "animal": {
+              "kind": "rat",
+              "coat": 1,
+              "doing": "stand",
+              "start": 0.3,
+              "still": true
+            },
+            "at": [
+              -0.26,
+              0
+            ],
+            "turn": 60
+          },
+          {
+            "animal": {
+              "kind": "rat",
+              "coat": 2,
+              "doing": "lie",
+              "start": 0.3,
+              "still": true
+            },
+            "at": [
+              0.0,
+              0
+            ],
+            "turn": 60
+          },
+          {
+            "animal": {
+              "kind": "rat",
+              "coat": 0,
+              "doing": "sleep",
+              "start": 0.3,
+              "still": true
+            },
+            "at": [
+              0.26,
+              0
+            ],
+            "turn": 60
+          }
+        ]
+      ],
+      [
+        "next to a villager",
+        4.8,
+        0.45,
+        [
+          {
+            "who": {
+              "trade": "farmer",
+              "cut": "dress",
+              "hair": "hair_bun",
+              "skin": 4,
+              "hair_colour": "hair_4",
+              "top": "green",
+              "family": "clothes_warm"
+            },
+            "at": [
+              -1.0,
+              -0.2
+            ],
+            "turn": 20
+          },
+          {
+            "animal": {
+              "kind": "sheep",
+              "doing": "eat",
+              "start": 0.1,
+              "still": true
+            },
+            "at": [
+              0.35,
+              -0.5
+            ],
+            "turn": -40
+          },
+          {
+            "animal": {
+              "kind": "dog",
+              "doing": "wag",
+              "start": 0.1,
+              "still": true,
+              "coat": 1
+            },
+            "at": [
+              -0.35,
+              0.35
+            ],
+            "turn": 30
+          },
+          {
+            "animal": {
+              "kind": "goose",
+              "doing": "hiss",
+              "start": 0.25,
+              "still": true
+            },
+            "at": [
+              1.35,
+              0.1
+            ],
+            "turn": -60
+          },
+          {
+            "animal": {
+              "kind": "chicken",
+              "doing": "scratch",
+              "start": 0.09,
+              "still": true,
+              "coat": 1
+            },
+            "at": [
+              0.45,
+              0.6
+            ],
+            "turn": 40
+          },
+          {
+            "animal": {
+              "kind": "cat",
+              "doing": "wash",
+              "start": 0.12,
+              "still": true
+            },
+            "at": [
+              -1.55,
+              0.6
+            ],
+            "turn": 35
+          },
+          {
+            "animal": {
+              "kind": "chick",
+              "doing": "eat",
+              "start": 0.12,
+              "still": true
+            },
+            "at": [
+              0.85,
+              0.75
+            ],
+            "turn": -30
+          },
+          {
+            "animal": {
+              "kind": "rat",
+              "doing": "sniff",
+              "start": 0.2,
+              "still": true
+            },
+            "at": [
+              1.2,
+              0.85
+            ],
+            "turn": -20
+          }
+        ]
+      ]
+    ]
+  ]
+}

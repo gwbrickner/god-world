@@ -30,12 +30,17 @@ class Animal(kit.Building):
     def line(self, paint, points, radii, sides=6, lods=None, tone=None) -> None:
         self.add(kit.tube([Vector(at) for at in points], radii, sides), paint, lods=lods, tone=tone)
 
-    def eyes(self, at, size=0.020) -> None:
+    def eyes(self, at, size=0.020, lids=(COAT, COAT)) -> None:
+        """Two eyes, and the part `lids` that covers them in sleep. Lids are the paint around
+        the right eye and the left one."""
         for side in (-1, 1):
             spot = Vector((side * at[0], at[1], at[2]))
             self.ball("eyes", spot, (size * 0.8, size * 0.8, size * 1.15), detail=2, tone=0.5, lods=(0, 1))
             glint = spot + Vector((side * size * 0.45 + size * 0.2, -size * 0.65, size * 0.45))
             self.ball("snow", glint, (size * 0.28,) * 3, detail=1, tone=1.0, lods=(0,))
+            now, self.now = self.now, "lids"
+            self.ball(lids[side > 0], spot, (size * 1.05, size * 1.05, size * 1.3), detail=2, lods=(0, 1))
+            self.now = now
 
     def legs(self, wide, front, back, high, radius, paint, foot, hips=None) -> None:
         """Four legs, each a bone of its own from the hip down."""
@@ -91,7 +96,7 @@ def sheep(folder: str) -> None:
         it.ball(PATCH, (side * 0.135, -0.385, 0.655), (0.070, 0.024, 0.034), (0, side * 24, side * -12))
     for x, y, z in ((0, -0.42, 0.735), (0.062, -0.385, 0.715), (-0.062, -0.385, 0.715), (0, -0.345, 0.74)):
         it.ball(COAT, (x, y, z), (0.062, 0.062, 0.055), rough=0.1, detail=2)
-    it.eyes((0.074, -0.492, 0.650), 0.022)
+    it.eyes((0.074, -0.492, 0.650), 0.022, (PATCH, PATCH))
     it.spot("back", (0, 0.05, 0.68))
     it.finish(folder, budget=BUDGET, drop=(0.05, 0.10))
 
@@ -119,7 +124,7 @@ def dog(folder: str) -> None:
     it.line("clothes_warm", [(0, -0.425, 0.447), (0, -0.440, 0.425)], [0.018, 0.012], 5, lods=(0,))
     for side in (-1, 1):
         it.ball(PATCH, (side * 0.112, -0.262, 0.515), (0.026, 0.050, 0.080), (0, side * -14, 0), detail=2)
-    it.eyes((0.050, -0.372, 0.535), 0.018)
+    it.eyes((0.050, -0.372, 0.535), 0.018, (COAT, PATCH))
     it.finish(folder, budget=BUDGET, drop=(0.05, 0.10))
 
 
@@ -257,7 +262,9 @@ def chicken(folder: str) -> None:
         line += [(x * 1.3, 0.235, 0.28 + tall), (x * 1.5, 0.285, 0.18 + tall)]
         it.line(("green-dark", PATCH, "clothes_cool-dark")[i // 3], line, [0.026, 0.024, 0.020, 0.004], 5)
     it.finish(
-        folder, budget={"body": (2000, 520, 130), "hen": (900, 260, 60), "rooster": (1000, 270, 70)}, drop=(0.05, 0.10)
+        folder,
+        budget={"body": (2000, 520, 130), "hen": (900, 260, 60), "rooster": (1000, 270, 70), "lids": (170, 28, 0)},
+        drop=(0.05, 0.10),
     )
 
 
@@ -272,14 +279,14 @@ def chick(folder: str) -> None:
     it.bone = "head"
     it.ball("lamplight", (0, -0.030, 0.128), (0.042, 0.042, 0.040))
     beak = kit.turned([(0.012, 0.0), (0.001, 0.024)], 5)
-    it.add(beak, "roof", Matrix.Translation((0, -0.066, 0.124)) @ Matrix.Rotation(math.radians(95), 4, "X"))
-    it.eyes((0.028, -0.058, 0.138), 0.009)
+    it.add(beak, "orange", Matrix.Translation((0, -0.066, 0.124)) @ Matrix.Rotation(math.radians(95), 4, "X"))
+    it.eyes((0.028, -0.058, 0.138), 0.009, ("lamplight", "lamplight"))
     it.finish(folder, budget=(900, 300, 100), drop=(0.05, 0.10))
 
 
 def goose(folder: str) -> None:
     it = bird("goose", 337, 0.17, 0.062, (0, -0.16, 0.32), (0, -0.20, 0.60), (0, 0.22, 0.32), (0.115, -0.05, 0.31))
-    bird_legs(it, 0.062, 0.18, 0.015, 0.105, "roof", True)
+    bird_legs(it, 0.062, 0.18, 0.015, 0.105, "orange", True)
     it.bone = "body"
     it.ball(COAT, (0, 0.01, 0.275), (0.135, 0.225, 0.130), (-8, 0, 0), detail=3)
     it.ball(COAT, (0, 0.155, 0.300), (0.095, 0.130, 0.085), (-22, 0, 0), detail=2)
@@ -297,8 +304,8 @@ def goose(folder: str) -> None:
     it.line(COAT, neck, [0.100, 0.064, 0.046, 0.046], 9)
     it.bone = "head"
     it.ball(COAT, (0, -0.215, 0.615), (0.056, 0.072, 0.056), detail=3)
-    it.ball("roof", (0, -0.300, 0.600), (0.030, 0.056, 0.022), (8, 0, 0), detail=2)
-    it.ball("roof-dark", (0, -0.268, 0.622), (0.030, 0.024, 0.024), detail=2, lods=(0, 1))
+    it.ball("orange", (0, -0.300, 0.600), (0.030, 0.056, 0.022), (8, 0, 0), detail=2)
+    it.ball("orange-dark", (0, -0.268, 0.622), (0.030, 0.024, 0.024), detail=2, lods=(0, 1))
     it.eyes((0.045, -0.250, 0.632), 0.0125)
     it.finish(folder, budget=BUDGET, drop=(0.05, 0.10))
 
