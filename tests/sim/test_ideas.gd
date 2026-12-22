@@ -139,3 +139,13 @@ func test_nobody_is_asked_while_the_board_is_full() -> void:
 	for i in DAY:
 		_world.step()
 	assert_eq(_requests(), [])
+
+
+func test_every_thought_brings_a_tech_closer() -> void:
+	_step_until(func() -> bool: return not _requests().is_empty())
+	var before: Dictionary = _world.techs.progress.duplicate()
+	_give(_requests()[0], null)
+	var gained := 0.0
+	for id: String in _world.techs.progress:
+		gained += _world.techs.progress[id] - before.get(id, 0.0)
+	assert_eq(gained, 40.0)
