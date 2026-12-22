@@ -162,7 +162,7 @@ func test_the_inspector_shows_trust_and_fear() -> void:
 func test_the_inspector_says_nothing_about_a_mind_it_does_not_know() -> void:
 	var text := _inspect({})
 	assert_false("mind" in text or "Thinking" in text, text)
-	assert_string_contains(_inspect({"thought": "Rain."}), 'Thinking: "Rain."')
+	assert_string_contains(_inspect({"memories": [], "thought": "Rain."}), 'Thinking: "Rain."')
 
 
 func test_the_inspector_names_friends_and_rivals() -> void:
