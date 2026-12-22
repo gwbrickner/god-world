@@ -111,12 +111,11 @@ const PEOPLE := [
 		0.0,
 		215.0
 	],
-	# Hoes the vegetables.
+	# Cuts the vegetables.
 	[
 		{
 			"trade": "farmer",
-			"doing": "dig",
-			"with": "tool",
+			"doing": "harvest",
 			"hair": "hair_bun",
 			"cut": "dress",
 			"skin": 1,

@@ -134,3 +134,5 @@ Not used. Decision 0036 has the panel read the board from the sim (sim-client: `
 #340, decision 0046. `villager` in a `thought_request` can carry `guild`, the same short line as in `villager_detail`. Older brains may ignore it.
 
 #395. A `thought_request` for a `meeting` can carry `mood`: `warm`, `neutral` or `tense`. The sim has already decided how the talk goes. The brain writes it to match, doesn't ask the model for a tone, and answers with the mood as `tone`. Without a `mood` the model gives the tone, as before.
+
+**Personality drift (Phase 7, decision 0026, #293).** On one evening every `drift.every_days` per villager, the `evening_reflection` request carries `drift` (`days`). The answer may then carry `drift`: 1 or 2 `changes` (`trait`, and `change`: `much_less`, `less`, `more` or `much_more`) and a `reason`, or leave it out. Words, not numbers, because the model is poor with numbers. The sim turns them into half of `drift.max_step` or all of it, clamped to 0..1, and the change becomes a memory.

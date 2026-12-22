@@ -9,11 +9,24 @@ extends RefCounted
 ## last moment leads back to the first. A third value says how it gets there: "even" at one
 ## speed, "fast" like a blow, "slow" like something thrown up. Without it, it starts and stops
 ## softly.
+##
+## `away` is how far they stand from the middle of what they work at, for an adult. `lies` says
+## what they lie on, their "side" or their "back".
 
 const FILE := "res://moves.json"
 const EVERY := 1.0 / 20.0
 ## How long somebody takes to go from one movement to the next.
 const BLEND := 0.25
+## Lying down, sitting and kneeling are farther away from standing.
+const SLOW_BLEND := 0.5
+## What somebody does when nobody knows a movement for it.
+const QUIET := "stand"
+## The highest seat that legs have to be stretched out for, in an adult's metres, and how far
+## above the seat the joints of the legs are.
+const LOW_SEAT := 0.23
+const SITS := 0.06
+## The fastest a walk is played: beyond that, legs are a blur.
+const FASTEST := 2.0
 const PLAYER := "Moves"
 
 var data: Dictionary
@@ -21,6 +34,7 @@ var data: Dictionary
 var _people: Dictionary
 var _libraries := {}
 var _steps := {}
+var _unknown := {}
 
 
 ## `people` is what's in people.json: the poses, and how each body differs.
@@ -30,8 +44,12 @@ func _init(people: Dictionary) -> void:
 
 
 ## Somebody starts doing something, and goes on until they're told something else. `start` is
-## how far in they begin. With `still` they stop right there, for a picture.
-func play(model: Node3D, doing: String, body: String, start := 0.0, still := false) -> void:
+## how far in they begin. With `still` they stop right there, for a picture. `seat` is how high
+## what they sit on is, in metres: 0 is the ground.
+func play(
+	model: Node3D, wanted: String, body: String, start := 0.0, still := false, seat := 1.0
+) -> void:
+	var doing := known(wanted)
 	var player := model.get_node_or_null(PLAYER) as AnimationPlayer
 	if player == null:
 		player = AnimationPlayer.new()
@@ -41,11 +59,61 @@ func play(model: Node3D, doing: String, body: String, start := 0.0, still := fal
 		if not _libraries.has(body):
 			_libraries[body] = AnimationLibrary.new()
 		player.add_animation_library("", _libraries[body])
-	animation(model, doing, body)
-	player.play(doing)
+		var feet := Feet.new()
+		feet.name = Feet.NAME
+		People.skeleton(model).add_child(feet)
+	var name := _seated(doing, seat / Poser.size_of(People.skeleton(model)))
+	var before := player.current_animation
+	if before == name:
+		return
+	var slow := before != "" and _height(before) != _height(name)
+	animation(model, name, body)
+	player.speed_scale = 1.0
+	var blend := SLOW_BLEND if slow else BLEND
+	player.play(name, blend)
+	var feet: Feet = People.skeleton(model).get_node(Feet.NAME)
+	if "seat" in [_height(name), _height(before) if before else ""]:
+		feet.rest()
+	elif before and not still:
+		feet.bridge(blend)
 	player.seek(start * player.current_animation_length, true)
 	if still:
 		player.pause()
+
+
+## The movement for a word. If there's none, they stand there quietly, and the log says so once.
+func known(doing: String) -> String:
+	if data.has(doing):
+		return doing
+	if not _unknown.has(doing):
+		_unknown[doing] = true
+		push_warning("There's no movement for '%s'" % doing)
+	return QUIET
+
+
+## Lets somebody walk or carry at a speed in metres a second, so that their feet don't slide.
+## In fast time they'd have to run like a wheel, so from some speed on their feet do slide.
+func pace(model: Node3D, doing: String, body: String, speed: float) -> void:
+	play(model, doing, body)
+	var own := metres(model, doing, body) * model.scale.y / float(data[doing]["seconds"])
+	(model.get_node(PLAYER) as AnimationPlayer).speed_scale = clampf(speed / own, 0.3, FASTEST)
+
+
+## On a low seat or on the ground legs lie farther ahead, in steps of 5 centimetres. Each step
+## is an animation of its own, "sit@0.05".
+func _seated(doing: String, seat: float) -> String:
+	if data[doing]["based"] != "sit" or seat >= LOW_SEAT:
+		return doing
+	return "%s@%.2f" % [doing, snappedf(maxf(seat, 0.0), 0.05)]
+
+
+## How far down somebody is: standing, on their knees, sitting or lying.
+func _height(doing: String) -> String:
+	var move: Dictionary = data[doing.get_slice("@", 0)]
+	if not move.get("stands", true):
+		return move.get("lies", "seat")
+	var leg: Variant = move["moments"].get("leg_left", [[0.0, 0.0]])[0][1]
+	return "knees" if not leg is Array and leg > 60.0 else "feet"
 
 
 ## The animation itself. `model` is anybody with that body.
@@ -61,6 +129,15 @@ func animation(model: Node3D, doing: String, body: String) -> Animation:
 func metres(model: Node3D, doing: String, body: String) -> float:
 	animation(model, doing, body)
 	return _steps[body + doing]
+
+
+## Where the ground is, for somebody on a hill: a function that gives the height at x and z.
+func stand_on(model: Node3D, ground: Callable) -> void:
+	var feet: Feet = People.skeleton(model).get_node_or_null(Feet.NAME)
+	if feet == null:
+		return
+	feet.ground = ground
+	feet.active = ground.is_valid()
 
 
 ## Everything that's wrong with a movement, for the check: feet in the ground, a jump at the
@@ -88,12 +165,20 @@ func problems(model: Node3D, doing: String, body: String) -> PackedStringArray:
 
 
 ## The pose at one moment of a movement.
-func moment(doing: String, when: float) -> Dictionary:
-	var move: Dictionary = data[doing]
+func moment(name: String, when: float) -> Dictionary:
+	var move: Dictionary = data[name.get_slice("@", 0)]
 	var now: Dictionary = _people["poses"][move["based"]].duplicate()
 	now["stands"] = move.get("stands", true)
+	now["lies"] = move.get("lies", "")
 	for key: String in move["moments"]:
 		now[key] = _between(move["moments"][key], when)
+	if "@" in name:
+		var seat := float(name.get_slice("@", 1))
+		var least := rad_to_deg(acos(clampf((seat + SITS) / Poser.SOLE, 0.05, 1.0)))
+		for leg: String in ["leg_left", "leg_right"]:
+			now[leg] = minf(now[leg], -least)
+		# Heels are thick, so on the ground they lift the legs.
+		now["up"] = SITS * (1.0 - seat / LOW_SEAT)
 	return now
 
 
@@ -128,7 +213,7 @@ func _make(model: Node3D, doing: String, body: String) -> Animation:
 	var always: Dictionary = _people["bodies"].get(body, {})
 	var path := str(model.get_path_to(bones)) + ":"
 	var made := Animation.new()
-	made.length = data[doing]["seconds"]
+	made.length = data[doing.get_slice("@", 0)]["seconds"]
 	made.loop_mode = Animation.LOOP_LINEAR
 	for bone in bones.get_bone_count():
 		made.add_track(Animation.TYPE_ROTATION_3D)

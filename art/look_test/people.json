@@ -127,9 +127,20 @@
     "headscarf"
   ],
   "bodies": {
+    "adult": {
+      "side": 0.035
+    },
     "elder": {
       "spine": 15,
-      "neck": -11
+      "neck": -11,
+      "side": 0.035
+    },
+    "child": {
+      "side": 0.11
+    },
+    "small_child": {
+      "side": 0.165,
+      "back": 0.025
     }
   },
   "poses": {
@@ -261,7 +272,7 @@
         0.19
       ],
       "wrist_right": 58,
-      "left_on_tool": -0.1,
+      "left_on_tool": 0.12,
       "leg_left": -22,
       "leg_right": 20
     },
