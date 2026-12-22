@@ -433,12 +433,153 @@
   "shore": {
     "kind": "land",
     "size": [
-      60,
-      60
+      640,
+      640
     ],
     "parts": [
       "sand",
       "sea"
     ]
+  },
+  "chicken": {
+    "kind": "animal",
+    "states": [
+      "hen",
+      "rooster"
+    ]
+  },
+  "chick": {
+    "kind": "animal"
+  },
+  "goose": {
+    "kind": "animal"
+  },
+  "sheep": {
+    "kind": "animal",
+    "spots": [
+      "back"
+    ]
+  },
+  "dog": {
+    "kind": "animal"
+  },
+  "cat": {
+    "kind": "animal"
+  },
+  "rat": {
+    "kind": "animal"
+  },
+  "wreck": {
+    "kind": "land",
+    "size": [
+      10,
+      7
+    ],
+    "spots": [
+      "work"
+    ],
+    "parts": [
+      "hull",
+      "mast",
+      "sail",
+      "planks"
+    ]
+  },
+  "boat": {
+    "kind": "big_prop",
+    "spots": [
+      "seat"
+    ],
+    "parts": [
+      "boat",
+      "oars"
+    ]
+  },
+  "crate": {
+    "kind": "prop"
+  },
+  "wood": {
+    "kind": "prop",
+    "item": "wood",
+    "states": [
+      "carried",
+      "stack"
+    ]
+  },
+  "stone": {
+    "kind": "prop",
+    "item": "stone",
+    "states": [
+      "carried",
+      "stack"
+    ]
+  },
+  "clay": {
+    "kind": "prop",
+    "item": "clay",
+    "states": [
+      "carried",
+      "stack"
+    ]
+  },
+  "fibre": {
+    "kind": "prop",
+    "item": "fibre",
+    "states": [
+      "carried",
+      "stack"
+    ]
+  },
+  "ore": {
+    "kind": "prop",
+    "item": "ore",
+    "states": [
+      "carried",
+      "stack"
+    ]
+  },
+  "tool": {
+    "kind": "prop",
+    "item": "tool",
+    "states": [
+      "carried",
+      "stack"
+    ]
+  },
+  "food": {
+    "kind": "prop",
+    "item": "food",
+    "parts": [
+      "basket"
+    ],
+    "states": [
+      "berries",
+      "nuts",
+      "mushrooms",
+      "fish",
+      "crops",
+      "meat"
+    ]
+  },
+  "oil": {
+    "kind": "prop"
+  },
+  "spoon": {
+    "kind": "prop"
+  },
+  "cup": {
+    "kind": "prop"
+  },
+  "wreath": {
+    "kind": "prop"
+  },
+  "dune_grass": {
+    "kind": "cover"
+  },
+  "seaweed": {
+    "kind": "cover"
+  },
+  "shell": {
+    "kind": "cover"
   }
 }

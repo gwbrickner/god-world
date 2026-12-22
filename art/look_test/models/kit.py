@@ -71,6 +71,8 @@ class Building:
         # or a function says for each point: (lower, upper, how much the upper one).
         self.bones = {}
         self.bone = None
+        # While this is on, what\'s made is never thinned out: thin legs would vanish from afar.
+        self.keep = False
         self.spot_bones = {}
 
     def part(self, name: str) -> None:
@@ -123,6 +125,7 @@ class Building:
                 "boxy": 1.0 if part.verts.layers.float.get("boxy") else 0.0,
                 "puff": puff or Vector(),
                 "lods": lods,
+                "kept": self.keep,
                 "within": within,
                 "bones": self.follow([vert.co for vert in part.verts]),
             }
@@ -258,7 +261,9 @@ class Building:
         smallest = 0 if level == 2 else soft_from[min(level, len(soft_from) - 1)]
         while True:
             for piece, weight in zip(chosen, weights, strict=True):
-                piece["soft"] = level == 2 or (weight >= smallest and not piece["boxy"])
+                piece["soft"] = (level == 2 and not piece["kept"]) or (
+                    weight >= smallest and not piece["boxy"] and not piece["kept"]
+                )
             soft = sum(w for piece, w in zip(chosen, weights, strict=True) if piece["soft"])
             hard = sum(weights) - soft
             # A very full model has to thin out smaller pieces too.
