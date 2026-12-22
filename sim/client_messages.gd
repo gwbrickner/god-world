@@ -92,6 +92,7 @@ static func snapshot(world: RefCounted, speed: Speed) -> Dictionary:
 		var moving := _current_state(villager, world)
 		moving["x"] = villager.position.x
 		moving["z"] = villager.position.y
+		moving.merge(Looks.now(villager, world))
 		villagers.append(moving)
 	var body := {
 		"time_text": world.time_text(),
@@ -511,5 +512,4 @@ static func _current_state(villager: Villager, world: RefCounted) -> Dictionary:
 	var expecting: Dictionary = world.births.describe(villager)
 	if not expecting.is_empty():
 		state["expecting"] = expecting
-	state.merge(Looks.now(villager, world))
 	return state

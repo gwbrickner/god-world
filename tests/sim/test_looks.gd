@@ -7,6 +7,7 @@ const Looks := preload("res://looks.gd")
 const Messages := preload("res://client_messages.gd")
 const NewWorld := preload("res://new_world.gd")
 const Place := preload("res://place.gd")
+const Speed := preload("res://speed.gd")
 const Villager := preload("res://villager.gd")
 const World := preload("res://world.gd")
 
@@ -150,6 +151,15 @@ func test_looks_are_saved_and_an_older_save_gets_the_same_ones_every_time() -> v
 			_world.entities_of("villager").map(func(v: Villager) -> Dictionary: return v.looks)
 		)
 	assert_eq(given[0], given[1])
+
+
+func test_it_is_in_snapshots_and_not_on_the_card() -> void:
+	_at("holt_house", "sleep")
+	var speed := Speed.new({"idle": 15, "normal": 5, "fast": 0.8})
+	for villager: Dictionary in Messages.snapshot(_world, speed)["villagers"]:
+		if villager["id"] == "tom":
+			assert_true(villager["inside"])
+	assert_does_not_have(Messages.villager_detail(_world, "re", "tom", {}), "inside")
 
 
 func test_a_building_keeps_its_look() -> void:
