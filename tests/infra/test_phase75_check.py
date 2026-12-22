@@ -32,7 +32,7 @@ def test_a_good_run_passes_and_is_in_the_report():
     found = check.problems(runs, [15], ["ada"], 10)
     text = check.report(runs, found)
     assert found == []
-    assert "| 15 | ada | 10 | 17 | 4 old_age | 6.1, 3.2 | 9 | 0.41 |" in text
+    assert "| 15 | ada | 10 | 17 | 4 old_age | 6.1, 3.2 | 9 | 0.41 | nothing |" in text
     assert "- 15 ada: 1.5, 2.1; 0" in text
     assert "| storms | 30 |" in text
     assert "**All parts passed.**" in text
@@ -43,6 +43,17 @@ def test_a_feature_nobody_saw_is_pointed_out():
     warning = next(line for line in check.report(runs, []).splitlines() if "Never seen" in line)
     assert "geese" in warning and "debts" in warning
     assert "storms" not in warning
+    assert "births" not in warning, "these runs can't have any"
+
+
+def test_a_run_with_something_switched_off_is_not_a_full_one():
+    changes = {"accidents": {"on": False}, "births": {"max_villagers": 30}}
+    runs = [check.read_run("one", log(changes=changes))]
+    found = check.problems(runs, [15], ["ada"], 10)
+    assert found == ["no full run of 10 years with 15 people and seed ada"]
+    assert '"accidents": {"on": false}' in check.report(runs, found)
+    grown = [check.read_run("one", log(changes={"births": {"max_villagers": 30}}))]
+    assert check.problems(grown, [15], ["ada"], 10) == []
 
 
 def test_a_village_that_died_out_fails():
