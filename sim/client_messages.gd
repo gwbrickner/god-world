@@ -12,6 +12,7 @@ const Goals := preload("res://goals.gd")
 const Households := preload("res://households.gd")
 const Habits := preload("res://habits.gd")
 const Items := preload("res://items.gd")
+const Looks := preload("res://looks.gd")
 const Jobs := preload("res://jobs.gd")
 const Meals := preload("res://meals.gd")
 const Place := preload("res://place.gd")
@@ -63,7 +64,10 @@ static func world_static(world: RefCounted) -> Dictionary:
 		places.append(known)
 	var villagers := []
 	for villager: Villager in world.entities_of("villager"):
-		villagers.append({"id": villager.id, "name": villager.name, "family": villager.family})
+		var known := {"id": villager.id, "name": villager.name, "family": villager.family}
+		if not villager.looks.is_empty():
+			known["looks"] = villager.looks.merged({"body": Looks.body(villager, world)})
+		villagers.append(known)
 	return {"island_radius": world.island_radius, "places": places, "villagers": villagers}
 
 
@@ -494,4 +498,5 @@ static func _current_state(villager: Villager, world: RefCounted) -> Dictionary:
 	var expecting: Dictionary = world.births.describe(villager)
 	if not expecting.is_empty():
 		state["expecting"] = expecting
+	state.merge(Looks.now(villager, world))
 	return state

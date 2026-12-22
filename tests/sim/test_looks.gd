@@ -1,0 +1,160 @@
+extends GutTest
+## What the app gets to draw people with (#382).
+
+const Content := preload("res://content.gd")
+const Looks := preload("res://looks.gd")
+const Messages := preload("res://client_messages.gd")
+const NewWorld := preload("res://new_world.gd")
+const Villager := preload("res://villager.gd")
+const World := preload("res://world.gd")
+
+const DAY := 1440
+const SNAPSHOT := "schemas/messages/client/snapshot.schema.json"
+
+var _world: World
+var _tom: Villager
+
+
+func before_each() -> void:
+	_world = NewWorld.create(Content.load_object("config", "world"))
+	assert_eq(NewWorld.populate(_world), "")
+	_tom = _world.entities["tom"]
+
+
+func _at(place: String, activity: String, task := {}) -> String:
+	_tom.place = place
+	_tom.activity = activity
+	_tom.task = task
+	return Looks.doing(_tom, _world)
+
+
+## The words the contract knows for a field of a villager in a snapshot.
+static func _words(field: String) -> Array:
+	var root := ProjectSettings.globalize_path("res://").path_join("..")
+	var schema: Dictionary = JSON.parse_string(
+		FileAccess.get_file_as_string(root.path_join(SNAPSHOT))
+	)
+	var villager: Dictionary = schema["properties"]["villagers"]["items"]["properties"]
+	return villager[field]["enum"]
+
+
+func test_every_job_has_its_movement() -> void:
+	for wanted: Array in [
+		["forest_1", "chop"],
+		["quarry_1", "dig"],
+		["clay_pit", "dig"],
+		["ore_outcrop", "dig"],
+		["fishing_spot", "fish"],
+		["berry_bushes", "gather"],
+		["reed_bed", "gather"],
+	]:
+		var task := {"id": "gather", "target": wanted[0]}
+		assert_eq(_at(wanted[0], "work", task), wanted[1], wanted[0])
+	assert_eq(_at("food_store", "work", {"id": "gather", "target": "forest_1"}), "", "bringing it")
+	assert_eq(_at("well", "work", {"id": "think", "target": "well"}), "think")
+	assert_eq(_at("berry_bushes", "forage"), "gather")
+
+
+func test_everything_else_people_do() -> void:
+	for wanted: Array in [["eat", "eat"], ["talk", "talk"], ["funeral", "mourn"]]:
+		assert_eq(_at("well", wanted[0]), wanted[1])
+	assert_eq(_at("well", "wedding"), "celebrate")
+	assert_eq(_at("well", "wander"), "", "he just stands there")
+	var elsie: Villager = _world.entities["elsie"]
+	elsie.place = "well"
+	elsie.activity = "wander"
+	assert_eq(Looks.doing(elsie, _world), "play")
+	_tom.sick_until = _world.tick + 100
+	_tom.is_unwell = true
+	assert_eq(_at("holt_house", "sleep"), "rest_ill")
+
+
+func test_walking_and_carrying() -> void:
+	_tom.walk_to("forest_1", _world)
+	assert_eq(Looks.now(_tom, _world)["doing"], "walk")
+	assert_does_not_have(Looks.now(_tom, _world), "carrying")
+	_tom.carrying = {"wood": 3}
+	assert_eq(Looks.now(_tom, _world)["doing"], "carry")
+	assert_eq(Looks.now(_tom, _world)["carrying"], "wood")
+
+
+func test_people_at_home_are_inside() -> void:
+	_at("holt_house", "sleep")
+	assert_true(Looks.now(_tom, _world)["inside"])
+	assert_does_not_have(Looks.now(_tom, _world), "gesture")
+	_at("fenn_house", "wander")
+	assert_does_not_have(Looks.now(_tom, _world), "inside", "he's only visiting")
+
+
+func test_gestures_are_short_and_fit_how_two_get_along() -> void:
+	_at("well", "talk")
+	_tom.talk_partner = "ana"
+	for score: float in [0.5, -0.5]:
+		_world.relationships.load_rows([["ana", "tom", score]])
+		var seen := {}
+		var minutes := 0
+		for i in 240:
+			_world._tick += 1
+			var move := Looks.gesture(_tom, _world)
+			minutes += int(not move.is_empty())
+			if not move.is_empty():
+				seen[move] = true
+		assert_eq(minutes, 60, "a quarter of the time")
+		assert_eq("argue" in seen, score < 0.0)
+
+
+func test_three_days_have_only_words_of_the_contract() -> void:
+	var words := _words("doing")
+	var moves := _words("gesture")
+	var seen := {}
+	for i in 3 * DAY:
+		_world.step()
+		for villager: Villager in _world.entities_of("villager"):
+			var state := Looks.now(villager, _world)
+			if "doing" in state:
+				seen[state["doing"]] = true
+			if "gesture" in state and state["gesture"] not in moves:
+				fail_test("%s isn't in the contract" % state["gesture"])
+	for word: String in seen:
+		assert_has(words, word)
+	assert_gt(seen.size(), 7, "it's a busy village: %s" % [seen.keys()])
+
+
+func test_a_child_takes_after_its_parents() -> void:
+	var mira: Villager = _world.entities["mira"]
+	_tom.looks = {"skin": 5, "hair": 1}
+	mira.looks = {"skin": 5, "hair": 2}
+	var hairs := {}
+	for i in 12:
+		var child: Villager = _world.spawn("villager", "child_%d" % i)
+		child.parents.assign(["tom", "mira"])
+		Looks.give(child, _world)
+		assert_eq(child.looks["skin"], 5)
+		hairs[child.looks["hair"]] = true
+	assert_eq(hairs.size(), 2, "some from each")
+
+
+func test_looks_are_saved_and_an_older_save_gets_the_same_ones_every_time() -> void:
+	var state: Dictionary = JSON.parse_string(JSON.stringify(_tom.save_state()))
+	var copy := Villager.new()
+	copy.load_state(state)
+	assert_eq(copy.looks, _tom.looks)
+	var given := []
+	for i in 2:
+		for villager: Villager in _world.entities_of("villager"):
+			villager.looks = {}
+		Looks.give_all(_world)
+		given.append(
+			_world.entities_of("villager").map(func(v: Villager) -> Dictionary: return v.looks)
+		)
+	assert_eq(given[0], given[1])
+
+
+func test_clients_get_the_body_that_goes_with_the_age() -> void:
+	var bodies := {}
+	for age: float in [2.0, 9.0, 30.0, 71.0]:
+		_tom.age = age
+		for villager: Dictionary in Messages.world_static(_world)["villagers"]:
+			if villager["id"] == "tom":
+				bodies[age] = villager["looks"]["body"]
+	assert_eq(bodies, {2.0: "small_child", 9.0: "child", 30.0: "adult", 71.0: "elder"})

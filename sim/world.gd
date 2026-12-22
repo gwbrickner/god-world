@@ -72,6 +72,7 @@ const SelfBuild := preload("res://self_build.gd")
 const Evenings := preload("res://evenings.gd")
 const Feuds := preload("res://feuds.gd")
 const Ground := preload("res://ground.gd")
+const Looks := preload("res://looks.gd")
 const Guilds := preload("res://guilds.gd")
 const Light := preload("res://light.gd")
 const Happenings := preload("res://happenings.gd")
@@ -401,6 +402,7 @@ func restore(saved: Dictionary) -> String:
 	self_build.stopped.clear()
 	for building: String in saved.get("self_build_stopped", {}):
 		self_build.stopped[building] = int(saved["self_build_stopped"][building])
+	Looks.give_all(self)  # new in #382
 	return ""
 
 

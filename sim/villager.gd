@@ -168,6 +168,9 @@ var linger_until := 0
 ## settle(). 0 when they're standing still or walking step by step.
 var arrival_tick := 0
 
+## The colours of their skin and hair, as numbers of the palette (see looks.gd).
+var looks := {}
+
 ## How they feel about the god, 0 to 1. Change them with set_trust() and
 ## set_fear() only.
 var trust := 0.0
@@ -191,6 +194,8 @@ func setup(content: Dictionary, starting_needs: Dictionary) -> void:
 	age = float(content["age"])
 	parents.assign(content.get("parents", []))
 	traits = content["traits"].duplicate()
+	for colour: String in content.get("looks", {}):
+		looks[colour] = int(content["looks"][colour])
 	needs = {}
 	for id: String in starting_needs:
 		set_need(id, starting_needs[id])
@@ -347,6 +352,7 @@ func save_state() -> Dictionary:
 		"age": age,
 		"birth_tick": birth_tick,
 		"parents": parents,
+		"looks": looks,
 		"ill_until": ill_until,
 		"is_dying": is_dying,
 		"injured_until": injured_until,
@@ -484,6 +490,9 @@ func load_state(state: Dictionary) -> void:
 	for field: String in ["until_tick", "work_until"]:
 		if field in task:
 			task[field] = int(task[field])
+	looks = {}
+	for colour: String in state.get("looks", {}):  # new in #382
+		looks[colour] = int(state["looks"][colour])
 	planned_day = int(state.get("planned_day", -1))
 	night_plan = state.get("night_plan", {}).duplicate(true)  # these two: new in #391
 	if not night_plan.is_empty():
