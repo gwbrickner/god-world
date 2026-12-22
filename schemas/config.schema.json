@@ -54,6 +54,7 @@
     "taboos",
     "mistakes",
     "tide",
+    "animals",
     "drift"
   ],
   "properties": {
@@ -2671,6 +2672,189 @@
             "maxLength": 60
           },
           "description": "the strange things, with their article"
+        }
+      }
+    },
+    "animals": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "on",
+        "max",
+        "per_pen",
+        "arrive_chance",
+        "eggs",
+        "wool",
+        "breed_chance",
+        "fence_per_day",
+        "storm_wear",
+        "breaks_below",
+        "break_chance",
+        "loose_most",
+        "eats_per_hour",
+        "winter_feed",
+        "starve_days",
+        "keep",
+        "meat",
+        "meat_from_day",
+        "meat_until_day",
+        "hungry_days",
+        "grudge"
+      ],
+      "description": "phase 7.5 (#346, decisions 0046 and 0050): sheep and chickens as numbers in a pen, with rules once a day. Placeholders.",
+      "properties": {
+        "on": {
+          "type": "boolean"
+        },
+        "max": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000,
+          "description": "in all"
+        },
+        "per_pen": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "description": "in one pen"
+        },
+        "arrive_chance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "that some come to an empty pen, each day"
+        },
+        "eggs": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10,
+          "description": "food a chicken gives in a day"
+        },
+        "wool": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10,
+          "description": "fibre a sheep gives in a day"
+        },
+        "breed_chance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "for each fed animal and day"
+        },
+        "fence_per_day": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "how much a fence wears in a day"
+        },
+        "storm_wear": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "and in a storm"
+        },
+        "breaks_below": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "a fence worse than this can break"
+        },
+        "break_chance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "each day then"
+        },
+        "loose_most": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "how many get out at once"
+        },
+        "eats_per_hour": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "what the loose ones eat of a field in an hour, all together"
+        },
+        "winter_feed": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "sheep",
+            "chicken"
+          ],
+          "properties": {
+            "sheep": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 10
+            },
+            "chicken": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 10
+            }
+          },
+          "description": "fibre each eats a day in winter"
+        },
+        "starve_days": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 40,
+          "description": "without feed until one dies"
+        },
+        "keep": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "of each kind that are never slaughtered"
+        },
+        "meat": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "sheep",
+            "chicken"
+          ],
+          "properties": {
+            "sheep": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "chicken": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
+            }
+          },
+          "description": "baskets of food from one"
+        },
+        "meat_from_day": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 40,
+          "description": "slaughter time in the year, from"
+        },
+        "meat_until_day": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 40,
+          "description": "and to"
+        },
+        "hungry_days": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 40,
+          "description": "and any time there's food for fewer days than this"
+        },
+        "grudge": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "against the family that keeps the pen, for a field that was eaten"
         }
       }
     },

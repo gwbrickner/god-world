@@ -51,6 +51,9 @@ var lamp_until := 0
 var fire_until := 0
 var cold_day := -99
 
+## In a pen: the animals, what they gave, and its fence. See animals.gd.
+var herd: Dictionary = {}
+
 ## How many baskets the rats ate here since they came (mistakes.gd).
 var lost_to_rats := 0
 
@@ -178,6 +181,7 @@ func save_state() -> Dictionary:
 		"cold_day": cold_day,
 		"silt_year": silt_year,
 		"lost_to_rats": lost_to_rats,
+		"herd": herd,
 		"has_many_rats": has_many_rats,
 		"gnawed": gnawed,
 		"building": building,
@@ -212,6 +216,7 @@ func load_state(state: Dictionary) -> void:
 	cold_day = int(state.get("cold_day", -99))
 	silt_year = int(state.get("silt_year", 0))
 	lost_to_rats = int(state.get("lost_to_rats", 0))  # new in #342
+	herd = _herd_from(state.get("herd", {}))  # new in #346
 	rats = state.get("rats", 0.0)  # these three: new in #319
 	has_many_rats = state.get("has_many_rats", false)
 	gnawed = state.get("gnawed", 0.0)
@@ -227,3 +232,13 @@ func set_spoiling(item: String, value: float) -> void:
 ## As a 32-bit float, so that it's exactly the same after a save and load.
 func _set_left(value: float) -> void:
 	left = PackedFloat32Array([value])[0]
+
+
+## A save has every number as a float.
+static func _herd_from(saved: Dictionary) -> Dictionary:
+	var whole := saved.duplicate(true)
+	for part: Dictionary in [whole, whole.get("loose", {})]:
+		for field: String in ["sheep", "chicken", "meat", "hungry_days", "told"]:
+			if field in part:
+				part[field] = int(part[field])
+	return whole

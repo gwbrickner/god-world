@@ -218,6 +218,10 @@ func _season_degrees(day: float) -> float:
 	return lerpf(degrees[from], degrees[(from + 1) % degrees.size()], at - from)
 
 
+func had_storm_yesterday() -> bool:
+	return is_on and _yesterday.get(STORM, 0) > 0
+
+
 ## What the day that just ended did for a field in summer, as a share of the harvest.
 func field_effect() -> float:
 	if not is_on:

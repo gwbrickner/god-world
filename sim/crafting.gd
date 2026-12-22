@@ -84,7 +84,7 @@ static func step(villager: Villager, task: Dictionary, is_time_up: bool, world: 
 	for item: String in about["inputs"]:
 		var left: int = int(about["inputs"][item]) - villager.carrying.get(item, 0)
 		if left > 0:
-			return _fetch(villager, item, left, world)
+			return fetch(villager, item, left, world)
 	if villager.place != task["target"]:
 		return villager.walk_to(task["target"], world)
 	task["minutes"] = task.get("minutes", 0.0) + world.routine.work_pace(villager, world)
@@ -97,7 +97,8 @@ static func step(villager: Villager, task: Dictionary, is_time_up: bool, world: 
 	return true
 
 
-static func _fetch(villager: Villager, item: String, count: int, world: RefCounted) -> bool:
+## Gets so many of an item into their hands. Returns false when there are none to get.
+static func fetch(villager: Villager, item: String, count: int, world: RefCounted) -> bool:
 	var store: Place = world.stores.nearest_with(item, villager, world)
 	if store == null or world.stores.reserve(villager, store.id, item, count, world) == 0:
 		return false
