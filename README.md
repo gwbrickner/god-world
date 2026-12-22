@@ -120,6 +120,7 @@ What the village can make depends on what it has learned (`sim/techs.gd`, `conte
 
 These run by rule, without a thought. Each has its numbers under the name in brackets in `content/config/world.json`, and most have an `on` there that turns them off.
 
+- **Talks** (`talks`): how well two people fit, how they feel about each other, what kind of day they have, and some luck decide whether a talk goes well. The model writes it to match. So friends, couples and rivals come about by themselves, and who only sees each other often gets used to each other.
 - **Tiredness** (`tiredness`): long days, bad nights and hunger add up, and make people slower. A usual week doesn't.
 - **Accidents** (`accidents`): now and then someone gets hurt at work and stays in bed for a few days. A healer halves that. Nobody dies of it.
 - **Sickness** (`sickness`, `diet`): it spreads in a house and through talks, and passes. Eating mostly one thing makes it likelier. It only kills the starving, and those in their last illness.

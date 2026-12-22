@@ -67,8 +67,9 @@ func before_each() -> void:
 	_brain = _add_brain(_world)
 
 
-func _new_world(walk_speed := 0.0) -> World:
-	var config := Content.load_object("config", "world")
+func _new_world(walk_speed := 0.0, has_rule := false) -> World:
+	var config := Content.load_object("config", "world").duplicate(true)
+	config["talks"]["on"] = has_rule
 	if walk_speed > 0.0:
 		config["walk_speed"] = walk_speed
 	var world := NewWorld.create(config)
@@ -101,6 +102,7 @@ func test_a_talk_asks_once_about_the_two_of_them() -> void:
 	assert_eq(_brain.meetings().size(), 1)
 	var a: Villager = _world.entities[request["villager"]["id"]]
 	var b: Villager = _world.entities[a.talk_partner]
+	assert_does_not_have(request, "mood")
 	assert_eq(request["others"].size(), 1)
 	var other: Dictionary = request["others"][0]
 	assert_eq([other["id"], other["name"], other["traits"]], [b.id, b.name, b.traits])
@@ -111,7 +113,21 @@ func test_a_talk_asks_once_about_the_two_of_them() -> void:
 	assert_eq(request["menu"][0]["targets"], [{"id": b.id, "label": b.name}])
 
 
-func test_how_it_went_changes_how_they_feel() -> void:
+func test_by_rule_the_model_gets_the_mood_and_its_answer_changes_nothing() -> void:
+	_listeners = []
+	_world = _new_world(0.0, true)
+	_brain = _add_brain(_world)
+	var request := _meeting()
+	assert_eq(request["mood"], _world.talks.mood)
+	var a: Villager = _world.entities[request["villager"]["id"]]
+	var b: Villager = _world.entities[request["others"][0]["id"]]
+	var after := _world.relationships.score(a, b)
+	assert_eq(request["others"][0]["relationship"], after, "it counted when they started")
+	_brain.answer(_world, request, "tense")
+	assert_eq(_world.relationships.score(a, b), after)
+
+
+func test_without_the_rule_how_it_went_changes_how_they_feel() -> void:
 	for tone: String in ["warm", "tense", "neutral", ""]:
 		before_each()
 		var request := _meeting()
