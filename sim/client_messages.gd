@@ -427,6 +427,8 @@ static func _walking_text(villager: Villager, world: RefCounted) -> String:
 	var verb := "wandering" if villager.activity == "wander" else "walking"
 	if villager.destination == villager.house:
 		return "%s home" % verb
+	if villager.destination.is_empty():  # a spot and no place: a gift that lies there (powers.gd)
+		return "fetching a gift"
 	return "%s to %s" % [verb, place_text(villager.destination, world)]
 
 

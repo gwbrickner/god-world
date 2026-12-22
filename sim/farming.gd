@@ -75,6 +75,8 @@ static func describe(world: RefCounted) -> Array:
 			var about := {"place": field.id, "state": field.crop["state"]}
 			if about["state"] == RIPE:
 				about["left"] = field.crop["left"]
+			if "blessed" in field.crop:
+				about["blessed"] = true
 			return about
 	)
 
