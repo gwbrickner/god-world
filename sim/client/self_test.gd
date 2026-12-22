@@ -10,6 +10,8 @@ signal finished(problem: String)
 const Client := preload("res://client/client.gd")
 const ModelLibrary := preload("res://client/model_library.gd")
 const PlacedModel := preload("res://client/placed_model.gd")
+const Person := preload("res://client/person.gd")
+const Workplaces := preload("res://client/workplaces.gd")
 const ViewModel := preload("res://client/view_model.gd")
 
 const GIVE_UP_SECONDS := 30.0
@@ -79,15 +81,32 @@ func scene_problem() -> String:
 	var newest := _spots[-1]
 	if newest.is_empty() or bodies.size() != newest.size():
 		return "%d villagers drawn, %d sent" % [bodies.size(), newest.size()]
-	for id: String in newest:
-		# They're drawn somewhere on the way between the last two snapshots.
-		var before: Vector2 = _spots[-2].get(id, newest[id])
-		if id not in bodies:
+	return people_problem()
+
+
+## Whether everybody is drawn on the way that the snapshots gave them. They may be behind on it,
+## and whoever works steps up to that, but nobody goes farther aside.
+func people_problem() -> String:
+	for id: String in _spots[-1]:
+		if id not in client.view.bodies:
 			return "villager %s isn't drawn" % id
-		var drawn := _ground(bodies[id])
-		var nearest := Geometry2D.get_closest_point_to_segment(drawn, before, newest[id])
-		if drawn.distance_to(nearest) > TOLERANCE:
-			return "villager %s is drawn at %s, not on the way to %s" % [id, drawn, newest[id]]
+		var villager := client.model.villagers[id]
+		var body := client.view.bodies[id]
+		if not body.visible and not villager.is_inside:
+			return "villager %s should be drawn" % id
+		var aside := Vector2(villager.aside.x, villager.aside.z)
+		if aside.length() > Workplaces.MOST + TOLERANCE:
+			return "villager %s is drawn %.1f m from their spot" % [id, aside.length()]
+		var drawn := _ground(body) - aside
+		var nearest := INF
+		for i in _spots.size():
+			var before: Vector2 = _spots[maxi(i - 1, 0)].get(id, _spots[-1][id])
+			var on_way := Geometry2D.get_closest_point_to_segment(
+				drawn, before, _spots[i].get(id, _spots[-1][id])
+			)
+			nearest = minf(nearest, drawn.distance_to(on_way))
+		if nearest > TOLERANCE:
+			return "villager %s is drawn at %s, not on the way to %s" % [id, drawn, _spots[-1][id]]
 	return ""
 
 
@@ -96,15 +115,17 @@ func scene_problem() -> String:
 func models_problem() -> String:
 	var with_model := 0
 	for id: String in client.view.place_shapes:
+		with_model += int(not client.view.place_shapes[id] is MeshInstance3D)
 		var model := client.view.place_shapes[id] as PlacedModel
 		if model == null:
 			continue
-		with_model += 1
 		var home: Dictionary = client.model.homes.get(id, {})
 		if model.has_smoke() != (home.get("hearth", false) and model.has_spot("smoke")):
 			return "the smoke over %s is wrong" % id
 		if model.has_lamplight() != (home.get("lamp", false) and model.has_spot("light")):
 			return "the light in %s is wrong" % id
+	var kit := client.view.bodies.values().filter(func(one: Node3D) -> bool: return one is Person)
+	print("self-test: %d of %d villagers are people" % [kit.size(), client.view.bodies.size()])
 	print("self-test: %d of %d places have a model" % [with_model, client.view.place_shapes.size()])
 	return ""
 
@@ -114,8 +135,10 @@ func boxes_problem() -> String:
 	client.view.use_models(ModelLibrary.new(""))
 	await get_tree().process_frame
 	for shape in client.view.place_shapes.values():
-		if shape is PlacedModel:
+		if not shape is MeshInstance3D:
 			return "there's still a model on the island"
+	if client.view.bodies.values().any(func(one: Node3D) -> bool: return one is Person):
+		return "there's still a person who isn't a capsule"
 	for problem: String in [scene_problem(), village_problem()]:
 		if not problem.is_empty():
 			return "without models: %s" % problem

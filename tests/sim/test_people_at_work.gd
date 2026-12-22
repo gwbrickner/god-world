@@ -29,7 +29,7 @@ func test_they_step_up_to_what_they_work_at() -> void:
 	assert_eq(_model.villager_on_line(feet + Vector3.UP * 20.0, Vector3.DOWN), "tom")
 
 	_snapshot({"x": 0.0, "z": -10.0, "doing": "walk"}, at.merged({"x": 1.4}, true))
-	_wait(5.0)
+	_wait(8.0)
 	assert_almost_eq(_flat("tom"), Vector2(0.0, -10.0), Vector2(0.01, 0.01), "and back again")
 
 
@@ -52,59 +52,96 @@ func test_two_who_talk_look_at_each_other() -> void:
 	assert_true(_looks_at("ana", _flat("tom")))
 
 
-## The artist's gestures aren't there yet, so a made-up one stands in for them.
-func _teach(gesture: String) -> void:
-	_snapshot({})
-	_wait(0.1)
-	var data := _view._library.people().moves.data
-	data[gesture] = data["talk"].duplicate()
+## The gesture somebody is making right now, or "".
+func _gesture(id := "tom") -> String:
+	var layer := _person(id)._bones.get_node_or_null("Gesture") as SkeletonModifier3D
+	if layer == null or not layer.active:
+		return ""
+	for word: String in _person(id)._people.gestures.data:
+		if _person(id)._people.gestures.data[word] == layer._move:
+			return word
+	return "?"
 
 
-func test_a_gesture_is_played_once() -> void:
+func test_a_gesture_is_made_once_however_often_the_sim_sends_it() -> void:
 	_introduce()
-	_teach("wave")
-	_snapshot({"doing": "think", "gesture": "wave"})
-	_wait(0.5)
-	assert_eq(_person().word(), "wave")
-	_snapshot({"doing": "think", "gesture": "wave"})
-	_wait(4.0)
-	assert_eq(_person().word(), "think", "the sim still sends it")
+	_view._camera.look_at_from_position(Vector3(8, 3, 6), Vector3(8, 1, 0))
+	_snapshot({"doing": "think", "gesture": "nod"})
+	_wait(0.2)
+	assert_eq(_gesture(), "nod")
+	assert_eq(_person().word(), "think", "on top of what they do")
+	var layer := _person()._bones.get_node("Gesture") as SkeletonModifier3D
+	layer._finish()
+	for i in 3:
+		_snapshot({"doing": "think", "gesture": "nod"})
+		_wait(0.2)
+	assert_eq(_gesture(), "", "the same one")
 	_snapshot({"doing": "think"})
 	_wait(0.1)
-	_snapshot({"doing": "think", "gesture": "wave"})
+	_snapshot({"doing": "think", "gesture": "nod"})
 	_wait(0.1)
-	assert_eq(_person().word(), "wave", "another one")
-	_snapshot({"x": 9.0, "doing": "walk", "gesture": "wave"})
-	_wait(0.1)
-	assert_eq(_person().word(), "walk", "cut off")
+	assert_eq(_gesture(), "nod", "a new one")
 
 
-func test_a_gesture_waits_for_free_hands_and_standing_feet() -> void:
+func test_a_gesture_takes_the_free_hand() -> void:
+	_introduce({"tom": {"skin": 1, "hair": 1, "body": "adult"}})
+	var gestures := func() -> Object: return _person()._people.gestures
+	_snapshot({"doing": "think", "trade": "woodcutter"})
+	_wait(0.1)
+	assert_eq(gestures.call().holds(_person()._body), "none", "hidden tools aren't in the hand")
+	_snapshot({"doing": "chop", "trade": "woodcutter"})
+	_wait(0.1)
+	assert_eq(gestures.call().holds(_person()._body), "right")
+	_snapshot({"doing": "carry", "carrying": "wood"})
+	_wait(0.1)
+	assert_eq(gestures.call().holds(_person()._body), "both")
+	_snapshot({"doing": "carry", "carrying": "food"})
+	_wait(0.1)
+	assert_eq(gestures.call().holds(_person()._body), "both", "a new thing in the arms")
+
+
+func test_two_who_hug_go_to_their_places_first() -> void:
 	_introduce()
-	_teach("wave")
-	for busy: Dictionary in [{"doing": "sit"}, {"doing": "carry", "carrying": "wood"}]:
-		_snapshot(busy)
-		_wait(1.0)
-		var word := _person().word()
-		_snapshot(busy.merged({"gesture": "wave"}))
-		_wait(0.5)
-		assert_eq(_person().word(), word)
-		_snapshot({"doing": "think", "gesture": "wave"})
-		_wait(0.2)
-		assert_eq(_person().word(), "wave")
-		_snapshot({})
-		_wait(0.2)
+	_snapshot({"doing": "talk", "gesture": "hug"}, {"x": 9.5, "doing": "talk"})
+	_wait(0.2)
+	assert_eq(_gesture(), "", "not from far away")
+	_wait(3.0)
+	assert_eq([_gesture(), _gesture("ana")], ["hug", "hug"])
+	var apart: float = _person()._people.gestures.apart(
+		"hug", _person()._body, _person("ana")._body
+	)
+	assert_almost_eq(_flat("tom").distance_to(_flat("ana")), apart, 0.06)
+	assert_true(_looks_at("tom", _flat("ana")) and _looks_at("ana", _flat("tom")))
+	_snapshot({"doing": "talk", "gesture": "hug"}, {"x": 9.5, "doing": "talk"})
+	_wait(6.0)
+	assert_almost_eq(_flat("tom"), Vector2(8.0, 0.0), Vector2(0.01, 0.01), "and back again")
+	assert_almost_eq(_flat("ana"), Vector2(9.5, 0.0), Vector2(0.01, 0.01))
 
 
 func test_a_gesture_for_two_ends_when_one_of_them_leaves() -> void:
 	_introduce()
-	_teach("hug")
 	_snapshot({"doing": "talk", "gesture": "hug"}, {"x": 9.0, "doing": "talk", "gesture": "hug"})
-	_wait(1.0)
-	assert_eq([_person().word(), _person("ana").word()], ["hug", "hug"])
+	_wait(3.0)
+	assert_eq([_gesture(), _gesture("ana")], ["hug", "hug"])
 	_snapshot({"doing": "talk", "gesture": "hug"}, {"x": 20.0, "doing": "walk", "gesture": "hug"})
 	_wait(0.3)
-	assert_eq([_person().word(), _person("ana").word()], ["talk", "walk"])
+	for id: String in ["tom", "ana"]:
+		assert_true(_person(id)._bones.get_node("Gesture")._stops, "%s lets go" % id)
+	assert_eq(_person("ana").word(), "walk")
+	_wait(2.0)
+	assert_eq(_person().word(), "talk")
+	assert_eq(_flat("tom"), Vector2(8.0, 0.0))
+
+
+func test_nobody_hugs_the_air_or_kisses_a_child() -> void:
+	_introduce({"ana": {"skin": 1, "hair": 1, "body": "child"}})
+	_snapshot({"doing": "talk", "gesture": "hug"})
+	_wait(1.0)
+	assert_eq(_gesture(), "")
+	_snapshot({"doing": "talk", "gesture": "kiss"}, {"x": 9.0, "doing": "talk"})
+	_wait(3.0)
+	assert_eq([_gesture(), _gesture("ana")], ["", ""])
+	assert_eq(_flat("tom"), Vector2(8.0, 0.0))
 
 
 func test_every_movement_can_be_cut_off_by_every_other_one() -> void:

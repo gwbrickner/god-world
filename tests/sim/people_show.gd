@@ -1,15 +1,16 @@
 extends SceneTree
-## Everything villagers do in the PC app, and the awkward cases, in about a minute: cut off
-## halfway, on a slope, at their work, in fast speed, two of whom one leaves, and what the app
-## doesn't know. For looking at it on a real screen. It starts again at the end.
+## Everything villagers do in the PC app, and the awkward cases, in about two minutes: cut off
+## halfway, on a slope, gestures, at their work, the three ways to walk, fast speed, two of whom
+## one leaves, and what the app doesn't know. For looking at it on a real screen. It starts again
+## at the end.
 ##
 ##   godot --path sim -s "$PWD/tests/sim/people_show.gd"
-##   godot --path sim -s "$PWD/tests/sim/people_show.gd" -- --shots <folder>
+##   godot --path sim -s "$PWD/tests/sim/people_show.gd" -- --shots <folder> --only 7 8 9
 ##
-## The second one takes a picture of each scene and quits.
-## Everybody is named after what they do. Space goes to the next scene, and holding the right
-## mouse button or flying lets you look around until then. It needs a project that was imported
-## once. For each scene it prints the milliseconds a frame takes.
+## `--shots` takes a picture of each scene and quits. `--only` shows only these scenes, counted
+## from 0. Everybody is named after what they do. Space goes to the next scene, and until then
+## the keys and the right mouse button fly the camera. It needs a project that was imported once.
+## For each scene it prints the milliseconds a frame takes.
 
 const Content := preload("res://content.gd")
 const IslandView := preload("res://client/island_view.gd")
@@ -35,31 +36,50 @@ const SCENES := [
 	["Every movement, in every size", 12.0, 1.0, Vector3(0, 7.5, 32), Vector3(0, 0, 24.6)],
 	[
 		"Everybody is cut off halfway, again and again",
-		10.0,
+		8.0,
 		0.7,
-		Vector3(0, 7, 36),
-		Vector3(0, 2, 25)
+		Vector3(0, 6, 31),
+		Vector3(0, 0, 24)
 	],
-	["On a steep slope", 8.0, 1.0, Vector3(34.5, 9.5, 28), Vector3(34.5, 3, 20.5)],
-	["They step up to their work", 12.0, 5.0, Vector3(-27, 6, 14), Vector3(-32, 0, 4)],
+	["On a steep slope", 6.0, 1.0, Vector3(34.5, 9.5, 28), Vector3(34.5, 3, 20.5)],
+	["Every gesture, on top of something else", 9.0, 3.0, Vector3(0, 6, 31), Vector3(0, 0, 24.4)],
+	["They step up to their work", 9.0, 5.0, Vector3(-27, 6, 14), Vector3(-32, 0, 4)],
 	[
 		"The same at the shore and at a building site",
 		8.0,
 		5.0,
-		Vector3(8, 6, 41),
-		Vector3(3, 1, 50)
+		Vector3(7, 5, 43),
+		Vector3(6, 0, 51)
 	],
-	["Everybody carries something", 8.0, 2.0, Vector3(0, 4.5, 11), Vector3(0, 0, 3)],
-	["Fast speed", 7.0, 0.8, Vector3(0, 16, 26), Vector3(0, 0, 0)],
-	["Two talk, and one of them leaves", 8.0, 2.0, Vector3(3.4, 2, 11.5), Vector3(3.4, 0.7, 7.5)],
+	["Everybody carries something", 7.0, 2.0, Vector3(0, 4.5, 11), Vector3(0, 0, 3)],
+	["Way A: a brisk walk, a bit behind the sim", 14.0, 5.0, WALK_FROM, WALK_TO],
+	["Way B: the same, but children run", 14.0, 5.0, WALK_FROM, WALK_TO],
+	["Way C: with the sim, so feet slide", 14.0, 5.0, WALK_FROM, WALK_TO],
+	["Fast speed", 6.0, 0.8, Vector3(0, 16, 26), Vector3(0, 0, 0)],
 	[
-		"A word, a body and an item that nobody knows",
+		"Two hug, and then one leaves too early",
+		11.0,
+		1.0,
+		Vector3(3.4, 2, 11.5),
+		Vector3(3.4, 0.7, 7.5)
+	],
+	[
+		"A word, a body and an item nobody knows",
 		5.0,
 		1.0,
 		Vector3(3.2, 1.6, 11),
 		Vector3(3.2, 0.7, 8)
 	],
 ]
+const WALK_FROM := Vector3(-8, 5, 33)
+const WALK_TO := Vector3(-9, 0, 25)
+## The scenes that show one of the ways to walk (look/walking.json). The others have the one
+## that's set there.
+const WAYS := {7: "A", 8: "B", 9: "C"}
+const ON_SLOPE := 2
+const CUT_OFF := 1
+const GESTURES := 3
+const FAST := 10
 ## Who works where: the place, and what they do there.
 const WORKERS := [
 	["berry_bushes", "gather"],
@@ -85,6 +105,8 @@ var _model := ViewModel.new()
 var _view: IslandView
 var _title := Label.new()
 var _words: Array = []
+var _gestures: Array = []
+var _order: Array = range(SCENES.size())
 var _scene := -1
 var _seconds := 0.0
 var _until_snapshot := 0.0
@@ -93,13 +115,16 @@ var _frames := 0
 var _tick := 0
 var _was_space := false
 var _folder := ""
+var _way := ""  # to walk, as it's set for the app
 
 
 func _init() -> void:
-	_words = JSON.parse_string(FileAccess.get_file_as_string("res://client/look/moves.json")).keys()
+	_words = _keys_of("moves")
+	_gestures = _keys_of("gestures")
 	_model.apply("welcome", {"time_text": "", "speed": SPEED}, 0)
 	_view = IslandView.new(_model)
 	root.add_child(_view)
+	_way = _view._crowd.way
 	var layer := CanvasLayer.new()
 	_title.position = Vector2(24, 16)
 	_title.add_theme_font_size_override("font_size", 30)
@@ -108,6 +133,9 @@ func _init() -> void:
 	layer.add_child(_title)
 	root.add_child(layer)
 	var arguments := OS.get_cmdline_user_args()
+	if "--only" in arguments:
+		var only := arguments.slice(arguments.find("--only") + 1)
+		_order = Array(only).map(func(number: String) -> int: return number.to_int())
 	if "--shots" in arguments:
 		_folder = arguments[arguments.find("--shots") + 1]
 
@@ -118,9 +146,9 @@ func _process(delta: float) -> bool:
 	if is_over or is_space and not _was_space:
 		if _frames > 0:
 			print("%s: %.2f ms a frame" % [SCENES[_scene][0], _seconds * 1000.0 / _frames])
-		if not _folder.is_empty() and _scene == SCENES.size() - 1:
+		if not _folder.is_empty() and _scene == _order[-1]:
 			return true
-		_begin((_scene + 1) % SCENES.size())
+		_begin(_order[(_order.find(_scene) + 1) % _order.size()])
 	_was_space = is_space
 	# Software drawing is slow, so for pictures the time goes on evenly.
 	var step := 0.2 if not _folder.is_empty() else delta
@@ -136,6 +164,11 @@ func _process(delta: float) -> bool:
 	return false
 
 
+static func _keys_of(file: String) -> Array:
+	var data := FileAccess.get_file_as_string("res://client/look/%s.json" % file)
+	return JSON.parse_string(data).keys()
+
+
 func _begin(scene: int) -> void:
 	_scene = scene
 	_seconds = 0.0
@@ -143,6 +176,7 @@ func _begin(scene: int) -> void:
 	_frames = 0
 	_count = 0
 	_title.text = SCENES[scene][0]
+	_view._crowd.way = WAYS.get(scene, _way)
 	# As after a gap: everybody is put where they belong.
 	_tick += 10
 	_model.apply("world_static", _island(), _tick)
@@ -237,7 +271,8 @@ func _snapshot() -> Dictionary:
 		"stage_label": "walls",
 		"progress": 0.5
 	}
-	return {"time_text": "", "speed": SPEED, "villagers": villagers, "projects": [site]}
+	var speed := SPEED.merged({"mode": "fast" if _scene == FAST else "normal"}, true)
+	return {"time_text": "", "speed": speed, "villagers": villagers, "projects": [site]}
 
 
 ## Who's there in this scene, right now.
@@ -246,9 +281,13 @@ func _people() -> Array:
 		_in_rows,
 		_in_rows,
 		_in_rows,
+		_with_gestures,
 		_at_work.bind(WORKERS),
 		_at_work.bind(AT_THE_SHORE),
 		_on_a_walk.bind(ITEMS.size(), 1.2, true),
+		_side_by_side,
+		_side_by_side,
+		_side_by_side,
 		_on_a_walk.bind(20, 12.0, false),
 		_two_and_two,
 		_strangers,
@@ -257,18 +296,52 @@ func _people() -> Array:
 
 
 func _in_rows() -> Array:
-	var from := SLOPE_FROM if _scene == 2 else ROWS_FROM
+	var from := SLOPE_FROM if _scene == ON_SLOPE else ROWS_FROM
 	return range(_words.size()).map(
 		func(i: int) -> Dictionary:
-			var word := i + _count * 5 if _scene == 1 else i
+			var word := i + _count * 5 if _scene == CUT_OFF else i
 			return {
 				"id": "row_%d" % i,
 				"number": i,
-				"called": _words[i] if _scene != 1 else " ",
+				"called": _words[i] if _scene != CUT_OFF else " ",
 				"at": from + Vector2(i % ACROSS, i / ACROSS) * APART,
 				"doing": _words[word % _words.size()],
 				"trade": TRADES[i % TRADES.size()],
 				"body": BODIES[i % BODIES.size()] if _scene != 0 else BODIES[(i / 2) % 4],
+			}
+	)
+
+
+## Every gesture on top of a movement that goes on: standing, walking, sitting, working.
+func _with_gestures() -> Array:
+	var under := ["stand", "think", "sit", "chop", "carry"]
+	return range(_gestures.size()).map(
+		func(i: int) -> Dictionary:
+			return {
+				"id": "gesture_%d" % i,
+				"number": i,
+				"called": "%s, %s" % [_gestures[i], under[i % under.size()]],
+				"at": ROWS_FROM + Vector2(i % ACROSS, i / ACROSS) * APART,
+				"doing": under[i % under.size()],
+				"gesture": _gestures[i] if _count % 2 == 1 else "",
+				"trade": TRADES[i % TRADES.size()],
+			}
+	)
+
+
+## Four of them cross the grass as fast as the sim's people do, and then stand there.
+func _side_by_side() -> Array:
+	return range(BODIES.size()).map(
+		func(i: int) -> Dictionary:
+			var has_begun := _count > 1
+			return {
+				"id": "side_%d_%d" % [_scene, i],
+				"number": i,
+				"at": Vector2(-16.0 + (15.0 if has_begun else 0.0), 23.0 + i * 1.3),
+				"doing": "walk" if _count <= 2 else "think",
+				"called": BODIES[i],
+				"trade": TRADES[i],
+				"body": BODIES[i],
 			}
 	)
 
@@ -317,15 +390,17 @@ func _on_a_walk(count: int, metres: float, has_load: bool) -> Array:
 
 
 func _two_and_two() -> Array:
-	var has_left := _count > 2
+	var has_left := _count > 8
+	var word := "" if _count in [1, 7] else "hug"
 	return [
-		{"id": "stays", "number": 1, "at": Vector2(2, 8), "doing": "talk", "gesture": "hug"},
+		{"id": "stays", "number": 1, "at": Vector2(2, 8), "doing": "talk", "gesture": word},
 		{
 			"id": "leaves",
 			"number": 2,
-			"at": Vector2(3.4 + (_count - 2) * 1.6 if has_left else 3.4, 8),
+			"at": Vector2(3.4 + (_count - 8) * 1.0 if has_left else 3.4, 8),
 			"doing": "walk" if has_left else "talk",
 			"called": "leaves",
+			"gesture": word,
 		},
 		{"id": "child", "number": 3, "at": Vector2(5, 6), "doing": "talk", "body": "child"},
 		{"id": "elder", "number": 4, "at": Vector2(6, 6.8), "doing": "talk", "body": "elder"},

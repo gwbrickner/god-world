@@ -7,12 +7,22 @@ extends Node3D
 const Materials := preload("res://client/look/materials.gd")
 
 ## A gathering place is `full` above the first share of what it can hold, `half` above the
-## second, and `low` below that. Placeholders.
+## second, and `low` below that. With nothing left it shows none of them. Placeholders.
 const FULL_ABOVE := 2.0 / 3.0
 const HALF_ABOVE := 1.0 / 3.0
 
+## A part lower than this, like a foundation, is there from the start of its stage. A cut that
+## runs along its floor would tear it.
+const FLAT := 0.7
+
+## The sea in front of a place on the shore, for where the ground has none.
+const WATER := "water"
+
 ## What lies in front of a store, so an empty one looks empty.
 const GOODS := "goods"
+
+## How far along z the sea begins, for a place on the shore. NAN for any other.
+var shore := NAN
 
 var _materials: Materials
 var _model: Node3D
@@ -20,6 +30,7 @@ var _parts: Dictionary[String, Array] = {}  # part -> its meshes, one for each l
 var _stages: Array
 var _states: Array
 var _amount: float
+var _darkness := 0.0
 var _size: AABB
 var _smoke: Array[Node3D] = []
 var _lamps: Array[Node3D] = []
@@ -31,6 +42,7 @@ func _init(scene: PackedScene, about: Dictionary, materials: Materials) -> void:
 	_stages = about.get("stages", [])
 	_states = about.get("states", [])
 	_amount = about.get("amount", 0.0)
+	shore = about.get("shore", NAN)
 	_model = scene.instantiate()
 	add_child(_model)
 	for mesh: MeshInstance3D in _model.find_children("*", "MeshInstance3D", true, false):
@@ -48,6 +60,17 @@ func _init(scene: PackedScene, about: Dictionary, materials: Materials) -> void:
 ## How much room all of it takes, seen from the model's own middle.
 func size() -> AABB:
 	return _size
+
+
+## What the building's stages are called, in order.
+func stages() -> Array:
+	return _stages
+
+
+## How much a gathering place holds when it's full. 0 leaves what models.json says.
+func set_amount(amount: float) -> void:
+	if amount > 0.0:
+		_amount = amount
 
 
 func parts() -> Array:
@@ -73,7 +96,10 @@ func show_state(state: String) -> void:
 ## How much is left at a place where people gather.
 func show_left(count: float) -> void:
 	var share := count / _amount if _amount > 0.0 else 1.0
-	show_state("full" if share > FULL_ABOVE else "half" if share > HALF_ABOVE else "low")
+	if count <= 0.0:
+		show_state("empty")
+	else:
+		show_state("full" if share > FULL_ABOVE else "half" if share > HALF_ABOVE else "low")
 
 
 ## A building going up: the stages that are done, and the one they're at from the ground up to
@@ -88,6 +114,8 @@ func show_stage(stage: int, progress: float) -> void:
 		var part: String = _stages[stage]
 		var box := _box_of([part])
 		var share := clampf(progress * _stages.size() - stage, 0.0, 1.0)
+		if box.size.y < FLAT:
+			share = 1.0
 		for mesh: MeshInstance3D in _parts.get(part, []):
 			mesh.set_instance_shader_parameter("built", box.position.y + box.size.y * share)
 
@@ -108,11 +136,27 @@ func show_lamp(is_lit: bool) -> void:
 	if is_lit and _lamps.is_empty():
 		for spot in _spots("light"):
 			_lamps.append(_put(_materials.lamplight(_lamps.is_empty()), spot))
+		grow_dark(_darkness)
 	for lamp in _lamps:
 		lamp.visible = is_lit
 	for part in _parts:
 		for mesh: MeshInstance3D in _parts[part]:
 			mesh.set_instance_shader_parameter("lit", 1.0 if is_lit else 0.0)
+
+
+## Lamplight is only as strong as it's dark, from 0 to 1. The windows' glow is the same for the
+## whole island: the shaders' global `lamps`.
+func grow_dark(darkness: float) -> void:
+	_darkness = darkness
+	for i in _lamps.size():
+		(_lamps[i] as OmniLight3D).light_energy = _materials.lamp_energy(i == 0) * darkness
+
+
+## How far it leans in the wind, for each metre of its height.
+func sway(share: float) -> void:
+	for part in _parts:
+		for mesh: MeshInstance3D in _parts[part]:
+			mesh.set_instance_shader_parameter("sways", share)
 
 
 func has_smoke() -> bool:

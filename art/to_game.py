@@ -28,7 +28,11 @@ LOOK = [
     "people.gd",
     "moves.json",
     "moves.gd",
+    "gestures.json",
+    "gestures.gd",
+    "gesture_layer.gd",
     "poser.gd",
+    "scaffolding.gd",
     "feet.gd",
     "shaders/noise.gdshaderinc",
     "shaders/paint.gdshaderinc",
@@ -39,7 +43,7 @@ LOOK = [
     "shaders/smoke.gdshader",
 ]
 # Models that stand in the world without a content file of their own.
-OTHERS = ["building_site", "grave", "adult", "elder", "child", "small_child"]
+OTHERS = ["building_site", "grave", "scaffold", "adult", "elder", "child", "small_child"]
 # What people carry has the name of its item, except for these.
 OTHER_NAMES = {"lamp_oil": "oil"}
 # The look test's classes, and their files.
@@ -49,9 +53,16 @@ CLASSES = {
     "ModelSet": "model_set",
     "People": "people",
     "Moves": "moves",
+    "Gestures": "gestures",
+    "GestureLayer": "gesture_layer",
     "Poser": "poser",
     "Feet": "feet",
+    "Scaffolding": "scaffolding",
 }
+# What a place where people cut wood is drawn with: single trees, and what's left of them.
+WOODS = {"trees": ["tree", "old_oak"], "stumps": ["stump"], "bushes": ["bush"]}
+# In front of these lies the sea: in the model's own metres, how far along z it begins.
+SHORES = {"fishing_spot": 0.85, "shell_beach": -1.25}
 # What has no era is there from the first one on.
 FIRST_ERA = "medieval"
 
@@ -87,6 +98,10 @@ def index() -> dict[str, dict[str, dict]]:
     eras: dict[str, dict[str, dict]] = {}
     for name, content in sorted(things.items()):
         files = variants(OTHER_NAMES.get(name, name))
+        resource = content.get("resource", {})
+        if not files and resource.get("item") == "wood":
+            woods = {kind: [file for tree in names for file in variants(tree)] for kind, names in WOODS.items()}
+            eras.setdefault(FIRST_ERA, {})[name] = {**woods, "amount": resource["amount"]}
         if not files:
             continue
         made = about.get(files[0]) or about[re.sub(r"_\d+$", "", files[0])]
@@ -95,10 +110,17 @@ def index() -> dict[str, dict[str, dict]]:
             entry["stages"] = content["stages"]
         if "states" in made:
             entry["states"] = made["states"]
-        if "amount" in content.get("resource", {}):
-            entry["amount"] = content["resource"]["amount"]
+        if "amount" in resource:
+            entry["amount"] = resource["amount"]
+        if name in SHORES:
+            entry["shore"] = SHORES[name]
         eras.setdefault(content.get("era", FIRST_ERA), {})[name] = entry
     return eras
+
+
+def files_of(entry: dict) -> list[str]:
+    """Every model that a thing in the game is drawn with."""
+    return entry.get("files") or [file for kind in WOODS for file in entry[kind]]
 
 
 def wanted() -> dict[Path, bytes]:
@@ -111,7 +133,7 @@ def wanted() -> dict[Path, bytes]:
     files[SIM / "models" / "models.json"] = (json.dumps(models, indent=2) + "\n").encode()
     for era, things in models.items():
         for entry in things.values():
-            for name in entry["files"]:
+            for name in files_of(entry):
                 files[SIM / "models" / era / f"{name}.glb"] = (LOOK_TEST / "models" / f"{name}.glb").read_bytes()
     return files
 
@@ -119,12 +141,12 @@ def wanted() -> dict[Path, bytes]:
 def problems() -> list[str]:
     files = wanted()
     found = [
-        f"{path.relative_to(REPO_ROOT)} isn't the same as in art/look_test"
+        f"{path.relative_to(REPO_ROOT).as_posix()} isn't the same as in art/look_test"
         for path, data in files.items()
         if not path.exists() or path.read_bytes().replace(b"\r\n", b"\n") != data.replace(b"\r\n", b"\n")
     ]
     extra = set((SIM / "models").glob("*/*.glb")) - set(files)
-    return found + [f"{path.relative_to(REPO_ROOT)} is no model of anything" for path in sorted(extra)]
+    return found + [f"{path.relative_to(REPO_ROOT).as_posix()} is no model of anything" for path in sorted(extra)]
 
 
 def main() -> int:

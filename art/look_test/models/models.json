@@ -112,8 +112,21 @@
     ],
     "parts": [
       "ground",
-      "scaffold",
       "materials"
+    ]
+  },
+  "scaffold": {
+    "kind": "place",
+    "size": [
+      2,
+      3
+    ],
+    "parts": [
+      "lower",
+      "upper",
+      "lower end",
+      "upper end",
+      "ladder"
     ]
   },
   "anvil": {
@@ -448,31 +461,52 @@
   },
   "chicken": {
     "kind": "animal",
+    "parts": [
+      "lids"
+    ],
     "states": [
       "hen",
       "rooster"
     ]
   },
   "chick": {
-    "kind": "animal"
+    "kind": "animal",
+    "parts": [
+      "lids"
+    ]
   },
   "goose": {
-    "kind": "animal"
+    "kind": "animal",
+    "parts": [
+      "lids"
+    ]
   },
   "sheep": {
     "kind": "animal",
+    "parts": [
+      "lids"
+    ],
     "spots": [
       "back"
     ]
   },
   "dog": {
-    "kind": "animal"
+    "kind": "animal",
+    "parts": [
+      "lids"
+    ]
   },
   "cat": {
-    "kind": "animal"
+    "kind": "animal",
+    "parts": [
+      "lids"
+    ]
   },
   "rat": {
-    "kind": "animal"
+    "kind": "animal",
+    "parts": [
+      "lids"
+    ]
   },
   "wreck": {
     "kind": "land",

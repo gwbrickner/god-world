@@ -13,6 +13,7 @@ extends RefCounted
 ## what they lie on, their "side" or their "back".
 
 const People := preload("res://client/look/people.gd")
+const GestureLayer := preload("res://client/look/gesture_layer.gd")
 const Poser := preload("res://client/look/poser.gd")
 const Feet := preload("res://client/look/feet.gd")
 
@@ -80,8 +81,21 @@ func play(
 	elif before and not still:
 		feet.bridge(blend)
 	player.seek(start * player.current_animation_length, true)
+	_shut_eyes(model, data[doing])
 	if still:
 		player.pause()
+
+
+## Asleep, ill and mourning their eyes are shut. A gesture ends when they lie down.
+func _shut_eyes(model: Node3D, move: Dictionary) -> void:
+	var shut: bool = move.get("eyes_shut", false)
+	for lids: MeshInstance3D in model.find_children("lids_lod*", "MeshInstance3D", true, false):
+		lids.visible = shut
+	var layer := People.skeleton(model).get_node_or_null(GestureLayer.NAME) as GestureLayer
+	if layer != null:
+		layer.eyes_shut = shut
+		if move.has("lies"):
+			layer.stop()
 
 
 ## The movement for a word. If there's none, they stand there quietly, and the log says so once.
@@ -174,7 +188,7 @@ func moment(name: String, when: float) -> Dictionary:
 	now["stands"] = move.get("stands", true)
 	now["lies"] = move.get("lies", "")
 	for key: String in move["moments"]:
-		now[key] = _between(move["moments"][key], when)
+		now[key] = between(move["moments"][key], when)
 	if "@" in name:
 		var seat := float(name.get_slice("@", 1))
 		var least := rad_to_deg(acos(clampf((seat + SITS) / Poser.SOLE, 0.05, 1.0)))
@@ -185,7 +199,7 @@ func moment(name: String, when: float) -> Dictionary:
 	return now
 
 
-static func _between(moments: Array, when: float) -> Variant:
+static func between(moments: Array, when: float) -> Variant:
 	var next := 0
 	while next < moments.size() and moments[next][0] <= when:
 		next += 1

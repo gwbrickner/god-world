@@ -37,7 +37,7 @@ func _snapshot(tom: Dictionary, ana := {}, more := {}) -> void:
 			var entry := {"id": one[0], "x": 8.0, "z": 0.0, "activity": "", "needs": {}}
 			villagers.append(entry.merged(one[1], true))
 	var body := {"time_text": "", "speed": SPEED, "villagers": villagers}
-	_model.apply("snapshot", body.merged(more), _tick)
+	_model.apply("snapshot", body.merged(more, true), _tick)
 
 
 ## Lets time go by, in frames.

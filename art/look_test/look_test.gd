@@ -528,7 +528,9 @@ func _add_small_village() -> void:
 	for i in SmallVillage.ANIMALS.size() if not _evening else 2:
 		var animal: Array = SmallVillage.ANIMALS[i]
 		var here: Vector2 = animal[1]
-		_animals.place(self, animal[0], Vector3(here.x, _height_at(here), here.y), animal[2])
+		var spot := Vector3(here.x, _height_at(here), here.y)
+		var model := _animals.place(self, animal[0], spot, animal[2])
+		_animals.stand_on(model, animal[0]["kind"], _ground_at, animal[2])
 	for spot: Array in _far_trees():
 		var at: Vector2 = spot[1]
 		var clear := at.length() > 14.5 and at.distance_to(SmallVillage.FIELD) > 6.5

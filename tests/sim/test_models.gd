@@ -50,11 +50,11 @@ func _drawn(id: String) -> PlacedModel:
 
 
 func test_a_place_gets_the_model_of_its_content_id() -> void:
-	_show([_building("house_1", "house"), _place("well", {"x": 0.0}), _place("forest_1")])
+	_show([_building("house_1", "house"), _place("well", {"x": 0.0}), _place("old_ruin")])
 	assert_true(_drawn("house_1").is_showing("roof"))
 	assert_not_null(_drawn("well"))
-	assert_null(_drawn("forest_1"), "nobody has made one, so it's a box")
-	assert_true(_view.place_shapes["forest_1"] is MeshInstance3D)
+	assert_null(_drawn("old_ruin"), "nobody has made one, so it's a box")
+	assert_true(_view.place_shapes["old_ruin"] is MeshInstance3D)
 
 
 func test_homes_and_the_food_store_from_the_first_day_have_one_too() -> void:
@@ -158,7 +158,7 @@ func test_a_field_shows_its_crop() -> void:
 func test_a_gathering_place_shows_how_much_is_left() -> void:
 	_show([_place("berry_bushes")])
 	assert_true(_drawn("berry_bushes").is_showing("full"), "an older sim says nothing")
-	var cases := {60: "full", 41: "full", 40: "half", 21: "half", 20: "low", 0: "low"}
+	var cases := {60: "full", 41: "full", 40: "half", 21: "half", 20: "low", 1: "low", 0: "none"}
 	for count: int in cases:
 		_snapshot({"resources": {"berry_bushes": count}})
 		for part: String in ["full", "half", "low"]:
@@ -191,6 +191,8 @@ func test_every_model_has_its_levels_of_detail() -> void:
 	)
 	var library := ModelLibrary.new()
 	for id: String in known["medieval"]:
+		if "files" not in known["medieval"][id]:
+			continue  # a forest, which is many models
 		var model := library.make(id, {"id": "a", "x": 0.0, "z": 0.0})
 		assert_not_null(model, id)
 		var ranges := {}
@@ -219,12 +221,12 @@ func test_what_has_not_changed_is_not_drawn_again() -> void:
 
 
 func test_the_mouse_finds_a_place_by_the_size_of_its_model() -> void:
-	_show([_building("house_1", "house"), _place("forest_1", {"x": -20.0})])
+	_show([_building("house_1", "house"), _place("old_ruin", {"x": -20.0})])
 	_view._camera.look_at_from_position(Vector3(20, 5, 30), Vector3(20, 2, 0))
 	var middle := _view.get_viewport().get_visible_rect().size / 2.0
 	assert_eq(_view.place_at(middle), "house_1")
 	_view._camera.look_at_from_position(Vector3(-20, 30, 1), Vector3(-20, 0, 0))
-	assert_eq(_view.place_at(middle), "forest_1")
+	assert_eq(_view.place_at(middle), "old_ruin")
 	_view._camera.look_at_from_position(Vector3(0, 30, 1), Vector3(0, 0, 0))
 	assert_eq(_view.place_at(middle), "")
 
@@ -236,8 +238,8 @@ func _ground() -> Dictionary:
 
 
 func test_everything_stands_on_the_hills() -> void:
-	_show([_building("house_1", "house"), _place("forest_1", {"x": -20.0})])
-	var flat := _view.place_shapes["forest_1"].position.y
+	_show([_building("house_1", "house"), _place("old_ruin", {"x": -20.0})])
+	var flat := _view.place_shapes["old_ruin"].position.y
 	assert_eq(_drawn("house_1").position.y, 0.0)
 	_model.apply("ground", _ground(), 1)
 	var grave := {"id": "g", "name": "G", "age": 60, "cause": "hunger", "x": 0.0, "z": 9.0}
@@ -245,7 +247,7 @@ func test_everything_stands_on_the_hills() -> void:
 	var tom := {"id": "tom", "x": 10.0, "z": 0.0, "activity": "", "needs": {}}
 	_snapshot({"villagers": [tom], "projects": [_project(0.5, {"id": "house_2", "x": 30.0})]})
 	assert_almost_eq(_drawn("house_1").position.y, 7.9, 0.001)
-	assert_almost_eq(_view.place_shapes["forest_1"].position.y, flat + 3.9, 0.001)
+	assert_almost_eq(_view.place_shapes["old_ruin"].position.y, flat + 3.9, 0.001)
 	assert_almost_eq(_view.project_shapes["house_2"].position.y, 8.9, 0.001)
 	assert_almost_eq(_view.grave_shapes["g"].position.y, 5.9, 0.001)
 	assert_almost_eq(_view.bodies["tom"].position.y, 6.9, 0.001)
@@ -257,7 +259,7 @@ func test_everything_stands_on_the_hills() -> void:
 	_model.apply("ground", {"changed": [[cell, 500, 0, false], [99999, 1, 0, false]]}, 2)
 	_view._process(0.0)
 	assert_almost_eq(_model.hills.height_at(21.0, 1.0), 5.0, 0.001)
-	assert_almost_eq(_view.place_shapes["forest_1"].position.y, flat + 3.9, 0.001, "not twice")
+	assert_almost_eq(_view.place_shapes["old_ruin"].position.y, flat + 3.9, 0.001, "not twice")
 	_model.apply("welcome", {"time_text": "", "speed": SPEED}, 3)
 	assert_eq(_model.hills.height_at(21.0, 1.0), 0.0, "another server may have none")
 

@@ -30,6 +30,10 @@ func _init(paints: Paints) -> void:
 	_paints = paints
 
 
+func has_model(name: String) -> bool:
+	return ResourceLoader.exists("res://models/medieval/%s.glb" % name)
+
+
 func place(parent: Node3D, name: String, at: Vector3, turn := 0.0, size := 1.0) -> Node3D:
 	if not _scenes.has(name):
 		_scenes[name] = load("res://models/medieval/%s.glb" % name)
@@ -63,6 +67,14 @@ func shared_mesh(name: String) -> Mesh:
 
 static func meshes(model: Node) -> Array[Node]:
 	return model.find_children("*", "MeshInstance3D", true, false)
+
+
+## All the room that a model takes, seen from its own middle.
+static func box(model: Node3D) -> AABB:
+	var whole := AABB()
+	for mesh: MeshInstance3D in meshes(model):
+		whole = mesh.get_aabb() if whole.size == Vector3.ZERO else whole.merge(mesh.get_aabb())
+	return whole
 
 
 ## Every marked spot of one kind: `light`, `light_2` and so on.

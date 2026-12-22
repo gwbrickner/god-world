@@ -255,7 +255,7 @@ func _choose(villager: Villager, villagers: Array, world: RefCounted) -> void:
 		return
 	if villager.activity == TALK and world.tick >= villager.talk_until:
 		villager.end_talk(world)
-	if _works(villager, villagers, world):
+	if not world.eras.is_festival(world) and _works(villager, villagers, world):
 		return
 
 	if world.light.sits_up(villager, world):
@@ -453,6 +453,8 @@ func _seek_company(villager: Villager, villagers: Array, world: RefCounted) -> v
 
 ## Stays a while after arriving somewhere, then moves on.
 func _spend_free_time(villager: Villager, world: RefCounted) -> void:
+	if world.eras.spend(villager, world):
+		return
 	if villager.goals.is_empty() and _keeps_company(villager, world):
 		return
 	if villager.goals.is_empty():

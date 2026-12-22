@@ -105,7 +105,8 @@
         "half",
         "low"
       ],
-      "amount": 80
+      "amount": 80,
+      "shore": 0.85
     },
     "food": {
       "files": [
@@ -119,6 +120,22 @@
         "crops",
         "meat"
       ]
+    },
+    "forest_1": {
+      "trees": [
+        "tree",
+        "tree_02",
+        "tree_03",
+        "old_oak"
+      ],
+      "stumps": [
+        "stump",
+        "stump_02"
+      ],
+      "bushes": [
+        "bush"
+      ],
+      "amount": 600
     },
     "grave": {
       "files": [
@@ -213,6 +230,11 @@
       ],
       "amount": 120
     },
+    "scaffold": {
+      "files": [
+        "scaffold"
+      ]
+    },
     "shell_beach": {
       "files": [
         "shell_beach"
@@ -222,7 +244,8 @@
         "half",
         "low"
       ],
-      "amount": 70
+      "amount": 70,
+      "shore": -1.25
     },
     "small_child": {
       "files": [

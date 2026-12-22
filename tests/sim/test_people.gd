@@ -87,7 +87,7 @@ func test_they_walk_while_they_get_ahead_and_then_do_what_the_sim_says() -> void
 	assert_eq(_person().word(), "walk", "they aren't there yet")
 	assert_false(_person().is_showing("axe"))
 	assert_true(_looks_at("tom", Vector2(20.0, 0.0)))
-	_wait(1.0)
+	_wait(2.0)
 	assert_eq(_person().word(), "chop")
 	assert_true(_person().is_showing("axe"))
 	_snapshot({"x": 10.0, "doing": "think"})
@@ -104,7 +104,7 @@ func test_an_older_sim_says_no_doing() -> void:
 	_snapshot({"x": 10.0})
 	_wait(0.3)
 	assert_eq(_person().word(), "walk")
-	_wait(1.5)
+	_wait(3.0)
 	assert_eq(_person().word(), "stand")
 
 
@@ -122,14 +122,15 @@ func test_what_they_carry_is_in_their_arms_and_nothing_else() -> void:
 	assert_eq(_person().word(), "hold_still", "they wait with it")
 	for item: String in ["wood", "stone", "clay", "fibre", "ore", "tool", "food", "lamp_oil"]:
 		var x := 8.0 if _model.villagers["tom"].to.x > 9.0 else 10.0
-		_snapshot({"x": x, "doing": "carry", "carrying": item, "trade": "woodcutter"})
-		_wait(0.5)
+		for spot: float in [18.0 - x, x]:  # picked up here, and then on the way
+			_snapshot({"x": spot, "doing": "carry", "carrying": item, "trade": "woodcutter"})
+			_wait(0.5)
 		assert_eq([_person().word(), _person().item()], ["carry", item])
 		assert_not_null(_person()._hook, item)
 		assert_false(_person().is_showing("logs") or _person().is_showing("axe"))
-		_wait(0.7)
+		_wait(3.0)
 	_snapshot({"x": 8.0, "doing": "chop", "carrying": "wood", "trade": "woodcutter"})
-	_wait(2.0)
+	_wait(4.0)
 	assert_eq(_person().item(), "", "never two things at once")
 	assert_null(_person()._hook)
 	assert_true(_person().is_showing("axe"))

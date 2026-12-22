@@ -62,6 +62,7 @@ Started without `--server`, the project is the PC client. It shows a server's wo
 - **Pick the server:** it connects to `godworld-dev:8770` (the staging world) until you type another address, which it remembers. `-- --connect HOST:PORT` picks one for a single run.
 - **Controls:** WASD to fly, Q and E for down and up, Shift for faster, right-drag to look around, wheel to zoom. Click a villager to inspect them, and anywhere else to close the inspector.
 - **Models:** a place is drawn with the model of its content id from `sim/models/`, and as a plain box when there's none. Buildings go up stage by stage, and fields, gathering places, stores, chimneys and windows show how things are right now. `sim/client/model_library.gd` finds the model, and `sim/client/placed_model.gd` shows its parts. How strong each effect is stands in `sim/client/look/effects.json`: 0.5 is half of it.
+- **Names** are small and all one size. A villager's shows near the mouse, or while they're selected, and a building's while the mouse is on it.
 - **Families:** the inspector shows someone's partner, parents and children. Click a name to open their card. The dead have a card too: click their name, or their grave. Pointing at a grave shows who lies there.
 - **The chronicle** (C) has the daily news and the village's history, newest first, with the people in it to click on.
 - **While you were away:** when you come back after more than 6 game hours, a box says what you missed, until you close it. This needs the brain running. The client keeps the last tick it saw of each server in its own settings.
@@ -110,7 +111,7 @@ For now nothing changes families: the first families come from `content/villager
 
 ### Fields
 
-A field is a building (`content/buildings/field.json`) that grows food through the year (`sim/farming.gd`, the numbers are `farming` in the config). Farmers plant it in spring, tend it for an hour a day in summer and bring in the harvest in autumn. What isn't harvested by winter is lost, and a crop that nobody tends gives half. `harvest` is what one well-tended field gives in a year. The morning hand-out makes one farmer for every 3 fields while the stores hold less than `food_days` of food for everyone, or when a crop is already in the ground. Villagers can ask for a field when food is short and there's less than one for every 3 of them.
+A field is a building (`content/buildings/field.json`) that grows food through the year (`sim/farming.gd`, the numbers are `farming` in the config). Farmers plant it in spring, tend it for an hour a day in summer and bring in the harvest in autumn. What isn't harvested by winter is lost, and a crop that nobody tends gives half. `harvest` is what one well-tended field gives in a year. The morning hand-out makes one farmer for every 3 fields while the stores hold food for less than about a year (2.25 times `food_days`), or when a crop is already in the ground. A field that isn't planted in spring feeds nobody until autumn of the next year, so a full store in spring is no reason to skip it. The village puts up fields for the same reason, up to one for every 2 people.
 
 ### Building on their own
 

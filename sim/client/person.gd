@@ -3,13 +3,25 @@ extends Node3D
 ## how fast they go, and this picks the movement, what's in their hands, and how much of it is
 ## worth working out for somebody that far away.
 
+const Gestures := preload("res://client/look/gestures.gd")
 const Moves := preload("res://client/look/moves.gd")
 const People := preload("res://client/look/people.gd")
+const Person := preload("res://client/person.gd")
 const Poser := preload("res://client/look/poser.gd")
 
 ## Movements that only make sense while somebody gets ahead.
-const TRAVELS: Array[String] = ["walk", "carry", "run", "lead_animal"]
+const TRAVELS: Array[String] = [
+	"walk",
+	"carry",
+	"run",
+	"lead_animal",
+	"walk_cane",
+	"limp",
+	"walk_tired",
+	"walk_grumpy",
+]
 const WALK := "walk"
+const RUN := "run"
 const CARRY := "carry"
 ## Standing with something in both arms: the quiet `stand`, with the arms of `carry`.
 const HOLD := "hold_still"
@@ -29,9 +41,6 @@ const NEAR := 25.0
 const FAR := 60.0
 const FRAMES := {0: 1, 1: 2, 2: 4}
 
-## Gestures that take two.
-const FOR_TWO: Array[String] = ["argue", "hug", "hold_hands", "propose", "kiss"]
-
 ## Who they are, as in Looks.of().
 var who: Dictionary
 var is_seated := false
@@ -45,10 +54,10 @@ var _start: float
 var _word := ""
 var _item := ""
 var _hook: Node3D  # holds the item in their arms
-var _gesture := ""
 var _seen_gesture := ""
-var _gesture_left := 0.0
 var _paced := 0.0  # the speed that their steps are set to
+var _gait := WALK
+var _top_speeds := {}  # movement -> metres a second
 var _changed_for := 0.0  # seconds since the last new movement
 var _ground := Callable()
 var _is_on_ground := false
@@ -86,14 +95,9 @@ func act(doing: String, carrying: String, speed: float) -> void:
 	var has_load := not carrying.is_empty() or doing == CARRY
 	var word := doing
 	if is_moving:
-		var is_travel := doing in TRAVELS and doing in _people.moves.data
-		word = CARRY if has_load else doing if is_travel else WALK
+		word = CARRY if has_load else _own_walk(doing)
 	elif doing.is_empty() or doing in TRAVELS:
 		word = HOLD if has_load else Moves.QUIET
-	elif not _gesture.is_empty():
-		word = _gesture
-	if is_moving:
-		stop_gesture()
 	word = _people.moves.known(word)
 	var item := carrying if word in [CARRY, HOLD] else ""
 	if word != _word or item != _item:
@@ -104,28 +108,63 @@ func act(doing: String, carrying: String, speed: float) -> void:
 		_people.moves.pace(_body, word, who["size"], speed)
 
 
-## The sim's `gesture`, which it sends for a while: it's played once. It has to wait for free
-## hands and standing feet, and one without a movement is left out.
-func gesture(word: String) -> void:
+## How they go when there's nothing else about it: they walk, or run if they `may_run`. Returns
+## how fast that is at most, in metres a second.
+func set_gait(doing: String, carrying: String, may_run: bool) -> float:
+	var can_run: bool = RUN in _people.moves.data and who["size"] != "elder"
+	_gait = RUN if may_run and can_run else WALK
+	if not carrying.is_empty() or doing == CARRY:
+		return _top_speed(CARRY)
+	return _top_speed(_own_walk(doing))
+
+
+## The sim's own word for how they go, like `limp`, or else the plain one.
+func _own_walk(doing: String) -> String:
+	var is_own: bool = doing in TRAVELS and doing not in [WALK, RUN, CARRY]
+	return doing if is_own and doing in _people.moves.data else _gait
+
+
+func _top_speed(word: String) -> float:
+	if word not in _top_speeds:
+		var seconds: float = _people.moves.data[word]["seconds"]
+		_top_speeds[word] = _people.moves.metres(_body, word, who["size"]) / seconds * Moves.FASTEST
+	return _top_speeds[word]
+
+
+## The sim sends the same `gesture` for a few minutes, and it's played once, on top of what they
+## do. `other` is who they do it with. An unknown one does nothing.
+func gesture(word: String, other: Person = null) -> void:
 	if word == _seen_gesture:
 		return
-	if word.is_empty() or word not in _people.moves.data:
-		if not word.is_empty():
-			_people.moves.known(word)  # says so in the log
-		_seen_gesture = word
-		stop_gesture()
-	elif _word not in [WALK, CARRY, HOLD] and _people.moves.data[_word].get("stands", true):
-		_seen_gesture = word
-		_gesture = word
-		_gesture_left = _people.moves.data[word]["seconds"]
+	_seen_gesture = word
+	if not word.is_empty():
+		var with: Node3D = null if other == null else other._body
+		_people.gestures.play(_body, word, who["size"], with)
 
 
 func stop_gesture() -> void:
-	_gesture = ""
+	_people.gestures.stop(_body)
 
 
-func needs_partner() -> bool:
-	return _gesture in FOR_TWO
+func takes_two(word: String) -> bool:
+	return "pair" in _people.gestures.data.get(word, {})
+
+
+## Whether a gesture takes two who are close together, and these two may do it.
+func is_for_two(word: String, other: Person) -> bool:
+	var about: Dictionary = _people.gestures.data.get(word, {})
+	var are_grown := Gestures.is_grown(_body) and Gestures.is_grown(other._body)
+	return takes_two(word) and (are_grown or not about.get("grown", false))
+
+
+## Where the two of them stand for it, and which way they look: [[place, turn], [place, turn]].
+func places_for(word: String, other: Person) -> Array:
+	return _people.gestures.places(word, self, other)
+
+
+## How long a gesture takes, in seconds.
+func seconds_of(word: String) -> float:
+	return _people.gestures.data[word]["seconds"]
 
 
 ## The movement they're in, and what's in their hands, for tests.
@@ -159,9 +198,6 @@ func stand_on(ground: Callable) -> void:
 ## `distance` is how far the camera is, and INF for somebody it can't see.
 func advance(delta: float, distance: float) -> void:
 	_changed_for += delta
-	_gesture_left -= delta
-	if _gesture_left <= 0.0:
-		stop_gesture()
 	_waiting += delta
 	if distance == INF:
 		return
@@ -186,7 +222,7 @@ func _play(word: String, item: String) -> void:
 	for mesh: MeshInstance3D in _meshes:
 		mesh.visible = mesh.name.left(-5) in shown
 	if _hook != null:
-		_hook.queue_free()
+		_hook.free()  # at once, because gestures ask whether hands are full
 		_hook = null
 	if not item.is_empty() and _has_model(item):
 		var thing: Dictionary = {"model": item, "parts": ["carried"]}

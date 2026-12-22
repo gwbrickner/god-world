@@ -121,10 +121,16 @@ def check(name: str, known: dict, moves: dict) -> None:
             worst[key] = (deep, when)
 
     for doing, moments in known["moves"].items():
-        tool = moves[doing.split("@")[0]].get("with", "none")
+        tool = moves.get(doing.split("@")[0], {}).get("with", "none")
+        # Gestures are checked with the longest tool. Children only have toys.
+        long = "toy" if "child" in name else "pick"
+        tool = long if doing.endswith("@right") else tool
         for i, numbers in enumerate(moments):
             bones = matrices(numbers) @ back
             when = i / len(moments)
+            if known.get("animal"):
+                note((doing, "the body", "ground"), -body.bent("body", bones)[:, 1].min(), when)
+                continue
             hands = [body.bent(part, bones)[np.char.startswith(body.leads[part], "wrist_")] for part in ("body",)]
             probes = {"a hand": np.concatenate(hands)}
             # Baskets hang on an arm, so they touch.
@@ -146,6 +152,7 @@ def check(name: str, known: dict, moves: dict) -> None:
 
 if __name__ == "__main__":
     given = sys.argv[sys.argv.index("--") + 1 :]
+    # Animals are only checked against the ground.
     everyone = json.loads(Path(given[0]).read_text(encoding="utf-8"))
     movements = json.loads((FOLDER / "moves.json").read_text(encoding="utf-8"))
     for one in given[1:] or everyone:

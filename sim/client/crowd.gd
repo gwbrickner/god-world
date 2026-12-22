@@ -4,7 +4,9 @@ extends Node3D
 
 const Looks := preload("res://client/looks.gd")
 const ModelLibrary := preload("res://client/model_library.gd")
+const Names := preload("res://client/names.gd")
 const Person := preload("res://client/person.gd")
+const Trail := preload("res://client/trail.gd")
 const ViewModel := preload("res://client/view_model.gd")
 const Workplaces := preload("res://client/workplaces.gd")
 
@@ -25,17 +27,35 @@ const LOOKS_EVERY := 0.25
 ## How close people are who talk with each other, or do something for two.
 const TALK_REACH := 4.0
 const PAIR_REACH := 2.5
-## Farther than this in one frame is no walk: they were put there.
-const JUMP := 3.0
+## Which way people go when the sim's are faster than legs: a letter of walking.json. An
+## argument like `--walking=B` after `--` picks another one for this run.
+const WALKING := "res://client/look/walking.json"
+const WALKING_ARG := "--walking="
+const RUN := "B"
+const SLIDE := "C"
+const CHILDREN: Array[String] = ["small_child", "child"]
+const GETS_WET: Array[String] = ["rain", "storm"]
 const TALK := "talk"
 const MOURN := "mourn"
+const PROPOSE := "propose"
+
+
+## Two people who do a gesture together: first they go to their places, and then they do it.
+class Pair:
+	extends RefCounted
+	var word := ""
+	var places := {}  # villager id -> [where, which way they look, in degrees]
+	var has_begun := false
+	var seconds := 0.0  # until it's over
 
 
 ## How somebody stands and moves right now.
 class Pose:
 	extends RefCounted
-	var at := Vector2.INF  # where the sim has them
-	var aside := Vector2.ZERO  # from there to where they're drawn
+	var trail := Trail.new()
+	var was_put := true  # at once, instead of walking there
+	var aside := Vector2.ZERO  # from the trail to where they're drawn, at their work
+	var carried := ""  # as in the last snapshot
 	var goal := Vector2.ZERO  # what `aside` is on the way to
 	var step := 0.0  # and how fast
 	var up := 0.0  # on a floor above the ground
@@ -45,8 +65,12 @@ class Pose:
 	var feet := Vector3.ZERO  # where they're drawn
 	var company := ""  # who they're with, or ""
 	var looks_again_in := 0.0  # seconds until they look for company
+	var pair: Pair  # what they do together with somebody, or null
+	var tried := ""  # the gesture for two that's been dealt with
 	var is_still_for := STOPS_AFTER
 
+
+var way: String = JSON.parse_string(FileAccess.get_file_as_string(WALKING))["way"]
 
 ## What's drawn, by villager id. The first child is always the label.
 var bodies: Dictionary[String, Node3D] = {}
@@ -62,6 +86,9 @@ var _drawn_static := 0
 func _init(model: ViewModel, library: ModelLibrary) -> void:
 	_model = model
 	_library = library
+	for argument in OS.get_cmdline_user_args():
+		if argument.begins_with(WALKING_ARG):
+			way = argument.trim_prefix(WALKING_ARG).to_upper()
 
 
 func use_models(library: ModelLibrary) -> void:
@@ -79,6 +106,8 @@ func draw(delta: float, camera: Camera3D, shapes: Dictionary, graves: Array) -> 
 		_send_to_work(shapes, graves)
 	for id in bodies:
 		_move(id, delta)
+	for id in bodies:
+		_find_a_pair(id)
 	for id in bodies:
 		_act(id, delta, camera)
 
@@ -104,11 +133,21 @@ func _meet_everyone() -> void:
 			add_child(bodies[id])
 		if id not in _poses:
 			_poses[id] = Pose.new()
-		bodies[id].visible = not villager.is_inside
+		_go_on(_poses[id], villager)
 	for id: String in _poses.keys():
 		if id not in bodies:
 			_poses.erase(id)
 			_workplaces.leave(id)
+
+
+## A new snapshot says where they are by now.
+func _go_on(pose: Pose, villager: ViewModel.Villager) -> void:
+	if not pose.trail.at.is_finite() or villager.is_put:
+		pose.trail.put(villager.to)
+		pose.was_put = true
+	else:
+		pose.trail.add(villager.to, _model.tick, pose.carried)
+	pose.carried = villager.carrying
 
 
 ## Whoever works at something steps up to it. That's known before they get there, so they walk
@@ -145,27 +184,30 @@ func _at_a_grave(from: Vector2, graves: Array, away: float) -> Workplaces.Stand:
 func _move(id: String, delta: float) -> void:
 	var pose := _poses[id]
 	var villager := _model.villagers[id]
-	var at := _model.position_of(id)
-	var walks := _model.speed_of(id)
+	var before := pose.trail.at + pose.aside
+	pose.trail.go(
+		delta, _top_speed(id), _model.seconds_left(), _model.tick, _model.seconds_per_tick()
+	)
 	var goal := Vector2.ZERO
 	var goal_up := 0.0
 	# Only the last steps lead to their work: until then they go where the sim says.
-	if pose.stand != null and walks == 0.0:
+	if pose.pair != null and pose.trail.is_there():
+		var place: Vector3 = pose.pair.places[id][0]
+		goal = Vector2(place.x, place.z) - villager.to
+	elif pose.stand != null and pose.trail.is_there():
 		goal = pose.stand.at - villager.to
 		goal_up = pose.stand.up
-	var before := pose.at + pose.aside
-	var is_put_there := not pose.at.is_finite() or walks == 0.0 and pose.at.distance_to(at) > JUMP
-	if is_put_there:
+	if pose.was_put:
+		pose.was_put = false
 		pose.aside = goal
 		pose.up = goal_up
-		before = at + goal
+		before = pose.trail.at + goal
 	if pose.goal != goal:
 		pose.goal = goal
 		pose.step = maxf(pose.aside.distance_to(goal) / STEP_SECONDS, SLOWEST_STEP)
 	pose.aside = pose.aside.move_toward(goal, pose.step * delta)
 	pose.up = move_toward(pose.up, goal_up, pose.step * delta)
-	pose.at = at
-	var moved := at + pose.aside - before
+	var moved := pose.trail.at + pose.aside - before
 	if moved.length() > 0.0005 and delta > 0.0:
 		pose.speed = moved.length() / delta
 		pose.is_still_for = 0.0
@@ -174,8 +216,27 @@ func _move(id: String, delta: float) -> void:
 		pose.is_still_for += delta
 		if pose.is_still_for >= STOPS_AFTER:
 			pose.speed = 0.0
+	villager.behind = pose.trail.at - _model.position_of(id)
 	villager.aside = Vector3(pose.aside.x, pose.up, pose.aside.y)
+	# Whoever goes inside is seen until they get there.
+	villager.is_drawn = not villager.is_inside or not pose.trail.is_there()
+	bodies[id].visible = villager.is_drawn
 	pose.feet = _model.drawn_at(id)
+
+
+## How fast somebody may go before they fall behind the sim, in metres a second.
+func _top_speed(id: String) -> float:
+	var person := bodies[id] as Person
+	if person == null or way == SLIDE or _model.speed["mode"] == "fast":
+		return INF
+	var pose := _poses[id]
+	var villager := _model.villagers[id]
+	var is_in_a_hurry: bool = (
+		villager.doing == Person.RUN
+		or person.who["size"] in CHILDREN
+		or _model.weather.get("kind", "") in GETS_WET
+	)
+	return person.set_gait(villager.doing, pose.trail.carrying(), way == RUN and is_in_a_hurry)
 
 
 func _act(id: String, delta: float, camera: Camera3D) -> void:
@@ -193,32 +254,94 @@ func _act(id: String, delta: float, camera: Camera3D) -> void:
 	if not body.visible:
 		return
 	if pose.speed == 0.0:
-		_look_at_company(id, person, delta)
+		_look_at_company(id, delta)
 	body.rotation.y = pose.facing
 	# A floor is flat, and so is the ground without a function.
 	person.stand_on(Callable() if pose.up > 0.0 else _model.hills.height_at)
-	person.gesture(villager.gesture)
-	person.act(villager.doing, villager.carrying, pose.speed)
+	# Nobody hugs the air.
+	if pose.pair == null and not person.takes_two(villager.gesture):
+		person.gesture(villager.gesture)
+	_do_together(id, person, delta)
+	var is_there := pose.trail.is_there()
+	person.act(villager.doing, villager.carrying if is_there else pose.trail.carrying(), pose.speed)
 	person.advance(delta, _distance(camera, feet))
 
 
-## People turn to their work, or to whoever they're with. A gesture for two ends when the other
-## one goes.
-func _look_at_company(id: String, person: Person, delta: float) -> void:
+## A new gesture for two needs somebody who stands close by. Both go to their places for it.
+func _find_a_pair(id: String) -> void:
+	var pose := _poses[id]
+	var word := _model.villagers[id].gesture
+	if word == pose.tried:
+		return
+	var person := bodies[id] as Person
+	pose.tried = ""
+	if person == null or word.is_empty() or pose.speed > 0.0 or pose.pair != null:
+		return
+	var other := _closest_company(id, PAIR_REACH)
+	if other.is_empty() or _poses[other].pair != null or not bodies[id].visible:
+		return
+	var partner := bodies[other] as Person
+	if not person.is_for_two(word, partner):
+		return
+	var pair := Pair.new()
+	pair.word = word
+	pair.seconds = person.seconds_of(word)
+	var places := person.places_for(word, partner)
+	pair.places = {id: places[0], other: places[1]}
+	for one: String in pair.places:
+		_poses[one].pair = pair
+		_poses[one].tried = word
+
+
+## Once both are at their places it begins. It's over when its time is up, or when one of them
+## goes: then the kit lets the other one go too.
+func _do_together(id: String, person: Person, delta: float) -> void:
+	var pair := _poses[id].pair
+	if pair == null:
+		return
+	var ids := pair.places.keys()
+	var is_first: bool = ids[0] == id
+	var are_both_here := ids.all(
+		func(one: String) -> bool:
+			return one in bodies and bodies[one].visible and _poses[one].trail.is_there()
+	)
+	if not are_both_here or pair.seconds <= 0.0:
+		if not are_both_here:
+			person.stop_gesture()
+		_poses[id].pair = null
+		return
+	if pair.has_begun:
+		pair.seconds -= delta if is_first else 0.0
+	elif is_first and ids.all(func(one: String) -> bool: return _is_in_place(one)):
+		pair.has_begun = true
+		var partner := bodies[ids[1]] as Person
+		person.gesture(pair.word, partner)
+		# Whoever is asked only listens.
+		if pair.word != PROPOSE:
+			partner.gesture(pair.word, person)
+
+
+func _is_in_place(id: String) -> bool:
+	var place: Array = _poses[id].pair.places[id]
+	var way: Vector3 = place[0] - _poses[id].feet
+	var is_turned := absf(angle_difference(_poses[id].facing, deg_to_rad(place[1]))) < 0.15
+	return Vector2(way.x, way.z).length() < 0.03 and is_turned
+
+
+## People turn to their work, or to whoever they're with.
+func _look_at_company(id: String, delta: float) -> void:
 	var pose := _poses[id]
 	var villager := _model.villagers[id]
-	var is_pair := person.needs_partner()
-	if is_pair or villager.doing == TALK:
-		var reach := PAIR_REACH if is_pair else TALK_REACH
+	if pose.pair != null:
+		pose.facing = _turned(pose.facing, deg_to_rad(pose.pair.places[id][1]), delta)
+	elif villager.doing == TALK:
 		pose.looks_again_in -= delta
-		if not _is_company(pose, pose.company, reach):
+		if not _is_company(pose, pose.company, TALK_REACH):
 			pose.company = ""
-			if is_pair or pose.looks_again_in <= 0.0:
+			if pose.looks_again_in <= 0.0:
 				pose.looks_again_in = LOOKS_EVERY
-				pose.company = _closest_company(id, reach)
-		if pose.company.is_empty():
-			person.stop_gesture()
-		else:
+				pose.company = _closest_company(id, TALK_REACH)
+		if not pose.company.is_empty():
 			var way := _poses[pose.company].feet - pose.feet
 			pose.facing = _turned(pose.facing, atan2(way.x, way.z), delta)
 	elif pose.stand != null:
@@ -286,13 +409,9 @@ func _capsule(family: int) -> MeshInstance3D:
 
 
 func _add_label(body: Node3D, text: String) -> void:
-	var label := Label3D.new()
-	label.text = text
-	label.font_size = 64
-	label.outline_size = 16
-	label.pixel_size = 0.012
-	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	label.position.y = (Person.HEIGHT if body is Person else ViewModel.HEIGHT / 2.0) + 0.5
+	var label := Names.label(text)
+	label.position.y = (Person.HEIGHT if body is Person else ViewModel.HEIGHT / 2.0) + 0.3
+	Names.fade(label)
 	body.add_child(label)
 	body.move_child(label, 0)
 
