@@ -13,11 +13,24 @@
     "lamplight": "#FFD267",
     "snow": "#FBFDFE"
   },
+  "people": {
+    "skin_1": "#F6D3B0",
+    "skin_2": "#E8B888",
+    "skin_3": "#CC9060",
+    "skin_4": "#9E673F",
+    "skin_5": "#7D5136",
+    "hair_1": "#D8A74E",
+    "hair_2": "#AE5529",
+    "hair_3": "#6E4527",
+    "hair_4": "#3B2B24",
+    "hair_elder": "#B8B1A8",
+    "eyes": "#2E1F1A"
+  },
   "light": {
     "sun": "#FFF1E0",
     "sun_glow": "#FFF1CF",
-    "shade_from_above": "#AEB6EA",
-    "shade_from_below": "#E2C8A6"
+    "shade_from_above": "#BFC0DE",
+    "shade_from_below": "#EACB9E"
   },
   "seasons": {
     "spring": {

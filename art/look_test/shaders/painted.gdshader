@@ -1,7 +1,8 @@
 shader_type spatial;
 // One palette colour, painted: brush strokes, a darker foot, and bevels worn a
 // little lighter. A mesh marks its bevels in the vertex colour: red is 1 on flat
-// parts and 0 in the middle of a bevel.
+// parts and 0 in the middle of a bevel. Where blue is 0, green is the part's own
+// tone, so no two stones or planks are quite the same.
 render_mode specular_disabled;
 
 #include "paint.gdshaderinc"
@@ -32,6 +33,7 @@ void fragment() {
 	float height = clamp((local.y - foot_y) / max(top_y - foot_y, 0.001), 0.0, 1.0);
 	float foot = foot_strength * (1.0 - smoothstep(0.0, 1.0, height + (stroke - 0.5) * 0.35));
 	vec3 color = brushed(mix(base_color, foot_color, foot), stroke, stroke_strength);
+	color *= mix(mix(0.80, 1.14, COLOR.g), 1.0, COLOR.b);
 	// Dabs along the bevel, not a line: a full line looks like a glossy highlight.
 	float dab = smoothstep(0.48, 0.66, noise3(local * 2.6 + origin + 21.0));
 	color *= 1.0 + (1.0 - COLOR.r) * dab * wear_strength;

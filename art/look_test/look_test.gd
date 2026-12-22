@@ -1,25 +1,43 @@
 extends Node3D
 ## The look test (#323): one small scene that shows what god-world looks like.
 ##
-## Keys 1, 2 and 3 change the view. `-- --shots` saves a picture of each view to
+## Keys 1 to 4 change the view. `-- --shots` saves a picture of each view to
 ## shots/ and prints the frame time, then quits.
 
 const SHOTS_ARG := "--shots"
+## Which cottage in models/ to show.
+const COTTAGE_ARG := "--cottage="
+## Everything in one grey, to judge the shapes alone.
+const CLAY_ARG := "--clay"
 const SHOT_SIZE := Vector2i(1920, 1080)
 const PATH_POINTS := 24
-const FOOTPRINTS := 16
+const FOOTPRINTS := 24
 const TIMED_FRAMES := 400
 
 ## Where the camera stands, what it looks at, and how wide it sees.
 const VIEWS := {
-	"close": [Vector3(6.6, 2.6, 11.2), Vector3(0.1, 1.75, 0.6), 34.0],
+	"close": [Vector3(7.3, 2.9, 12.6), Vector3(0.1, 1.95, 0.6), 35.0],
 	"above": [Vector3(26.0, 27.0, 36.0), Vector3(0.0, 0.0, -1.0), 34.0],
-	"low": [Vector3(3.6, 0.5, 9.2), Vector3(-0.3, 1.9, 0.0), 46.0],
+	"low": [Vector3(3.9, 0.5, 10.4), Vector3(-0.3, 2.1, 0.0), 47.0],
+	"people": [Vector3(3.0, 1.0, 7.6), Vector3(0.55, 0.72, 4.0), 30.0],
 }
+
+## The colour a paint turns to at its foot, and the heights where it starts and ends.
+const FEET := {
+	"wall_lit": ["wall_shaded", 0.0, 1.2],
+	"timber": ["dark_wood", 0.0, 2.2],
+	"roof": ["roof_edge", 1.4, 3.4],
+}
+
+const CLAY := Color(0.72, 0.71, 0.70)
+
+const GROWER := Vector2(1.75, 4.2)
+const WOODCUTTER := Vector2(-1.35, 3.9)
 
 const SUN_ANGLES := Vector2(25.0, 66.0)
 
 var _palette := Palette.new("summer")
+var _paints := {}
 var _camera := Camera3D.new()
 var _noise := FastNoiseLite.new()
 var _sun_direction := Vector3.UP
@@ -37,7 +55,8 @@ func _ready() -> void:
 	_add_tree(Vector2(10.8, 10.2), 1.15, 2.2)
 	for spot: Array in _far_trees():
 		_add_tree(spot[0], spot[1], spot[2])
-	_add_villager(Vector2(1.75, 4.2))
+	_add_model("res://models/grower.glb", GROWER, 22.0)
+	_add_model("res://models/woodcutter.glb", WOODCUTTER, 52.0)
 	add_child(_camera)
 	_show_view("close")
 	print("look-test: scene ready")
@@ -69,8 +88,8 @@ func _add_light() -> void:
 	sun.shadow_opacity = 0.92
 	sun.shadow_blur = 1.4
 	sun.directional_shadow_max_distance = 170.0
-	sun.shadow_normal_bias = 2.6
-	sun.shadow_bias = 0.12
+	sun.shadow_normal_bias = 4.0
+	sun.shadow_bias = 0.2
 	sun.directional_shadow_blend_splits = true
 	add_child(sun)
 
@@ -135,7 +154,9 @@ func _add_ground() -> void:
 
 ## Where the ground gets a soft dark patch: x, z and radius.
 func _footprints() -> PackedVector3Array:
-	var prints := PackedVector3Array([Vector3(1.75, 4.2, 0.55)])
+	var prints := PackedVector3Array()
+	for at: Vector2 in [GROWER, WOODCUTTER]:
+		prints.append(Vector3(at.x, at.y, 0.5))
 	for at: Vector2 in [Vector2(-4.6, 0.6), Vector2(10.8, 10.2)]:
 		prints.append(Vector3(at.x, at.y, 1.3))
 	for spot: Array in _far_trees():
@@ -162,77 +183,54 @@ func _path() -> PackedVector2Array:
 
 
 func _add_house() -> void:
-	var house := Node3D.new()
-	add_child(house)
-	var wall := _paint("wall_lit", "wall_shaded", 0.0, 1.2)
-	wall.set_shader_parameter("foot_strength", 0.2)
-	wall.set_shader_parameter("stroke_strength", 0.06)
-	var roof := _paint("roof", "roof_edge", -1.6, 1.6)
-	var timber := _paint("timber", "dark_wood", 0.0, 2.2)
-	var stone := _paint("stone", "stone", 0.0, 1.0)
+	_add_model("res://models/%s.glb" % _argument(COTTAGE_ARG, "cottage"))
 
-	_add(house, Shapes.rounded_box(Vector3(4.2, 0.32, 5.2), 0.12), stone, Vector3(0, -0.06, 0))
-	_add(house, Shapes.rounded_box(Vector3(4.0, 2.2, 5.0), 0.16), wall, Vector3(0, 0.1, 0))
-	_add(house, Shapes.gable(3.9, 1.95, 4.8), wall, Vector3(0, 3.2, 0))
-	for side: float in [-1.0, 1.0]:
-		var slab := _add(
-			house,
-			Shapes.rounded_box(Vector3(3.75, 0.34, 5.9), 0.16),
-			roof,
-			Vector3(side * 1.27, 2.86, 0.0)
-		)
-		slab.rotation_degrees.z = -45.0 * side
-	_add(
-		house,
-		Shapes.rounded_box(Vector3(0.52, 0.42, 6.05), 0.2),
-		_paint("roof_edge", "roof_edge", 0.0, 1.0),
-		Vector3(0, 4.12, 0)
-	)
-	_add(house, Shapes.rounded_box(Vector3(4.1, 0.24, 0.2), 0.08), timber, Vector3(0, 2.14, 2.45))
-	_add(house, Shapes.rounded_box(Vector3(0.66, 2.0, 0.66), 0.12), stone, Vector3(1.05, 2.9, -1.2))
-	_add(house, Shapes.rounded_box(Vector3(1.04, 1.72, 0.16), 0.07), timber, Vector3(0, 0.1, 2.47))
-	_add(
-		house,
-		Shapes.rounded_box(Vector3(0.8, 1.5, 0.2), 0.08),
-		_paint("clothes_cool", "clothes_cool", 0.0, 1.5),
-		Vector3(0, 0.12, 2.49)
-	)
-	for z: float in [-1.1, 1.1]:
-		var frame := Vector3(0.16, 0.92, 0.92)
-		_add(house, Shapes.rounded_box(frame, 0.07), timber, Vector3(1.98, 0.62, z))
-		var pane := Vector3(0.2, 0.64, 0.64)
-		_add(
-			house,
-			Shapes.rounded_box(pane, 0.06),
-			_paint("lamplight", "lamplight", 0.0, 1.0),
-			Vector3(1.99, 0.76, z)
-		)
+
+## A model from Blender. Each of its materials is named after a palette colour, and
+## gets the painted look here.
+func _add_model(path: String, at := Vector2.ZERO, turn := 0.0, size := 1.0) -> Node3D:
+	var model: Node3D = (load(path) as PackedScene).instantiate()
+	model.position = Vector3(at.x, _height_at(at), at.y)
+	model.rotation_degrees.y = turn
+	model.scale = Vector3.ONE * size
+	add_child(model)
+	for node in model.find_children("*", "MeshInstance3D"):
+		var part := node as MeshInstance3D
+		for surface in part.mesh.get_surface_count():
+			var key := part.mesh.surface_get_material(surface).resource_name
+			if not _paints.has(key):
+				_paints[key] = _model_paint(key)
+			part.set_surface_override_material(surface, _paints[key])
+	return model
+
+
+func _model_paint(key: String) -> ShaderMaterial:
+	var foot: Array = FEET.get(key, [key, 0.0, 1.0])
+	var material := _paint(key, foot[0], foot[1], foot[2])
+	if key == "wall_lit":
+		material.set_shader_parameter("foot_strength", 0.2)
+		material.set_shader_parameter("stroke_strength", 0.06)
+	elif key.begins_with("roof"):
+		# Straw runs down the slope, so the strokes do too.
+		material.set_shader_parameter("stroke_scale", Vector3(0.9, 0.9, 7.0))
+		material.set_shader_parameter("stroke_strength", 0.17)
+	elif key.begins_with("clothes") or key.begins_with("skin") or key.begins_with("hair"):
+		# Small things, so the strokes are smaller too, and soft.
+		material.set_shader_parameter("stroke_scale", Vector3(8.0, 4.0, 8.0))
+		material.set_shader_parameter("stroke_strength", 0.10)
+	return material
+
+
+## The value of a `--name=value` argument.
+func _argument(name_part: String, fallback: String) -> String:
+	for argument in OS.get_cmdline_user_args():
+		if argument.begins_with(name_part):
+			return argument.trim_prefix(name_part)
+	return fallback
 
 
 func _add_tree(at: Vector2, size: float, turn: float) -> void:
-	var tree := Node3D.new()
-	tree.position = Vector3(at.x, _height_at(at), at.y)
-	tree.rotation.y = turn
-	tree.scale = Vector3.ONE * size
-	add_child(tree)
-	var trunk := Shapes.turned(PackedFloat32Array([0.36, 0.24, 0.2, 0.19, 0.17]), 2.2)
-	_add(tree, trunk, _paint("timber", "dark_wood", 0.0, 1.4), Vector3(0, -0.08, 0))
-	var crowns := [
-		[Vector3(0.0, 1.45, 0.0), 1.3, "leaves"],
-		[Vector3(0.75, 1.75, 0.35), 0.92, "second_leaf"],
-		[Vector3(-0.8, 1.9, 0.15), 0.9, "leaves"],
-		[Vector3(0.1, 2.55, -0.1), 0.95, "second_leaf"],
-	]
-	for crown: Array in crowns:
-		var r: float = crown[1]
-		var ball := SphereMesh.new()
-		ball.radius = r
-		ball.height = r * 1.75
-		ball.radial_segments = 40
-		ball.rings = 20
-		var key: String = crown[2]
-		var leaves := _paint(key, "leaves", -r, r)
-		_add(tree, ball, leaves, crown[0] + Vector3.UP * r * 0.875)
+	_add_model("res://models/tree.glb", at, rad_to_deg(turn), size)
 
 
 func _far_trees() -> Array:
@@ -252,34 +250,12 @@ func _far_trees() -> Array:
 	]
 
 
-func _add_villager(at: Vector2) -> void:
-	var villager := Node3D.new()
-	villager.position = Vector3(at.x, _height_at(at), at.y)
-	villager.rotation_degrees.y = 28.0
-	add_child(villager)
-	var body := Shapes.turned(PackedFloat32Array([0.25, 0.265, 0.235, 0.19, 0.14, 0.06]), 0.78)
-	_add(villager, body, _paint("clothes_warm", "clothes_warm", 0.0, 0.7), Vector3.ZERO)
-	var head := SphereMesh.new()
-	head.radius = 0.215
-	head.height = 0.41
-	_add(villager, head, _paint("path", "path", -0.2, 0.2), Vector3(0, 0.88, 0))
-	var hair := SphereMesh.new()
-	hair.radius = 0.228
-	hair.height = 0.4
-	_add(villager, hair, _paint("timber", "timber", -0.2, 0.2), Vector3(0, 0.93, -0.045))
-	for side: float in [-1.0, 1.0]:
-		var eye := SphereMesh.new()
-		eye.radius = 0.024
-		eye.height = 0.056
-		var place := Vector3(side * 0.075, 0.87, 0.2)
-		_add(villager, eye, _paint("dark_wood", "dark_wood", -1.0, 1.0), place)
-
-
 func _paint(key: String, foot_key: String, foot_y: float, top_y: float) -> ShaderMaterial:
 	var material := ShaderMaterial.new()
 	material.shader = load("res://shaders/painted.gdshader")
-	material.set_shader_parameter("base_color", _palette.color(key))
-	material.set_shader_parameter("foot_color", _palette.color(foot_key))
+	var clay := CLAY_ARG in OS.get_cmdline_user_args()
+	material.set_shader_parameter("base_color", CLAY if clay else _palette.color(key))
+	material.set_shader_parameter("foot_color", CLAY if clay else _palette.color(foot_key))
 	material.set_shader_parameter("foot_y", foot_y)
 	material.set_shader_parameter("top_y", top_y)
 	return material

@@ -6,7 +6,7 @@ render_mode specular_disabled;
 #include "paint.gdshaderinc"
 
 const int PATH_POINTS = 24;
-const int FOOTPRINTS = 16;
+const int FOOTPRINTS = 24;
 
 uniform vec3 grass : source_color;
 uniform vec3 near_hills : source_color;
@@ -57,7 +57,7 @@ void fragment() {
 	// Long soft drifts that lie along the land and follow its height.
 	vec3 lie = vec3(dot(at, vec2(0.89, 0.45)) * 0.13, world.y * 0.35, dot(at, vec2(-0.45, 0.89)) * 0.42);
 	float drift = noise3(lie) * 0.6 + noise3(lie * 2.1 + 5.0) * 0.4;
-	stroke = strokes(vec3(at.x, 0.0, at.y), vec3(0.7, 1.0, 1.7), away);
+	stroke = strokes(vec3(at.x, 0.0, at.y), vec3(1.9, 1.0, 1.5), away);
 
 	vec3 color = mix(grass, near_hills, smoothstep(0.30, 0.80, drift) * 0.30);
 	color = mix(color, near_hills, smoothstep(24.0, 66.0, r + (drift - 0.5) * 20.0));
