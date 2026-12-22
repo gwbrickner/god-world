@@ -3,6 +3,7 @@ extends RefCounted
 ## era before. Without one it gives null, and the island view draws a box. So art can arrive
 ## one model at a time. models.json is written by art/to_game.py.
 
+const Forest := preload("res://client/forest.gd")
 const Materials := preload("res://client/look/materials.gd")
 const PlacedModel := preload("res://client/placed_model.gd")
 
@@ -35,8 +36,11 @@ func _init(folder := FOLDER) -> void:
 
 
 ## A place as in `world_static`, or a project as in a snapshot, where it stands. Null without
-## a model.
-func of_place(place: Dictionary) -> PlacedModel:
+## a model. A forest is many of them.
+func of_place(place: Dictionary) -> Node3D:
+	var forest := _forest(place)
+	if forest != null:
+		return forest
 	var model: PlacedModel = null
 	for id in _ids_of(place):
 		model = make(id, place)
@@ -45,7 +49,24 @@ func of_place(place: Dictionary) -> PlacedModel:
 	# A field has no front, so it stays as the sim laid it out.
 	if model != null and (model.has_spot("door") or "w" not in place):
 		model.rotation.y = turn_to_well(Vector2(place["x"], place["z"]))
+	# The sea lies straight outward.
+	if model != null and not is_nan(model.shore):
+		model.rotation.y = atan2(-place["x"], -place["z"])
 	return model
+
+
+func _forest(place: Dictionary) -> Forest:
+	var about: Dictionary = _known.get(ERAS[0], {}).get(place["id"], {})
+	if "trees" not in about:
+		return null
+	var load_model := func(file: String) -> PlacedModel: return _placed(_path(ERAS[0], file), {})
+	for kind: String in ["trees", "stumps", "bushes"]:
+		for file: String in about[kind]:
+			if _scene(_path(ERAS[0], file)) == null:
+				return null
+	var forest := Forest.new(place["id"], place["radius"], about, load_model)
+	forest.position = Vector3(place["x"], 0.0, place["z"])
+	return forest
 
 
 func of_grave(grave: Dictionary) -> PlacedModel:
@@ -56,14 +77,11 @@ func of_grave(grave: Dictionary) -> PlacedModel:
 func make(id: String, thing: Dictionary) -> PlacedModel:
 	for i in range(ERAS.find(era), -1, -1):
 		var about: Dictionary = _known.get(ERAS[i], {}).get(id, {})
-		if about.is_empty():
+		if "files" not in about:
 			continue
-		var scene := _scene("%s/%s/%s.glb" % [_folder, ERAS[i], file_for(thing, about["files"])])
-		if scene == null:
+		var model := _placed(_path(ERAS[i], file_for(thing, about["files"])), about)
+		if model == null:
 			continue
-		if _materials == null:
-			_materials = Materials.new()
-		var model := PlacedModel.new(scene, about, _materials)
 		model.position = Vector3(thing["x"], 0.0, thing["z"])
 		return model
 	return null
@@ -90,6 +108,20 @@ static func _ids_of(place: Dictionary) -> Array[String]:
 		if activity in place.get("provides", []):
 			ids.append(STANDS_FOR[activity])
 	return ids
+
+
+func _path(of_era: String, file: String) -> String:
+	return "%s/%s/%s.glb" % [_folder, of_era, file]
+
+
+## Null when the file isn't there.
+func _placed(path: String, about: Dictionary) -> PlacedModel:
+	var scene := _scene(path)
+	if scene == null:
+		return null
+	if _materials == null:
+		_materials = Materials.new()
+	return PlacedModel.new(scene, about, _materials)
 
 
 func _scene(path: String) -> PackedScene:
