@@ -78,7 +78,8 @@ func test_a_bad_day_makes_a_talk_worse() -> void:
 func test_people_get_used_to_each_other_and_no_more_than_that() -> void:
 	var relationships: RefCounted = _world.relationships
 	_world.talks.count(_tom, _lise, "neutral", _world)
-	assert_almost_eq(relationships.score(_tom, _lise), 0.01, 0.0001)
+	var step: float = _config["talks"]["used_to_step"]
+	assert_almost_eq(relationships.score(_tom, _lise), step, 0.0001)
 	for i in 100:
 		_world.talks.count(_tom, _lise, "neutral", _world)
 	assert_almost_eq(relationships.score(_tom, _lise), 0.3, 0.0001)
@@ -89,12 +90,14 @@ func test_people_get_used_to_each_other_and_no_more_than_that() -> void:
 
 func test_each_step_is_smaller_near_the_ends() -> void:
 	var relationships: RefCounted = _world.relationships
+	var warm: float = _config["relationships"]["warm_step"]
+	var tense: float = _config["relationships"]["tense_step"]
 	relationships.load_rows([["lise", "tom", 0.8]])
 	_world.talks.count(_tom, _lise, "warm", _world)
-	assert_almost_eq(relationships.score(_tom, _lise), 0.8 + 0.05 * 0.2, 0.0001)
+	assert_almost_eq(relationships.score(_tom, _lise), 0.8 + warm * 0.2, 0.0001)
 	relationships.load_rows([["lise", "tom", 0.5]])
 	_world.talks.count(_tom, _lise, "tense", _world)
-	assert_almost_eq(relationships.score(_tom, _lise), 0.5 - 0.08 * 1.5, 0.0001)
+	assert_almost_eq(relationships.score(_tom, _lise), 0.5 - tense * 1.5, 0.0001)
 
 
 func test_a_talk_counts_when_it_starts() -> void:

@@ -136,7 +136,9 @@ func test_without_the_rule_how_it_went_changes_how_they_feel() -> void:
 		var before := _world.relationships.score(a, b)
 		_brain.answer(_world, request, tone)
 		_brain.answer(_world, request, tone)  # only the first counts
-		var step: float = {"warm": 0.05, "tense": -0.08}.get(tone, 0.0)
+		var rules: Dictionary = Content.load_object("config", "world")["relationships"]
+		var steps := {"warm": rules["warm_step"], "tense": -rules["tense_step"]}
+		var step: float = steps.get(tone, 0.0)
 		assert_almost_eq(_world.relationships.score(b, a), before + step, 0.0001, tone)
 
 
