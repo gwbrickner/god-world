@@ -242,9 +242,68 @@ def monument(folder: str) -> None:
     stone.finish(folder, budget=(12000, 3000, 900))
 
 
+def open_fire(folder: str) -> None:
+    """A ring of stones with a fire in it: burning, glowing or cold. fire.gd adds what moves."""
+    place = kit.Building("open_fire", seed=503, part="stones")
+    draw = place.random
+    place.add(kit.turned([(0.56, -0.03), (0.50, 0.015), (0.30, 0.035)], 14), "stone-deep", tone=0.35, lods=(0, 1, 2))
+    for i in range(11):
+        angle = 360 * (i + draw.uniform(-0.14, 0.14)) / 11
+        size = (draw.uniform(0.25, 0.31), draw.uniform(0.18, 0.23), draw.uniform(0.15, 0.23))
+        out = put(0, -draw.uniform(0.50, 0.55), -0.05, draw.uniform(-14, 14))
+        at = Matrix.Rotation(math.radians(angle), 4, "Z") @ out
+        at = at @ Matrix.Rotation(draw.uniform(-0.12, 0.12), 4, "X")
+        place.box(draw.choice(["stone", "stone-light", "stone-dark"]), size, at, 0.055, lods=(0, 1, 2))
+    # Two more pieces of wood, for later.
+    for x, turn in ((0.86, 62), (0.98, 74)):
+        log = put(x, 0.34, 0.05, turn) @ Matrix.Rotation(math.pi / 2, 4, "Y")
+        place.add(kit.turned([(0.045, -0.24), (0.050, 0.0), (0.045, 0.24)], 9), "timber", log)
+        place.add(kit.turned([(0.036, -0.246), (0.036, 0.246)], 9), "path", log)
+
+    def embers(count: int, far: float, paints: tuple, high: float = 0.055) -> None:
+        for i in range(count):
+            angle, r = i * 2.4, far * (i / count) ** 0.5
+            lump = kit.blob(draw.uniform(0.035, 0.060), 0.7, 0.25, 1, i)
+            at = put(r * math.cos(angle), r * math.sin(angle), high)
+            place.add(lump, paints[i % len(paints)], at, lods=(0, 1))
+
+    def stick(a: tuple, b: tuple, thick: float, burnt: float) -> None:
+        a, b = Vector(a), Vector(b)
+        mid = a.lerp(b, 1 - burnt)
+        place.add(kit.tube([a, a.lerp(mid, 0.5), mid], [thick, thick * 1.05, thick], 7), "timber", lods=(0, 1, 2))
+        place.add(kit.tube([mid, mid.lerp(b, 0.6), b], [thick * 1.02, thick * 0.9, thick * 0.5], 7), "stone-deep")
+
+    place.part("burning")
+    embers(10, 0.33, ("stone-deep", "stone-dark"))
+    for i in range(6):
+        angle = math.tau * i / 6 + draw.uniform(-0.2, 0.2)
+        foot = (0.36 * math.cos(angle), 0.36 * math.sin(angle), 0.045)
+        top = (-0.05 * math.cos(angle + 0.5), -0.05 * math.sin(angle + 0.5), draw.uniform(0.27, 0.34))
+        stick(foot, top, draw.uniform(0.036, 0.044), 0.55)
+    place.part("glowing")
+    embers(16, 0.34, ("stone-deep", "stone-dark"))
+    for angle, reach in ((0.3, 0.05), (2.2, -0.02), (3.9, 0.10), (5.2, 0.02)):
+        foot = (0.37 * math.cos(angle), 0.37 * math.sin(angle), 0.055)
+        stick(foot, (reach * math.cos(angle), reach * math.sin(angle), 0.10), 0.036, 0.6)
+    place.part("cold")
+    ash = kit.blob(0.30, 0.22, 0.12, 2, 4)
+    place.add(ash, "stone-light", put(0, 0, 0.03), tone=0.8, lods=(0, 1, 2))
+    embers(9, 0.30, ("stone-deep", "stone-dark"), 0.075)
+    for angle, reach in ((0.7, 0.10), (2.9, 0.02), (4.6, 0.12)):
+        foot = (0.36 * math.cos(angle), 0.36 * math.sin(angle), 0.06)
+        stick(foot, (reach * math.cos(angle), reach * math.sin(angle), 0.105), 0.032, 0.7)
+    for turn in (0, 90, 180, 270):
+        side = Matrix.Rotation(math.radians(turn), 4, "Z") @ Vector((0.0, -0.95, 0.0))
+        place.spot("work", side, turn + 180)
+    place.spot("light", (0.0, 0.0, 0.55))
+    place.spot("smoke", (0.0, 0.0, 0.62))
+    budget = dict.fromkeys(("burning", "glowing", "cold"), (1500, 450, 130))
+    place.finish(folder, budget={"stones": (3500, 900, 260), **budget}, drop=(0.02, 0.06))
+
+
 if __name__ == "__main__":
     into = kit.start()
     chosen = sys.argv[sys.argv.index("--") + 2 :]
-    for make in (well, graves, monument):
+    for make in (well, graves, monument, open_fire):
         if not chosen or make.__name__ in chosen:
             make(into)
