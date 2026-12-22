@@ -17,6 +17,10 @@ var d := 0.0
 ## While it's being built, how far that is (see construction.gd). {} once it's done.
 var project := {}
 
+## Which of its kind's models the app shows: this number modulo how many there are (#382). Chosen
+## when it goes up and saved, so a new model never changes an old house.
+var look := 0
+
 ## How many times as fast food spoils in a village that has this place. Below 1 for a
 ## drying rack.
 var spoil_factor := 1.0
@@ -42,6 +46,13 @@ var gnawed := 0.0:
 
 ## In a house: the tick its lamp goes out. See light.gd.
 var lamp_until := 0
+
+## And until when its fire has wood in the cold, and the last day it had none (cold.gd).
+var fire_until := 0
+var cold_day := -99
+
+## The year whose harvest is better because of silt (floods.gd). 0 for none.
+var silt_year := 0
 
 ## Activities villagers can do here, such as "eat" or "sleep".
 var provides: Array[String] = []
@@ -80,6 +91,12 @@ func setup(content: Dictionary) -> void:
 	project = content.get("project", {}).duplicate(true)
 	resource = content.get("resource", {}).duplicate()
 	_set_left(resource.get("amount", 0.0))
+
+
+## Below 840, which any number of models up to 8 divides, so that the remainder is that of the
+## whole number: a house in an older save keeps the face it had.
+static func look_from(text: String) -> int:
+	return text.hash() % 840
 
 
 func is_built() -> bool:
@@ -154,12 +171,16 @@ func save_state() -> Dictionary:
 		"is_overused": is_overused,
 		"rats": rats,
 		"lamp_until": lamp_until,
+		"fire_until": fire_until,
+		"cold_day": cold_day,
+		"silt_year": silt_year,
 		"has_many_rats": has_many_rats,
 		"gnawed": gnawed,
 		"building": building,
 		"w": w,
 		"d": d,
 		"project": project,
+		"look": look,
 		"spoil_factor": spoil_factor,
 		"spoiling": spoiling,
 		"grows": grows,
@@ -168,6 +189,7 @@ func save_state() -> Dictionary:
 
 
 func load_state(state: Dictionary) -> void:
+	look = int(state.get("look", look_from(id)))  # new in #382, and the app went by the id before
 	setup(state)
 	for item: String in project.get("delivered", {}):  # new in #199
 		project["delivered"][item] = int(project["delivered"][item])
@@ -182,6 +204,9 @@ func load_state(state: Dictionary) -> void:
 	_set_left(state.get("left", left))  # new in #190
 	is_overused = state.get("is_overused", false)  # new in #318
 	lamp_until = int(state.get("lamp_until", 0))  # new in #341
+	fire_until = int(state.get("fire_until", 0))  # these three: new in #345
+	cold_day = int(state.get("cold_day", -99))
+	silt_year = int(state.get("silt_year", 0))
 	rats = state.get("rats", 0.0)  # these three: new in #319
 	has_many_rats = state.get("has_many_rats", false)
 	gnawed = state.get("gnawed", 0.0)

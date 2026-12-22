@@ -63,6 +63,17 @@
           "d": {
             "type": "number",
             "exclusiveMinimum": 0
+          },
+          "amount": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "#382: how much a gathering place holds when it's full, to show how much is left of it. Left out for others and by older sims."
+          },
+          "look": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 999,
+            "description": "#382: which of its kind's models it gets: this number modulo how many there are. Chosen once and saved, so that new models don't change old houses. Left out by older sims: then by the id."
           }
         }
       }

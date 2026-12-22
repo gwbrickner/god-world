@@ -33,7 +33,7 @@ func step(world: RefCounted) -> void:
 		if world.routine.is_very_hungry(villager):
 			villager.minutes_hungry += 1
 		if is_morning:
-			_add_up(villager)
+			_add_up(villager, world)
 
 
 ## Whether they're at work, also on the way there or for the god.
@@ -42,13 +42,14 @@ static func is_working(villager: Villager) -> bool:
 	return villager.activity == "work" or order in [Gathering.GATHER, Construction.BUILD]
 
 
-func _add_up(villager: Villager) -> void:
+func _add_up(villager: Villager, world: RefCounted) -> void:
 	var change: float = (
 		villager.minutes_worked * _rules["per_work_hour"]
 		+ villager.minutes_hungry * _rules["per_hungry_hour"]
 		- villager.minutes_slept * _rules["per_sleep_hour"]
 	)
-	villager.tiredness += change / MINUTES_PER_HOUR
+	villager.tiredness += change / MINUTES_PER_HOUR + world.cold.tiredness_from(villager)
+	villager.hours_cold = 0
 	villager.minutes_worked = 0
 	villager.minutes_slept = 0
 	villager.minutes_hungry = 0

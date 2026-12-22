@@ -12,6 +12,7 @@ const Goals := preload("res://goals.gd")
 const Households := preload("res://households.gd")
 const Habits := preload("res://habits.gd")
 const Items := preload("res://items.gd")
+const Looks := preload("res://looks.gd")
 const Jobs := preload("res://jobs.gd")
 const Meals := preload("res://meals.gd")
 const Place := preload("res://place.gd")
@@ -58,12 +59,18 @@ static func world_static(world: RefCounted) -> Dictionary:
 		known["x"] = place.position.x
 		known["z"] = place.position.y
 		known["provides"] = place.provides
+		known["look"] = place.look
+		if "amount" in place.resource:
+			known["amount"] = int(place.resource["amount"])
 		if not place.building.is_empty():
 			known.merge({"building": place.building, "w": place.w, "d": place.d})
 		places.append(known)
 	var villagers := []
 	for villager: Villager in world.entities_of("villager"):
-		villagers.append({"id": villager.id, "name": villager.name, "family": villager.family})
+		var known := {"id": villager.id, "name": villager.name, "family": villager.family}
+		if not villager.looks.is_empty():
+			known["looks"] = villager.looks.merged({"body": Looks.body(villager, world)})
+		villagers.append(known)
 	return {
 		"island_radius": world.island_radius,
 		"places": places,
@@ -85,6 +92,7 @@ static func snapshot(world: RefCounted, speed: Speed) -> Dictionary:
 		var moving := _current_state(villager, world)
 		moving["x"] = villager.position.x
 		moving["z"] = villager.position.y
+		moving.merge(Looks.now(villager, world))
 		villagers.append(moving)
 	var body := {
 		"time_text": world.time_text(),
