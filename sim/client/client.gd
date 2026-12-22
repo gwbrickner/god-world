@@ -9,6 +9,7 @@ const Graphics := preload("res://client/graphics.gd")
 const Inspector := preload("res://client/inspector.gd")
 const IslandView := preload("res://client/island_view.gd")
 const People := preload("res://client/people.gd")
+const PowerMenu := preload("res://client/power_menu.gd")
 const RecapBox := preload("res://client/recap_box.gd")
 const RequestPanel := preload("res://client/request_panel.gd")
 const SpeedPanel := preload("res://client/speed_panel.gd")
@@ -22,9 +23,17 @@ const SAVE_SECONDS := 30.0
 const DEFAULT_ADDRESS := "godworld-dev:8770"
 const SETTINGS_PATH := "user://client.cfg"
 
+## A right click that moves less than this puts a power away. More is looking around.
+const STILL := 6.0
+## A second quick click after a power does nothing, in milliseconds.
+const SECOND_CLICK := 450
+## The light around a place or a person is this much wider than they are, and at least this wide.
+const AROUND := 1.5
+const LEAST_ROOM := 1.7
+
 const HELP := (
 	"WASD fly · Q/E down, up · Shift faster · right-drag look · wheel zoom\n"
-	+ "click a villager or a grave · Enter to give a command · C for the chronicle"
+	+ "click a villager or a grave · Enter to give a command · C for the chronicle · P for powers"
 )
 
 var model := ViewModel.new()
@@ -35,6 +44,7 @@ var command_box := CommandBox.new()
 var village_column := VillageColumn.new()
 var chronicle := ChronicleWindow.new()
 var recap_box := RecapBox.new()
+var power_menu := PowerMenu.new()
 var view := IslandView.new(model)
 
 ## Opens a web page. A test puts its own here.
@@ -45,6 +55,9 @@ var _status := Label.new()
 var _address := LineEdit.new()
 var _address_row := HBoxContainer.new()
 var _asked_at_tick := -1
+var _wishes := {}  # message id -> the use_power that waits for an answer
+var _used_at := -SECOND_CLICK  # when the last power was
+var _dragged := 0.0  # with the right button, in pixels
 var _shown_address := ""  # where the model's world is from
 var _saved_seconds := 0.0  # since the last tick seen was written down
 
@@ -63,6 +76,7 @@ func _init(address := "", settings_path := SETTINGS_PATH) -> void:
 	inspector.person_chosen.connect(select)
 	chronicle.person_chosen.connect(select)
 	recap_box.close.pressed.connect(func() -> void: model.recap = "")
+	power_menu.used.connect(_on_power_used)
 	command_box.given.connect(_on_command_given)
 	command_box.answered.connect(_on_command_answered)
 	command_box.dismissed.connect(func(id: String) -> void: model.commands.erase(id))
@@ -96,7 +110,11 @@ func _process(delta: float) -> void:
 	village_column.visible = connection.is_open()
 	village_column.show_village(model)
 	command_box.show_commands(model)
-	command_box.visible = connection.is_open()
+	power_menu.show_powers(model)
+	power_menu.visible = connection.is_open()
+	var is_over_panel := get_viewport().gui_get_hovered_control() != null
+	aim_at(Vector2.INF if is_over_panel else get_viewport().get_mouse_position())
+	command_box.visible = connection.is_open() and not power_menu.is_open()
 	_address_row.visible = not connection.is_open()
 	if not connection.address.is_empty():
 		_status.text = status_text()
@@ -106,7 +124,9 @@ func _process(delta: float) -> void:
 func _input(event: InputEvent) -> void:
 	if not event.is_action_pressed("ui_cancel"):
 		return
-	if command_box.input.visible:
+	if power_menu.is_open():
+		power_menu.put_away()
+	elif command_box.input.visible:
 		command_box.close_input()
 	elif recap_box.visible:
 		recap_box.close.pressed.emit()
@@ -115,17 +135,78 @@ func _input(event: InputEvent) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	_watch_right_button(event)
 	if event is InputEventKey and event.pressed and not event.echo:
-		if event.keycode in [KEY_ENTER, KEY_KP_ENTER] and connection.is_open():
+		if event.keycode == KEY_P and connection.is_open() and not power_menu.is_holding():
+			power_menu.button.pressed.emit()
+		elif power_menu.is_open():
+			return
+		elif event.keycode in [KEY_ENTER, KEY_KP_ENTER] and connection.is_open():
 			command_box.open()
 			get_viewport().set_input_as_handled()
 		elif event.keycode == KEY_C and connection.is_open():
 			chronicle.toggle()
 	if event is InputEventMouseButton and event.pressed:
 		get_viewport().gui_release_focus()  # so the keys fly the camera again
-		if event.button_index == MOUSE_BUTTON_LEFT:
+		if event.button_index == MOUSE_BUTTON_LEFT and power_menu.is_open():
+			_point_at(event.position)  # and never selects anybody
+		elif Time.get_ticks_msec() - _used_at < SECOND_CLICK:
+			return
+		elif event.button_index == MOUSE_BUTTON_LEFT:
 			var id := view.villager_at(event.position)
 			select(view.grave_at(event.position) if id.is_empty() else id)
+
+
+## A right click puts the power away, and dragging with it looks around.
+func _watch_right_button(event: InputEvent) -> void:
+	if event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_RIGHT:
+		_dragged += event.relative.length()
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT:
+		if event.pressed:
+			_dragged = 0.0
+		elif _dragged < STILL and power_menu.is_open():
+			power_menu.put_away()
+
+
+## Shows what the power in his hand would be for at this point on the screen.
+func aim_at(at: Vector2) -> void:
+	var where := _meant_at(at) if at.is_finite() else {}
+	if "at" in where:
+		view.aim.mark(model.on_ground(Vector2(where["at"]["x"], where["at"]["z"])))
+	elif "target" in where:
+		var room := view.room_of(where["target"])
+		var wide := maxf(maxf(room.size.x, room.size.z) * AROUND, LEAST_ROOM)
+		view.aim.mark(room.position, Vector3(wide, room.size.y * 2.0 + 2.0, wide))
+	else:
+		view.aim.clear()
+
+
+## What the power in his hand would be for there: {at} or {target}, or {} for nothing it could.
+func _meant_at(screen_position: Vector2) -> Dictionary:
+	match power_menu.power.get("needs", ""):
+		PowerMenu.SPOT:
+			var ground := view.ground_at(screen_position)
+			if ground.is_finite():
+				return {"at": {"x": snappedf(ground.x, 0.01), "z": snappedf(ground.z, 0.01)}}
+		PowerMenu.VILLAGER:
+			var villager := view.villager_for(screen_position)
+			if not villager.is_empty():
+				return {"target": villager}
+		PowerMenu.PLACE:
+			var place := view.place_at(screen_position)
+			var fitting := PowerMenu.places_for(power_menu.power, model)
+			if fitting.any(func(one: Array) -> bool: return one[2] == place):
+				return {"target": place}
+	return {}
+
+
+func _point_at(screen_position: Vector2) -> void:
+	if not power_menu.is_holding():
+		power_menu.put_away()  # the cards are open, and he clicked beside them
+		return
+	var where := _meant_at(screen_position)
+	if not where.is_empty():
+		power_menu.point(where)
 
 
 func select(villager_id: String) -> void:
@@ -181,9 +262,51 @@ func _write_down_seen_tick() -> void:
 func _on_received(type: String, body: Dictionary, tick: int) -> void:
 	if type == "welcome":
 		_asked_at_tick = -1
+		_wishes.clear()
+		view.aim.forget()
+	elif type == "power_result":
+		_on_power_result(body)
+		return
 	model.apply(type, body, tick)
 	if type == "snapshot":
 		_shown_address = connection.address
+
+
+## It says so where he pointed, and nothing looks done before the sim has said it is.
+func _on_power_used(wish: Dictionary) -> void:
+	var id := connection.send("use_power", wish)
+	if id.is_empty():
+		power_menu.say("There's no connection.")
+		return
+	_wishes[id] = wish
+	_used_at = Time.get_ticks_msec()
+	if "at" in wish:
+		var spot := Vector2(wish["at"]["x"], wish["at"]["z"])
+		view.aim.wait_for(id, func() -> Vector3: return model.on_ground(spot))
+	elif "target" in wish:
+		var last := [view.room_of(wish["target"]).position]
+		view.aim.wait_for(id, func() -> Vector3: return _still_at(wish["target"], last))
+
+
+## Where somebody is, or where they were when they've gone.
+func _still_at(id: String, last: Array) -> Vector3:
+	var room := view.room_of(id)
+	if room.has_surface():
+		last[0] = room.position
+	return last[0]
+
+
+func _on_power_result(body: Dictionary) -> void:
+	if body["re"] not in _wishes:
+		return  # not for anything that was done here
+	var wish: Dictionary = _wishes[body["re"]]
+	_wishes.erase(body["re"])
+	if "at" in wish or "target" in wish:
+		view.aim.say(body["re"], body["text"])
+	else:
+		power_menu.say(body["text"])
+	if body["done"] and "target" in wish:
+		view.bless(wish["target"])
 
 
 func _on_speed_chosen(body: Dictionary) -> void:
@@ -265,6 +388,6 @@ func _build_panels() -> CanvasLayer:
 	for text: Label in [_status, help]:
 		text.add_theme_color_override("font_outline_color", Color.BLACK)
 		text.add_theme_constant_override("outline_size", 6)
-	for panel: Control in [top, inspector, command_box, help, chronicle, recap_box]:
+	for panel: Control in [top, inspector, command_box, help, chronicle, recap_box, power_menu]:
 		layer.add_child(panel)
 	return layer
