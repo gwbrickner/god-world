@@ -315,19 +315,19 @@ const EVENING := [
 ]
 ## The animals: which, place and turn. In the evening only the dog and the cat are about.
 const ANIMALS := [
-	[{"kind": "dog", "pose": "walk", "coat": 1}, Vector2(2.75, 6.15), -55.0],
-	[{"kind": "cat", "pose": "sit"}, Vector2(-3.95, 3.15), 60.0],
-	[{"kind": "chicken", "pose": "peck", "coat": 1}, Vector2(-4.9, 5.0), 40.0],
-	[{"kind": "chicken", "coat": 3}, Vector2(-5.7, 4.3), 75.0],
+	[{"kind": "dog", "doing": "wag", "coat": 1}, Vector2(2.75, 6.15), -55.0],
+	[{"kind": "cat", "doing": "sit"}, Vector2(-3.95, 3.15), 60.0],
+	[{"kind": "chicken", "doing": "eat", "coat": 1}, Vector2(-4.9, 5.0), 40.0],
+	[{"kind": "chicken", "doing": "scratch", "coat": 3}, Vector2(-5.7, 4.3), 75.0],
 	[{"kind": "chicken", "part": "rooster", "coat": 2}, Vector2(-6.5, 5.0), 60.0],
 	[{"kind": "chick"}, Vector2(-5.25, 5.45), 10.0],
-	[{"kind": "chick", "pose": "peck"}, Vector2(-4.95, 5.6), -70.0],
+	[{"kind": "chick", "doing": "eat"}, Vector2(-4.95, 5.6), -70.0],
 	[{"kind": "chick"}, Vector2(-5.5, 5.75), 120.0],
-	[{"kind": "goose", "pose": "walk"}, Vector2(4.3, 9.4), 70.0],
-	[{"kind": "goose", "pose": "walk", "coat": 1}, Vector2(3.4, 9.7), 65.0],
-	[{"kind": "sheep", "pose": "graze"}, Vector2(9.0, 12.0), -40.0],
+	[{"kind": "goose", "doing": "eat"}, Vector2(4.3, 9.4), 70.0],
+	[{"kind": "goose", "doing": "stretch", "coat": 1}, Vector2(3.4, 9.7), 65.0],
+	[{"kind": "sheep", "doing": "eat"}, Vector2(9.0, 12.0), -40.0],
 	[{"kind": "sheep", "coat": 1}, Vector2(10.7, 11.1), -65.0],
-	[{"kind": "sheep", "pose": "lie", "coat": 2}, Vector2(10.9, 13.0), -100.0],
+	[{"kind": "sheep", "doing": "lie", "coat": 2}, Vector2(10.9, 13.0), -100.0],
 ]
 ## Lanterns that somebody put down for the evening.
 const LANTERNS: Array[Vector2] = [
