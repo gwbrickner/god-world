@@ -15,6 +15,9 @@ const BUSH_ROOM := 1.2
 ## Trunks stay this far inside the circle, because people walk around it.
 const EDGE := 0.7
 const TRIES := 400
+## From the middle of a trunk to its bark, half a metre up.
+const TRUNKS := {"tree": 0.3, "tree_02": 0.15, "tree_03": 0.16, "old_oak": 0.47}
+const TRUNK := 0.3
 const SMALLEST := 0.9
 const BIGGEST := 1.12
 ## How much they give in the wind, as in the look test.
@@ -22,6 +25,7 @@ const TREE_SWAYS := 0.045
 const BUSH_SWAYS := 0.05
 
 var _trees: Array[PlacedModel] = []
+var _trunks: Array[float] = []
 var _stumps: Array[PlacedModel] = []
 var _spots: Array[Vector2] = []
 var _random := RandomNumberGenerator.new()
@@ -40,6 +44,7 @@ func _init(id: String, radius: float, about: Dictionary, load_model: Callable) -
 		if spot.is_finite():
 			var file := _pick(kinds)
 			_trees.append(_plant(file, spot, TREE_SWAYS, load_model))
+			_trunks.append(TRUNKS.get(file, TRUNK) * _trees[-1].scale.x)
 			oaks += int(file == OAK)
 			if oaks == MOST_OAKS and kinds.size() > 1:
 				kinds.erase(OAK)
@@ -65,6 +70,21 @@ func show_left(count: float) -> void:
 
 func standing() -> int:
 	return _trees.filter(func(tree: PlacedModel) -> bool: return tree.visible).size()
+
+
+## Where the trees are on the island that somebody can chop, by their number.
+func trees() -> Dictionary[int, Vector2]:
+	var found: Dictionary[int, Vector2] = {}
+	for i in _trees.size():
+		if _trees[i].visible:
+			var there := transform * _trees[i].position
+			found[i] = Vector2(there.x, there.z)
+	return found
+
+
+## How thick a tree's trunk is where the axe hits it, in metres.
+func trunk(number: int) -> float:
+	return _trunks[number]
 
 
 func _pick(files: Array) -> String:
