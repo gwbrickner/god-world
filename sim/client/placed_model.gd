@@ -8,6 +8,8 @@ const Materials := preload("res://client/look/materials.gd")
 
 ## A gathering place is `full` above the first share of what it can hold, `half` above the
 ## second, and `low` below that. With nothing left it shows none of them. Placeholders.
+## How long a lamp takes to go on or out, in seconds.
+const LAMP_FADES := 0.5
 const FULL_ABOVE := 2.0 / 3.0
 const HALF_ABOVE := 1.0 / 3.0
 
@@ -31,6 +33,9 @@ var _stages: Array
 var _states: Array
 var _amount: float
 var _darkness := 0.0
+var _is_lit := false
+var _lit := 0.0  # on the way there, from 0 to 1
+var _fade: Tween
 var _size: AABB
 var _smoke: Array[Node3D] = []
 var _lamps: Array[Node3D] = []
@@ -157,11 +162,26 @@ func show_lamp(is_lit: bool) -> void:
 		for spot in _spots("light"):
 			_lamps.append(_put(_materials.lamplight(_lamps.is_empty()), spot))
 		grow_dark(_darkness)
+	if _is_lit == is_lit:
+		return
+	_is_lit = is_lit
+	if _fade != null:
+		_fade.kill()
+	if is_inside_tree():
+		_fade = create_tween()
+		_fade.tween_method(_glow, _lit, float(is_lit), LAMP_FADES)
+	else:
+		_glow(float(is_lit))
+
+
+func _glow(lit: float) -> void:
+	_lit = lit
 	for lamp in _lamps:
-		lamp.visible = is_lit
+		lamp.visible = lit > 0.0
+	grow_dark(_darkness)
 	for part in _parts:
 		for mesh: MeshInstance3D in _parts[part]:
-			mesh.set_instance_shader_parameter("lit", 1.0 if is_lit else 0.0)
+			mesh.set_instance_shader_parameter("lit", lit)
 
 
 ## Lamplight is only as strong as it's dark, from 0 to 1. The windows' glow is the same for the
@@ -169,7 +189,7 @@ func show_lamp(is_lit: bool) -> void:
 func grow_dark(darkness: float) -> void:
 	_darkness = darkness
 	for i in _lamps.size():
-		(_lamps[i] as OmniLight3D).light_energy = _materials.lamp_energy(i == 0) * darkness
+		(_lamps[i] as OmniLight3D).light_energy = _materials.lamp_energy(i == 0) * darkness * _lit
 
 
 ## How far it leans in the wind, for each metre of its height.
@@ -184,7 +204,7 @@ func has_smoke() -> bool:
 
 
 func has_lamplight() -> bool:
-	return _lamps.any(func(lamp: Node3D) -> bool: return lamp.visible)
+	return _is_lit and not _lamps.is_empty()
 
 
 func has_spot(kind: String) -> bool:

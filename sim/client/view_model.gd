@@ -116,6 +116,7 @@ var news: Array = []  # the daily news of the last days, oldest first
 ## What happened while this viewer was away, until it's closed. "" without any.
 var recap := ""
 
+var _date := {}  # the last snapshot, for its season, day and year
 var _request_snapshots := 0
 var _who := {}  # villager id -> their entry in world_static
 var _slide_ticks := 1
@@ -215,6 +216,9 @@ func hour() -> float:
 ## has them as numbers, so they come from `time_text`, "summer day 3, year 1, 21:30".
 func date() -> Dictionary:
 	var found := {"season": SEASONS[1], "day": 5, "is_first": false}
+	if _date.get("season", "") in SEASONS:
+		var is_first: bool = _date["season"] == SEASONS[0] and _date.get("year", 0) == 1
+		return {"season": _date["season"], "day": _date["season_day"], "is_first": is_first}
 	var words := time_text.replace(",", "").split(" ")
 	if words.size() < 5 or words[0] not in SEASONS:
 		return found
@@ -371,6 +375,7 @@ func _apply_snapshot(body: Dictionary, message_tick: int) -> void:
 	snapshot_version += 1
 	requests = body.get("requests", [])
 	time_text = body["time_text"]
+	_date = body
 	weather = body.get("weather", {})
 	minute_of_day = int(body.get("minute_of_day", -1))
 	_apply_speed(body["speed"])

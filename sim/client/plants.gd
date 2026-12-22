@@ -23,7 +23,9 @@ const CELL := 0.5
 ## How many of each there could be. Open land is calm, and the edges of the island are fuller.
 const CLUMPS := 2400
 const DRIFTS := 110
-const FLOWERS := 170
+const FLOWERS := 210
+const PEBBLES := 130
+const SHORE_CLUMPS := 220
 const CLOVER := 90
 const BUSHES := 46
 const ROCKS := 30
@@ -33,11 +35,12 @@ const TREES_FROM := 0.52
 const TREE_ROOM := 3.2
 const LEAVES_PER_TREE := 60
 const BY_A_WALL := 260
+const BY_A_FENCE := 150
 
 const TREE_FILES: Array[String] = ["tree", "tree_02", "tree_03"]
 const FLOWER_KINDS: Array[String] = ["daisy", "poppy", "buttercup", "daisy"]
 const ROCK_KINDS: Array[String] = ["rock", "rock_02"]
-const FLAT_THINGS: Array[String] = ["grass", "clover", "fallen_leaf"]
+const FLAT_THINGS: Array[String] = ["grass", "clover", "fallen_leaf", "dune_grass", "pebbles"]
 ## Never closer to the water's level than this.
 const ABOVE_SEA := 0.35
 const SHORE_FROM := 0.65
@@ -52,6 +55,9 @@ class Plant:
 	var size := 1.0
 	var room := 0.0  # how far from anything it has to be
 
+
+## Less than 1 on weaker graphics cards.
+var thickness := 1.0
 
 var _carpet := Carpet.new()
 var _library: ModelLibrary
@@ -128,26 +134,28 @@ func _wait_for_thinking() -> void:
 		_thinking = -1
 
 
-## `walls` are the footprints of buildings by place id, and `busy` every other spot where nothing
-## grows. It shows over the next frames.
-func grow(walls: Dictionary, busy: Array[Rect2]) -> void:
-	_news = [walls, busy]
+## `walls` are the footprints of buildings by place id, `fences` those of what has a fence, and
+## `busy` every spot except the walls where nothing grows. It shows over the next frames.
+func grow(walls: Dictionary, busy: Array[Rect2], fences := {}) -> void:
+	_news = [walls, busy, fences]
 
 
 ## Only the squares around what's different are looked at again.
 func _hear_news() -> void:
 	var walls: Dictionary = _news[0]
 	var busy: Array[Rect2] = _news[1]
+	var fences: Dictionary = _news[2]
 	_news = []
 	if _all.is_empty():
 		return
+	var edges := walls.merged(fences)
 	for id: String in _beside.keys():
-		if id not in walls or _beside_walls[id] != walls[id]:
+		if id not in edges or _beside_walls[id] != edges[id]:
 			_beside.erase(id)
-	for id: String in walls:
+	for id: String in edges:
 		if id not in _beside:
-			_beside[id] = _along_walls(id, walls[id])
-			_beside_walls[id] = walls[id]
+			_beside[id] = _along_edges(id, edges[id], id in fences)
+			_beside_walls[id] = edges[id]
 	_to_do.merge(_mark_taken(walls, busy))
 
 
@@ -207,8 +215,9 @@ func _look_at_squares(squares: Array) -> void:
 ## Fewer tufts and flowers in autumn, and nearly none in winter.
 func show_season(look: Dictionary) -> void:
 	_look = look
-	var share := _library.materials().strength("plants") if _library != null else 1.0
+	var share := thickness
 	if _library != null:
+		share *= _library.materials().strength("plants")
 		_library.materials().carpet().set_shader_parameter("share", look["tufts"] * share)
 	for square: Vector2i in _drawn:
 		for many: MultiMeshInstance3D in _drawn[square]:
@@ -228,11 +237,11 @@ func count(kind: String) -> int:
 
 static func _share_of(kind: String, look: Dictionary) -> float:
 	match kind:
-		"grass", "tall_grass":
+		"grass", "tall_grass", "dune_grass":
 			return look["tufts"]
 		"fallen_leaf":
 			return look["litter"]
-		"bush", "rock", "rock_02":
+		"bush", "rock", "rock_02", "pebbles":
 			return 1.0
 	return look["flowers"]
 
@@ -265,7 +274,12 @@ func _think_of_plants() -> void:
 			_add(_plant("tall_grass", middle + off, 0.7, 1.3, random))
 	for i in FLOWERS:
 		var kind := FLOWER_KINDS[random.randi() % FLOWER_KINDS.size()]
-		_clump(kind, _somewhere(random), random.randi_range(4, 8), 0.4, random)
+		_clump(kind, _somewhere(random), random.randi_range(7, 18), 0.6, random)
+	for i in SHORE_CLUMPS:
+		var kind := "tall_grass" if i % 3 else "dune_grass"
+		_clump(kind, _somewhere(random, 0.86), random.randi_range(5, 12), 0.5, random)
+	for i in PEBBLES:
+		_add(_plant("pebbles", _somewhere(random), 0.6, 1.3, random))
 	for i in CLOVER:
 		_add(_plant("clover", _somewhere(random), 0.8, 1.6, random))
 	for i in BUSHES:
@@ -281,11 +295,12 @@ func _think_of_plants() -> void:
 		_mix(_all[square], random)
 
 
-func _along_walls(id: String, walls: Rect2) -> Array:
+## Grass along a wall, and high grass with flowers along a fence.
+func _along_edges(id: String, walls: Rect2, is_fence: bool) -> Array:
 	var random := RandomNumberGenerator.new()
 	random.seed = ("walls" + _seed + id).hash()
 	var found := []
-	for i in BY_A_WALL:
+	for i in BY_A_FENCE if is_fence else BY_A_WALL:
 		var side := random.randi() % 4
 		var along := random.randf()
 		var out := 0.08 + absf(random.randfn(0.0, 0.28))
@@ -297,7 +312,8 @@ func _along_walls(id: String, walls: Rect2) -> Array:
 				at = walls.position + Vector2(-out, walls.size.y * along)
 			3:
 				at = walls.position + Vector2(walls.size.x + out, walls.size.y * along)
-		var kind := "grass" if i % 9 else FLOWER_KINDS[random.randi() % FLOWER_KINDS.size()]
+		var grass := "tall_grass" if is_fence and i % 2 else "grass"
+		var kind := grass if i % 9 else FLOWER_KINDS[random.randi() % FLOWER_KINDS.size()]
 		found.append(_plant(kind, at, 0.7, 1.3 if i % 7 else 1.9, random))
 	return found
 

@@ -28,8 +28,8 @@ vec3 meadow_color(vec2 at, float height, float stroke, float shade) {
 	float broken = patches(vec3(at.x * 0.52, 21.0, at.y * 0.61)) - 0.5;
 	float field = patches(vec3(at.x * 0.085, 3.0, at.y * 0.11)) + (stroke - 0.5) * 0.05 + broken * 0.20;
 	float dry = patches(vec3(at.x * 0.13 + 40.0, 8.0, at.y * 0.10)) + (stroke - 0.5) * 0.05 + broken * 0.42;
-	color = mix(color, meadow, smoothstep(0.46, 0.58, field) * 0.72 * open_grass);
-	color = mix(color, mix(near_hills, path_color, 0.22), smoothstep(0.60, 0.72, dry - 0.04) * 0.42 * open_grass);
+	color = mix(color, meadow, smoothstep(0.46, 0.58, field) * 0.85 * open_grass);
+	color = mix(color, mix(near_hills, path_color, 0.22), smoothstep(0.60, 0.72, dry - 0.04) * 0.58 * open_grass);
 	// Clover: low, dark and round, in spots of a few steps across.
 	float clover = patches(vec3(at.x * 0.31 + 9.0, 15.0, at.y * 0.29)) + broken * 0.22;
 	float leaves = noise3(vec3(at.x * 7.0, 2.0, at.y * 7.0));

@@ -292,6 +292,11 @@ func _build_ground() -> void:
 	add_child(_ground)
 
 
+## From 0 to 1, for weaker graphics cards.
+func thin_plants(share: float) -> void:
+	_plants.thickness = share
+
+
 ## Paths where people walk, and shade beside the walls.
 func _mark_ground() -> void:
 	var walls: Array[Rect2] = []
@@ -435,6 +440,7 @@ func _plant() -> void:
 		return
 	_planted = now
 	var walls := {}
+	var fences := {}
 	var busy := _model.worn.cells_above(WORN_MOST)
 	for id in place_shapes:
 		var model := place_shapes[id] as PlacedModel
@@ -443,8 +449,12 @@ func _plant() -> void:
 		var door := model.door()
 		if door == null:
 			busy.append(_ground_of(box_of(model)))
+			if id in _model.fields:
+				fences[id] = busy[-1]
 			continue
 		walls[id] = _ground_of(model.transform * model.walls())
+		if _drawn_places[id].get("building") == PEN:
+			fences[id] = walls[id]
 		var step := model.transform * (door.position + Vector3(0.0, 0.0, DOOR_ROOM.y / 2.0))
 		busy.append(Rect2(Vector2(step.x, step.z) - DOOR_ROOM / 2.0, DOOR_ROOM))
 	for shape: Node3D in project_shapes.values():
@@ -453,7 +463,7 @@ func _plant() -> void:
 		busy.append(
 			Rect2(Vector2(shape.position.x, shape.position.z) - GRAVE_ROOM / 2.0, GRAVE_ROOM)
 		)
-	_plants.grow(walls, busy)
+	_plants.grow(walls, busy, fences)
 
 
 static func _ground_of(box: AABB) -> Rect2:
