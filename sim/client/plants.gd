@@ -10,6 +10,8 @@ const ModelSet := preload("res://client/look/model_set.gd")
 ## Drawn together in squares this wide, so that what's out of view costs nothing.
 const SQUARE := 14.0
 const FADES_AT := 70.0
+## So many are looked at in one frame after a change. All of them at once would be seen.
+const SQUARES_A_FRAME := 5
 ## The map of where nothing grows, in cells to a side and metres for each.
 const WIDE := 256
 const CELL := 0.5
@@ -55,6 +57,7 @@ var _trees: Array[Plant] = []
 var _beside: Dictionary[String, Array] = {}  # place id -> the plants along its walls
 var _taken := PackedByteArray()
 var _blocked := PackedByteArray()  # the same without the walls: grass comes right up to them
+var _to_do := {}  # squares where something is different, for the next frames
 var _areas := {}  # everything that was in the way last time
 var _drawn: Dictionary[Vector2i, Array] = {}  # square -> its MultiMeshInstance3Ds
 var _drawn_trees: Dictionary[Plant, Node3D] = {}
@@ -81,6 +84,7 @@ func start(library: ModelLibrary, world: String, radius: float) -> void:
 	_all.clear()
 	_trees.clear()
 	_hills_version = -1
+	_to_do.clear()
 	if library.people() != null:  # the models are there
 		_think_of_plants()
 
@@ -97,14 +101,32 @@ func grow(walls: Dictionary, busy: Array[Rect2]) -> void:
 		if id not in _beside:
 			_beside[id] = _along_walls(id, walls[id])
 			_beside_walls[id] = walls[id]
-	var squares := _mark_taken(walls, busy)
+	var is_first := _kept.is_empty()
+	_to_do.merge(_mark_taken(walls, busy))
+	if is_first or _kept.is_empty():
+		finish()
+
+
+func _process(_delta: float) -> void:
+	if not _to_do.is_empty():
+		_look_at_squares(_to_do.keys().slice(0, SQUARES_A_FRAME))
+
+
+## Everything that would come with the next frames, at once.
+func finish() -> void:
+	_look_at_squares(_to_do.keys())
+
+
+## Draws these squares again if something else grows there now.
+func _look_at_squares(squares: Array) -> void:
 	var by_square: Dictionary[Vector2i, Array] = {}
 	for square: Vector2i in squares:
+		_to_do.erase(square)
 		by_square[square] = _all.get(square, []).filter(_can_grow)
 	for plants: Array in _beside.values():
 		for plant: Plant in plants:
 			var square := _square_of(plant.at)
-			if square in squares and not _is_marked(_blocked, plant.at):
+			if square in by_square and not _is_marked(_blocked, plant.at):
 				by_square[square].append(plant)
 	for square: Vector2i in by_square:
 		if _kept.get(square, []) != by_square[square]:
@@ -112,7 +134,7 @@ func grow(walls: Dictionary, busy: Array[Rect2]) -> void:
 			_draw_square(square, by_square[square])
 			_kept[square] = by_square[square]
 	for tree in _trees:
-		if _square_of(tree.at) not in squares:
+		if _square_of(tree.at) not in by_square:
 			continue
 		var can_grow := _can_grow(tree)
 		if can_grow and tree not in _drawn_trees:

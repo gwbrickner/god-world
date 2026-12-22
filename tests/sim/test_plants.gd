@@ -39,6 +39,7 @@ func _snapshot(more := {}) -> void:
 	_model.apply("snapshot", body.merged(more, true), _model.tick + 1)
 	_view._daylight.skip()
 	_view._process(0.1)
+	_view._plants.finish()
 
 
 ## Where every plant of these kinds stands. Without a graphics card a MultiMesh forgets what it
@@ -113,6 +114,7 @@ func test_paths_and_the_beach_stay_bare() -> void:
 	var ground := {"size": 60, "cell": 2.0, "heights": heights, "trodden": trodden, "water": []}
 	_model.apply("ground", ground, 0)
 	_view._process(0.1)
+	_view._plants.finish()
 	var spots := _plants(["grass", "tall_grass", "daisy", "tree", "bush"])
 	assert_eq(_within(Rect2(-60, 10.3, 120, 1.4), spots), 0, "the path")
 	for spot: Vector3 in spots:
@@ -198,3 +200,18 @@ func test_things_stand_close_to_the_wall_and_not_in_front_of_the_door() -> void:
 		assert_lt(thing.position.z, walls.end.z, "the front stays free")
 	_snapshot({"villagers": [tom], "houses": homes})
 	assert_eq(house.get_node(Yard.YARD), yard, "not set out again")
+
+
+func test_a_change_is_spread_over_frames() -> void:
+	_show([])
+	var before := _plants(["grass"]).size()
+	var trodden := range(3600).map(func(i: int) -> int: return 255 if i % 5 == 0 else 0)
+	_model.worn.apply({"size": 60, "cell": 2.0, "trodden": trodden})
+	_view._process(0.1)
+	assert_eq(_plants(["grass"]).size(), before, "not in the same frame")
+	for frame in 10:
+		_view._plants._process(0.1)
+	var some := _plants(["grass"]).size()
+	assert_lt(some, before)
+	_view._plants.finish()
+	assert_lt(_plants(["grass"]).size(), some)
