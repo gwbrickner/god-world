@@ -26,7 +26,7 @@ const TREES := 34
 const TREES_FROM := 0.52
 const TREE_ROOM := 3.2
 const LEAVES_PER_TREE := 60
-const BY_A_WALL := 110
+const BY_A_WALL := 260
 
 const TREE_FILES: Array[String] = ["tree", "tree_02", "tree_03"]
 const FLOWER_KINDS: Array[String] = ["daisy", "poppy", "buttercup", "daisy"]
@@ -54,6 +54,8 @@ var _all: Dictionary[Vector2i, Array] = {}  # square -> the plants that could be
 var _trees: Array[Plant] = []
 var _beside: Dictionary[String, Array] = {}  # place id -> the plants along its walls
 var _taken := PackedByteArray()
+var _blocked := PackedByteArray()  # the same without the walls: grass comes right up to them
+var _areas := {}  # everything that was in the way last time
 var _drawn: Dictionary[Vector2i, Array] = {}  # square -> its MultiMeshInstance3Ds
 var _drawn_trees: Dictionary[Plant, Node3D] = {}
 var _kept: Dictionary[Vector2i, Array] = {}  # square -> the plants that are drawn there
@@ -78,12 +80,13 @@ func start(library: ModelLibrary, world: String, radius: float) -> void:
 	_beside.clear()
 	_all.clear()
 	_trees.clear()
+	_hills_version = -1
 	if library.people() != null:  # the models are there
 		_think_of_plants()
 
 
 ## `walls` are the footprints of buildings by place id, and `busy` every other spot where nothing
-## grows. Only the squares where something is different are drawn again.
+## grows. Only the squares around what's different are looked at again.
 func grow(walls: Dictionary, busy: Array[Rect2]) -> void:
 	if _all.is_empty():
 		return
@@ -94,20 +97,23 @@ func grow(walls: Dictionary, busy: Array[Rect2]) -> void:
 		if id not in _beside:
 			_beside[id] = _along_walls(id, walls[id])
 			_beside_walls[id] = walls[id]
-	_mark_taken(walls, busy)
+	var squares := _mark_taken(walls, busy)
 	var by_square: Dictionary[Vector2i, Array] = {}
-	for square: Vector2i in _all:
-		by_square[square] = _all[square].filter(_can_grow)
+	for square: Vector2i in squares:
+		by_square[square] = _all.get(square, []).filter(_can_grow)
 	for plants: Array in _beside.values():
 		for plant: Plant in plants:
-			if _can_grow(plant):
-				by_square.get_or_add(_square_of(plant.at), []).append(plant)
-	for square: Vector2i in _kept.keys() + by_square.keys():
-		if _kept.get(square, []) != by_square.get(square, []):
+			var square := _square_of(plant.at)
+			if square in squares and not _is_marked(_blocked, plant.at):
+				by_square[square].append(plant)
+	for square: Vector2i in by_square:
+		if _kept.get(square, []) != by_square[square]:
 			_clear_square(square)
-			_draw_square(square, by_square.get(square, []))
-	_kept = by_square
+			_draw_square(square, by_square[square])
+			_kept[square] = by_square[square]
 	for tree in _trees:
+		if _square_of(tree.at) not in squares:
+			continue
 		var can_grow := _can_grow(tree)
 		if can_grow and tree not in _drawn_trees:
 			_draw_tree(tree)
@@ -170,7 +176,7 @@ func _think_of_plants() -> void:
 	for i in CLUMPS:
 		_clump("grass", _somewhere(random), random.randi_range(7, 15), 0.42, random)
 	for i in DRIFTS:
-		var middle := _somewhere(random, 0.4)
+		var middle := _somewhere(random, 0.22)
 		var way := Vector2.from_angle(random.randf() * TAU)
 		for n in random.randi_range(18, 40):
 			var off := way * random.randfn(0.0, 1.7) + way.orthogonal() * random.randfn(0.0, 0.55)
@@ -255,20 +261,42 @@ static func _mix(plants: Array, random: RandomNumberGenerator) -> void:
 		plants[j] = kept
 
 
-func _mark_taken(walls: Dictionary, busy: Array[Rect2]) -> void:
+## Returns the squares where something is different now.
+func _mark_taken(walls: Dictionary, busy: Array[Rect2]) -> Dictionary:
+	var squares := {}
 	if _hills_version != _hills.version:
 		_hills_version = _hills.version
 		_clear()  # every plant stands at another height
 		_find_low_ground()
-	_taken = _low.duplicate()
-	# The map is coarse, and grass comes right up to a wall.
-	var inner := walls.values().map(func(area: Rect2) -> Rect2: return area.grow(-CELL * 0.6))
-	for area: Rect2 in inner + busy:
-		var low := _cell_of(area.position + Vector2(CELL, CELL) / 2.0)
-		var high := _cell_of(area.end - Vector2(CELL, CELL) / 2.0)
-		for row in range(maxi(low.y, 0), mini(high.y + 1, WIDE)):
-			for column in range(maxi(low.x, 0), mini(high.x + 1, WIDE)):
-				_taken[row * WIDE + column] = 1
+		for square: Vector2i in _all:
+			squares[square] = true
+	var areas := {}
+	for area: Rect2 in walls.values() + busy:
+		areas[area] = true
+	for area: Rect2 in areas.keys() + _areas.keys():
+		if area in areas and area in _areas:
+			continue
+		var low := _square_of(area.position - Vector2.ONE * TREE_ROOM)
+		var high := _square_of(area.end + Vector2.ONE * TREE_ROOM)
+		for x in range(low.x, high.x + 1):
+			for y in range(low.y, high.y + 1):
+				squares[Vector2i(x, y)] = true
+	_areas = areas
+	_blocked = _low.duplicate()
+	for area in busy:
+		_mark(_blocked, area)
+	_taken = _blocked.duplicate()
+	for area: Rect2 in walls.values():
+		_mark(_taken, area)
+	return squares
+
+
+static func _mark(map: PackedByteArray, area: Rect2) -> void:
+	var low := _cell_of(area.position + Vector2(CELL, CELL) / 2.0)
+	var high := _cell_of(area.end - Vector2(CELL, CELL) / 2.0)
+	for row in range(maxi(low.y, 0), mini(high.y + 1, WIDE)):
+		for column in range(maxi(low.x, 0), mini(high.x + 1, WIDE)):
+			map[row * WIDE + column] = 1
 
 
 func _find_low_ground() -> void:
@@ -288,22 +316,22 @@ static func _cell_of(at: Vector2) -> Vector2i:
 
 
 func _can_grow(plant: Plant) -> bool:
-	if _is_taken(plant.at):
+	if _is_marked(_taken, plant.at):
 		return false
 	if plant.room == 0.0:
 		return true
 	for i in 8:
-		var way := Vector2.from_angle(TAU * i / 8.0)
-		if _is_taken(plant.at + way * plant.room) or _is_taken(plant.at + way * plant.room / 2.0):
+		var way := Vector2.from_angle(TAU * i / 8.0) * plant.room
+		if _is_marked(_taken, plant.at + way) or _is_marked(_taken, plant.at + way / 2.0):
 			return false
 	return true
 
 
-func _is_taken(at: Vector2) -> bool:
+static func _is_marked(map: PackedByteArray, at: Vector2) -> bool:
 	var cell := _cell_of(at)
 	if cell.x < 0 or cell.y < 0 or cell.x >= WIDE or cell.y >= WIDE:
 		return true
-	return _taken[cell.y * WIDE + cell.x] == 1
+	return map[cell.y * WIDE + cell.x] == 1
 
 
 func _draw_square(square: Vector2i, plants: Array) -> void:
@@ -359,6 +387,7 @@ func _clear() -> void:
 	for square: Vector2i in _drawn.keys():
 		_clear_square(square)
 	_kept.clear()
+	_areas.clear()
 	for tree: Node3D in _drawn_trees.values():
 		tree.queue_free()
 	_drawn_trees.clear()

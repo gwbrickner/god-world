@@ -33,6 +33,7 @@ const CELL := 2.0
 
 ## Season, minute of the day, weather, where the camera is and what it looks at.
 const VILLAGE := [Vector3(1, 6.5, 21), Vector3(-1, 1.2, 4)]
+const CLOSE := [Vector3(-1, 2.4, 21), Vector3(-7, 1, 13)]
 const ABOVE := [Vector3(0, 45, 60), Vector3(0, 0, 4)]
 const LOOKS := {
 	"morning": ["summer", 390, "clear", VILLAGE],
@@ -45,6 +46,7 @@ const LOOKS := {
 	"winter_night": ["winter", 1380, "snow", VILLAGE],
 	"rain": ["summer", 720, "rain", VILLAGE],
 	"storm": ["autumn", 1080, "storm", VILLAGE],
+	"close": ["summer", 1000, "clear", CLOSE],
 	"above": ["summer", 720, "clear", ABOVE],
 	"above_autumn": ["autumn", 1020, "clear", ABOVE],
 	"above_night": ["summer", 1380, "clear", ABOVE],

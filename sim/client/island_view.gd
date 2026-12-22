@@ -50,7 +50,7 @@ const WALLS := "walls"
 const FLOWER_BOX := "flowers"
 const FLOWERS_FROM := 0.06
 const GRAVE_ROOM := Vector2(1.3, 2.2)
-const WORN_MOST := 0.26
+const WORN_MOST := 0.4
 const HEAD := 0.9
 const HILL_STEPS := 16
 
