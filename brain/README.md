@@ -14,6 +14,8 @@ uv run python -m godworld_brain
 | `--port` | `GODWORLD_BRAIN_PORT` | `8765` | Port to listen on |
 | `--llama-url` | `GODWORLD_LLAMA_URL` | `http://127.0.0.1:8080` | llama.cpp's server |
 | `--queue-limit` | `GODWORLD_QUEUE_LIMIT` | `20` | Thoughts that can wait before the least important are dropped |
+| `--timeout` | `GODWORLD_LLM_TIMEOUT` | `60` | Seconds an answer may take that somebody waits for: commands, talks, recaps |
+| `--patient-timeout` | `GODWORLD_LLM_PATIENT_TIMEOUT` | `120` | The same for what nobody waits for: plans, looking back, ideas, news |
 | `--memory-db` | `GODWORLD_MEMORY_DB` | `~/.local/share/godworld/memory.sqlite` | The file with the villagers' memories. Back it up together with the world save |
 | `--thought-log` | `GODWORLD_THOUGHT_LOG` | `~/.local/share/godworld/thoughts.jsonl` | Where every thought is written down |
 

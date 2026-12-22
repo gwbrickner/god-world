@@ -52,7 +52,7 @@ SCHEMA = {
 async def think(request: dict, llm: LLM, thought_log: ThoughtLog | None = None, minds: Minds = NO_MINDS) -> dict:
     """The action_response to a news request. Costs one model call. It has nothing to do with anyone's `minds`."""
     messages = [{"role": "user", "content": build_prompt(request)}]
-    reply = await llm.ask(messages, SCHEMA)
+    reply = await llm.ask(messages, SCHEMA, can_wait=True)
     if thought_log is not None:
         thought_log.write(request, messages, reply, {}, None)
     if isinstance(reply.answer, Failure):

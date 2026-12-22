@@ -164,6 +164,9 @@ MAX_REFLECTION = 600
 
 FIRST_ERA = "medieval"
 
+# Nobody waits for these: people plan and look back while they sleep, and a scholar thinks as long as it takes.
+CAN_WAIT = ("morning_plan", "evening_reflection", "idea")
+
 # Follows REFLECTION_RULES once a week (decision 0026).
 DRIFT_RULES = """
 - "drift": how this past week changed who they are, or null if it didn't. Most weeks change little, so only name a
@@ -220,7 +223,7 @@ async def think(request: dict, llm: LLM, thought_log: ThoughtLog | None = None, 
     reflection = minds.reflection(request["villager"]["id"])
     week = minds.last_days(request["villager"]["id"], request["drift"]["days"]) if "drift" in request else []
     messages = [{"role": "user", "content": build_prompt(request, memories, reflection, week)}]
-    reply = await llm.ask(messages, answer_schema(request), MAX_TOKENS * factor)
+    reply = await llm.ask(messages, answer_schema(request), MAX_TOKENS * factor, can_wait=kind in CAN_WAIT)
     if thought_log is not None:
         thought_log.write(request, messages, reply, memories, reflection)
     answer = reply.answer
