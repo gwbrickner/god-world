@@ -154,6 +154,12 @@ func test_a_gift_lands_where_he_points() -> void:
 	assert_almost_eq(Vector2(shape.position.x, shape.position.z), spot, Vector2.ONE * 0.2)
 	assert_true(shape.get_children().any(func(one: Node) -> bool: return one is Landing))
 	assert_eq((shape.get_child(0) as Label3D).text, "25 wood")
+	for one in shape.get_children():
+		if one is Landing:
+			(one as Landing).stop_at(Landing.SECONDS)
+	var ground := _client.model.on_ground(spot).y
+	assert_ne(ground, 0.0, "it's on a hill")
+	assert_almost_eq(shape.position.y, ground, 0.1, "on the ground and not under it")
 	_world.powers.gifts.clear()
 	_world.step()
 	await _until(func() -> bool: return _client.view.gifts.shapes.is_empty(), "it's gone")

@@ -45,6 +45,7 @@ func show_gifts(model: ViewModel, library: ModelLibrary) -> void:
 		if id not in shapes:
 			shapes[id] = _shape(there[id], library)
 			add_child(shapes[id])
+			_stand(shapes[id], there[id], model)  # Landing keeps it where it stands now
 			if not is_first:
 				shapes[id].add_child(Landing.new(library.materials().palette))
 		_stand(shapes[id], there[id], model)

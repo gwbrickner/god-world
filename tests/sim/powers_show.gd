@@ -7,6 +7,7 @@ extends SceneTree
 ##
 ## The second one takes pictures of each step, and quits.
 
+const Blessing := preload("res://client/look/blessing.gd")
 const BrainLink := preload("res://brain_link.gd")
 const Client := preload("res://client/client.gd")
 const ClientServer := preload("res://client_server.gd")
@@ -22,7 +23,7 @@ const SETTINGS := "user://powers_show.cfg"
 const START_MINUTES := 200
 const SECONDS_PER_MINUTE := 5.0
 const SPOT := Vector2(5.0, 9.0)
-const EYE := Vector3(1.0, 6.5, 12.0)  # from what's looked at
+const EYE := Vector3(0.6, 4.0, 7.5)  # from what's looked at
 
 var _world: World
 var _server: ClientServer
@@ -92,6 +93,9 @@ func _take(folder: String) -> void:
 	await _shot(folder, "aim_building", _look(_site_at))
 	_client._point_at(_look(_site_at))
 	await _answered()
+	for one in _client.view.find_children("*", "Decal", true, false):
+		if one.get_parent() is Blessing:
+			(one.get_parent() as Blessing).stop_at(2.0)
 	await _shot(folder, "blessing")
 	_client.view.aim.forget()
 	_client.power_menu.pick(_power("heal"))

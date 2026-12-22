@@ -14,7 +14,8 @@ const SAYS_FOR := 7.0
 const FADES_FOR := 1.2
 const RISES := 0.5
 const ABOVE := 1.9
-const WIDE := 520.0
+const WIDE := 760.0
+const FONT_SIZE := 42
 const WAITS := "…"
 const NO_ANSWER := "No answer came."
 const GIVES_UP := 15.0
@@ -76,6 +77,7 @@ func wait_for(id: String, where: Callable) -> void:
 	answer.where = where
 	answer.label = Names.label(WAITS)
 	answer.label.visible = true
+	answer.label.font_size = FONT_SIZE
 	answer.label.width = WIDE
 	answer.label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	answer.label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
