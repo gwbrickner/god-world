@@ -37,6 +37,7 @@ func wear(villager: Villager, uses: float, world: RefCounted) -> void:
 	villager.tool_uses = maxf(villager.tool_uses - uses, 0.0)
 	if villager.tool_uses <= 0.0:
 		world.stores.count_worn_out(TOOL)
+		world.belongings.wore_out(villager)
 
 
 ## Getting a tool, as a task (see work.gd). {} if they have one or there's none left.
@@ -59,4 +60,12 @@ func step(villager: Villager, task: Dictionary, world: RefCounted) -> bool:
 	if world.stores.take(villager, world) > 0:
 		world.stores.start_using(villager, TOOL)
 		villager.tool_uses = _uses
+		world.belongings.got_tool(villager)
 	return false
+
+
+## A broken heirloom is as good as new. For the books it's another tool.
+func mended(villager: Villager, world: RefCounted) -> void:
+	world.stores.make(villager, TOOL, 1)
+	world.stores.start_using(villager, TOOL)
+	villager.tool_uses = _uses
