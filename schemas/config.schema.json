@@ -38,7 +38,8 @@
     "seed",
     "rats",
     "evenings",
-    "habits"
+    "habits",
+    "reputation"
   ],
   "properties": {
     "id": {
@@ -1439,6 +1440,39 @@
           "type": "integer",
           "minimum": 1,
           "maximum": 720
+        }
+      }
+    },
+    "reputation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "on",
+        "change_per_day",
+        "known_from",
+        "first_impression"
+      ],
+      "description": "phase 7.5 (#338, decision 0046): each family is -1 to 1 on generous or grasping, hard-working or idle, and peaceful or quarrelsome. Once a day each score moves change_per_day of the way toward how that day went. Placeholders.",
+      "properties": {
+        "on": {
+          "type": "boolean"
+        },
+        "change_per_day": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "known_from": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "a score this far from 0 gets a word"
+        },
+        "first_impression": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "times the mean of both families' scores, added to how strangers start out"
         }
       }
     }

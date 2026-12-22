@@ -260,5 +260,11 @@
     "ends_after_days": 7,
     "most": 2,
     "minutes_around": 45
+  },
+  "reputation": {
+    "on": true,
+    "change_per_day": 0.01,
+    "known_from": 0.5,
+    "first_impression": 0.1
   }
 }

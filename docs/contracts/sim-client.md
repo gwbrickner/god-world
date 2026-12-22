@@ -148,3 +148,7 @@ Adding an optional field isn't a breaking change. Removing or renaming a field, 
 ### Habits (phase 7.5)
 
 #320, decision 0046. `villager_detail` can carry `habits`: at most 2 short phrases for what they do about every day at the same time. Left out without any.
+
+### Reputation (phase 7.5)
+
+#338, decision 0046. `villager_detail` can carry `reputation`: a short phrase for what their family is known for. Left out when it isn't known for anything.

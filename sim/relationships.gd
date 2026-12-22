@@ -14,6 +14,9 @@ const MARRIED := "married"
 const WARM := "warm"
 const TENSE := "tense"
 
+## Family -> what being from it adds for a stranger. From reputation.gd.
+var first_impressions: Dictionary = {}
+
 var _rules: Dictionary
 var _scores: Dictionary[String, Dictionary] = {}  # id -> later id -> score
 var _bonds: Dictionary[String, Dictionary] = {}  # id -> their `partner` and `stage`, both ways
@@ -29,7 +32,10 @@ func score(a: Villager, b: Villager) -> float:
 	if pair[0] in _scores and pair[1] in _scores[pair[0]]:
 		return _scores[pair[0]][pair[1]]
 	var is_family := a.family == b.family or a.id in b.parents or b.id in a.parents
-	return _rules["start_family" if is_family else "start_other"]
+	if is_family:
+		return _rules["start_family"]
+	var heard: float = first_impressions.get(a.family, 0.0) + first_impressions.get(b.family, 0.0)
+	return _rules["start_other"] + heard / 2.0
 
 
 ## Moves their score a step by how a talk went. A neutral one changes nothing.

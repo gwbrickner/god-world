@@ -708,3 +708,9 @@ def test_a_plan_can_name_the_child_they_expect():
     prompt = build_prompt(NAMING)
     assert "is expecting a child" in prompt and "Alys, Bran, Cecily" in prompt
     assert "expecting" not in build_prompt(REQUEST["body"])
+
+
+def test_what_a_family_is_known_for_is_one_line():
+    known = REQUEST["body"]["villager"] | {"reputation": "the generous Holts"}
+    assert "- Family: one of the generous Holts, as others say\n" in build_prompt(REQUEST["body"] | {"villager": known})
+    assert "as others say" not in build_prompt(REQUEST["body"])

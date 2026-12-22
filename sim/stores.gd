@@ -105,6 +105,8 @@ func put(villager: Villager, item: String, count: int, world: RefCounted) -> int
 	_move_sources(item, villager.food_from, place.food_from, moved, villager.carrying.get(item, 0))
 	_change(villager.carrying, item, -moved)
 	_change(place.stock, item, moved)
+	if item in Items.foods():
+		world.reputation.brought_food(villager, moved, world)
 	return moved
 
 

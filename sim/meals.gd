@@ -79,6 +79,7 @@ static func bite(villager: Villager, most: float, world: RefCounted) -> float:
 			return 0.0
 		var source := Diet.next_source(villager.food_from, villager.carrying[item])
 		world.diet.ate(villager, source, world)
+		world.reputation.ate(villager, world)
 		world.stores.use(villager, item, 1)
 		_set_meal(villager, Items.food(item))
 	var eaten := minf(most, villager.meal)
