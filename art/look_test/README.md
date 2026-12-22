@@ -154,6 +154,7 @@ _people.moves.play(ann, "walk", "adult")
 - They hold what the work needs, unless `with` says otherwise. Asleep, ill or mourning they wear no
   hat, and their eyes are shut (`lids`). Those parts are picked when they're placed: `moves.play`
   changes only the movement, over a quarter of a second.
+- The sickle, the seed bag and the bread belong to no trade: harvest, plant and eat bring them.
 - `start` is how far in they begin, from 0 to 1. Give everybody another one.
 - `moves.metres` says how far one round of `walk` or `carry` goes for each size. An adult's
   own pace is 0.54 metres a second, and 0.36 with a load. Play it faster or slower to fit how fast
