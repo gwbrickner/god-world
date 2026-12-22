@@ -1,0 +1,8 @@
+{
+  "way": "A",
+  "ways": {
+    "A": "A brisk walk. On a long way people are drawn a bit behind the sim, and catch up while they stand.",
+    "B": "As A, but children and people in a hurry run.",
+    "C": "Always where the sim has them, so their feet slide."
+  }
+}
