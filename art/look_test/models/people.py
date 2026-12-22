@@ -41,11 +41,15 @@ SIDES = {1: "left", -1: "right"}
 HAND = {side: Vector(BONES[f"wrist_{name}"][0]) for side, name in SIDES.items()}
 
 
-def cloth_bone(at: Vector) -> tuple:
-    """Clothes bend at the waist, and a skirt goes with the legs when somebody sits."""
+def cloth_bone(at: Vector) -> dict:
+    """Clothes bend at the waist, and a skirt goes with the legs: at the sides with one, and
+    in the middle with both, so it swings when somebody walks and doesn't tear."""
     if at.z > 0.36:
-        return "hips", "spine", kit.smoothstep(0.36, 0.52, at.z)
-    return "leg_left" if at.x > 0 else "leg_right", "hips", kit.smoothstep(0.12, 0.34, at.z)
+        spine = kit.smoothstep(0.36, 0.52, at.z)
+        return {"hips": 1.0 - spine, "spine": spine}
+    hips = kit.smoothstep(0.12, 0.34, at.z)
+    left = kit.smoothstep(-0.16, 0.16, at.x)
+    return {"hips": hips, "leg_left": (1.0 - hips) * left, "leg_right": (1.0 - hips) * (1.0 - left)}
 
 
 def put(x: float, y: float, z: float, turn: float = 0.0) -> Matrix:
@@ -138,7 +142,7 @@ def garments(person: kit.Building) -> None:
         # A stole down the front.
         line = [Vector((x * 1.6, -0.178, 0.10)), Vector((x * 1.6, -0.160, 0.40)), Vector((x * 3, -0.128, 0.63))]
         person.add(kit.tube(line, [0.021, 0.020, 0.018], 6), "own_accent")
-    person.bone = "spine"
+    person.bone = cloth_bone
     person.add(hoop(0.180, 0.43, 0.013, 1.0), "path")
     person.add(kit.tube([Vector((0.09, -0.165, 0.43)), Vector((0.10, -0.205, 0.27))], [0.010, 0.012], 5), "path")
 
@@ -371,6 +375,20 @@ def head(person: kit.Building, skin: str) -> None:
         # Farther away an eye is a dark dot, too simple to be thinned into a triangle.
         person.add(on_face(side * 0.070, -0.008, 0.019, 0.027, 0.007, 9), "eyes", tone=0.5, lods=(1,))
         person.add(on_face(side * 0.083, -0.060, 0.025, 0.017, 0.0012, 14), skin + "-warm", tone=0.75, lods=(0,))
+
+
+def lids(person: kit.Building) -> None:
+    """Shut eyes, for sleeping: skin over each eye, and the lashes in a small curve."""
+    person.part("lids")
+    person.bone = "neck"
+    for side in (-1, 1):
+        eye = HEAD + Vector((side * 0.070, -0.170, -0.008))
+        lid = Matrix.Translation(eye) @ Matrix.Diagonal((1.3, 0.92, 1.45, 1))
+        person.add(kit.blob(0.022, 1.0, 0.0, 2), "own_skin", lid, tone=0.5, lods=(0, 1))
+        lash = [
+            eye + Vector((0.025 * k, -0.0175 + 0.007 * k * k, -0.012 + 0.011 * k * k)) for k in (-1, -0.5, 0, 0.5, 1)
+        ]
+        person.add(kit.tube(lash, [0.003, 0.0045, 0.005, 0.0045, 0.003], 5), "eyes", tone=0.5, lods=(0, 1))
 
 
 def on_face(x: float, z: float, wide: float, tall: float, lift: float, sides: int) -> bmesh.types.BMesh:
@@ -981,6 +999,7 @@ def person(folder: str, size: str) -> None:
         )
 
     body(who)
+    lids(who)
     garments(who)
     overclothes(who)
     haircuts(who, has(HAIR))
@@ -998,7 +1017,7 @@ def person(folder: str, size: str) -> None:
 
     order = list(BONES)
     for piece in who.pieces:
-        on_head = piece["bones"][0][0] == order.index("neck")
+        on_head = order.index("neck") in piece["bones"][0]
         piece["verts"] = [(fit(at, on_head), tone) for at, tone in piece["verts"]]
     who.bones = {name: (fit(at, False), parent) for name, (at, parent) in who.bones.items()}
     who.spots = [(name, fit(at, name == "head"), turn) for name, at, turn in who.spots]
