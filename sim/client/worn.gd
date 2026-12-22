@@ -11,6 +11,9 @@ const MOST := 0.9
 const SHADE := 1.5
 const YARD := 0.8
 const YARD_WORN := 0.42
+## Under a tree it's only half as dark as beside a wall.
+const UNDER_TREE := 0.5
+const TREE_SHADE := 0.5
 
 ## Goes up with every change.
 var version := 0
@@ -19,6 +22,7 @@ var _size := 0
 var _cell := 2.0
 var _trodden := PackedByteArray()
 var _buildings: Array[Rect2] = []
+var _trees: Array[Vector2] = []
 
 
 func apply(body: Dictionary) -> void:
@@ -42,6 +46,13 @@ func clear() -> void:
 
 
 ## The footprints of everything with walls.
+## Where trees stand: moss and shade are under them.
+func set_trees(trees: Array[Vector2]) -> void:
+	if trees != _trees:
+		_trees = trees
+		version += 1
+
+
 func set_buildings(buildings: Array[Rect2]) -> void:
 	if buildings != _buildings:
 		_buildings = buildings
@@ -89,12 +100,14 @@ func texture() -> ImageTexture:
 		marks[i * 2] = int(red[i] * MOST)
 	for building in _buildings:
 		_mark(building, marks)
+	for tree in _trees:
+		_mark(Rect2(tree, Vector2.ZERO).grow(UNDER_TREE), marks, TREE_SHADE, 0.0)
 	return ImageTexture.create_from_image(
 		Image.create_from_data(WIDE, WIDE, false, Image.FORMAT_RG8, marks)
 	)
 
 
-func _mark(building: Rect2, marks: PackedByteArray) -> void:
+func _mark(building: Rect2, marks: PackedByteArray, most := 1.0, yard := YARD_WORN) -> void:
 	var metres := reach() / WIDE
 	var half := building.size / 2.0
 	var middle := building.get_center()
@@ -109,6 +122,8 @@ func _mark(building: Rect2, marks: PackedByteArray) -> void:
 			var out := (spot - middle).abs() - half
 			var off := out.max(Vector2.ZERO).length() + minf(maxf(out.x, out.y), 0.0)
 			var i := (row * WIDE + column) * 2
-			var worn := YARD_WORN * (1.0 - smoothstep(0.1, YARD, off))
+			var worn := yard * (1.0 - smoothstep(0.1, YARD, off))
 			marks[i] = maxi(marks[i], int(worn * 255.0))
-			marks[i + 1] = maxi(marks[i + 1], int((1.0 - smoothstep(-0.2, SHADE, off)) * 255.0))
+			marks[i + 1] = maxi(
+				marks[i + 1], int(most * (1.0 - smoothstep(-0.2, SHADE, off)) * 255.0)
+			)

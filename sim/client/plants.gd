@@ -3,6 +3,10 @@ extends Node3D
 ## comes from the world's id, once and for all. What people build or tread on only takes some of
 ## them away, and they come back when it's gone. So the same world looks the same everywhere.
 
+## A single tree has grown, or made way for something.
+signal trees_changed
+
+const Carpet := preload("res://client/carpet.gd")
 const Hills := preload("res://client/hills.gd")
 const ModelLibrary := preload("res://client/model_library.gd")
 const ModelSet := preload("res://client/look/model_set.gd")
@@ -49,6 +53,7 @@ class Plant:
 	var room := 0.0  # how far from anything it has to be
 
 
+var _carpet := Carpet.new()
 var _library: ModelLibrary
 var _hills: Hills
 var _seed := ""
@@ -75,6 +80,21 @@ var _meshes := {}
 
 func _init(hills: Hills) -> void:
 	_hills = hills
+	add_child(_carpet)
+
+
+## The grass is thick only around the camera.
+func follow(camera: Vector3) -> void:
+	_carpet.follow(camera, _hills.height_at(camera.x, camera.z))
+	_carpet.visible = _carpet.visible and not _taken.is_empty()
+
+
+## Where the single trees stand.
+func trees_at() -> Array[Vector2]:
+	var found: Array[Vector2] = []
+	for tree: Plant in _drawn_trees:
+		found.append(tree.at)
+	return found
 
 
 func _notification(what: int) -> void:
@@ -97,6 +117,7 @@ func start(library: ModelLibrary, world: String, radius: float) -> void:
 	_hills_version = -1
 	_to_do.clear()
 	_news = []
+	_carpet.use_materials(library.materials())
 	if library.people() != null:  # the models are there
 		_thinking = WorkerThreadPool.add_task(_think_of_plants)
 
@@ -172,11 +193,13 @@ func _look_at_squares(squares: Array) -> void:
 		var can_grow := _can_grow(tree)
 		if can_grow and tree not in _drawn_trees:
 			_draw_tree(tree)
+			trees_changed.emit()
 		elif can_grow:
 			_drawn_trees[tree].position = _place_of(tree).origin
 		elif tree in _drawn_trees:
 			_drawn_trees[tree].queue_free()
 			_drawn_trees.erase(tree)
+			trees_changed.emit()
 	if not _look.is_empty():
 		show_season(_look)
 
@@ -185,6 +208,8 @@ func _look_at_squares(squares: Array) -> void:
 func show_season(look: Dictionary) -> void:
 	_look = look
 	var share := _library.materials().strength("plants") if _library != null else 1.0
+	if _library != null:
+		_library.materials().carpet().set_shader_parameter("share", look["tufts"] * share)
 	for square: Vector2i in _drawn:
 		for many: MultiMeshInstance3D in _drawn[square]:
 			var shown := _share_of(many.get_meta("kind"), look) * share
@@ -345,6 +370,7 @@ func _mark_taken(walls: Dictionary, busy: Array[Rect2]) -> Dictionary:
 	_taken = _blocked.duplicate()
 	for area: Rect2 in walls.values():
 		_mark(_taken, area)
+	_carpet.set_land(_hills, _taken, WIDE * CELL)
 	return squares
 
 
