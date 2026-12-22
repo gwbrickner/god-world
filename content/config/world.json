@@ -30,7 +30,10 @@
     "did": 0.2,
     "need": 0.3,
     "god": 0.8,
-    "death": 0.9
+    "death": 0.9,
+    "wedding": 0.9,
+    "courtship": 0.6,
+    "wedding_guest": 0.4
   },
   "relationships": {
     "start_family": 0.5,
@@ -128,5 +131,15 @@
     "sick_days": 1,
     "mourning_days": 3,
     "funeral_minutes": 60
+  },
+  "courting": {
+    "retry_days": 5,
+    "min_days": 3,
+    "engaged_days": 2,
+    "wedding_minutes": 60,
+    "courting_from": 0.6,
+    "ends_below": 0.2,
+    "max_age_gap": 15,
+    "courting_age": 18
   }
 }

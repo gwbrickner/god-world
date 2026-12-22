@@ -3,6 +3,7 @@
 Everything comes from the thought_request. The brain keeps no world state.
 """
 
+import hashlib
 from collections.abc import Mapping
 from pathlib import Path
 from string import Template
@@ -91,6 +92,36 @@ BACK_FORM = """\
 - "propose": {"request_id": "<request id>"} to agree with a request that others already made
 """
 
+# Follows PLAN_RULES when there's something to ask or answer about courting (decision 0040). Always there then, for the
+# same reason as "propose".
+COURTSHIP_RULES = """
+$name's love life goes in one more field, right after "then". It takes none of their time.
+$asked
+- "courtship": one of these, or null to leave things as they are:
+
+$choices"""
+
+# What each choice about courting means, with the other one's name.
+COURTSHIP_CHOICES = {
+    "court": "ask {name} to court",
+    "propose": "ask {name}, whom they're courting, to marry them",
+    "stay": "stay together with {name}, as now",
+    "end": "break up with {name} for good, because they don't want them as a partner anymore",
+}
+COURTSHIP_ANSWERS = {
+    "court": ("asked them to court", "become a couple with {name}", "turn {name} down"),
+    "propose": ("asked them to marry", "get engaged to {name}", "turn the proposal down"),
+}
+
+# How two who court, or could, feel about each other, from this score up (-1 to 1). With this right above the choices,
+# the model picks what fits: without it, it said yes to everyone and never proposed (#289). Placeholders.
+LOVE = (
+    (0.75, "are deeply in love"),
+    (0.5, "are very close"),
+    (0.25, "like each other, but the spark is fading"),
+)
+NO_LOVE = "have grown apart"
+
 # How many goals can follow a plan's first one.
 MAX_THEN = 2
 
@@ -160,7 +191,11 @@ async def think(request: dict, llm: LLM, thought_log: ThoughtLog | None = None, 
         minds.keep_reflection(request["villager"]["id"], text)
         answer = {name: value for name, value in answer.items() if name != "reflection"}
     if kind == "morning_plan":
-        answer = {name: value for name, value in answer.items() if value or name not in ("then", "propose")}
+        if (answer.get("courtship") or {}).get("choice") == "stay":
+            answer["courtship"] = None  # nothing changes, and the sim doesn't have to know
+        answer = {
+            name: value for name, value in answer.items() if value or name not in ("then", "propose", "courtship")
+        }
         if "request_id" in answer.get("propose", {}):
             answer["back"] = answer.pop("propose")
     minds.keep_thought(request["villager"]["id"], answer["reason"])
@@ -185,7 +220,7 @@ def _what_is_left_of_plan(request: dict, raw: str, failure: Failure) -> dict | F
     """The plan without the goals that aren't on the menu. llama.cpp can't write those, but another server may."""
     goal = {"action": {"type": "string"}, "target": {"type": ["string", "null"]}}
     then = {"type": "array", "maxItems": MAX_THEN, "items": _object(goal)}
-    plan = check_answer(raw, _object(goal | {"reason": LINE}, {"then": then} | _propose_choice(request)))
+    plan = check_answer(raw, _object(goal | {"reason": LINE}, {"then": then} | _plan_choices(request)))
     if isinstance(plan, Failure):
         return failure
     goals = [{"action": plan["action"], "target": plan["target"]}, *plan.get("then", [])]
@@ -193,8 +228,8 @@ def _what_is_left_of_plan(request: dict, raw: str, failure: Failure) -> dict | F
     left = [goal for goal in goals if (goal["action"], goal["target"]) in allowed]
     if not left:
         return failure
-    propose = {"propose": plan["propose"]} if plan.get("propose") else {}
-    return left[0] | {"reason": plan["reason"]} | ({"then": left[1:]} if left[1:] else {}) | propose
+    extra = {name: plan[name] for name in ("courtship", "propose") if plan.get(name)}
+    return left[0] | {"reason": plan["reason"]} | ({"then": left[1:]} if left[1:] else {}) | extra
 
 
 def answer_schema(request: dict) -> dict:
@@ -219,8 +254,8 @@ def answer_schema(request: dict) -> dict:
         elif request["trigger"]["kind"] == "morning_plan":
             goal = {"anyOf": [_object(other) for other in choices]}
             then = {"type": "array", "maxItems": MAX_THEN, "items": goal}
-            if "proposals" in request:
-                options.append(_object(fields | {"then": then} | _propose_choice(request)))
+            if _plan_choices(request):
+                options.append(_object(fields | {"then": then} | _plan_choices(request)))
             else:
                 options.append(_object(fields, {"then": then | {"minItems": 1}}))
         else:
@@ -319,6 +354,52 @@ def _choice(entry: dict) -> dict:
     return {"action": {"const": entry["id"]}, "target": {"enum": targets} if targets else {"type": "null"}}
 
 
+def _plan_choices(request: dict) -> dict:
+    """The fields of a plan besides its goals. Each can be null."""
+    return _courtship_choice(request) | _propose_choice(request)
+
+
+def _courtship_choice(request: dict) -> dict:
+    if "courtship" not in request:
+        return {}
+    options = [
+        _object({"choice": {"const": c}, "villager_id": {"const": i}}) for c, i, _ in _courtship_options(request)
+    ]
+    return {"courtship": {"anyOf": [{"type": "null"}, *options]}}
+
+
+def _courtship_options(request: dict) -> list[tuple[str, str, str]]:
+    """Every choice about courting: what to answer, the other one's id and what it means.
+
+    In another order for each request, so that the first one has no advantage.
+    """
+    offer = request["courtship"]
+    options = []
+    if "answer" in offer:
+        one = offer["answer"]
+        _, accept, decline = COURTSHIP_ANSWERS[one["step"]]
+        options += [("accept", one["id"], accept.format(**one)), ("decline", one["id"], decline.format(**one))]
+    options += [(o["step"], o["id"], COURTSHIP_CHOICES[o["step"]].format(**o)) for o in offer.get("ask", [])]
+    if "can_end" in offer:
+        # Staying is a choice of its own. With only "end" on the list, happy couples broke up.
+        one = offer["can_end"]
+        options += [(choice, one["id"], COURTSHIP_CHOICES[choice].format(**one)) for choice in ("stay", "end")]
+    return sorted(options, key=lambda o: hashlib.md5(f"{request['request_id']} {o[0]} {o[1]}".encode()).digest())
+
+
+def _love_line(request: dict) -> str:
+    """How they feel about everyone they could choose something about."""
+    offer = request["courtship"]
+    names = {o["id"]: o["name"] for o in [offer.get("can_end"), offer.get("answer"), *offer.get("ask", [])] if o}
+    feelings = {other["id"]: other["relationship"] for other in request.get("others", [])}
+    lines = [
+        f"{request['villager']['name']} and {name} {_in_words(feelings[one], LOVE, NO_LOVE)}."
+        for one, name in names.items()
+        if one in feelings
+    ]
+    return f"\n{' '.join(lines)} Their choice fits that.\n" if lines else ""
+
+
 def _propose_choice(request: dict) -> dict:
     if "proposals" not in request:
         return {}
@@ -348,8 +429,9 @@ def _extra_rules(request: dict) -> str:
             fear=_in_words(villager["fear"], FEAR, NO_FEAR),
         )
     if kind == "morning_plan":
-        if "proposals" in request:
-            return PLAN_RULES.replace(LEAVE_OUT_THEN, EMPTY_THEN) + _propose_rules(request)
+        if _plan_choices(request):
+            rules = PLAN_RULES.replace(LEAVE_OUT_THEN, EMPTY_THEN)
+            return rules + _courtship_rules(request) + _propose_rules(request)
         return PLAN_RULES
     if kind == "evening_reflection":
         return REFLECTION_RULES
@@ -357,6 +439,22 @@ def _extra_rules(request: dict) -> str:
         partners = " and ".join(other["name"] for other in request.get("others", []))
         return Template(MEETING_RULES).substitute(name=request["villager"]["name"], partner=partners or "the other")
     return ""
+
+
+def _courtship_rules(request: dict) -> str:
+    if "courtship" not in request:
+        return ""
+    asked = ""
+    if "answer" in request["courtship"]:
+        one = request["courtship"]["answer"]
+        asked = f"\n{one['name']} {COURTSHIP_ANSWERS[one['step']][0]}, and is waiting for an answer.\n"
+    lines = [
+        f'  - {{"choice": "{choice}", "villager_id": "{villager_id}"}} to {meaning}\n'
+        for choice, villager_id, meaning in _courtship_options(request)
+    ]
+    return Template(COURTSHIP_RULES).substitute(
+        name=request["villager"]["name"], asked=asked + _love_line(request), choices="".join(lines)
+    )
 
 
 def _propose_rules(request: dict) -> str:

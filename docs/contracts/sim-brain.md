@@ -110,3 +110,5 @@ Not used. Decision 0036 has the panel read the board from the sim (sim-client: `
 - A breaking change bumps `v` and is lead's call, like any contract change (decision 0013).
 
 **Death (Phase 7, #288).** `memory_event` gains kind `death` (importance from `memory_importance.death`). A villager who is mourning someone has `mourning`, the names of the dead, in the request's `villager`. It's left out when there's nobody. `kin` names the dead with `dead: true`.
+
+**Courting (Phase 7, decision 0040, #289).** A `morning_plan` request may carry `courtship`. `ask` lists whom they may ask to court, or propose to (`step`). `answer` is who asked them and what. `can_end` is whom they're courting or engaged to. Each part is left out when it doesn't apply. The answer may carry `courtship` (`choice`: `court`, `propose`, `accept`, `decline` or `end`, and `villager_id`). It isn't a goal and takes no free time. `memory_event` gains kinds `courtship` and `wedding`. The god forbids or allows a match with the orders `forbid_match` and `allow_match` (content), which target a villager.

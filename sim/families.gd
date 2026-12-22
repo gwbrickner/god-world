@@ -88,6 +88,28 @@ static func _roomiest_house(child: Villager, world: RefCounted) -> String:
 	return best
 
 
+## Too close to be a couple: one descends from the other, or they share a parent or a
+## grandparent. So siblings, cousins, uncles and aunts are too.
+static func are_related(a: Villager, b: Villager, world: RefCounted) -> bool:
+	if b.id in _ancestors(a.id, 4, world) or a.id in _ancestors(b.id, 4, world):
+		return true
+	var theirs := _ancestors(b.id, 2, world)
+	return _ancestors(a.id, 2, world).any(func(id: String) -> bool: return id in theirs)
+
+
+## Their parents, grandparents and so on, up to so many generations back, dead or alive.
+static func _ancestors(id: String, generations: int, world: RefCounted) -> Array:
+	var found := []
+	var last := [id]
+	for i in generations:
+		var before := []
+		for one: String in last:
+			before.append_array(_parents_of_id(one, world))
+		found.append_array(before)
+		last = before
+	return found
+
+
 ## The houses that were always there have as many as one that villagers build.
 static func beds_in(house: RefCounted) -> int:
 	var id: String = "house" if house.building.is_empty() else house.building

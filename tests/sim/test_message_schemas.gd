@@ -65,6 +65,12 @@ func test_too_many_fields() -> void:
 	assert_string_contains(MessageSchemas.new().check(message), "names breaks maxProperties: 200")
 
 
+func test_too_few_fields() -> void:
+	var message: Dictionary = _examples("examples")["thought_request_courtship.json"]
+	message["body"]["courtship"] = {}
+	assert_string_contains(MessageSchemas.new().check(message), "courtship breaks minProperties: 1")
+
+
 func test_schemas_it_cannot_fully_check_are_refused() -> void:
 	assert_string_contains(MessageSchemas.new("user://nowhere").problem, "no message schemas")
 	DirAccess.make_dir_absolute(DIR)

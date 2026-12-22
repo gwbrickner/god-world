@@ -10,7 +10,7 @@ const SaveStore := preload("res://save_store.gd")
 const Villager := preload("res://villager.gd")
 const World := preload("res://world.gd")
 
-const ROUTINE := ["idle", "wander", "eat", "sleep", "talk", "work", "forage", "funeral"]
+const ROUTINE := ["idle", "wander", "eat", "sleep", "talk", "work", "forage", "funeral", "wedding"]
 
 ## The copy of the world that the last check() loaded from its save. The soak
 ## carries on with it, as the server does after a restart.

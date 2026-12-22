@@ -173,6 +173,29 @@
       "minLength": 1,
       "maxLength": 600,
       "description": "recap triggers only: a few sentences to Graeson, plain and warm"
+    },
+    "courtship": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "choice",
+        "villager_id"
+      ],
+      "description": "phase 7 (#289): the answer to a request's `courtship`, from a morning plan. Not a goal, so it takes no free time. Left out when they do nothing about it.",
+      "properties": {
+        "choice": {
+          "enum": [
+            "court",
+            "propose",
+            "accept",
+            "decline",
+            "end"
+          ]
+        },
+        "villager_id": {
+          "$ref": "common.schema.json#/$defs/id"
+        }
+      }
     }
   },
   "allOf": [

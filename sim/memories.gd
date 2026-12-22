@@ -6,6 +6,7 @@ extends RefCounted
 const BrainLink := preload("res://brain_link.gd")
 const Construction := preload("res://construction.gd")
 const Content := preload("res://content.gd")
+const Courting := preload("res://courting.gd")
 const Deaths := preload("res://deaths.gd")
 const Goals := preload("res://goals.gd")
 const Pushback := preload("res://pushback.gd")
@@ -23,6 +24,18 @@ const REPLIES := {
 	"yes": "The god said yes to %s",
 	"no": "The god said no to %s",
 	"build_it": "The god will make %s",
+}
+
+## How a couple remembers what happened between them. The first name is who asked or ended it.
+const COURTSHIPS := {
+	Courting.STARTED: "%s asked %s to court, and they're a couple now",
+	Courting.GOT_ENGAGED: "%s proposed to %s, and they're engaged now",
+	Courting.TURNED_DOWN: "%s asked %s to court and was turned down",
+	Courting.PROPOSAL_DECLINED: "%s proposed to %s and was turned down",
+	Courting.ENDED: "%s broke up with %s",
+	Courting.FADED: "%s and %s broke up because they didn't get along anymore",
+	Courting.FORBIDDEN: "The god forbade %s and %s to court",
+	Courting.ALLOWED: "The god allowed %s and %s to court again",
 }
 
 var _brain: BrainLink
@@ -44,6 +57,8 @@ func _init(world: World, brain: BrainLink, importance: Dictionary) -> void:
 	world.birthday.connect(_on_birthday)
 	world.died.connect(_on_died)
 	world.recovered.connect(_on_recovered)
+	world.courtship.connect(_on_courtship)
+	world.wedding.connect(_on_wedding)
 	world.order_answered.connect(_on_order_answered)
 	world.goal_reached.connect(_on_goal_reached)
 	world.request_answered.connect(_on_request_answered)
@@ -130,6 +145,22 @@ func _on_died(world: World, one: Dictionary, mourners: Array) -> void:
 	world.chronicle.add(world.tick, line)
 	if not mourners.is_empty():
 		_send(world, "death", mourners, line)
+
+
+func _on_courtship(world: World, a: Villager, b: Villager, event: String) -> void:
+	var line: String = COURTSHIPS[event] % [Wording.name_of(a, world), Wording.name_of(b, world)]
+	var is_from_god := event in [Courting.FORBIDDEN, Courting.ALLOWED]
+	_send(world, "god" if is_from_god else "courtship", [a, b], line)
+
+
+func _on_wedding(world: World, a: Villager, b: Villager, guests: Array) -> void:
+	var line := "%s and %s got married" % [Wording.name_of(a, world), Wording.name_of(b, world)]
+	world.chronicle.add(world.tick, line)
+	_send(world, "wedding", [a, b], line)
+	if not guests.is_empty():
+		_send(
+			world, "wedding", guests, line, [a.id, b.id], world.tick, _importance["wedding_guest"]
+		)
 
 
 func _on_birthday(world: World, villager: Villager) -> void:

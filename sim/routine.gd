@@ -5,6 +5,7 @@ extends RefCounted
 
 const Ageing := preload("res://ageing.gd")
 const Construction := preload("res://construction.gd")
+const Courting := preload("res://courting.gd")
 const Deaths := preload("res://deaths.gd")
 const Families := preload("res://families.gd")
 const Gathering := preload("res://gathering.gd")
@@ -20,6 +21,9 @@ const IDLE := "idle"
 
 ## While someone is being buried (see deaths.gd).
 const FUNERAL := "funeral"
+
+## How much higher the need for company is when a couple already wants to talk. Placeholder.
+const COUPLES_TALK_SOONER := 15.0
 
 ## The other activities are also the ids content uses in a need's `satisfied_by`.
 const EAT := Meals.EAT
@@ -208,7 +212,7 @@ func _choose(villager: Villager, villagers: Array, world: RefCounted) -> void:
 		return
 	if _is_under_orders(villager, world):
 		return
-	if _attends_funeral(villager, world):
+	if _attends(villager, world):
 		return
 	if villager.activity == TALK and world.tick >= villager.talk_until:
 		villager.end_talk(world)
@@ -217,9 +221,9 @@ func _choose(villager: Villager, villagers: Array, world: RefCounted) -> void:
 
 	var scores := {
 		SLEEP: BEDTIME_SCORE if is_bedtime(world.calendar.minute_of_day(world.tick)) else 0.0,
-		EAT: _score(villager, EAT),
-		TALK: _score(villager, TALK),
-		FORAGE: _score(villager, FORAGE),
+		EAT: _score(villager, EAT, world),
+		TALK: _score(villager, TALK, world),
+		FORAGE: _score(villager, FORAGE, world),
 	}
 	var is_lonely: bool = scores[TALK] > FREE_TIME_SCORE
 	var best := IDLE if is_lonely and _has_company(villager, villagers, world) else WANDER
@@ -253,19 +257,25 @@ func _finds_food_while_sick(villager: Villager, world: RefCounted) -> bool:
 	return true
 
 
-## Everyone goes to the well while someone is buried, before anything else but an order.
-func _attends_funeral(villager: Villager, world: RefCounted) -> bool:
-	if world.deaths.funeral_of(world).is_empty():
-		if villager.activity == FUNERAL:
+## Everyone goes to the well while someone is buried or gets married, before anything else but
+## an order.
+func _attends(villager: Villager, world: RefCounted) -> bool:
+	var event := ""
+	if not world.deaths.funeral_of(world).is_empty():
+		event = FUNERAL
+	elif not world.courting.weddings(world).is_empty():
+		event = Courting.WEDDING
+	if event.is_empty():
+		if villager.activity in [FUNERAL, Courting.WEDDING]:
 			villager.activity = IDLE
 		return false
-	if villager.activity != FUNERAL:
+	if villager.activity != event:
 		villager.settle(world)
 		villager.leave_talk(world)
 		villager.task = {}
 		villager.reserved = {}
 		villager.linger_until = 0
-		villager.activity = FUNERAL
+		villager.activity = event
 		if Deaths.MEETING_PLACE in world.entities:
 			villager.walk_to(Deaths.MEETING_PLACE, world)
 	return true
@@ -285,7 +295,7 @@ func _is_caring(villager: Villager, world: RefCounted) -> bool:
 	var ill := world.entities.get(villager.order["target"]) as Villager
 	if ill == null or ill.ill_until == 0:
 		return false  # over, see _is_under_orders()
-	if _score(villager, EAT) > FREE_TIME_SCORE and villager.meal <= 0.0:
+	if _score(villager, EAT, world) > FREE_TIME_SCORE and villager.meal <= 0.0:
 		Meals.bring_to(villager, FULL - _shortfall(villager, EAT, FULL), world)
 	return true
 
@@ -318,14 +328,14 @@ func _stay_home(villager: Villager, world: RefCounted) -> void:
 		return
 	villager.activity = SLEEP if villager.is_ill else IDLE
 	var hunger := FULL - _shortfall(villager, EAT, FULL)
-	if _score(villager, EAT) > FREE_TIME_SCORE and Meals.bring_to(villager, hunger, world):
+	if _score(villager, EAT, world) > FREE_TIME_SCORE and Meals.bring_to(villager, hunger, world):
 		villager.activity = EAT
 
 
 ## Has them work, if that's what comes first now. A meal or a talk they're in the
 ## middle of is finished first, and so is an urgent need they can do something about.
 func _works(villager: Villager, villagers: Array, world: RefCounted) -> bool:
-	if villager.activity != Work.WORK and _score(villager, villager.activity) == BUSY_SCORE:
+	if villager.activity != Work.WORK and _score(villager, villager.activity, world) == BUSY_SCORE:
 		return false
 	if world.is_bedtime() or not work.has_work(villager, world):
 		return false
@@ -369,7 +379,7 @@ func _has_company(villager: Villager, villagers: Array, world: RefCounted) -> bo
 func _wants_company(villager: Villager, world: RefCounted) -> bool:
 	if villager.activity not in [IDLE, WANDER] or world.ageing.stays_home(villager):
 		return false
-	return _score(villager, TALK) > maxf(FREE_TIME_SCORE, _score(villager, EAT))
+	return _score(villager, TALK, world) > maxf(FREE_TIME_SCORE, _score(villager, EAT, world))
 
 
 ## Walks over to the villager they like most of those who also want to talk
@@ -383,7 +393,7 @@ func _seek_company(villager: Villager, villagers: Array, world: RefCounted) -> v
 
 ## Stays a while after arriving somewhere, then moves on.
 func _spend_free_time(villager: Villager, world: RefCounted) -> void:
-	if villager.goals.is_empty() and _follow(villager, world):
+	if villager.goals.is_empty() and _keeps_company(villager, world):
 		return
 	if world.tick < villager.linger_until:
 		return
@@ -459,10 +469,12 @@ func _is_at_goal(goal: Dictionary, villager: Villager, world: RefCounted) -> boo
 	return villager.position.distance_to(other.position) <= _talk_radius
 
 
-## Goes where the parent they spend the day with is or is going, if they're a child who has
-## one around.
-func _follow(villager: Villager, world: RefCounted) -> bool:
+## Goes where someone else is or is going: a child with the parent they spend the day with, or
+## a couple with each other.
+func _keeps_company(villager: Villager, world: RefCounted) -> bool:
 	var guide := Families.guide_of(villager, world)
+	if guide == null:
+		guide = world.courting.date_of(villager, world)
 	if guide == null:
 		return false
 	villager.linger_until = 0
@@ -477,7 +489,7 @@ func _follow(villager: Villager, world: RefCounted) -> bool:
 
 ## Sets off for another place near home, or stays put if there isn't one.
 func _stroll(villager: Villager, world: RefCounted) -> void:
-	if _follow(villager, world):
+	if _keeps_company(villager, world):
 		return
 	villager.linger_until = 0
 	var home: Place = world.entities.get(villager.house)
@@ -500,15 +512,18 @@ func _pick(id: String, tick: int, count: int) -> int:
 
 ## How much a villager wants to do something: how far the need it fills is
 ## below the point where they act on it.
-func _score(villager: Villager, activity: String) -> float:
+func _score(villager: Villager, activity: String, world: RefCounted) -> float:
 	if activity == FORAGE:
-		return BUSY_SCORE if villager.activity == FORAGE else _score(villager, EAT)
+		return BUSY_SCORE if villager.activity == FORAGE else _score(villager, EAT, world)
 	var score := FREE_TIME_SCORE
 	var is_full := true
 	for need in _needs:
 		if need["active"] and need["satisfied_by"] == activity:
 			var value: float = villager.needs[need["id"]]
-			score = maxf(score, need["act_below"] - value)
+			var act_below: float = need["act_below"]
+			if activity == TALK and world.courting.sweetheart_of(villager, world) != null:
+				act_below += COUPLES_TALK_SOONER
+			score = maxf(score, act_below - value)
 			is_full = is_full and value >= FULL
 	if villager.activity == activity and (activity == TALK or not is_full):
 		return BUSY_SCORE
@@ -566,9 +581,9 @@ func _end_day(villager: Villager, world: RefCounted) -> void:
 		world.day_ended.emit(world, villager)
 
 
-## The villager they like most, of those within `reach` meters who have nothing to
-## do and also want to talk more than they want to eat. If they like several as
-## much, the closest.
+## The one they're courting, or else the villager they like most, of those within `reach`
+## meters who have nothing to do and also want to talk more than they want to eat. If they
+## like several as much, the closest.
 func _find_partner(
 	villager: Villager, villagers: Array, reach: float, world: RefCounted
 ) -> Villager:
@@ -582,7 +597,8 @@ func _find_partner(
 		var distance := villager.position.distance_to(other.position)
 		if distance > reach:
 			continue
-		var rank := [-world.relationships.score(villager, other), distance]
+		var is_sweetheart: bool = world.courting.sweetheart_of(villager, world) == other
+		var rank := [not is_sweetheart, -world.relationships.score(villager, other), distance]
 		if best == null or rank < best_rank:
 			best = other
 			best_rank = rank

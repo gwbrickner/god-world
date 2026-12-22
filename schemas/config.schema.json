@@ -23,7 +23,8 @@
     "urgent_need_below",
     "thinking",
     "ageing",
-    "death"
+    "death",
+    "courting"
   ],
   "properties": {
     "id": {
@@ -134,7 +135,10 @@
         "did",
         "need",
         "god",
-        "death"
+        "death",
+        "wedding",
+        "courtship",
+        "wedding_guest"
       ],
       "properties": {
         "talk": {
@@ -168,6 +172,21 @@
           "maximum": 1
         },
         "death": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "wedding": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "courtship": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "wedding_guest": {
           "type": "number",
           "minimum": 0,
           "maximum": 1
@@ -668,6 +687,70 @@
           "type": "integer",
           "minimum": 1,
           "maximum": 600
+        }
+      }
+    },
+    "courting": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "retry_days",
+        "min_days",
+        "engaged_days",
+        "wedding_minutes",
+        "courting_from",
+        "ends_below",
+        "max_age_gap",
+        "courting_age"
+      ],
+      "description": "phase 7 (decision 0040, #289). Placeholders.",
+      "properties": {
+        "retry_days": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 60,
+          "description": "after a decline, game days before asking the same one again"
+        },
+        "min_days": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 60,
+          "description": "game days of courting before a proposal"
+        },
+        "engaged_days": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 60,
+          "description": "game days from the proposal to the wedding"
+        },
+        "wedding_minutes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 600
+        },
+        "courting_from": {
+          "type": "number",
+          "minimum": -1,
+          "maximum": 1,
+          "description": "relationship score needed to ask (close friends)"
+        },
+        "ends_below": {
+          "type": "number",
+          "minimum": -1,
+          "maximum": 1,
+          "description": "a courtship ends when the score falls below this"
+        },
+        "max_age_gap": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "the most years apart two villagers can be to court (a placeholder)"
+        },
+        "courting_age": {
+          "type": "number",
+          "minimum": 16,
+          "maximum": 100,
+          "description": "the age from which a villager can court"
         }
       }
     }
