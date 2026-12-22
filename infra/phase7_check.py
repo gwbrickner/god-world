@@ -235,7 +235,7 @@ def free_port() -> int:
 
 
 def make_root(folder: Path) -> Path:
-    """The project with its own content folder, where the starting ages are changed."""
+    """The project with its own content folder, where the starting ages are changed, and who decides how talks go."""
     root = folder / "root"
     root.mkdir()
     # A copy, not a link: Godot follows a link back here, and then reads our content.
@@ -247,6 +247,11 @@ def make_root(folder: Path) -> Path:
         data = json.loads(path.read_text(encoding="utf-8"))
         data["age"] = age
         path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+    # The scripted model says how talks go: always warmly, so that someone falls in love in time.
+    path = root / "content/config/world.json"
+    config = json.loads(path.read_text(encoding="utf-8"))
+    config["talks"]["on"] = False
+    path.write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
     return root
 
 

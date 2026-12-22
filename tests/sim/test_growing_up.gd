@@ -100,6 +100,7 @@ func test_children_only_plan_every_other_day() -> void:
 		_elsie.age = age
 		for day in 6:
 			brain.got.clear()
+			plans._on_midnight(_world)  # yesterday is over
 			_elsie.planned_day = day
 			_world.day_started.emit(_world, _elsie)
 			days[age].append(brain.got.size())

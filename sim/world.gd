@@ -42,6 +42,9 @@ signal day_ended(world: RefCounted, villager: Villager)
 
 ## A new day starts, at 0:00.
 signal midnight(world: RefCounted)
+
+## A tick is over, and everything in it has happened.
+signal minute_passed(world: RefCounted)
 ## A scholar gets a thought for a new idea. A few times each working day.
 signal idea_due(world: RefCounted, villager: Villager)
 
@@ -70,6 +73,7 @@ const Habits := preload("res://habits.gd")
 const Reputation := preload("res://reputation.gd")
 const Rats := preload("res://rats.gd")
 const Overuse := preload("res://overuse.gd")
+const Talks := preload("res://talks.gd")
 const Techs := preload("res://techs.gd")
 const Sickness := preload("res://sickness.gd")
 const Diet := preload("res://diet.gd")
@@ -121,6 +125,7 @@ var reputation: Reputation
 var feuds: Feuds
 var guilds: Guilds
 var light: Light
+var talks: Talks
 var tiredness: Tiredness
 var accidents: Accidents
 var diet: Diet
@@ -179,6 +184,7 @@ func _init(config: Dictionary) -> void:
 	feuds = Feuds.new(config)
 	guilds = Guilds.new(config)
 	light = Light.new(config)
+	talks = Talks.new(config)
 	tiredness = Tiredness.new(config)
 	accidents = Accidents.new(config)
 	diet = Diet.new(config)
@@ -231,6 +237,7 @@ func step() -> void:
 	habits.step(self)
 	if calendar.minute_of_day(_tick) == 0:
 		midnight.emit(self)
+	minute_passed.emit(self)
 
 
 ## Also right after loading a save, which may have been made at either level.

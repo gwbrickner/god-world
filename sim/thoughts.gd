@@ -70,6 +70,9 @@ func ask_about_village(
 		"situation": {"time_text": world.time_text(), "stores": _stores(world)},
 	}
 	body.merge(extra)
+	if "time_text" in body:  # it's about another time than now
+		body["situation"]["time_text"] = body["time_text"]
+		body.erase("time_text")
 	_brain.send("thought_request", body, world.tick)
 	return true
 

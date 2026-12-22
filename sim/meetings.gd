@@ -48,9 +48,10 @@ func _ask(world: World, a: Villager, b: Villager) -> void:
 	if not a.place.is_empty():
 		detail += " at %s" % Messages.place_text(a.place, world)
 	var trigger := {"kind": "meeting", "detail": detail}
+	var extra := {"mood": world.talks.mood} if world.talks.is_on else {}
 	var menu := [Menu.entry(Goals.kind(TALK_TO), [b])]
 	var talk := Talk.new()
-	if _thoughts.ask(world, a, trigger, menu, _on_answer.bind(a.id, b.id, talk), [b]):
+	if _thoughts.ask(world, a, trigger, menu, _on_answer.bind(a.id, b.id, talk), [b], extra):
 		_going_on[_key(a, b)] = talk
 
 
@@ -72,11 +73,8 @@ func _on_answer(world: World, body: Dictionary, a_id: String, b_id: String, talk
 		talk.summary = body.get("summary", "")
 		var a := world.entities.get(a_id) as Villager
 		var b := world.entities.get(b_id) as Villager
-		if a != null and b != null:
-			var tone: String = body.get("tone", "")
-			world.feuds.talked(a, b, tone, world)
-			world.relationships.nudge(a, b, tone, world.feuds.warmth(a, b))
-			world.reputation.talked(a, b, tone, world)
+		if a != null and b != null and not world.talks.is_on:  # else it counted from the start
+			world.talks.count(a, b, body.get("tone", ""), world)
 	if not talk.ended.is_empty():
 		_memories.remember_talk(world, talk.ended, talk.summary)
 

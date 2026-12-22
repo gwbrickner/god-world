@@ -123,6 +123,7 @@ What the village can make depends on what it has learned (`sim/techs.gd`, `conte
 
 These run by rule, without a thought. Each has its numbers under the name in brackets in `content/config/world.json`, and most have an `on` there that turns them off.
 
+- **Talks** (`talks`): how well two people fit, how they feel about each other, what kind of day they have, and some luck decide whether a talk goes well. The model writes it to match. So friends, couples and rivals come about by themselves, and who only sees each other often gets used to each other.
 - **Tiredness** (`tiredness`): long days, bad nights and hunger add up, and make people slower. A usual week doesn't.
 - **Accidents** (`accidents`): now and then someone gets hurt at work and stays in bed for a few days. A healer halves that. Nobody dies of it.
 - **Sickness** (`sickness`, `diet`): it spreads in a house and through talks, and passes. Eating mostly one thing makes it likelier. It only kills the starving, and those in their last illness.
@@ -136,7 +137,7 @@ These run by rule, without a thought. Each has its numbers under the name in bra
 - **Guilds** (`guilds`): four adults with one trade form a guild with a master. They teach each other, and shift a little who takes up the trade.
 - **Lamps and hearths** (`light`, `hearth`): a house with lamp oil sits up until 22:30, and the others go to bed at 21:30.
 
-To see how a village does over years without a model: `godot --headless --path sim -s $PWD/tests/sim/year.gd -- <years>` (more options in the file).
+To see how a village does over years without a model: `godot --headless --path sim -s $PWD/tests/sim/year.gd -- <years>` (more options in the file). Several worlds at once run on GitHub instead: `gh workflow run village-runs.yml -f branch=<branch> -f years=2 -f people="15 30" -f seeds="ada bea"`. Each world gets a table in the run's summary, and its log is kept for 14 days.
 
 ### While you were away
 

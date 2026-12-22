@@ -157,6 +157,7 @@ def test_the_world_gets_its_own_content_with_the_chosen_ages(tmp_path):
     for villager_id, age in phase7.STARTING_AGES.items():
         assert json.loads((root / f"content/villagers/{villager_id}.json").read_text())["age"] == age
     assert json.loads((ROOT / "content/villagers/elsie.json").read_text())["age"] != 15
+    assert not json.loads((root / "content/config/world.json").read_text())["talks"]["on"]
 
 
 def test_the_scripted_news_tells_life_first_and_fits():

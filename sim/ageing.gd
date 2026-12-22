@@ -77,10 +77,10 @@ func thinks_freely(villager: Villager) -> bool:
 	return stage_of(villager) != "child"
 
 
-func plans_today(villager: Villager) -> bool:
+func plans_on(villager: Villager, day: int) -> bool:
 	if stays_home(villager):
 		return false
-	var turn := villager.planned_day + villager.id.hash()
+	var turn := day + villager.id.hash()
 	return thinks_freely(villager) or turn % DAYS_PER_CHILD_PLAN == 0
 
 
