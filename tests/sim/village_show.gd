@@ -5,13 +5,14 @@ extends SceneTree
 ##   godot --path sim -s "$PWD/tests/sim/village_show.gd"
 ##   godot --path sim -s "$PWD/tests/sim/village_show.gd" -- --times
 ##   godot --path sim -s "$PWD/tests/sim/village_show.gd" -- --shots <folder> noon night
+##   godot --path sim -s "$PWD/tests/sim/village_show.gd" -- --half-new
 ##
 ## The first one lets a day go by every minute, and a season with each. S, T and W go on to the
 ## next season, hour and weather and stay there. P takes the people away and brings them back,
 ## and G does it with everything that grows. It prints the milliseconds a frame takes.
 ## `--times` measures all of it by itself, with and without people and plants, and quits.
 ## `--shots` takes pictures, all of LOOKS or only these. It needs a project that was imported
-## once.
+## once. With `--half-new`, half of the homes are already from the Renaissance.
 
 const Content := preload("res://content.gd")
 const IslandView := preload("res://client/island_view.gd")
@@ -28,6 +29,9 @@ const DAY_SECONDS := 60.0
 const SNAPSHOT_SECONDS := 2.0
 const TRADES := ["woodcutter", "gatherer", "farmer", "stonecutter", "fisher", "builder"]
 const BODIES := ["adult", "adult", "adult", "child", "elder"]
+## With `--half-new`: the homes that are rebuilt, and what else is new.
+const REBUILT := [1, 7, 9, 11, 12, 14, 15, 18, 20, 21, 23, 26, 28]
+const NEW := {2: "print_shop", 4: "grand_house"}
 const GRID := 60
 const CELL := 2.0
 
@@ -127,6 +131,8 @@ func _init() -> void:
 	layer.add_child(_title)
 	root.add_child(layer)
 	var arguments := OS.get_cmdline_user_args()
+	if "--half-new" in arguments:
+		root.ready.connect(_build_new, CONNECT_DEFERRED)
 	_is_driven = "--shots" in arguments or "--times" in arguments
 	if "--shots" in arguments:
 		var at := arguments.find("--shots")
@@ -166,6 +172,18 @@ func _process(delta: float) -> bool:
 		_frames = 0
 		_frame_seconds = 0.0
 	return false
+
+
+## The view builds in the era it's told, so the old homes are there first, and then the new ones.
+func _build_new() -> void:
+	await process_frame
+	_model.era = "renaissance"
+	_model.places = _model.places.duplicate(true)
+	for place: Dictionary in _model.places:
+		if place.get("building") == "house" and place["look"] in REBUILT + NEW.keys():
+			place["building"] = NEW.get(place["look"], "house")
+			place["rebuilt"] = true
+	_model.static_version += 1
 
 
 func _was_pressed(key: Key) -> bool:

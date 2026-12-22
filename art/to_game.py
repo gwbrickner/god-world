@@ -128,6 +128,11 @@ WOODS = {"trees": ["tree", "old_oak"], "stumps": ["stump"], "bushes": ["bush"]}
 SHORES = {"fishing_spot": 0.85, "shell_beach": -1.25}
 # What has no era is there from the first one on.
 FIRST_ERA = "medieval"
+# What is built in a later era: how a thing from before looks then, or something new.
+STAGES = ["foundation", "walls", "roof"]
+LATER = {
+    "renaissance": {"house": "house_tiled", "grand_house": "grand_house", "print_shop": "print_shop"},
+}
 
 
 def for_sim(text: str) -> str:
@@ -186,6 +191,10 @@ def index() -> dict[str, dict[str, dict]]:
         if name in SHORES:
             entry["shore"] = SHORES[name]
         eras.setdefault(content.get("era", FIRST_ERA), {})[name] = entry
+    for era, looks in LATER.items():
+        for name, model in looks.items():
+            stages = things.get(name, {}).get("stages", STAGES)
+            eras.setdefault(era, {})[name] = {"files": variants(model), "stages": stages}
     return eras
 
 

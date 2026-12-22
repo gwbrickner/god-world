@@ -891,5 +891,47 @@
   },
   "toadstools": {
     "kind": "cover"
+  },
+  "house_tiled": {
+    "kind": "building",
+    "content": "buildings/house",
+    "spots": [
+      "door",
+      "smoke",
+      "light"
+    ],
+    "parts": [
+      "flowers"
+    ]
+  },
+  "grand_house": {
+    "kind": "landmark",
+    "size": [
+      6,
+      6
+    ],
+    "spots": [
+      "door",
+      "smoke",
+      "light"
+    ],
+    "parts": [
+      "flowers"
+    ]
+  },
+  "print_shop": {
+    "kind": "landmark",
+    "size": [
+      7,
+      5
+    ],
+    "spots": [
+      "work",
+      "smoke",
+      "light"
+    ],
+    "parts": [
+      "flowers"
+    ]
   }
 }

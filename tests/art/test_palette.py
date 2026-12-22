@@ -23,6 +23,7 @@ SAME_ALL_YEAR = {
     "Clothes, cool": "clothes_cool",
     "Lamplight, lit windows": "lamplight",
     "Snow": "snow",
+    "Window glass, from the Renaissance on": "glass",
 }
 BY_SEASON = {
     "Sky": "sky",
