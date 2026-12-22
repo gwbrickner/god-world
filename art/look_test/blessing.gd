@@ -50,7 +50,8 @@ func _ready() -> void:
 	_motes.material_override = material
 	_motes.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_motes.custom_aabb = AABB(
-		Vector3(-_room.x, -0.2, -_room.z), Vector3(_room.x * 2.0, _room.y * 2.0 + 1.0, _room.z * 2.0)
+		Vector3(-_room.x, -0.2, -_room.z),
+		Vector3(_room.x * 2.0, _room.y * 2.0 + 1.0, _room.z * 2.0)
 	)
 	_motes.set_instance_shader_parameter("room", _room)
 	_motes.set_instance_shader_parameter("start", fposmod(global_position.x * 0.37, 1.0))
@@ -98,7 +99,9 @@ static func _soft_spot() -> Texture2D:
 	var picture := Image.create_empty(SPOT, SPOT, false, Image.FORMAT_RGBA8)
 	for y in SPOT:
 		for x in SPOT:
-			var off := Vector2(x + 0.5, y + 0.5).distance_to(Vector2.ONE * SPOT / 2.0) / (SPOT / 2.0)
+			var off := (
+				Vector2(x + 0.5, y + 0.5).distance_to(Vector2.ONE * SPOT / 2.0) / (SPOT / 2.0)
+			)
 			var soft := 1.0 - smoothstep(0.1, 0.96, off)
 			picture.set_pixel(x, y, Color(soft, soft, soft, soft))
 	_spot = ImageTexture.create_from_image(picture)

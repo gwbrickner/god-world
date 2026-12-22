@@ -25,7 +25,9 @@ ALL = (0, 1, 2)
 def seal(thing: kit.Building, at: Matrix, size: float = 1.0) -> None:
     """The god's mark: a small sun that glows a little in the dark. It looks along -y."""
     face = at @ Matrix.Rotation(math.pi / 2, 4, "X")
-    thing.add(kit.turned([(0.046 * size, -0.010), (0.040 * size, 0.014)], 12), "lamplight", face.copy(), lods=(0, 1), tone=0.7)
+    thing.add(
+        kit.turned([(0.046 * size, -0.010), (0.040 * size, 0.014)], 12), "lamplight", face.copy(), lods=(0, 1), tone=0.7
+    )
     for i in range(8):
         ray = face @ Matrix.Rotation(math.tau * i / 8, 4, "Z") @ Matrix.Translation((0.066 * size, 0, 0.0))
         thing.box("lamplight", (0.026 * size, 0.015 * size, 0.010), ray, 0.0, lods=(0,))
@@ -42,8 +44,15 @@ def bow(thing: kit.Building, at: Matrix, size: float = 1.0) -> None:
         band = kit.tube(ring, [0.022 * size] * 8, 4)
         thing.add(band, RIBBON, lods=(0, 1), tone=0.6)
         tail = [Vector((0, 0, 0.02)), Vector((side * 0.07, -0.05, 0.022)), Vector((side * 0.13, -0.12, 0.006))]
-        thing.add(kit.tube([at @ (p * size) for p in tail], [0.018 * size, 0.024 * size, 0.026 * size], 4), RIBBON, lods=(0,), tone=0.4)
-    thing.add(kit.blob(0.034 * size, 0.9, 0.0, 1), RIBBON, at @ Matrix.Translation((0, 0, 0.03 * size)), lods=(0, 1), tone=0.8)
+        thing.add(
+            kit.tube([at @ (p * size) for p in tail], [0.018 * size, 0.024 * size, 0.026 * size], 4),
+            RIBBON,
+            lods=(0,),
+            tone=0.4,
+        )
+    thing.add(
+        kit.blob(0.034 * size, 0.9, 0.0, 1), RIBBON, at @ Matrix.Translation((0, 0, 0.03 * size)), lods=(0, 1), tone=0.8
+    )
 
 
 def contents(thing: kit.Building, high: float, wide: float, flat: bool = False) -> None:
@@ -55,10 +64,19 @@ def contents(thing: kit.Building, high: float, wide: float, flat: bool = False) 
     for i in range(6):
         a = i * 1.05
         at = put((0.10 + 0.07 * math.cos(a)) * w, (-0.06 + 0.075 * math.sin(a)) * w, high + 0.045 + 0.045 * (i % 2))
-        thing.add(kit.blob(0.056, 0.95, 0.0, 1), ("clothes_warm", "green-light", "clothes_warm")[i % 3], at, lods=(0, 1))
+        thing.add(
+            kit.blob(0.056, 0.95, 0.0, 1), ("clothes_warm", "green-light", "clothes_warm")[i % 3], at, lods=(0, 1)
+        )
     for i in range(3):
-        root = put((-0.13 + 0.05 * i) * w, -0.12 * w, high + 0.05 + 0.01 * i, 60 + 14 * i) @ Matrix.Rotation(1.35, 4, "Y")
-        thing.add(kit.turned([(0.006, -0.10), (0.024, 0.02), (0.030, 0.075), (0.012, 0.09)], 7), "orange", root.copy(), lods=(0, 1))
+        root = put((-0.13 + 0.05 * i) * w, -0.12 * w, high + 0.05 + 0.01 * i, 60 + 14 * i) @ Matrix.Rotation(
+            1.35, 4, "Y"
+        )
+        thing.add(
+            kit.turned([(0.006, -0.10), (0.024, 0.02), (0.030, 0.075), (0.012, 0.09)], 7),
+            "orange",
+            root.copy(),
+            lods=(0, 1),
+        )
         for k in (-1, 0, 1):
             leaf = kit.tube([Vector((0, 0, 0.085)), Vector((k * 0.03, 0.01, 0.17))], [0.010, 0.005], 3)
             thing.add(leaf, "green", root.copy(), lods=(0,))
@@ -70,9 +88,17 @@ def contents(thing: kit.Building, high: float, wide: float, flat: bool = False) 
 
     thing.part("stone")
     draw = thing.random
-    for i, (x, y, z) in enumerate(((-0.12, -0.10, 0), (0.12, -0.08, 0), (-0.10, 0.12, 0), (0.12, 0.12, 0), (0.0, 0.01, 0.115))):
+    for i, (x, y, z) in enumerate(
+        ((-0.12, -0.10, 0), (0.12, -0.08, 0), (-0.10, 0.12, 0), (0.12, 0.12, 0), (0.0, 0.01, 0.115))
+    ):
         size = (draw.uniform(0.18, 0.22) * w, draw.uniform(0.15, 0.18) * w, 0.125)
-        thing.box(("stone", "stone-light", "stone-dark")[i % 3], size, put(x * w, y * w, high + z, draw.uniform(-16, 16)), 0.026, lods=ALL)
+        thing.box(
+            ("stone", "stone-light", "stone-dark")[i % 3],
+            size,
+            put(x * w, y * w, high + z, draw.uniform(-16, 16)),
+            0.026,
+            lods=ALL,
+        )
 
     thing.part("tool")
     stuck = (("axe", 0.08, -0.03, 168, -50), ("hammer", 0.10, -0.12, -28, 74), ("pick", 0.02, 0.12, 6, -58))
@@ -97,7 +123,13 @@ def gift_crate(folder: str) -> None:
             turn = Matrix.Rotation(side * math.pi / 2, 4, "Z")
             for i in range(3):
                 board = turn @ Matrix.Translation((0, -size / 2, 0.012 + i * tall / 3))
-                box.box(("path", "path-dark", "path", "timber-light")[(side + i) % 4], (size - 0.02, 0.035, tall / 3 - 0.010), board, 0.008, lods=ALL)
+                box.box(
+                    ("path", "path-dark", "path", "timber-light")[(side + i) % 4],
+                    (size - 0.02, 0.035, tall / 3 - 0.010),
+                    board,
+                    0.008,
+                    lods=ALL,
+                )
             post = turn @ Matrix.Translation((size / 2 - 0.02, -size / 2 + 0.02, 0.0))
             box.box("timber", (0.085, 0.085, tall + 0.012), post, 0.016, lods=ALL)
 
@@ -124,7 +156,11 @@ def gift_crate(folder: str) -> None:
     sides()
     box.block("timber-light", (size - 0.05, size - 0.05, 0.03), (0, 0, tall - 0.13), bevel=0.0)
     seal(box, Matrix.Translation((0, -size / 2 - 0.024, tall * 0.52)), 1.3)
-    lean = put(size / 2 + 0.20, 0.03, 0.035, 5) @ Matrix.Rotation(math.radians(-66), 4, "Y") @ Matrix.Translation((0.27, 0, 0))
+    lean = (
+        put(size / 2 + 0.20, 0.03, 0.035, 5)
+        @ Matrix.Rotation(math.radians(-66), 4, "Y")
+        @ Matrix.Translation((0.27, 0, 0))
+    )
     lid(lean)
     contents(box, tall - 0.10, 0.235)
     finished(box, folder)
