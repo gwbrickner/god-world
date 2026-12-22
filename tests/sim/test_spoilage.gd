@@ -14,7 +14,8 @@ var _store: Place
 
 
 func before_each() -> void:
-	var config := Content.load_object("config", "world")
+	var config := Content.load_object("config", "world").duplicate(true)
+	config["cold"]["on"] = false  # fires would burn the wood counted here
 	config["starting_stock"] = {"food_store": {"food": FULL_STORE, "wood": 50}}
 	config["economy"]["spoil_per_day"] = 0.05
 	_world = NewWorld.create(config)
