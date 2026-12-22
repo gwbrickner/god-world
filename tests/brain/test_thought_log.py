@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 from godworld_brain.app import create_app
 from godworld_brain.config import Config
 from godworld_brain.fake_llm import FakeLLM
-from godworld_brain.llm import LLM, Failure, Reply
+from godworld_brain.llm import LLM, MAX_TOKENS, Failure, Reply
 from godworld_brain.thought_log import ThoughtLog
 from godworld_brain.thoughts import build_prompt, think
 
@@ -104,7 +104,7 @@ def test_a_log_from_before_commands_still_plays_back(tmp_path):
 
 def test_what_is_written_down(tmp_path):
     class Model(LLM):
-        async def ask(self, messages, schema):
+        async def ask(self, messages, schema, max_tokens=MAX_TOKENS):
             return Reply(IDLE, '{"action": ...', {"cache_n": 7, "prompt_n": 380}, 12.34567)
 
     log = ThoughtLog(tmp_path / "log.jsonl")

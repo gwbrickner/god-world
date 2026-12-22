@@ -6,7 +6,7 @@ All ages are in game ticks, so memories fade as fast as the world runs.
 import json
 import logging
 import sqlite3
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 log = logging.getLogger(__name__)
@@ -170,12 +170,20 @@ class MemoryStore:
         """Newest first."""
         return self._select(world_id, villager_id, "tick DESC, rowid DESC", count)
 
-    def for_prompt(self, world_id: str, villager_id: str, rules: MemoryRules | None = None) -> list[Memory]:
-        """The newest few and the most important of the rest, newest first.
+    def for_prompt(
+        self, world_id: str, villager_id: str, rules: MemoryRules | None = None, factor: int = 1
+    ) -> list[Memory]:
+        """The newest few and the most important of the rest, newest first. `factor` times as many as usual.
 
         If they don't all fit, the important ones go first and long ones are skipped.
         """
         rules = rules or self._rules
+        rules = replace(
+            rules,
+            newest=rules.newest * factor,
+            most_important=rules.most_important * factor,
+            max_characters=rules.max_characters * factor,
+        )
         newest = self.newest(world_id, villager_id, rules.newest)
         ranked = self._select(
             world_id, villager_id, "importance DESC, tick DESC, rowid DESC", rules.newest + rules.most_important

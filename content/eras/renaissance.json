@@ -1,0 +1,9 @@
+{
+  "id": "renaissance",
+  "label": "Renaissance",
+  "order": 1,
+  "key_techs": [],
+  "next": null,
+  "prompt": "You live as the village enters a new age. Books, trade and new ideas are spreading, and people are curious about how things really work.",
+  "festival_minutes": 720
+}

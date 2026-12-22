@@ -38,6 +38,12 @@ def load_need_limits(folder: Path) -> NeedLimits:
     return NeedLimits({need["id"]: need["act_below"] for need in needs}, urgent_below)
 
 
+@functools.cache
+def load_deep_factor() -> int:
+    """How many times as much a deep thought may remember and answer (decision 0034)."""
+    return int(json.loads((CONTENT / "config/world.json").read_text())["thinking"]["deep_factor"])
+
+
 def load_orders() -> dict[str, Order]:
     """The things villagers can be ordered to do, by id."""
     orders = [json.loads(path.read_text()) for path in sorted((CONTENT / "orders").glob("*.json"))]
