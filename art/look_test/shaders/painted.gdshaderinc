@@ -63,10 +63,22 @@ void vertex() {
 	turned = step(abs(NORMAL.x) * 1.15, abs(NORMAL.z));
 	column = int(UV.x * COLUMNS);
 	int slot = int(round((UV.y - 0.5) * 16.0));
+#ifdef MOVED
+	// Drawn many at a time: the first number of each is the colour of its own.
+	if (slot > 0) {
+		column = int(INSTANCE_CUSTOM.x);
+	}
+	vec3 moved_to = VERTEX;
+	vec3 moved_normal = NORMAL;
+	moved(moved_to, moved_normal, INSTANCE_CUSTOM, TIME);
+	VERTEX = moved_to;
+	NORMAL = moved_normal;
+#else
 	if (slot > 0) {
 		int mine = slot == 1 ? own.x : slot == 2 ? own.y : slot == 3 ? own.z : slot == 4 ? own.w : own_accent;
 		column = mine < 0 ? column : mine * SUFFIXES + column % SUFFIXES;
 	}
+#endif
 	origin = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
 	vec3 at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	float gust = 0.55 + 0.45 * sin(TIME * (1.4 + wind) + at.x * 0.45 + at.z * 0.3);
