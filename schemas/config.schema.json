@@ -63,7 +63,8 @@
     "newcomers",
     "water",
     "powers",
-    "drift"
+    "drift",
+    "favor"
   ],
   "properties": {
     "id": {
@@ -3466,6 +3467,96 @@
           "type": "number",
           "exclusiveMinimum": 0,
           "maximum": 0.5
+        }
+      }
+    },
+    "favor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "on",
+        "fades_per_day",
+        "spoiled_from",
+        "spoiled_most",
+        "slowest_work",
+        "more_offers",
+        "family_from",
+        "family_factor",
+        "near_home",
+        "trust_per_day",
+        "grudge_per_day",
+        "disaster_days"
+      ],
+      "description": "phase 7.6 (#327, decisions 0048 and 0049): what too much help and favorites do. Placeholders.",
+      "properties": {
+        "on": {
+          "type": "boolean"
+        },
+        "fades_per_day": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "how much of the help people forget each day"
+        },
+        "spoiled_from": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000,
+          "description": "from this much help on, people work slower"
+        },
+        "spoiled_most": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000,
+          "description": "and here it's as slow as it gets"
+        },
+        "slowest_work": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "how fast they work then"
+        },
+        "more_offers": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 20,
+          "description": "how many more people ask for something each morning then"
+        },
+        "family_from": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000,
+          "description": "this much help for one family is noticed"
+        },
+        "family_factor": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 100,
+          "description": "when it's so many times the average of the others"
+        },
+        "near_home": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "a gift this near a home is for that family, in metres"
+        },
+        "trust_per_day": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "what the others trust the god less each day"
+        },
+        "grudge_per_day": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10,
+          "description": "what they hold against that family each day (feuds)"
+        },
+        "disaster_days": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 40,
+          "description": "help in and so long after a disaster never counts"
         }
       }
     }
