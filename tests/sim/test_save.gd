@@ -125,10 +125,16 @@ func test_save_format_v6() -> void:
 			},
 			{"key": "finds", "value": "[]", "type": "text"},
 			{"key": "floods", "value": '{"cells":[],"rained":"","until":0}', "type": "text"},
+			{
+				"key": "geese",
+				"value": '{"calm_until":0,"nest":[],"since_day":0,"stash":{},"treasures":[]}',
+				"type": "text"
+			},
 			{"key": "ground", "value": "{}", "type": "text"},
 			{"key": "guilds", "value": "{}", "type": "text"},
 			{"key": "has_starting_stock", "value": "0", "type": "text"},
 			{"key": "is_outbreak", "value": "0", "type": "text"},
+			{"key": "last_bark_day", "value": "-99", "type": "text"},
 			{"key": "mistakes", "value": "[]", "type": "text"},
 			{"key": "reputation", "value": '{"scores":{},"today":{}}', "type": "text"},
 			{"key": "requests_made", "value": "0", "type": "text"},
