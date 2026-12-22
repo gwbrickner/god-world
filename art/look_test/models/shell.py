@@ -128,7 +128,7 @@ def dormer(house: kit.Building, shell: Shell, side: int, y: float, shutters: str
     def build() -> None:
         walls(house, small)
         window(house, small, 0, 0.0, 0.42, 0.56, shutters, False)
-        roof(house, small, 0, reach=0.22)
+        roof(house, small, reach=0.22)
 
     moved(house, at, build)
     # Where the two roofs meet, bundles run down the valley and cover both edges.
@@ -436,6 +436,19 @@ def lantern(house: kit.Building, shell: Shell, x: float = 0.80, z: float = 1.42)
     house.spot("light", (x, y - 0.12, z + 0.08))
 
 
+def window_place(shell: Shell, side: int, along: float, z: float) -> Matrix:
+    """The middle of a window's sill, with +x out of the wall."""
+    if side == 0:
+        return Matrix.Translation((along, shell.front, z)) @ Matrix.Rotation(-math.pi / 2, 4, "Z")
+    turn = 0.0 if side > 0 else math.pi
+    return Matrix.Translation((side * shell.half(side), along, z)) @ Matrix.Rotation(turn, 4, "Z")
+
+
+def front_of(shell: Shell) -> Shell:
+    """For a long house, whose door is in the side: that side as if it was the front."""
+    return replace(shell, depth=shell.right * 2)
+
+
 def window(
     house: kit.Building,
     shell: Shell,
@@ -450,12 +463,7 @@ def window(
     sides, and 0 for the front, where `along` is x instead of y."""
     draw = house.random
     tilt = draw.uniform(-2.5, 2.5) * shell.crooked
-    if side == 0:
-        base = Matrix.Translation((along, shell.front, z)) @ Matrix.Rotation(-math.pi / 2, 4, "Z")
-    else:
-        turn = 0.0 if side > 0 else math.pi
-        base = Matrix.Translation((side * shell.half(side), along, z)) @ Matrix.Rotation(turn, 4, "Z")
-    base = base @ Matrix.Rotation(math.radians(tilt), 4, "X")
+    base = window_place(shell, side, along, z) @ Matrix.Rotation(math.radians(tilt), 4, "X")
 
     def block(paint, dims, at, bevel, spin=(0.0, 0.0), lods=(0, 1)):
         turn = Matrix.Rotation(math.radians(spin[1]), 4, "Z") @ Matrix.Rotation(math.radians(spin[0]), 4, "X")
@@ -499,7 +507,7 @@ def window(
     house.spot("light", base @ Vector((0.55, 0.0, size / 2)))
 
 
-def roof(house: kit.Building, shell: Shell, moss: int = 40, reach: float = 0.60) -> None:
+def roof(house: kit.Building, shell: Shell, reach: float = 0.60) -> None:
     """Courses of straw bundles, each lying on the one below, and a thick cap on the ridge."""
     draw = house.random
     length = shell.depth + 0.95
@@ -530,15 +538,22 @@ def roof(house: kit.Building, shell: Shell, moss: int = 40, reach: float = 0.60)
                 wide = (length - 0.5) / crosses
                 rod = [shell.on_roof(side, a, up + 0.012, y), shell.on_roof(side, b, up + 0.012, y + wide)]
                 house.add(kit.tube(rod, [0.016, 0.016], 4), "timber-light", lods=(0,))
-    for i in range(moss):
-        # Cushions of moss, mostly on the side the sun doesn't reach.
+
+
+def moss(house: kit.Building, shell: Shell, count: int, size: float = 1.0) -> None:
+    """Cushions of moss, mostly on the side the sun doesn't reach."""
+    draw = house.random
+    length = shell.depth + 0.95
+    for i in range(count):
         if i % 8 == 0:
             side = 1 if i == 8 else -1
             middle = (draw.uniform(1.0, shell.half(side) / SLOPE), draw.uniform(-length * 0.38, length * 0.38))
         at = shell.on_roof(side, middle[0] + draw.gauss(0, 0.17), 0.31, middle[1] + draw.gauss(0, 0.26))
         turn = Matrix.Rotation(side * math.pi / 4, 4, "Y")
-        cushion = kit.blob(draw.uniform(0.08, 0.17), 0.45, 0.3, 1, i * 1.7)
+        cushion = kit.blob(size * draw.uniform(0.08, 0.17), 0.45, 0.3, 1, i * 1.7)
         paint = draw.choice(["green", "green-dark", "green-light"])
+        if shell.covered and shell.covered(at):
+            continue
         house.add(cushion, paint, Matrix.Translation(at) @ turn, lods=(0, 1) if i % 3 == 0 else (0,))
 
 

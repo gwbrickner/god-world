@@ -38,6 +38,10 @@ run "first day" res://first_day.tscn --quit-after 5
 grep -q 'first-day: scene ready' "$LOG" || fail "ready marker missing in the first day"
 run "first night" res://first_day.tscn --quit-after 5 -- --night
 grep -q 'first-day: scene ready' "$LOG" || fail "ready marker missing in the first night"
+run "icons" -s icon_sheet.gd
+grep -q 'icons: ready' "$LOG" || fail "ready marker missing in the icons"
+run "windows" res://windows.tscn --quit-after 60
+grep -q 'windows: ready' "$LOG" || fail "ready marker missing in the windows"
 run "slide show" res://slideshow.tscn --quit-after 5
 grep -q 'slideshow: ready' "$LOG" || fail "ready marker missing in the slide show"
 run "movements" res://moves.tscn --quit-after 5

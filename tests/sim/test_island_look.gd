@@ -48,6 +48,8 @@ func test_the_forest_is_trees_that_become_stumps() -> void:
 	_show([_place("forest_1", -35, 25, 6)])
 	var forest := _view.place_shapes["forest_1"] as Forest
 	assert_gt(forest.standing(), 10)
+	var oaks := forest._trees.filter(func(tree: PlacedModel) -> bool: return tree.size().end.y > 7)
+	assert_lte(oaks.size(), Forest.MOST_OAKS)
 	var all := forest.standing()
 	for tree in forest._trees + forest._stumps:
 		var out := Vector2(tree.position.x, tree.position.z).length()
@@ -94,7 +96,33 @@ func test_names_show_where_the_mouse_is() -> void:
 	for shape: Node3D in _view.bodies.values() + _view.place_shapes.values():
 		var label := shape.get_child(0) as Label3D
 		assert_true(label.fixed_size, "one size")
-		assert_false(label.no_depth_test, "never through a wall")
+		assert_true(label.no_depth_test, "all of it or nothing")
+
+
+func test_nobody_who_is_hidden_has_a_name() -> void:
+	var tom := {"id": "tom", "x": 20.0, "z": -5.0, "activity": "", "needs": {}}
+	var house := _place("h", 20, 0, 4).merged({"building": "house", "w": 6, "d": 5}, true)
+	_show([house], {"villagers": [tom, tom.merged({"id": "ana", "x": 20.6}, true)]})
+	var spot := Vector3(20, 0.9, -5)
+	for case: Array in [[Vector3(20, 3, 14), false], [Vector3(20, 3, -14), true]]:
+		_view._camera.look_at_from_position(case[0], spot)
+		_view.show_names(_view._camera.unproject_position(spot))
+		assert_eq(_view.bodies["tom"].get_child(0).visible, case[1])
+		assert_false(_view.bodies["ana"].get_child(0).visible, "only the closest one's")
+	_model.apply("ground", _hill_at(-10.0), 1)
+	_view._process(0.1)
+	_view._camera.look_at_from_position(Vector3(20, 3, -20), spot)
+	_view.show_names(_view._camera.unproject_position(spot))
+	assert_false(_view.bodies["tom"].get_child(0).visible, "behind a hill")
+
+
+## A long hill along x.
+func _hill_at(z: float) -> Dictionary:
+	var ground := _level(0)
+	ground["heights"] = range(3600).map(
+		func(i: int) -> int: return 600 if absf((i / 60 - 29.5) * 2.0 - z) < 2.0 else 0
+	)
+	return ground
 
 
 func test_places_on_the_shore_look_out_to_sea() -> void:
@@ -106,7 +134,9 @@ func test_places_on_the_shore_look_out_to_sea() -> void:
 	for id: String in ["fishing_spot", "shell_beach"]:
 		var model := _view.place_shapes[id] as PlacedModel
 		assert_false(model.is_showing("water"))
-		assert_almost_eq(model.position.y, Hills.SHORE_PLACE, 0.001)
+		assert_almost_eq(model.position.y, Hills.SEA_LEVEL, 0.1)
+		var ground := _model.hills.height_at(model.position.x, model.position.z)
+		assert_true(not model.is_showing("sand") or model.position.y > ground, "sand on top")
 		var out := Vector2(model.position.x, model.position.z).normalized()
 		var sea := -Vector2(sin(model.rotation.y), cos(model.rotation.y))
 		assert_almost_eq(sea.dot(out), 1.0, 0.001)
@@ -146,6 +176,9 @@ func test_lamps_are_as_bright_as_it_is_dark() -> void:
 	for clock: String in cases:
 		_model.time_text = "summer day 1, year 1, " + clock
 		assert_almost_eq(_model.darkness(), cases[clock], 0.001, clock)
+	_model.minute_of_day = 720
+	assert_eq(_model.darkness(), 0.0, "the sim's own number comes first")
+	_model.minute_of_day = -1
 	_model.time_text = "summer day 1, year 1, 20:15"
 	assert_almost_eq(_model.darkness(), 0.5, 0.001)
 	var house := _place("h", 20, 0, 4).merged({"provides": ["sleep"]}, true)

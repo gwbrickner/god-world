@@ -8,6 +8,7 @@ const Ageing := preload("res://ageing.gd")
 const Animal := preload("res://animal.gd")
 const Farming := preload("res://farming.gd")
 const Place := preload("res://place.gd")
+const Tide := preload("res://tide.gd")
 const Villager := preload("res://villager.gd")
 
 const FOOD := "food"
@@ -201,17 +202,13 @@ func _may_be_found(today: int, world: RefCounted) -> void:
 
 func _give_back(finder: Villager, world: RefCounted) -> void:
 	var things := PackedStringArray()
-	var stores: Array = world.entities_of("place").filter(
-		func(place: Place) -> bool: return place.is_store
-	)
-	var store: Place = Place.nearest(stores, finder, world)
 	for item: String in stash:
 		var plural: String = {FOOD: "baskets of food", TOOL: "tools", OIL: "jars of lamp oil"}[item]
 		things.append(WORDS[item] if stash[item] == 1 else "%d %s" % [stash[item], plural])
-	world.stores.give_back(store, stash, world)
+	world.stores.give_back(finder, stash, world)
 	for row: Array in treasures:
 		var whose := world.entities.get(row[0]) as Villager
-		(finder if whose == null else whose).treasures.append(row[1])
+		Tide.keep(finder if whose == null else whose, row[1])
 		things.append(row[1])
 	stash.clear()
 	treasures.clear()
