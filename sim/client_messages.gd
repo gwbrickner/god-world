@@ -117,6 +117,8 @@ static func snapshot(world: RefCounted, speed: Speed) -> Dictionary:
 		body["festival"] = {"until_tick": world.eras.festival_until}
 	if world.weather.is_on:
 		body["weather"] = world.weather.describe(world)
+	if world.tide.is_low(world):
+		body["tide"] = "low"
 	var fields := Farming.describe(world)
 	if not fields.is_empty():
 		body["fields"] = fields
@@ -271,6 +273,8 @@ static func villager_detail(
 	var against: Array = world.feuds.texts(villager)
 	if not against.is_empty():
 		details["feuds"] = against
+	if not villager.treasures.is_empty():
+		details["treasures"] = villager.treasures
 	var guild: String = world.guilds.text(villager, world) if world.routine != null else ""
 	if not guild.is_empty():
 		details["guild"] = guild

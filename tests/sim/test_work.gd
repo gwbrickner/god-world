@@ -36,7 +36,8 @@ func after_each() -> void:
 
 
 func _new_world(changes := {}) -> World:
-	var config := Content.load_object("config", "world")
+	var config := Content.load_object("config", "world").duplicate(true)
+	config["tide"]["on"] = false  # finds stay in their hands after work
 	config.merge(changes, true)
 	var world := NewWorld.create(config)
 	assert_eq(NewWorld.populate(world), "")

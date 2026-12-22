@@ -188,6 +188,9 @@ var footing := 1.0
 var is_warming := false
 var hours_cold := 0
 
+## Strange things they found and kept, the newest last (tide.gd).
+var treasures: Array = []
+
 ## The tick `position` was right at, while arrival_tick is set.
 var _position_tick := 0
 
@@ -396,6 +399,7 @@ func save_state() -> Dictionary:
 		"footing": footing,
 		"is_warming": is_warming,
 		"hours_cold": hours_cold,
+		"treasures": treasures,
 		"goals": goals,
 		"carrying": carrying,
 		"reserved": reserved,
@@ -478,6 +482,7 @@ func load_state(state: Dictionary) -> void:
 	footing = state.get("footing", 1.0)  # these three: new in #345
 	is_warming = state.get("is_warming", false)
 	hours_cold = int(state.get("hours_cold", 0))
+	treasures = state.get("treasures", []).duplicate()  # new in #343
 	goals = state.get("goals", []).duplicate(true)  # new in #110
 	for goal: Dictionary in goals:
 		for field: String in ["wait_until", "until_tick", "work_until", "last_tick"]:

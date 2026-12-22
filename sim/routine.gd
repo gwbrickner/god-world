@@ -462,9 +462,16 @@ func _seek_company(villager: Villager, villagers: Array, world: RefCounted) -> v
 		villager.walk_beside(company, _talk_radius / 2.0, world)
 
 
+## What comes before anything they planned: a festival, then what the sea left on the beach.
+static func _has_something_on(villager: Villager, world: RefCounted) -> bool:
+	return [world.eras, world.tide].any(
+		func(what: RefCounted) -> bool: return what.spend(villager, world)
+	)
+
+
 ## Stays a while after arriving somewhere, then moves on.
 func _spend_free_time(villager: Villager, world: RefCounted) -> void:
-	if world.eras.spend(villager, world):
+	if _has_something_on(villager, world):
 		return
 	if villager.goals.is_empty() and _keeps_company(villager, world):
 		return
