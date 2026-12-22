@@ -47,9 +47,10 @@
         "eat",
         "sleep",
         "talk",
+        "hearth",
         "none"
       ],
-      "description": "the activity that refills it"
+      "description": "the activity that refills it, or `hearth`: being by a lit fire (#345)"
     },
     "refill_per_hour": {
       "type": "number",
