@@ -193,6 +193,27 @@ def overclothes(person: kit.Building) -> None:
 
     cloth(person, "own_accent", shoulders, [0.505, 0.495, 0.505, 0.55, 0.60, 0.645, 0.68, 0.70], points, 32)
     person.add(kit.blob(0.026, 1.0, 0.0, 1), "lamplight", Matrix.Translation((0.0, -0.155, 0.625)))
+    person.part("quill")
+    # A feather behind the ear, and ink on the fingers.
+    person.bone = "neck"
+    vane = [Vector((-0.212, -0.075, 0.015)), Vector((-0.232, 0.03, 0.075)), Vector((-0.228, 0.15, 0.165))]
+    person.add(kit.tube([HEAD + at for at in vane], [0.006, 0.024, 0.004], 5), "snow")
+    person.add(kit.tube([HEAD + vane[0] + Vector((0, -0.05, -0.025)), HEAD + vane[0]], [0.003, 0.006], 4), "hair_4")
+    person.bone = "wrist_right"
+    for y, z in ((-0.038, -0.018), (-0.020, -0.036), (-0.043, 0.006)):
+        person.add(kit.blob(0.013, 1.0, 0.0, 1), "hair_4", Matrix.Translation(HAND[-1] + Vector((-0.008, y, z))))
+    person.part("flour")
+    # Where the baker wiped both hands.
+    person.bone = cloth_bone
+    dabs = ((-0.62, 0.37, 0.022), (0.60, 0.34, 0.026), (0.15, 0.54, 0.017), (-0.14, 0.57, 0.012), (0.02, 0.30, 0.014))
+    for i, (angle, z, size) in enumerate(dabs):
+        way = Vector((math.sin(angle), -math.cos(angle) * FLAT, 0))
+        r = tunic_radius(z) + 0.050 * kit.smoothstep(0.46, 0.33, z) + 0.022
+        turn = Matrix.Translation(Vector((way.x * r, way.y * r, z))) @ Matrix.Rotation(angle, 4, "Z")
+        dab = kit.blob(size, 1.0, 0.22, 1, i * 2.0)
+        for vert in dab.verts:
+            vert.co.y *= 0.28
+        person.add(dab, "snow", turn, tone=1.0, lods=(0,))
     person.part("satchel")
     person.bone = "spine"
     strap = [(0.105, -0.04, 0.665), (0.05, -0.155, 0.57), (-0.09, -0.165, 0.44), (-0.185, -0.07, 0.37)]
@@ -234,7 +255,7 @@ def apron(person: kit.Building, paint: str, wide_: float = 0.92, low_: float = 0
                         + out
                         + 0.006
                         - tied
-                        + 0.020 * kit.smoothstep(0.38, 0.28, z)
+                        + 0.026 * kit.smoothstep(0.43, 0.32, z)
                     )
                     row.append(part.verts.new((r * math.cos(angle), r * math.sin(angle) * FLAT, z)))
                 shell.append(row)
@@ -344,12 +365,38 @@ def head(person: kit.Building, skin: str) -> None:
             Matrix.Translation(HEAD + Vector((side * 0.216, -0.004, -0.022))),
         )
         eye = Matrix.Translation(HEAD + Vector((side * 0.070, -0.170, -0.008))) @ Matrix.Diagonal((0.9, 0.5, 1.25, 1))
-        person.add(kit.blob(0.022, 1.0, 0.0, 1), "eyes", eye, tone=0.5, lods=(0, 1))
+        person.add(kit.blob(0.022, 1.0, 0.0, 1), "eyes", eye, tone=0.5, lods=(0,))
         glint = HEAD + Vector((side * 0.070 + 0.007, -0.1815, 0.005))
         person.add(kit.blob(0.0058, 1.0, 0.0, 1), "snow", Matrix.Translation(glint), tone=1.0, lods=(0,))
-        cheek = Matrix.Translation(HEAD + Vector((side * 0.110, -0.143, -0.061)))
-        cheek = cheek @ Matrix.Rotation(side * 0.62, 4, "Z") @ Matrix.Diagonal((1.15, 0.17, 0.8, 1))
-        person.add(kit.blob(0.032, 1.0, 0.0, 2), skin + "-warm", cheek, tone=0.6)
+        # Farther away an eye is a dark dot, too simple to be thinned into a triangle.
+        person.add(on_face(side * 0.070, -0.008, 0.019, 0.027, 0.007, 9), "eyes", tone=0.5, lods=(1,))
+        person.add(on_face(side * 0.083, -0.060, 0.025, 0.017, 0.0012, 14), skin + "-warm", tone=0.75, lods=(0,))
+
+
+def on_face(x: float, z: float, wide: float, tall: float, lift: float, sides: int) -> bmesh.types.BMesh:
+    """A flat oval that lies on the skin, so it never shows at the edge of the face."""
+    part = bmesh.new()
+
+    def at(u: float, v: float, up: float) -> Vector:
+        low = max(1.0 - (u / 0.196) ** 2 - (v / 0.182) ** 2, 0.0)
+        cheek = 1.0 + 0.05 * math.exp(-(((v / 0.182 + 0.35) / 0.4) ** 2))
+        return HEAD + Vector((u, -0.176 * cheek * math.sqrt(low) - up, v))
+
+    middle = part.verts.new(at(x, z, lift + 0.0015))
+    rings = []
+    for share in (0.6, 1.0):
+        ring = []
+        for k in range(sides):
+            angle = math.tau * k / sides
+            ring.append(
+                part.verts.new(at(x + wide * share * math.cos(angle), z + tall * share * math.sin(angle), lift))
+            )
+        rings.append(ring)
+    for k in range(sides):
+        j = (k + 1) % sides
+        part.faces.new((middle, rings[0][k], rings[0][j]))
+        part.faces.new((rings[0][k], rings[1][k], rings[1][j], rings[0][j]))
+    return part
 
 
 def haircuts(person: kit.Building, styles: tuple) -> None:
@@ -591,29 +638,34 @@ def hats(person: kit.Building, kinds: tuple) -> None:
         person.add(kit.turned([(0.216, 0.010), (0.227, 0.018), (0.220, 0.045), (0.208, 0.048)], 24), "own_accent", lean)
         feather = [Vector((0.215, -0.02, 0.03)), Vector((0.25, 0.03, 0.11)), Vector((0.245, 0.10, 0.17))]
         person.add(kit.tube(feather, [0.008, 0.024, 0.004], 5), "snow", lean)
-    if "scholar_hat" in kinds:
-        person.part("scholar_hat")
-        lean = Matrix.Translation(HEAD + Vector((0, 0.02, 0.10))) @ Matrix.Rotation(-0.08, 4, "X")
-        person.add(kit.turned([(0.216, -0.01), (0.222, 0.0), (0.206, 0.075), (0.20, 0.08)], 22), "own_top-dark", lean)
-        person.add(kit.turned([(0.25, 0.070), (0.275, 0.085), (0.27, 0.105), (0.10, 0.125)], 22), "own_top-dark", lean)
-        person.add(hoop(0.214, 0.012, 0.016, 1.0), "own_accent", lean)
-        line = [Vector((0, 0, 0.125)), Vector((0.19, -0.13, 0.115)), Vector((0.225, -0.155, 0.02))]
-        person.add(kit.tube(line, [0.010] * 3, 5), "lamplight", lean)
-        person.add(
-            kit.turned([(0.010, 0.0), (0.024, -0.05), (0.022, -0.075)][::-1], 7),
-            "lamplight",
-            lean @ put(0.225, -0.155, 0.03),
-        )
-    if "baker_hat" in kinds:
-        person.part("baker_hat")
-        lean = Matrix.Translation(HEAD + Vector((0, 0.03, 0.10)))
-        person.add(kit.turned([(0.214, -0.02), (0.224, -0.01), (0.218, 0.055), (0.20, 0.06)], 22), "wall_lit", lean)
-        person.add(hoop(0.217, -0.004, 0.013, 1.0), "own_accent", lean)
-        for i in range(7):
-            angle = math.tau * i / 7
-            puff = put(0.13 * math.cos(angle), 0.13 * math.sin(angle), 0.115)
-            person.add(kit.blob(0.108, 0.80, 0.08, 2, i), "wall_lit", lean @ puff, tone=0.75)
-        person.add(kit.blob(0.13, 0.75, 0.05, 2, 9), "wall_lit", lean @ put(0, 0, 0.155), tone=0.85)
+    if "scholar_cap" in kinds:
+        # Soft and dark, and it falls to one side.
+        person.part("scholar_cap")
+        lean = Matrix.Translation(HEAD + Vector((0, 0.03, 0.100)))
+        person.add(hoop(0.219, 0.0, 0.026, 1.1), "own_accent", lean)
+        top = kit.blob(1.0, 1.0, 0.04, 2, 4.0)
+        for vert in top.verts:
+            vert.co = Vector((vert.co.x * 0.262, vert.co.y * 0.258, max(vert.co.z, -0.12) * 0.112 + 0.040))
+            vert.co.z -= 0.34 * max(vert.co.x - 0.05, 0.0)
+            vert.co.x += 0.025
+        person.add(top, "own_top-dark", lean)
+    if "linen_cap" in kinds:
+        # White linen, gathered by a band, with the hair tucked in at the back.
+        person.part("linen_cap")
+        lean = Matrix.Translation(HEAD + Vector((0, 0.035, 0.080)))
+        top = kit.blob(1.0, 1.0, 0.0, 3)
+        for vert in top.verts:
+            angle = math.atan2(vert.co.y, vert.co.x)
+            soft = 1.0 + 0.030 * math.sin(angle * 11) * (1.0 - abs(vert.co.z))
+            back = max(vert.co.y, 0.0)
+            vert.co = Vector(
+                (vert.co.x * 0.238 * soft, vert.co.y * 0.232 * soft, max(vert.co.z, -0.30 - 0.5 * back) * 0.165)
+            )
+            vert.co.z += 0.012
+        person.add(top, "snow", lean, tone=0.45)
+        rim = [(0.214, -0.030), (0.238, -0.028), (0.240, 0.004), (0.216, 0.010)]
+        person.add(kit.turned(rim, 24), "wall_lit", lean @ Matrix.Rotation(-0.10, 4, "X"))
+        person.add(hoop(0.226, 0.018, 0.011, 1.0), "own_accent", lean @ Matrix.Rotation(-0.10, 4, "X"))
 
 
 def basket(person: kit.Building, at: Vector) -> None:
@@ -837,8 +889,8 @@ def from_afar(person: kit.Building, parts: list) -> None:
         "hood": [([(0.21, 0.60), (0.235, 0.88), (0.17, 1.04), (0.03, 1.12)], "own_accent", "neck")],
         "headscarf": [([(0.21, 0.77), (0.23, 0.92), (0.16, 1.05), (0.05, 1.085)], "own_accent", "neck")],
         "brim_hat": [([(0.30, 0.92), (0.215, 0.98), (0.07, 1.10)], "green-dark", "neck")],
-        "scholar_hat": [([(0.215, 0.95), (0.27, 1.05), (0.10, 1.08)], "own_top-dark", "neck")],
-        "baker_hat": [([(0.215, 0.94), (0.25, 1.06), (0.12, 1.15)], "wall_lit", "neck")],
+        "scholar_cap": [([(0.225, 0.95), (0.27, 1.00), (0.10, 1.08)], "own_top-dark", "neck")],
+        "linen_cap": [([(0.235, 0.89), (0.23, 1.01), (0.09, 1.10)], "snow", "neck")],
     }
     for name, shapes in simple.items():
         if name in parts:
@@ -893,8 +945,13 @@ def from_afar(person: kit.Building, parts: list) -> None:
 # under 6000, 1500 and 300: tests/art checks every trade.
 BUDGETS = {"body": (2300, 530, 130), "hair": (860, 180, 60), "hat": (650, 150, 60), "garment": (850, 260, 70)}
 SMALL = (680, 132, 40)
-OWN_BUDGETS = {"loaves": (380, 130, 40), "hair_fringe": (270, 110, 30)}
-HATS = ("straw_hat", "cap", "flat_cap", "hood", "headscarf", "brim_hat", "scholar_hat", "baker_hat")
+OWN_BUDGETS = {
+    "linen_cap": (460, 140, 60),
+    "flour": (130, 60, 20),
+    "loaves": (380, 130, 40),
+    "hair_fringe": (270, 110, 30),
+}
+HATS = ("straw_hat", "cap", "flat_cap", "hood", "headscarf", "brim_hat", "scholar_cap", "linen_cap")
 HAIR = ("hair_fringe", "hair_short", "hair_long", "hair_bun", "hair_braids", "hair_ring", "hair_top", "beard")
 TOOLS = ("axe", "pick", "hoe", "hammer", "mallet", "rod", "herbs", "basket", "stick", "toy")
 LOADS = ("logs", "stone", "loaves", "book", "plank", "bundle")
@@ -902,7 +959,11 @@ LOADS = ("logs", "stone", "loaves", "book", "plank", "bundle")
 SIZES = {
     "adult": (1.0, 1.0, ("toy", "stick", "hair_braids")),
     "elder": (0.96, 0.97, ("toy", "hair_braids", "logs", "stone", "plank", "bundle", "axe", "pick")),
-    "child": (0.60, 0.80, ("stick", "beard", "hair_ring", "robe", "scholar_hat", "baker_hat", "leather", *LOADS)),
+    "child": (
+        0.60,
+        0.80,
+        ("stick", "beard", "hair_ring", "robe", "scholar_cap", "linen_cap", "leather", "quill", "flour", *LOADS),
+    ),
     "small_child": (0.44, 0.70, ("stick", "beard", "hair_ring", "robe", "hood", "straw_hat", "leather", *LOADS)),
 }
 FOR_CHILDREN = ("basket", "toy", "cap", "straw_hat", "headscarf", "hood")
@@ -943,11 +1004,11 @@ def person(folder: str, size: str) -> None:
     who.spots = [(name, fit(at, name == "head"), turn) for name, at, turn in who.spots]
 
     def budget(part: str) -> tuple:
+        if part in OWN_BUDGETS:
+            return OWN_BUDGETS[part]
         for names, kind in ((("body",), "body"), (HATS, "hat"), (("tunic", "dress", "robe"), "garment")):
             if part in names:
                 return BUDGETS[kind]
-        if part in OWN_BUDGETS:
-            return OWN_BUDGETS[part]
         return BUDGETS["hair"] if part.startswith("hair") else SMALL
 
     who.finish(folder, budget={part: budget(part) for part in parts}, drop=(0.02, 0.16))

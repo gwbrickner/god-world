@@ -97,8 +97,10 @@
       "load": "plank"
     },
     "scholar": {
-      "hat": "scholar_hat",
-      "wears": [],
+      "hat": "scholar_cap",
+      "wears": [
+        "quill"
+      ],
       "tool": "",
       "load": "book"
     },
@@ -111,9 +113,10 @@
       "load": ""
     },
     "baker": {
-      "hat": "baker_hat",
+      "hat": "linen_cap",
       "wears": [
-        "apron"
+        "apron",
+        "flour"
       ],
       "tool": "",
       "load": "loaves"
@@ -242,81 +245,71 @@
       ]
     },
     "swing": {
-      "arm_left": [
-        0.1,
-        0.2,
-        1
+      "spine": [
+        16,
+        -32,
+        0
       ],
-      "fore_left": [
-        -0.75,
-        0.7,
-        0.3
+      "neck": [
+        -4,
+        24,
+        0
       ],
-      "arm_right": [
-        -0.7,
-        0.35,
-        0.8
+      "right_hand": [
+        -0.01,
+        0.53,
+        0.19
       ],
-      "fore_right": [
-        0.35,
-        1,
-        0.1
-      ],
-      "wrist_right": -35,
-      "spine": -6,
-      "leg_left": -14,
-      "leg_right": 12
+      "wrist_right": 58,
+      "left_on_tool": -0.1,
+      "leg_left": -22,
+      "leg_right": 20
     },
     "bend": {
-      "arm_left": [
-        0.2,
-        -0.75,
-        0.8
+      "spine": [
+        20,
+        -8,
+        0
       ],
-      "fore_left": [
-        -0.4,
-        -0.6,
-        0.8
+      "neck": [
+        -4,
+        4,
+        0
       ],
-      "arm_right": [
-        -0.35,
-        -0.8,
-        0.7
+      "right_hand": [
+        -0.06,
+        0.5,
+        0.15
       ],
-      "fore_right": [
-        0.1,
-        -0.6,
-        0.8
-      ],
-      "wrist_right": 118,
-      "spine": 24,
-      "neck": -8,
-      "leg_left": -6,
-      "leg_right": 5
+      "wrist_right": 124,
+      "left_on_tool": 0.13,
+      "leg_left": -3,
+      "leg_right": 3
     },
     "tap": {
-      "arm_left": [
-        0.3,
-        -0.7,
-        0.7
+      "spine": [
+        16,
+        -16,
+        0
       ],
-      "fore_left": [
-        -0.5,
-        -0.3,
-        0.8
+      "neck": [
+        2,
+        10,
+        0
       ],
-      "arm_right": [
-        -0.7,
-        -0.5,
-        0.6
+      "right_hand": [
+        -0.09,
+        0.56,
+        0.2
       ],
-      "fore_right": [
-        0.15,
-        0.55,
-        0.8
+      "wrist_right": 42,
+      "left_hand": [
+        0.09,
+        0.44,
+        0.21
       ],
-      "wrist_right": 20,
-      "spine": 9
+      "leg_left": -16,
+      "leg_right": 14
     },
     "talk": {
       "arm_left": [

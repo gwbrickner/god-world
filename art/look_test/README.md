@@ -26,7 +26,8 @@ godot --path art/look_test -- --small-village --shots              # shots/small
 godot --path art/look_test res://sheet.tscn -- --sheet=buildings   # shots/sheet_buildings.jpg
 ```
 
-The sheets are `buildings`, `houses`, `land`, `places`, `people` and `people_at_work`.
+The sheets are `buildings`, `houses`, `land`, `places`, `people`, `people_any` and
+`people_at_work`.
 
 Keys: 1 to 7 change the view, S the season, W the weather, T the time of day, and Space
 steps through all of them. More arguments: `--look=winter,storm,night`,
@@ -64,7 +65,7 @@ With 30 different houses, an earlier version of this village took the same time.
 | `small_village.gd` | What stands in the small village, and who lives there |
 | `model_set.gd` | Puts a model in the scene: paint, levels of detail, wind |
 | `people.gd`, `people.json` | Puts together a villager: size, trade, clothes, hair, colours and pose |
-| `sheet.gd` | The contact sheets |
+| `sheet.gd`, `sheet_people.json` | The contact sheets |
 | `ground_map.gd` | Worn trails and the shade beside walls, in one small texture for the ground |
 | `mood.gd` | Season, weather and time of day: numbers and colours that blend |
 | `paints.gd` | The two materials everything shares, and the palette texture they read |

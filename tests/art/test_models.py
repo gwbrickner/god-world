@@ -162,7 +162,7 @@ def test_every_trade_has_its_parts():
         assert set(colours) <= paints
     bones = {name for name in Model(MODELS / "adult.glb").spots}
     for pose in PEOPLE["poses"].values():
-        assert set(pose) - {"down"} <= bones
+        assert set(pose) - {"down", "left_hand", "right_hand", "left_on_tool"} <= bones
 
 
 def test_stands_on_the_ground(model):
