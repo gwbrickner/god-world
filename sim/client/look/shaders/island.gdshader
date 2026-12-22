@@ -5,6 +5,8 @@ render_mode specular_disabled;
 
 #include "meadow.gdshaderinc"
 
+uniform vec3 stone_color : source_color;
+
 varying vec3 world;
 varying float stroke;
 
@@ -26,6 +28,18 @@ float ripples(vec2 p) {
 	return all;
 }
 
+// The small stone in this spot: whether it covers the point, and how light it is there.
+vec3 pebble(vec2 p) {
+	vec2 cell = floor(p * 3.6);
+	float own = hash31(vec3(cell, 4.0));
+	vec2 middle = vec2(hash31(vec3(cell, 5.0)), hash31(vec3(cell, 6.0))) * 0.5 + 0.25;
+	vec2 off = (fract(p * 3.6) - middle) * vec2(1.0, 0.75 + own);
+	float size = 0.07 + 0.10 * own;
+	float inside = 1.0 - smoothstep(size * 0.85, size, length(off));
+	// Lit from above on one side, like the rocks.
+	return vec3(inside * step(0.62, own), 0.88 + 0.9 * dot(off, vec2(-0.7, -0.7)), 0.0);
+}
+
 void fragment() {
 	vec2 at = world.xz;
 	float away = -VERTEX.z;
@@ -44,6 +58,11 @@ void fragment() {
 	vec3 trodden = mix(path_color, path_color * vec3(0.62, 0.58, 0.56), wet);
 	trodden = mix(trodden, snow_color.rgb, snow_cover * (0.35 + 0.5 * smoothstep(0.35, 0.65, wobble + 0.5)));
 	color = mix(color, brushed(trodden, stroke, 0.09), on_path);
+	// A few small stones that feet have pushed aside.
+	vec3 stone = pebble(at);
+	float edge = smoothstep(0.22, 0.34, trail) * (1.0 - smoothstep(0.62, 0.80, trail));
+	float lies = stone.x * edge * (1.0 - smoothstep(14.0, 30.0, away)) * (1.0 - snow_cover);
+	color = mix(color, mix(stone_color, path_color, 0.45) * stone.y, lies * 0.85);
 	color *= 1.0 - 0.14 * wet;
 	color += ripples(at) * wet * (1.0 - smoothstep(8.0, 26.0, away)) * 0.16;
 	color *= mix(vec3(1.0), vec3(0.42, 0.53, 0.64), pow(marks.g, 1.4));
