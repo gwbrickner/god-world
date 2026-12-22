@@ -175,3 +175,25 @@ func test_a_brain_that_comes_back_at_night_catches_up() -> void:
 	_brain.is_there = true
 	_run_to(6)
 	assert_eq(_world.entities["tom"].last_plan_day, 1)
+
+
+func test_a_plan_about_someone_who_died_in_the_night_changes_nothing() -> void:
+	for choice: String in ["court", "propose", "accept", "decline", "end"]:
+		before_each()
+		_run_to(23)
+		_run_to(5)
+		var tom: Villager = _world.entities["tom"]
+		tom.night_plan["answer"] = {
+			"status": "ok",
+			"action": "talk_to",
+			"target": "ana",
+			"reason": "Hm.",
+			"then": [{"action": "go_to", "target": "well"}],
+			"courtship": {"choice": choice, "villager_id": "ana"},
+			"back": {"request_id": "request-1"},
+		}
+		_world.deaths.die(_world.entities["ana"], "old_age", _world)
+		_run_to(6)
+		var left := tom.goals.map(func(goal: Dictionary) -> String: return goal["target"])
+		assert_eq(left, ["well"], choice)
+		assert_eq(_world.relationships.partner_of("tom"), "mira")
