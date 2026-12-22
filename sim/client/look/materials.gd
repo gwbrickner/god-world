@@ -73,11 +73,15 @@ func smoke(start: float) -> MultiMeshInstance3D:
 	return puffs
 
 
+func lamp_energy(is_first: bool) -> float:
+	return (1.5 if is_first else 1.0) * strength("lamplight")
+
+
 ## The light that falls out of a window. The first one of a house is the brightest.
 func lamplight(is_first: bool) -> OmniLight3D:
 	var lamp := OmniLight3D.new()
 	lamp.omni_range = 7.0 if is_first else 5.0
-	lamp.light_energy = (1.5 if is_first else 1.0) * strength("lamplight")
+	lamp.light_energy = lamp_energy(is_first)
 	lamp.omni_attenuation = 1.2
 	lamp.light_color = palette.color("lamplight").lerp(palette.color("dusk"), 0.25)
 	lamp.distance_fade_enabled = true
