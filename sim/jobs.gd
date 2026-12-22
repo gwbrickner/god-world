@@ -16,6 +16,7 @@ const BUILD := "build"
 const CRAFT := "craft"
 const FARM := "farm"
 const HEAL := "heal"
+const THINK := "think"
 
 ## Food workers bring in this many times what everyone eats while food is short. A placeholder.
 const SPARE_FOOD := 1.25
@@ -24,13 +25,16 @@ static var _all: Dictionary[String, Dictionary] = {}
 
 var _work_minutes := 0
 var _max_builder_share := 0.0
+var _villagers_per_scholar := 0
 
 
-## Takes the `economy` block of content/config/world.json. `work_minutes` is how long
-## a working day is.
-func _init(economy: Dictionary, work_minutes: int) -> void:
+## Takes the parsed content/config/world.json. `work_minutes` is how long a working day is.
+func _init(config: Dictionary, work_minutes: int) -> void:
+	var economy: Dictionary = config["economy"]
+	_stock_targets = economy["stock_targets"]
 	_max_builder_share = economy["max_builder_share"]
 	_work_minutes = work_minutes
+	_villagers_per_scholar = int(config["thinking"]["villagers_per_scholar"])
 
 
 ## The job's name, for example "woodcutter".
@@ -68,12 +72,12 @@ static func recipes(id: String) -> Array:
 
 ## The job of putting up buildings, or "".
 static func builder() -> String:
-	return _first_of(BUILD)
+	return _of_kind(BUILD)
 
 
 ## The job of working the fields, or "".
 static func farmer() -> String:
-	return _first_of(FARM)
+	return _of_kind(FARM)
 
 
 ## The trait that suits a job, or "".
@@ -81,7 +85,12 @@ static func trait_for(job: String) -> String:
 	return "" if job.is_empty() else _jobs()[job].get("trait", "")
 
 
-static func _first_of(kind: String) -> String:
+## The job of thinking up ideas, or "".
+static func scholar() -> String:
+	return _of_kind(THINK)
+
+
+static func _of_kind(kind: String) -> String:
 	for id: String in _jobs():
 		if _jobs()[id]["kind"] == kind:
 			return id
@@ -100,6 +109,7 @@ func hand_out(workers: Array, world: RefCounted) -> void:
 		stock[item] = stock.get(item, 0) - wanted[item]
 	var in_stores := stock.duplicate()
 	var hands := {
+		scholar(): scholars_wanted(world),
 		builder(): _builders_needed(workers, world),
 		farmer(): mini(world.farming.farmers_needed(world), workers.size() / 2),
 	}
@@ -219,6 +229,8 @@ func shortage(job: String, world: RefCounted) -> float:
 			return float(world.farming.is_food_short(world))
 		HEAL:
 			return 0.5
+		THINK:
+			return 1.0
 	var stock: Dictionary = world.stores.totals(world)
 	var item := _lowest_item(job, stock, world)
 	return 0.0 if item.is_empty() else clampf(1.0 - _share(item, stock, world), 0.0, 1.0)
@@ -233,6 +245,10 @@ static func gathers_at(job: String, place: Place, world: RefCounted) -> bool:
 	return not world.entities_of("place").any(
 		func(other: Place) -> bool: return other.resource.get("job", "") == job
 	)
+
+
+func scholars_wanted(world: RefCounted) -> int:
+	return world.entities_of("villager").size() / _villagers_per_scholar
 
 
 ## At most a part of the workers, so that someone still gathers.
