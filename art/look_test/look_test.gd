@@ -28,8 +28,9 @@ const VILLAGE_ARG := "--village"
 ## A small village round its well, in place of the house and its yard.
 const SMALL_ARG := "--small-village"
 ## A big day in the small village: `--day=wedding`, `festival` or `funeral`. Its picture has the
-## same name: `--day=festival --shots=festival`.
+## same name: `--day=festival --shots=festival`. `--day=gifts` is what the god sends.
 const DAY_ARG := "--day="
+const GIFTS := "res://gifts.json"
 ## Makes the ground round the well roll, to see that everything still stands on it.
 const ROLLING_ARG := "--rolling"
 ## Everything in one grey, to judge the shapes alone.
@@ -54,6 +55,7 @@ const VIEWS := {
 	"small_village": [Vector3(-8.5, 11.5, 22.5), Vector3(0.2, 0.9, -3.6), 43.0],
 	"small_village_people": [Vector3(-3.2, 4.4, 14.2), Vector3(0.9, 0.9, 0.6), 44.0],
 	"wedding": [Vector3(2.0, 3.3, 11.6), Vector3(-0.05, 1.15, 3.6), 40.0],
+	"gifts": [Vector3(-2.6, 3.3, 11.4), Vector3(0.35, 1.25, 3.4), 36.0],
 	"festival": [Vector3(-5.6, 6.6, 15.4), Vector3(0.1, 0.9, 0.2), 45.0],
 	"funeral": [Vector3(-7.7, 2.0, 7.7), Vector3(-9.25, 0.62, 12.2), 42.0],
 }
@@ -555,7 +557,9 @@ func _add_small_village() -> void:
 		# The light itself hangs higher, so it reaches faces and fades out softly.
 		var light := ModelSet.spots(lantern, "light")[0].global_position
 		_add_lamp(light + Vector3(0.0, 1.1, 0.0), 8.5, 0.62)
-	if _day:
+	if _day == "gifts":
+		_add_gifts()
+	elif _day:
 		_add_day()
 	else:
 		for person: Array in SmallVillage.evening() if _evening else SmallVillage.PEOPLE:
@@ -594,6 +598,24 @@ func _add_day() -> void:
 			_add_person(one["who"], Vector2(there.x, there.z), 0.0, one["turn"] + turn)
 	for lamp: Array in days.data[_day].get("lamps", []):
 		_add_lamp(feast.transform * Vector3(lamp[0], lamp[2], lamp[1]), 7.0, 0.7)
+
+
+## Gifts from the god by the well: one open, one just down, one still in the air, and people who
+## look up. In a window that's one moment, held.
+func _add_gifts() -> void:
+	var gifts: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(GIFTS))
+	for one: Dictionary in gifts["gifts"]:
+		var at := Vector2(one["at"][0], one["at"][1])
+		var gift := _models.place(
+			self, one["model"], Vector3(at.x, _height_at(at), at.y), one["turn"]
+		)
+		BigDays.show_only(gift, one["parts"])
+		if one.has("seconds"):
+			var landing := Landing.new(_palette)
+			gift.add_child(landing)
+			landing.stop_at(one["seconds"])
+	for one: Dictionary in gifts["people"]:
+		_add_person(one["who"], Vector2(one["at"][0], one["at"][1]), 0.0, one["turn"])
 
 
 ## The value of a `--name=value` argument.

@@ -748,5 +748,44 @@
   },
   "bouquet": {
     "kind": "prop"
+  },
+  "gift_crate": {
+    "kind": "prop",
+    "parts": [
+      "food",
+      "wood",
+      "stone",
+      "tool"
+    ],
+    "states": [
+      "closed",
+      "open"
+    ]
+  },
+  "gift_sack": {
+    "kind": "prop",
+    "parts": [
+      "food",
+      "wood",
+      "stone",
+      "tool"
+    ],
+    "states": [
+      "closed",
+      "open"
+    ]
+  },
+  "gift_bundle": {
+    "kind": "prop",
+    "parts": [
+      "food",
+      "wood",
+      "stone",
+      "tool"
+    ],
+    "states": [
+      "closed",
+      "open"
+    ]
   }
 }
