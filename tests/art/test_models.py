@@ -95,6 +95,9 @@ def test_root_and_spots(model):
     assert not {"translation", "rotation", "scale", "matrix"} & set(made.root), "the root must be clean"
     for spot in known.get("spots", []):
         assert spot in made.spots
+    for node in made.nodes:
+        moved = {"translation", "rotation", "scale", "matrix"} & set(node)
+        assert "mesh" not in node or not moved, "a moved part would escape the size check"
 
 
 def test_parts(model):

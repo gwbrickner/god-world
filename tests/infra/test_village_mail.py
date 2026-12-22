@@ -1,5 +1,6 @@
 """infra/village_mail.py: Graeson's screen for the agents' mail."""
 
+import curses
 import getpass
 import subprocess
 import sys
@@ -165,3 +166,67 @@ def test_the_artist_can_answer_him(boxes, tmp_path):
     mails = village_mail.load(boxes)
     assert [(m.sender, m.to, m.text) for m in mails] == [("artist", "graeson", "the roof is done")]
     assert village_mail.lines(mails, 80, EST, False)[0][1].endswith("artist → YOU")
+
+
+class Window:
+    """Gives these keys, one per turn. None is a turn in which nobody types."""
+
+    def __init__(self, keys):
+        self.keys = list(keys)
+
+    def get_wch(self):
+        key = self.keys.pop(0)
+        if callable(key):
+            key = key()
+        if key is None:
+            raise curses.error("no input")
+        return key
+
+    def getmaxyx(self):
+        return (30, 100)
+
+
+def screen(boxes, keys, monkeypatch):
+    """A Screen without a terminal, that counts how often it loads and draws."""
+    it = village_mail.Screen.__new__(village_mail.Screen)
+    it.window, it.boxes, it.zone = Window(keys), boxes, EST
+    it.mails, it.seen, it.to, it.only, it.typed, it.note, it.up, it.in_full = [], None, "lead", "", "", "", 0, False
+    count = {"load": 0, "draw": 0, "beep": 0}
+    load = village_mail.load
+
+    def counted(kind, then=lambda *_: None):
+        def run(*args):
+            count[kind] += 1
+            return then(*args)
+
+        return run
+
+    monkeypatch.setattr(village_mail, "load", counted("load", load))
+    monkeypatch.setattr(curses, "beep", counted("beep"))
+    it.draw = counted("draw")
+    return it, count
+
+
+def test_an_open_screen_does_nothing_while_nothing_happens(boxes, monkeypatch):
+    put(boxes.agents / "lead/new", "20261222T030100", "builder", "hi")
+    it, count = screen(boxes, [None] * 50 + ["\x1b"], monkeypatch)
+    it.run()
+    assert count == {"load": 1, "draw": 1, "beep": 0}
+
+
+def test_new_mail_shows_up_and_beeps(boxes, monkeypatch):
+    put(boxes.agents / "lead/new", "20261222T030100", "builder", "hi")
+
+    def mail_comes():
+        put(boxes.pc / "artist/out/new", "20261222T030620", "artist", "done")
+
+    it, count = screen(boxes, [None, mail_comes, None, "\x1b"], monkeypatch)
+    it.run()
+    assert [m.text for m in it.mails] == ["hi", "done"]
+    assert count == {"load": 2, "draw": 2, "beep": 1}
+
+
+def test_typing_is_drawn_at_once(boxes, monkeypatch):
+    it, count = screen(boxes, ["o", "k", "\x1b"], monkeypatch)
+    it.run()
+    assert it.typed == "ok" and count["draw"] == 3 and count["load"] == 1
