@@ -14,6 +14,9 @@ const Villager := preload("res://villager.gd")
 
 const BUILD := "build"
 
+## What the villagers' own buildings leave for making tools: two batches. A placeholder.
+const KEPT := {"wood": 4, "stone": 2}
+
 ## Between a new building and anything else, in meters. That's room to walk all around
 ## it, so it can never close anything off.
 const GAP := 2.0
@@ -180,9 +183,25 @@ static func _fetchable(site: Place, items: Dictionary, world: RefCounted) -> Arr
 	if not is_from_god(site):
 		for other: Place in sites(world).filter(is_from_god):
 			kept.merge(missing(other))
+	var for_tools: Dictionary = {} if is_from_god(site) else _kept_for_tools(stock, world)
 	return items.keys().filter(
-		func(item: String) -> bool: return stock.get(item, 0) > 0 and item not in kept
+		func(item: String) -> bool:
+			return stock.get(item, 0) > for_tools.get(item, 0) and item not in kept
 	)
+
+
+## While the village is short of tools and could make them, its own buildings leave this in the
+## stores. Without that, a village that's always building never gets a tool.
+static func _kept_for_tools(stock: Dictionary, world: RefCounted) -> Dictionary:
+	var has_shop: bool = world.entities_of("place").any(
+		func(place: Place) -> bool:
+			return (
+				not place.building.is_empty()
+				and place.is_built()
+				and kind(place.building)["place"].has("recipes")
+			)
+	)
+	return KEPT if has_shop and stock.get("tool", 0) < world.stores.target("tool", world) else {}
 
 
 ## Item id -> how many still have to be brought to a site.
@@ -196,9 +215,12 @@ static func missing(site: Place) -> Dictionary:
 	return left
 
 
-static func missing_everywhere(world: RefCounted) -> Dictionary:
+## With `is_only_his`, just at the sites that the god asked for.
+static func missing_everywhere(world: RefCounted, is_only_his := false) -> Dictionary:
 	var all := {}
 	for site: Place in sites(world):
+		if is_only_his and not is_from_god(site):
+			continue
 		var left := missing(site)
 		for item: String in left:
 			all[item] = all.get(item, 0) + left[item]
