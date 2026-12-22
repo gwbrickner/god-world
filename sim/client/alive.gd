@@ -22,6 +22,11 @@ const LIGHTS_APART := 18.0
 const MOST_DRIFTS := 12
 const MOST_LIGHTS := 9
 const IN_A_DRIFT := 3
+## Fish, how far out from the island's edge, and how deep it is that far around them.
+const FISH := 5
+const FISH_OUT := 9.0
+const SHORE_ROOM := 3.6
+const FISH_DEPTH := 0.3
 const FLOCKS := 2
 const BIRDS := 5
 const PLACES := 4
@@ -98,13 +103,9 @@ func show_light(look: Dictionary, toward_sun: Vector3) -> void:
 	water.shine(toward_sun, clear * _library.materials().strength("water"))
 
 
-## The ground has another shape.
-func follow_coast() -> void:
-	if _hills.is_flat():
-		return
-	var heights := _hills.picture()
-	var picture := ImageTexture.create_from_image(heights)
-	water.follow(picture, heights.get_width(), _hills.reach())
+## The picture of the heights, with its points to a side and its width in metres.
+func follow_coast(heights: Texture2D, points: int, wide: float) -> void:
+	water.follow(heights, points, wide)
 
 
 ## Rings around the posts of every place that stands in the sea: [kind, where it is].
@@ -148,7 +149,9 @@ func settle(plants: Plants) -> void:
 	for spot: Vector2 in plants.high_grass():
 		if lights.size() < roundi(MOST_LIGHTS * share) and _is_apart(spot, lights, LIGHTS_APART):
 			lights.append(spot)
-	var now := [drifts, lights, _hills.version]
+	var places := drifts.map(_on_ground)
+	var glows := lights.map(func(at: Vector2) -> Array[Vector3]: return _on_ground([at]))
+	var now := [places, glows, _sea_spots(roundi(FISH * share))]
 	if now == _places:
 		return
 	_places = now
@@ -158,10 +161,13 @@ func settle(plants: Plants) -> void:
 	var before := life.shares
 	life = SmallLife.new(_library.model_set(), _library.materials().palette)
 	life.shares = before
-	for i in drifts.size():
-		_nodes.append(life.butterflies(_on_ground(drifts[i]), i + 1))
-	for i in lights.size():
-		_nodes.append(life.fireflies(_on_ground([lights[i]]), i + 1))
+	for i in places.size():
+		_nodes.append(life.butterflies(places[i], i + 1))
+		_nodes.append(life.bees(places[i], i + 1))
+	for i in glows.size():
+		_nodes.append(life.fireflies(glows[i], i + 1))
+	if not now[2].is_empty():
+		_nodes.append(life.fish(now[2]))
 	for node in _nodes:
 		add_child(node)
 
@@ -222,6 +228,22 @@ func _softness(at: Vector3, is_snow: bool, stands: float, model: ViewModel) -> f
 	if stands > MUD_FROM and model.worn.at(Vector2(at.x, at.z)) > WORN_FROM:
 		return stands
 	return 0.0
+
+
+## Spots all around the island where the sea is deep enough on every side for a fish to jump.
+func _sea_spots(number: int) -> Array[Vector3]:
+	var found: Array[Vector3] = []
+	if _hills.is_flat():
+		return found
+	for i in number:
+		var way := Vector2.from_angle(TAU * (i + 0.3) / number)
+		var out := way * (_hills.radius() + FISH_OUT)
+		var is_deep := func(turn: int) -> bool:
+			var at := out + Vector2.from_angle(TAU * turn / 8.0) * SHORE_ROOM
+			return _hills.height_at(at.x, at.y) < Hills.SEA_LEVEL - FISH_DEPTH
+		if range(8).all(is_deep):
+			found.append(Vector3(out.x, Hills.SEA_LEVEL, out.y))
+	return found
 
 
 func _add_flocks() -> void:

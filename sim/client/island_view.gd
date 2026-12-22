@@ -10,6 +10,7 @@ const Forest := preload("res://client/forest.gd")
 const FlyCamera := preload("res://client/fly_camera.gd")
 const Gifts := preload("res://client/gifts.gd")
 const GodLooks := preload("res://client/god_looks.gd")
+const Growing := preload("res://client/look/growing.gd")
 const Hills := preload("res://client/hills.gd")
 const ModelLibrary := preload("res://client/model_library.gd")
 const Names := preload("res://client/names.gd")
@@ -86,9 +87,11 @@ var _model: ViewModel
 var _camera := FlyCamera.new()
 var _library := ModelLibrary.new()
 var _ground: MeshInstance3D
+var _land: ImageTexture  # the heights, for the shaders
 var _alive: Alive
 var _drawn_places := {}  # place id -> its entry in world_static
 var _drawn_static_version := 0
+var _built_visit := -1
 var _drawn_snapshot_version := 0
 var _drawn_hills_version := 0
 var _drawn_worn_version := -1
@@ -130,6 +133,8 @@ func _process(delta: float) -> void:
 		for shapes: Dictionary in [place_shapes, project_shapes, grave_shapes]:
 			for shape: Node3D in shapes.values():
 				_stand_on_ground(shape)
+	elif _model.hills.go(delta):
+		_follow_land()
 	if _drawn_projects != _model.projects:
 		_drawn_projects = _model.projects
 		_draw_projects()
@@ -398,9 +403,37 @@ func _build_ground() -> void:
 	else:
 		_ground = _shape(_model.hills.mesh(), GRASS, Vector3.ZERO)
 		_ground.material_override = _library.materials().ground()
+		_ground.extra_cull_margin = Forest.LAND_MOVES
 	add_child(_ground)
-	_alive.follow_coast()
+	_show_land()
 	_ring_jetties()
+
+
+## Gives the heights to every shader that stands something on the land.
+func _show_land() -> void:
+	var hills := _model.hills
+	var heights := hills.picture()
+	var points := heights.get_width()
+	_land = ImageTexture.create_from_image(heights)
+	_library.materials().show_land(_land, points, maxf(hills.reach(), 1.0))
+	RenderingServer.global_shader_parameter_set("land_map", _land)
+	var size := Vector2.ZERO if hills.is_flat() else Vector2(hills.reach(), points)
+	RenderingServer.global_shader_parameter_set("land_size", size)
+	if not hills.is_flat():
+		_alive.follow_coast(_land, points, hills.reach())
+
+
+## The land has moved a little. Its picture is all that the ground, the plants, the sea and the
+## prints need. Only what's a model of its own there has to be put on it again.
+func _follow_land() -> void:
+	var hills := _model.hills
+	_land.update(hills.picture())
+	var area := hills.moving if hills.moving.has_area() else hills.settled_at
+	for shapes: Dictionary in [place_shapes, project_shapes, grave_shapes]:
+		for shape: Node3D in shapes.values():
+			if area.has_point(Vector2(shape.position.x, shape.position.z)):
+				_stand_on_ground(shape)
+	gifts.stand(_model)
 
 
 ## From 0 to 1, for weaker graphics cards.
@@ -496,6 +529,10 @@ func _build_places() -> void:
 			place_shapes[id] = shape
 			_stand_on_ground(shape)
 			add_child(shape)
+			# Only one that turns up now. The others were there before anybody looked.
+			if shape is Forest and _built_visit == _model.visit and not _model.is_fast():
+				shape.add_child(Growing.new(_library.materials().palette, shape.plants()))
+	_built_visit = _model.visit
 	_drawn_places = places
 	for shape: Node3D in place_shapes.values():
 		if shape is PlacedModel and not _daylight.look.is_empty():
@@ -503,6 +540,19 @@ func _build_places() -> void:
 	if not changed.is_empty() or is_new:
 		_open_bays()
 		_ring_jetties()
+
+
+static func _is_growing(shape: Node3D) -> bool:
+	return shape.get_children().any(func(child: Node) -> bool: return child is Growing)
+
+
+func _growing() -> int:
+	return (
+		place_shapes
+		. values()
+		. filter(func(shape: Node3D) -> bool: return shape is Forest and _is_growing(shape))
+		. size()
+	)
 
 
 ## Lets every model look the way its place is right now. What an older sim doesn't send stays
@@ -561,7 +611,9 @@ func _plant() -> void:
 	var now := [
 		_model.static_version,
 		_model.hills.version,
+		_model.hills.settled,
 		_model.worn.version,
+		_growing(),
 		project_shapes.keys(),
 		grave_shapes.keys()
 	]
@@ -574,7 +626,7 @@ func _plant() -> void:
 	var busy := _model.worn.cells_above(WORN_MOST)
 	var trodden := busy.duplicate()
 	for id in place_shapes:
-		if place_shapes[id] is Forest:
+		if place_shapes[id] is Forest and not _is_growing(place_shapes[id]):  # roots come last
 			woods[id] = (place_shapes[id] as Forest).spots()
 		var model := place_shapes[id] as PlacedModel
 		if model == null:

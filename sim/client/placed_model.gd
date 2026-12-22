@@ -193,6 +193,14 @@ func grow_dark(darkness: float) -> void:
 		(_lamps[i] as OmniLight3D).light_energy = _materials.lamp_energy(i == 0) * darkness * _lit
 
 
+## It goes up and down with the land in its shader, up to so many metres.
+func follow_land(most: float) -> void:
+	for part in _parts:
+		for mesh: MeshInstance3D in _parts[part]:
+			mesh.set_instance_shader_parameter("follows_land", 1.0)
+			mesh.extra_cull_margin = most
+
+
 ## How far it leans in the wind, for each metre of its height.
 func sway(share: float) -> void:
 	for part in _parts:

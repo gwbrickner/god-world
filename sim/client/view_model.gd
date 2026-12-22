@@ -21,6 +21,10 @@ const MAX_REQUEST_SNAPSHOTS := 2
 ## drawn, so they're easy to hit from far away.
 const CLICK_RADIUS := 0.9
 const HEIGHT := 1.7
+
+## A game minute in seconds until it's been measured, and never longer than the second.
+const MINUTE := 5.0
+const LONGEST_MINUTE := 20.0
 const GRAVE_HEIGHT := 0.9
 
 ## In the sim's own words (content/config/world.json).
@@ -174,7 +178,7 @@ func apply(type: String, body: Dictionary, message_tick: int) -> void:
 				people[person["id"]] = person
 			people_version += 1
 		"ground":
-			hills.apply(body, island_radius)
+			hills.apply(body, island_radius, _minute_seconds())
 			worn.apply(body)
 		"graves":
 			graves = body["graves"]
@@ -248,6 +252,16 @@ func minutes_per_second() -> float:
 ## Whether days fly by. What goes by real seconds is left out then.
 func is_fast() -> bool:
 	return speed.get("mode", "normal") not in ["normal", "idle"]
+
+
+## How long a game minute takes, in seconds: a hill that grows gets where the last message has
+## it just when the next one comes. 0 when everything goes at once.
+func _minute_seconds() -> float:
+	if is_fast() or tick < 0:
+		return 0.0
+	if _minutes_per_second <= 0.0:
+		return MINUTE
+	return clampf(1.0 / _minutes_per_second, 0.0, LONGEST_MINUTE)
 
 
 func request_speed(body: Dictionary) -> void:

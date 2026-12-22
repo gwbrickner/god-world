@@ -52,6 +52,13 @@ func show_gifts(model: ViewModel, library: ModelLibrary) -> void:
 		label.text = "%d %s" % [there[id]["count"], str(there[id]["item"]).replace("_", " ")]
 
 
+## The land has moved.
+func stand(model: ViewModel) -> void:
+	for gift: Dictionary in _drawn:
+		if gift["id"] in shapes:
+			_stand(shapes[gift["id"]], gift, model)
+
+
 ## Only the closest one says what it is, and only right at the mouse.
 func show_names(mouse: Vector2, camera: Camera3D) -> void:
 	var closest := ""

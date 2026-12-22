@@ -45,6 +45,7 @@ LOOK = [
     "shaders/painted.gdshaderinc",
     "shaders/world.gdshaderinc",
     "shaders/wind.gdshaderinc",
+    "shaders/land.gdshaderinc",
     "shaders/painted.gdshader",
     "shaders/leaf.gdshader",
     "shaders/smoke.gdshader",
