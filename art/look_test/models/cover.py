@@ -1,0 +1,132 @@
+"""Small things that grow and lie on the ground. The game scatters many of each.
+
+blender --background --factory-startup --python models/cover.py -- <folder>
+"""
+
+import math
+import sys
+from pathlib import Path
+
+from mathutils import Matrix, Vector
+
+sys.path.insert(0, str(Path(__file__).parent))
+import kit
+
+
+def blade(thing, foot: Vector, way: Vector, tall: float, wide: float, paint: str, tone: float) -> None:
+    """One blade of grass, bending over at the tip."""
+    points = [
+        foot,
+        foot + way * tall * 0.12 + Vector((0, 0, tall * 0.55)),
+        foot + way * tall * 0.5 + Vector((0, 0, tall)),
+    ]
+    blade_ = kit.tube(points, [wide, wide * 0.8, wide * 0.1], 3)
+    thing.add(blade_, paint, puff=Vector((0, 0, -0.6)), tone=tone)
+
+
+def grass(folder: str) -> None:
+    tuft = kit.Building("grass", seed=1)
+    draw = tuft.random
+    for i in range(11):
+        angle = i * 2.4
+        way = Vector((math.cos(angle), math.sin(angle), 0))
+        paint = "near_hills" if i % 4 == 0 else "grass"
+        blade(tuft, way * draw.uniform(0.0, 0.05), way, draw.uniform(0.10, 0.23), 0.013, paint, draw.uniform(0.35, 0.8))
+    tuft.finish(folder)
+
+
+def flowers(folder: str) -> None:
+    """Three kinds: daisies, poppies and buttercups."""
+    for name, paint, heart, petals, wide in (
+        ("daisy", "snow", "lamplight", 9, 0.030),
+        ("poppy", "clothes_warm", "eyes", 5, 0.042),
+        ("buttercup", "lamplight", "roof", 5, 0.030),
+    ):
+        flower = kit.Building(name, seed=petals)
+        draw = flower.random
+        for k in range(3):
+            angle = k * 2.1 + 0.4
+            top = Vector((0.07 * math.cos(angle), 0.07 * math.sin(angle), draw.uniform(0.15, 0.25)))
+            flower.add(
+                kit.tube([top * 0.15, top * 0.6 + Vector((0, 0, 0.02)), top], [0.008, 0.007, 0.006], 5), "leaves"
+            )
+            face = (
+                Matrix.Translation(top)
+                @ Matrix.Rotation(draw.uniform(0.15, 0.5), 4, "X")
+                @ Matrix.Rotation(angle, 4, "Z")
+            )
+            for p in range(petals):
+                turn = Matrix.Rotation(math.tau * p / petals, 4, "Z")
+                petal = kit.blob(wide, 0.30, 0.0, 1)
+                flower.add(
+                    petal,
+                    paint,
+                    face @ turn @ Matrix.Translation((wide * 0.95, 0, 0.004)) @ Matrix.Rotation(-0.35, 4, "Y"),
+                )
+            flower.add(kit.blob(0.018, 0.8, 0.0, 1), heart, face @ Matrix.Translation((0, 0, 0.012)))
+        for i in range(5):
+            angle = i * 1.3
+            way = Vector((math.cos(angle), math.sin(angle), 0))
+            blade(flower, way * 0.02, way, draw.uniform(0.07, 0.12), 0.013, "leaves", 0.5)
+        flower.finish(folder)
+
+
+def clover(folder: str) -> None:
+    patch = kit.Building("clover", seed=7)
+    draw = patch.random
+    for _ in range(15):
+        at = Vector((draw.gauss(0, 0.10), draw.gauss(0, 0.10), draw.uniform(0.03, 0.06)))
+        for k in range(3):
+            angle = math.tau * k / 3 + at.x * 30
+            spot = at + Vector((0.021 * math.cos(angle), 0.021 * math.sin(angle), 0))
+            patch.add(
+                kit.blob(0.021, 0.3, 0.0, 1), "second_leaf", Matrix.Translation(spot), tone=draw.uniform(0.3, 1.0)
+            )
+    patch.finish(folder)
+
+
+def stones(folder: str) -> None:
+    pebble = kit.Building("pebbles", seed=5)
+    draw = pebble.random
+    for i in range(6):
+        at = (draw.gauss(0, 0.09), draw.gauss(0, 0.09), 0.006)
+        pebble.add(
+            kit.blob(draw.uniform(0.014, 0.04), 0.6, 0.15, 1, i),
+            draw.choice(["stone", "stone-light"]),
+            Matrix.Translation(at),
+        )
+    pebble.finish(folder)
+    flag = kit.Building("path_stone", seed=6)
+    slab = kit.blob(0.25, 0.24, 0.16, 3, 5)
+    for vert in slab.verts:
+        vert.co.z = min(vert.co.z, 0.032)
+    flag.add(slab, "stone", tone=0.7)
+    flag.finish(folder)
+
+
+def bush(folder: str) -> None:
+    shrub = kit.Building("bush", seed=12)
+    draw = shrub.random
+    middle = Vector((0, 0, 0.2))
+    for i in range(20):
+        angle, high = i * 2.4, (i + 0.5) / 20
+        far = 0.36 * math.sqrt(1 - high * high)
+        at = Vector((far * math.cos(angle), far * math.sin(angle), 0.10 + high * 0.40))
+        paint = draw.choice(["leaves", "second_leaf"])
+        shrub.add(
+            kit.blob(draw.uniform(0.13, 0.19), 0.85, 0.28, 2, i),
+            paint,
+            Matrix.Translation(at),
+            puff=middle,
+            tone=0.2 + high * 0.6,
+        )
+        if i % 3 == 0:
+            out = at + (at - middle).normalized() * 0.15
+            shrub.add(kit.blob(0.028, 1.0, 0.0, 1), "clothes_warm", Matrix.Translation(out))
+    shrub.finish(folder)
+
+
+if __name__ == "__main__":
+    into = kit.start()
+    for make in (grass, flowers, clover, stones, bush):
+        make(into)

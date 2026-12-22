@@ -6,7 +6,7 @@ render_mode specular_disabled;
 #include "paint.gdshaderinc"
 
 const int PATH_POINTS = 24;
-const int FOOTPRINTS = 24;
+const int FOOTPRINTS = 32;
 
 uniform vec3 grass : source_color;
 uniform vec3 near_hills : source_color;

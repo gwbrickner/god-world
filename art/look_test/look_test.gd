@@ -11,7 +11,9 @@ const COTTAGE_ARG := "--cottage="
 const CLAY_ARG := "--clay"
 const SHOT_SIZE := Vector2i(1920, 1080)
 const PATH_POINTS := 24
-const FOOTPRINTS := 24
+const FOOTPRINTS := 32
+const SMOKE_PUFFS := 18
+const CHIMNEY := Vector3(1.75, 5.62, -1.2)
 const TIMED_FRAMES := 400
 
 ## Where the camera stands, what it looks at, and how wide it sees.
@@ -31,13 +33,42 @@ const FEET := {
 
 const CLAY := Color(0.72, 0.71, 0.70)
 
-const GROWER := Vector2(1.75, 4.2)
-const WOODCUTTER := Vector2(-1.35, 3.9)
+const GROWER := Vector2(2.35, 4.5)
+const WOODCUTTER := Vector2(-2.35, 4.35)
+const NEAR_TREES: Array[Vector2] = [Vector2(-4.6, 0.6), Vector2(10.8, 10.2)]
+
+## What stands in the yard: model, place, turn and size.
+const YARD := [
+	["grower", GROWER, 18.0, 1.0],
+	["woodcutter", WOODCUTTER, 30.0, 1.0],
+	["woodpile", Vector2(-3.25, 2.55), 62.0, 1.0],
+	["chopping_block", Vector2(-3.55, 4.75), 20.0, 1.0],
+	["barrel", Vector2(2.78, 2.95), 0.0, 1.0],
+	["vegetables", Vector2(6.35, 0.45), 90.0, 1.25],
+	["washing", Vector2(5.9, -4.3), 14.0, 1.0],
+	["bush", Vector2(-2.75, 3.5), 0.0, 1.0],
+	["bush", Vector2(2.75, -2.9), 80.0, 1.3],
+	["bush", Vector2(-6.1, -0.6), 140.0, 1.5],
+	["bush", Vector2(-5.6, 2.2), 200.0, 1.1],
+	["bush", Vector2(8.7, -2.2), 30.0, 1.4],
+]
+## The garden's fence: the middle of each two metre piece, and its turn.
+const FENCES := [
+	[Vector2(5.35, 2.55), 0.0],
+	[Vector2(7.35, 2.55), 0.0],
+	[Vector2(5.35, -1.65), 180.0],
+	[Vector2(7.35, -1.65), 180.0],
+	[Vector2(8.35, 1.5), 90.0],
+	[Vector2(8.35, -0.6), 90.0],
+	[Vector2(4.35, -0.6), 270.0],
+]
+const BEDS: Array[Rect2] = [Rect2(4.9, -1.1, 2.9, 3.2)]
 
 const SUN_ANGLES := Vector2(25.0, 66.0)
 
 var _palette := Palette.new("summer")
 var _paints := {}
+var _smoke: Array[MeshInstance3D] = []
 var _camera := Camera3D.new()
 var _noise := FastNoiseLite.new()
 var _sun_direction := Vector3.UP
@@ -50,13 +81,16 @@ func _ready() -> void:
 	_add_light()
 	_add_ground()
 	_add_house()
-	_add_tree(Vector2(-4.6, 0.6), 1.0, 0.4)
-	# Out of sight close up, but its shadow falls across the grass in front.
-	_add_tree(Vector2(10.8, 10.2), 1.15, 2.2)
+	for tree in NEAR_TREES:
+		_add_tree(tree, 1.0 + 0.02 * tree.x * float(tree.x > 0.0), 40.0)
 	for spot: Array in _far_trees():
 		_add_tree(spot[0], spot[1], spot[2])
-	_add_model("res://models/grower.glb", GROWER, 22.0)
-	_add_model("res://models/woodcutter.glb", WOODCUTTER, 52.0)
+	for thing: Array in YARD:
+		_add_model("res://models/%s.glb" % thing[0], thing[1], thing[2], thing[3])
+	for fence: Array in FENCES:
+		_add_model("res://models/fence.glb", fence[0], fence[1])
+	_add_cover()
+	_add_smoke()
 	add_child(_camera)
 	_show_view("close")
 	print("look-test: scene ready")
@@ -83,7 +117,7 @@ func _add_light() -> void:
 	_sun_direction = sun.basis.z
 	sun.light_color = _palette.color("sun")
 	sun.light_energy = 0.72
-	sun.light_angular_distance = 1.6
+	sun.light_angular_distance = 0.9
 	sun.shadow_enabled = true
 	sun.shadow_opacity = 0.92
 	sun.shadow_blur = 1.4
@@ -155,9 +189,11 @@ func _add_ground() -> void:
 ## Where the ground gets a soft dark patch: x, z and radius.
 func _footprints() -> PackedVector3Array:
 	var prints := PackedVector3Array()
-	for at: Vector2 in [GROWER, WOODCUTTER]:
-		prints.append(Vector3(at.x, at.y, 0.5))
-	for at: Vector2 in [Vector2(-4.6, 0.6), Vector2(10.8, 10.2)]:
+	for thing: Array in YARD:
+		var at: Vector2 = thing[1]
+		if thing[0] not in ["vegetables", "washing"]:
+			prints.append(Vector3(at.x, at.y, 0.55 * float(thing[3])))
+	for at in NEAR_TREES:
 		prints.append(Vector3(at.x, at.y, 1.3))
 	for spot: Array in _far_trees():
 		var at: Vector2 = spot[0]
@@ -198,10 +234,14 @@ func _add_model(path: String, at := Vector2.ZERO, turn := 0.0, size := 1.0) -> N
 		var part := node as MeshInstance3D
 		for surface in part.mesh.get_surface_count():
 			var key := part.mesh.surface_get_material(surface).resource_name
-			if not _paints.has(key):
-				_paints[key] = _model_paint(key)
-			part.set_surface_override_material(surface, _paints[key])
+			part.set_surface_override_material(surface, _shared_paint(key))
 	return model
+
+
+func _shared_paint(key: String) -> ShaderMaterial:
+	if not _paints.has(key):
+		_paints[key] = _model_paint(key)
+	return _paints[key]
 
 
 func _model_paint(key: String) -> ShaderMaterial:
@@ -231,6 +271,59 @@ func _argument(name_part: String, fallback: String) -> String:
 
 func _add_tree(at: Vector2, size: float, turn: float) -> void:
 	_add_model("res://models/tree.glb", at, rad_to_deg(turn), size)
+
+
+## Grass, flowers and stones: thousands of small things, drawn a kind at a time.
+func _add_cover() -> void:
+	var fences: Array[Vector2] = []
+	for fence: Array in FENCES:
+		fences.append(fence[0])
+	var scatter := Scatter.new(_path(), _height_at, BEDS)
+	scatter.fill(NEAR_TREES, fences)
+	for kind: String in scatter.spots:
+		var places: Array = scatter.spots[kind]
+		var scene: Node = (load("res://models/%s.glb" % kind) as PackedScene).instantiate()
+		var part := scene.find_children("*", "MeshInstance3D")[0] as MeshInstance3D
+		var mesh := part.mesh.duplicate() as Mesh
+		scene.free()
+		for surface in mesh.get_surface_count():
+			var key := mesh.surface_get_material(surface).resource_name
+			mesh.surface_set_material(surface, _shared_paint(key))
+		var many := MultiMesh.new()
+		many.transform_format = MultiMesh.TRANSFORM_3D
+		many.mesh = mesh
+		many.instance_count = places.size()
+		for i in places.size():
+			many.set_instance_transform(i, places[i])
+		var instance := MultiMeshInstance3D.new()
+		instance.multimesh = many
+		if kind == "grass" or kind == "clover":
+			instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(instance)
+
+
+## Round puffs that rise from the chimney, grow, and shrink away.
+func _add_smoke() -> void:
+	for i in SMOKE_PUFFS:
+		var ball := SphereMesh.new()
+		ball.radius = 0.2
+		ball.height = 0.36
+		_smoke.append(_add(self, ball, _shared_paint("snow"), CHIMNEY))
+	_move_smoke(0.0)
+
+
+func _process(_delta: float) -> void:
+	_move_smoke(Time.get_ticks_msec() / 1000.0)
+
+
+func _move_smoke(seconds: float) -> void:
+	for i in _smoke.size():
+		var age := fposmod(seconds * 0.09 + float(i) / _smoke.size(), 1.0)
+		var drift := Vector3(-age * 1.1 + 0.12 * sin(age * 9.0 + i), age * 2.5, -age * 0.4)
+		_smoke[i].position = CHIMNEY + drift
+		_smoke[i].scale = (
+			Vector3.ONE * (0.62 + age * 1.7 + 0.22 * sin(i * 2.4)) * smoothstep(1.0, 0.72, age)
+		)
 
 
 func _far_trees() -> Array:
@@ -296,5 +389,9 @@ func _take_shots() -> void:
 				viewport.get_viewport_rid()
 			)
 		var frame := (Time.get_ticks_usec() - started) / 1000.0 / TIMED_FRAMES
-		print("%s: %.2f ms a frame, %.2f ms on the GPU" % [view, frame, gpu / TIMED_FRAMES])
+		var triangles := viewport.get_render_info(
+			Viewport.RENDER_INFO_TYPE_VISIBLE, Viewport.RENDER_INFO_PRIMITIVES_IN_FRAME
+		)
+		var numbers := [view, frame, gpu / TIMED_FRAMES, triangles / 1000]
+		print("%s: %.2f ms a frame, %.2f ms on the GPU, %dk triangles" % numbers)
 	get_tree().quit()

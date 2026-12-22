@@ -57,7 +57,7 @@ def crown(tree: kit.Building) -> None:
             size = draw.uniform(0.25, 0.40)
             paint = draw.choice(["leaves", "leaves", "second_leaf"] if high < 0.5 else ["second_leaf", "leaves"])
             if high > 0.62 and draw.random() < 0.22:
-                paint = "second_leaf-light"
+                paint, tone = "second_leaf", 1.0
             clump = kit.blob(size, 0.80, 0.26, 2, i * 0.9 + ball * 7)
             tree.add(clump, paint, Matrix.Translation(at), puff=MIDDLE, tone=tone)
             for _ in range(5):
