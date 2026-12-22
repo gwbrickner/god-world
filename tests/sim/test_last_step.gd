@@ -53,9 +53,10 @@ func _until(condition: Callable, what: String) -> void:
 
 
 func _strike() -> Dictionary:
-	return _client.model.powers.filter(
-		func(power: Dictionary) -> bool: return power["id"] == "strike"
-	)[0]
+	for power: Dictionary in _client.model.powers:
+		if power["id"] == "strike":
+			return power
+	return {}
 
 
 func test_the_last_step_asks_with_the_name_and_only_for_who_had_the_others() -> void:
