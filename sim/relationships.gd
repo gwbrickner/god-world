@@ -46,6 +46,15 @@ func nudge(a: Villager, b: Villager, tone: String) -> void:
 	_scores.get_or_add(pair[0], {})[pair[1]] = changed
 
 
+## What others and someone who died felt about each other.
+func forget(id: String) -> void:
+	_scores.erase(id)
+	for first: String in _scores.keys():
+		_scores[first].erase(id)
+		if _scores[first].is_empty():
+			_scores.erase(first)
+
+
 ## Makes two villagers a pair at this stage, or no pair with "". Neither may have another partner.
 func set_stage(a: String, b: String, stage: String) -> void:
 	assert(partner_of(a) in ["", b] and partner_of(b) in ["", a], "%s or %s has a partner" % [a, b])

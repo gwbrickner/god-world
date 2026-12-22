@@ -175,6 +175,24 @@ func test_at_16_they_get_a_job() -> void:
 	assert_eq(_elsie.job_day, _world.calendar.days_elapsed(_world.tick), "handed out to them")
 
 
+func test_nobody_starts_a_talk_with_a_small_child() -> void:
+	_elsie.age = 3.0
+	while _world.calendar.minute_of_day(_world.tick) != 1100:
+		_world.step()
+	for villager: Villager in _world.entities_of("villager"):
+		villager.set_need("hunger", 100.0)
+		villager.set_need("social", 100.0)
+	_elsie.set_need("social", 0.0)
+	_hanne.leave_talk(_world)
+	_hanne.position = _elsie.position + Vector2(1.0, 0.0)
+	_hanne.set_need("social", 0.0)
+	assert_false(_world.routine._wants_company(_elsie, _world))
+	for i in 30:
+		_world.step()
+		assert_ne(_hanne.talk_partner, "elsie")
+		assert_eq(_elsie.talk_partner, "")
+
+
 func test_elders_walk_slower_at_both_detail_levels() -> void:
 	_world.routine = null
 	_world.walk_speed = 0.5  # so that a walk takes long enough to compare
