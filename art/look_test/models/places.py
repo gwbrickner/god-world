@@ -1,0 +1,135 @@
+"""Places in the village that nobody lives in. The well is its heart.
+
+blender --background --factory-startup --python models/places.py -- <folder> [names]
+"""
+
+import math
+import sys
+from pathlib import Path
+
+from mathutils import Matrix, Vector
+
+sys.path.insert(0, str(Path(__file__).parent))
+import kit
+import shell as parts
+
+
+def put(x: float, y: float, z: float, turn: float = 0.0) -> Matrix:
+    return Matrix.Translation((x, y, z)) @ Matrix.Rotation(math.radians(turn), 4, "Z")
+
+
+def bucket(thing: kit.Building, at: Matrix, full: bool = True) -> None:
+    """A small wooden bucket with two hoops and a rope handle."""
+    outside = [(0.115, 0.0), (0.155, 0.25), (0.135, 0.25), (0.125, 0.19)]
+    thing.add(kit.turned(outside, 11), "timber-light", at.copy())
+    for z, r in ((0.05, 0.126), (0.18, 0.147)):
+        ring = [(r - 0.01, z - 0.018), (r + 0.007, z - 0.014), (r + 0.007, z + 0.014), (r - 0.01, z + 0.018)]
+        thing.add(kit.turned(ring, 11), "stone-deep", at.copy(), lods=(0,))
+    if full:
+        thing.add(kit.turned([(0.128, 0.19), (0.130, 0.205)], 11), "clothes_cool-light", at.copy(), lods=(0,))
+    loop = []
+    for i in range(9):
+        angle = math.pi * i / 8
+        loop.append(Vector((0.145 * math.cos(angle), 0, 0.23 + 0.20 * math.sin(angle))))
+    thing.add(kit.tube(loop, [0.012] * 9, 5), "path-dark", at.copy(), lods=(0,))
+
+
+def well(folder: str) -> None:
+    """A ring of old stones with a windlass, a small thatched roof and a lantern."""
+    place = kit.Building("well", seed=61)
+    draw = place.random
+    # Flat stones round it, worn by everybody who ever fetched water here.
+    for ring, (radius, count) in enumerate(((1.10, 13), (1.42, 15))):
+        for i in range(count):
+            if ring == 1 and draw.random() < 0.35:
+                continue
+            angle = 360 * (i + draw.uniform(-0.15, 0.15)) / count
+            size = (draw.uniform(0.38, 0.50), draw.uniform(0.27, 0.34), 0.14)
+            far = radius + draw.uniform(-0.04, 0.05)
+            at = Matrix.Rotation(math.radians(angle), 4, "Z") @ put(0, -far, -0.09, draw.uniform(-9, 9))
+            place.box(draw.choice(["stone-light", "stone", "stone-dark"]), size, at, 0.045)
+    # The wall: three rows of rough stones and a flatter one on top.
+    for row in range(4):
+        count, top = 12, row == 3
+        for i in range(count):
+            angle = 360 * (i + 0.5 * (row % 2) + draw.uniform(-0.08, 0.08)) / count
+            wide = math.tau * 0.80 / count * (1.03 if top else draw.uniform(0.94, 1.03))
+            size = (wide, 0.36 if top else draw.uniform(0.27, 0.32), 0.13 if top else 0.235)
+            at = Matrix.Rotation(math.radians(angle), 4, "Z")
+            at = at @ put(0, -0.79 - draw.uniform(-0.02, 0.03), row * 0.215 - 0.02, draw.uniform(-3, 3))
+            paint = "stone-light" if top else draw.choice(["stone", "stone", "stone-light", "stone-dark"])
+            place.box(paint, size, at, 0.05)
+    place.add(kit.turned([(0.67, -0.02), (0.67, 0.40)], 20), "clothes_cool-dark", tone=0.3)
+    for i in range(9):
+        angle = draw.uniform(0, math.tau)
+        at = put(0.93 * math.cos(angle), 0.93 * math.sin(angle), draw.uniform(0.02, 0.5))
+        place.add(kit.blob(draw.uniform(0.05, 0.10), 0.55, 0.2, 1, i), "green", at, lods=(0,))
+    # Two posts, a windlass between them and the bucket on its rope.
+    for side in (-1, 1):
+        x = side * 0.98
+        place.beam("timber", (x, 0, -0.05), (x - side * 0.03, 0.02, 2.06), 0.15)
+        for y in (-0.30, 0.30):
+            place.beam("timber-dark", (x, 0, 1.62), (x - side * 0.02, y * 1.15, 1.93), 0.08, 0.02, lods=(0, 1))
+    place.beam("timber", (-1.22, 0, 2.30), (1.22, 0.01, 2.33), 0.11, 0.03)
+    for side in (-1, 1):
+        for x in (-0.96, 0.96):
+            place.beam("timber", (x, side * 0.66, 1.80), (x, side * -0.02, 2.36), 0.09, 0.025, lods=(0, 1))
+    roller = [Vector((-1.10, 0, 1.36)), Vector((0, 0, 1.36)), Vector((1.16, 0, 1.36))]
+    place.add(kit.tube(roller, [0.085, 0.09, 0.085], 9), "timber-light", lods=(0, 1, 2))
+    for i in range(7):
+        coil = kit.turned([(0.09, -0.02), (0.112, -0.012), (0.112, 0.012), (0.09, 0.02)], 10)
+        turn = put(-0.13 + i * 0.042, 0, 1.36) @ Matrix.Rotation(math.radians(90 + draw.uniform(-5, 5)), 4, "Y")
+        place.add(coil, "path-dark", turn, lods=(0,))
+    crank = [
+        Vector(at)
+        for at in ((1.12, 0, 1.36), (1.22, 0, 1.36), (1.23, -0.12, 1.16), (1.24, -0.20, 1.05), (1.40, -0.20, 1.05))
+    ]
+    place.add(kit.tube(crank, [0.026] * 5, 7), "stone-deep", lods=(0, 1))
+    place.add(
+        kit.tube([Vector((0.05, -0.1, 1.36)), Vector((0.05, -0.1, 0.98))], [0.014] * 2, 5), "path-dark", lods=(0, 1)
+    )
+    bucket(place, put(0.05, -0.1, 0.58, 20))
+    bucket(place, put(-0.52, -0.60, 0.76, 60))
+    bucket(place, put(1.32, -0.95, 0.03, -30), full=False)
+    # The roof, two rows of straw a side and a bound ridge.
+    straw = kit.Straw(draw, blunt=0.55)
+    for side in (-1, 1):
+        out = Vector((0, side * 0.64, 0.77))
+        for row, (near, far) in enumerate(((0.50, 0.92), (0.26, 0.66), (0.0, 0.40))):
+            count = 30
+            for i in range(count):
+                x = -1.30 + 2.60 * (i + draw.uniform(0.15, 0.85)) / count
+                up = 2.46 + row * 0.035
+                root = Vector((x, side * near, up - near * 0.82))
+                tip = Vector((x + draw.uniform(-0.05, 0.05), 0, 0))
+                reach = far + draw.uniform(0, 0.09)
+                tip.y, tip.z = side * reach, up - reach * 0.82
+                straw.bundle(root, tip, out, 0.125, 0.07, under=True)
+    straw.add_to(place, lods=(0, 1))
+    ridge = [Vector((-1.36, 0, 2.52)), Vector((0, 0, 2.47)), Vector((1.36, 0, 2.53))]
+    place.add(kit.tube(ridge, [0.095, 0.085, 0.095], 7), "roof", tone=0.6, lods=(0, 1))
+    for x in (-0.95, -0.32, 0.32, 0.95):
+        tie = kit.turned([(0.10, -0.03), (0.108, 0.0), (0.10, 0.03)], 8)
+        place.add(tie, "path-dark", put(x, 0, 2.50) @ Matrix.Rotation(math.pi / 2, 4, "Y"), lods=(0,))
+    for side in (-1, 1):
+        slab = Matrix.Translation((0, side * 0.46, 2.08)) @ Matrix.Rotation(-side * 0.687, 4, "X")
+        place.box("roof", (2.6, 1.16, 0.10), slab, lods=(2,))
+    parts.lantern(place, parts.Shell(depth=0.14), x=-0.98, z=1.28)
+    place.spot("work", (0.0, -1.30, 0.0), 180)
+    place.spot("work", (1.35, 0.35, 0.0), 90)
+    place.spot("work", (-1.35, 0.2, 0.0), -90)
+
+    def bend(at: Vector) -> Vector:
+        # It has leaned a little ever since the first winter.
+        up = max(at.z - 0.8, 0.0)
+        return at + Vector((0.045 * up, 0.02 * up, 0.0))
+
+    place.finish(folder, bend, budget=(12000, 3000, 800), drop=(0.03, 0.09))
+
+
+if __name__ == "__main__":
+    into = kit.start()
+    chosen = sys.argv[sys.argv.index("--") + 2 :]
+    for make in (well,):
+        if not chosen or make.__name__ in chosen:
+            make(into)

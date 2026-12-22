@@ -22,6 +22,8 @@ const LOOK_ARG := "--look="
 const HOUSE_ARG := "--house="
 ## Adds the rest of a village, to measure how fast it draws.
 const VILLAGE_ARG := "--village"
+## A small village round its well, in place of the house and its yard.
+const SMALL_ARG := "--small-village"
 ## The roof in golden straw, to compare.
 const GOLD_ARG := "--gold"
 ## Everything in one grey, to judge the shapes alone.
@@ -41,6 +43,7 @@ const VIEWS := {
 	"low": [Vector3(3.9, 0.5, 10.4), Vector3(-0.3, 2.1, 0.0), 47.0],
 	"people": [Vector3(1.5, 1.25, 10.6), Vector3(0.05, 0.95, 3.5), 34.0],
 	"village": [Vector3(-26.0, 46.0, 46.0), Vector3(0.0, 0.0, -17.0), 46.0],
+	"small_village": [Vector3(-8.5, 11.5, 22.5), Vector3(0.2, 0.9, -3.6), 43.0],
 }
 
 const GROWER := Vector2(2.35, 4.5)
@@ -131,8 +134,48 @@ const FENCES := [
 ]
 const BEDS: Array[Rect2] = [Rect2(4.9, -1.1, 2.9, 3.2)]
 
-## Six houses are in git. The village uses every one that has been built, up to this many.
-const MOST_HOUSES := 30
+## The big village has this many homes, from the houses in models/, over and over.
+const HOMES := 30
+const VILLAGE_MIDDLE := Vector2(0.0, -18.0)
+## The small village: model, place, and how far its door is turned away from the well,
+## which stands in the middle.
+const SMALL_VILLAGE := [
+	["house_02", Vector2(-10.6, 0.4), -6.0],
+	["house_04", Vector2(-6.6, -8.6), 4.0],
+	["storehouse", Vector2(1.6, -11.4), 5.0],
+	["house_07", Vector2(9.0, -7.8), 8.0],
+	["workshop", Vector2(11.2, 1.0), 40.0],
+]
+const FIELD := Vector2(-15.6, -13.6)
+## What else stands there: model, place, turn, and the parts to show.
+const SMALL_THINGS := [
+	["field", FIELD, 32.0, ["ripe"]],
+	["drying_rack", Vector2(6.0, -14.6), -24.0, []],
+	["anvil", Vector2(11.1, 1.2), -55.0, []],
+	["workbench", Vector2(12.7, 1.6), -55.0, []],
+	["barrel", Vector2(-3.4, -8.0), 0.0, []],
+	["bench", Vector2(-3.4, 1.9), 118.0, []],
+	["woodpile", Vector2(11.0, 5.2), 35.0, []],
+	["chopping_block", Vector2(8.6, 5.5), 20.0, []],
+	["vegetables", Vector2(-11.8, -5.0), 20.0, []],
+	["washing", Vector2(-15.2, -5.6), 60.0, []],
+	["grower", Vector2(-1.5, 1.5), 20.0, []],
+	["woodcutter", Vector2(7.4, 5.2), -30.0, []],
+	["grower", Vector2(-3.4, -5.2), 20.0, []],
+	["woodcutter", Vector2(2.6, -6.4), -30.0, []],
+	["woodcutter", Vector2(-6.4, 2.6), -10.0, []],
+	["bush", Vector2(-12.6, 5.0), 0.0, []],
+	["bush", Vector2(4.9, -10.2), 70.0, []],
+	["bush", Vector2(-9.6, -10.4), 170.0, []],
+	["bush", Vector2(13.0, -6.2), 220.0, []],
+]
+## Half the width and depth of the walls, for the shade at their foot.
+const HALF := {
+	"house": Vector2(2.3, 2.1),
+	"storehouse": Vector2(2.2, 1.8),
+	"workshop": Vector2(2.3, 2.3),
+	"field": Vector2(3.6, 2.6),
+}
 const TREES: Array[String] = ["tree", "tree_02", "tree_03"]
 ## Small woods: the middle, how wide, how many trees, and the kind most of them are.
 const WOODS := [
@@ -160,6 +203,11 @@ var _smoke: ShaderMaterial
 var _puff := SphereMesh.new()
 var _models := ModelSet.new(_paints)
 var _placed: Array[Array] = []
+## Every building but the first house: where, its turn, half its size.
+var _buildings: Array[Array] = []
+var _marks: GroundMap
+var _small := SMALL_ARG in OS.get_cmdline_user_args()
+var _village := VILLAGE_ARG in OS.get_cmdline_user_args()
 var _camera := Camera3D.new()
 var _noise := FastNoiseLite.new()
 
@@ -172,18 +220,15 @@ func _ready() -> void:
 		_palette.use_golden_roof()
 	_paints.clay = CLAY_ARG in OS.get_cmdline_user_args()
 	_add_ground()
-	_add_house(_argument(HOUSE_ARG, "house"), Vector2.ZERO)
-	for tree in NEAR_TREES:
-		_place("old_oak" if tree == BIG_TREE else "tree", tree, 40.0)
-	for spot: Array in _far_trees():
-		_place(spot[0], spot[1], spot[3], spot[2])
-	for thing: Array in YARD:
-		_place(thing[0], thing[1], thing[2], thing[3])
-	for fence: Array in FENCES:
-		_place("fence", fence[0], fence[1])
-	_add_cover()
-	if VILLAGE_ARG in OS.get_cmdline_user_args():
+	if _small:
+		_add_small_village()
+	else:
+		_add_yard()
+	if _village:
 		_add_village()
+	if _marks:
+		_marks.show_on(_ground)
+	_add_cover()
 	add_child(_fall)
 	add_child(_mood)
 	_mood.changed.connect(_on_mood_changed)
@@ -195,16 +240,19 @@ func _ready() -> void:
 	_sign.add_theme_constant_override("outline_size", 8)
 	_sign.add_theme_color_override("font_outline_color", _palette.color("eyes"))
 	add_child(_sign)
-	_show_view("close")
+	_show_view("small_village" if _small else "close")
 	print("look-test: scene ready")
 	var wanted := PackedStringArray()
 	var asked := false
 	for argument in OS.get_cmdline_user_args():
 		if argument.begins_with(SHOTS_ARG):
-			# The village is a picture of its own: its houses stand in the other views' way.
-			var all := "village"
-			if VILLAGE_ARG not in OS.get_cmdline_user_args():
-				all = ",".join(VIEWS.keys() + SHEETS.keys()).replace("village,", "")
+			# A village is a picture of its own: its houses stand in the other views' way.
+			var all := "small_village" if _small else "village"
+			if not (_small or _village):
+				var views := VIEWS.keys() + SHEETS.keys()
+				all = ",".join(
+					views.filter(func(view: String) -> bool: return "village" not in view)
+				)
 			wanted = _argument(SHOTS_ARG + "=", all).split(",")
 			asked = true
 		asked = asked or argument.begins_with(TIMES_ARG)
@@ -277,7 +325,10 @@ func _show_view(view: String) -> void:
 ## Level round the house, rolling farther out, then two rings of hills.
 func _height_at(at: Vector2) -> float:
 	var r := at.length()
-	var roll := _noise.get_noise_2d(at.x * 2.0, at.y * 2.0) * 2.6 * smoothstep(9.0, 34.0, r)
+	var level := 21.0 if _small else 9.0
+	var roll := (
+		_noise.get_noise_2d(at.x * 2.0, at.y * 2.0) * 2.6 * smoothstep(level, level + 25.0, r)
+	)
 	var bumps := _noise.get_noise_2d(at.x * 9.0, at.y * 9.0) * 0.12 * smoothstep(4.0, 9.0, r)
 	var near_lumps := 0.6 + _noise.get_noise_2d(at.x * 1.2 + 400.0, at.y * 1.2) * 1.2
 	var far_lumps := 0.7 + _noise.get_noise_2d(at.x * 0.45 - 900.0, at.y * 0.45) * 1.3
@@ -286,12 +337,26 @@ func _height_at(at: Vector2) -> float:
 	return roll + bumps + near * near_lumps + far * far_lumps
 
 
+func _add_yard() -> void:
+	_add_house(_argument(HOUSE_ARG, "house"), Vector2.ZERO)
+	for tree in NEAR_TREES:
+		_place("old_oak" if tree == BIG_TREE else "tree", tree, 40.0)
+	for spot: Array in _far_trees():
+		_place(spot[0], spot[1], spot[3], spot[2])
+	for thing: Array in YARD:
+		_place(thing[0], thing[1], thing[2], thing[3])
+	for fence: Array in FENCES:
+		_only(_place("fence", fence[0], fence[1]), ["whole"])
+
+
 func _add_ground() -> void:
 	_ground.shader = load("res://shaders/ground.gdshader")
-	_ground.set_shader_parameter("house_half", Vector2(2.3, 2.1))
+	# The small village has no house of its own in the middle, only marks.
+	_ground.set_shader_parameter("house_half", Vector2(-9.0, -9.0) if _small else HALF["house"])
 	_ground.set_shader_parameter("path_color", _palette.color("path"))
 	_ground.set_shader_parameter("path_points", _path())
-	_ground.set_shader_parameter("footprints", _footprints())
+	if not _small:
+		_ground.set_shader_parameter("footprints", _footprints())
 	_add(self, Shapes.terrain(330.0, _height_at), _ground, Vector3.ZERO)
 
 
@@ -311,11 +376,22 @@ func _footprints() -> PackedVector3Array:
 ## From the door, past the camera, and away over the first rise.
 func _path() -> PackedVector2Array:
 	var curve := Curve2D.new()
+	if _small:
+		# The road that leads out of the village.
+		curve.add_point(Vector2(0.6, 2.4), Vector2.ZERO, Vector2(0.6, 2.4))
+		curve.add_point(Vector2(5.0, 11.0), Vector2(-2.4, -2.6), Vector2(3.0, 3.4))
+		curve.add_point(Vector2(22.0, 19.0), Vector2(-6.0, -1.0), Vector2(9.0, 1.6))
+		curve.add_point(Vector2(48.0, 14.0), Vector2(-9.0, 5.0))
+		return _sampled(curve)
 	curve.add_point(Vector2(0.0, 2.4), Vector2.ZERO, Vector2(0.0, 1.8))
 	curve.add_point(Vector2(1.6, 7.6), Vector2(-1.2, -1.6), Vector2(1.4, 1.9))
 	curve.add_point(Vector2(0.4, 17.0), Vector2(2.4, -3.4), Vector2(-3.4, 5.0))
 	curve.add_point(Vector2(-15.0, 27.0), Vector2(6.0, -1.0), Vector2(-9.0, 1.6))
 	curve.add_point(Vector2(-40.0, 22.0), Vector2(9.0, 5.0))
+	return _sampled(curve)
+
+
+func _sampled(curve: Curve2D) -> PackedVector2Array:
 	var points := PackedVector2Array()
 	for i in PATH_POINTS:
 		# Closer together near the house, where it's seen up close.
@@ -331,13 +407,81 @@ func _place(name_of_model: String, at: Vector2, turn := 0.0, size := 1.0) -> Nod
 
 
 ## A house with smoke from its chimney and light from its lamps and windows.
-func _add_house(name_of_model: String, at: Vector2, turn := 0.0) -> void:
+func _add_house(name_of_model: String, at: Vector2, turn := 0.0) -> Node3D:
 	var house := _place(name_of_model, at, turn)
 	for spot in ModelSet.spots(house, "smoke"):
 		_add_smoke(spot.global_position)
 	var lights := ModelSet.spots(house, "light")
 	for i in lights.size():
 		_add_lamp(lights[i].global_position, 6.5 if i == 0 else 4.5, 1.9 if i == 0 else 1.2)
+	return house
+
+
+## Shows only these parts of a model, or all of them when there are none.
+func _only(model: Node3D, parts: Array) -> void:
+	for mesh: MeshInstance3D in ModelSet.meshes(model):
+		mesh.visible = parts.is_empty() or mesh.name.left(-5) in parts
+
+
+## A building whose door faces the well, with shade and bare earth at its foot.
+func _add_building(name_of_model: String, at: Vector2, well: Vector2, askew := 0.0) -> Node3D:
+	var to_well := well - at
+	var turn := rad_to_deg(atan2(to_well.x, to_well.y)) + askew
+	var kind := name_of_model.rstrip("_0123456789")
+	var made := _add_house(name_of_model, at, turn)
+	_marks.building(at, turn, HALF[kind])
+	_buildings.append([at, turn, HALF[kind]])
+	return made
+
+
+## Where people walk: from a door, along these places, a little crooked.
+func _wear(from: Node3D, places: Array[Vector2], strength: float) -> void:
+	var door := ModelSet.spots(from, "door")[0].global_position
+	var start := Vector2(door.x, door.z)
+	var ahead := from.global_basis.z
+	var line: Array[Vector2] = [start, start + Vector2(ahead.x, ahead.z) * 1.4]
+	line.append_array(places)
+	var curve := Curve2D.new()
+	for i in line.size():
+		var along := line[mini(i + 1, line.size() - 1)] - line[maxi(i - 1, 0)]
+		var side := along.orthogonal().normalized() * sin(start.x * 3.0 + i * 2.1) * 0.5
+		var bend := along * 0.17
+		curve.add_point(line[i] + (side if i > 1 else Vector2.ZERO), -bend, bend)
+	_marks.trail(curve.tessellate(3, 6.0), 1.15, strength)
+
+
+## Whether a building or a trodden trail is in the way of a plant.
+func _taken(at: Vector2) -> bool:
+	if _marks == null:
+		return false
+	for home in _buildings:
+		if GroundMap.off(at, home[0], home[1], home[2]) < 0.1:
+			return true
+	return _marks.worn_at(at) > 0.62
+
+
+func _add_small_village() -> void:
+	_marks = GroundMap.new(Vector2.ZERO, 64.0)
+	_add_house("well", Vector2.ZERO, 15.0)
+	_marks.circle(Vector2.ZERO, 1.7, 4.2)
+	var made: Array[Node3D] = []
+	for thing: Array in SMALL_VILLAGE:
+		made.append(_add_building(thing[0], thing[1], Vector2.ZERO, thing[2]))
+	for i in made.size():
+		_wear(made[i], [Vector2.ZERO], 1.0)
+		if i > 0:
+			# And straight across to the neighbours, less often.
+			var door := ModelSet.spots(made[i - 1], "door")[0].global_position
+			var at := Vector2(door.x, door.z)
+			_wear(made[i], [at * 0.86, at], 0.74)
+	_buildings.append([FIELD, 32.0, HALF["field"]])
+	for thing: Array in SMALL_THINGS:
+		_only(_place(thing[0], thing[1], thing[2]), thing[3])
+	for spot: Array in _far_trees():
+		var at: Vector2 = spot[1]
+		var clear := at.length() > 14.5 and at.distance_to(FIELD) > 6.5
+		if clear and not (at.y > 9.0 and at.x < 8.0):
+			_place(spot[0], at, spot[3], spot[2])
 
 
 ## The value of a `--name=value` argument.
@@ -354,8 +498,11 @@ func _add_cover() -> void:
 	var fences: Array[Vector2] = []
 	for fence: Array in FENCES:
 		fences.append(fence[0])
-	var scatter := Scatter.new(_path(), _height_at, BEDS)
-	scatter.fill(NEAR_TREES, fences)
+	var scatter := Scatter.new(_path(), _height_at, [] as Array[Rect2] if _small else BEDS, _taken)
+	if _small:
+		scatter.fill([], [], _buildings)
+	else:
+		scatter.fill(NEAR_TREES, fences, _buildings)
 	for kind: String in scatter.spots:
 		var mesh := _models.shared_mesh(kind)
 		var squares := {}
@@ -428,32 +575,32 @@ func _add_smoke(at: Vector3) -> void:
 	add_child(instance)
 
 
-## A village for measuring: thirty homes round a green, thirty people and two hundred trees.
+## A village for measuring: thirty homes round a well, thirty people and two hundred trees.
 func _add_village() -> void:
 	var houses: Array[String] = ["house"]
-	for number in range(2, MOST_HOUSES + 1):
-		if ResourceLoader.exists("res://models/house_%02d.glb" % number):
-			houses.append("house_%02d" % number)
+	while ResourceLoader.exists("res://models/house_%02d.glb" % (houses.size() + 1)):
+		houses.append("house_%02d" % (houses.size() + 1))
 	print("village: %d different houses" % houses.size())
 	var random := RandomNumberGenerator.new()
 	random.seed = 4
+	_marks = GroundMap.new(VILLAGE_MIDDLE, 90.0)
+	_add_house("well", VILLAGE_MIDDLE, 20.0)
+	_marks.circle(VILLAGE_MIDDLE, 2.2, 5.6)
 	var homes: Array[Vector2] = [Vector2.ZERO]
-	for ring: Array in [[11.0, 5], [21.0, 10], [31.0, 18]]:
+	for ring: Array in [[12.5, 6], [22.0, 11], [32.0, 18]]:
 		for i in int(ring[1]):
 			var angle := (
 				TAU * (i + random.randf_range(-0.12, 0.12)) / float(ring[1]) + float(ring[0])
 			)
-			var home := Vector2(0.0, -18.0) + Vector2.from_angle(angle) * float(ring[0])
-			if home.length() > 10.0 and homes.size() < MOST_HOUSES:
+			var home := VILLAGE_MIDDLE + Vector2.from_angle(angle) * float(ring[0])
+			if home.length() > 10.0 and homes.size() < HOMES:
 				homes.append(home)
 	for i in range(1, homes.size()):
 		var at := homes[i]
-		var middle := Vector2(0.0, -18.0) - at
-		_add_house(
-			houses[i % houses.size()],
-			at,
-			rad_to_deg(atan2(middle.x, middle.y)) + random.randf_range(-14, 14)
+		var house := _add_building(
+			houses[i % houses.size()], at, VILLAGE_MIDDLE, random.randf_range(-14, 14)
 		)
+		_wear(house, _way_in(at, homes), 1.0)
 		var beside := at + Vector2.from_angle(random.randf() * TAU) * 4.4
 		_place("grower" if i % 2 else "woodcutter", beside, random.randf() * 360.0)
 		_place(
@@ -463,7 +610,7 @@ func _add_village() -> void:
 	var planted := 0
 	while planted < 230:
 		var at := Vector2(random.randf_range(-62.0, 62.0), random.randf_range(-95.0, 14.0))
-		var clear := true
+		var clear := at.distance_to(VILLAGE_MIDDLE) > 8.5
 		for home in homes:
 			clear = clear and at.distance_to(home) > 6.0
 		if clear and absf(at.x) + absf(at.y - 8.0) > 14.0:
@@ -474,6 +621,23 @@ func _add_village() -> void:
 				random.randf_range(0.7, 1.15)
 			)
 			planted += 1
+
+
+## The way to the well from a house: past the side of the next house in, if there's one.
+func _way_in(from: Vector2, homes: Array[Vector2]) -> Array[Vector2]:
+	var way: Array[Vector2] = [VILLAGE_MIDDLE]
+	var best := from.distance_to(VILLAGE_MIDDLE)
+	for home in homes:
+		var out := home - VILLAGE_MIDDLE
+		var nearer := out.length() < from.distance_to(VILLAGE_MIDDLE) - 5.0
+		if nearer and home != Vector2.ZERO and from.distance_to(home) < best:
+			best = from.distance_to(home)
+			var side := out.normalized().orthogonal()
+			side *= signf(side.dot(from - home) + 0.001)
+			var past: Array[Vector2] = [home + side * 4.2, home * 0.55 + VILLAGE_MIDDLE * 0.45]
+			past.append(VILLAGE_MIDDLE)
+			way = past
+	return way
 
 
 ## Small woods and single trees, in different shapes, sizes and turns: model, place, size.

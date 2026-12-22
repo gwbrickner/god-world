@@ -6,7 +6,8 @@ nothing in `sim/` uses it.
 
 **What it shows:** a thatched house, trees, two villagers, a yard and a garden, in four
 seasons, three kinds of weather and three times of day. It's always the same set of
-models. `--village` adds 29 more homes.
+models. `--village` adds 29 more homes round a well, and `--small-village` shows a small
+village instead: three houses, a store, a workshop and a field round their well.
 
 ## Run it
 
@@ -17,7 +18,16 @@ godot --path art/look_test -- --village --shots         # the picture of the vil
 godot --path art/look_test -- --village --times=village # frame times in six kinds of weather
 ```
 
-Keys: 1 to 5 change the view, S the season, W the weather, T the time of day, and Space
+Contact sheets show the models side by side with their names, and a villager for scale:
+
+```bash
+godot --path art/look_test -- --small-village --shots              # shots/small_village.jpg
+godot --path art/look_test res://sheet.tscn -- --sheet=buildings   # shots/sheet_buildings.jpg
+```
+
+The sheets are `buildings`, `houses`, `land` and `places`.
+
+Keys: 1 to 6 change the view, S the season, W the weather, T the time of day, and Space
 steps through all of them. More arguments: `--look=winter,storm,night`,
 `--house=house_03`, `--gold` (roofs in golden straw) and `--clay` (shapes only).
 
@@ -30,19 +40,19 @@ parts, spots, levels of detail, paints and number of triangles.
 ## Frame times
 
 On Graeson's PC (RTX 4060 Ti), 1920 by 1080, 4x MSAA, shadows on, 400 frames each. In
-view: 30 different houses, 31 people and 265 trees. The goal is under 8 ms.
+view: 30 homes made from the 8 different houses, 31 people and 255 trees. The goal is
+under 8 ms.
 
 | Season, weather, time | ms a frame |
 | --- | --- |
 | summer, clear, noon | 5.03 |
-| summer, storm, noon | 5.20 |
-| summer, clear, night | 5.23 |
-| autumn, storm, night | 5.20 |
-| winter, clear, noon | 4.72 |
-| winter, storm, night | 4.86 |
+| summer, storm, noon | 5.15 |
+| summer, clear, night | 5.17 |
+| autumn, storm, night | 5.07 |
+| winter, clear, noon | 4.67 |
+| winter, storm, night | 4.88 |
 
-Six houses are in git. The other 24 are built for this test only, because each is 1 MB:
-`models/house.py -- models 7 30`. With only six built, the village repeats them.
+With 30 different houses, an earlier version of this village took the same time.
 
 ## What's here
 
@@ -51,12 +61,14 @@ Six houses are in git. The other 24 are built for this test only, because each i
 | `palette.json` | Every colour, the art bible's. `order` is each paint's column in the palette texture: only ever add to its end |
 | `look_test.gd` | The scene: ground, house, yard, trees, village, views |
 | `model_set.gd` | Puts a model in the scene: paint, levels of detail, wind |
+| `sheet.gd` | The contact sheets |
+| `ground_map.gd` | Worn trails and the shade beside walls, in one small texture for the ground |
 | `mood.gd` | Season, weather and time of day: numbers and colours that blend |
 | `paints.gd` | The two materials everything shares, and the palette texture they read |
 | `weather_fall.gd` | Rain, snow, petals and falling leaves |
 | `scatter.gd` | Where the grass, flowers, bushes and stones go |
 | `shapes.gd` | The ground's shape |
-| `models/` | The models: a `.py` script makes each `.glb`, from the parts in `kit.py`. `shell.py` has walls, roofs, doors and windows for every building |
+| `models/` | The models: a `.py` script makes each `.glb`, from the parts in `kit.py`. `shell.py` has walls, roofs, doors and windows for every building. `house.py`, `works.py` (store, workshop, bakery, rack), `land.py` (field, pen, building site) and `places.py` (the well) use them |
 | `models/models.json` | What each model is, for the check |
 | `shaders/` | The painted feel (`paint.gdshaderinc`), shared by the models and the ground, and the sky |
 | `shots/` | The latest pictures |
@@ -65,12 +77,14 @@ Six houses are in git. The other 24 are built for this test only, because each i
 
 A script builds from `kit.Building(name)`: `.part("walls")` starts a part, `.spot("door", ...)`
 marks a place, and `.finish(folder, budget=...)` writes the three levels of detail. Add the
-model to `models.json`, and the check tells you what doesn't fit.
+model to `models.json`, and the check tells you what doesn't fit. A model with
+states, like a field, has all of them in one file, and `models.json` lists them: the game shows
+one at a time.
 
 ## Made with
 
 - Godot 4.7.2, Forward+ renderer. The soft darkening where things touch (SSAO)
   needs Forward+.
 - Blender 5.3.1. To rebuild a model, from this folder:
-  `blender --background --factory-startup --python models/house.py -- models 1 6`
+  `blender --background --factory-startup --python models/house.py -- models 1 8`
 - Everything is our own work. No outside assets.

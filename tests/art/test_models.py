@@ -1,7 +1,9 @@
 """Every model must fit the game: docs/art-bible.md, "Made to fit the game".
 
-models.json lists each model with its kind, the content file it belongs to, the parts that
-can be switched off, and the spots it marks. Variants like house_03 share the entry of the name without its number.
+models.json lists each model with its kind, the content file it belongs to (or its size, while
+the game has none yet), the parts that can be switched off, the states of which only one
+shows at a time, and the spots it marks. Variants like house_03 share the entry of the name
+without its number.
 """
 
 import json
@@ -20,6 +22,8 @@ FILES = sorted(MODELS.glob("*.glb"))
 # The most triangles at each level of detail.
 BUDGETS = {
     "building": (25000, 6000, 1500),
+    "place": (12000, 3000, 900),
+    "land": (25000, 6000, 1500),
     "person": (6000, 1500, 300),
     "tree": (5000, 1500, 300),
     "old_tree": (9000, 2500, 500),
@@ -103,16 +107,20 @@ def test_root_and_spots(model):
 def test_parts(model):
     _, known, made = model
     parts = {re.sub(r"_lod\d$", "", name) for name in made.meshes}
-    assert set(known.get("parts", [])) <= parts
+    assert set(known.get("parts", []) + known.get("states", [])) <= parts
 
 
 def test_levels_and_budget(model):
     _, known, made = model
     budget = BUDGETS[known["kind"]]
+    states = known.get("states", [])
     for level, most in enumerate(budget):
         parts = [name for name in made.meshes if name.endswith(f"_lod{level}")]
         assert parts, f"no level {level}"
-        assert sum(made.triangles(name) for name in parts) <= most, f"level {level}"
+        counts = {name.removesuffix(f"_lod{level}"): made.triangles(name) for name in parts}
+        # Only one state shows, so the fullest one counts.
+        fullest = max((counts.pop(state) for state in states if state in counts), default=0)
+        assert sum(counts.values()) + fullest <= most, f"level {level}"
     assert all(re.search(r"_lod[0-2]$", name) for name in made.meshes)
 
 
@@ -132,12 +140,18 @@ def test_paints(model):
 
 def test_buildings_fit_the_game(model):
     _, known, made = model
-    if "content" not in known:
+    if "content" in known:
+        content = json.loads((REPO_ROOT / "content" / f"{known['content']}.json").read_text(encoding="utf-8"))
+    elif "size" in known:
+        content = {"footprint": dict(zip("wd", known["size"], strict=True))}
+    else:
         return
-    content = json.loads((REPO_ROOT / "content" / f"{known['content']}.json").read_text(encoding="utf-8"))
+    # A place in content/ has a radius instead of a footprint.
+    wide = content.get("radius", 0) * 2
+    footprint = content.get("footprint", {"w": wide, "d": wide})
     parts = {re.sub(r"_lod\d$", "", name) for name in made.meshes}
-    assert set(content["stages"]) <= parts
-    half = [content["footprint"]["w"] / 2, content["footprint"]["d"] / 2]
+    assert set(content.get("stages", [])) <= parts
+    half = [footprint["w"] / 2, footprint["d"] / 2]
     for part in parts:
         extra = 0.05 if part == "foundation" else OVERHANG + 0.05
         low, high = made.bounds([f"{part}_lod0"])
