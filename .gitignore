@@ -56,3 +56,11 @@ credentials.json
 .DS_Store
 *.swp
 *~
+
+# --- Blender ---
+*.blend1
+art/look_test/models/*.blend
+
+# Only the first six houses are kept; the rest are built to measure a whole village.
+/art/look_test/models/house_0[7-9].glb*
+/art/look_test/models/house_[1-3][0-9].glb*

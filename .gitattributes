@@ -1,0 +1,4 @@
+# Same line endings everywhere, also on a Windows checkout with core.autocrlf on (#323).
+* text=auto eol=lf
+# Windows runs these itself, and cmd wants its own.
+*.cmd text eol=crlf
