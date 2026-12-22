@@ -2,11 +2,10 @@ extends SceneTree
 ## How long a village of 15 takes to learn the Medieval techs (#310, decision 0045), without
 ## a model. Not a test: it takes minutes, and it's for choosing what the techs cost.
 ##
-## The village is in big_village.gd. They build what they need by themselves. Scholars aren't
-## here, so their points are added every morning.
+## The village is in big_village.gd. They build what they need by themselves. Every
+## idea that's due counts as a thought.
 ##
-##   godot --headless --path sim -s <this file> -- <game years> <scholar thoughts a day>
-##       [cost of tier 1, 2 and 3]
+##   godot --headless --path sim -s <this file> -- <game years> [cost of tier 1, 2 and 3]
 ##
 ## Costs are the ones in content/techs, unless they're given.
 
@@ -25,13 +24,15 @@ var _pressing: Dictionary[String, int] = {}
 func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	var years := args[0].to_float()
-	var thoughts := args[1].to_int()
-	if args.size() >= 5:
-		_set_costs([args[2].to_float(), args[3].to_float(), args[4].to_float()])
+	if args.size() >= 4:
+		_set_costs([args[1].to_float(), args[2].to_float(), args[3].to_float()])
 	# Loaded here because it isn't part of the project folder.
 	var here: String = get_script().resource_path.get_base_dir()
 	var village: RefCounted = load(here.path_join("big_village.gd")).new({})
 	var world: World = village.world
+	world.idea_due.connect(
+		func(_w: World, _v: Villager) -> void: world.techs.add_scholar_points(world)
+	)
 	var started := Time.get_ticks_msec()
 	var known := 0
 	while world.tick < years * DAYS_PER_YEAR * DAY:
@@ -40,8 +41,6 @@ func _initialize() -> void:
 			_count(world)
 		if world.calendar.minute_of_day(world.tick) == 0:
 			village.hold_ages()
-			for i in thoughts:
-				world.techs.add_scholar_points(world)
 		while known < world.techs.known.size():
 			var id: String = world.techs.known.keys()[known]
 			known += 1
