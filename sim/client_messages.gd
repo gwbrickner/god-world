@@ -213,6 +213,9 @@ static func villager_detail(
 		details["trade"] = Jobs.label(villager.trade)
 		if world.routine != null:
 			details["practice"] = world.routine.work.trades.practice_of(villager)
+	var known_for: String = world.reputation.text(villager, world)
+	if not known_for.is_empty():
+		details["reputation"] = known_for
 	if not villager.habits.is_empty():
 		details["habits"] = Habits.texts(villager, world)
 	if villager.tool_uses > 0.0:

@@ -115,6 +115,7 @@ func test_save_format_v6() -> void:
 		[
 			{"key": "has_starting_stock", "value": "0", "type": "text"},
 			{"key": "is_outbreak", "value": "0", "type": "text"},
+			{"key": "reputation", "value": '{"scores":{},"today":{}}', "type": "text"},
 			{"key": "requests_made", "value": "0", "type": "text"},
 			{"key": "save_version", "value": "12", "type": "text"},
 			{

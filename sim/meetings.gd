@@ -74,6 +74,7 @@ func _on_answer(world: World, body: Dictionary, a_id: String, b_id: String, talk
 		var b := world.entities.get(b_id) as Villager
 		if a != null and b != null:
 			world.relationships.nudge(a, b, body.get("tone", ""))
+			world.reputation.talked(a, b, body.get("tone", ""), world)
 	if not talk.ended.is_empty():
 		_memories.remember_talk(world, talk.ended, talk.summary)
 
