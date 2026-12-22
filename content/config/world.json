@@ -163,6 +163,7 @@
   "self_build": {
     "on": true,
     "max_projects": 2,
-    "max_cost": 60
+    "max_cost": 60,
+    "cancel_days": 10
   }
 }
