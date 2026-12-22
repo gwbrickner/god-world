@@ -37,7 +37,7 @@ def test_messages_go_only_to_the_addressee(tmp_path):
 def test_bad_sends_fail(tmp_path):
     box = tmp_path / "mailbox"
     assert run(box, "lead", "send", "lead", "hi", check=False).returncode != 0
-    assert run(box, "lead", "send", "graeson", "hi", check=False).returncode != 0
+    assert run(box, "lead", "send", "somebody", "hi", check=False).returncode != 0
     assert run(box, "lead", "send", "builder", "", check=False).returncode != 0
     assert run(box, "stranger", "list", check=False).returncode != 0
 

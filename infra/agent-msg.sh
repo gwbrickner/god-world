@@ -2,14 +2,14 @@
 # Lead and builder talk through a mailbox on godworld-dev, so a question or a
 # direction reaches the other agent in seconds instead of at its next check-in.
 #
-#   infra/agent-msg.sh send <lead|builder> "<message>"   leave a message
+#   infra/agent-msg.sh send <lead|builder|graeson> "<message>"   leave a message (he reads it in village_mail.py)
 #   infra/agent-msg.sh read                              print new messages to you, then file them
 #   infra/agent-msg.sh list                              show new messages without filing them
 #   infra/agent-msg.sh watch                             print "MAIL <file>" for each new message (for Claude Code's Monitor tool)
 #
 # Mailbox: $GODWORLD_MAILBOX (default /srv/godworld/mailbox), group godworld.
 # Each agent has <name>/new (unread) and <name>/cur (read). Only files owned by
-# the lead or builder Linux users count. Decisions still get written down on
+# the lead, builder or Graeson's Linux users count. Decisions still get written down on
 # GitHub or in docs/decisions/: the mailbox is for talking, not for the record.
 set -euo pipefail
 
@@ -22,7 +22,11 @@ fail() { echo "agent-msg: $*" >&2; exit 1; }
 is_agent() { case " $AGENTS " in *" $1 "*) return 0 ;; esac; return 1; }
 # Only files the agents' own users wrote count. Tests run as another user, so
 # they can name who else may write (GODWORLD_MAIL_OWNERS); nothing else does.
+# Graeson writes with village_mail.py: his Linux user is the one line in OWNER_FILE,
+# which counts only if root owns it.
+OWNER_FILE="${GODWORLD_OWNER_FILE:-/etc/godworld-owner}"
 OWNERS="${GODWORLD_MAIL_OWNERS:-$AGENTS}"
+if [ -f "$OWNER_FILE" ] && [ "$(stat -c %u "$OWNER_FILE")" = 0 ]; then OWNERS="$OWNERS $(head -n 1 "$OWNER_FILE")"; fi
 owner_ok() { case " $OWNERS " in *" $(stat -c %U "$1") "*) return 0 ;; esac; return 1; }
 setup() {
   for a in $AGENTS; do mkdir -p "$MAILBOX/$a/new" "$MAILBOX/$a/cur" "$MAILBOX/$a/tmp"; done
@@ -36,10 +40,11 @@ is_agent "$ME" || fail "you're '$ME', not one of: $AGENTS (set GODWORLD_AGENT to
 case "$cmd" in
   send)
     to="${1:-}"; text="${2:-}"
-    is_agent "$to" || fail "send to one of: $AGENTS"
+    is_agent "$to" || [ "$to" = graeson ] || fail "send to one of: $AGENTS graeson"
     [ "$to" != "$ME" ] || fail "that's you"
     [ -n "$text" ] || fail "empty message"
     setup
+    mkdir -p "$MAILBOX/$to/new" "$MAILBOX/$to/cur" "$MAILBOX/$to/tmp"
     name="$(date -u +%Y%m%dT%H%M%SZ)-$ME-$$.md"
     # Write in tmp/ and move into new/, so a watcher never sees half a message.
     printf 'from: %s\nto: %s\nsent: %s\n\n%s\n' "$ME" "$to" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$text" >"$MAILBOX/$to/tmp/$name"
