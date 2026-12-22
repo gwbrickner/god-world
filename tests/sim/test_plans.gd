@@ -131,7 +131,10 @@ func test_everyone_asks_for_one_plan_a_day() -> void:
 		assert_eq(trigger.has("detail"), is_adult, "only adults have work to plan around")
 		if is_adult:
 			assert_string_contains(trigger["detail"], "from 08:00 to 16:00, with a meal at 12:00")
-		assert_eq(asked[i]["tick"], 1 if i < 7 else DAY, "06:01 on the first day, then 06:00")
+	var ticks := asked.map(func(one: Dictionary) -> int: return one["tick"])
+	assert_eq(ticks.slice(0, 7).max(), 1, "at 06:01 on the first day")
+	assert_eq(ticks.slice(7, 9), [DAY - 360, DAY - 359], "then two at midnight, and no answer came")
+	assert_eq(ticks.slice(9).min(), DAY, "so the others ask when they get up")
 
 
 func test_a_request_says_what_is_in_the_stores() -> void:

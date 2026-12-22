@@ -147,6 +147,12 @@ var practice_minutes := 0
 ## The day (see Calendar.days_elapsed()) they last made a plan for, or -1.
 var planned_day := -1
 
+## The plan they made at night: the `day` it's for, and the brain's `answer`. {} once they're up.
+var night_plan: Dictionary = {}
+
+## The last day they had a plan for, or -1.
+var last_plan_day := -1
+
 ## The planned_day they last looked back on, at bedtime.
 var reflected_day := -1
 
@@ -388,6 +394,8 @@ func save_state() -> Dictionary:
 		"practice_minutes": practice_minutes,
 		"hungry_day": hungry_day,
 		"planned_day": planned_day,
+		"night_plan": night_plan,
+		"last_plan_day": last_plan_day,
 		"reflected_day": reflected_day,
 		"talk_partner": talk_partner,
 		"talk_until": talk_until,
@@ -477,6 +485,10 @@ func load_state(state: Dictionary) -> void:
 		if field in task:
 			task[field] = int(task[field])
 	planned_day = int(state.get("planned_day", -1))
+	night_plan = state.get("night_plan", {}).duplicate(true)  # these two: new in #391
+	if not night_plan.is_empty():
+		night_plan["day"] = int(night_plan["day"])
+	last_plan_day = int(state.get("last_plan_day", -1))
 	reflected_day = int(state.get("reflected_day", -1))  # new in #114
 	_path.clear()
 	for point: Array in state["path"]:
