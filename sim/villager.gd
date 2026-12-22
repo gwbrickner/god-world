@@ -156,6 +156,17 @@ var last_plan_day := -1
 ## What the god makes them dream the next time they sleep (omens.gd), or "".
 var dream := ""
 
+## What the god punished them for and with (punishments.gd): the steps used on them, until when
+## they're remembered, how long their home gets nothing, when they last refused an order, and how
+## much they feared him before (-1 when it's the same).
+var punished_steps: Array = []
+var punished_until := 0
+var withheld_until := 0
+var refused_tick := -1
+var usual_fear := -1.0:
+	set(value):
+		usual_fear = PackedFloat32Array([value])[0]  # the same after a save and load
+
 ## The planned_day they last looked back on, at bedtime.
 var reflected_day := -1
 
@@ -424,6 +435,11 @@ func save_state() -> Dictionary:
 		"night_plan": night_plan,
 		"last_plan_day": last_plan_day,
 		"dream": dream,
+		"punished_steps": punished_steps.duplicate(),
+		"punished_until": punished_until,
+		"withheld_until": withheld_until,
+		"refused_tick": refused_tick,
+		"usual_fear": usual_fear,
 		"reflected_day": reflected_day,
 		"talk_partner": talk_partner,
 		"talk_until": talk_until,
@@ -525,6 +541,13 @@ func load_state(state: Dictionary) -> void:
 		night_plan["day"] = int(night_plan["day"])
 	last_plan_day = int(state.get("last_plan_day", -1))
 	dream = state.get("dream", "")  # new in #329
+	punished_steps = state.get("punished_steps", []).map(
+		func(number: float) -> int: return int(number)  # these five: new in #330
+	)
+	punished_until = int(state.get("punished_until", 0))
+	withheld_until = int(state.get("withheld_until", 0))
+	refused_tick = int(state.get("refused_tick", -1))
+	usual_fear = state.get("usual_fear", -1.0)
 	reflected_day = int(state.get("reflected_day", -1))  # new in #114
 	_path.clear()
 	for point: Array in state["path"]:

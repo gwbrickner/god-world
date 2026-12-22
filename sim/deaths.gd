@@ -16,9 +16,15 @@ const Villager := preload("res://villager.gd")
 const OLD_AGE := "old_age"
 const HUNGER := "hunger"
 
-## How each cause reads in "Hanne died of ...".
+## How each cause reads in "Hanne died of hunger at 34".
 const SICKNESS := "sickness"
-const CAUSE_WORDS := {OLD_AGE: "old age", HUNGER: "hunger", SICKNESS: "sickness"}
+const STRUCK := "struck"  # by the god (punishments.gd)
+const CAUSE_WORDS := {
+	OLD_AGE: "died of old age",
+	HUNGER: "died of hunger",
+	SICKNESS: "died of sickness",
+	STRUCK: "was struck by lightning"
+}
 
 ## Where the village comes together, and buries its dead.
 const MEETING_PLACE := "well"
@@ -177,9 +183,10 @@ func die(villager: Villager, cause: String, world: RefCounted) -> void:
 		if villager.id in child.parents and world.ageing.stage_of(child) == "child":
 			child.house = Families.home_for(child, world)
 	world.died.emit(world, one, mourners)
-	var line := "%s died of %s at %d" % [one["name"], CAUSE_WORDS[cause], one["age"]]
+	var line := "%s %s at %d" % [one["name"], CAUSE_WORDS[cause], one["age"]]
 	var where := villager.house if villager.place.is_empty() else villager.place
-	var more := {"where": where, "cause": "nature", "them": mourners}
+	var from := "god" if cause == STRUCK else "nature"
+	var more := {"where": where, "cause": from, "them": mourners}
 	world.happenings.tell("death", line, [one["id"]], world, more)
 	world.belongings.tell_the_news(world)
 

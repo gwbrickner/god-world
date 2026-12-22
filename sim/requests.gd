@@ -15,6 +15,7 @@ const Construction := preload("res://construction.gd")
 const Families := preload("res://families.gd")
 const Jobs := preload("res://jobs.gd")
 const Place := preload("res://place.gd")
+const Punishments := preload("res://punishments.gd")
 const Villager := preload("res://villager.gd")
 const VillageNeeds := preload("res://village_needs.gd")
 
@@ -78,7 +79,7 @@ func step(world: RefCounted) -> void:
 ## {} if it isn't their turn, or if there's nothing to ask for or back (decisions 0033
 ## and 0036).
 func offer(villager: Villager, world: RefCounted) -> Dictionary:
-	if not _has_turn(villager, world):
+	if not _has_turn(villager, world) or Punishments.is_withheld(villager, world):
 		return {}
 	var menu := Construction.menu_entry({"id": Construction.BUILD, "hint": ""}, world)
 	var offered := {"buildings": _buildings_for(villager, menu, world), "near": menu["near"]}
@@ -182,7 +183,7 @@ func post_idea(villager: Villager, title: String, reason: String, world: RefCoun
 	var is_there := board.any(
 		func(request: Dictionary) -> bool: return request["title"].to_lower() == title.to_lower()
 	)
-	if is_there or is_full():
+	if is_there or is_full() or Punishments.is_withheld(villager, world):
 		return false
 	_post(villager, IDEA, title, reason, world)
 	return true
