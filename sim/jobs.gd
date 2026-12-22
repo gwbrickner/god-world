@@ -153,11 +153,20 @@ func _lowest_item(job: String, stock: Dictionary, world: RefCounted) -> String:
 		var item: String = Crafting.recipe(recipe)["outputs"].keys()[0]
 		if item not in world.stores.wanted() or Crafting.shops(recipe, world).is_empty():
 			continue
-		if Crafting.batches(recipe, stock) == 0:
+		if Crafting.batches(recipe, _spare_for_tools(world)) == 0:
 			continue
 		if best.is_empty() or _share(item, stock, world) < _share(best, stock, world):
 			best = item
 	return best
+
+
+## Tools come before the villagers' own buildings, but not before the god's (#372).
+static func _spare_for_tools(world: RefCounted) -> Dictionary:
+	var spare: Dictionary = world.stores.totals(world).duplicate()
+	var his := Construction.missing_everywhere(world, true)
+	for item: String in his:
+		spare[item] = spare.get(item, 0) - his[item]
+	return spare
 
 
 func _share(item: String, stock: Dictionary, world: RefCounted) -> float:
@@ -173,7 +182,9 @@ func _count_on(job: String, stock: Dictionary, world: RefCounted) -> void:
 		var about := Crafting.recipe(recipe)
 		if item not in about["outputs"]:
 			continue
-		var count := mini(_work_minutes / int(about["minutes"]), Crafting.batches(recipe, stock))
+		var count := mini(
+			_work_minutes / int(about["minutes"]), Crafting.batches(recipe, _spare_for_tools(world))
+		)
 		for input: String in about["inputs"]:
 			stock[input] -= count * int(about["inputs"][input])
 		stock[item] = stock.get(item, 0) + count * int(about["outputs"][item])
