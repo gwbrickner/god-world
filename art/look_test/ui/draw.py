@@ -422,6 +422,48 @@ def bow() -> str:
     return flat(disc(32, 32, 28), "night") + curtains + hills + edge
 
 
+def arrow(top: float, points_up: bool) -> str:
+    """Which way the land goes. It's 26 high."""
+    d = poly((32, 0), (46, 14), (37.5, 14), (37.5, 26), (26.5, 26), (26.5, 14), (18, 14))
+    turn = "" if points_up else " rotate(180 32 13)"
+    return f'<g transform="translate(0 {top:g}){turn}">{shape(d, "lamplight")}</g>'
+
+
+def land(top: str, inner: str) -> str:
+    """A slice of the island: grass on earth. `top` is the ground's line, and `inner` the same, lower down."""
+    earth = shape(f"M4 60V46{top}V60Z", "path", flat(f"M5.500 58.500V54{inner}V58.500Z", "path-dark"))
+    return earth + band(f"M4 46{top}", "leaf", 5)
+
+
+def raised() -> str:
+    hill = land("C17 46 17 32 32 32C47 32 47 46 60 46", "C19 54 20 45 32 45C44 45 45 54 58.500 54")
+    return hill + arrow(1, True)
+
+
+def lowered() -> str:
+    d = "C17 37 17 51 32 51C47 51 47 37 60 37"
+    hollow = shape(
+        f"M4 60V37{d}V60Z",
+        "path",
+        flat("M5.500 58.500V52C20 52 22 57 32 57C42 57 44 52 58.500 52V58.500Z", "path-dark"),
+    )
+    return hollow + band(f"M4 37{d}", "leaf", 5) + arrow(15, False)
+
+
+def fir(x: float, foot: float, size: float) -> str:
+    trunk = shape("M-3.500 -10H3.500V0H-3.500Z", "timber")
+    lower = shape("M0 -34L15 -8H-15Z", "leaf", flat("M0 -32L13 -9.500H4Z", "leaf-dark"))
+    upper = shape("M0 -47L11 -25H-11Z", "leaf", flat("M0 -44L9 -26.500H3Z", "leaf-dark"))
+    return f'<g transform="translate({x:g} {foot:g}) scale({size:g})">{trunk}{lower}{upper}</g>'
+
+
+def grove() -> str:
+    """Trees that have just come out of the ground."""
+    trees = fir(14, 54, 0.72) + fir(50, 54, 0.72) + fir(32, 57, 0.94)
+    ground = shape("M4 58C14 50 50 50 60 58V60H4Z", "leaf")
+    return trees + ground + spark(8, 13, 6.5) + spark(56, 13, 6.5)
+
+
 def dreaming() -> str:
     moon = "M36 6C25 9 21 20 26 28C31 36 43 37 49 29C39 31 31 20 36 6Z"
     return shape(moon, "lamplight") + spark(53, 13, 8) + cloud("snow", "sky", 60)
@@ -449,6 +491,9 @@ ICONS = {
                 3,
             )
         ),
+        "raise_land": raised,
+        "lower_land": lowered,
+        "plant_forest": grove,
         "omen": bow,
         "dream": dreaming,
     },
