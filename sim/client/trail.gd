@@ -8,8 +8,10 @@ const MOST_BEHIND := 6
 ## In metres. Closer than this they're there, or rounding could keep them on the way for good.
 const CLOSE := 0.001
 
-## Where they are, on the island.
+## Where they are, on the island. The crowd moves it too, for steps that aren't the sim's.
 var at := Vector2.INF
+## Where the sim had them last.
+var last := Vector2.INF
 
 ## Where the sim had them after each snapshot since then, when, and what they carried on the
 ## way there.
@@ -21,14 +23,16 @@ var _loads: Array[String] = []
 ## They're somewhere at once: a new one, or after a gap in the messages.
 func put(spot: Vector2) -> void:
 	at = spot
+	last = spot
 	_points.clear()
 	_ticks.clear()
 	_loads.clear()
 
 
 func add(spot: Vector2, tick: int, carrying: String) -> void:
-	if spot == (at if is_there() else _points[-1]):
+	if spot == last:
 		return
+	last = spot
 	_points.append(spot)
 	_ticks.append(tick)
 	_loads.append(carrying)
@@ -41,6 +45,11 @@ func is_there() -> bool:
 ## What they carry on this part of the way.
 func carrying() -> String:
 	return "" if is_there() else _loads[0]
+
+
+## The next spot on the way.
+func next() -> Vector2:
+	return last if is_there() else _points[0]
 
 
 func length() -> float:

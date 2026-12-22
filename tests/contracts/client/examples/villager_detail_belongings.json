@@ -1,0 +1,60 @@
+{
+  "v": 1,
+  "type": "villager_detail",
+  "id": "sim-000402",
+  "tick": 1442,
+  "body": {
+    "re": "client-000002",
+    "found": true,
+    "villager": {
+      "id": "mira",
+      "name": "Mira Holt",
+      "family": "holt",
+      "house": "holt_house",
+      "age": 27,
+      "traits": {
+        "brave": 0.4,
+        "driven": 0.7,
+        "kind": 0.6,
+        "curious": 0.8
+      },
+      "needs": {
+        "hunger": 31,
+        "rest": 88,
+        "warmth": 70,
+        "safety": 80,
+        "social": 64,
+        "purpose": 60
+      },
+      "activity": "walking to the food store",
+      "place": null,
+      "kin": [
+        {
+          "villager_id": "tom",
+          "name": "Tom Holt",
+          "relation": "partner",
+          "stage": "married"
+        },
+        {
+          "villager_id": "elsie",
+          "name": "Elsie Holt",
+          "relation": "child"
+        }
+      ],
+      "trade": "woodcutter",
+      "practice": 0.4,
+      "reputation": "the hard-working Holts",
+      "feuds": [
+        "the Fenns"
+      ],
+      "guild": "master of the woodcutters' guild",
+      "treasures": [
+        "a green glass ball"
+      ],
+      "belongings": [
+        "a tool that was Hanne's and Oskar's",
+        "a carved spoon"
+      ]
+    }
+  }
+}

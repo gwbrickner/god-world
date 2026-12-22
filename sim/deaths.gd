@@ -181,6 +181,7 @@ func die(villager: Villager, cause: String, world: RefCounted) -> void:
 	var where := villager.house if villager.place.is_empty() else villager.place
 	var more := {"where": where, "cause": "nature", "them": mourners}
 	world.happenings.tell("death", line, [one["id"]], world, more)
+	world.belongings.tell_the_news(world)
 
 
 ## Family, and close friends.

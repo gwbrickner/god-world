@@ -40,6 +40,7 @@ static func describe(world: RefCounted) -> Array:
 				"residents": ids,
 				"hearth": world.light.is_hearth_lit(house, world),
 				"lamp": Light.is_lamp_lit(house, world),
+				"food": house.stock.get("food", 0),
 			}
 	)
 

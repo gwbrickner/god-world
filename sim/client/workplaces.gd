@@ -3,6 +3,8 @@ extends RefCounted
 ## outside the circle around a place, where hands reach nothing. So the app lets them step up
 ## to it: to one of the spots that the model marks for work, or to its edge.
 
+const Forest := preload("res://client/forest.gd")
+const Gate := preload("res://client/gate.gd")
 const ModelLibrary := preload("res://client/model_library.gd")
 const PlacedModel := preload("res://client/placed_model.gd")
 
@@ -15,6 +17,10 @@ const GRAVE_NEAR := 4.0
 ## A field's own part, and how far inside its edge people stand.
 const SOIL := "turned soil"
 const IN_FIELD := 1.1
+## Parts that only a place with a fence around it has: a field and a pen.
+const FENCED: Array[String] = [SOIL, "shelter"]
+## A tree where somebody is already counts as this much farther away.
+const SHARED := 100.0
 ## At the water: how far from the side of the place, and from the waterline.
 const BESIDE := 0.7
 const DRY_FEET := 0.35
@@ -26,6 +32,7 @@ class Stand:
 	extends RefCounted
 	var at := Vector2.ZERO
 	var level := NAN
+	var gate: Gate  # the way in, or null
 	var facing := 0.0
 
 
@@ -43,6 +50,8 @@ func leave(id: String) -> void:
 ## Next to what `place` is drawn as. `place` is as in world_static or a project, and `away` how
 ## far from it hands need them.
 func stand_at(id: String, from: Vector2, place: Dictionary, shape: Node3D, away: float) -> Stand:
+	if shape is Forest and not shape.trees().is_empty():
+		return _at_a_tree(id, from, place["id"], shape, away)
 	var model := shape as PlacedModel
 	var spot := -1 if model == null else _free_spot(id, from, place["id"], model)
 	_take(id, place["id"], spot)
@@ -55,6 +64,7 @@ func stand_at(id: String, from: Vector2, place: Dictionary, shape: Node3D, away:
 		# On the shore the work is out in the water, whatever the spot says.
 		if not is_nan(model.shore):
 			stand.facing = facing(Vector2.ZERO, -_flat(model.basis.z))
+		stand.gate = _gate_of(place, model)
 		return stand
 	if model != null and not is_nan(model.shore):
 		return _at_the_water(from, model)
@@ -81,7 +91,35 @@ func _on_the_field(from: Vector2, place: Dictionary, model: PlacedModel) -> Stan
 	var stand := Stand.new()
 	stand.at = middle + (from - middle).clamp(-half, half)
 	stand.facing = facing(stand.at, middle)
+	stand.gate = _gate_of(place, model)
 	return stand
+
+
+static func _gate_of(place: Dictionary, model: PlacedModel) -> Gate:
+	if not FENCED.any(func(part: String) -> bool: return part in model.parts()):
+		return null
+	return Gate.new(model, Vector2(place["w"], place["d"]))
+
+
+## The closest tree that still stands and that nobody else is at. When there are more people than
+## trees, two share one. They keep theirs until it's a stump.
+func _at_a_tree(id: String, from: Vector2, place_id: String, forest: Forest, away: float) -> Stand:
+	var taken: Dictionary = _taken.get(place_id, {})
+	var trees := forest.trees()
+	var best := -1
+	var shortest := INF
+	for number in trees:
+		if taken.get(number) == id:
+			best = number
+			break
+		var distance := from.distance_to(trees[number])
+		distance += SHARED if number in taken else 0.0
+		if distance < shortest:
+			best = number
+			shortest = distance
+	if best not in taken:
+		_take(id, place_id, best)
+	return beside(from, trees[best], away + forest.trunk(best))
 
 
 ## Up to a point, but never past it, and never back from it.

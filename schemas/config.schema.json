@@ -57,6 +57,7 @@
     "animals",
     "pets",
     "geese",
+    "belongings",
     "drift"
   ],
   "properties": {
@@ -3012,6 +3013,88 @@
           "minimum": 0,
           "maximum": 400,
           "description": "the flock stays away after that"
+        }
+      }
+    },
+    "belongings": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "on",
+        "home_per_person",
+        "home_most",
+        "home_from_days",
+        "home_back_below_days",
+        "keepsake_chance",
+        "heirloom_owners",
+        "mend",
+        "keepsakes"
+      ],
+      "description": "phase 7.5 (#348, decision 0046): what belongs to people and homes. Placeholders.",
+      "properties": {
+        "on": {
+          "type": "boolean"
+        },
+        "home_per_person": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "baskets of food a home keeps for each person"
+        },
+        "home_most": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "and at most"
+        },
+        "home_from_days": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "homes take food while the village has so many days of it"
+        },
+        "home_back_below_days": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "and give it back below this"
+        },
+        "keepsake_chance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "that a wedding or a birth brings a keepsake"
+        },
+        "heirloom_owners": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 20,
+          "description": "after so many of one family had it, it's an heirloom"
+        },
+        "mend": {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": {
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "description": "what it takes to mend an heirloom tool"
+        },
+        "keepsakes": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 200,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 60
+          },
+          "description": "with their article"
         }
       }
     },
