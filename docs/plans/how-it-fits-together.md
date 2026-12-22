@@ -14,7 +14,7 @@ An island in the sea. Three families wash ashore with a broken boat and a few cr
 
 **A season** (10 days). Planting, tending, harvest, or living off the stores. Everyone gets a year older. Weather, rats and sickness make some seasons hard. A boat may bring a stranger.
 
-**A year** (40 days, about 10 real days unwatched). Weddings, births, a funeral. The village learns about five techs. A family gains a name for being generous, or for quarrelling. Someone is trusted enough to lead.
+**A year** (40 days, about 10 real days unwatched). Weddings, births, a funeral. The village learns a new tech or two. A family gains a name for being generous, or for quarrelling. Someone is trusted enough to lead.
 
 **A generation** (about 25 seasons, because people get a year older each season: some two real months unwatched). The children of the first families run the village now. They tell stories about what the god did. The houses are straighter, the roofs have tiles, and one day the village lights lamps for a festival, because a new age has begun.
 
@@ -204,8 +204,9 @@ The 21 gaps, grouped so that they become a few contracts instead of 21:
 
 ## For Graeson
 
-Three things here are game design, so they're his:
+Four things here are game design, so they're his:
 
 1. **The first night (his call).** Where do they sleep before the first house? Lead's pick: under a sail at the wreck, which is a poor bed and a small store, and which they later take apart. The other ways: no shelter at all, so the first days are hard and someone may fall ill, or one ready-made hut on the island.
 2. **How big one village gets (his call).** Now births stop at 30. Lead's pick: 30 until the first real months are played, then more as techs allow (wells, bigger fields, stone houses). Or 30 for good, with new villages for growth. Or a bigger number from the start.
 3. **Bargaining (his call).** The design lets people answer an order with a counter-offer ("I'll do it if..."). It has no phase. Lead's pick: put it in Society, where the leader bargains for the village. Or with the live chat, for anyone. Or drop it.
+4. **How fast the world runs while he's away (his call, #392).** Decision 0045's 2 and 4.5 months to the next eras only hold at normal speed. Unwatched, the world runs three times slower, so they'd take about 6 months and more than a year. Lead's pick: the live world always runs at normal speed.
