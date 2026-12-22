@@ -433,6 +433,9 @@ uv run python art/look_test/ui/draw.py
 godot --headless --path art/look_test --import
 ```
 
+Icons in `powers/` are named after the files in `content/powers`: a crate with a red ribbon is a gift, and
+the sun from above is a blessing. `omen` and `dream` wait for their files.
+
 A new icon also needs `svg/scale=2.0` and `mipmaps/generate=true` in its `.import` file, here and in
 the game, so that it's sharp when it's large and calm when it's small.
 
