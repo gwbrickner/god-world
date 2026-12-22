@@ -14,7 +14,6 @@ import curses
 import os
 import re
 import textwrap
-import time
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -25,7 +24,7 @@ ME = "graeson"
 ALL = "everyone"
 SHORT_LINES = 8
 KEEP = 300
-REFRESH_SECONDS = 1.0
+REFRESH_MS = 1000
 HELP = "Tab: who to   F4: everyone   Enter: send   PgUp/PgDn: scroll   F2: long mail   F3: filter   Esc: quit"
 CONTROL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f-\x9f]")
 NAME = re.compile(r"^(\d{8}T\d{6})Z-([a-z]+)-")
@@ -87,6 +86,17 @@ def load(boxes: Boxes, keep: int = KEEP) -> list[Mail]:
     return mails
 
 
+def state_of(boxes: Boxes) -> list[tuple[str, int]]:
+    """Differs once any mail came, went or moved: a folder's time changes with its files."""
+    seen = []
+    for folder, _ in boxes.folders():
+        try:
+            seen.append((str(folder), folder.stat().st_mtime_ns))
+        except OSError:
+            continue
+    return seen
+
+
 def send(boxes: Boxes, to: str, text: str) -> None:
     if to not in boxes.recipients():
         raise ValueError(f"nobody called {to}")
@@ -141,6 +151,7 @@ class Screen:
     def __init__(self, window: "curses.window", boxes: Boxes, zone: ZoneInfo) -> None:
         self.window, self.boxes, self.zone = window, boxes, zone
         self.mails: list[Mail] = []
+        self.seen: list[tuple[str, int]] | None = None
         self.to = "lead"
         self.only = ""
         self.typed = ""
@@ -156,23 +167,35 @@ class Screen:
             curses.init_pair(i, color, -1)
             self.colors[who] = curses.color_pair(i) | curses.A_BOLD
         curses.init_pair(9, curses.COLOR_MAGENTA, -1)
-        window.timeout(100)
+        window.timeout(REFRESH_MS)
 
     def run(self) -> None:
-        looked = 0.0
+        """Reads and draws only when there's something new: it may stay open for days, next to
+        a model that waits for every busy core."""
+        self.look()
+        self.draw()
         while True:
-            if time.monotonic() - looked > REFRESH_SECONDS:
-                mails = load(self.boxes)
-                if self.mails and len(mails) and mails[-1].name != self.mails[-1].name:
-                    curses.beep()
-                self.mails, looked = mails, time.monotonic()
-            self.draw()
             try:
                 key = self.window.get_wch()
-            except curses.error:
+            except curses.error:  # nobody typed for a while
+                if self.look():
+                    self.draw()
                 continue
             if not self.press(key):
                 return
+            self.look()
+            self.draw()
+
+    def look(self) -> bool:
+        """Loads the mail if any folder changed. Returns whether it did."""
+        seen = state_of(self.boxes)
+        if seen == self.seen:
+            return False
+        mails = load(self.boxes)
+        if self.mails and mails and mails[-1].name != self.mails[-1].name:
+            curses.beep()
+        self.mails, self.seen = mails, seen
+        return True
 
     def press(self, key: str | int) -> bool:
         """Returns False to quit."""
@@ -260,6 +283,7 @@ def main() -> None:
         print("\n".join(text for _, text in lines(load(boxes, 10), 100, zone, False)))
         return
     os.environ.setdefault("ESCDELAY", "25")
+    os.nice(10)
     curses.wrapper(lambda window: Screen(window, boxes, zone).run())
 
 
