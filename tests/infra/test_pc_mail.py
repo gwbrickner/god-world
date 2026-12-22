@@ -55,6 +55,26 @@ def test_mail_goes_both_ways_and_is_filed(box: Path):
     assert "no new messages" in pc(box, "read").stdout
 
 
+def test_the_other_side_can_open_it(box: Path):
+    """Lead and the agent are different Linux users, and the agent isn't in lead's group."""
+    lead(box, "send", "artist", "hi")
+    for folder in ("in", "in/new", "in/cur", "in/tmp"):
+        assert (box / "artist" / folder).stat().st_mode & 0o007 == 0o007
+    (mail,) = (box / "artist/in/new").iterdir()
+    assert mail.stat().st_mode & 0o004
+
+
+def test_mail_that_cant_be_opened_isnt_no_mail(box: Path):
+    lead(box, "send", "artist", "hi")
+    (box / "artist/in/new").chmod(0)
+    try:
+        done = pc(box, "read")
+    finally:
+        (box / "artist/in/new").chmod(0o777)
+    assert "can't open the mail" in done.stderr
+    assert "no new messages" not in done.stdout
+
+
 def test_a_longer_message_can_be_piped_in(box: Path):
     assert pc(box, "send", "line one\nline two\n").returncode == 0
     assert "line one\nline two" in lead(box, "read").stdout
@@ -78,7 +98,7 @@ def test_a_longer_message_can_be_piped_in(box: Path):
 def test_anything_else_is_refused(box: Path, command: str):
     done = pc(box, command)
     assert done.returncode != 0
-    assert "only send, read and watch" in done.stderr
+    assert "only send, tell-graeson, read and watch" in done.stderr
     assert done.stdout == ""
 
 

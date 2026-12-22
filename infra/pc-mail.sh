@@ -6,7 +6,8 @@
 #
 # On the PC:
 #   ssh <agent>@<dev VM> send "<message>"    or pipe a longer one in: ssh ... send < note.md
-#   ssh <agent>@<dev VM> read                new messages from lead, then file them
+#   ssh <agent>@<dev VM> tell-graeson "..."  a message for Graeson's mail screen (village_mail.py)
+#   ssh <agent>@<dev VM> read                new messages from lead or Graeson, then file them
 #   ssh <agent>@<dev VM> watch               print "MAIL" for each new message (for Monitor)
 # As lead on the dev VM:
 #   pc-mail.sh send <agent> "<message>" | read | watch
@@ -30,26 +31,40 @@ clean() { LC_ALL=C tr -d '\000-\010\013-\037\177'; }
 # deliver <box> <from> <text>
 deliver() {
   local name
-  mkdir -p "$1/new" "$1/cur" "$1/tmp"
+  if [ ! -d "$1/tmp" ]; then
+    mkdir -p "$1/new" "$1/cur" "$1/tmp"
+    # The other side is neither the owner nor in the group. Nobody else gets this far: only
+    # the agent and lead can enter the agent's folder.
+    chmod o+rwx "$1" "$1/new" "$1/cur" "$1/tmp"
+  fi
   [ "$(find "$1/new" -name '*.md' | wc -l)" -lt "$MAX_UNREAD" ] || fail "$MAX_UNREAD messages are waiting already"
   [ -n "${3//[[:space:]]/}" ] || fail "empty message"
   [ "$(printf %s "$3" | wc -c)" -le "$MAX_BYTES" ] || fail "at most $MAX_BYTES bytes"
   name="$(date -u +%Y%m%dT%H%M%SZ)-$2-$$.md"
   # Written in tmp/ and moved, so nobody sees half a message.
   printf 'from: %s\nsent: %s\n\n%s\n' "$2" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$3" >"$1/tmp/$name"
+  chmod o+r "$1/tmp/$name"
   mv "$1/tmp/$name" "$1/new/$name"
   echo "pc-mail: sent"
 }
 
-# unread <box> <owner>: only plain files that the other side wrote
+# Graeson can write to the PC's agents too, with village_mail.py. His Linux user is the one
+# line in this file, which counts only if root owns it.
+OWNER_FILE="${GODWORLD_OWNER_FILE:-/etc/godworld-owner}"
+OWNER=""
+if [ -f "$OWNER_FILE" ] && [ "$(stat -c %u "$OWNER_FILE")" = 0 ]; then OWNER="$(head -n 1 "$OWNER_FILE")"; fi
+
+# unread <box> <owner>: only plain files that the other side or Graeson wrote
 unread() {
-  [ -d "$1/new" ] || return 0
-  find "$1/new" -maxdepth 1 -type f -name '*.md' -user "$2" | sort
+  [ -e "$1" ] || return 0
+  { [ -r "$1/new" ] && [ -x "$1/new" ]; } || fail "can't open the mail in $1"
+  find "$1/new" -maxdepth 1 -type f -name '*.md' \( -user "$2" -o -user "${OWNER:-$2}" \) | sort
 }
 
 # show <box> <owner>
 show() {
-  local file count=0
+  local file files count=0
+  files="$(unread "$1" "$2")" # on its own, so that a failure stops here
   while IFS= read -r file; do
     [ -n "$file" ] || continue
     echo "=== $(basename "$file")"
@@ -57,22 +72,23 @@ show() {
     echo
     mv "$file" "$1/cur/"
     count=$((count + 1))
-  done <<<"$(unread "$1" "$2")"
+  done <<<"$files"
   [ "$count" -gt 0 ] || echo "pc-mail: no new messages"
 }
 
 # watch <owner> <box>...
 watch() {
-  local owner="$1" seen=" " box file
+  local owner="$1" seen=" " box file files
   shift
   while true; do
     for box in "$@"; do
+      files="$(unread "$box" "${owner:-$(basename "$(dirname "$box")")}")"
       while IFS= read -r file; do
         [ -n "$file" ] || continue
         case "$seen" in *" $file "*) continue ;; esac
         seen="$seen$file "
         echo "MAIL $(basename "$file")"
-      done <<<"$(unread "$box" "${owner:-$(basename "$(dirname "$box")")}")"
+      done <<<"$files"
     done
     sleep "$POLL"
   done
@@ -89,13 +105,15 @@ if [ "${1:-}" = pc ]; then
   text="${line#"$cmd"}"
   text="${text#[[:space:]]}"
   case "$cmd" in
-    send)
+    send | tell-graeson)
+      box=out
+      [ "$cmd" = send ] || box=graeson
       [ -n "$text" ] || text="$(head -c $((MAX_BYTES + 1)) | clean)"
-      deliver "$ROOT/$me/out" "$me" "$text"
+      deliver "$ROOT/$me/$box" "$me" "$text"
       ;;
     read) show "$ROOT/$me/in" "$LEAD" ;;
     watch) watch "$LEAD" "$ROOT/$me/in" ;;
-    *) fail "only send, read and watch" ;;
+    *) fail "only send, tell-graeson, read and watch" ;;
   esac
   exit 0
 fi
@@ -115,5 +133,5 @@ case "${1:-}" in
     for a in $agents; do boxes+=("$ROOT/$a/out"); done
     watch "${GODWORLD_PC_MAIL_OWNER:-}" "${boxes[@]}"
     ;;
-  *) sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
+  *) sed -n '2,21p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
 esac

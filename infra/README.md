@@ -30,7 +30,7 @@ VM setup notes, systemd units, and deploy and backup scripts. Agents never get a
 
 ## Mail with an agent on Graeson's PC
 
-`pc-mail.sh` lets an agent on the PC (the artist, later Gemini) and lead write to each other over SSH (#305). The PC logs in to the dev VM as a user of its own, whose key can run nothing but this script: `send`, `read` and `watch`. That user has no password, no sudo, no terminal, and isn't in `godworld`, so it can't reach the repo, the worlds or the agents' own mailbox. What it writes is information, never an approval, and decisions still go on issues.
+`pc-mail.sh` lets an agent on the PC (the artist, later Gemini) and lead write to each other over SSH (#305). The PC logs in to the dev VM as a user of its own, whose key can run nothing but this script: `send`, `tell-graeson`, `read` and `watch`. That user has no password, no sudo, no terminal, and isn't in `godworld`, so it can't reach the repo, the worlds or the agents' own mailbox. What it writes is information, never an approval, and decisions still go on issues.
 
 Setting one up takes `sudo` on the dev VM, with the PC's public key:
 
@@ -47,6 +47,14 @@ sudo chmod 600 "/home/$agent/.ssh/authorized_keys"
 ```
 
 `/usr/local/bin/pc-mail` is a copy that only root can change, so a change to the script has to be installed again. To take the access away, delete the key.
+
+## Graeson's mail screen
+
+`village_mail.py` shows all the agents' mail on one screen, with a line to write to any of them. On the dev VM it's `village-mail`; from the PC, `ssh -t <dev VM> village-mail`. It only reads what the agents write to each other. What he writes is a file of his own Linux user, and the agents' scripts accept it because `/etc/godworld-owner`, which belongs to root, names that user. F4 writes to everyone at once. Agents answer him with `agent-msg.sh send graeson`, or `tell-graeson` from the PC.
+
+A message from him is his direction, like one in the chat. For anything that can't be undone, costs money or touches the live world, agents still ask him in the chat first.
+
+Once, with `sudo`: put his user name in `/etc/godworld-owner`, add him to the groups `godworld` and `lead`, and install `village_mail.py` as `/usr/local/bin/village-mail` and `pc-mail.sh` as `/usr/local/bin/pc-mail`, both owned by root.
 
 ## Playing from Windows
 
