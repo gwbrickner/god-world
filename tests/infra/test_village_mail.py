@@ -133,3 +133,35 @@ def test_an_owner_file_that_root_doesnt_own_counts_for_nothing(boxes, tmp_path):
         text=True,
     )
     assert "hi" not in got.stdout.split("agent-msg")[0]
+
+
+def test_he_can_write_to_everyone_at_once(boxes):
+    assert village_mail.send_all(boxes, "good night all") == ["lead", "builder", "artist"]
+    assert [(m.sender, m.to) for m in village_mail.load(boxes)].count(("graeson", "builder")) == 1
+    assert len(village_mail.load(boxes)) == 3
+    with pytest.raises(ValueError):
+        village_mail.send_all(boxes, " ")
+
+
+def test_everyone_hears_who_didnt_get_it(boxes):
+    (boxes.agents / "builder/new").rmdir()
+    (boxes.agents / "builder").chmod(0o500)
+    try:
+        with pytest.raises(OSError, match="builder didn't get it, lead, artist did"):
+            village_mail.send_all(boxes, "hi")
+    finally:
+        (boxes.agents / "builder").chmod(0o755)
+
+
+def test_the_artist_can_answer_him(boxes, tmp_path):
+    env = {
+        "PATH": "/usr/bin:/bin",
+        "GODWORLD_PC_MAIL": str(boxes.pc),
+        "GODWORLD_PC_MAIL_ME": "artist",
+        "GODWORLD_OWNER_FILE": str(tmp_path / "none"),
+        "SSH_ORIGINAL_COMMAND": "tell-graeson the roof is done",
+    }
+    assert subprocess.run([INFRA / "pc-mail.sh", "pc"], env=env, capture_output=True).returncode == 0
+    mails = village_mail.load(boxes)
+    assert [(m.sender, m.to, m.text) for m in mails] == [("artist", "graeson", "the roof is done")]
+    assert village_mail.lines(mails, 80, EST, False)[0][1].endswith("artist → YOU")
