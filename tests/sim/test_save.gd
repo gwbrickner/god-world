@@ -5,6 +5,7 @@ const Content := preload("res://content.gd")
 const Entity := preload("res://entity.gd")
 const SaveStore := preload("res://save_store.gd")
 const NewWorld := preload("res://new_world.gd")
+const Techs := preload("res://techs.gd")
 const World := preload("res://world.gd")
 
 const DIR := "user://gut_saves"
@@ -438,7 +439,7 @@ func test_a_v11_save_knows_no_techs_and_then_keeps_them() -> void:
 	assert_eq([loaded.techs.known, loaded.techs.progress], [{}, {}])
 
 	loaded.techs.add_points("carpentry", 1.0 / 3.0, loaded)
-	loaded.techs.add_points("pottery", 300.0, loaded)
+	loaded.techs.add_points("pottery", Techs.tech("pottery")["cost"], loaded)
 	loaded.step()
 	assert_true(_store.write(loaded), _store.error)
 	var again := _new_world()
