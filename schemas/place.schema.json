@@ -89,7 +89,9 @@
             "nuts",
             "mushrooms",
             "fish",
-            "crops"
+            "crops",
+            "eggs",
+            "meat"
           ],
           "description": "phase 7.5 (#317, decision 0046): which kind of food this is, for how varied people's diet is. Food stays one item."
         }
