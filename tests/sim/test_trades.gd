@@ -38,6 +38,8 @@ func test_the_first_villagers_each_get_a_trade_at_once() -> void:
 		different[trades[id]] = true
 	assert_gte(different.size(), 5, "they spread out: %s" % trades)
 	assert_lte(trades.values().count("healer"), 1)
+	assert_eq(trades.values().count("scholar"), 1, "one for eight villagers")
+	assert_eq(trades["mira"], "scholar", "the most curious")
 	_run(3 * DAY)
 	assert_eq(_trades(), trades, "for good")
 

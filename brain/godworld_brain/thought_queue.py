@@ -17,7 +17,7 @@ from godworld_brain.thought_log import ThoughtLog
 log = logging.getLogger(__name__)
 
 # Trigger kinds, the most important first (docs/contracts/sim-brain.md).
-PRIORITY = ("command", "emergency", "event", "morning_plan", "meeting", "evening_reflection")
+PRIORITY = ("command", "emergency", "event", "morning_plan", "meeting", "evening_reflection", "idea")
 
 # Kinds that wait in line with another. Someone is waiting for a recap, but nobody for the news.
 AS_IMPORTANT_AS = {"recap": "command", "news": "evening_reflection"}
