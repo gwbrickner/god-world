@@ -1,11 +1,15 @@
 extends GutTest
-## The game's copies of how the god's powers look: a gift that lands, a blessing, a healing, and
-## what stays on a blessed field. Each comes slowly, goes by itself, and leaves nothing behind.
+## The game's copies of how the god's powers look: gifts, blessings, healing, dreams, omens and his
+## weather. Each comes slowly, goes again, and leaves nothing behind.
 
 const Blessing := preload("res://client/look/blessing.gd")
+const Dream := preload("res://client/look/dream.gd")
 const Glimmer := preload("res://client/look/glimmer.gd")
 const Healing := preload("res://client/look/healing.gd")
 const Landing := preload("res://client/look/landing.gd")
+const Materials := preload("res://client/look/materials.gd")
+const ModelSet := preload("res://client/look/model_set.gd")
+const Mood := preload("res://client/look/mood.gd")
 const Palette := preload("res://client/look/palette.gd")
 const Ray := preload("res://client/look/ray.gd")
 
@@ -59,6 +63,59 @@ func test_a_field_glimmers_until_its_blessing_is_over() -> void:
 	glimmer.end()
 	glimmer._process(100.0)
 	assert_true(glimmer.is_queued_for_deletion())
+
+
+func test_a_dream_hangs_over_the_roof_until_they_wake_up() -> void:
+	var materials := Materials.new()
+	var dream := Dream.new(ModelSet.new(materials.paints), materials.palette)
+	add_child(dream)
+	dream._process(100.0)
+	assert_eq(_ray_of(dream).strong, Dream.LIGHT)
+	assert_false(dream.is_queued_for_deletion())
+	dream.end()
+	dream._process(100.0)
+	assert_true(dream.is_queued_for_deletion())
+
+
+func test_clouds_gather_and_part() -> void:
+	var mood: Mood = autofree(Mood.new())
+	mood.change("summer", "rain", "noon", true)
+	assert_eq(_sky(mood, "opening"), 0.0, "no hole in the clouds of any other rain")
+	mood.gather(10.0)
+	var widest := INF
+	for i in 19:
+		mood._process(0.5)
+		assert_between(_sky(mood, "opening"), 0.0, widest)
+		widest = _sky(mood, "opening")
+	mood._process(0.6)
+	assert_eq(_sky(mood, "opening"), 0.0)
+	mood.part(10.0)
+	mood._process(0.5)
+	assert_between(_sky(mood, "opening"), 0.01, 1.0)
+	mood._process(8.0)
+	assert_gt(_sky(mood, "opening"), 3.0)
+	mood._process(2.0)
+	assert_eq(_sky(mood, "opening"), 0.0, "the sky is clear, and nothing has to move any more")
+
+
+func test_an_omen_comes_and_goes_slowly() -> void:
+	var mood: Mood = autofree(Mood.new())
+	mood.change("summer", "clear", "night", true)
+	mood.show_omen(true)
+	mood._process(Mood.OMEN_SECONDS / 4.0)
+	assert_between(_sky(mood, "omen"), 0.05, 0.4)
+	mood._process(Mood.OMEN_SECONDS)
+	assert_eq(_sky(mood, "omen"), 1.0)
+	mood.show_omen(false)
+	mood._process(Mood.OMEN_SECONDS)
+	assert_eq(_sky(mood, "omen"), 0.0)
+	var moment := _sky(mood, "moment")
+	mood._process(5.0)
+	assert_eq(_sky(mood, "moment"), moment, "a sky that doesn't change costs nothing")
+
+
+func _sky(mood: Mood, what: String) -> float:
+	return mood._sky.get_shader_parameter(what)
 
 
 func _run_out(effect: Node3D, seconds: float) -> void:
