@@ -110,25 +110,47 @@ def barrel(folder: str) -> None:
     cask.finish(folder)
 
 
-def fence(folder: str) -> None:
+def fence_piece(part: kit.Building, whole: bool, at: Matrix) -> None:
     """Two metres of fence along x. Pieces overlap at their posts."""
-    part = kit.Building("fence", seed=8)
     draw = part.random
+
+    def block(paint, size, x, y, z, spin=(0.0, 0.0, 0.0), bevel=0.02, taper=1.0):
+        turns = [Matrix.Rotation(math.radians(a), 4, axis) for a, axis in zip(spin, "XYZ", strict=True)]
+        part.box(paint, size, at @ put(x, y, z) @ turns[2] @ turns[1] @ turns[0], bevel, taper)
+
     for x in (-1.0, 1.0):
-        part.block(
-            "timber", (0.13, 0.13, 0.86), (x, 0, -0.06), (draw.uniform(-3, 3), draw.uniform(-3, 3), 9), 0.035, 0.86
-        )
+        fallen = 24 if not whole and x > 0 else draw.uniform(-3, 3)
+        block("timber", (0.13, 0.13, 0.86), x, 0, -0.06, (draw.uniform(-3, 3), fallen, 9), 0.035, 0.86)
     for z in (0.28, 0.56):
-        a, b = draw.uniform(-0.04, 0.04), draw.uniform(-0.04, 0.04)
-        part.beam("timber-dark", (-1.06, -0.03, z + a), (1.06, -0.03, z + b), 0.07, 0.02)
+        drop = 0.0 if whole else (15 if z > 0.4 else 7)
+        length = 2.12 if whole or z < 0.4 else 1.1
+        turn = (0, 90 + drop + draw.uniform(-1, 1), 0)
+        block("timber-dark", (0.07, 0.07, length), -1.06, -0.03, z, turn, 0.02)
     for i in range(8):
         x = -0.80 + i * 0.228
         tall = draw.uniform(0.64, 0.80)
+        if not whole and i in (3, 5, 6):
+            # Lying in the grass, where it fell.
+            flat = (90 + draw.uniform(-6, 6), 0, draw.uniform(50, 80) * (-1 if i == 6 else 1))
+            block("timber-light", (0.124, 0.036, tall), x, -0.04 - 0.06 * i, 0.05, flat, 0.0)
+            continue
+        if not whole and i in (2, 4):
+            tall *= 0.55
         shape = [(-0.062, 0.03), (0.062, 0.03), (0.062, tall - 0.07), (0.0, tall), (-0.062, tall - 0.07)]
-        lean = Matrix.Rotation(math.radians(draw.uniform(-5, 5)), 4, "Y")
-        part.add(kit.extruded(shape, 0.036, 0.0), "timber-light", put(x, -0.085, 0) @ lean)
-        for z in (0.28, 0.56):
-            part.add(kit.blob(0.013, 1.0, 0.0, 1), "stone-deep", put(x, -0.107, z))
+        if tall < 0.6:
+            shape[3] = (0.03, tall - 0.12)
+        lean = Matrix.Rotation(math.radians(draw.uniform(-5, 5) * (1 if whole else 3)), 4, "Y")
+        part.add(kit.extruded(shape, 0.036, 0.0), "timber-light", at @ put(x, -0.085, 0) @ lean)
+        for z in (0.28, 0.56) if whole else ():
+            part.add(kit.blob(0.013, 1.0, 0.0, 1), "stone-deep", at @ put(x, -0.107, z), lods=(0,))
+
+
+def fence(folder: str) -> None:
+    """Both states are in one file. The game shows one of them."""
+    part = kit.Building("fence", seed=8)
+    for state in ("whole", "broken"):
+        part.part(state)
+        fence_piece(part, state == "whole", Matrix())
     part.finish(folder)
 
 
