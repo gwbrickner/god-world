@@ -1118,6 +1118,64 @@
             "turn": 20
           }
         ]
+      ],
+      [
+        "stand",
+        3.9,
+        0.5,
+        [
+          {
+            "who": {
+              "trade": "gatherer",
+              "skin": 5,
+              "top": "wall_lit",
+              "family": "clothes_cool",
+              "hair": "hair_bun",
+              "doing": "stand",
+              "start": 0,
+              "still": true
+            },
+            "at": [
+              -0.78,
+              0
+            ],
+            "turn": 20
+          },
+          {
+            "who": {
+              "trade": "gatherer",
+              "skin": 5,
+              "top": "wall_lit",
+              "family": "clothes_cool",
+              "hair": "hair_bun",
+              "doing": "stand",
+              "start": 0.4,
+              "still": true
+            },
+            "at": [
+              0.0,
+              0
+            ],
+            "turn": 20
+          },
+          {
+            "who": {
+              "trade": "gatherer",
+              "skin": 5,
+              "top": "wall_lit",
+              "family": "clothes_cool",
+              "hair": "hair_bun",
+              "doing": "stand",
+              "start": 0.8,
+              "still": true
+            },
+            "at": [
+              0.78,
+              0
+            ],
+            "turn": 20
+          }
+        ]
       ]
     ]
   ]

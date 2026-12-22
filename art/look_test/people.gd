@@ -9,7 +9,8 @@ extends RefCounted
 ##    "with": "tool", "beard": true}
 ## `with` is what they hold: "tool", "load" or "none". Instead of a pose, `doing` is a word from
 ## moves.json: then they move, and hold what that work needs unless `with` says otherwise.
-## `start` (0 to 1) is where in the movement they begin, so a crowd isn't in step.
+## `start` (0 to 1) is where in the movement they begin. Without it, it depends on where they
+## stand, so a crowd isn't in step. `seat` is the height of what they sit on, 0 for the ground.
 
 const FILE := "res://people.json"
 ## Where an adult holds things in both arms, and where a wreath sits.
@@ -50,7 +51,8 @@ func place(parent: Node3D, who: Dictionary, at: Vector3, turn := 0.0) -> Node3D:
 			"own_accent", _order.find(who.get("family", "clothes_warm"))
 		)
 	if who.has("doing"):
-		moves.play(model, who["doing"], body, who.get("start", 0.0), who.get("still", false))
+		var start: float = who.get("start", fposmod(at.x * 0.37 + at.z * 0.61, 1.0))
+		moves.play(model, who["doing"], body, start, who.get("still", false), who.get("seat", 1.0))
 	else:
 		pose(model, who.get("pose", "stand"), body)
 	for held: String in ["item", "wreath"]:

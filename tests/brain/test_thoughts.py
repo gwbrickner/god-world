@@ -478,6 +478,55 @@ def test_a_reflection_is_kept_and_not_sent():
     assert "I miss Tom." in prompt
 
 
+DRIFT = {"changes": [{"trait": "brave", "change": "less"}], "reason": "The storm scared me."}
+
+
+def weekly() -> dict:
+    asked = request("eve", "evening_reflection")
+    return asked | {"drift": {"days": 7}}
+
+
+def test_once_a_week_a_reflection_says_how_it_changed_them():
+    class Week(Minds):
+        def last_days(self, villager_id, days):
+            assert (villager_id, days) == (REQUEST["body"]["villager"]["id"], 7)
+            return ["The storm came.", "I fixed the roof."]
+
+    llm = FakeLLM([IDLE | {"reflection": "A hard week.", "drift": DRIFT}])
+    response = asyncio.run(think(weekly(), llm, minds=Week()))
+    assert response["status"] == "ok" and response["drift"] == DRIFT and "reflection" not in response
+    prompt = llm.asked[0].messages[0]["content"]
+    assert "saw the past days, oldest first\n\n- The storm came.\n- I fixed the roof.\n" in prompt
+    assert '"drift"' in prompt and "$" not in prompt
+
+
+def test_a_week_can_change_nothing():
+    llm = FakeLLM([IDLE | {"reflection": "The same as ever.", "drift": None}])
+    response = asyncio.run(think(weekly(), llm))
+    assert response["status"] == "ok" and "drift" not in response
+
+
+def test_on_other_evenings_nobody_is_asked_about_the_week():
+    asked = request("eve", "evening_reflection")
+    assert '"drift"' not in build_prompt(asked)
+    assert "drift" not in json.dumps(answer_schema(asked))
+
+
+@pytest.mark.parametrize(
+    "drift",
+    [
+        DRIFT | {"changes": []},
+        DRIFT | {"changes": DRIFT["changes"] * 3},
+        DRIFT | {"changes": [{"trait": "tall", "change": "more"}]},
+        DRIFT | {"changes": [{"trait": "brave", "change": 0.5}]},
+        {"changes": DRIFT["changes"]},
+    ],
+)
+def test_a_drift_outside_the_rules_fails(drift):
+    llm = FakeLLM([IDLE | {"reflection": "A hard week.", "drift": drift}])
+    assert asyncio.run(think(weekly(), llm))["status"] == "failed"
+
+
 @pytest.mark.parametrize("reflection", [None, " ", "x" * 601])
 def test_an_unusable_reflection_fails(reflection):
     minds = SomeMinds({"v-mira": []})
