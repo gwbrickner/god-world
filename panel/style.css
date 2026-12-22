@@ -192,6 +192,8 @@ button:active,
 }
 
 .row.screens {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
   gap: 0.375rem;
 }
 
@@ -389,6 +391,22 @@ input::placeholder {
   fill: var(--ink);
   font-weight: bold;
   text-anchor: middle;
+}
+
+.map .gift {
+  fill: var(--family-1);
+  stroke: var(--ink);
+  stroke-width: 1.5px;
+}
+
+.map .aimed {
+  fill: none;
+  stroke: var(--pin);
+  stroke-width: 4px;
+}
+
+.map .aimed-dot {
+  fill: var(--pin);
 }
 
 .place-name {
@@ -647,4 +665,69 @@ input::placeholder {
 .unlocks {
   margin: 0.25rem 0 0;
   padding-left: 1.25rem;
+}
+
+/* The Powers screen, and the note at the bottom for the one that's being used. */
+.power {
+  display: flex;
+  justify-content: flex-start;
+  min-height: 4.5rem;
+  margin: 0;
+  color: var(--ink);
+  font-size: 1.125rem;
+  font-weight: normal;
+  text-align: left;
+}
+
+.power > .icon {
+  width: 2.25rem;
+  height: 2.25rem;
+  color: var(--button);
+}
+
+.power .about {
+  display: grid;
+}
+
+.powers {
+  gap: 0.875rem;
+}
+
+.aim h2 {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  font-size: 1.25rem;
+}
+
+.aim .fields {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.aim label {
+  display: grid;
+  grid-template-columns: 6.5rem 1fr;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.aim button:disabled {
+  opacity: 0.6;
+}
+
+select {
+  width: 100%;
+  min-width: 0;
+  min-height: 3rem;
+  padding: 0 0.5rem;
+  border: 2px solid var(--paper-edge);
+  border-radius: 10px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+}
+
+.aim input {
+  min-height: 3rem;
 }

@@ -31,6 +31,7 @@
       </section>
       <nav class="row screens" aria-label="Screens">
         <button id="open-village" class="quiet" type="button" aria-pressed="true">Village</button>
+        <button id="open-powers" class="quiet" type="button" aria-pressed="false">Powers</button>
         <button id="open-map" class="quiet" type="button" aria-pressed="false">Map</button>
         <button id="open-requests" class="quiet" type="button" aria-pressed="false">
           Requests <span id="badge" class="badge" hidden></span>
@@ -45,6 +46,11 @@
           Nobody lives in the village any more. The history remembers everyone who did.
         </p>
         <ul id="villagers" class="cards"></ul>
+      </section>
+      <section id="powers-screen" hidden>
+        <h1>Powers</h1>
+        <p id="no-powers" class="note empty" hidden>There's nothing you can do here yet.</p>
+        <ul id="powers" class="cards powers"></ul>
       </section>
       <section id="requests-screen" hidden>
         <p id="no-requests" class="note empty" hidden>Nobody is asking for anything right now.</p>
@@ -84,6 +90,7 @@
           <svg id="map" class="map" viewBox="-65 -65 130 130" role="img" aria-label="Map of the island">
             <g id="ground" />
             <g id="dots" />
+            <g id="pin" />
           </svg>
           <div class="zoom">
             <button id="zoom-in" class="quiet" type="button" aria-label="Zoom in">+</button>
@@ -101,6 +108,20 @@
     </main>
     <footer class="dock">
       <fieldset id="controls" disabled>
+        <section id="aim" class="note plan aim" aria-labelledby="aim-title" hidden>
+          <h2 id="aim-title"><svg id="aim-icon" class="icon" aria-hidden="true"><use /></svg><span id="aim-name"></span></h2>
+          <p id="aim-hint" role="status"></p>
+          <div id="aim-fields" class="fields">
+            <label id="aim-target-row">For <select id="aim-target"></select></label>
+            <label id="aim-count-row">How many <input id="aim-count" type="number" inputmode="numeric" min="1" max="1000" /></label>
+            <label id="aim-text-row">What about? <input id="aim-text" type="text" maxlength="200" autocomplete="off" /></label>
+            <label id="aim-hour-row">When <select id="aim-hour"></select></label>
+          </div>
+          <div class="row">
+            <button id="aim-close" class="quiet" type="button">Cancel</button>
+            <button id="aim-use" type="button">Do it</button>
+          </div>
+        </section>
         <section id="plan" class="note plan" hidden>
           <p id="plan-text" role="status"></p>
           <div id="plan-answers" class="row">
@@ -109,7 +130,7 @@
           </div>
           <button id="close" class="quiet" type="button">Close</button>
         </section>
-        <div class="row" role="group" aria-label="Speed">
+        <div id="speeds" class="row" role="group" aria-label="Speed">
           <button id="normal" class="quiet" type="button" aria-pressed="false">Normal</button>
           <button id="fast" class="quiet" type="button" aria-pressed="false">Fast</button>
           <button id="morning" class="quiet" type="button">To morning</button>
