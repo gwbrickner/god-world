@@ -3,13 +3,15 @@ extends SceneTree
 ## decision 0046). Not a test: it takes minutes. Run it with the hazard on and off.
 ##
 ##   godot --headless --path sim -s <this file> -- <game years> '<changes to the config>'
-##       [<any word, for other luck> [<villagers, 15 without it> [<days of food to start with>]]]
+##       [<any word, for other luck> [<villagers, 15 without it> [<days of food>]]]
+## With days of food to start with, they also have fields, as if they had been here for a while.
 ##
 ## The last line starts with DATA and has the result as JSON, for infra/phase75_check.py.
 ## The changes are JSON, like '{"accidents": {"on": false}}'.
 
 const DAY := 1440
 const DAYS_PER_YEAR := 40
+const PEOPLE_PER_FIELD := 2
 
 var _at_first := 0
 var _deaths: Dictionary[String, int] = {}
@@ -160,8 +162,15 @@ static func _animals(world: RefCounted) -> int:
 	return world.animals.count_all(world) + world.entities_of("animal").size()
 
 
-## As if they had been here for a while.
+## As if they had been here for a while: a village doesn't get this big in a day, so it also has
+## the fields it would have put up by then.
 static func _stock_up(days: float, world: RefCounted) -> void:
+	var building: GDScript = load("res://construction.gd")
+	var people: int = world.entities_of("villager").size()
+	for i in people / PEOPLE_PER_FIELD:
+		var spot: Vector2 = building.find_site("field", world.entities["food_store"], world)
+		if spot.is_finite():
+			building.begin("field", spot, world).finish(building.kind("field")["place"])
 	var more := roundi(maxf(days - world.farming.days_of_food(world), 0.0) * _eaten_a_day(world))
 	for counts: Dictionary in [world.entities["food_store"].stock, world.stores.made]:
 		counts["food"] = counts.get("food", 0) + more
