@@ -3,6 +3,7 @@
 # direction reaches the other agent in seconds instead of at its next check-in.
 #
 #   infra/agent-msg.sh send <lead|builder|graeson> "<message>"   leave a message (he reads it in village_mail.py)
+#   infra/agent-msg.sh send everyone "<message>"         lead only: to the builder and to every agent on the PC (pc-mail.sh)
 #   infra/agent-msg.sh read                              print new messages to you, then file them
 #   infra/agent-msg.sh list                              show new messages without filing them
 #   infra/agent-msg.sh watch                             print "MAIL <file>" for each new message (for Claude Code's Monitor tool)
@@ -40,6 +41,20 @@ is_agent "$ME" || fail "you're '$ME', not one of: $AGENTS (set GODWORLD_AGENT to
 case "$cmd" in
   send)
     to="${1:-}"; text="${2:-}"
+    if [ "$to" = everyone ]; then
+      [ "$ME" = lead ] || fail "only lead writes to everyone"
+      [ -n "$text" ] || fail "empty message"
+      failed=""
+      "$0" send builder "$text" || failed=" builder"
+      # The agents on the PC, if there are any. One that fails doesn't stop the others.
+      for box in "${GODWORLD_PC_MAIL:-/srv/pc-mail}"/*/; do
+        [ -d "$box" ] || continue
+        name="$(basename "$box")"
+        "$(dirname "$0")/pc-mail.sh" send "$name" "$text" >/dev/null && echo "pc-mail: sent to $name" || failed="$failed $name"
+      done
+      [ -z "$failed" ] || fail "didn't reach:$failed"
+      exit 0
+    fi
     is_agent "$to" || [ "$to" = graeson ] || fail "send to one of: $AGENTS graeson"
     [ "$to" != "$ME" ] || fail "that's you"
     [ -n "$text" ] || fail "empty message"
@@ -73,5 +88,5 @@ case "$cmd" in
       sleep "$POLL"
     done
     ;;
-  *) sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
+  *) sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
 esac
