@@ -121,6 +121,19 @@
       "minLength": 1,
       "maxLength": 160,
       "description": "one line for the news and the AI's prompt, like \"turning the fields in a cycle keeps the soil rich\""
+    },
+    "words": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 12,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z ]*$",
+        "minLength": 3,
+        "maxLength": 30
+      },
+      "description": "#311: words that tell that a scholar's idea is about this, like \"jar\" and \"vessel\" for pottery. Beginnings of words count."
     }
   }
 }
