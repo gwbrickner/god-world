@@ -149,15 +149,20 @@ func _choose(villager: Villager, beach: Place, world: RefCounted) -> Dictionary:
 	return {}
 
 
+## Someone gets a treasure to keep. They only have room for a few, so the oldest one goes.
+static func keep(villager: Villager, what: String) -> void:
+	villager.treasures.append(what)
+	if villager.treasures.size() > MOST_TREASURES:
+		villager.treasures.pop_front()
+
+
 ## Goods stay in their hands until their next way to a store. Something strange is theirs.
 func _take(villager: Villager, find: Dictionary, world: RefCounted) -> void:
 	var name := villager.name.get_slice(" ", 0)
 	var what := ""
 	if "treasure" in find:
 		what = find["treasure"]
-		villager.treasures.append(what)
-		if villager.treasures.size() > MOST_TREASURES:
-			villager.treasures.pop_front()
+		keep(villager, what)
 	else:
 		world.stores.make(villager, find["item"], find["count"])
 		if find["item"] in GOOD:
