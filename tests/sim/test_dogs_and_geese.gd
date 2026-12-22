@@ -166,6 +166,23 @@ func test_after_some_thefts_a_farmer_waits_for_them() -> void:
 	assert_eq(_count("food"), food, "nothing taken")
 	assert_string_contains(_world.chronicle.lines_since(-1, 99).back(), "chased the geese away")
 	assert_false(_world.geese.step_work(farmer, farmer.task, false, _world), "and back to work")
+	var lines := func() -> int:
+		return (
+			_world
+			. chronicle
+			. lines_since(-1, 200)
+			. filter(func(line: String) -> bool: return "chased the geese" in line)
+			. size()
+		)
+	_until_they_come()
+	_world.geese.theft_days.assign([today, today, today])
+	farmer.task = {}
+	farmer.task = _world.geese.task_for(farmer, _world)
+	farmer.place = _store.id
+	food = _count("food")
+	_hours(1)
+	assert_eq(_count("food"), food, "again nothing taken")
+	assert_eq(lines.call(), 1, "and it's no news twice in a season")
 	_until_they_come()
 	_world.geese.theft_days.assign([today - 10, today - 11, today - 12])
 	assert_eq(_world.geese.task_for(farmer, _world), {}, "long forgotten")
