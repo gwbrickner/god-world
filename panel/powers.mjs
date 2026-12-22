@@ -9,6 +9,9 @@ import { whoIs } from "./world.mjs";
 export const MOST = 1000;
 export const LONGEST_TEXT = 200;
 
+/** Steps of the punishment ladder. The last one is only for somebody who had all the others. */
+const LAST_STEP = 5;
+
 const NOTHING_THERE = { field: "There are no fields yet.", site: "Nothing is being built right now." };
 
 /** `aim` is the power that was picked, and what's known so far of how to use it. Its `step` is
@@ -108,7 +111,9 @@ export function withLostPower(world) {
 export function targets(world) {
   const needs = aimed(world)?.needs;
   if (needs === "villager") {
-    const people = (world.villagers ?? []).map((who) => ({ id: who.id, label: whoIs(world, who.id).name }));
+    const isLast = aimed(world).step === LAST_STEP;
+    const all = (world.villagers ?? []).filter((who) => !isLast || who.punished === LAST_STEP - 1);
+    const people = all.map((who) => ({ id: who.id, label: whoIs(world, who.id).name }));
     return groups([["Villagers", people]]);
   }
   if (needs !== "place") return [];
@@ -144,12 +149,19 @@ export function aimHint(world) {
   if (power === null) return "";
   if (aim.step === "over") return aim.result;
   if (aim.step === "sent") return "…";
-  if (aim.step === "sure") return "This can't be taken back. Really?";
+  if (aim.step === "sure") return `${power.label}${nameOf(world, aim.target)}? This can't be taken back.`;
   if (power.needs === "spot") return aim.at === null ? "Tap the spot on the map." : "Tap somewhere else to move it.";
   const isOpen = power.needs !== "nothing" && aim.target === null;
+  if (isOpen && power.step === LAST_STEP && targets(world).length === 0) return "The other steps come first, and nobody had all of them.";
   if (isOpen && targets(world).length === 0) return NOTHING_THERE[power.on] ?? "There's nothing to use it on right now.";
   if (isOpen) return power.needs === "villager" ? "Who is it for? Pick them here or on the map." : "Pick the place here or on the map.";
   return power.line;
+}
+
+/** ": Tom Holt", so that a slip gets noticed, or "" for a power without a target. */
+function nameOf(world, id) {
+  const found = targets(world).flatMap((group) => group.list).find((one) => one.id === id);
+  return found === undefined ? "" : `: ${found.label}`;
 }
 
 /** For the map: a gift that nobody has fetched yet. */
