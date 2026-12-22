@@ -13,7 +13,7 @@ func before_each() -> void:
 	super()
 	_listeners.clear()  # only one can hand out request ids
 	var config := Content.load_object("config", "world")
-	_listeners.append(Ideas.new(_world, Thoughts.new(_brain, config), config))
+	_listeners.append(Ideas.new(_world, Thoughts.new(_brain, config)))
 
 
 func _scholars() -> Array:

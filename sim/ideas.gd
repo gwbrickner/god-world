@@ -16,16 +16,13 @@ const MENU := [{"id": Thinking.THINK, "hint": "Think about what the village coul
 const MAX_LINE := 160
 
 var _thoughts: Thoughts
-var _stock_targets: Dictionary
 var _building_ids := []
 var _building_names := []
 var _item_names := []
 
 
-## Takes the parsed content/config/world.json.
-func _init(world: World, thoughts: Thoughts, config: Dictionary) -> void:
+func _init(world: World, thoughts: Thoughts) -> void:
 	_thoughts = thoughts
-	_stock_targets = config["economy"]["stock_targets"]
 	for building in Content.load_all("buildings"):
 		_building_ids.append(building["id"])
 		_building_names.append(building["label"].to_lower())
@@ -38,7 +35,7 @@ func _on_idea_due(world: World, villager: Villager) -> void:
 	if world.requests.is_full():
 		return  # there'd be no room for it, and a thought is worth something
 	var about := {
-		"problems": VillageNeeds.lines(_building_ids, _stock_targets, world),
+		"problems": VillageNeeds.lines(_building_ids, world),
 		"known": _known(world),
 	}
 	var extra := {"idea": about, "depth": "deep"}
