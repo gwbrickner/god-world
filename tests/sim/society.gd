@@ -8,6 +8,9 @@ const Villager := preload("res://villager.gd")
 const FRIENDS := 0.6
 const RIVALS := -0.4
 
+## Lines with one of these get listed. The last two are how a taboo begins and ends (#342).
+const TOLD := ["feud", "peace", "guild", "quarreled", "nobody goes to", "People go to"]
+
 ## A trade is needed from this much shortage on.
 const NEEDED := 0.5
 
@@ -32,7 +35,7 @@ func _init(world: RefCounted) -> void:
 func count(world: RefCounted, lines: Array) -> void:
 	var today: int = world.calendar.days_elapsed(world.tick)
 	for line: String in lines:
-		if "feud" in line or "peace" in line or "guild" in line or "quarreled" in line:
+		if TOLD.any(func(word: String) -> bool: return word in line):
 			_lines.append("%d: %s" % [today, line])
 	for pair: Array in _pairs(world):
 		var name := "%s-%s" % [pair[0].id, pair[1].id]
