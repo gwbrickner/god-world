@@ -7,6 +7,7 @@ const Looks := preload("res://looks.gd")
 const Messages := preload("res://client_messages.gd")
 const NewWorld := preload("res://new_world.gd")
 const Place := preload("res://place.gd")
+const Relationships := preload("res://relationships.gd")
 const Speed := preload("res://speed.gd")
 const Villager := preload("res://villager.gd")
 const World := preload("res://world.gd")
@@ -79,6 +80,54 @@ func test_walking_and_carrying() -> void:
 	_tom.carrying = {"wood": 3}
 	assert_eq(Looks.now(_tom, _world)["doing"], "carry")
 	assert_eq(Looks.now(_tom, _world)["carrying"], "wood")
+
+
+func test_ways_to_walk() -> void:
+	_tom.walk_to("forest_1", _world)
+	_world.weather._spells.assign([{"kind": "storm", "until": 9999, "cause": "nature"}])
+	assert_eq(Looks.doing(_tom, _world), "run")
+	_world.weather._spells.assign([{"kind": "clear", "until": 99999, "cause": "nature"}])
+	_world._tick = 12 * 60  # six in the evening
+	assert_eq(Looks.doing(_tom, _world), "walk")
+	_tom.tiredness = 0.9
+	assert_eq(Looks.doing(_tom, _world), "walk_tired")
+	_tom.age = 72.0
+	assert_eq(Looks.doing(_tom, _world), "walk_cane")
+	_tom.order = {"id": "go_to", "target": "forest_1"}
+	_tom.pace = 0.8
+	assert_eq(Looks.doing(_tom, _world), "walk_grumpy")
+	_tom.injured_until = 99999
+	assert_eq(Looks.doing(_tom, _world), "limp")
+	_tom.carrying = {"wood": 1}
+	assert_eq(Looks.doing(_tom, _world), "carry")
+
+
+func test_only_a_couple_kisses_or_proposes_and_only_side_by_side() -> void:
+	var jory: Villager = _world.entities["jory"]
+	var ana: Villager = _world.entities["ana"]
+	for villager: Villager in [jory, ana]:
+		villager.place = "well"
+	jory.position = Vector2(4, 0)
+	ana.position = Vector2(5, 0)
+	for kind: String in ["wedding", "courtship"]:
+		_world.happenings.tell(kind, "Something", ["jory", "ana"], _world)
+		assert_does_not_have(["kiss", "propose"], Looks.gesture(jory, _world), kind)
+	_world.relationships.set_stage("jory", "ana", Relationships.ENGAGED)
+	_world._tick += 5
+	_world.happenings.tell("courtship", "Engaged", ["jory", "ana"], _world)
+	assert_eq(Looks.gesture(jory, _world), "propose")
+	assert_eq(Looks.gesture(ana, _world), "laugh")
+	_world._tick += 5
+	_world.happenings.tell("wedding", "Jory and Ana", ["jory", "ana"], _world)
+	_world.relationships.set_stage("jory", "ana", Relationships.MARRIED)
+	assert_eq(Looks.gesture(ana, _world), "kiss")
+	ana.position = Vector2(40, 0)
+	assert_ne(Looks.gesture(jory, _world), "kiss", "she isn't here")
+	ana.position = Vector2(5, 0)
+	_world._tick += 5
+	assert_ne(Looks.gesture(jory, _world), "kiss", "it was a moment ago")
+	_world.happenings.tell("recovered", "Ana cared for Jory", ["ana", "jory"], _world)
+	assert_eq(Looks.gesture(jory, _world), "hug")
 
 
 func test_people_at_home_are_inside() -> void:
