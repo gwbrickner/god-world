@@ -46,4 +46,6 @@ run "slide show" res://slideshow.tscn --quit-after 5
 grep -q 'slideshow: ready' "$LOG" || fail "ready marker missing in the slide show"
 run "movements" res://moves.tscn --quit-after 5
 grep -q 'moves: ready' "$LOG" || fail "ready marker missing in the movements"
+run "small life" res://life.tscn --quit-after 5
+grep -q 'life: ready' "$LOG" || fail "ready marker missing in the small life"
 echo "LOOK TEST OK"

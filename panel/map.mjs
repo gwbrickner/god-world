@@ -2,6 +2,7 @@
 // Everything is in the world's meters: x to the right, z down.
 
 import { capitalize, deathText } from "./format.mjs";
+import { giftText } from "./powers.mjs";
 import { whoIs } from "./world.mjs";
 
 export const MAX_ZOOM = 6;
@@ -63,7 +64,10 @@ function clamp(value, low, high) {
 /** A grave on the map, in meters. */
 const GRAVE_RADIUS = 0.8;
 
-/** Places, building sites and graves. `w` and `d` are the footprint of what's drawn as a box. */
+/** Something from the god that still lies there. */
+const GIFT_RADIUS = 1;
+
+/** Places, building sites, graves and gifts. `w` and `d` are the footprint of what's drawn as a box. */
 export function shapes(world) {
   const places = world.places.map((place) => ({
     type: "place",
@@ -86,7 +90,8 @@ export function shapes(world) {
     label: grave.name,
     radius: GRAVE_RADIUS,
   }));
-  return [...places, ...sites, ...graves];
+  const gifts = world.gifts.map((gift) => ({ ...gift, type: "gift", look: "gift", label: giftText(gift), radius: GIFT_RADIUS }));
+  return [...places, ...sites, ...graves, ...gifts];
 }
 
 function lookOf(place, world) {
@@ -136,11 +141,11 @@ export function spaced(spots, gap) {
 }
 
 /** What a tap at `at` means, as { type, id }: the nearest villager in reach, or else the
- * nearest place or site. null for open ground. */
-export function hit(world, view, at) {
+ * nearest place or site. null for open ground. `isWanted` leaves out what a tap can't mean now. */
+export function hit(world, view, at, isWanted = () => true) {
   const reach = span(view, world.radius) * REACH;
   const nearest = (list, distanceTo) => {
-    const near = list.map((item) => ({ item, distance: distanceTo(item) })).filter((it) => it.distance <= reach);
+    const near = list.filter(isWanted).map((item) => ({ item, distance: distanceTo(item) })).filter((it) => it.distance <= reach);
     near.sort((a, b) => a.distance - b.distance);
     return near[0]?.item;
   };
@@ -148,6 +153,13 @@ export function hit(world, view, at) {
   const found =
     nearest(dots(world, view), away) ?? nearest(shapes(world), (shape) => Math.max(away(shape) - shape.radius, 0));
   return found === undefined ? null : { type: found.type, id: found.id };
+}
+
+/** The villager, place or site that a tap means for a power that needs one, or null. */
+export function targetAt(world, view, at, needs) {
+  const isWanted = needs === "villager" ? (it) => it.type === "villager" : (it) => ["place", "site"].includes(it.type);
+  const found = hit(world, view, at, isWanted);
+  return found?.id ?? null;
 }
 
 /** A label card's { title, lines } for what was tapped, or null once it's gone. */
@@ -161,6 +173,7 @@ export function cardFor(world, chosen) {
   }
   const shape = shapes(world).find((one) => one.type === chosen.type && one.id === chosen.id);
   if (shape === undefined) return null;
+  if (chosen.type === "gift") return { title: shape.label, lines: ["A gift from you. Somebody will fetch it."] };
   if (chosen.type === "grave") return { title: shape.label, lines: [deathText(shape.cause, shape.age)] };
   return { title: shape.label, lines: chosen.type === "site" ? siteLines(shape) : placeLines(shape, world) };
 }

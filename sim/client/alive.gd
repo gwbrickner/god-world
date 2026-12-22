@@ -1,0 +1,277 @@
+extends Node3D
+## What moves by itself on the island and means nothing for the game (#445): the sea, small life,
+## and the prints that people leave. All of it is the artist's (look/small_life.gd, flock.gd,
+## water.gd, footprints.gd). This says where it goes, and when.
+
+const Flock := preload("res://client/look/flock.gd")
+const Footprints := preload("res://client/look/footprints.gd")
+const Hills := preload("res://client/hills.gd")
+const ModelLibrary := preload("res://client/model_library.gd")
+const Plants := preload("res://client/plants.gd")
+const SmallLife := preload("res://client/look/small_life.gd")
+const ViewModel := preload("res://client/view_model.gd")
+const Water := preload("res://client/look/water.gd")
+
+## The sea goes out to where the camera sees no farther, and it's round, without corners.
+const SEA_RADIUS := 3400.0
+const SEA_DEPTH := 1.0
+
+## Small life keeps so far apart, in metres, or there'd be too much of it in view.
+const DRIFTS_APART := 16.0
+const LIGHTS_APART := 18.0
+const MOST_DRIFTS := 12
+const MOST_LIGHTS := 9
+const IN_A_DRIFT := 3
+const FLOCKS := 2
+const BIRDS := 5
+const PLACES := 4
+const LEAST_PLACES := 2
+## How far a flock's places are from its first one, and from each other.
+const FLIES := Vector2(5.0, 17.0)
+const PLACES_APART := 4.0
+const ROOM := 1.2
+const TRIES := 200
+## How often birds look around, in seconds.
+const EVERY := 0.25
+
+const SLOW: Array[String] = ["normal", "idle"]
+const SNOW_FROM := 0.5
+const MUD_FROM := 0.3
+const WORN_FROM := 0.35
+const SAND := 0.4
+const SAND_SOFT := 0.7
+const ON_FLOOR := 0.06
+
+var water: Water
+var prints := Footprints.new()
+var life: SmallLife
+var flocks: Array[Flock] = []
+
+## How much rain stands on the ground, from 0 to 1.
+var puddles := 0.0
+
+var _hills: Hills
+var _library: ModelLibrary
+var _sea := MeshInstance3D.new()
+var _seed := ""
+var _places := []  # what the butterflies and fireflies were given
+var _nodes: Array[Node] = []
+var _rings: Array[Node] = []
+var _trodden: Array[Rect2] = []
+var _built: Array[Rect2] = []
+var _wait := 0.0
+var _known := {}  # whose prints there are
+
+
+func _init(hills: Hills) -> void:
+	_hills = hills
+	var disc := CylinderMesh.new()
+	disc.top_radius = SEA_RADIUS
+	disc.bottom_radius = SEA_RADIUS
+	disc.height = SEA_DEPTH
+	disc.cap_bottom = false
+	disc.radial_segments = 128
+	_sea.mesh = disc
+	_sea.position.y = Hills.SEA_LEVEL - SEA_DEPTH / 2.0
+	_sea.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_sea)
+	prints.slope = _slope
+	add_child(prints)
+
+
+func use_library(library: ModelLibrary) -> void:
+	_library = library
+	water = Water.new(library.materials().palette)
+	_sea.material_override = water.sea()
+	for node: Node in _nodes + _rings + flocks:
+		node.queue_free()
+	_nodes.clear()
+	_rings.clear()
+	flocks.clear()
+	_places = []
+	life = SmallLife.new(library.model_set(), library.materials().palette)
+
+
+## The season, the hour or the weather has changed.
+func show_light(look: Dictionary, toward_sun: Vector3) -> void:
+	water.recolor()
+	var clear: float = (1.0 - look["overcast"]) * (1.0 - look["stars"])
+	water.shine(toward_sun, clear * _library.materials().strength("water"))
+
+
+## Rings around the posts of every place that stands in the sea: [kind, where it is].
+func set_jetties(jetties: Array) -> void:
+	for ring in _rings:
+		ring.queue_free()
+	_rings.clear()
+	for jetty: Array in jetties:
+		var ring := water.rings_of(jetty[0], jetty[1], Hills.SEA_LEVEL)
+		if ring != null:
+			_rings.append(ring)
+			add_child(ring)
+
+
+## Birds sit on `trodden` ground, where grass doesn't hide them, and never in something `built`.
+func set_ground(world: String, trodden: Array[Rect2], built: Array[Rect2]) -> void:
+	_trodden = trodden
+	_built = built
+	if world != _seed or flocks.any(func(flock: Flock) -> bool: return not _fits(flock.places)):
+		_seed = world
+		for flock in flocks:
+			flock.queue_free()
+		flocks.clear()
+	if flocks.is_empty() and _has_models():
+		_add_flocks()
+
+
+## Butterflies go over drifts of flowers, and fireflies to the high grass. Nothing changes as
+## long as they have the same places.
+func settle(plants: Plants) -> void:
+	if not _has_models():
+		return
+	var share := _library.materials().strength("life")
+	var drifts := []
+	for spots: Array in plants.flower_drifts():
+		if drifts.size() < roundi(MOST_DRIFTS * share) and spots.size() >= IN_A_DRIFT:
+			var firsts := drifts.map(func(one: Array) -> Vector2: return one[0])
+			if _is_apart(spots[0], firsts, DRIFTS_APART):
+				drifts.append(spots.slice(0, IN_A_DRIFT))
+	var lights := []
+	for spot: Vector2 in plants.high_grass():
+		if lights.size() < roundi(MOST_LIGHTS * share) and _is_apart(spot, lights, LIGHTS_APART):
+			lights.append(spot)
+	var now := [drifts, lights, _hills.version]
+	if now == _places:
+		return
+	_places = now
+	for node in _nodes:
+		node.queue_free()
+	_nodes.clear()
+	var before := life.shares
+	life = SmallLife.new(_library.model_set(), _library.materials().palette)
+	life.shares = before
+	for i in drifts.size():
+		_nodes.append(life.butterflies(_on_ground(drifts[i]), i + 1))
+	for i in lights.size():
+		_nodes.append(life.fireflies(_on_ground([lights[i]]), i + 1))
+	for node in _nodes:
+		add_child(node)
+
+
+## Once a frame. `people` is where everybody is who can be seen, by villager id, and `sizes`
+## how big they are next to an adult.
+func go(
+	delta: float, model: ViewModel, look: Dictionary, people: Dictionary, sizes: Dictionary
+) -> void:
+	var is_fast: bool = model.speed.get("mode", "normal") not in SLOW
+	var weather: String = model.weather.get("kind", "clear")
+	if weather == "drought":
+		weather = "clear"  # it's a clear sky over dry ground
+	var season: String = model.date()["season"]
+	var out := SmallLife.who(season, model.hour() * 60.0, weather, is_fast)
+	life.show(out, delta)
+	_wait -= delta
+	if _wait <= 0.0:
+		_wait = EVERY
+		var where: Array[Vector3] = []
+		where.assign(people.values())
+		for flock in flocks:
+			flock.is_out = out["birds"] > 0.0
+			flock.people = where
+	_leave_prints(model, look, people, sizes, is_fast)
+
+
+func _leave_prints(
+	model: ViewModel, look: Dictionary, people: Dictionary, sizes: Dictionary, is_fast: bool
+) -> void:
+	var stands := puddles * _library.materials().strength("puddles")
+	prints.show_puddles(stands)
+	var gone := _known.keys().filter(func(id: String) -> bool: return id not in people)
+	if is_fast:
+		gone = _known.keys()  # they're too quick for prints, and start again afterwards
+	for id: String in gone:
+		prints.forget(id)
+		_known.erase(id)
+	if is_fast:
+		return
+	var is_snow: bool = look.get("snow", 0.0) > SNOW_FROM
+	var strength := _library.materials().strength("footprints")
+	for id: String in people:
+		_known[id] = true
+		var soft := _softness(people[id], is_snow, stands, model) * strength
+		prints.walked(id, people[id], soft, is_snow, sizes.get(id, 1.0))
+
+
+## How deep a foot sinks in there, from 0 to 1.
+func _softness(at: Vector3, is_snow: bool, stands: float, model: ViewModel) -> float:
+	var ground := _hills.height_at(at.x, at.z)
+	if at.y > ground + ON_FLOOR:
+		return 0.0
+	if is_snow:
+		return 1.0
+	if not _hills.is_flat() and ground < Hills.SEA_LEVEL + SAND:
+		return SAND_SOFT
+	if stands > MUD_FROM and model.worn.at(Vector2(at.x, at.z)) > WORN_FROM:
+		return stands
+	return 0.0
+
+
+func _add_flocks() -> void:
+	var random := RandomNumberGenerator.new()
+	random.seed = ("birds" + _seed).hash()
+	for i in roundi(FLOCKS * _library.materials().strength("life")):
+		var places := _places_for_birds(random)
+		if places.size() < LEAST_PLACES:
+			return
+		var flock := Flock.new(_library.model_set(), places, BIRDS, i + 1)
+		flock.ground = _hills.height_at
+		flocks.append(flock)
+		add_child(flock)
+
+
+## A few spots on paths and yards that aren't far from each other.
+func _places_for_birds(random: RandomNumberGenerator) -> Array[Vector3]:
+	var found := []
+	for i in TRIES if not _trodden.is_empty() else 0:
+		var spot := _trodden[random.randi() % _trodden.size()].get_center()
+		if not _is_open(spot) or not _is_apart(spot, found, PLACES_APART):
+			continue
+		if not found.is_empty():
+			var off := spot.distance_to(found[0])
+			if off < FLIES.x or off > FLIES.y:
+				continue
+		found.append(spot)
+		if found.size() == PLACES:
+			break
+	return _on_ground(found)
+
+
+func _fits(places: Array[Vector3]) -> bool:
+	return places.all(func(at: Vector3) -> bool: return _is_open(Vector2(at.x, at.z)))
+
+
+func _is_open(at: Vector2) -> bool:
+	return not _built.any(func(area: Rect2) -> bool: return area.grow(ROOM).has_point(at))
+
+
+static func _is_apart(at: Vector2, others: Array, apart: float) -> bool:
+	return others.all(func(other: Vector2) -> bool: return other.distance_to(at) >= apart)
+
+
+func _on_ground(spots: Array) -> Array[Vector3]:
+	var found: Array[Vector3] = []
+	for spot: Vector2 in spots:
+		found.append(Vector3(spot.x, _hills.height_at(spot.x, spot.y), spot.y))
+	return found
+
+
+## Which way is up on the ground there.
+func _slope(x: float, z: float) -> Vector3:
+	var step := 0.3
+	var along := _hills.height_at(x - step, z) - _hills.height_at(x + step, z)
+	var across := _hills.height_at(x, z - step) - _hills.height_at(x, z + step)
+	return Vector3(along, step * 2.0, across).normalized()
+
+
+func _has_models() -> bool:
+	return _library != null and _library.people() != null

@@ -1,0 +1,8 @@
+{
+  "id": "blessing",
+  "memory": "god",
+  "hears": {
+    "them": 0.7,
+    "near": 0.5
+  }
+}

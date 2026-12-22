@@ -7,6 +7,7 @@ render_mode specular_disabled, cull_disabled;
 
 #include "meadow.gdshaderinc"
 #include "wind.gdshaderinc"
+#include "traces.gdshaderinc"
 
 // Where nothing grows: any more than nothing.
 uniform sampler2D taken_map : filter_linear, repeat_disable;
@@ -25,6 +26,8 @@ uniform float reach = 22.0;
 uniform float share = 1.0;
 // 1 for the low, dense grass right in front of the camera. It has no gaps.
 uniform float closed = 0.0;
+// As for the ground: nothing stands in the water.
+uniform float puddles = 0.0;
 
 varying vec3 world;
 varying float tip;
@@ -49,6 +52,7 @@ void vertex() {
 	size *= 1.0 - smoothstep(0.10, 0.40, marks.r);
 	size *= mix(0.60, mix(1.55, 1.10, closed), smoothstep(0.30, 0.72, patches(vec3(at.x * 0.23, 7.0, at.y * 0.23))));
 	size *= 0.70 + 0.60 * b;
+	size *= 1.0 - in_puddle(at, puddles * (1.0 - snow_cover), 1.0, 0.0);
 	size *= step(0.12, size);
 	if (size == 0.0) {
 		VERTEX = vec3(0.0, -99.0, 0.0);

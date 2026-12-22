@@ -5,6 +5,9 @@ render_mode specular_disabled;
 
 #include "paint.gdshaderinc"
 #include "world.gdshaderinc"
+#include "traces.gdshaderinc"
+
+global uniform vec4 day_light : source_color;
 
 const int PATH_POINTS = 24;
 const int FOOTPRINTS = 32;
@@ -26,6 +29,9 @@ uniform vec3 footprints[FOOTPRINTS];
 uniform sampler2D marks_map : hint_default_black, filter_linear, repeat_disable;
 // The middle of the marks, x and z, and how wide they reach.
 uniform vec3 marks_area = vec3(0.0, 0.0, 1.0);
+
+// How much rain stands on it: from 0, dry, to 1, after a long rain.
+uniform float puddles = 0.0;
 
 varying vec3 world;
 varying float stroke;
@@ -117,6 +123,10 @@ void fragment() {
 	color += ripples(at) * wet * (1.0 - smoothstep(8.0, 26.0, away)) * 0.16;
 
 	color *= mix(vec3(1.0), vec3(0.42, 0.53, 0.64), max(contact(at), pow(marks.g, 1.4)));
+	vec3 look = normalize((INV_VIEW_MATRIX * vec4(VERTEX, 0.0)).xyz);
+	float level = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;
+	vec3 mirrored = day_light.rgb * vec3(0.62, 0.76, 0.88);
+	color = puddled(color, at, puddles * (1.0 - snow_cover), level, on_path, mirrored, look, wet, TIME, away);
 
 	ALBEDO = weathered(color, 1.0);
 	ROUGHNESS = 1.0;

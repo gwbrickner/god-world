@@ -18,6 +18,9 @@ const CROPS := "crops"
 const WILD := "wild"
 const LOST := "lost"
 
+## From the god: the village can't count on it, so it doesn't say how many people it can feed.
+const GIFT := "gift"
+
 ## How many villagers the food target in the config is meant for.
 const VILLAGERS_FED := 8
 
@@ -97,11 +100,12 @@ func step(world: RefCounted) -> void:
 ## New goods, straight into a villager's hands. `source` is where food is from (see diet.gd).
 func make(villager: Villager, item: String, count: int, source := "") -> void:
 	assert(count >= 0)
-	if not source.is_empty() and item in Items.foods():
+	if not source.is_empty() and source != GIFT and item in Items.foods():
 		Diet.add(villager.food_from, source, count)
 	_change(villager.carrying, item, count)
 	_change(made, item, count)
-	_note(CROPS if source == CROPS else WILD, item, count)
+	if source != GIFT:
+		_note(CROPS if source == CROPS else WILD, item, count)
 
 
 ## Puts down up to `count` of what they carry. Returns how many, which is 0 if they

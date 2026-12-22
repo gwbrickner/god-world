@@ -1,0 +1,10 @@
+{
+  "id": "gift_stone",
+  "label": "Gift of stone",
+  "line": "Leaves stone at a spot, and people bring it to a store.",
+  "needs": "spot",
+  "dangerous": false,
+  "gives": {
+    "stone": 40
+  }
+}

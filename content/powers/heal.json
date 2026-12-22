@@ -1,0 +1,8 @@
+{
+  "id": "heal",
+  "label": "Heal",
+  "line": "Someone sick or hurt gets well at once.",
+  "needs": "villager",
+  "dangerous": false,
+  "does": "heal"
+}

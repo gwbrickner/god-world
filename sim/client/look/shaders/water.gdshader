@@ -1,34 +1,21 @@
 shader_type spatial;
-// The sea around the island. It's the look test's calm painted sea (sea.gdshader in art/), for
-// a coast that goes all the way round: how far out a spot is comes from how deep it is there.
-// A thin sheet of water runs up the sand and back, with foam along its edge. Farther out there
-// are a slow swell, strokes of light and a few white caps.
-render_mode specular_disabled;
+// The sea around the island, on one flat disc. It looks at what's behind it to know how deep
+// it is, so there's foam along every shore, rock and post by itself, wherever they are.
+render_mode specular_disabled, shadows_disabled;
 
 #include "paint.gdshaderinc"
 #include "world.gdshaderinc"
 #include "wind.gdshaderinc"
 
+uniform sampler2D behind : hint_depth_texture, repeat_disable, filter_nearest;
 uniform vec3 shallow : source_color;
 uniform vec3 deep : source_color;
-uniform vec3 wet_sand : source_color;
 uniform vec3 foam : source_color;
-// The light that lies on the water toward the sun.
 uniform vec3 glint : source_color;
+// Toward the sun. The glitter lies on that side.
 uniform vec3 to_sun = vec3(1.0, 0.0, 0.0);
-// How much of the foam, the light and the caps there is, from effects.json.
-uniform float lively = 1.0;
-
-// The heights of the ground, as for the carpet, and the level of the calm sea.
-uniform sampler2D height_map : filter_linear, repeat_disable;
-uniform float height_area = 1.0;
-uniform float height_points = 2.0;
-uniform float sea_level = -0.6;
-// How far the sheet of water runs up, in metres of height. The mesh lies this much higher.
-uniform float runs_up = 0.05;
-// Metres out to sea for each metre of depth, and how far out the ground's own map ends.
-const float SLOPE = 5.0;
-uniform float map_ends = 70.0;
+// 0 at night.
+uniform float glitter = 1.0;
 
 varying vec3 world;
 varying float stroke;
@@ -37,68 +24,63 @@ void vertex() {
 	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 
-float ground_at(vec2 at) {
-	return texture(height_map, (at / height_area + 0.5) * (height_points - 1.0) / height_points + 0.5 / height_points).r;
-}
-
 void fragment() {
 	vec2 at = world.xz;
 	float away = -VERTEX.z;
-	// Along the coast, waves come in one after the other and not all at once.
-	float turn = atan(at.y, at.x) * 40.0;
-	float breath = 0.028 * sin(TIME * 0.55 + turn * 0.13) + 0.014 * sin(TIME * 0.83 + turn * 0.41);
-	float deepness = sea_level + breath - ground_at(at);
-	if (deepness < 0.0 || deepness > 90.0) {
-		discard;
-	}
-	float out_to_sea = max(deepness * SLOPE, length(at) - map_ends);
+	vec4 seen = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, texture(behind, SCREEN_UV).r, 1.0);
+	float ground = (INV_VIEW_MATRIX * vec4(seen.xyz / seen.w, 1.0)).y;
+	// How deep it is, with a slow breath that runs up the shore and back.
+	float still = max(world.y - ground, 0.0);
+	float breath = 0.034 * sin(TIME * 0.55 + at.x * 0.07 + at.y * 0.05) + 0.016 * sin(TIME * 0.83 - at.x * 0.21 + at.y * 0.17);
+	float deepness = still + breath - 0.05;
 	stroke = strokes(vec3(at.x * 0.5, TIME * 0.08, at.y), vec3(0.9, 1.0, 2.2), away);
+	float calm = smoothstep(45.0, 200.0, away);
 
-	vec3 color = mix(shallow, deep, smoothstep(1.0, 22.0, out_to_sea + (stroke - 0.5) * 5.0));
-	color = mix(wet_sand, color, smoothstep(0.0, 0.20, deepness) * 0.92);
-	// Long low swell, wider with distance. So far out that waves are thinner than a pixel, it
-	// turns calm.
-	float far = smoothstep(14.0, 90.0, out_to_sea);
-	vec2 lie = at * mix(vec2(0.20, 0.75), vec2(0.045, 0.16), far);
-	float swell = patches(vec3(lie.x + TIME * 0.05, TIME * 0.06, lie.y + TIME * 0.10));
-	float calm = smoothstep(45.0, 180.0, away);
-	color *= mix(1.0, mix(0.90, 1.09, smoothstep(0.34, 0.66, swell)), 1.0 - calm);
+	vec3 color = mix(shallow, deep, smoothstep(0.25, 1.7, still + (stroke - 0.5) * 0.4));
+	// Long low swell.
+	float swell = patches(vec3(at.x * 0.09 + TIME * 0.05, TIME * 0.06, at.y * 0.21 + TIME * 0.07));
+	color *= mix(1.0, mix(0.91, 1.08, smoothstep(0.34, 0.66, swell)), 1.0 - calm);
 	// Gusts ruffle it, and it gets darker there.
 	color *= 1.0 - 0.07 * gust(at) * min(wind * 4.0, 1.0) * (1.0 - calm);
 	color = brushed(color, stroke, 0.05);
-	// The sun draws a broken warm road on it.
-	vec3 look = normalize((INV_VIEW_MATRIX * vec4(VERTEX, 0.0)).xyz);
-	float toward = max(dot(normalize(look.xz), normalize(to_sun.xz)), 0.0);
-	float chips = noise3(vec3(at.x * mix(1.9, 0.35, far), TIME * 0.35, at.y * mix(6.0, 1.2, far)));
-	float glitter = smoothstep(0.70, 0.80, chips) * (0.10 + 0.42 * pow(toward, 4.0));
-	glitter *= smoothstep(3.0, 9.0, out_to_sea) * smoothstep(3.0, 20.0, away) * (1.0 - calm) * (1.0 - weather_fade);
-	// White at noon, and gold when the sun is low.
-	color = mix(color, mix(glint, foam, smoothstep(0.25, 0.48, to_sun.y)), glitter * lively);
 
-	// Foam: a ragged edge where the water ends, and two older lines behind it.
-	float lace = noise3(vec3(at.x * 2.6, TIME * 0.25, at.y * 3.4)) - 0.5;
-	float near = 1.0 - smoothstep(50.0, 110.0, away);
-	float edge = 1.0 - smoothstep(0.018, 0.040, deepness + lace * 0.030);
-	float second = 1.0 - smoothstep(0.03, 0.11, abs(out_to_sea - 1.15 - 0.35 * sin(TIME * 0.4 + turn * 0.5) + lace * 0.5));
-	float third = 1.0 - smoothstep(0.02, 0.09, abs(out_to_sea - 2.7 - 0.5 * sin(TIME * 0.33 + turn * 0.37 + 2.0) + lace * 0.8));
-	float broken = smoothstep(0.40, 0.56, noise3(vec3(at * 0.6, TIME * 0.1)));
-	float lines = max(second * (0.45 + 0.45 * broken), third * broken * 0.8) * near;
-	float white = max(edge * 0.9, lines * lively);
-	// White caps: short bent strokes that come and go, and more of them in a storm.
-	vec2 cell_size = mix(vec2(3.4, 1.9), vec2(9.0, 6.0), step(34.0, out_to_sea));
+	// Light on the water, short flat strokes that come and go, most of them toward the sun.
+	vec3 look = normalize((INV_VIEW_MATRIX * vec4(VERTEX, 0.0)).xyz);
+	float toward = max(dot(normalize(look.xz + 0.0001), normalize(to_sun.xz + 0.0001)), 0.0);
+	// Two sizes, near and far: stretching one of them with the distance would bend it.
+	// Near, thin bent threads of light, and far off short strokes.
+	float web = noise3(vec3(at.x * 0.85 + stroke * 0.3, TIME * 0.22, at.y * 1.5));
+	float gaps = smoothstep(0.50, 0.68, noise3(vec3(at.x * 0.55, TIME * 0.16 + 5.0, at.y * 0.55)));
+	float near_light = (1.0 - smoothstep(0.012, 0.030, abs(web - 0.5))) * gaps * (0.30 + 0.4 * toward);
+	float chips = noise3(vec3(at.x * 0.42, TIME * 0.35 + 9.0, at.y * 1.5));
+	float far_light = smoothstep(0.715, 0.80, chips) * (0.08 + 0.42 * toward * toward);
+	float lit = mix(near_light, far_light, smoothstep(12.0, 30.0, away)) * glitter;
+	color = mix(color, glint, lit * smoothstep(0.3, 1.0, still) * (1.0 - calm));
+
+	// Foam: a ragged edge where the water ends, and low waves that roll in toward it.
+	float lace = noise3(vec3(at.x * 2.6, TIME * 0.25, at.y * 2.6)) - 0.5;
+	float edge = 1.0 - smoothstep(0.028, 0.052, deepness + lace * 0.05);
+	float bend = noise3(vec3(at.x * 0.16, TIME * 0.05, at.y * 0.16));
+	float roll = fract(still * 1.9 + TIME * (0.075 + 0.05 * wind) + bend * 1.6);
+	float line = smoothstep(0.80, 0.93, roll + lace * 0.10) * (1.0 - smoothstep(0.95, 0.985, roll));
+	float broken = smoothstep(0.36, 0.56, noise3(vec3(at.x * 0.7, TIME * 0.10, at.y * 0.7)));
+	line *= broken * smoothstep(0.02, 0.10, still) * (1.0 - smoothstep(0.35, 0.95, still));
+	float white = max(edge * 0.92, line * 0.75);
+	// White caps far out, more of them in a wind.
+	vec2 cell_size = vec2(7.0, 4.6);
 	vec2 cell = floor(at / cell_size);
-	float own = hash31(vec3(cell, 1.0));
-	float when = fract(TIME * 0.10 + own);
+	float when = TIME * 0.10 + hash31(vec3(cell, 1.0));
 	vec2 place = (vec2(hash31(vec3(cell, 2.0)), hash31(vec3(cell, 3.0))) * 0.5 + 0.25) * cell_size;
 	vec2 off = at - cell * cell_size - place;
-	off.y += off.x * off.x * 0.35 / cell_size.x;
-	float few = mix(0.90, 0.45, smoothstep(0.2, 1.0, wind));
-	float grown = sin(when * PI) * step(few, hash31(vec3(cell, floor(TIME * 0.10 + own) + 5.0)));
-	float cap = 1.0 - smoothstep(0.8, 1.0, length(off / (cell_size * vec2(0.20, 0.022) * max(grown, 0.001))));
-	white = max(white, cap * grown * step(5.0, out_to_sea) * 0.9 * (1.0 - calm) * lively);
-	color = mix(color, foam, white);
+	off.y += off.x * off.x * 0.05;
+	float grown = sin(fract(when) * PI) * step(0.86 - 0.35 * wind, hash31(vec3(cell, floor(when) + 5.0)));
+	float cap = 1.0 - smoothstep(0.7, 1.0, length(off / (cell_size * vec2(0.17, 0.020) * max(grown, 0.001))));
+	white = max(white, cap * grown * step(1.6, still) * 0.75 * (1.0 - calm));
+	color = mix(color, foam, white * (1.0 - smoothstep(120.0, 320.0, away)));
 
 	ALBEDO = clouded(weathered(color, 1.0), at);
+	// The sand shows through at the edge.
+	ALPHA = clamp(max(smoothstep(-0.01, 0.30, deepness) * 0.62 + smoothstep(0.2, 0.9, still) * 0.38, white) * step(-0.012 + lace * 0.02, deepness), 0.0, 1.0);
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
 }

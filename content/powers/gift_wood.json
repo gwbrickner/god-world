@@ -1,0 +1,10 @@
+{
+  "id": "gift_wood",
+  "label": "Gift of wood",
+  "line": "Leaves logs at a spot, and people bring them to a store.",
+  "needs": "spot",
+  "dangerous": false,
+  "gives": {
+    "wood": 40
+  }
+}

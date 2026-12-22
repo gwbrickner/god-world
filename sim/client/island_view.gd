@@ -3,9 +3,9 @@ extends Node3D
 ## simple shape for the others, and a capsule for each villager. The shapes and colors are
 ## placeholders until there's a model.
 
+const Alive := preload("res://client/alive.gd")
 const Crowd := preload("res://client/crowd.gd")
 const Daylight := preload("res://client/daylight.gd")
-const Footprints := preload("res://client/footprints.gd")
 const Forest := preload("res://client/forest.gd")
 const FlyCamera := preload("res://client/fly_camera.gd")
 const Hills := preload("res://client/hills.gd")
@@ -14,9 +14,7 @@ const Names := preload("res://client/names.gd")
 const People := preload("res://client/people.gd")
 const PlacedModel := preload("res://client/placed_model.gd")
 const Plants := preload("res://client/plants.gd")
-const Sea := preload("res://client/sea.gd")
 const SiteWorks := preload("res://client/site_works.gd")
-const SmallLife := preload("res://client/small_life.gd")
 const Yard := preload("res://client/yard.gd")
 const ViewModel := preload("res://client/view_model.gd")
 
@@ -74,9 +72,7 @@ var _model: ViewModel
 var _camera := FlyCamera.new()
 var _library := ModelLibrary.new()
 var _ground: MeshInstance3D
-var _sea := Sea.new()
-var _life: SmallLife
-var _footprints: Footprints
+var _alive: Alive
 var _drawn_places := {}  # place id -> its entry in world_static
 var _drawn_static_version := 0
 var _drawn_snapshot_version := 0
@@ -92,16 +88,15 @@ func _init(model: ViewModel) -> void:
 	_daylight = Daylight.new(model)
 	_daylight.use_materials(_library.materials())
 	_daylight.changed.connect(_on_light_changed)
-	_sea.use_materials(_library.materials())
+	_alive = Alive.new(model.hills)
+	_alive.use_library(_library)
 	_plants = Plants.new(model.hills)
-	_life = SmallLife.new(model.hills, _plants)
-	_life.use_materials(_library.materials())
-	_footprints = Footprints.new(model.hills, model.worn)
+	_plants.settled.connect(func() -> void: _alive.settle(_plants))
 	_plants.trees_changed.connect(func() -> void: _drawn_worn_version = -1)
 
 
 func _ready() -> void:
-	for node: Node in [_daylight, _plants, _camera, _crowd, _sea, _life, _footprints]:
+	for node: Node in [_daylight, _plants, _camera, _crowd, _alive]:
 		add_child(node)
 
 
@@ -138,11 +133,8 @@ func _process(delta: float) -> void:
 	var under_camera := _model.hills.height_at(_camera.position.x, _camera.position.z)
 	_camera.position.y = maxf(_camera.position.y, under_camera + FlyCamera.MIN_HEIGHT)
 	_crowd.draw(delta, _camera, place_shapes.merged(project_shapes), _model.graves)
-	var season: String = _model.date()["season"]
-	var people := _crowd.seen_at()
-	_life.go(delta, _daylight.look, season, _camera.position, people.values())
-	var snow: float = _daylight.look.get("snow", 0.0)
-	_footprints.go(delta, snow, _daylight.puddles, _camera.position, people)
+	_alive.puddles = _daylight.puddles
+	_alive.go(delta, _model, _daylight.look, _crowd.seen_at(), _crowd.sizes())
 	if is_inside_tree():
 		var is_on_panel := get_viewport().gui_get_hovered_control() != null
 		show_names(Vector2.INF if is_on_panel else get_viewport().get_mouse_position())
@@ -166,8 +158,7 @@ func use_models(library: ModelLibrary) -> void:
 	_library = library
 	_crowd.use_models(library)
 	_daylight.use_materials(library.materials())
-	_sea.use_materials(library.materials())
-	_life.use_materials(library.materials())
+	_alive.use_library(library)
 	_drawn_hills_version = -1  # the ground has the paint of the old one
 	_planted_world = []
 	for shapes: Dictionary in [place_shapes, project_shapes, grave_shapes]:
@@ -297,7 +288,7 @@ func _build_ground() -> void:
 		_ground = _shape(_model.hills.mesh(), GRASS, Vector3.ZERO)
 		_ground.material_override = _library.materials().ground()
 	add_child(_ground)
-	_sea.show_land(_model.hills, _model.island_radius)
+	_ring_jetties()
 
 
 ## From 0 to 1, for weaker graphics cards.
@@ -308,8 +299,8 @@ func thin_plants(share: float) -> void:
 ## By the names in effects.json, for weaker graphics cards.
 func thin_effects(less: Dictionary) -> void:
 	_library.materials().thin(less)
-	_life.use_materials(_library.materials())
-	_footprints.use_materials(_library.materials())
+	_alive.use_library(_library)
+	_planted = []  # everything that's alive needs its places again
 
 
 ## Paths where people walk, and shade beside the walls.
@@ -364,6 +355,15 @@ func _open_bays() -> void:
 	_model.hills.set_bays(bays)
 
 
+## The sea goes around the posts of whatever stands in it.
+func _ring_jetties() -> void:
+	var jetties := []
+	for id in place_shapes:
+		if not _model.hills.is_flat() and _is_on_shore(place_shapes[id]):
+			jetties.append([id, place_shapes[id].transform])
+	_alive.set_jetties(jetties)
+
+
 ## Places that are still the same stay as they are: this comes with every birth too.
 func _build_places() -> void:
 	var places := {}
@@ -390,6 +390,7 @@ func _build_places() -> void:
 			(shape as PlacedModel).grow_dark(_daylight.look["lamps"])
 	if not changed.is_empty() or is_new:
 		_open_bays()
+		_ring_jetties()
 
 
 ## Lets every model look the way its place is right now. What an older sim doesn't send stays
@@ -423,7 +424,7 @@ func _show_states() -> void:
 ## Lamplight is only as strong as it's dark.
 func _on_light_changed(look: Dictionary) -> void:
 	_plants.show_season(look)
-	_sea.show_light(_daylight.sun().basis.z)
+	_alive.show_light(look, _daylight.sun().basis.z)
 	_show_flower_boxes()
 	for shape: Node3D in place_shapes.values():
 		if shape is PlacedModel:
@@ -459,7 +460,7 @@ func _plant() -> void:
 	var fences := {}
 	var woods := {}
 	var busy := _model.worn.cells_above(WORN_MOST)
-	_life.land_on(busy.duplicate())
+	var trodden := busy.duplicate()
 	for id in place_shapes:
 		if place_shapes[id] is Forest:
 			woods[id] = (place_shapes[id] as Forest).spots()
@@ -484,6 +485,10 @@ func _plant() -> void:
 			Rect2(Vector2(shape.position.x, shape.position.z) - GRAVE_ROOM / 2.0, GRAVE_ROOM)
 		)
 	_plants.grow(walls, busy, fences, woods)
+	var built: Array[Rect2] = busy.slice(trodden.size())
+	for area: Rect2 in walls.values():
+		built.append(area)
+	_alive.set_ground(_model.world_id, trodden, built)
 
 
 static func _ground_of(box: AABB) -> Rect2:

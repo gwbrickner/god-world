@@ -1,10 +1,12 @@
 extends Node3D
-## The look of a blessing: for a few seconds a warm light lies on somebody, a field or a building,
-## and small lights rise out of it. Soft on purpose: it never flashes, and it takes itself away.
+## The look of a blessing: for a few seconds soft light falls on somebody, a field or a building,
+## it lies warm on them, and small lights rise. Soft on purpose: it never flashes, and it takes
+## itself away.
 ##   var blessing := Blessing.new(palette, Vector3(0.7, 1.2, 0.7))   # as big as what's blessed
 ##   person.add_child(blessing)
 
 const Palette := preload("res://client/look/palette.gd")
+const Ray := preload("res://client/look/ray.gd")
 
 const SECONDS := 5.0
 ## How long the light takes to come and to go, as a share of all of it.
@@ -17,9 +19,12 @@ const MOST := 70
 ## How far the light reaches past the edge, and how strong it is.
 const PAST := 1.7
 const PAST_WALLS := 2.4
-const LIGHT := 0.24
+const LIGHT := 0.18
 const TINT := 0.08
 const SPOT := 64
+## How wide the light from above is, next to what's blessed.
+const BEAM := 1.15
+const SOFT := 1.2
 
 static var _spot: Texture2D
 
@@ -27,6 +32,7 @@ var _palette: Palette
 var _room: Vector3
 var _motes := MultiMeshInstance3D.new()
 var _light := Decal.new()
+var _ray: Ray
 var _time := 0.0
 
 
@@ -67,6 +73,8 @@ func _ready() -> void:
 	_light.upper_fade = 0.6
 	_light.lower_fade = 0.6
 	add_child(_light)
+	_ray = Ray.new(_palette, maxf(_room.x, _room.z) * BEAM + SOFT, _room.y + Ray.HIGH)
+	add_child(_ray)
 	_show(_time / SECONDS)
 
 
@@ -90,6 +98,7 @@ func _show(age: float) -> void:
 	_motes.set_instance_shader_parameter("age", age)
 	_light.albedo_mix = TINT * strong
 	_light.emission_energy = LIGHT * strong
+	_ray.strong = strong
 
 
 ## Warm in the middle and nothing at the edge. Made here and not by a GradientTexture2D, which

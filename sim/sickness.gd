@@ -103,8 +103,12 @@ func _mend(villager: Villager, world: RefCounted) -> void:
 	if world.routine.work.trades.has_healer(villager, world):
 		villager.sick_until -= int(_rules["healer_factor"]) - 1
 	if world.tick >= villager.sick_until:
-		villager.sick_until = 0
-		villager.immune_until = world.tick + roundi(_rules["immune_days"] * MINUTES_PER_DAY)
+		get_well(villager, world)
+
+
+func get_well(villager: Villager, world: RefCounted) -> void:
+	villager.sick_until = 0
+	villager.immune_until = world.tick + roundi(_rules["immune_days"] * MINUTES_PER_DAY)
 
 
 static func _sick(world: RefCounted) -> Array:

@@ -179,17 +179,16 @@ func _show(look: Array) -> void:
 	_view._daylight.skip()
 	_view._plants.finish()
 	root.get_camera_3d().look_at_from_position(look[3][0], look[3][1])
-	for i in 150:  # birds and butterflies need a while to come
-		_view._life.go(0.1, _view._daylight.look, look[0], look[3][0], [])
-		var step := Vector3(0.0 + i * 0.04, 0.0, 12.0 + sin(i * 0.05))
+	for i in 150:  # somebody walks by, and birds and butterflies need a while to come
+		var step := Vector3(i * 0.04, 0.0, 12.0 + sin(i * 0.05))
 		step.y = _model.hills.height_at(step.x, step.z)
-		var snow: float = _view._daylight.look["snow"]
-		_view._footprints.go(0.05, snow, _view._daylight.puddles, look[3][0], {"walker": step})
+		_view._alive.puddles = _view._daylight.puddles
+		_view._alive.go(0.1, _model, _view._daylight.look, {"walker": step}, {})
 	if look[3] == BIRDS:  # wherever they are
-		var bird: Vector3 = _view._life._flocks[0].birds[0].position
+		var bird: Vector3 = _view._alive.flocks[0].birds[0].at
 		root.get_camera_3d().look_at_from_position(bird + Vector3(1.6, 1.1, 2.4), bird)
 	elif look[3] == BUTTERFLIES:
-		var one: Vector2 = _view._life._butterflies[0].at
+		var one: Vector2 = _view._alive._places[0][0][0]
 		var at := Vector3(one.x, _model.hills.height_at(one.x, one.y) + 0.4, one.y)
 		root.get_camera_3d().look_at_from_position(at + Vector3(1.0, 0.7, 2.6), at)
 

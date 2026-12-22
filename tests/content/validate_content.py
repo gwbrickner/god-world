@@ -145,6 +145,8 @@ def check_references(content_dir: Path) -> list[str]:
     for bid, building in load_folder(content_dir, "buildings").items():
         need_items(f"content/buildings/{bid}.json", "cost", building.get("cost", {}))
         need_recipes(f"content/buildings/{bid}.json", building.get("place", {}).get("recipes", []))
+    for wid, power in load_folder(content_dir, "powers").items():
+        need_items(f"content/powers/{wid}.json", "gives", power.get("gives", {}))
     for rid, recipe in recipes.items():
         need_items(f"content/recipes/{rid}.json", "inputs", recipe.get("inputs", {}))
         need_items(f"content/recipes/{rid}.json", "outputs", recipe.get("outputs", {}))

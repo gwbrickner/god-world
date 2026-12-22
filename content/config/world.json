@@ -686,6 +686,29 @@
     "high_from": 120,
     "field_room": 12
   },
+  "powers": {
+    "see_within": 25,
+    "trust": 0.02,
+    "most": 200,
+    "harvest": 1.5,
+    "build_pace": 2,
+    "build_hours": 24,
+    "fetch_within": 60
+  },
+  "favor": {
+    "on": true,
+    "fades_per_day": 0.15,
+    "spoiled_from": 6,
+    "spoiled_most": 20,
+    "slowest_work": 0.8,
+    "more_offers": 2,
+    "family_from": 4,
+    "family_factor": 3,
+    "near_home": 10,
+    "trust_per_day": 0.01,
+    "grudge_per_day": 0.05,
+    "disaster_days": 3
+  },
   "drift": {
     "every_days": 7,
     "max_step": 0.05

@@ -6,6 +6,9 @@ extends Node3D
 ## Single trees have grown, or made way for something.
 signal trees_changed
 
+## Everything has grown that would, after a change.
+signal settled
+
 const Carpet := preload("res://client/carpet.gd")
 const Forest := preload("res://client/forest.gd")
 const Hills := preload("res://client/hills.gd")
@@ -33,7 +36,6 @@ const FLOWERS := 90
 const FLOWER_DRIFTS := 27
 const IN_A_DRIFT := Vector2i(9, 26)
 const YARROW := 150
-const FLOWER_TRIES := 12
 const PEBBLES := 130
 const SHORE_CLUMPS := 220
 const CLOVER := 90
@@ -123,6 +125,8 @@ var _low := PackedByteArray()  # where there's sea or beach
 var _hills_version := -1
 var _has_other_trees := false
 var _look := {}
+var _drift_spots := []  # for each drift of flowers, some spots in it
+var _grass_spots := []
 var _bloom: Image  # the drifts of flowers, seen from above
 var _meshes := {}
 
@@ -145,16 +149,14 @@ func is_free(at: Vector2) -> bool:
 	return not _taken.is_empty() and not _is_marked(_taken, at)
 
 
-## A flower between so many metres from there, or Vector2.INF.
-func flower_near(from: Vector2, far: Vector2, random: RandomNumberGenerator) -> Vector2:
-	var way := Vector2.from_angle(random.randf() * TAU) * random.randf_range(far.x, far.y)
-	var plants: Array = _kept.get(_square_of(from + way), [])
-	for i in mini(plants.size(), FLOWER_TRIES):
-		var plant: Plant = plants[random.randi() % plants.size()]
-		var off := plant.at.distance_to(from)
-		if plant.kind in BLOOMS and off > far.x and off < far.y:
-			return plant.at
-	return Vector2.INF
+## Spots among the flowers of each drift, where they still grow.
+func flower_drifts() -> Array:
+	return _drift_spots.map(func(spots: Array) -> Array: return spots.filter(is_free))
+
+
+## The middles of the drifts of high grass, where it still grows.
+func high_grass() -> Array:
+	return _grass_spots.filter(is_free)
 
 
 ## Where the single trees stand.
@@ -182,6 +184,8 @@ func start(library: ModelLibrary, world: String, radius: float) -> void:
 	_beside.clear()
 	_all.clear()
 	_trees.clear()
+	_drift_spots.clear()
+	_grass_spots.clear()
 	_hills_version = -1
 	_to_do.clear()
 	_news = []
@@ -285,6 +289,8 @@ func _look_at_squares(squares: Array) -> void:
 			_drawn_trees[tree].queue_free()
 			_drawn_trees.erase(tree)
 			_has_other_trees = true
+	if _to_do.is_empty():
+		settled.emit()
 	if _has_other_trees and _to_do.is_empty():  # once, because it's work to mark the ground
 		_has_other_trees = false
 		trees_changed.emit()
@@ -376,6 +382,7 @@ func _think_of_plants() -> void:
 	for i in DRIFTS:
 		var middle := _somewhere(random, 0.22)
 		var way := Vector2.from_angle(random.randf() * TAU)
+		_grass_spots.append(middle)
 		for n in random.randi_range(18, 40):
 			var off := way * random.randfn(0.0, 1.7) + way.orthogonal() * random.randfn(0.0, 0.55)
 			_add(_plant("tall_grass", middle + off, 0.7, 1.3, random))
@@ -493,11 +500,14 @@ func _clump(
 func _flower_drift(kind: String, middle: Vector2, random: RandomNumberGenerator) -> void:
 	var way := Vector2.from_angle(random.randf() * TAU)
 	var bend := random.randf_range(-0.12, 0.12)
+	var spots := []
+	_drift_spots.append(spots)
 	for i in random.randi_range(IN_A_DRIFT.x, IN_A_DRIFT.y):
 		var along := random.randfn(0.0, 2.2)
 		var off := way * along + way.orthogonal() * (random.randfn(0.0, 0.9) + bend * along * along)
 		_add(_plant(kind, middle + off, 0.8, 1.3, random))
 		_paint_bloom(middle + off, kind)
+		spots.append(middle + off)
 
 
 func _paint_bloom(at: Vector2, kind: String) -> void:
