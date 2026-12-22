@@ -8,7 +8,9 @@ const Construction := preload("res://construction.gd")
 const Content := preload("res://content.gd")
 const Crafting := preload("res://crafting.gd")
 const Items := preload("res://items.gd")
+const Light := preload("res://light.gd")
 const Place := preload("res://place.gd")
+const Tools := preload("res://tools.gd")
 const Villager := preload("res://villager.gd")
 
 const GATHER := "gather"
@@ -170,7 +172,7 @@ func _badly_needed(
 			needed.append(job)
 	for job: String in _jobs():
 		var item := _lowest_item(job, stock, world) if kind_of(job) == CRAFT else ""
-		if not item.is_empty() and stock.get(item, 0) <= 0:
+		if item == Tools.TOOL and stock.get(item, 0) <= 0:
 			if not workers.any(func(v: Villager) -> bool: return v not in free and v.job == job):
 				needed.append(job)
 	var food_job := _quickest_food_job(world)
@@ -288,6 +290,8 @@ func _lowest_item(job: String, stock: Dictionary, world: RefCounted) -> String:
 		var item: String = Crafting.recipe(recipe)["outputs"].keys()[0]
 		if item not in world.stores.wanted() or Crafting.shops(recipe, world).is_empty():
 			continue
+		if item == Light.OIL and world.farming.is_food_short(world):
+			continue
 		if Crafting.batches(recipe, _spare_for_tools(world)) == 0:
 			continue
 		if best.is_empty() or _share(item, stock, world) < _share(best, stock, world):
@@ -305,7 +309,8 @@ static func _spare_for_tools(world: RefCounted) -> Dictionary:
 
 
 func _share(item: String, stock: Dictionary, world: RefCounted) -> float:
-	return float(stock.get(item, 0)) / world.stores.target(item, world)
+	var share: float = float(stock.get(item, 0)) / world.stores.target(item, world)
+	return (1.0 + share) / 2.0 if item == Light.OIL else share  # nice to have, no more
 
 
 ## Adds what someone with this job can bring in today.

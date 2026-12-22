@@ -7,6 +7,7 @@ const Construction := preload("res://construction.gd")
 const Crafting := preload("res://crafting.gd")
 const Families := preload("res://families.gd")
 const Jobs := preload("res://jobs.gd")
+const Light := preload("res://light.gd")
 const Place := preload("res://place.gd")
 const Relationships := preload("res://relationships.gd")
 const Villager := preload("res://villager.gd")
@@ -33,7 +34,13 @@ static func describe(world: RefCounted) -> Array:
 	return houses(world).map(
 		func(house: Place) -> Dictionary:
 			var ids := residents(house, world).map(func(v: Villager) -> String: return v.id)
-			return {"place": house.id, "beds": Families.beds_in(house), "residents": ids}
+			return {
+				"place": house.id,
+				"beds": Families.beds_in(house),
+				"residents": ids,
+				"hearth": world.light.is_hearth_lit(house, world),
+				"lamp": Light.is_lamp_lit(house, world),
+			}
 	)
 
 

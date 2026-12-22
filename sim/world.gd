@@ -65,6 +65,7 @@ const SelfBuild := preload("res://self_build.gd")
 const Evenings := preload("res://evenings.gd")
 const Feuds := preload("res://feuds.gd")
 const Guilds := preload("res://guilds.gd")
+const Light := preload("res://light.gd")
 const Habits := preload("res://habits.gd")
 const Reputation := preload("res://reputation.gd")
 const Rats := preload("res://rats.gd")
@@ -119,6 +120,7 @@ var habits: Habits
 var reputation: Reputation
 var feuds: Feuds
 var guilds: Guilds
+var light: Light
 var tiredness: Tiredness
 var accidents: Accidents
 var diet: Diet
@@ -176,6 +178,7 @@ func _init(config: Dictionary) -> void:
 	reputation = Reputation.new(config)
 	feuds = Feuds.new(config)
 	guilds = Guilds.new(config)
+	light = Light.new(config)
 	tiredness = Tiredness.new(config)
 	accidents = Accidents.new(config)
 	diet = Diet.new(config)
@@ -215,6 +218,7 @@ func step() -> void:
 	overuse.step(self)
 	self_build.step(self)
 	requests.step(self)
+	light.step(self)
 	if routine != null:
 		routine.step(self)
 	techs.step(self)
