@@ -14,6 +14,8 @@ const FEET := {
 	"roof": ["roof_edge", 1.4, 3.4, 0.35],
 	"grass": ["leaves", 0.0, 0.13, 0.75],
 }
+## Materials with a shader of their own name. All others are "painted".
+const SHADERS: Array[String] = ["leaf", "butterfly", "bird"]
 const CLAY := Color(0.72, 0.71, 0.70)
 
 var clay := false
@@ -27,13 +29,14 @@ func _init(palette: Palette) -> void:
 	_palette = palette
 
 
-## The material for a mesh's surface: "paint", or "leaf" for the leaves that can drop.
+## The material for a mesh's surface: "paint", or "leaf" for the leaves that can drop. The game
+## asks for "butterfly" and "bird" itself, for what those shaders move.
 func material(kind: String) -> ShaderMaterial:
 	if _texture == null:
 		_texture = ImageTexture.create_from_image(_image())
 	if not _made.has(kind):
 		var made := ShaderMaterial.new()
-		var shader := "leaf" if kind == "leaf" else "painted"
+		var shader := kind if kind in SHADERS else "painted"
 		made.shader = load("res://shaders/%s.gdshader" % shader)
 		made.set_shader_parameter("palette", _texture)
 		var leaves := _palette.order.find("leaves") * SUFFIXES.size()

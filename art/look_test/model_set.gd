@@ -62,12 +62,16 @@ func place(parent: Node3D, name: String, at: Vector3, turn := 0.0, size := 1.0) 
 	return model
 
 
-## One mesh of a model, painted, for drawing many of them at once.
-func shared_mesh(name: String) -> Mesh:
+## One mesh of a model, painted, for drawing many of them at once. `paint` is the material for
+## all of it, when it isn't the model's own.
+func shared_mesh(name: String, paint := "") -> Mesh:
 	var scene: Node = (load("res://models/%s.glb" % name) as PackedScene).instantiate()
 	var mesh := (meshes(scene)[0] as MeshInstance3D).mesh.duplicate() as Mesh
 	scene.free()
 	_paint(mesh, func(i: int, m: Material) -> void: mesh.surface_set_material(i, m))
+	if paint:
+		for i in mesh.get_surface_count():
+			mesh.surface_set_material(i, _paints.material(paint))
 	return mesh
 
 
