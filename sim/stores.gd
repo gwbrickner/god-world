@@ -237,6 +237,8 @@ func available(place_id: String, item: String, world: RefCounted) -> int:
 	if place == null or not place.is_store:
 		return 0
 	var free: int = place.stock.get(item, 0)
+	if free == 0:
+		return 0
 	for villager: Villager in world.entities_of("villager"):
 		var reserved := villager.reserved
 		if not reserved.is_empty() and reserved["place"] == place_id and reserved["item"] == item:
