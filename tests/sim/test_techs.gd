@@ -144,6 +144,7 @@ func test_clients_get_what_is_known_and_what_can_be_learned() -> void:
 		body["known"].map(func(t: Dictionary) -> String: return t["id"]), ["charcoal", "pottery"]
 	)
 	assert_eq(body["known"][1]["tick"], 30)
-	var kiln: Dictionary = body["learnable"].filter(func(t: Dictionary) -> bool: return t["id"] == "kiln")[0]
+	var is_kiln := func(t: Dictionary) -> bool: return t["id"] == "kiln"
+	var kiln: Dictionary = body["learnable"].filter(is_kiln)[0]
 	assert_eq(kiln, {"id": "kiln", "label": "Kiln", "progress": 12.5, "cost": 600})
 	assert_false(body["learnable"].any(func(t: Dictionary) -> bool: return t["id"] == "pottery"))

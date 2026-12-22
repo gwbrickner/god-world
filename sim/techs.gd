@@ -20,6 +20,8 @@ const MINUTES_PER_HOUR := 60
 ## Progress is kept in steps this small, so that a save has it exactly.
 const STEP := 1.0 / 64.0
 
+static var _techs: Dictionary = {}
+
 ## id -> the tick it became known.
 var known: Dictionary[String, int] = {}
 ## id -> points so far, for techs that aren't known yet.
@@ -29,8 +31,6 @@ var _rules: Dictionary
 ## What was done this hour: job or action id -> family -> minutes.
 var _minutes: Dictionary = {}
 var _actions: Dictionary = {}  # the action ids that some tech counts
-
-static var _techs: Dictionary = {}
 
 
 ## Takes the parsed content/config/world.json.
