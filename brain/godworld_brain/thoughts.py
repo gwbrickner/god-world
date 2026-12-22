@@ -3,6 +3,7 @@
 Everything comes from the thought_request. The brain keeps no world state.
 """
 
+import hashlib
 from collections.abc import Mapping
 from pathlib import Path
 from string import Template
@@ -121,10 +122,14 @@ COURTSHIP_ANSWERS = {
     "propose": ("asked them to marry", "get engaged to {name}", "turn the proposal down"),
 }
 
-# How close two must be before proposing comes first on the list (-1 to 1), and how much of that courage takes off.
-# Placeholders.
-MARRY_FROM = 0.75
-BRAVE_SOONER = 0.2
+# How two who court, or could, feel about each other, from this score up (-1 to 1). With this right above the choices,
+# the model picks what fits: without it, it said yes to everyone and never proposed (#289). Placeholders.
+LOVE = (
+    (0.75, "are deeply in love"),
+    (0.5, "are very close"),
+    (0.25, "like each other, but the spark is fading"),
+)
+NO_LOVE = "have grown apart"
 
 # How many goals can follow a plan's first one.
 MAX_THEN = 2
@@ -375,30 +380,33 @@ def _courtship_choice(request: dict) -> dict:
 def _courtship_options(request: dict) -> list[tuple[str, str, str]]:
     """Every choice about courting: what to answer, the other one's id and what it means.
 
-    The model nearly always takes the first one, so a rule puts what fits their feelings there. With only "end" on the
-    list happy couples broke up, and with "stay" always first nobody proposed.
+    In another order for each request, so that the first one has no advantage.
     """
     offer = request["courtship"]
     options = []
     if "answer" in offer:
         one = offer["answer"]
         _, accept, decline = COURTSHIP_ANSWERS[one["step"]]
-        options = [("accept", one["id"], accept.format(**one)), ("decline", one["id"], decline.format(**one))]
-        if "can_end" in offer and offer["can_end"]["id"] != one["id"]:
-            options.reverse()  # they have someone
-    asks = [(o["step"], o["id"], COURTSHIP_CHOICES[o["step"]].format(**o)) for o in offer.get("ask", [])]
-    if "can_end" not in offer:
-        return options + asks
-    one = offer["can_end"]
-    stay, end = ((choice, one["id"], COURTSHIP_CHOICES[choice].format(**one)) for choice in ("stay", "end"))
-    return options + ([*asks, stay] if _is_ready_to_marry(request, one["id"]) else [stay, *asks]) + [end]
+        options += [("accept", one["id"], accept.format(**one)), ("decline", one["id"], decline.format(**one))]
+    options += [(o["step"], o["id"], COURTSHIP_CHOICES[o["step"]].format(**o)) for o in offer.get("ask", [])]
+    if "can_end" in offer:
+        # Staying is a choice of its own. With only "end" on the list, happy couples broke up.
+        one = offer["can_end"]
+        options += [(choice, one["id"], COURTSHIP_CHOICES[choice].format(**one)) for choice in ("stay", "end")]
+    return sorted(options, key=lambda o: hashlib.md5(f"{request['request_id']} {o[0]} {o[1]}".encode()).digest())
 
 
-def _is_ready_to_marry(request: dict, other_id: str) -> bool:
-    """Whether they're close enough to propose now. The brave dare sooner."""
-    brave = request["villager"]["traits"].get("brave", 0.5)
-    feeling = next((other["relationship"] for other in request.get("others", []) if other["id"] == other_id), 0.0)
-    return feeling >= MARRY_FROM - BRAVE_SOONER * brave
+def _love_line(request: dict) -> str:
+    """How they feel about everyone they could choose something about."""
+    offer = request["courtship"]
+    names = {o["id"]: o["name"] for o in [offer.get("can_end"), offer.get("answer"), *offer.get("ask", [])] if o}
+    feelings = {other["id"]: other["relationship"] for other in request.get("others", [])}
+    lines = [
+        f"{request['villager']['name']} and {name} {_in_words(feelings[one], LOVE, NO_LOVE)}."
+        for one, name in names.items()
+        if one in feelings
+    ]
+    return f"\n{' '.join(lines)} Their choice fits that.\n" if lines else ""
 
 
 def _propose_choice(request: dict) -> dict:
@@ -453,7 +461,9 @@ def _courtship_rules(request: dict) -> str:
         f'  - {{"choice": "{choice}", "villager_id": "{villager_id}"}} to {meaning}\n'
         for choice, villager_id, meaning in _courtship_options(request)
     ]
-    return Template(COURTSHIP_RULES).substitute(name=request["villager"]["name"], asked=asked, choices="".join(lines))
+    return Template(COURTSHIP_RULES).substitute(
+        name=request["villager"]["name"], asked=asked + _love_line(request), choices="".join(lines)
+    )
 
 
 def _propose_rules(request: dict) -> str:
