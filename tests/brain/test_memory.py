@@ -117,6 +117,8 @@ def test_a_prompt_gets_the_newest_and_the_most_important(tmp_path):
         store.add_event(W, event(name, importance), tick)
     assert names(store.for_prompt(W, "mira")) == ["nap", "god", "feast", "wedding"]
     assert store.for_prompt(W, "tom") == []
+    deep = store.for_prompt(W, "mira", MemoryRules(newest=1, most_important=1), factor=2)
+    assert names(deep) == ["nap", "god", "feast", "wedding"], "a deep thought gets twice as many"
     store.close()
 
 
@@ -177,7 +179,7 @@ def test_a_talk_is_thought_about_with_what_both_remember(tmp_path):
     assert entry["memories"] == {"v-mira": ["v-mira saw a gull"], "tom": ["tom saw a gull"]}
 
     class Recorded(Minds):
-        def memories(self, villager_id, kind):
+        def memories(self, villager_id, kind, factor=1):
             return entry["memories"][villager_id]
 
     assert asyncio.run(think(entry["request"], FakeLLM.from_log(config.thought_log), minds=Recorded()))
