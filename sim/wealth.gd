@@ -30,7 +30,7 @@ func _init(config: Dictionary) -> void:
 
 
 func step(world: RefCounted) -> void:
-	if not is_on or world.calendar.minute_of_day(world.tick) != 0:
+	if not is_on or world.routine == null or world.calendar.minute_of_day(world.tick) != 0:
 		return
 	_masters_make_things(world)
 	if world.calendar.days_elapsed(world.tick) % DAYS_PER_YEAR == GIVING_DAY:
