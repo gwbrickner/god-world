@@ -157,4 +157,4 @@ func test_only_what_is_true_and_can_be_asked_for_is_a_need() -> void:
 ## that's enough for them, so they don't need a field.
 func _use_up_food() -> void:
 	_world.stores._change(_world.entities["food_store"].stock, "food", -40)
-	_world.farming._rules = _world.farming._rules.merged({"food_days": 1}, true)
+	_world.farming._rules = _world.farming._rules.merged({"food_days": 0.1}, true)

@@ -37,6 +37,10 @@ const ENOUGH := -1
 ## What the weather does adds up in steps this small, so that a save has it exactly.
 const WEATHER_STEP := 1.0 / 1024.0
 
+## They plant while there's food for less than this many times `food_days`: with 20 days, for less
+## than 45, a bit more than a year. A placeholder.
+const CROPS_AHEAD := 2.25
+
 const NOTHING_YET := {"state": EMPTY, "minutes": 0.0, "tended": 0, "left": 0, "weather": 0.0}
 
 ## How many fields there's seed for this spring, or ENOUGH.
@@ -205,13 +209,13 @@ func has_work(field: Place, world: RefCounted) -> bool:
 	return false
 
 
-## How many the village needs today: one for every few fields. They only plant while food is
-## short, but look after whatever is in the ground.
+## How many the village needs today: one for every few fields. They only plant while
+## they need crops, but look after whatever is in the ground.
 func farmers_needed(world: RefCounted) -> int:
-	var is_short := is_food_short(world)
+	var needs_more := needs_crops(world)
 	var busy := fields(world).filter(
 		func(field: Place) -> bool:
-			return has_work(field, world) and (is_short or field.crop["state"] != EMPTY)
+			return has_work(field, world) and (needs_more or field.crop["state"] != EMPTY)
 	)
 	return ceili(busy.size() / float(FIELDS_PER_FARMER))
 
@@ -232,6 +236,12 @@ static func days_of_food(world: RefCounted) -> float:
 
 func is_food_short(world: RefCounted) -> bool:
 	return days_of_food(world) < _rules["food_days"]
+
+
+## Whether they need crops. A field that isn't planted in spring feeds nobody until autumn of the
+## next year, so a month of food in the stores is no reason to skip it.
+func needs_crops(world: RefCounted) -> bool:
+	return days_of_food(world) < _rules["food_days"] * CROPS_AHEAD
 
 
 ## The nearest field with something to do that nobody else is at. {} if there's none.
