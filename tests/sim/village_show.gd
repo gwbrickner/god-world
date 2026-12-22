@@ -37,6 +37,7 @@ const CLOSE := [Vector3(-1, 2.4, 21), Vector3(-7, 1, 13)]
 const ABOVE := [Vector3(0, 45, 60), Vector3(0, 0, 4)]
 const MEADOW := [Vector3(30, 1.9, 34), Vector3(20, 0.6, 22)]
 const SHORE := [Vector3(12, 3.0, 44), Vector3(26, 0.4, 56)]
+const COAST := [Vector3(8, 1.6, 57.5), Vector3(24, -1.2, 62)]
 const LOOKS := {
 	"morning": ["summer", 390, "clear", VILLAGE],
 	"noon": ["summer", 720, "clear", VILLAGE],
@@ -53,6 +54,8 @@ const LOOKS := {
 	"meadow_autumn": ["autumn", 900, "clear", MEADOW],
 	"meadow_winter": ["winter", 720, "snow", MEADOW],
 	"shore": ["summer", 600, "clear", SHORE],
+	"coast": ["summer", 1010, "clear", COAST],
+	"coast_storm": ["autumn", 900, "storm", COAST],
 	"above": ["summer", 720, "clear", ABOVE],
 	"above_autumn": ["autumn", 1020, "clear", ABOVE],
 	"above_night": ["summer", 1380, "clear", ABOVE],

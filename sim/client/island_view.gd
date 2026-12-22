@@ -13,11 +13,11 @@ const Names := preload("res://client/names.gd")
 const People := preload("res://client/people.gd")
 const PlacedModel := preload("res://client/placed_model.gd")
 const Plants := preload("res://client/plants.gd")
+const Sea := preload("res://client/sea.gd")
 const SiteWorks := preload("res://client/site_works.gd")
 const Yard := preload("res://client/yard.gd")
 const ViewModel := preload("res://client/view_model.gd")
 
-const SEA := Color("3b7ea1")
 const GRASS := Color("7fb069")
 const HOUSE := Color("c98b5e")
 const SITE := Color("d9c7a0")
@@ -29,8 +29,6 @@ const SITE_HEIGHT := 0.2  # with nothing built yet
 const STONE := Color("b8b8b0")
 const GRAVE := Vector3(0.6, ViewModel.GRAVE_HEIGHT, 0.2)
 
-const SEA_RADIUS := 3400.0
-const SEA_DEPTH := 1.0
 ## How far away shadows are drawn, in metres, for a camera at these two heights.
 const SHADOWS_NEAR := 80.0
 const SHADOWS_FAR := 240.0
@@ -74,6 +72,7 @@ var _model: ViewModel
 var _camera := FlyCamera.new()
 var _library := ModelLibrary.new()
 var _ground: MeshInstance3D
+var _sea := Sea.new()
 var _drawn_places := {}  # place id -> its entry in world_static
 var _drawn_static_version := 0
 var _drawn_snapshot_version := 0
@@ -89,20 +88,13 @@ func _init(model: ViewModel) -> void:
 	_daylight = Daylight.new(model)
 	_daylight.use_materials(_library.materials())
 	_daylight.changed.connect(_on_light_changed)
+	_sea.use_materials(_library.materials())
 	_plants = Plants.new(model.hills)
 	_plants.trees_changed.connect(func() -> void: _drawn_worn_version = -1)
 
 
 func _ready() -> void:
-	# Round, and out to where the camera sees no farther, so that it has no corners.
-	var sea := CylinderMesh.new()
-	sea.top_radius = SEA_RADIUS
-	sea.bottom_radius = SEA_RADIUS
-	sea.height = SEA_DEPTH
-	sea.cap_bottom = false
-	sea.radial_segments = 128
-	var sea_level := Vector3(0.0, Hills.SEA_LEVEL - SEA_DEPTH / 2.0, 0.0)
-	for node: Node in [_daylight, _plants, _camera, _crowd, _shape(sea, SEA, sea_level)]:
+	for node: Node in [_daylight, _plants, _camera, _crowd, _sea]:
 		add_child(node)
 
 
@@ -158,9 +150,11 @@ static func fit_shadows(sun: DirectionalLight3D, height: float) -> void:
 
 ## Draws everything again, with the models of another library.
 func use_models(library: ModelLibrary) -> void:
+	library.materials().thin(_library.materials().less)
 	_library = library
 	_crowd.use_models(library)
 	_daylight.use_materials(library.materials())
+	_sea.use_materials(library.materials())
 	_drawn_hills_version = -1  # the ground has the paint of the old one
 	_planted_world = []
 	for shapes: Dictionary in [place_shapes, project_shapes, grave_shapes]:
@@ -290,11 +284,17 @@ func _build_ground() -> void:
 		_ground = _shape(_model.hills.mesh(), GRASS, Vector3.ZERO)
 		_ground.material_override = _library.materials().ground()
 	add_child(_ground)
+	_sea.show_land(_model.hills, _model.island_radius)
 
 
 ## From 0 to 1, for weaker graphics cards.
 func thin_plants(share: float) -> void:
 	_plants.thickness = share
+
+
+## By the names in effects.json, for weaker graphics cards.
+func thin_effects(less: Dictionary) -> void:
+	_library.materials().thin(less)
 
 
 ## Paths where people walk, and shade beside the walls.
@@ -408,6 +408,7 @@ func _show_states() -> void:
 ## Lamplight is only as strong as it's dark.
 func _on_light_changed(look: Dictionary) -> void:
 	_plants.show_season(look)
+	_sea.show_light(_daylight.sun().basis.z)
 	_show_flower_boxes()
 	for shape: Node3D in place_shapes.values():
 		if shape is PlacedModel:

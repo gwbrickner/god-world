@@ -7,6 +7,8 @@ render_mode specular_disabled;
 #include "wind.gdshaderinc"
 
 uniform vec3 stone_color : source_color;
+uniform vec3 wet_sand : source_color;
+uniform float sea_level = -0.6;
 
 varying vec3 world;
 varying float stroke;
@@ -63,6 +65,20 @@ void fragment() {
 	vec3 trodden = mix(path_color, path_color * vec3(0.62, 0.58, 0.56), wet);
 	trodden = mix(trodden, snow_color.rgb, snow_cover * (0.35 + 0.5 * smoothstep(0.35, 0.65, wobble + 0.5)));
 	color = mix(color, brushed(trodden, stroke, 0.09), on_path);
+	// Sand where the sea is close: dark where it has just been, a line of what it left, and
+	// grass that thins out in tongues.
+	float inland = (world.y - sea_level) * 5.0 + wobble * 1.1;
+	float shore = 1.0 - smoothstep(1.7, 2.5, inland + (patches(vec3(at.x * 0.33, 9.0, at.y * 0.40)) - 0.5) * 2.4);
+	if (shore > 0.0) {
+		float fold = patches(vec3(at.x * 0.9 + at.y * 0.3, 5.0, at.y * 1.1));
+		vec3 beach = path_color * mix(vec3(1.0), vec3(0.90, 0.87, 0.86), smoothstep(0.42, 0.66, fold) * 0.6);
+		beach = mix(beach, wet_sand, (1.0 - smoothstep(0.25, 0.75, inland)) * 0.9);
+		float left = 1.0 - smoothstep(0.0, 0.30, abs(inland - 0.95));
+		float crumbs = noise3(vec3(at.x * 9.0, 1.0, at.y * 11.0));
+		beach = mix(beach, wet_sand * 0.72, smoothstep(0.62, 0.74, crumbs) * left * 0.7 * (1.0 - smoothstep(14.0, 40.0, away)));
+		beach = mix(beach, snow_color.rgb, snow_cover * smoothstep(0.7, 1.2, inland) * 0.85);
+		color = mix(color, brushed(beach, stroke, 0.07), shore);
+	}
 	// A few small stones that feet have pushed aside.
 	vec3 stone = pebble(at);
 	float edge = smoothstep(0.22, 0.34, trail) * (1.0 - smoothstep(0.62, 0.80, trail));

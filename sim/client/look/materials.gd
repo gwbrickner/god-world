@@ -13,12 +13,15 @@ const PUFFS := 14
 const EFFECTS := "res://client/look/effects.json"
 const LAMP_FADES_AT := 60.0
 
+## How much of an effect is left on weaker graphics cards, by its name.
+var less := {}
 var palette := Palette.new(SEASON)
 var paints := Paints.new(palette)
 
 var _effects: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(EFFECTS))
 var _ground: ShaderMaterial
 var _carpet: ShaderMaterial
+var _water: ShaderMaterial
 var _growing: ShaderMaterial
 var _smoke: ShaderMaterial
 var _puff := SphereMesh.new()
@@ -32,7 +35,13 @@ func _init() -> void:
 
 
 func strength(effect: String) -> float:
-	return _effects.get(effect, 1.0)
+	return _effects.get(effect, 1.0) * less.get(effect, 1.0)
+
+
+## For weaker graphics cards: `shares` says how much of each effect is left.
+func thin(shares: Dictionary) -> void:
+	less = shares
+	water().set_shader_parameter("lively", strength("water"))
 
 
 ## For a mesh's surface, by the name its material has in the model.
@@ -66,6 +75,24 @@ func carpet() -> ShaderMaterial:
 	return _carpet
 
 
+## The sea. Its colours are the look test's, and the same in every season.
+func water() -> ShaderMaterial:
+	if _water == null:
+		_water = ShaderMaterial.new()
+		_water.shader = load("res://client/look/shaders/water.gdshader")
+		_water.set_shader_parameter("shallow", palette.color("clothes_cool-light"))
+		_water.set_shader_parameter("deep", palette.color("clothes_cool").darkened(0.06))
+		_water.set_shader_parameter("wet_sand", wet_sand())
+		_water.set_shader_parameter("foam", palette.color("snow"))
+		_water.set_shader_parameter("glint", palette.color("lamplight-light"))
+		_water.set_shader_parameter("lively", strength("water"))
+	return _water
+
+
+func wet_sand() -> Color:
+	return palette.color("path").lerp(palette.color("timber"), 0.34)
+
+
 ## The season has changed: the ground and its grass always have the same colours.
 func color_ground() -> void:
 	for paint: ShaderMaterial in [_ground, _carpet]:
@@ -74,6 +101,7 @@ func color_ground() -> void:
 		for key: String in ["grass", "near_hills"]:
 			paint.set_shader_parameter(key, palette.color(key))
 		paint.set_shader_parameter("path_color", palette.color("path"))
+		paint.set_shader_parameter("wet_sand", wet_sand())
 		paint.set_shader_parameter("stone_color", palette.color("stone"))
 		var meadow := palette.color("grass").lerp(palette.color("green"), 0.42)
 		paint.set_shader_parameter("meadow", meadow)
