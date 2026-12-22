@@ -23,7 +23,7 @@ Written by lead in the night of 2026-12-22, for the artist and the builder. Grae
 | `hearth`, `lamp` | smoke at the `smoke` spot, warm windows at the `light` spots |
 | a field's `state` | the part `empty`, `planted`, `growing` or `ripe` |
 | `resources` at a place | `full`, `half` or `empty` |
-| the techs `timber_framing`, `masonry`, `roof_tiles` | the neater set, for new and repaired houses only |
+| the techs `timber_framing`, `masonry`, `roof_tiles` | the neater set, for new and repaired houses only. The place saves the look it was built with, and older saves get the plain one |
 
 The door looks towards the well, turned in steps of 90 degrees so that the footprint stays right.
 

@@ -39,7 +39,7 @@ An island in the sea. Three families wash ashore with a broken boat and a few cr
 | **Phone panel** | the same world as cards, a map, letters and chats | anything the PC app must do first |
 | **Alert watcher** | turns a few events into pushes | wakes the world up |
 
-The sim must be able to run a whole year with the brain switched off. People then live by routine: no talks, no letters, no news. That stays a test.
+The sim must be able to run a whole year with the brain switched off. People then live by routine: no talks, no letters, no news, and nobody new falls in love, because courting comes from their plans. A brain that's gone for long is an alert (#386), not a way to play. That stays a test.
 
 ## What happens in which order
 
@@ -75,7 +75,7 @@ Read from the code on the builder's newest branch. **Bold** is planned.
 
 ### Three rules for everything new
 
-- **Daily work is a function of its own** (`day(world)`), called once a day at its hour. Most systems already work once a day, but each checks the clock itself. It keeps ticks cheap, and a time skip (phase 10) can later call only the daily parts.
+- **Daily work is a function of its own,** `midnight(world)` or `morning(world)`, called from one list whose order is written down. Today each system checks the clock itself. It keeps ticks cheap. A time skip (phase 10) can use it too, but needs more: most daily parts add up minutes that were counted before, so a skip also has to guess a normal day for each person.
 - **Work is spread out.** Nothing loops over every pair of people every tick.
 - **Chance comes from the world's seed,** so a test world repeats itself.
 
@@ -108,6 +108,8 @@ Today an event is a chronicle line, a memory and sometimes a history entry, writ
 - **where and who** let the app show it at the right spot and play a sound.
 - **cause** is `god`, `nature`, a person, or `unknown`. A storm he sent and a storm that came by itself have the same effect and a different cause.
 
+The world's signals stay for logic (a death frees a bed). Happenings are only for telling. The text is written in the code, because names and plurals need it, and who hears of it is one of a few fixed words.
+
 One list then feeds everything: the chronicle, history, memories, news, pushes, sounds, the little scenes in the app, and what a taboo or a feud can blame. A new kind of event becomes a data file instead of code in six places.
 
 ### 2. The ground: one grid under the island
@@ -115,10 +117,10 @@ One list then feeds everything: the chronicle, history, memories, news, pushes, 
 The island is flat, but floods want low fields, terraforming wants hills, the art wants soft slopes, and paths should wear in where people walk. One grid of 2 by 2 metres over the island (60 by 60 cells) holds for each cell:
 
 - its **height**, soft hills made from the world's seed, and flat enough around the well to build on
-- how **trodden** it is: a little more with each walk across it, slowly less over the seasons
+- how **trodden** it is: a little more with each walk across it, slowly less over the seasons. A walk counts its cells once, from its route, so it's the same when nobody watches. It only shows: walking on a path isn't faster
 - whether it's **water**
 
-People still walk on a flat map, so nothing in the path finder changes. The app lifts everything to the right height. Floods hit the low cells, new paths appear by themselves, and terraforming changes cells. It's sent once when a client connects, then once a day if something changed. This is the design note that #331 asks for, only earlier, because weather, floods and the art need it first.
+People still walk on a flat map, so nothing in the path finder changes. The app lifts everything to the right height. Floods hit the low cells, new paths appear by themselves, and terraforming changes cells. All of it is whole numbers, so saves stay exact. The ground under a building is levelled when its site starts. A client gets all of it when it connects, and later only the cells that changed. This is the design note that #331 asks for, only earlier, because weather, floods and the art need it first.
 
 ## The gaps, settled
 
@@ -126,7 +128,7 @@ Lead's calls, by the inventory's numbers. Each goes into its issue.
 
 | # | Where two things touch | What happens |
 | --- | --- | --- |
-| 2.1 | flood and field | the lowest cells of the ground flood. New fields prefer higher ground when there's a choice |
+| 2.1 | flood and field | the lowest cells of the ground flood. Fields stay close to the middle, and a new world is checked for enough higher ground there |
 | 2.2 | a law or taboo and his order | he wins. Breaking a village rule for him is one more cost in the pushback score, so they may grumble, or ask to be let off |
 | 2.3 | more villages, one brain | one world, one sim, one brain. Each thought carries its village. Order: him, then the village he's looking at, then the others in turn |
 | 2.4 | live chat and the queue | a chat answer ranks like a command. One chat at a time, and it doesn't use one of the 20 places, so nobody loses their morning plan |
@@ -141,7 +143,7 @@ Lead's calls, by the inventory's numbers. Each goes into its issue.
 | 2.13 | supporting a leader | a button and a command, not a power. It moves trust a little, both ways |
 | 2.14 | a sentence of extra work | same limits as work for a debt: a few days a season, never for children. He can pardon |
 | 2.15 | pushes | one table: births, weddings, deaths, arrivals: at most one an hour, held at night. An era change: at once. Letters: one a day, held at night |
-| 2.16 | skipping time | see the `day(world)` rule |
+| 2.16 | skipping time | see the first rule under "Three rules for everything new". Phase 10 plans the rest |
 | 2.17 | how the live world starts | a start is a data folder: `village` (today's) and `shipwreck`. The wreck is a place to sleep and a store, and it's taken apart for wood |
 | 2.18 | what picks a building's look | the era picks the set. Inside it, techs: straighter frames with `timber_framing`, stone with `masonry`, tiles with `roof_tiles`. Old houses change only when they're repaired, so you can see a village's age |
 
@@ -157,7 +159,7 @@ One model does all the thinking, so this decides how big the world can get. Meas
 
 The 80: a plan and a reflection for each of about 25 thinkers, some 20 talks, a few scholars' ideas, the news and a few letters.
 
-- **One village is no problem.** There's room for livelier people: more talks, longer chats.
+- **One village fits, but not all at once.** Everyone asks for a plan at 06:00, and the queue holds 20, so with 25 thinkers some would lose theirs every day. They'll plan during the night instead (#391). Then there's room for livelier people: more talks, longer chats.
 - **Unwatched, the model could carry about 8 to 10 such villages** (*estimate*). With the app open it's about 3. That's why villages he isn't looking at should think less, and why the optimization research comes before phase 12.
 - **Every new feature says what it costs.** Rules first. A thought only where someone's choice or words matter. Leader's speech, chat and letters are the only new ones up to phase 9.
 
@@ -190,14 +192,15 @@ The 21 gaps, grouped so that they become a few contracts instead of 21:
 
 ## The order of work
 
-1. **Merge the stack:** weddings, births, news, alerts, fields, self-building, trades, then techs and the Living world pieces that are ready.
+1. **Merge the stack,** cut at lamp oil (#341). Nothing new goes on top until its 23 branches are in main: weddings, births, news, alerts, fields, self-building, trades, techs and the Living world pieces that are ready.
 2. **Happenings,** right after the stack, before eras, boats and omens each invent their own.
-3. **Sky, then ground** (#344, then the grid), then floods and mud (#345).
-4. The rest of Living world, with its check at 15 and at 30 people.
-5. **Powers and talking,** then **Eras,** then **Society.**
-6. **The art comes in alongside:** first buildings, then people, then seasons and weather. See the other page.
-7. **The live-server work** starts during Society, so the rehearsal can run for a month while the last art is made.
-8. **Optimization research** now, on paper. It decides how phase 12 looks.
+3. **Plans at night** (#391), and `doing` and `carrying` for the art (#382), which is small.
+4. **Sky, then ground** (#344, then the grid), then floods and mud (#345).
+5. The rest of Living world (taboos, tides, animals, boats), with its check at 15 and at 30 people.
+6. **Powers and talking,** then **Eras,** then **Society.**
+7. **The art comes in alongside:** first buildings, then people, then seasons and weather. See the other page.
+8. **The live-server work** starts during Society, so the rehearsal can run for a month while the last art is made.
+9. **Optimization research** now, on paper. It decides how phase 12 looks.
 
 ## For Graeson
 
