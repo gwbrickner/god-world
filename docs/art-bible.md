@@ -107,8 +107,7 @@ A tint over the whole scene, on top of any season. It's never a separate set of 
 | Adult villager | 1.1 tall, the head about a third of it |
 | Child | 0.7 tall |
 | Door | 1.5 tall, 0.8 wide |
-| House | 4 by 5, walls 2.2, a 45 degree roof |
-| Storehouse | 5 by 6 |
+| Buildings | the `footprint` in `content/buildings/<id>.json`, walls about 2.2, roofs about 45 degrees |
 | Tree | 3 to 5 tall |
 
 People and doors are the same size everywhere, because that's how the eye judges the rest.
@@ -144,6 +143,22 @@ People and doors are the same size everywhere, because that's how the eye judges
 | A few deliberate marks of wear | Dirt and noise on everything |
 | Rich detail with a reason, and calm land around it | Clutter, rivets and random detail |
 | Icons drawn in our style | Emoji, stock icons, gradient washes, glossy plastic |
+
+## Made to fit the game
+
+Graeson: "make sure that the models are easily reusable and stuff, obviously we have to think abt how this will all fit together in the actual game world later". So a model isn't a picture, it's a part.
+
+- **Size comes from the game.** A building fills its `footprint` (`w` along x, `d` along z, in metres): house 6 by 5, storehouse 5 by 4, workshop 5 by 5, bakery 6 by 6, drying rack 3 by 2, field 8 by 6. Walls stay inside it. Roofs and flower boxes may stick out up to 0.6, above head height or against the wall. A place without a footprint fits its `radius`.
+- **Origin on the ground, in the middle** of the footprint. Y is up, the front (the door) looks along +z. No scale or rotation left on the root, so it drops in at the game's position.
+- **The name is the content id:** `house.glb`, `well.glb`, `farmer.glb`. Variants add a number, `house_03.glb`.
+- **Building stages are the game's.** A building is split into parts named like its `stages` (`foundation`, `walls`, `roof`), so it can grow while people work on it.
+- **States are parts too,** named by the game's words: a field `empty`, `planted`, `growing`, `ripe`; a berry bush `full`, `half`, `empty`; a fence `whole`, `broken`.
+- **Marked spots,** as empty nodes with the same names everywhere: `door`, `smoke`, `light` (each window and lamp), `seat`, `work` (where someone stands to use it), and on people `hand_left`, `hand_right`, `back`, `head`.
+- **Things made to be combined.** Yard props are models of their own (`barrel`, `woodpile`, `bench`, `fence`), never baked into a house, so the game can place them. A tool goes in any hand, a load on any back.
+- **One kit, one palette, few materials.** Every model uses the shared materials and `palette.json`, so a season, night or snow changes everything at once without touching a model.
+- **People are one skeleton** for each size, so an animation made once works for all of them.
+- **Levels of detail** in every file: `_lod0`, `_lod1`, `_lod2`.
+- **A test checks it** in CI: the name exists in `content/`, the size fits the footprint, the origin and the marked spots are there, and the triangles are within budget.
 
 ## How something gets in
 
