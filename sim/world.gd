@@ -184,6 +184,9 @@ var is_light: bool:
 ## Entity id -> Entity.
 var entities: Dictionary[String, Entity] = {}
 
+var _lists := {}  # kind -> its entities, see entities_of()
+var _listed := 0  # how many entities there were for them
+
 var _tick := 0
 var _is_light := false
 
@@ -333,6 +336,7 @@ func spawn(kind: String, id: String) -> Entity:
 	entity.kind = kind
 	entity.id = id
 	entities[id] = entity
+	_lists.clear()
 	if entity is Place:
 		entity.look = Place.look_from("%s %s" % [world_id, id])
 		_new_places.append(entity)
@@ -342,16 +346,24 @@ func spawn(kind: String, id: String) -> Entity:
 ## Only for a site that nobody will finish. Villagers find their ways without it from now on.
 func remove_place(place: Place) -> void:
 	entities.erase(place.id)
+	_lists.clear()
 	_path_finder = null
 	_new_places.assign(entities_of("place"))
 
 
+## A list of their own, in the order they came. They're asked for many times a tick, so they're
+## kept until somebody comes or goes.
 func entities_of(kind: String) -> Array[Entity]:
-	var found: Array[Entity] = []
-	for id in entities:
-		if entities[id].kind == kind:
-			found.append(entities[id])
-	return found
+	if entities.size() != _listed:
+		_lists.clear()
+		_listed = entities.size()
+	if kind not in _lists:
+		var found: Array[Entity] = []
+		for id in entities:
+			if entities[id].kind == kind:
+				found.append(entities[id])
+		_lists[kind] = found
+	return _lists[kind].duplicate()
 
 
 ## Points around a place where a villager can stand.
@@ -418,6 +430,7 @@ func restore(saved: Dictionary) -> String:
 	world_id = saved["world_id"]
 	_tick = saved_tick
 	entities.clear()
+	_lists.clear()
 	_path_finder = null
 	_new_places.clear()
 	for row: Dictionary in saved["entities"]:
