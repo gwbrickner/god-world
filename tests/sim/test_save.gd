@@ -166,7 +166,11 @@ func test_save_format_v6() -> void:
 				"value": '{"from":-1,"seen":[],"told":false,"until":-1}',
 				"type": "text"
 			},
-			{"key": "powers", "value": '{"bringing":[],"count":0,"gifts":[]}', "type": "text"},
+			{
+				"key": "powers",
+				"value": '{"bringing":[],"count":0,"gifts":[],"thanked":{},"thanked_day":-1}',
+				"type": "text"
+			},
 			{"key": "reputation", "value": '{"scores":{},"today":{}}', "type": "text"},
 			{"key": "requests_made", "value": "0", "type": "text"},
 			{"key": "save_version", "value": "12", "type": "text"},
