@@ -136,7 +136,7 @@ These run by rule, without a thought. Each has its numbers under the name in bra
 - **Guilds** (`guilds`): four adults with one trade form a guild with a master. They teach each other, and shift a little who takes up the trade.
 - **Lamps and hearths** (`light`, `hearth`): a house with lamp oil sits up until 22:30, and the others go to bed at 21:30.
 
-To see how a village does over years without a model: `godot --headless --path sim -s $PWD/tests/sim/year.gd -- <years>` (more options in the file).
+To see how a village does over years without a model: `godot --headless --path sim -s $PWD/tests/sim/year.gd -- <years>` (more options in the file). Several worlds at once run on GitHub instead: `gh workflow run village-runs.yml -f branch=<branch> -f years=2 -f people="15 30" -f seeds="ada bea"`. Each world gets a table in the run's summary, and its log is kept for 14 days.
 
 ### While you were away
 
