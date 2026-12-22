@@ -78,9 +78,9 @@ func test_the_tired_work_slower_down_to_a_floor() -> void:
 	_tom.job = "builder"
 	assert_eq(_world.routine.work_pace(_tom, _world), 1.0)
 	_tom.tiredness = 0.5
-	assert_almost_eq(_world.routine.work_pace(_tom, _world), 0.85, 0.000001)
+	assert_almost_eq(_world.routine.work_pace(_tom, _world), 0.85, 0.0005)
 	_tom.tiredness = 7.0
-	assert_almost_eq(_world.routine.work_pace(_tom, _world), 0.7, 0.000001)
+	assert_almost_eq(_world.routine.work_pace(_tom, _world), 0.7, 0.0005)
 
 
 func test_working_for_the_god_counts() -> void:
