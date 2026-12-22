@@ -27,6 +27,7 @@ func _soak(save_dir: String) -> bool:
 	var here: String = get_script().resource_path.get_base_dir()
 	var invariants_script: GDScript = load(here.path_join("invariants.gd"))
 	var config := Content.load_object("config", "world")
+	config["accidents"]["on"] = false  # this is about hunger, and nobody may be in bed
 	config["starting_stock"] = {}
 	var world := NewWorld.create(config)
 	if not NewWorld.populate(world).is_empty():

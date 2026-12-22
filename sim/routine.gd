@@ -32,6 +32,7 @@ const SLEEP := "sleep"
 const TALK := "talk"
 
 const FULL := 100.0
+const PACE_STEP := 1.0 / 1024.0
 const MINUTES_PER_HOUR := 60.0
 
 ## A need scores by how far it is below its own `act_below` (content/needs/).
@@ -169,12 +170,13 @@ func hunger_a_day() -> float:
 
 
 ## How fast they work, as a share of the usual: slower while they're very hungry, tired (#316)
-## or a child.
-## Known techs can make a job faster (#310).
+## or a child. Known techs can make a job faster (#310). In small exact steps, because it's
+## added up every minute, and a save has to have exactly the same sum.
 func work_pace(villager: Villager, world: RefCounted) -> float:
 	var pace: float = work.pace_of(villager) * world.techs.work_speed(villager.job)
 	pace *= world.tiredness.work_factor(villager)
-	return pace * (_hungry_pace if is_very_hungry(villager) else 1.0)
+	pace *= _hungry_pace if is_very_hungry(villager) else 1.0
+	return snappedf(pace, PACE_STEP)
 
 
 ## Asks for a plan when they get up, and forgets what's left of it at bedtime.
