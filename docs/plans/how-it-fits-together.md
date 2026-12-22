@@ -202,11 +202,11 @@ The 21 gaps, grouped so that they become a few contracts instead of 21:
 8. **The live-server work** starts during Society, so the rehearsal can run for a month while the last art is made.
 9. **Optimization research** now, on paper. It decides how phase 12 looks.
 
-## For Graeson
+## Graeson's answers
 
-Four things here are game design, so they're his:
+He answered all four on 2026-12-22 (decision 0054):
 
-1. **The first night (his call).** Where do they sleep before the first house? Lead's pick: under a sail at the wreck, which is a poor bed and a small store, and which they later take apart. The other ways: no shelter at all, so the first days are hard and someone may fall ill, or one ready-made hut on the island.
-2. **How big one village gets (his call).** Now births stop at 30. Lead's pick: 30 until the first real months are played, then more as techs allow (wells, bigger fields, stone houses). Or 30 for good, with new villages for growth. Or a bigger number from the start.
-3. **Bargaining (his call).** The design lets people answer an order with a counter-offer ("I'll do it if..."). It has no phase. Lead's pick: put it in Society, where the leader bargains for the village. Or with the live chat, for anyone. Or drop it.
-4. **How fast the world runs while he's away (his call, #392).** Decision 0045's 2 and 4.5 months to the next eras only hold at normal speed. Unwatched, the world runs three times slower, so they'd take about 6 months and more than a year. Lead's pick: the live world always runs at normal speed.
+1. **The first night:** under the sail at the wreck, a poor bed and a small store. Later they take the ship apart.
+2. **How big one village gets:** 30 first, then more as techs make room.
+3. **Bargaining:** the leader does it for the village, in Society.
+4. **While he's away:** the live world always runs at normal speed.
