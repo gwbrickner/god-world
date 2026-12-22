@@ -25,6 +25,7 @@ var _field: Place
 func before_each() -> void:
 	_config = Content.load_object("config", "world").duplicate(true)
 	_config["births"]["max_villagers"] = 0
+	_config["self_build"]["on"] = false  # only the fields a test puts there
 	_world = _new_world()
 	_field = _add_field()
 
