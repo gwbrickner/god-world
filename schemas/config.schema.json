@@ -62,7 +62,8 @@
     "wealth",
     "newcomers",
     "water",
-    "powers"
+    "powers",
+    "drift"
   ],
   "properties": {
     "id": {
@@ -3444,6 +3445,27 @@
           "minimum": 0,
           "maximum": 200,
           "description": "who is free and this near carries a gift to a store, in metres"
+        }
+      }
+    },
+    "drift": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "every_days",
+        "max_step"
+      ],
+      "description": "phase 7 (decision 0026, #293): how often and how far traits move. Placeholders.",
+      "properties": {
+        "every_days": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 28
+        },
+        "max_step": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 0.5
         }
       }
     }

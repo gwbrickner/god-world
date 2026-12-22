@@ -1,4 +1,6 @@
-"""Phone pushes for births, weddings and deaths in the staging world (decision 0040, #294).
+"""Phone pushes for what matters in the staging world, such as births, weddings and deaths (decision 0040, #294).
+
+Which kinds is in content/happenings/ (`push`).
 
     uv run --frozen python infra/village_alerts.py
 
@@ -7,6 +9,7 @@ the ntfy topic: this calls `infra/notify.sh village`, which reads it from outsid
 
 - At most one push per game hour. What happens in the same hour goes into the next one.
 - None at night (22:00 to 07:00 in --timezone). What happens then comes in one push at 07:00.
+  Only what is as rare as a new age goes out at any hour (`push_at_night`).
 - No push while --off-file exists. It's read before every push, so there's no restart.
 - What was in the history before it started is never pushed, also after a reconnect.
 """
@@ -27,6 +30,8 @@ ROOT = Path(__file__).resolve().parents[1]
 CLIENT = "ws://127.0.0.1:8770/v1/client"
 HAPPENINGS = ROOT / "content/happenings"
 KINDS = {kind["id"] for kind in map(json.loads, (p.read_text() for p in HAPPENINGS.glob("*.json"))) if kind.get("push")}
+
+AT_NIGHT = {p.stem for p in HAPPENINGS.glob("*.json") if json.loads(p.read_text()).get("push_at_night")}
 GAME_HOUR = 60  # ticks
 MAX_SUMMARY = 200  # notify.sh's limit
 RETRY_SECONDS = 10
@@ -39,7 +44,7 @@ class Alerts:
         self._timezone = timezone
         self._night = (night_start, night_end)
         self._seen: set[tuple] | None = None  # None until the first history message
-        self._waiting: list[str] = []
+        self._waiting: list[tuple[str, bool]] = []  # the text, and whether it may go out at night
         self._last_tick: int | None = None
 
     def heard(self, entries: list[dict], older: bool = False) -> None:
@@ -50,7 +55,7 @@ class Alerts:
             return
         for key, entry in zip(keys, entries, strict=True):
             if key not in self._seen and entry["kind"] in KINDS:
-                self._waiting.append(entry["text"])
+                self._waiting.append((entry["text"], entry["kind"] in AT_NIGHT))
             self._seen.add(key)
 
     def is_night(self, now: datetime) -> bool:
@@ -60,14 +65,15 @@ class Alerts:
 
     def due(self, tick: int, now: datetime) -> str | None:
         """The push to send now, if there is one. `tick` is the world's, `now` the real time."""
-        if not self._waiting or self.is_night(now):
+        night = self.is_night(now)
+        ready = [text for text, may_wake in self._waiting if may_wake or not night]
+        if not ready:
             return None
         if self._last_tick is not None and 0 <= tick - self._last_tick < GAME_HOUR:
             return None  # a tick that went back is a world loaded from an older save
         self._last_tick = tick
-        summary = summarize(self._waiting)
-        self._waiting = []
-        return summary
+        self._waiting = [one for one in self._waiting if one[0] not in ready]
+        return summarize(ready)
 
     def drop(self) -> None:
         """Forgets what's waiting, while alerts are off."""

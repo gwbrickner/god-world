@@ -69,9 +69,13 @@ static func world_static(world: RefCounted) -> Dictionary:
 	var villagers := []
 	for villager: Villager in world.entities_of("villager"):
 		villagers.append({"id": villager.id, "name": villager.name, "family": villager.family})
-	var body := {"island_radius": world.island_radius, "places": places, "villagers": villagers}
-	body["powers"] = world.powers.describe()
-	return body
+	return {
+		"island_radius": world.island_radius,
+		"places": places,
+		"villagers": villagers,
+		"era": world.eras.describe(),
+		"powers": world.powers.describe(),
+	}
 
 
 static func snapshot(world: RefCounted, speed: Speed) -> Dictionary:
@@ -101,6 +105,9 @@ static func snapshot(world: RefCounted, speed: Speed) -> Dictionary:
 	var requests: Array = world.requests.describe(world)
 	if not requests.is_empty():
 		body["requests"] = requests
+	body["era"] = world.eras.describe()
+	if world.eras.is_festival(world):
+		body["festival"] = {"until_tick": world.eras.festival_until}
 	if world.weather.is_on:
 		body["weather"] = world.weather.describe(world)
 	if not world.powers.gifts.is_empty():
@@ -351,6 +358,8 @@ static func _wedding_text(villager: Villager, world: RefCounted) -> String:
 
 
 static func _standing_text(villager: Villager, world: RefCounted) -> String:
+	if world.eras.is_celebrating(villager, world):
+		return "celebrating the new age"
 	if villager.activity == "wander" and not villager.place.is_empty():
 		return (
 			"at home"

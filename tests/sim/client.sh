@@ -18,6 +18,9 @@ trap cleanup EXIT
 
 fail() { echo "CLIENT FAIL: $*" >&2; cat "$TMP"/*.log >&2; exit 1; }
 
+# The app has its models only in a project that was imported once. Twice: see unit.sh.
+import() { timeout 300 "$GODOT" --headless --path "$ROOT/sim" --import >"$TMP/import" 2>&1; }
+import || import || { cat "$TMP/import" >&2; fail "the project doesn't import"; }
 "$UV" sync --frozen --quiet --project "$ROOT" || fail "can't install the Python packages"
 "$ROOT/.venv/bin/python" "$ROOT/tests/sim/fake_brain.py" >"$TMP/brain.log" 2>&1 &
 BRAIN_PID=$!
@@ -53,6 +56,7 @@ done
 timeout 60 "$GODOT" --headless --path "$ROOT/sim" -- --self-test "ws://127.0.0.1:$port/v1/client" >"$TMP/app.log" 2>&1 \
   || fail "client self-test failed"
 grep -q '^self-test: the client works' "$TMP/app.log" || fail "client self-test didn't say it worked"
+grep -qE '^self-test: [1-9][0-9]* of [0-9]+ places have a model' "$TMP/app.log" || fail "the client found no models"
 for bad in "" "not an address"; do
   timeout 60 "$GODOT" --headless --path "$ROOT/sim" -- --self-test "$bad" >"$TMP/bad.log" 2>&1
   [ $? -eq 1 ] || fail "client self-test accepted the address '$bad'"

@@ -691,5 +691,9 @@
     "build_pace": 2,
     "build_hours": 24,
     "fetch_within": 60
+  },
+  "drift": {
+    "every_days": 7,
+    "max_step": 0.05
   }
 }

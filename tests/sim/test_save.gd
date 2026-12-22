@@ -124,6 +124,11 @@ func test_save_format_v6() -> void:
 				"type": "text"
 			},
 			{
+				"key": "eras",
+				"value": '{"current":"medieval","due":false,"until":0}',
+				"type": "text"
+			},
+			{
 				"key": "feuds",
 				"value": '{"families":{},"feuding":[],"flared_day":-1,"people":{}}',
 				"type": "text"

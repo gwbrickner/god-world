@@ -406,7 +406,8 @@ func _stay_home(villager: Villager, world: RefCounted) -> void:
 func _works(villager: Villager, villagers: Array, world: RefCounted) -> bool:
 	if villager.activity != Work.WORK and _score(villager, villager.activity, world) == BUSY_SCORE:
 		return false
-	if world.is_bedtime() or not work.has_work(villager, world):
+	var is_off: bool = world.is_bedtime() or world.eras.is_festival(world)
+	if is_off or not work.has_work(villager, world):
 		return false
 	if world.weather.is_storming() and not Jobs.is_indoors(villager.job):
 		return false
@@ -462,16 +463,17 @@ func _seek_company(villager: Villager, villagers: Array, world: RefCounted) -> v
 		villager.walk_beside(company, _talk_radius / 2.0, world)
 
 
-## Gifts from the god, water, and what the sea left come before anything they planned.
-static func _spends_it_on_something(villager: Villager, world: RefCounted) -> bool:
-	return [world.powers, world.water, world.tide].any(
+## What comes before anything they planned: gifts from the god, water, a
+## festival, then what the sea left on the beach.
+static func _has_something_on(villager: Villager, world: RefCounted) -> bool:
+	return [world.powers, world.water, world.eras, world.tide].any(
 		func(what: RefCounted) -> bool: return what.spend(villager, world)
 	)
 
 
 ## Stays a while after arriving somewhere, then moves on.
 func _spend_free_time(villager: Villager, world: RefCounted) -> void:
-	if _spends_it_on_something(villager, world):
+	if _has_something_on(villager, world):
 		return
 	if villager.goals.is_empty() and _keeps_company(villager, world):
 		return

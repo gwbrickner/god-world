@@ -20,12 +20,12 @@ These are settled as of the first planning session.
 | Where the world runs | Headless on the DL360, always on, whether or not the PC is on |
 | AI | Local LLM on the server, CPU-only to start (64 GB RAM) |
 | Normal speed | 1 game day = about 2 real hours |
-| Idle speed | Slower than normal when nobody is connected |
+| Speed while nobody is connected | Normal, for the live world (decision 0054). Slower on staging and test worlds |
 | Fast-forward | Yes, for long projects and moving between eras |
 | Calendar | Short years: 4 seasons x 10 days |
 | Life cycle | Full generations: aging, kids, death |
 | Starting population | 8 villagers in 3 families |
-| Population cap | About 30 on the island while the LLM is CPU-only |
+| Population cap | 30 in a village at first. Techs like wells, better fields and stone houses make room for more (decision 0054) |
 | Map | One island to start, a bigger continent with several villages later |
 | New villages | Settlers decide on their own when to leave and found one |
 | Villages | Each one can be addressed on its own and shown more or less favor |
@@ -62,7 +62,7 @@ The world simulation lives on the server and never stops. The PC app and phone p
 
 | Mode | 1 game day takes | When it’s used |
 | --- | --- | --- |
-| Idle | about 6 real hours (to tune) | Nobody connected, the “they just exist” state |
+| Idle | about 6 real hours (to tune) | Staging and test worlds with nobody connected. The live world stays at normal (decision 0054) |
 | Normal | 2 real hours | You’re watching or playing |
 | Fast-forward | 10 to 30 real minutes | Long build projects, waiting out a winter |
 | Time skip | seconds | Jumping years ahead, era transitions |
@@ -94,7 +94,7 @@ Every villager is a game object with stats the engine runs every tick, plus a mi
 - **Relationships:** a score for each pair of villagers, giving friendships, rivalries and marriages.
 - **Life cycle:** child (learns, can’t work), adult, elder, death. Kids inherit a mix of their parents’ traits and a head start on family skills. Notable lives go into the village chronicle.
 
-Starting population is 8 villagers in 3 families. The cap (about 30 while CPU-only) is set by the thought budget and grows with better hardware.
+Starting population is 8 villagers in 3 families. The cap is 30 at first. It's set by food and the thought budget, and grows with techs (decision 0054).
 
 ## The AI brain
 
@@ -151,7 +151,7 @@ When a command clashes with a villager’s needs, values or safety, they don’t
 | --- | --- | --- |
 | Comply | Reasonable order, or high trust | Does it, no mood change |
 | Comply grudgingly | Order costs them, but fear or trust is high enough | Works slower, mood drops, remembers it |
-| Negotiate | Order costs them and they think you’ll deal | Posts a counter-offer to the request board (“we’ll build it if you end the drought”) |
+| Negotiate | Order costs the village and the leader thinks you’ll deal | The leader posts a counter-offer to the request board (“we’ll build it if you end the drought”). Comes with Society (decision 0054) |
 | Refuse | Order is dangerous or unfair, low fear | Doesn’t do it, and may tell others why |
 | Protest | Enough villagers refuse the same order | Village-wide stoppage until you answer |
 

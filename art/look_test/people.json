@@ -20,7 +20,7 @@
       "green",
       "path",
       "wall_shaded",
-      "roof_edge",
+      "clay",
       "hair_3",
       "stone",
       "wall_lit"
@@ -37,7 +37,7 @@
       "lamplight",
       "green",
       "snow",
-      "roof",
+      "orange",
       "stone"
     ]
   },
@@ -127,9 +127,20 @@
     "headscarf"
   ],
   "bodies": {
+    "adult": {
+      "side": 0.035
+    },
     "elder": {
       "spine": 15,
-      "neck": -11
+      "neck": -11,
+      "side": 0.035
+    },
+    "child": {
+      "side": 0.11
+    },
+    "small_child": {
+      "side": 0.165,
+      "back": 0.025
     }
   },
   "poses": {
@@ -153,6 +164,28 @@
         -0.1,
         -1,
         0.35
+      ]
+    },
+    "hold_out": {
+      "arm_left": [
+        0.55,
+        -1,
+        0.05
+      ],
+      "fore_left": [
+        0.1,
+        -1,
+        0.5
+      ],
+      "arm_right": [
+        -1.0,
+        -0.8,
+        0.45
+      ],
+      "fore_right": [
+        -0.75,
+        -0.3,
+        1
       ]
     },
     "hold": {
@@ -261,7 +294,7 @@
         0.19
       ],
       "wrist_right": 58,
-      "left_on_tool": -0.1,
+      "left_on_tool": 0.12,
       "leg_left": -22,
       "leg_right": 20
     },

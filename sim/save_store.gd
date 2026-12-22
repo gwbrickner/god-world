@@ -133,6 +133,7 @@ func _write_rows(db: Object, world: RefCounted) -> bool:
 	meta["requests_made"] = world.requests.made
 	meta["self_build_on"] = int(world.self_build.is_on)
 	meta["seed"] = JSON.stringify(world.farming.save_seed())
+	meta["eras"] = JSON.stringify(world.eras.save_state(), "", true, true)
 	meta["reputation"] = JSON.stringify(world.reputation.save_state(), "", true, true)
 	meta["feuds"] = JSON.stringify(world.feuds.save_state(), "", true, true)
 	meta["weather"] = JSON.stringify(world.weather.save_state(), "", true, true)
@@ -296,6 +297,7 @@ func _read_rows(db: Object) -> Dictionary:
 	}
 	saved.merge(families)
 	saved["seed"] = JSON.parse_string(meta.get("seed", "{}"))  # new in #318
+	saved["eras"] = JSON.parse_string(meta.get("eras", "{}"))  # new in #312
 	saved["reputation"] = JSON.parse_string(meta.get("reputation", "{}"))  # new in #338
 	saved["feuds"] = JSON.parse_string(meta.get("feuds", "{}"))  # new in #339
 	saved["weather"] = JSON.parse_string(meta.get("weather", "{}"))  # new in #344

@@ -55,6 +55,8 @@ tr -d '\r' <"$TMP/client.log" | (cd "$ROOT" && "$UV" run --frozen python tests/s
 if [ "${CLIENT_SELF_TEST:-0}" = 1 ]; then
   timeout 90 "$EXE" --headless --log-file "$(win "$TMP/self-test.log")" -- --self-test "ws://127.0.0.1:$port/v1/client" \
     || fail "exported client self-test failed"
+  grep -qE '^self-test: [1-9][0-9]* of [0-9]+ places have a model' "$TMP/self-test.log" \
+    || fail "the exported client has no models"
 else
   echo "windows: the client has no --self-test yet (#21); skipped"
 fi
