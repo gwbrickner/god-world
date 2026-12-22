@@ -1,0 +1,1399 @@
+{
+  "gestures": [
+    4,
+    [
+      [
+        "wave",
+        3.9,
+        0.5,
+        [
+          {
+            "who": {
+              "trade": "toolmaker",
+              "cut": "tunic",
+              "hair": "hair_short",
+              "skin": 1,
+              "top": "red",
+              "with": "none",
+              "doing": "stand",
+              "start": 0,
+              "still": true,
+              "gesture": "wave",
+              "gesture_at": 0.12
+            },
+            "at": [
+              -1.08,
+              0
+            ],
+            "turn": 25
+          },
+          {
+            "who": {
+              "trade": "toolmaker",
+              "cut": "tunic",
+              "hair": "hair_short",
+              "skin": 1,
+              "top": "red",
+              "with": "none",
+              "doing": "stand",
+              "start": 0,
+              "still": true,
+              "gesture": "wave",
+              "gesture_at": 0.3
+            },
+            "at": [
+              -0.36,
+              0
+            ],
+            "turn": 25
+          },
+          {
+            "who": {
+              "trade": "toolmaker",
+              "cut": "tunic",
+              "hair": "hair_short",
+              "skin": 1,
+              "top": "red",
+              "with": "none",
+              "doing": "stand",
+              "start": 0,
+              "still": true,
+              "gesture": "wave",
+              "gesture_at": 0.5
+            },
+            "at": [
+              0.36,
+              0
+            ],
+            "turn": 25
+          },
+          {
+            "who": {
+              "trade": "toolmaker",
+              "cut": "tunic",
+              "hair": "hair_short",
+              "skin": 1,
+              "top": "red",
+              "with": "none",
+              "doing": "stand",
+              "start": 0,
+              "still": true,
+              "gesture": "wave",
+              "gesture_at": 0.7
+            },
+            "at": [
+              1.08,
+              0
+            ],
+            "turn": 25
+          }
+        ]
+      ],
+      [
+        "nod",
+        3.9,
+        0.5,
+        [
+          {
+            "who": {
+              "trade": "baker",
+              "cut": "dress",
+              "hair": "hair_bun",
+              "skin": 2,
+              "top": "green",
+              "with": "none",
+              "doing": "stand",
+              "start": 0,
+              "still": true,
+              "gesture": "nod",
+              "gesture_at": 0.12
+            },
+            "at": [
+              -1.08,
+              0
+            ],
+            "turn": 25
+          },
+          {
+            "who": {
+              "trade": "baker",
+              "cut": "dress",
+              "hair": "hair_bun",
+              "skin": 2,
+              "top": "green",
+              "with": "none",
+              "doing": "stand",
+              "start": 0,
+              "still": true,
+              "gesture": "nod",
+              "gesture_at": 0.3
+            },
+            "at": [
+              -0.36,
+              0
+            ],
+            "turn": 25
+          },
+          {
+            "who": {
+              "trade": "baker",
+              "cut": "dress",
+              "hair": "hair_bun",
+              "skin": 2,
+              "top": "green",
+              "with": "none",
+              "doing": "stand",
+              "start": 0,
+              "still": true,
+              "gesture": "nod",
+              "gesture_at": 0.5
+            },
+            "at": [
+              0.36,
+              0
+            ],
+            "turn": 25
+          },
+          {
+            "who": {
+              "trade": "baker",
+              "cut": "dress",
+              "hair": "hair_bun",
+              "skin": 2,
+              "top": "green",
+              "with": "none",
+              "doing": "stand",
+              "start": 0,
+              "still": true,
+              "gesture": "nod",
+              "gesture_at": 0.7
+            },
+            "at": [
+              1.08,
+              0
+            ],
+            "turn": 25
+          }
+        ]
+      ],
+      [
+        "shake_head",
+        3.9,
+        0.5,
+        [
+          {
+            "who": {
+              "trade": "scholar",
+              "cut": "robe",
+              "hair": "hair_long",
+              "skin": 3,
+              "top": "clothes_cool",
+              "with": "none",
+              "doing": "stand",
+              "start": 0,
+              "still": true,
+              "gesture": "shake_head",
+              "gesture_at": 0.12
+            },
+            "at": [
+              -1.08,
+              0
+            ],
+            "turn": 25
+          },
+          {
+            "who": {
+              "trade": "scholar",
+              "cut": "robe",
+              "hair": "hair_long",
+              "skin": 3,
+              "top": "clothes_cool",
+              "with": "none",
+              "doing": "stand",
+              "start": 0,
+              "still": true,
+              "gesture": "shake_head",
+              "gesture_at": 0.3
+            },
+            "at": [
+              -0.36,
+              0
+            ],
+            "turn": 25
+          },
+          {
+            "who": {
+              "trade": "scholar",
+              "cut": "robe",
+              "hair": "hair_long",
+              "skin": 3,
+              "top": "clothes_cool",
+              "with": "none",
+              "doing": "stand",
+              "start": 0,
+              "still": true,
+              "gesture": "shake_head",
+              "gesture_at": 0.5
+            },
+            "at": [
+              0.36,
+              0
+            ],
+            "turn": 25
+          },
+          {
+            "who": {
+              "trade": "scholar",
+              "cut": "robe",
+              "hair": "hair_long",
+              "skin": 3,
+              "top": "clothes_cool",
+              "with": "none",
+              "doing": "stand",
+              "start": 0,
+              "still": true,
+              "gesture": "shake_head",
+              "gesture_at": 0.7
+            },
+            "at": [
+              1.08,
+              0
+            ],
+            "turn": 25
+          }
+        ]
+      ],
+      [
+        "laugh",
+        3.9,
+        0.5,
+        [
+          {
+            "who": {
+              "trade": "healer",
+              "cut": "dress",
+              "hair": "hair_bun",
+              "skin": 4,
+              "top": "orange",
+              "with": "none",
+              "doing": "stand",
+              "start": 0,
+              "still": true,
+              "gesture": "laugh",
+              "gesture_at": 0.12
+            },
+            "at": [
+              -1.08,
+              0
+            ],
+            "turn": 25
+          },
+          {
+            "who": {
+              "trade": "healer",
+              "cut": "dress",
+              "hair": "hair_bun",
+              "skin": 4,
+              "top": "orange",
+              "with": "none",
+              "doing": "stand",
+              "start": 0,
+              "still": true,
+              "gesture": "laugh",
+              "gesture_at": 0.3
+            },
+            "at": [
+              -0.36,
+              0
+            ],
+            "turn": 25
+          },
+          {
+            "who": {
+              "trade": "healer",
+              "cut": "dress",
+              "hair": "hair_bun",
+              "skin": 4,
+              "top": "orange",
+              "with": "none",
+              "doing": "stand",
+              "start": 0,
+              "still": true,
+              "gesture": "laugh",
+              "gesture_at": 0.5
+            },
+            "at": [
+              0.36,
+              0
+            ],
+            "turn": 25
+          },
+          {
+            "who": {
+              "trade": "healer",
+              "cut": "dress",
+              "hair": "hair_bun",
+              "skin": 4,
+              "top": "orange",
+              "with": "none",
+              "doing": "stand",
+              "start": 0,
+              "still": true,
+              "gesture": "laugh",
+              "gesture_at": 0.7
+            },
+            "at": [
+              1.08,
+              0
+            ],
+            "turn": 25
+          }
+        ]
+      ],
+      [
+        "shrug",
+        3.9,
+        0.5,
+        [
+          {
+            "who": {
+              "trade": "fisher",
+              "cut": "tunic",
+              "hair": "hair_short",
+              "skin": 5,
+              "top": "clothes_cool",
+              "with": "none",
+              "doing": "stand",
+              "start": 0,
+              "still": true,
+              "gesture": "shrug",
+              "gesture_at": 0.12
+            },
+            "at": [
+              -1.08,
+              0
+            ],
+            "turn": 25
+          },
+          {
+            "who": {
+              "trade": "fisher",
+              "cut": "tunic",
+              "hair": "hair_short",
+              "skin": 5,
+              "top": "clothes_cool",
+              "with": "none",
+              "doing": "stand",
+              "start": 0,
+              "still": true,
+              "gesture": "shrug",
+              "gesture_at": 0.3
+            },
+            "at": [
+              -0.36,
+              0
+            ],
+            "turn": 25
+          },
+          {
+            "who": {
+              "trade": "fisher",
+              "cut": "tunic",
+              "hair": "hair_short",
+              "skin": 5,
+              "top": "clothes_cool",
+              "with": "none",
+              "doing": "stand",
+              "start": 0,
+              "still": true,
+              "gesture": "shrug",
+              "gesture_at": 0.5
+            },
+            "at": [
+              0.36,
+              0
+            ],
+            "turn": 25
+          },
+          {
+            "who": {
+              "trade": "fisher",
+              "cut": "tunic",
+              "hair": "hair_short",
+              "skin": 5,
+              "top": "clothes_cool",
+              "with": "none",
+              "doing": "stand",
+              "start": 0,
+              "still": true,
+              "gesture": "shrug",
+              "gesture_at": 0.7
+            },
+            "at": [
+              1.08,
+              0
+            ],
+            "turn": 25
+          }
+        ]
+      ],
+      [
+        "point",
+        3.9,
+        0.5,
+        [
+          {
+            "who": {
+              "trade": "toolmaker",
+              "cut": "tunic",
+              "hair": "hair_short",
+              "skin": 1,
+              "top": "red",
+              "with": "none",
+              "doing": "stand",
+              "start": 0,
+              "still": true,
+              "gesture": "point",
+              "gesture_at": 0.12
+            },
+            "at": [
+              -1.08,
+              0
+            ],
+            "turn": 25
+          },
+          {
+            "who": {
+              "trade": "toolmaker",
+              "cut": "tunic",
+              "hair": "hair_short",
+              "skin": 1,
+              "top": "red",
+              "with": "none",
+              "doing": "stand",
+              "start": 0,
+              "still": true,
+              "gesture": "point",
+              "gesture_at": 0.3
+            },
+            "at": [
+              -0.36,
+              0
+            ],
+            "turn": 25
+          },
+          {
+            "who": {
+              "trade": "toolmaker",
+              "cut": "tunic",
+              "hair": "hair_short",
+              "skin": 1,
+              "top": "red",
+              "with": "none",
+              "doing": "stand",
+              "start": 0,
+              "still": true,
+              "gesture": "point",
+              "gesture_at": 0.5
+            },
+            "at": [
+              0.36,
+              0
+            ],
+            "turn": 25
+          },
+          {
+            "who": {
+              "trade": "toolmaker",
+              "cut": "tunic",
+              "hair": "hair_short",
+              "skin": 1,
+              "top": "red",
+              "with": "none",
+              "doing": "stand",
+              "start": 0,
+              "still": true,
+              "gesture": "point",
+              "gesture_at": 0.7
+            },
+            "at": [
+              1.08,
+              0
+            ],
+            "turn": 25
+          }
+        ]
+      ],
+      [
+        "argue",
+        3.9,
+        0.5,
+        [
+          {
+            "who": {
+              "trade": "baker",
+              "cut": "dress",
+              "hair": "hair_bun",
+              "skin": 2,
+              "top": "green",
+              "with": "none",
+              "doing": "stand",
+              "start": 0,
+              "still": true,
+              "gesture": "argue",
+              "gesture_at": 0.12
+            },
+            "at": [
+              -1.08,
+              0
+            ],
+            "turn": 25
+          },
+          {
+            "who": {
+              "trade": "baker",
+              "cut": "dress",
+              "hair": "hair_bun",
+              "skin": 2,
+              "top": "green",
+              "with": "none",
+              "doing": "stand",
+              "start": 0,
+              "still": true,
+              "gesture": "argue",
+              "gesture_at": 0.3
+            },
+            "at": [
+              -0.36,
+              0
+            ],
+            "turn": 25
+          },
+          {
+            "who": {
+              "trade": "baker",
+              "cut": "dress",
+              "hair": "hair_bun",
+              "skin": 2,
+              "top": "green",
+              "with": "none",
+              "doing": "stand",
+              "start": 0,
+              "still": true,
+              "gesture": "argue",
+              "gesture_at": 0.5
+            },
+            "at": [
+              0.36,
+              0
+            ],
+            "turn": 25
+          },
+          {
+            "who": {
+              "trade": "baker",
+              "cut": "dress",
+              "hair": "hair_bun",
+              "skin": 2,
+              "top": "green",
+              "with": "none",
+              "doing": "stand",
+              "start": 0,
+              "still": true,
+              "gesture": "argue",
+              "gesture_at": 0.7
+            },
+            "at": [
+              1.08,
+              0
+            ],
+            "turn": 25
+          }
+        ]
+      ],
+      [
+        "look_up",
+        3.9,
+        0.5,
+        [
+          {
+            "who": {
+              "trade": "baker",
+              "cut": "dress",
+              "hair": "hair_bun",
+              "skin": 2,
+              "top": "green",
+              "with": "none",
+              "doing": "stand",
+              "start": 0,
+              "still": true,
+              "gesture": "look_up",
+              "gesture_at": 0.12
+            },
+            "at": [
+              -1.08,
+              0
+            ],
+            "turn": 25
+          },
+          {
+            "who": {
+              "trade": "baker",
+              "cut": "dress",
+              "hair": "hair_bun",
+              "skin": 2,
+              "top": "green",
+              "with": "none",
+              "doing": "stand",
+              "start": 0,
+              "still": true,
+              "gesture": "look_up",
+              "gesture_at": 0.3
+            },
+            "at": [
+              -0.36,
+              0
+            ],
+            "turn": 25
+          },
+          {
+            "who": {
+              "trade": "baker",
+              "cut": "dress",
+              "hair": "hair_bun",
+              "skin": 2,
+              "top": "green",
+              "with": "none",
+              "doing": "stand",
+              "start": 0,
+              "still": true,
+              "gesture": "look_up",
+              "gesture_at": 0.5
+            },
+            "at": [
+              0.36,
+              0
+            ],
+            "turn": 25
+          },
+          {
+            "who": {
+              "trade": "baker",
+              "cut": "dress",
+              "hair": "hair_bun",
+              "skin": 2,
+              "top": "green",
+              "with": "none",
+              "doing": "stand",
+              "start": 0,
+              "still": true,
+              "gesture": "look_up",
+              "gesture_at": 0.7
+            },
+            "at": [
+              1.08,
+              0
+            ],
+            "turn": 25
+          }
+        ]
+      ],
+      [
+        "cheer",
+        3.9,
+        0.5,
+        [
+          {
+            "who": {
+              "trade": "scholar",
+              "cut": "robe",
+              "hair": "hair_long",
+              "skin": 3,
+              "top": "clothes_cool",
+              "with": "none",
+              "doing": "stand",
+              "start": 0,
+              "still": true,
+              "gesture": "cheer",
+              "gesture_at": 0.12
+            },
+            "at": [
+              -1.08,
+              0
+            ],
+            "turn": 25
+          },
+          {
+            "who": {
+              "trade": "scholar",
+              "cut": "robe",
+              "hair": "hair_long",
+              "skin": 3,
+              "top": "clothes_cool",
+              "with": "none",
+              "doing": "stand",
+              "start": 0,
+              "still": true,
+              "gesture": "cheer",
+              "gesture_at": 0.3
+            },
+            "at": [
+              -0.36,
+              0
+            ],
+            "turn": 25
+          },
+          {
+            "who": {
+              "trade": "scholar",
+              "cut": "robe",
+              "hair": "hair_long",
+              "skin": 3,
+              "top": "clothes_cool",
+              "with": "none",
+              "doing": "stand",
+              "start": 0,
+              "still": true,
+              "gesture": "cheer",
+              "gesture_at": 0.5
+            },
+            "at": [
+              0.36,
+              0
+            ],
+            "turn": 25
+          },
+          {
+            "who": {
+              "trade": "scholar",
+              "cut": "robe",
+              "hair": "hair_long",
+              "skin": 3,
+              "top": "clothes_cool",
+              "with": "none",
+              "doing": "stand",
+              "start": 0,
+              "still": true,
+              "gesture": "cheer",
+              "gesture_at": 0.7
+            },
+            "at": [
+              1.08,
+              0
+            ],
+            "turn": 25
+          }
+        ]
+      ],
+      [
+        "duck",
+        3.9,
+        0.5,
+        [
+          {
+            "who": {
+              "trade": "healer",
+              "cut": "dress",
+              "hair": "hair_bun",
+              "skin": 4,
+              "top": "orange",
+              "with": "none",
+              "doing": "stand",
+              "start": 0,
+              "still": true,
+              "gesture": "duck",
+              "gesture_at": 0.12
+            },
+            "at": [
+              -1.08,
+              0
+            ],
+            "turn": 25
+          },
+          {
+            "who": {
+              "trade": "healer",
+              "cut": "dress",
+              "hair": "hair_bun",
+              "skin": 4,
+              "top": "orange",
+              "with": "none",
+              "doing": "stand",
+              "start": 0,
+              "still": true,
+              "gesture": "duck",
+              "gesture_at": 0.3
+            },
+            "at": [
+              -0.36,
+              0
+            ],
+            "turn": 25
+          },
+          {
+            "who": {
+              "trade": "healer",
+              "cut": "dress",
+              "hair": "hair_bun",
+              "skin": 4,
+              "top": "orange",
+              "with": "none",
+              "doing": "stand",
+              "start": 0,
+              "still": true,
+              "gesture": "duck",
+              "gesture_at": 0.5
+            },
+            "at": [
+              0.36,
+              0
+            ],
+            "turn": 25
+          },
+          {
+            "who": {
+              "trade": "healer",
+              "cut": "dress",
+              "hair": "hair_bun",
+              "skin": 4,
+              "top": "orange",
+              "with": "none",
+              "doing": "stand",
+              "start": 0,
+              "still": true,
+              "gesture": "duck",
+              "gesture_at": 0.7
+            },
+            "at": [
+              1.08,
+              0
+            ],
+            "turn": 25
+          }
+        ]
+      ],
+      [
+        "sulk",
+        3.9,
+        0.5,
+        [
+          {
+            "who": {
+              "trade": "fisher",
+              "cut": "tunic",
+              "hair": "hair_short",
+              "skin": 5,
+              "top": "clothes_cool",
+              "with": "none",
+              "doing": "stand",
+              "start": 0,
+              "still": true,
+              "gesture": "sulk",
+              "gesture_at": 0.12
+            },
+            "at": [
+              -1.08,
+              0
+            ],
+            "turn": 25
+          },
+          {
+            "who": {
+              "trade": "fisher",
+              "cut": "tunic",
+              "hair": "hair_short",
+              "skin": 5,
+              "top": "clothes_cool",
+              "with": "none",
+              "doing": "stand",
+              "start": 0,
+              "still": true,
+              "gesture": "sulk",
+              "gesture_at": 0.3
+            },
+            "at": [
+              -0.36,
+              0
+            ],
+            "turn": 25
+          },
+          {
+            "who": {
+              "trade": "fisher",
+              "cut": "tunic",
+              "hair": "hair_short",
+              "skin": 5,
+              "top": "clothes_cool",
+              "with": "none",
+              "doing": "stand",
+              "start": 0,
+              "still": true,
+              "gesture": "sulk",
+              "gesture_at": 0.5
+            },
+            "at": [
+              0.36,
+              0
+            ],
+            "turn": 25
+          },
+          {
+            "who": {
+              "trade": "fisher",
+              "cut": "tunic",
+              "hair": "hair_short",
+              "skin": 5,
+              "top": "clothes_cool",
+              "with": "none",
+              "doing": "stand",
+              "start": 0,
+              "still": true,
+              "gesture": "sulk",
+              "gesture_at": 0.7
+            },
+            "at": [
+              1.08,
+              0
+            ],
+            "turn": 25
+          }
+        ]
+      ],
+      [
+        "shiver",
+        3.9,
+        0.5,
+        [
+          {
+            "who": {
+              "trade": "toolmaker",
+              "cut": "tunic",
+              "hair": "hair_short",
+              "skin": 1,
+              "top": "red",
+              "with": "none",
+              "doing": "stand",
+              "start": 0,
+              "still": true,
+              "gesture": "shiver",
+              "gesture_at": 0.12
+            },
+            "at": [
+              -1.08,
+              0
+            ],
+            "turn": 25
+          },
+          {
+            "who": {
+              "trade": "toolmaker",
+              "cut": "tunic",
+              "hair": "hair_short",
+              "skin": 1,
+              "top": "red",
+              "with": "none",
+              "doing": "stand",
+              "start": 0,
+              "still": true,
+              "gesture": "shiver",
+              "gesture_at": 0.3
+            },
+            "at": [
+              -0.36,
+              0
+            ],
+            "turn": 25
+          },
+          {
+            "who": {
+              "trade": "toolmaker",
+              "cut": "tunic",
+              "hair": "hair_short",
+              "skin": 1,
+              "top": "red",
+              "with": "none",
+              "doing": "stand",
+              "start": 0,
+              "still": true,
+              "gesture": "shiver",
+              "gesture_at": 0.5
+            },
+            "at": [
+              0.36,
+              0
+            ],
+            "turn": 25
+          },
+          {
+            "who": {
+              "trade": "toolmaker",
+              "cut": "tunic",
+              "hair": "hair_short",
+              "skin": 1,
+              "top": "red",
+              "with": "none",
+              "doing": "stand",
+              "start": 0,
+              "still": true,
+              "gesture": "shiver",
+              "gesture_at": 0.7
+            },
+            "at": [
+              1.08,
+              0
+            ],
+            "turn": 25
+          }
+        ]
+      ],
+      [
+        "cough",
+        3.9,
+        0.5,
+        [
+          {
+            "who": {
+              "trade": "baker",
+              "cut": "dress",
+              "hair": "hair_bun",
+              "skin": 2,
+              "top": "green",
+              "with": "none",
+              "doing": "stand",
+              "start": 0,
+              "still": true,
+              "gesture": "cough",
+              "gesture_at": 0.12
+            },
+            "at": [
+              -1.08,
+              0
+            ],
+            "turn": 25
+          },
+          {
+            "who": {
+              "trade": "baker",
+              "cut": "dress",
+              "hair": "hair_bun",
+              "skin": 2,
+              "top": "green",
+              "with": "none",
+              "doing": "stand",
+              "start": 0,
+              "still": true,
+              "gesture": "cough",
+              "gesture_at": 0.3
+            },
+            "at": [
+              -0.36,
+              0
+            ],
+            "turn": 25
+          },
+          {
+            "who": {
+              "trade": "baker",
+              "cut": "dress",
+              "hair": "hair_bun",
+              "skin": 2,
+              "top": "green",
+              "with": "none",
+              "doing": "stand",
+              "start": 0,
+              "still": true,
+              "gesture": "cough",
+              "gesture_at": 0.5
+            },
+            "at": [
+              0.36,
+              0
+            ],
+            "turn": 25
+          },
+          {
+            "who": {
+              "trade": "baker",
+              "cut": "dress",
+              "hair": "hair_bun",
+              "skin": 2,
+              "top": "green",
+              "with": "none",
+              "doing": "stand",
+              "start": 0,
+              "still": true,
+              "gesture": "cough",
+              "gesture_at": 0.7
+            },
+            "at": [
+              1.08,
+              0
+            ],
+            "turn": 25
+          }
+        ]
+      ],
+      [
+        "wipe_brow",
+        3.9,
+        0.5,
+        [
+          {
+            "who": {
+              "trade": "scholar",
+              "cut": "robe",
+              "hair": "hair_long",
+              "skin": 3,
+              "top": "clothes_cool",
+              "with": "none",
+              "doing": "stand",
+              "start": 0,
+              "still": true,
+              "gesture": "wipe_brow",
+              "gesture_at": 0.12
+            },
+            "at": [
+              -1.08,
+              0
+            ],
+            "turn": 25
+          },
+          {
+            "who": {
+              "trade": "scholar",
+              "cut": "robe",
+              "hair": "hair_long",
+              "skin": 3,
+              "top": "clothes_cool",
+              "with": "none",
+              "doing": "stand",
+              "start": 0,
+              "still": true,
+              "gesture": "wipe_brow",
+              "gesture_at": 0.3
+            },
+            "at": [
+              -0.36,
+              0
+            ],
+            "turn": 25
+          },
+          {
+            "who": {
+              "trade": "scholar",
+              "cut": "robe",
+              "hair": "hair_long",
+              "skin": 3,
+              "top": "clothes_cool",
+              "with": "none",
+              "doing": "stand",
+              "start": 0,
+              "still": true,
+              "gesture": "wipe_brow",
+              "gesture_at": 0.5
+            },
+            "at": [
+              0.36,
+              0
+            ],
+            "turn": 25
+          },
+          {
+            "who": {
+              "trade": "scholar",
+              "cut": "robe",
+              "hair": "hair_long",
+              "skin": 3,
+              "top": "clothes_cool",
+              "with": "none",
+              "doing": "stand",
+              "start": 0,
+              "still": true,
+              "gesture": "wipe_brow",
+              "gesture_at": 0.7
+            },
+            "at": [
+              1.08,
+              0
+            ],
+            "turn": 25
+          }
+        ]
+      ],
+      [
+        "yawn",
+        3.9,
+        0.5,
+        [
+          {
+            "who": {
+              "trade": "healer",
+              "cut": "dress",
+              "hair": "hair_bun",
+              "skin": 4,
+              "top": "orange",
+              "with": "none",
+              "doing": "stand",
+              "start": 0,
+              "still": true,
+              "gesture": "yawn",
+              "gesture_at": 0.12
+            },
+            "at": [
+              -1.08,
+              0
+            ],
+            "turn": 25
+          },
+          {
+            "who": {
+              "trade": "healer",
+              "cut": "dress",
+              "hair": "hair_bun",
+              "skin": 4,
+              "top": "orange",
+              "with": "none",
+              "doing": "stand",
+              "start": 0,
+              "still": true,
+              "gesture": "yawn",
+              "gesture_at": 0.3
+            },
+            "at": [
+              -0.36,
+              0
+            ],
+            "turn": 25
+          },
+          {
+            "who": {
+              "trade": "healer",
+              "cut": "dress",
+              "hair": "hair_bun",
+              "skin": 4,
+              "top": "orange",
+              "with": "none",
+              "doing": "stand",
+              "start": 0,
+              "still": true,
+              "gesture": "yawn",
+              "gesture_at": 0.5
+            },
+            "at": [
+              0.36,
+              0
+            ],
+            "turn": 25
+          },
+          {
+            "who": {
+              "trade": "healer",
+              "cut": "dress",
+              "hair": "hair_bun",
+              "skin": 4,
+              "top": "orange",
+              "with": "none",
+              "doing": "stand",
+              "start": 0,
+              "still": true,
+              "gesture": "yawn",
+              "gesture_at": 0.7
+            },
+            "at": [
+              1.08,
+              0
+            ],
+            "turn": 25
+          }
+        ]
+      ],
+      [
+        "stumble",
+        3.9,
+        0.5,
+        [
+          {
+            "who": {
+              "trade": "fisher",
+              "cut": "tunic",
+              "hair": "hair_short",
+              "skin": 5,
+              "top": "clothes_cool",
+              "with": "none",
+              "doing": "stand",
+              "start": 0,
+              "still": true,
+              "gesture": "stumble",
+              "gesture_at": 0.12
+            },
+            "at": [
+              -1.08,
+              0
+            ],
+            "turn": 25
+          },
+          {
+            "who": {
+              "trade": "fisher",
+              "cut": "tunic",
+              "hair": "hair_short",
+              "skin": 5,
+              "top": "clothes_cool",
+              "with": "none",
+              "doing": "stand",
+              "start": 0,
+              "still": true,
+              "gesture": "stumble",
+              "gesture_at": 0.3
+            },
+            "at": [
+              -0.36,
+              0
+            ],
+            "turn": 25
+          },
+          {
+            "who": {
+              "trade": "fisher",
+              "cut": "tunic",
+              "hair": "hair_short",
+              "skin": 5,
+              "top": "clothes_cool",
+              "with": "none",
+              "doing": "stand",
+              "start": 0,
+              "still": true,
+              "gesture": "stumble",
+              "gesture_at": 0.5
+            },
+            "at": [
+              0.36,
+              0
+            ],
+            "turn": 25
+          },
+          {
+            "who": {
+              "trade": "fisher",
+              "cut": "tunic",
+              "hair": "hair_short",
+              "skin": 5,
+              "top": "clothes_cool",
+              "with": "none",
+              "doing": "stand",
+              "start": 0,
+              "still": true,
+              "gesture": "stumble",
+              "gesture_at": 0.7
+            },
+            "at": [
+              1.08,
+              0
+            ],
+            "turn": 25
+          }
+        ]
+      ]
+    ]
+  ]
+}
