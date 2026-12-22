@@ -1,6 +1,8 @@
 extends "board_test.gd"
 ## What a morning plan can ask the god for (decisions 0031, 0033 and 0036).
 
+const MessageSchemas := preload("res://message_schemas.gd")
+
 
 func test_a_plan_request_says_what_they_can_ask_for() -> void:
 	var offer: Dictionary = _brain.request_of("mira")["proposals"]
@@ -130,6 +132,26 @@ func test_the_offer_says_what_the_village_lacks() -> void:
 			"There's no workshop, so nobody can make tools",
 		]
 	)
+
+
+func test_five_needs_and_too_little_firewood_still_fit_the_contract() -> void:
+	_stock("wood", 156)
+	_stock("stone", 74)
+	assert_eq(_needs().size(), 5)
+	var winter := {"stock_from_day": 0, "wood_per_house": 1000}
+	_world.cold._rules = _world.cold._rules.merged(winter, true)
+	var needs := _needs()
+	assert_eq(needs.size(), 5)
+	assert_string_starts_with(needs[0], "There isn't enough firewood")
+	_brain.got.clear()
+	for i in DAY:
+		_world.step()
+		_stock("wood", 156)
+	var request := _brain.request_of("tom")
+	assert_eq(request["proposals"]["village_needs"].size(), 5)
+	var message := {"v": 1, "type": "thought_request", "id": "sim-1", "tick": 1, "body": request}
+	message = JSON.parse_string(JSON.stringify(message))
+	assert_eq(MessageSchemas.new().check(message), "")
 
 
 func test_a_need_goes_once_the_building_is_there() -> void:

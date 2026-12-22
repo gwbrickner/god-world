@@ -56,11 +56,13 @@ const Ageing := preload("res://ageing.gd")
 const Births := preload("res://births.gd")
 const Calendar := preload("res://calendar.gd")
 const Chronicle := preload("res://chronicle.gd")
+const Cold := preload("res://cold.gd")
 const Courting := preload("res://courting.gd")
 const Entity := preload("res://entity.gd")
 const Farming := preload("res://farming.gd")
 const Households := preload("res://households.gd")
 const PathFinder := preload("res://path_finder.gd")
+const Mistakes := preload("res://mistakes.gd")
 const Place := preload("res://place.gd")
 const Deaths := preload("res://deaths.gd")
 const Pushback := preload("res://pushback.gd")
@@ -71,6 +73,7 @@ const Tools := preload("res://tools.gd")
 const SelfBuild := preload("res://self_build.gd")
 const Evenings := preload("res://evenings.gd")
 const Feuds := preload("res://feuds.gd")
+const Floods := preload("res://floods.gd")
 const Ground := preload("res://ground.gd")
 const Looks := preload("res://looks.gd")
 const Guilds := preload("res://guilds.gd")
@@ -80,6 +83,7 @@ const Habits := preload("res://habits.gd")
 const Reputation := preload("res://reputation.gd")
 const Rats := preload("res://rats.gd")
 const Overuse := preload("res://overuse.gd")
+const Taboos := preload("res://taboos.gd")
 const Talks := preload("res://talks.gd")
 const Eras := preload("res://eras.gd")
 const Techs := preload("res://techs.gd")
@@ -139,6 +143,10 @@ var talks: Talks
 var happenings: Happenings
 var weather: Weather
 var ground: Ground
+var floods: Floods
+var cold: Cold
+var taboos: Taboos
+var mistakes: Mistakes
 var tiredness: Tiredness
 var accidents: Accidents
 var diet: Diet
@@ -201,6 +209,10 @@ func _init(config: Dictionary) -> void:
 	happenings = Happenings.new(config)
 	weather = Weather.new(config)
 	ground = Ground.new(config)
+	floods = Floods.new(config)
+	cold = Cold.new(config)
+	taboos = Taboos.new(config)
+	mistakes = Mistakes.new(config)
 	tiredness = Tiredness.new(config)
 	accidents = Accidents.new(config)
 	diet = Diet.new(config)
@@ -229,6 +241,7 @@ func step() -> void:
 	_tick += 1
 	weather.step(self)
 	ground.step(self)
+	floods.step(self)
 	for id in entities:
 		entities[id].step(self)
 	ageing.step(self)
@@ -243,6 +256,7 @@ func step() -> void:
 	self_build.step(self)
 	requests.step(self)
 	light.step(self)
+	cold.step(self)
 	if routine != null:
 		routine.step(self)
 	techs.step(self)
@@ -250,6 +264,7 @@ func step() -> void:
 	reputation.step(self)
 	feuds.step(self)
 	guilds.step(self)
+	taboos.step(self)
 	tiredness.step(self)
 	accidents.step(self)
 	sickness.step(self)
@@ -399,6 +414,9 @@ func restore(saved: Dictionary) -> String:
 	feuds.load_state(saved.get("feuds", {}))  # new in #339
 	weather.load_state(saved.get("weather", {}))  # new in #344
 	ground.load_state(saved.get("ground", {}))  # new in #381
+	floods.load_state(saved.get("floods", {}))  # new in #345
+	taboos.load_state(saved.get("taboos", {}))  # these two: new in #342
+	mistakes.load_rows(saved.get("mistakes", []))
 	if not ground.is_made():
 		ground.make(self)
 	guilds.masters = saved.get("guilds", {}).duplicate()  # new in #340

@@ -48,6 +48,11 @@
     "happenings",
     "weather",
     "ground",
+    "mud",
+    "flood",
+    "cold",
+    "taboos",
+    "mistakes",
     "drift"
   ],
   "properties": {
@@ -1676,10 +1681,9 @@
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "meals",
-        "cold_seasons"
+        "meals"
       ],
-      "description": "phase 7.5 (#341, decision 0046): when a house's hearth burns, so its chimney smokes: at meals while someone's home, and all day in the cold seasons. The temperature of #344 takes the place of cold_seasons later. Placeholders.",
+      "description": "phase 7.5 (#341, decision 0046): when a house's hearth burns, so its chimney smokes: at meals while someone's home, and in the cold (#345) while there's wood. Placeholders.",
       "properties": {
         "meals": {
           "type": "array",
@@ -1701,17 +1705,6 @@
             "maxItems": 2
           },
           "description": "from and until, in hours of the day"
-        },
-        "cold_seasons": {
-          "type": "array",
-          "uniqueItems": true,
-          "maxItems": 4,
-          "items": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 4
-          },
-          "description": "1 is spring, 4 is winter"
         }
       }
     },
@@ -2282,6 +2275,316 @@
           "minimum": 0,
           "maximum": 100,
           "description": "how many fields have to fit on ground that high near the middle, or a new world rolls its hills again"
+        }
+      }
+    },
+    "mud": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "on",
+        "per_rain_hour",
+        "dry_per_hour",
+        "slowest",
+        "trodden_from"
+      ],
+      "description": "phase 7.5 (#345, decision 0046): wet ground slows people down where nobody has trodden a path. Settled when they set off. Placeholders.",
+      "properties": {
+        "on": {
+          "type": "boolean"
+        },
+        "per_rain_hour": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "how much wetter an hour of rain makes the ground, 0 to 1"
+        },
+        "dry_per_hour": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "how much it dries in an hour without rain"
+        },
+        "slowest": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "walking speed over the muddiest ground, as a share"
+        },
+        "trodden_from": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255,
+          "description": "a cell this trodden is a path, and never muddy"
+        }
+      }
+    },
+    "flood": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "on",
+        "rain_hours",
+        "within_hours",
+        "days",
+        "below",
+        "crop_loss",
+        "silt"
+      ],
+      "description": "phase 7.5 (#345): the lowest ground goes under water after long rain. Placeholders.",
+      "properties": {
+        "on": {
+          "type": "boolean"
+        },
+        "rain_hours": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 240,
+          "description": "so many hours of rain"
+        },
+        "within_hours": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 480,
+          "description": "in the last so many"
+        },
+        "days": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 40,
+          "description": "how long the water stays"
+        },
+        "below": {
+          "type": "integer",
+          "minimum": -1000,
+          "maximum": 2000,
+          "description": "ground lower than this floods, in centimetres"
+        },
+        "crop_loss": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "what a flooded field loses"
+        },
+        "silt": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 2,
+          "description": "how much better its next harvest is, as a share"
+        }
+      }
+    },
+    "cold": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "on",
+        "below",
+        "outside_per_hour_per_degree",
+        "wet_factor",
+        "house_factor",
+        "hearth_per_hour",
+        "too_cold",
+        "warm_again",
+        "hours_per_wood",
+        "tired_per_hour",
+        "sick_factor",
+        "weak_sick_factor",
+        "stock_from_day",
+        "wood_per_house"
+      ],
+      "description": "phase 7.5 (#345): the need for warmth, and firewood. Nobody dies of the cold itself. Placeholders.",
+      "properties": {
+        "on": {
+          "type": "boolean"
+        },
+        "below": {
+          "type": "number",
+          "minimum": -40,
+          "maximum": 40,
+          "description": "from this temperature down it's cold, in degrees Celsius"
+        },
+        "outside_per_hour_per_degree": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 20,
+          "description": "warmth lost outside in an hour for each degree below that"
+        },
+        "wet_factor": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 10,
+          "description": "times as fast in rain or snow"
+        },
+        "house_factor": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "in a house without a fire, as a share of outside"
+        },
+        "hearth_per_hour": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "warmth gained in an hour by a lit hearth"
+        },
+        "too_cold": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "below this they go home to warm up"
+        },
+        "warm_again": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "and stay until this"
+        },
+        "hours_per_wood": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 240,
+          "description": "how long a hearth burns one wood in the cold"
+        },
+        "tired_per_hour": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "tiredness for each hour too cold"
+        },
+        "sick_factor": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 20,
+          "description": "times as likely to fall sick after being too cold"
+        },
+        "weak_sick_factor": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 20,
+          "description": "the same for elders and small children"
+        },
+        "stock_from_day": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 40,
+          "description": "from this day of the year the village wants firewood for the winter"
+        },
+        "wood_per_house": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000,
+          "description": "how much for each house"
+        }
+      }
+    },
+    "taboos": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "on",
+        "times",
+        "within_days",
+        "chance",
+        "most",
+        "ends_after_days",
+        "ends_after_good",
+        "order_cost"
+      ],
+      "description": "phase 7.5 (#342, decision 0046): the village avoids a place where bad things happened twice. Never the last place with an item, so it can't starve anyone, and the god's order overrules it. Placeholders.",
+      "properties": {
+        "on": {
+          "type": "boolean"
+        },
+        "times": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 20,
+          "description": "bad things at one place"
+        },
+        "within_days": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 400,
+          "description": "within so many days"
+        },
+        "chance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "that it becomes a taboo then"
+        },
+        "most": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 20,
+          "description": "at once"
+        },
+        "ends_after_days": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4000,
+          "description": "without anything bad"
+        },
+        "ends_after_good": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "description": "or after so many people worked there and nothing happened"
+        },
+        "order_cost": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "what a taboo adds to the pushback score"
+        }
+      }
+    },
+    "mistakes": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "on",
+        "harvest_below",
+        "rats_ate",
+        "stopped_from",
+        "monument_after",
+        "most_lines"
+      ],
+      "description": "phase 7.5 (#342): big failures, and the monument that lists them. Placeholders.",
+      "properties": {
+        "on": {
+          "type": "boolean"
+        },
+        "harvest_below": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "a harvest under this share of normal counts"
+        },
+        "rats_ate": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000,
+          "description": "and so many baskets eaten in one store before it was cleared"
+        },
+        "stopped_from": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "and a building the god stopped that was at least so far along"
+        },
+        "monument_after": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "description": "the village builds the monument after so many"
+        },
+        "most_lines": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 12,
+          "description": "on the monument, the newest"
         }
       }
     },

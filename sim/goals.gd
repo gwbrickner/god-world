@@ -45,6 +45,8 @@ static func is_valid(goal: Dictionary, villager: Villager, world: RefCounted) ->
 
 
 static func _is_possible(kind_of_goal: Dictionary, target: RefCounted, world: RefCounted) -> bool:
+	if target is Place and world.taboos.is_taboo((target as Place).id, world):
+		return false
 	if kind_of_goal["id"] != Gathering.GATHER:
 		return true
 	return Gathering.problem_with(target as Place, world).is_empty()

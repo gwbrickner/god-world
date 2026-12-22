@@ -15,6 +15,7 @@ const Items := preload("res://items.gd")
 const Looks := preload("res://looks.gd")
 const Jobs := preload("res://jobs.gd")
 const Meals := preload("res://meals.gd")
+const Mistakes := preload("res://mistakes.gd")
 const Place := preload("res://place.gd")
 const Speed := preload("res://speed.gd")
 const Rats := preload("res://rats.gd")
@@ -65,6 +66,8 @@ static func world_static(world: RefCounted) -> Dictionary:
 			known["amount"] = int(place.resource["amount"])
 		if not place.building.is_empty():
 			known.merge({"building": place.building, "w": place.w, "d": place.d})
+		if place.building == Mistakes.MONUMENT:
+			known["lines"] = world.mistakes.describe(world)
 		places.append(known)
 	var villagers := []
 	for villager: Villager in world.entities_of("villager"):
@@ -97,6 +100,7 @@ static func snapshot(world: RefCounted, speed: Speed) -> Dictionary:
 		villagers.append(moving)
 	var body := {
 		"time_text": world.time_text(),
+		"minute_of_day": world.calendar.minute_of_day(world.tick),
 		"speed": speed.to_message(world.calendar),
 		"villagers": villagers,
 		"stores": stores,

@@ -255,7 +255,7 @@ func _choose(villager: Villager, villagers: Array, world: RefCounted) -> void:
 		return
 	if villager.activity == TALK and world.tick >= villager.talk_until:
 		villager.end_talk(world)
-	if not world.eras.is_festival(world) and _works(villager, villagers, world):
+	if _warms_up(villager, world) or _works(villager, villagers, world):
 		return
 
 	if world.light.sits_up(villager, world):
@@ -288,7 +288,17 @@ func _choose(villager: Villager, villagers: Array, world: RefCounted) -> void:
 		_spend_free_time(villager, world)
 
 
-## By the lamp at night, or while there's a storm.
+## Too cold to go on: they go home to the fire, unless it's night or they have to eat first.
+func _warms_up(villager: Villager, world: RefCounted) -> bool:
+	if not world.cold.goes_home(villager, world):
+		return false
+	if world.is_bedtime() or is_very_hungry(villager) or villager.activity == EAT:
+		return false
+	_stay_in(villager, world)
+	return true
+
+
+## By the lamp at night, while there's a storm, or to get warm.
 func _stay_in(villager: Villager, world: RefCounted) -> void:
 	villager.task = {}
 	if villager.activity != IDLE:
@@ -395,7 +405,8 @@ func _stay_home(villager: Villager, world: RefCounted) -> void:
 func _works(villager: Villager, villagers: Array, world: RefCounted) -> bool:
 	if villager.activity != Work.WORK and _score(villager, villager.activity, world) == BUSY_SCORE:
 		return false
-	if world.is_bedtime() or not work.has_work(villager, world):
+	var is_off: bool = world.is_bedtime() or world.eras.is_festival(world)
+	if is_off or not work.has_work(villager, world):
 		return false
 	if world.weather.is_storming() and not Jobs.is_indoors(villager.job):
 		return false

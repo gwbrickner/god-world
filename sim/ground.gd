@@ -15,6 +15,11 @@ const COUNT := SIZE * SIZE
 const SEA := -100
 const MOST_TRODDEN := 255
 
+const MINUTES_PER_HOUR := 60
+
+## Wetness goes in steps this small, so that a save has it exactly.
+const WET_STEP := 1.0 / 1024.0
+
 ## Clients hear of a cell once it's this much more or less trodden.
 const SEEN_FROM := 8
 
@@ -39,12 +44,17 @@ var is_water := PackedByteArray()  # 0 or 1
 ## Goes up whenever something in it changed, so that a client server knows when to look.
 var version := 0
 
+## How wet it is, 0 to 1. Mud slows whoever walks off the trodden ways.
+var wet := 0.0
+
 var _rules: Dictionary
+var _mud: Dictionary
 
 
 ## Takes the parsed content/config/world.json.
 func _init(config: Dictionary) -> void:
 	_rules = config["ground"]
+	_mud = config["mud"]
 
 
 func is_made() -> bool:
@@ -113,21 +123,75 @@ func level(at: Vector2, radius: float) -> void:
 func tread(from: Vector2, path: PackedVector2Array) -> void:
 	if not is_made():
 		return
-	var last := -1
+	for cell in _cells_on(from, path):
+		if not is_water[cell]:
+			trodden[cell] = mini(trodden[cell] + int(_rules["per_walk"]), MOST_TRODDEN)
+
+
+## How fast someone is on this way, as a share of the usual. Settled when they set off, so that
+## both levels of detail agree.
+func footing(from: Vector2, path: PackedVector2Array) -> float:
+	if wet == 0.0 or not is_made():
+		return 1.0
+	var way := _cells_on(from, path)
+	if way.is_empty():
+		return 1.0
+	var off := 0
+	for cell in way:
+		off += int(trodden[cell] < _mud["trodden_from"])
+	var slower: float = (1.0 - _mud["slowest"]) * wet * off / way.size()
+	return snappedf(1.0 - slower, WET_STEP)
+
+
+## The cells someone crosses, each time they enter one.
+static func _cells_on(from: Vector2, path: PackedVector2Array) -> Array[int]:
+	var found: Array[int] = []
 	var at := from
 	for point in path:
 		var steps := maxi(ceili(at.distance_to(point) / CELL), 1)
 		for i in steps:
 			var cell := cell_of(at.lerp(point, (i + 0.5) / steps))
-			if cell != last and cell >= 0 and not is_water[cell]:
-				trodden[cell] = mini(trodden[cell] + int(_rules["per_walk"]), MOST_TRODDEN)
-				last = cell
+			if cell >= 0 and (found.is_empty() or found[-1] != cell):
+				found.append(cell)
 		at = point
+	return found
 
 
-## Once a tick. At midnight, all paths fade a little.
+## The dry land that's lower than this, without what buildings stand on.
+func low_cells(below: float, world: RefCounted) -> Array[int]:
+	var found: Array[int] = []
+	var buildings: Array = world.entities_of("place").filter(
+		func(place: Place) -> bool:
+			var is_house: bool = place.is_store or not place.provides.is_empty()
+			return place.crop.is_empty() and (is_house or not place.building.is_empty())
+	)
+	for cell in COUNT:
+		if is_water[cell] or heights[cell] >= below:
+			continue
+		var spot := spot_of(cell)
+		if not buildings.any(
+			func(place: Place) -> bool: return spot.distance_to(place.position) <= place.radius
+		):
+			found.append(cell)
+	return found
+
+
+func set_water(cells: Array[int], is_under: bool) -> void:
+	for cell in cells:
+		is_water[cell] = int(is_under)
+	version += 1
+
+
+## Once a tick, after the weather. Every hour it gets wetter or dries, and at midnight all paths
+## fade a little.
 func step(world: RefCounted) -> void:
-	if not is_made() or world.calendar.minute_of_day(world.tick) != 0:
+	if not is_made():
+		return
+	if world.tick % MINUTES_PER_HOUR == 0 and _mud["on"]:
+		var is_raining: bool = world.weather.kind() in ["rain", "storm"]
+		var change: float = _mud["per_rain_hour"] if is_raining else -_mud["dry_per_hour"]
+		wet = clampf(snappedf(wet + change, WET_STEP), 0.0, 1.0)
+	if world.calendar.minute_of_day(world.tick) != 0:
 		return
 	for cell in COUNT:
 		if trodden[cell] > 0:
@@ -206,7 +270,7 @@ func keep_for(client_ground: RefCounted, changed: Array) -> void:
 
 
 func copy() -> RefCounted:
-	var same: RefCounted = get_script().new({"ground": _rules})
+	var same: RefCounted = get_script().new({"ground": _rules, "mud": _mud})
 	same.heights = heights.duplicate()
 	same.trodden = trodden.duplicate()
 	same.is_water = is_water.duplicate()
@@ -221,6 +285,7 @@ func save_state() -> Dictionary:
 		"heights": Marshalls.raw_to_base64(heights.to_byte_array()),
 		"trodden": Marshalls.raw_to_base64(trodden),
 		"water": Marshalls.raw_to_base64(is_water),
+		"wet": wet,
 	}
 
 
@@ -234,4 +299,5 @@ func load_state(saved: Dictionary) -> void:
 	heights = Marshalls.base64_to_raw(saved["heights"]).to_int32_array()
 	trodden = Marshalls.base64_to_raw(saved["trodden"])
 	is_water = Marshalls.base64_to_raw(saved["water"])
+	wet = saved.get("wet", 0.0)  # new in #345
 	version += 1
