@@ -630,7 +630,7 @@ def weather_clothes(person: kit.Building) -> None:
     person.add(kit.blob(0.027, 1.0, 0.0, 1), "lamplight", Matrix.Translation((0.0, -0.150, 0.632)))
 
     person.part("sleeves")
-    for side, name in SIDES.items():
+    for name in SIDES.values():
         elbow, hand = (Vector(BONES[f"{joint}_{name}"][0]) for joint in ("fore", "wrist"))
         person.bone = f"fore_{name}"
         person.add(kit.blob(0.052, 1.0, 0.0, 1), "own_top", Matrix.Translation(elbow), tone=0.55)
