@@ -39,7 +39,7 @@ func _init(config: Dictionary) -> void:
 
 
 func step(world: RefCounted) -> void:
-	if not is_on:
+	if not is_on or world.routine == null:
 		return
 	var minute: int = world.calendar.minute_of_day(world.tick)
 	if minute == EVENING:
