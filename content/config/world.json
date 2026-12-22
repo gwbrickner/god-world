@@ -634,5 +634,32 @@
     "fade_per_day": 0.03,
     "high_from": 120,
     "field_room": 12
+  },
+  "newcomers": {
+    "on": true,
+    "base_chance": 0.05,
+    "need_factor": 0.6,
+    "min_days": 20,
+    "min_food_days": 5,
+    "ages": [
+      18,
+      30
+    ],
+    "most": 2,
+    "looked_at_by": 6,
+    "surnames": [
+      "Marsh",
+      "Thorne",
+      "Weller",
+      "Garrick",
+      "Sedge",
+      "Rook",
+      "Tallow",
+      "Hythe",
+      "Brand",
+      "Osier",
+      "Locke",
+      "Combe"
+    ]
   }
 }
