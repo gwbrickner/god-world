@@ -59,7 +59,9 @@ func note(villager: Villager, id: String, target: Variant, world: RefCounted) ->
 	var today: int = world.calendar.days_elapsed(world.tick)
 	var minute: int = world.calendar.minute_of_day(world.tick)
 	var is_same := func(row: Array) -> bool: return row[0] == id and row[1] == target
-	if villager.pastimes.any(func(row: Array) -> bool: return is_same.call(row) and row[2] == today):
+	if villager.pastimes.any(
+		func(row: Array) -> bool: return is_same.call(row) and row[2] == today
+	):
 		return
 	villager.pastimes = villager.pastimes.filter(
 		func(row: Array) -> bool: return row[2] > today - int(_rules["days"])
@@ -100,7 +102,8 @@ func begin(villager: Villager, world: RefCounted) -> bool:
 	var minute: int = world.calendar.minute_of_day(world.tick)
 	for habit: Dictionary in villager.habits:
 		var is_due: bool = (
-			minute >= habit["minute"] - EARLY and minute <= habit["minute"] + _rules["minutes_around"]
+			minute >= habit["minute"] - EARLY
+			and minute <= habit["minute"] + _rules["minutes_around"]
 		)
 		if habit["last_day"] == today or not is_due or habit.get("tried_day", -1) == today:
 			continue

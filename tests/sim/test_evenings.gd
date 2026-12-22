@@ -85,7 +85,10 @@ func test_eight_of_ten_days_at_about_the_same_time_make_a_habit() -> void:
 	assert_eq(_tom.habits, [])
 	_do([9], 1230)
 	assert_eq(Habits.texts(_tom, _world), ["goes to the well at dusk"])
-	assert_eq(Messages.villager_detail("m", "tom", {}, _world)["villager"]["habits"], Habits.texts(_tom, _world))
+	assert_eq(
+		Messages.villager_detail("m", "tom", {}, _world)["villager"]["habits"],
+		Habits.texts(_tom, _world)
+	)
 
 
 func test_other_times_do_not_count_together() -> void:
@@ -106,7 +109,9 @@ func test_a_habit_is_done_without_a_plan_and_ends_after_a_week_without() -> void
 	_do(range(1, 9), 1080, "go_to", "berry_bushes")
 	_world._tick = 9 * DAY - _world.calendar.minute_of_day(0)
 	var reached := []
-	_world.goal_reached.connect(func(_w: World, v: Villager, _g: Dictionary) -> void: reached.append(v.id))
+	_world.goal_reached.connect(
+		func(_w: World, v: Villager, _g: Dictionary) -> void: reached.append(v.id)
+	)
 	_run_to(19 * 60)
 	assert_eq(_tom.habits[0]["last_day"], 9, "done again")
 	assert_does_not_have(reached, "tom", "no memory of it")

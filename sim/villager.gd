@@ -407,7 +407,8 @@ func load_state(state: Dictionary) -> void:
 	sick_until = int(state.get("sick_until", 0))  # these five: new in #317
 	immune_until = int(state.get("immune_until", 0))
 	met = state.get("met", []).duplicate()
-	pastimes = state.get("pastimes", []).map(  # these four: new in #320
+	# These four are new in #320.
+	pastimes = state.get("pastimes", []).map(
 		func(row: Array) -> Array: return [row[0], row[1], int(row[2]), int(row[3])]
 	)
 	habits = state.get("habits", []).map(_with_whole_numbers)
