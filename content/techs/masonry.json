@@ -1,0 +1,17 @@
+{
+  "id": "masonry",
+  "label": "Masonry",
+  "era": "medieval",
+  "requires": [],
+  "cost": 600,
+  "learned_by": {
+    "jobs": [
+      "stonecutter",
+      "builder"
+    ],
+    "needs": [
+      "houses"
+    ]
+  },
+  "line": "Cut stone laid with mortar makes walls that last for generations."
+}

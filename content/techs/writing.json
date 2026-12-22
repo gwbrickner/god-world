@@ -1,0 +1,13 @@
+{
+  "id": "writing",
+  "label": "Writing",
+  "era": "medieval",
+  "requires": [
+    "counting"
+  ],
+  "cost": 600,
+  "learned_by": {
+    "jobs": []
+  },
+  "line": "Marks on bark or parchment keep what people know after they're gone."
+}

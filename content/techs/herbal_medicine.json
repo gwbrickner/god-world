@@ -1,0 +1,14 @@
+{
+  "id": "herbal_medicine",
+  "label": "Herbal medicine",
+  "era": "medieval",
+  "requires": [],
+  "cost": 600,
+  "learned_by": {
+    "jobs": [
+      "healer",
+      "gatherer"
+    ]
+  },
+  "line": "Knowing which herbs ease which illness helps the sick get better."
+}

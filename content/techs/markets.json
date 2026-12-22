@@ -1,0 +1,19 @@
+{
+  "id": "markets",
+  "label": "Markets",
+  "era": "medieval",
+  "requires": [
+    "the_wheel",
+    "counting"
+  ],
+  "cost": 600,
+  "learned_by": {
+    "jobs": [
+      "gatherer"
+    ],
+    "needs": [
+      "far_store"
+    ]
+  },
+  "line": "A market day brings goods together where everyone can trade them."
+}

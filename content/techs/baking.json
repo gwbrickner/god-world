@@ -1,0 +1,18 @@
+{
+  "id": "baking",
+  "label": "Baking",
+  "era": "medieval",
+  "requires": [
+    "milling"
+  ],
+  "cost": 600,
+  "learned_by": {
+    "jobs": [
+      "farmer"
+    ],
+    "needs": [
+      "food"
+    ]
+  },
+  "line": "Flour, water and a hot oven make bread that feeds many."
+}

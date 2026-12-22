@@ -255,6 +255,7 @@ def test_tech_era_and_jobs_must_exist(repo):
 def test_requires_tech_must_be_a_tech_once_techs_exist(repo):
     content, schemas = repo
     tech(content, "writing", [])
+    (content / "techs/milling.json").unlink(missing_ok=True)  # the real tree has it since #309
     assert any("requires_tech 'milling'" in e for e in validate(content, schemas))
 
 
@@ -264,3 +265,12 @@ def test_era_next_must_exist(repo):
     era["next"] = "industrial"
     write(content / "eras/renaissance.json", era)
     assert any("next 'industrial'" in e for e in validate(content, schemas))
+
+
+def test_the_medieval_tree_is_whole():
+    techs = {p.stem: json.loads(p.read_text()) for p in (REPO_ROOT / "content/techs").glob("*.json")}
+    assert len(techs) == 30 and all(t["era"] == "medieval" for t in techs.values())
+    key = json.loads((REPO_ROOT / "content/eras/medieval.json").read_text())["key_techs"]
+    assert set(key) <= set(techs)
+    # Every tech can be learned by somebody, but counting and writing wait for the scholar job (#272).
+    assert [tid for tid, t in sorted(techs.items()) if not t["learned_by"]["jobs"]] == ["counting", "writing"]
