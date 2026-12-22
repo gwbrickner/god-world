@@ -6,6 +6,7 @@ extends RefCounted
 
 const Animals := preload("res://animals.gd")
 const Construction := preload("res://construction.gd")
+const Families := preload("res://families.gd")
 const Jobs := preload("res://jobs.gd")
 const Messages := preload("res://client_messages.gd")
 const Mistakes := preload("res://mistakes.gd")
@@ -187,7 +188,7 @@ static func _who(world: RefCounted) -> String:
 	if best == null:
 		return "The village"
 	var family := best.name.get_slice(" ", 1) if " " in best.name else ""
-	return best.name if family.is_empty() else "The %ss" % family
+	return best.name if family.is_empty() else "The %s" % Families.plural(family)
 
 
 static func keenest_builder(world: RefCounted) -> Villager:

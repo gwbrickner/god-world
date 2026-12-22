@@ -204,6 +204,17 @@ func ask_for_help(villager: Villager, what: String, world: RefCounted) -> void:
 	_post(asker, HELP, title, reason, world, {"about": villager.id, "what": what})
 
 
+## The ids of those who asked for something with one of these words in it, and wait for an answer.
+func askers_about(words: Array) -> Array:
+	var ids := []
+	for request: Dictionary in _open():
+		var text: String = ("%s %s" % [request["title"], request["reason"]]).to_lower()
+		if words.any(func(word: String) -> bool: return word in text):
+			for asker: Dictionary in request["askers"]:
+				ids.append(asker["villager_id"])
+	return ids
+
+
 func close_help(villager_id: String, what: String) -> void:
 	for request: Dictionary in _open(HELP):
 		if request["about"] == villager_id and request["what"] == what:

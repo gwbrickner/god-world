@@ -8,6 +8,15 @@ const Villager := preload("res://villager.gd")
 const MAX_KIN := 40
 
 
+## Everyone with this surname: "Holts", and "Finches".
+static func plural(family: String) -> String:
+	var name := family.capitalize()
+	for end: String in ["ch", "sh", "s", "x"]:
+		if name.ends_with(end):
+			return name + "es"
+	return name + "s"
+
+
 ## As `kin` in the messages, the partner first and then by relation.
 static func kin(villager: Villager, world: RefCounted) -> Array:
 	var partner: Villager = world.entities.get(world.relationships.partner_of(villager.id))

@@ -293,8 +293,8 @@ func _pass_on(thing: Dictionary, heir: Villager) -> void:
 	if not thing["is_heirloom"] and in_family >= _rules["heirloom_owners"]:
 		thing["is_heirloom"] = true
 		var what: String = thing["what"].trim_prefix("a ").trim_prefix("an ")
-		var line := "The %s has been with the %ss so long that it's an heirloom now"
-		line = line % [what, heir.family.capitalize()]
+		var line := "The %s has been with the %s so long that it's an heirloom now"
+		line = line % [what, Families.plural(heir.family)]
 		_untold.append(["heirloom", line, heir.id])
 
 

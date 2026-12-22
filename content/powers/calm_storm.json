@@ -1,0 +1,8 @@
+{
+  "id": "calm_storm",
+  "label": "Calm the storm",
+  "line": "A storm that's here or near turns into clouds.",
+  "needs": "nothing",
+  "dangerous": false,
+  "does": "calm_storm"
+}
