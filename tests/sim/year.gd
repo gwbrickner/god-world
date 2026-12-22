@@ -11,6 +11,7 @@ extends SceneTree
 
 const DAY := 1440
 const DAYS_PER_YEAR := 40
+const DAYS_PER_SEASON := 10
 const PEOPLE_PER_FIELD := 2
 
 var _at_first := 0
@@ -19,6 +20,7 @@ var _events: Dictionary[String, int] = {}
 var _outbreaks := 0
 var _land: Dictionary[String, int] = {}
 var _last_tick := -1
+var _size := []  # at the end of each season: [people, fields]
 var _wealth := []  # at the end of each year: the richest home as so many times the middle one
 var _born_into_debt := 0
 var _happened: Dictionary[String, int] = {}  # kind of happening -> how often
@@ -67,6 +69,9 @@ func _initialize() -> void:
 		if world.calendar.minute_of_day(world.tick) != 0:
 			continue
 		village.hold_ages()
+		if world.calendar.days_elapsed(world.tick) % DAYS_PER_SEASON == 0:
+			var people: int = world.entities_of("villager").size()
+			_size.append([people, world.farming.fields(world).size()])
 		if world.calendar.days_elapsed(world.tick) % DAYS_PER_YEAR == 0:
 			_wealth.append(_most_wealth(world))
 		society.count(world, world.chronicle.lines_since(_last_tick, 100))
@@ -133,6 +138,7 @@ func _initialize() -> void:
 		"people": [_at_first, world.entities_of("villager").size()],
 		"deaths": _deaths,
 		"lowest_food": years_low,
+		"people_and_fields": _size,
 		"wealth": _wealth,
 		"born_into_debt": _born_into_debt,
 		"happened": _happened,

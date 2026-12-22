@@ -2,7 +2,8 @@ extends RefCounted
 ## A village of 15, or more, for long runs without a model: 11 adults, 2 children and 2 elders, and
 ## more like them. Without a model nobody courts, so there are no births, and their ages are held
 ## where they are, because otherwise the village would die out. Only hunger and hazards can
-## shrink it.
+## shrink it. For one that grows, give `births` a `max_villagers` in the changes: boats bring people
+## then, and babies are born who never grow up.
 
 const Content := preload("res://content.gd")
 const NewWorld := preload("res://new_world.gd")
@@ -24,7 +25,8 @@ func _init(changes: Dictionary, luck := "big village", villagers := VILLAGERS) -
 	var config := Content.load_object("config", "world").duplicate(true)
 	for block: String in changes:
 		config[block].merge(changes[block], true)
-	config["births"]["max_villagers"] = 0
+	if "max_villagers" not in changes.get("births", {}):
+		config["births"]["max_villagers"] = 0
 	config["ageing"]["death_chance_per_year"] = 0.0
 	world = NewWorld.create(config)
 	world.world_id = luck
@@ -43,4 +45,4 @@ func _init(changes: Dictionary, luck := "big village", villagers := VILLAGERS) -
 ## At least once a season.
 func hold_ages() -> void:
 	for villager: Villager in world.entities_of("villager"):
-		villager.age = _ages[villager.id]
+		villager.age = _ages.get_or_add(villager.id, villager.age)
