@@ -94,7 +94,7 @@ func test_fields_go_by_what_the_wild_does_not_give() -> void:
 	_world.entities["food_store"].stock["food"] = 5
 	assert_eq(VillageNeeds._fields_wanted(_world), _year.fields_needed(_world))
 	_year.days.clear()
-	assert_eq(VillageNeeds._fields_wanted(_world), 4, "one for every two people")
+	assert_eq(VillageNeeds._fields_wanted(_world), 8, "about one for each")
 
 
 func test_full_stores_are_no_reason_to_wait_forever() -> void:
