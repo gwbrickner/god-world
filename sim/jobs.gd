@@ -155,8 +155,9 @@ func _has_work(trade: String, hands: Dictionary, stock: Dictionary, world: RefCo
 	return kind_of(trade) != CRAFT or _share(item, stock, world) < 1.0
 
 
-## The jobs that still need someone today: what buildings and fields need, what the village has
-## none of but could make (tools), and food while it's short.
+## The jobs that still need someone today, the most urgent first: what buildings and fields need,
+## what the village has none of but could make (tools), and food while it's short. Only so many are
+## called in, so tools go before the villagers' own buildings, but not before the god's (#372).
 func _badly_needed(
 	hands: Dictionary, stock: Dictionary, workers: Array, free: Array, world: RefCounted
 ) -> Array:
@@ -168,7 +169,7 @@ func _badly_needed(
 		var item := _lowest_item(job, stock, world) if kind_of(job) == CRAFT else ""
 		if not item.is_empty() and stock.get(item, 0) <= 0:
 			if not workers.any(func(v: Villager) -> bool: return v not in free and v.job == job):
-				needed.append(job)
+				needed.insert(needed.size() if _is_his_going_up(world) else 0, job)
 	var food_job := _quickest_food_job(world)
 	if food_job.is_empty() or not world.farming.is_food_short(world):
 		return needed
@@ -182,6 +183,13 @@ func _badly_needed(
 	for i in maxi(wanted, 0):
 		needed.append(food_job)
 	return needed
+
+
+static func _is_his_going_up(world: RefCounted) -> bool:
+	return Construction.sites(world).any(
+		func(site: Place) -> bool:
+			return Construction.is_from_god(site) and Construction.has_material(site, world)
+	)
 
 
 static func _brings_food(job: String) -> bool:
