@@ -119,11 +119,13 @@ func hand_out(workers: Array, world: RefCounted) -> void:
 	_match(free, needed)
 
 
-## At most a part of the workers, so that someone still gathers.
+## At most a part of the workers, so that someone still gathers, and only for sites with something
+## to work with: until then, whoever gets that is worth more at their own work (#372).
 func _builders_needed(workers: Array, world: RefCounted) -> int:
 	var places := 0
 	for site: Place in Construction.sites(world):
-		places += int(Construction.kind(site.building)["workers"])
+		if Construction.has_material(site, world):
+			places += int(Construction.kind(site.building)["workers"])
 	return mini(places, int(workers.size() * _max_builder_share))
 
 
