@@ -493,10 +493,15 @@ def haircuts(person: kit.Building, styles: tuple) -> None:
         for side in (-1, 1):
             for i in range(4):
                 bead = HEAD + Vector((side * (0.205 + 0.022 * i), 0.055 - 0.012 * i, -0.055 - 0.052 * i))
-                person.add(kit.blob(0.043 - 0.004 * i, 0.9, 0.05, 1, i), paint, Matrix.Translation(bead))
+                person.add(kit.blob(0.043 - 0.004 * i, 0.9, 0.05, 1, i), paint, Matrix.Translation(bead), lods=(0,))
+            # From farther away it's one piece, so that it never comes apart.
+            line = [
+                HEAD + Vector((side * (0.200 + 0.030 * i), 0.055 - 0.015 * i, -0.040 - 0.080 * i)) for i in range(4)
+            ]
+            person.add(kit.tube(line, [0.036, 0.040, 0.034, 0.022], 5), paint, lods=(1,))
             tie = HEAD + Vector((side * 0.285, 0.012, -0.246))
-            person.add(kit.blob(0.026, 0.7, 0.0, 1), "own_accent", Matrix.Translation(tie))
-            person.add(kit.blob(0.030, 1.3, 0.1, 1), paint, Matrix.Translation(tie - Vector((0, 0, 0.032))))
+            person.add(kit.blob(0.026, 0.7, 0.0, 1), "own_accent", Matrix.Translation(tie), lods=(0,))
+            person.add(kit.blob(0.030, 1.3, 0.1, 1), paint, Matrix.Translation(tie - Vector((0, 0, 0.032))), lods=(0,))
     if "hair_ring" in styles:
         # Bald on top, with a crown of hair round the back.
         person.part("hair_ring")
@@ -841,6 +846,63 @@ def tools(person: kit.Building, kinds: tuple) -> None:
                 Vector((-0.09, y * 0.125, 0.655)),
             ]
             person.add(kit.tube(strap, [0.012] * 3, 5), "timber-light")
+    if "shovel" in kinds:
+        # Wooden, wide and flat: for snow.
+        person.part("shovel")
+        person.bone = "wrist_right"
+        handle(person, right, -0.16, 0.50)
+        person.beam(
+            "timber-light", tuple(right + Vector((-0.05, 0, -0.16))), tuple(right + Vector((0.05, 0, -0.16))), 0.03
+        )
+        top = right + Vector((0, 0, 0.60))
+        person.block("path-dark", (0.25, 0.022, 0.24), tuple(top + Vector((0, 0, -0.13))), (6, 0, 0), 0.008)
+        person.block("stone-dark", (0.255, 0.028, 0.03), tuple(top + Vector((0, 0.012, 0.10))), (6, 0, 0), 0.0)
+    if "oars" in kinds:
+        # One in each hand, reaching out over the side of a boat.
+        person.part("oars")
+        for side, name in SIDES.items():
+            person.bone = f"wrist_{name}"
+            hand = HAND[side]
+            line = [hand + Vector((side * x, 0, 0)) for x in (-0.07, 0.10, 0.98)]
+            person.add(kit.tube(line, [0.018, 0.020, 0.022], 7), "path")
+            person.block(
+                "wall_lit", (0.36, 0.022, 0.12), tuple(hand + Vector((side * 1.12, 0, -0.06))), (0, 0, 0), 0.008
+            )
+    if "bucket" in kinds:
+        # Full, held by its rope in front of them with both hands.
+        person.part("bucket")
+        person.bone = "spine"
+        at = Matrix.Translation((0, -0.285, 0.165)) @ Matrix.Scale(0.80, 4)
+        person.add(kit.turned([(0.115, 0.0), (0.155, 0.25), (0.135, 0.25), (0.125, 0.19)], 12), "timber-light", at)
+        for z, r in ((0.05, 0.126), (0.18, 0.147)):
+            hoop = [(r - 0.01, z - 0.018), (r + 0.007, z - 0.014), (r + 0.007, z + 0.014), (r - 0.01, z + 0.018)]
+            person.add(kit.turned(hoop, 12), "stone-deep", at)
+        person.add(kit.turned([(0.126, 0.19), (0.128, 0.215)], 12), "clothes_cool-light", at)
+        loop = [
+            Vector((0.145 * math.cos(a), 0, 0.23 + 0.20 * math.sin(a))) for a in (math.pi * i / 8 for i in range(9))
+        ]
+        person.add(kit.tube([at @ point for point in loop], [0.011] * 9, 5), "path-dark")
+    if "rope" in kinds:
+        # From their hands over the rim of the well and down. The rest of it lies by their feet.
+        person.part("rope")
+        person.bone = "hips"
+        line = [
+            (0.02, -0.10, 0.03),
+            (0.02, -0.215, 0.42),
+            (0, -0.275, 0.78),
+            (0, -0.355, 0.86),
+            (0, -0.56, 0.83),
+            (0, -0.62, 0.30),
+        ]
+        person.add(kit.tube([Vector(at) for at in line], [0.012] * len(line), 5), "path-dark")
+        for i in range(2):
+            ring = [
+                Vector(
+                    (0.03 + (0.10 - 0.02 * i) * math.cos(a), -0.13 + (0.08 - 0.015 * i) * math.sin(a), 0.012 + 0.02 * i)
+                )
+                for a in (math.tau * k / 12 for k in range(13))
+            ]
+            person.add(kit.tube(ring, [0.012] * 13, 5), "path-dark")
     if "basket" in kinds:
         person.part("basket")
         person.bone = "wrist_left"
@@ -887,6 +949,30 @@ def carried(person: kit.Building, kinds: tuple) -> None:
             person.box(
                 ("path-dark", "timber-light")[i], (0.115, 1.35, 0.036), at @ Matrix.Rotation(-0.06, 4, "X"), 0.008
             )
+    if "baby" in kinds:
+        # Wrapped up, its head on their left arm.
+        person.part("baby")
+        lies = Matrix.Translation((0.02, -0.225, 0.505)) @ Matrix.Rotation(-0.42, 4, "Y")
+        wrap = [(-0.17, 0.028), (-0.13, 0.058), (-0.03, 0.074), (0.06, 0.068), (0.10, 0.052)]
+        person.add(kit.tube([lies @ Vector((x, 0, 0)) for x, _ in wrap], [r for _, r in wrap], 9), "wall_lit")
+        for x, turn in ((-0.09, 0.5), (0.0, -0.4)):
+            band = [
+                Vector((x + 0.03 * math.sin(a + turn), 0.076 * math.cos(a), 0.076 * math.sin(a)))
+                for a in (math.tau * k / 12 for k in range(13))
+            ]
+            person.add(kit.tube([lies @ at for at in band], [0.007] * 13, 4), "own_accent")
+        head = lies @ Matrix.Translation((0.145, -0.004, 0.012))
+        person.add(kit.blob(0.080, 1.0, 0.0, 2), "wall_lit", head @ Matrix.Translation((0.012, 0.022, -0.012)))
+        person.add(kit.blob(0.070, 1.0, 0.0, 2), "own_skin", head @ Matrix.Translation((0, -0.018, 0.010)))
+        # Asleep, with the face up and a little to the front.
+        face = head @ Matrix.Translation((0, -0.018, 0.010)) @ Matrix.Rotation(0.95, 4, "X")
+        for y in (-0.026, 0.026):
+            shut = [(0.004 + 0.005 * k * k, y + 0.011 * k, 0.070 - 0.004 * k * y / 0.026) for k in (-1, 0, 1)]
+            person.add(kit.tube([face @ Vector(at) for at in shut], [0.0045] * 3, 4), "eyes")
+        person.add(
+            kit.tube([head @ Vector((0.05, -0.02, 0.055)), head @ Vector((0.072, -0.03, 0.050))], [0.014, 0.003], 5),
+            "own_hair",
+        )
     if "bundle" in kinds:
         # Reeds on the back.
         person.part("bundle")
@@ -933,7 +1019,12 @@ def from_afar(person: kit.Building, parts: list) -> None:
         "hair_ring": [([(0.195, 0.78), (0.215, 0.90)], "own_hair", "neck")],
         "hair_long": [([(0.185, 0.62), (0.215, 0.94)], "own_hair", "neck")],
         "hair_bun": [([(0.195, 0.76), (0.215, 0.94)], "own_hair", "neck")],
-        "hair_braids": [([(0.225, 0.70), (0.215, 0.94)], "own_hair", "neck")],
+        "hair_braids": [
+            ([(0.225, 0.70), (0.215, 0.94)], "own_hair", "neck"),
+            ([(0.02, 0.50), (0.045, 0.72)], "own_hair", "neck", (0.245, 0.02, 0)),
+            ([(0.02, 0.50), (0.045, 0.72)], "own_hair", "neck", (-0.245, 0.02, 0)),
+        ],
+        "bucket": [([(0.092, 0.165), (0.124, 0.365)], "timber-light", "spine", (0, -0.285, 0))],
         "hair_top": [([(0.215, 0.94), (0.17, 1.03), (0.06, 1.075)], "own_hair", "neck")],
         "straw_hat": [([(0.355, 0.94), (0.215, 0.98), (0.07, 1.11)], "hair_1", "neck")],
         "cap": [([(0.245, 0.94), (0.225, 1.03), (0.08, 1.11)], "own_accent", "neck")],
@@ -947,9 +1038,15 @@ def from_afar(person: kit.Building, parts: list) -> None:
     for name, shapes in simple.items():
         if name in parts:
             person.part(name)
-            for shape, paint, bone in shapes:
-                back = behind if name.startswith("hair") or name in ("hood", "headscarf") else Vector()
-                ring(shape, paint, bone, 7, back)
+            for shape, paint, bone, *at in shapes:
+                back = (
+                    Vector(at[0])
+                    if at
+                    else behind
+                    if name.startswith("hair") or name in ("hood", "headscarf")
+                    else Vector()
+                )
+                ring(shape, paint, bone, 4 if at and "hair" in name else 7, back)
     boxes = {
         "apron": ("wall_lit", (0.24, 0.03, 0.32), (0, -0.185, 0.27), cloth_bone),
         "leather": ("timber-light", (0.30, 0.03, 0.33), (0, -0.180, 0.26), cloth_bone),
@@ -957,6 +1054,8 @@ def from_afar(person: kit.Building, parts: list) -> None:
         "satchel": ("timber-light", (0.08, 0.18, 0.14), (-0.226, -0.02, 0.26), "spine"),
         "beard": ("own_hair", (0.20, 0.06, 0.16), (0, -0.165, 0.64), "neck"),
         "stone": ("stone", (0.27, 0.19, 0.17), (0, -0.265, 0.47), "spine"),
+        "baby": ("wall_lit", (0.36, 0.14, 0.13), (0.02, -0.225, 0.44), "spine"),
+        "rope": ("path-dark", (0.03, 0.03, 0.78), (0.01, -0.22, 0.03), "hips"),
         "loaves": ("path-dark", (0.38, 0.22, 0.08), (0, -0.285, 0.48), "spine"),
         "book": ("wall_lit", (0.30, 0.18, 0.04), (0, -0.275, 0.52), "spine"),
         "logs": ("timber", (0.39, 0.15, 0.12), (0, -0.245, 0.48), "spine"),
@@ -978,6 +1077,7 @@ def from_afar(person: kit.Building, parts: list) -> None:
         "toy": ("path-dark", (0.09, 0.18, 0.14), (0, -0.05, 0.24)),
         "rod": ("path-dark", (0.02, 0.02, 0.9), (0, 0.05, -0.1)),
         "stick": ("timber", (0.035, 0.035, 0.58), (0, 0, -0.38)),
+        "shovel": ("path-dark", (0.25, 0.03, 0.24), (0, 0, 0.46)),
     }
     for name, (paint, size, at, bone) in boxes.items():
         if name in parts:
@@ -990,10 +1090,22 @@ def from_afar(person: kit.Building, parts: list) -> None:
             person.bone = "wrist_right"
             turn = (32, 0, 0) if name == "rod" else (0, 0, 0)
             person.block(paint, size, tuple(HAND[-1] + Vector(at)), turn, 0.0, lods=(2,))
-            if name in ("axe", "pick", "hoe", "hammer", "toy"):
+            if name in ("axe", "pick", "hoe", "hammer", "toy", "shovel"):
                 low = {"hoe": -0.38, "hammer": -0.08, "toy": -0.33}.get(name, -0.24)
                 shaft = tuple(HAND[-1] + Vector((0, 0, low)))
                 person.block("timber-light", (0.03, 0.03, at[2] - low), shaft, bevel=0.0, lods=(2,))
+
+    if "oars" in parts:
+        person.part("oars")
+        for side, name in SIDES.items():
+            person.bone = f"wrist_{name}"
+            hand = HAND[side]
+            person.block(
+                "path", (1.05, 0.04, 0.04), tuple(hand + Vector((side * 0.45, 0, -0.02))), bevel=0.0, lods=(2,)
+            )
+            person.block(
+                "wall_lit", (0.36, 0.03, 0.12), tuple(hand + Vector((side * 1.12, 0, -0.06))), bevel=0.0, lods=(2,)
+            )
 
 
 # The most triangles a part may have at each level. What somebody wears together has to stay
@@ -1001,6 +1113,7 @@ def from_afar(person: kit.Building, parts: list) -> None:
 BUDGETS = {"body": (2300, 530, 130), "hair": (860, 180, 60), "hat": (650, 150, 60), "garment": (850, 260, 70)}
 SMALL = (680, 132, 40)
 OWN_BUDGETS = {
+    "hair_braids": (860, 250, 60),
     "linen_cap": (460, 140, 60),
     "flour": (130, 60, 20),
     "loaves": (380, 130, 40),
@@ -1022,16 +1135,20 @@ TOOLS = (
     "sickle",
     "seed_bag",
     "bread",
+    "shovel",
+    "oars",
+    "bucket",
+    "rope",
 )
-LOADS = ("logs", "stone", "loaves", "book", "plank", "bundle")
+LOADS = ("logs", "stone", "loaves", "book", "plank", "bundle", "baby")
 # For each size: how big the body and the head are, next to an adult's, and what it leaves out.
 SIZES = {
-    "adult": (1.0, 1.0, ("toy", "stick", "hair_braids")),
+    "adult": (1.0, 1.0, ("toy", "hair_braids")),
     "elder": (0.96, 0.97, ("toy", "hair_braids", "logs", "stone", "plank", "bundle")),
     "child": (
         0.60,
         0.80,
-        ("stick", "beard", "hair_ring", "robe", "scholar_cap", "linen_cap", "leather", "quill", "flour", *LOADS),
+        ("beard", "hair_ring", "robe", "scholar_cap", "linen_cap", "leather", "quill", "flour", *LOADS),
     ),
     "small_child": (0.44, 0.70, ("stick", "beard", "hair_ring", "robe", "hood", "straw_hat", "leather", *LOADS)),
 }
