@@ -64,6 +64,14 @@ static func meshes(model: Node) -> Array[Node]:
 	return model.find_children("*", "MeshInstance3D", true, false)
 
 
+## All the room that a model takes, seen from its own middle.
+static func box(model: Node3D) -> AABB:
+	var whole := AABB()
+	for mesh: MeshInstance3D in meshes(model):
+		whole = mesh.get_aabb() if whole.size == Vector3.ZERO else whole.merge(mesh.get_aabb())
+	return whole
+
+
 ## Every marked spot of one kind: `light`, `light_2` and so on.
 static func spots(model: Node3D, kind: String) -> Array[Node3D]:
 	var found: Array[Node3D] = []
