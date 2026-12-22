@@ -644,6 +644,8 @@ func _find_partner(
 		if distance > reach:
 			continue
 		var is_sweetheart: bool = world.courting.sweetheart_of(villager, world) == other
+		if world.feuds.are_feuding(villager, other) and not is_sweetheart:
+			continue
 		var rank := [not is_sweetheart, -world.relationships.score(villager, other), distance]
 		if best == null or rank < best_rank:
 			best = other

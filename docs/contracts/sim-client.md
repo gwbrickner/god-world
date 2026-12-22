@@ -152,3 +152,7 @@ Adding an optional field isn't a breaking change. Removing or renaming a field, 
 ### Reputation (phase 7.5)
 
 #338, decision 0046. `villager_detail` can carry `reputation`: a short phrase for what their family is known for. Left out when it isn't known for anything.
+
+### Feuds (phase 7.5)
+
+#339, decision 0046. `villager_detail` can carry `feuds`, the families theirs is feuding with, and `history` has the kind `feud` for when one begins or ends.

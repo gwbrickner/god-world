@@ -530,6 +530,8 @@ def _people(request: dict, memories: Mapping[str, list[str]]) -> str:
         if "needs" in other:
             text += f"- Needs: {_needs_in_words(other['needs'])}\n"
         text += f"- {villager['name']} and {other['name']} {_feeling(other['relationship'])}.\n"
+        if other.get("feud"):
+            text += "- Their families are feuding.\n"
         shared = memories.get(villager["id"], [])
         text += _memory_section(other["name"], [m for m in memories.get(other["id"], []) if m not in shared])
     return text

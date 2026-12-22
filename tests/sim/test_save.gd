@@ -113,6 +113,11 @@ func test_save_format_v6() -> void:
 	assert_eq_deep(
 		db.query_result,
 		[
+			{
+				"key": "feuds",
+				"value": '{"families":{},"feuding":[],"flared_day":-1,"people":{}}',
+				"type": "text"
+			},
 			{"key": "has_starting_stock", "value": "0", "type": "text"},
 			{"key": "is_outbreak", "value": "0", "type": "text"},
 			{"key": "reputation", "value": '{"scores":{},"today":{}}', "type": "text"},

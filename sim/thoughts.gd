@@ -158,4 +158,6 @@ func _describe_other(
 	var known_for: String = world.reputation.text(other, world)
 	if not known_for.is_empty():
 		described["reputation"] = known_for
+	if world.feuds.are_feuding(villager, other):
+		described["feud"] = true
 	return described
