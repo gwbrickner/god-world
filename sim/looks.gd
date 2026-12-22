@@ -10,6 +10,7 @@ const Farming := preload("res://farming.gd")
 const Gathering := preload("res://gathering.gd")
 const Jobs := preload("res://jobs.gd")
 const Place := preload("res://place.gd")
+const Relationships := preload("res://relationships.gd")
 const Villager := preload("res://villager.gd")
 
 const CARE := "care_for"
@@ -46,6 +47,15 @@ const ARGUING := ["argue", "shake_head", "shrug"]
 const DISLIKE := -0.2
 
 const TIRED := 0.8
+const EVENING := 17 * 60
+const CANE_FROM := 70.0
+const RUN_FOR := 5
+
+## A moment to show is this many minutes old at most, and among the newest of what happened.
+const MOMENT_FOR := 3
+const MOMENTS := 10
+## Two people have to be this close for it, in meters.
+const CLOSE := 4.0
 
 ## Someone makes a gesture for the first few minutes of every so many.
 const GESTURE_EVERY := 8
@@ -83,7 +93,7 @@ static func is_inside(villager: Villager, world: RefCounted) -> bool:
 ## "" for just standing around.
 static func doing(villager: Villager, world: RefCounted) -> String:
 	if villager.is_walking():
-		return "walk" if villager.carrying.is_empty() else "carry"
+		return _walking(villager, world) if villager.carrying.is_empty() else "carry"
 	if villager.is_unwell and villager.activity != "eat":
 		return "rest_ill"
 	if villager.activity == "forage":
@@ -91,6 +101,34 @@ static func doing(villager: Villager, world: RefCounted) -> String:
 	if world.eras.is_celebrating(villager, world):
 		return "celebrate"
 	return BY_ACTIVITY.get(villager.activity, _busy_with(villager, world))
+
+
+## With empty hands. What slows them most comes first.
+static func _walking(villager: Villager, world: RefCounted) -> String:
+	if villager.injured_until > 0:
+		return "limp"
+	if not villager.order.is_empty() and villager.pace < 1.0:
+		return "walk_grumpy"  # they only go because the god said so (see pushback.gd)
+	if villager.age >= CANE_FROM:
+		return "walk_cane"
+	if _is_running(villager, world):
+		return "run"
+	var is_evening: bool = world.calendar.minute_of_day(world.tick) >= EVENING
+	return "walk_tired" if is_evening and villager.tiredness >= TIRED else "walk"
+
+
+## Out of a storm, and children now and then when they play.
+static func _is_running(villager: Villager, world: RefCounted) -> bool:
+	if world.weather.is_storming():
+		return true
+	var is_playing: bool = (
+		villager.activity == "wander" and world.ageing.stage_of(villager) == "child"
+	)
+	return is_playing and _turn(villager, world) / RUN_FOR % 3 == 0
+
+
+static func _turn(villager: Villager, world: RefCounted) -> int:
+	return world.tick + absi(villager.id.hash() % 1009)
 
 
 static func _busy_with(villager: Villager, world: RefCounted) -> String:
@@ -131,7 +169,10 @@ static func gathering(place: Place) -> String:
 ## A short movement on top, now and then. Follows from who it is and the time, so nothing has to
 ## be saved and every client shows the same one.
 static func gesture(villager: Villager, world: RefCounted) -> String:
-	var turn: int = world.tick + absi(villager.id.hash() % 1009)
+	var moment := _at_a_moment(villager, world)
+	if not moment.is_empty():
+		return moment
+	var turn := _turn(villager, world)
 	if villager.is_walking() or turn % GESTURE_EVERY >= GESTURE_FOR:
 		return ""
 	var which := turn / GESTURE_EVERY
@@ -143,6 +184,31 @@ static func gesture(villager: Villager, world: RefCounted) -> String:
 		return "cough"
 	if villager.tiredness >= TIRED:
 		return "yawn"
+	return ""
+
+
+## At a proposal, a wedding, or when someone gets well again, for a few minutes. Only a couple
+## kisses or proposes, and only when both are there.
+static func _at_a_moment(villager: Villager, world: RefCounted) -> String:
+	var newest: Array = world.happenings.since(world.happenings.count - MOMENTS)
+	newest.reverse()
+	for one: Dictionary in newest:
+		var who: Array = one["villager_ids"]
+		if world.tick - one["tick"] >= MOMENT_FOR or villager.id not in who or who.size() != 2:
+			continue
+		var other := world.entities.get(who[1 - who.find(villager.id)]) as Villager
+		if other == null or other.position.distance_to(villager.position) > CLOSE:
+			continue
+		var is_couple: bool = world.relationships.partner_of(villager.id) == other.id
+		if one["kind"] == "recovered":
+			return "hug"
+		if one["kind"] == "wedding" and is_couple:
+			return "kiss"
+		var is_engaged: bool = (
+			is_couple and world.relationships.stage_of(villager.id) == Relationships.ENGAGED
+		)
+		if one["kind"] == "courtship" and is_engaged:
+			return "propose" if who[0] == villager.id else "laugh"
 	return ""
 
 
