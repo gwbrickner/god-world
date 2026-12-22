@@ -638,6 +638,18 @@ def test_a_plan_says_what_they_do_about_courting():
     assert nothing["status"] == "ok" and "courtship" not in nothing
 
 
+def test_staying_together_is_a_choice_that_changes_nothing():
+    couple = COURTSHIP | {"courtship": {"can_end": {"id": "v-col", "name": "Col Marsh"}}}
+    prompt = build_prompt(couple)
+    assert prompt.index('{"choice": "stay", "villager_id": "v-col"} to stay together') < prompt.index('"choice": "end"')
+    stay = answer_to(couple, WELL | {"then": [], "courtship": {"choice": "stay", "villager_id": "v-col"}})
+    assert stay["status"] == "ok" and "courtship" not in stay
+    end = {"choice": "end", "villager_id": "v-col"}
+    assert answer_to(couple, WELL | {"then": [], "courtship": end})["courtship"] == end
+    single = answer_to(COURTSHIP, WELL | {"then": [], "courtship": {"choice": "stay", "villager_id": "v-col"}})
+    assert single["status"] == "failed", "only couples can stay together"
+
+
 def test_a_courtship_choice_survives_a_goal_off_the_menu():
     plan = WELL | {"then": [goal("fly")], "courtship": ACCEPT}
     assert answer_to(COURTSHIP, plan)["courtship"] == ACCEPT
