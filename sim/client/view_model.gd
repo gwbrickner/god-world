@@ -119,6 +119,7 @@ var recap := ""
 var _request_snapshots := 0
 var _who := {}  # villager id -> their entry in world_static
 var _slide_ticks := 1
+var _minutes_per_second := 0.0
 var _slide_seconds := MIN_SLIDE_SECONDS
 var _since_snapshot := 0.0
 
@@ -223,7 +224,7 @@ func date() -> Dictionary:
 
 ## How fast the world runs right now.
 func minutes_per_second() -> float:
-	return 1.0 / seconds_per_tick()
+	return _minutes_per_second
 
 
 func request_speed(body: Dictionary) -> void:
@@ -371,6 +372,7 @@ func _apply_snapshot(body: Dictionary, message_tick: int) -> void:
 	weather = body.get("weather", {})
 	minute_of_day = int(body.get("minute_of_day", -1))
 	_apply_speed(body["speed"])
+	_minutes_per_second = maxf(message_tick - tick, 0.0) / maxf(_since_snapshot, 0.001)
 	_slide_ticks = message_tick - tick if slides else 1
 	tick = message_tick
 	_slide_seconds = clampf(_since_snapshot, MIN_SLIDE_SECONDS, MAX_SLIDE_SECONDS)
