@@ -2,14 +2,20 @@ extends Node
 ## The PC client: shows the live world of a server and never runs one itself.
 ## Click a villager to inspect them, click elsewhere to close the inspector.
 
+const ChronicleWindow := preload("res://client/chronicle_window.gd")
 const CommandBox := preload("res://client/command_box.gd")
 const Connection := preload("res://client/connection.gd")
 const Inspector := preload("res://client/inspector.gd")
 const IslandView := preload("res://client/island_view.gd")
+const People := preload("res://client/people.gd")
+const RecapBox := preload("res://client/recap_box.gd")
 const RequestPanel := preload("res://client/request_panel.gd")
 const SpeedPanel := preload("res://client/speed_panel.gd")
 const VillageColumn := preload("res://client/village_column.gd")
 const ViewModel := preload("res://client/view_model.gd")
+
+## How often the last tick seen is written down, in real seconds. It's also written on closing.
+const SAVE_SECONDS := 30.0
 
 ## The staging world, on the dev VM.
 const DEFAULT_ADDRESS := "godworld-dev:8770"
@@ -17,7 +23,7 @@ const SETTINGS_PATH := "user://client.cfg"
 
 const HELP := (
 	"WASD fly · Q/E down, up · Shift faster · right-drag look · wheel zoom\n"
-	+ "click a villager · Enter to give a command"
+	+ "click a villager or a grave · Enter to give a command · C for the chronicle"
 )
 
 var model := ViewModel.new()
@@ -26,6 +32,8 @@ var inspector := Inspector.new()
 var speed_panel := SpeedPanel.new()
 var command_box := CommandBox.new()
 var village_column := VillageColumn.new()
+var chronicle := ChronicleWindow.new()
+var recap_box := RecapBox.new()
 var view := IslandView.new(model)
 
 ## Opens a web page. A test puts its own here.
@@ -36,6 +44,8 @@ var _status := Label.new()
 var _address := LineEdit.new()
 var _address_row := HBoxContainer.new()
 var _asked_at_tick := -1
+var _shown_address := ""  # where the model's world is from
+var _saved_seconds := 0.0  # since the last tick seen was written down
 
 
 ## An `address` given here is used for this run only. Without one, it's the last
@@ -49,11 +59,15 @@ func _init(address := "", settings_path := SETTINGS_PATH) -> void:
 	connection.received.connect(_on_received)
 	speed_panel.chosen.connect(_on_speed_chosen)
 	village_column.requests.answered.connect(_on_request_answered)
+	inspector.person_chosen.connect(select)
+	chronicle.person_chosen.connect(select)
+	recap_box.close.pressed.connect(func() -> void: model.recap = "")
 	command_box.given.connect(_on_command_given)
 	command_box.answered.connect(_on_command_answered)
 	command_box.dismissed.connect(func(id: String) -> void: model.commands.erase(id))
 	if not connection.open(address):
 		_status.text = '"%s" isn\'t a server address' % address
+	connection.seen_tick = _seen_at(address)
 	_address.text = address
 
 
@@ -65,8 +79,13 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	model.advance(delta)
 	connection.poll(delta)
+	_saved_seconds += delta
+	if _saved_seconds >= SAVE_SECONDS:
+		_write_down_seen_tick()
 	_ask_for_details()
 	inspector.show_villager(model)
+	chronicle.show_chronicle(model)
+	recap_box.show_recap(model)
 	speed_panel.show_speed(model)
 	speed_panel.visible = connection.is_open()
 	village_column.visible = connection.is_open()
@@ -80,8 +99,14 @@ func _process(delta: float) -> void:
 
 ## Escape has to be seen before the text box takes it.
 func _input(event: InputEvent) -> void:
-	if event.is_action_pressed("ui_cancel") and command_box.input.visible:
+	if not event.is_action_pressed("ui_cancel"):
+		return
+	if command_box.input.visible:
 		command_box.close_input()
+	elif recap_box.visible:
+		recap_box.close.pressed.emit()
+	elif chronicle.visible:
+		chronicle.hide()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -89,10 +114,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.keycode in [KEY_ENTER, KEY_KP_ENTER] and connection.is_open():
 			command_box.open()
 			get_viewport().set_input_as_handled()
+		elif event.keycode == KEY_C and connection.is_open():
+			chronicle.toggle()
 	if event is InputEventMouseButton and event.pressed:
 		get_viewport().gui_release_focus()  # so the keys fly the camera again
 		if event.button_index == MOUSE_BUTTON_LEFT:
-			select(view.villager_at(event.position))
+			var id := view.villager_at(event.position)
+			select(view.grave_at(event.position) if id.is_empty() else id)
 
 
 func select(villager_id: String) -> void:
@@ -113,17 +141,44 @@ func use_address(address: String) -> void:
 	if not connection.open(address):
 		_status.text = '"%s" isn\'t a server address' % address
 		return
+	_write_down_seen_tick()
+	connection.seen_tick = _seen_at(address)
 	_address.release_focus()
 	var settings := ConfigFile.new()
+	settings.load(_settings_path)
 	settings.set_value("server", "address", connection.address)
 	if settings.save(_settings_path) != OK:
 		push_warning("can't save the server address in %s" % _settings_path)
+
+
+func _notification(what: int) -> void:
+	if what in [NOTIFICATION_WM_CLOSE_REQUEST, NOTIFICATION_EXIT_TREE]:
+		_write_down_seen_tick()
+
+
+## The last tick this PC saw of the world at an address, or -1.
+func _seen_at(address: String) -> int:
+	var settings := ConfigFile.new()
+	settings.load(_settings_path)
+	return settings.get_value("seen", Connection.url_of(address).uri_encode(), -1)
+
+
+func _write_down_seen_tick() -> void:
+	_saved_seconds = 0.0
+	if _shown_address.is_empty() or model.tick < 0:
+		return
+	var settings := ConfigFile.new()
+	settings.load(_settings_path)
+	settings.set_value("seen", Connection.url_of(_shown_address).uri_encode(), model.tick)
+	settings.save(_settings_path)
 
 
 func _on_received(type: String, body: Dictionary, tick: int) -> void:
 	if type == "welcome":
 		_asked_at_tick = -1
 	model.apply(type, body, tick)
+	if type == "snapshot":
+		_shown_address = connection.address
 
 
 func _on_speed_chosen(body: Dictionary) -> void:
@@ -160,7 +215,11 @@ func _on_request_answered(request: Dictionary, reply: String) -> void:
 
 ## Asks when the inspector opens and again each game minute.
 func _ask_for_details() -> void:
-	if model.selected.is_empty() or _asked_at_tick == model.tick or not connection.is_open():
+	if (
+		model.selected not in model.villagers
+		or _asked_at_tick == model.tick
+		or not connection.is_open()
+	):
 		return
 	_asked_at_tick = model.tick
 	connection.send("inspect", {"villager_id": model.selected})
@@ -201,6 +260,6 @@ func _build_panels() -> CanvasLayer:
 	for text: Label in [_status, help]:
 		text.add_theme_color_override("font_outline_color", Color.BLACK)
 		text.add_theme_constant_override("outline_size", 6)
-	for panel: Control in [top, inspector, command_box, help]:
+	for panel: Control in [top, inspector, command_box, help, chronicle, recap_box]:
 		layer.add_child(panel)
 	return layer
