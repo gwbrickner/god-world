@@ -4,14 +4,17 @@ extends Node3D
 ## and the first families are carrying ashore what's left.
 ##
 ## `godot --path art/look_test res://first_day.tscn -- --shots` saves its pictures and quits.
+## With `--night` it's the evening of that day: the first night, round a fire by the wreck.
 
 const FILE := "res://first_day.json"
 const SHOTS_ARG := "--shots"
+const NIGHT_ARG := "--night"
 const SHOT_SIZE := Vector2i(1920, 1080)
 ## Where the camera stands, what it looks at, and how wide it sees.
 const VIEWS := {
 	"first_day": [Vector3(7.4, 4.5, 15.6), Vector3(-0.1, 1.5, -0.2), 37.0],
 	"first_day_people": [Vector3(3.9, 2.1, 9.8), Vector3(-0.95, 0.85, 1.7), 36.0],
+	"first_night": [Vector3(3.6, 2.7, 10.6), Vector3(0.1, 0.9, 1.6), 38.0],
 }
 ## The dark oval under things that stand on the sand: how wide and deep.
 const SHADE := {
@@ -38,15 +41,28 @@ func _ready() -> void:
 	_noise.seed = 9
 	_noise.frequency = 0.02
 	add_child(_mood)
-	_mood.show_only(Mood.after_the_storm())
+	var night := NIGHT_ARG in OS.get_cmdline_user_args()
+	if night:
+		_mood.change("spring", "clear", "night", true)
+	else:
+		_mood.show_only(Mood.after_the_storm())
 	_add_land()
 	_add_sea()
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(FILE))
+	if night:
+		data["people"] = data["night"]["people"]
+		data["animals"] = data["night"]["animals"]
 	for thing: Array in data["things"]:
 		var at := Vector2(thing[1][0], thing[1][1])
-		_models.place(self, thing[0], _on_ground(at), thing[2])
+		var model := _models.place(self, thing[0], _on_ground(at), thing[2])
+		if thing[0] == "wreck":
+			# The sun on her bow is only paint.
+			for mesh: MeshInstance3D in ModelSet.meshes(model):
+				mesh.set_instance_shader_parameter("lit", 0.0)
 		if SHADE.has(thing[0]):
 			_add_marks([[at, thing[2], SHADE[thing[0]]]], Color(0.66, 0.64, 0.72), 0.75)
+	if night:
+		_add_fire(data["night"]["fire"])
 	for one: Dictionary in data["people"]:
 		var at := Vector2(one["at"][0], one["at"][1])
 		_people.place(self, one["who"], _on_ground(at, one.get("up", 0.0)), one["turn"])
@@ -59,9 +75,9 @@ func _ready() -> void:
 		_add_footprints(walk["points"], walk.get("foot", 1.0))
 	_add_growth()
 	if SHOTS_ARG in OS.get_cmdline_user_args():
-		_take_shots()
+		_take_shots(["first_night"] if night else ["first_day", "first_day_people"])
 	else:
-		_add_camera()
+		_add_camera("first_night" if night else "first_day")
 	print("first-day: scene ready")
 
 
@@ -219,10 +235,24 @@ func _somewhere(at: Vector2, small: float, large: float) -> Transform3D:
 	)
 
 
-func _add_camera() -> void:
+func _add_fire(place: Array) -> void:
+	var at := Vector2(place[0], place[1])
+	var model := _models.place(self, "open_fire", _on_ground(at), 25.0)
+	var fire := Fire.new(_palette)
+	fire.bright = 2.2
+	model.add_child(fire)
+	for spot in find_children("light*", "Node3D", true, false):
+		if not spot is MeshInstance3D and not model.is_ancestor_of(spot):
+			var lamp := OmniLight3D.new()
+			lamp.light_color = _palette.color("lamplight")
+			lamp.omni_range = 3.0
+			spot.add_child(lamp)
+
+
+func _add_camera(view: String) -> void:
 	var camera := Camera3D.new()
 	add_child(camera)
-	_look(camera, "first_day")
+	_look(camera, view)
 
 
 func _look(camera: Camera3D, view: String) -> void:
@@ -231,7 +261,7 @@ func _look(camera: Camera3D, view: String) -> void:
 	camera.far = 1200.0
 
 
-func _take_shots() -> void:
+func _take_shots(views: Array) -> void:
 	var viewport := SubViewport.new()
 	viewport.size = SHOT_SIZE * 2
 	viewport.msaa_3d = Viewport.MSAA_4X
@@ -241,7 +271,7 @@ func _take_shots() -> void:
 	var camera := Camera3D.new()
 	viewport.add_child(camera)
 	camera.make_current()
-	for view: String in VIEWS:
+	for view: String in views:
 		_look(camera, view)
 		for i in 14:
 			await RenderingServer.frame_post_draw
