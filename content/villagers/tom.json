@@ -4,6 +4,10 @@
   "family": "holt",
   "house": "holt_house",
   "age": 31,
+  "looks": {
+    "skin": 4,
+    "hair": 2
+  },
   "partner": "mira",
   "traits": {
     "brave": 0.6,
