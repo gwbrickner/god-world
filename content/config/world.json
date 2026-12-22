@@ -170,5 +170,9 @@
     "max_speed": 1.5,
     "days_to_master": 40,
     "healer_bonus": 0.15
+  },
+  "techs": {
+    "need_factor": 1.5,
+    "scholar_points": 40
   }
 }
