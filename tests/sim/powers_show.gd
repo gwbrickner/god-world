@@ -3,9 +3,9 @@ extends SceneTree
 ## somebody ill in bed and a building site to bless. Nothing here touches a real world.
 ##
 ##   godot --path sim -s "$PWD/tests/sim/powers_show.gd"
-##   godot --path sim -s "$PWD/tests/sim/powers_show.gd" -- --shots <folder>
+##   godot --path sim -s "$PWD/tests/sim/powers_show.gd" -- --shots <folder> landing gift
 ##
-## The second one takes pictures of each step, and quits.
+## The second one takes pictures of each step, or only of these, and quits.
 
 const Blessing := preload("res://client/look/blessing.gd")
 const BrainLink := preload("res://brain_link.gd")
@@ -32,6 +32,7 @@ var _commands: Commands
 var _client: Client
 var _site_at := Vector2.ZERO
 var _until_step := 0.0
+var _wanted: Array = []  # only these pictures, or all of them
 
 
 func _init() -> void:
@@ -52,6 +53,7 @@ func _init() -> void:
 	root.add_child(_client)
 	var arguments := OS.get_cmdline_user_args()
 	if "--shots" in arguments:
+		_wanted = arguments.slice(arguments.find("--shots") + 2)
 		_take(arguments[arguments.find("--shots") + 1])
 
 
@@ -153,6 +155,8 @@ func _look(spot: Vector2) -> Vector2:
 
 ## `aimed` is where the mouse would be.
 func _shot(folder: String, name: String, aimed := Vector2.INF) -> void:
+	if not _wanted.is_empty() and name not in _wanted:
+		return
 	for i in 5:
 		await process_frame
 		_client.aim_at(aimed)
