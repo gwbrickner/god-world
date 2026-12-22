@@ -38,11 +38,12 @@ func score(a: Villager, b: Villager) -> float:
 	return _rules["start_other"] + heard / 2.0
 
 
-## Moves their score a step by how a talk went. A neutral one changes nothing.
-func nudge(a: Villager, b: Villager, tone: String) -> void:
+## Moves their score a step by how a talk went. A neutral one changes nothing, and `warmth` is
+## how much a warm one counts.
+func nudge(a: Villager, b: Villager, tone: String, warmth := 1.0) -> void:
 	var step := 0.0
 	if tone == WARM:
-		step = _rules["warm_step"]
+		step = _rules["warm_step"] * warmth
 	elif tone == TENSE:
 		step = -_rules["tense_step"]
 	if step == 0.0:

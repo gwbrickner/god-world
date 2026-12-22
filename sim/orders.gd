@@ -484,6 +484,8 @@ func _carry_out(order: Dictionary, villager: Villager, world: RefCounted, outcom
 		var other: Villager = world.entities[order["target"]]
 		other.settle(world)
 		can_go = villager.walk_beside(other, BESIDE, world)
+		if can_go:
+			world.feuds.made_peace(villager, other)  # the god brought them together (#339)
 	else:
 		can_go = villager.walk_to(order["target"], world)
 	if not can_go:

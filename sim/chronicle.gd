@@ -22,6 +22,7 @@ const DEATH := "death"
 const FIRST := "first"
 const MADE := "made"
 const TECH := "tech"
+const FEUD := "feud"
 
 ## {tick, kind, text, villager_ids}, oldest first.
 var history: Array[Dictionary] = []

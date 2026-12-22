@@ -700,3 +700,9 @@ def test_what_a_family_is_known_for_is_one_line():
     known = REQUEST["body"]["villager"] | {"reputation": "the generous Holts"}
     assert "- Family: one of the generous Holts, as others say\n" in build_prompt(REQUEST["body"] | {"villager": known})
     assert "as others say" not in build_prompt(REQUEST["body"])
+
+
+def test_a_talk_across_a_feud_says_so():
+    across = [other | {"feud": True} for other in meeting()["others"]]
+    assert "- Their families are feuding.\n" in build_prompt(meeting() | {"others": across})
+    assert "feuding" not in build_prompt(meeting())

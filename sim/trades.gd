@@ -188,7 +188,7 @@ func _send_healers(world: RefCounted) -> void:
 	var everyone: Array = world.entities_of("villager")
 	var in_need: Array = everyone.filter(func(v: Villager) -> bool: return v.ill_until > 0)
 	in_need += everyone.filter(func(v: Villager) -> bool: return v.ill_until == 0 and v.needs_care)
-	for ill: Villager in in_need:
+	for ill: Villager in _own_first(in_need, everyone, world):
 		if ill.is_walking() or _has_carer(ill, world):
 			continue
 		var free: Array = world.entities_of("villager").filter(_is_free_healer.bind(ill, world))
@@ -204,6 +204,24 @@ func _send_healers(world: RefCounted) -> void:
 			healer.order = {
 				"id": Ageing.CARE_FOR, "target": ill.id, "until_tick": 0, "is_own": true
 			}
+
+
+## In each group, those from a healer's own family, or from one tied to it by a marriage (#339).
+static func _own_first(in_need: Array, everyone: Array, world: RefCounted) -> Array:
+	var close := {}
+	for healer: Villager in everyone:
+		if Jobs.kind_of(healer.trade) == Jobs.HEAL:
+			close[healer.family] = true
+			for tied: String in world.feuds.tied_to(healer.family, world):
+				close[tied] = true
+	var sorted := []
+	for is_grave: bool in [true, false]:
+		for is_close: bool in [true, false]:
+			sorted += in_need.filter(
+				func(v: Villager) -> bool:
+					return (v.ill_until > 0) == is_grave and close.has(v.family) == is_close
+			)
+	return sorted
 
 
 static func _has_carer(ill: Villager, world: RefCounted) -> bool:
