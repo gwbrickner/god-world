@@ -89,7 +89,8 @@ main {
   padding: 1rem 1rem 2rem;
 }
 
-h1 {
+h1,
+main > section > h2 {
   margin: 0.25rem 0 1rem;
   color: var(--sign-text);
   font-size: 1.375rem;
@@ -592,4 +593,58 @@ input::placeholder {
   gap: 0.375rem;
   align-items: center;
   color: var(--ink-soft);
+}
+
+/* The Knowledge screen. */
+#era-line {
+  margin-bottom: 1rem;
+  padding: 0.75rem 1rem;
+  text-align: center;
+}
+
+.skill {
+  padding: 0;
+}
+
+.skill details {
+  width: 100%;
+  padding: 0.75rem 1rem;
+}
+
+.skill summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  align-items: center;
+  min-height: 2.75rem; /* a thumb */
+  cursor: pointer;
+}
+
+.skill .name {
+  flex: 1;
+}
+
+.key {
+  display: inline-flex;
+  gap: 0.25rem;
+  align-items: center;
+  color: var(--pin);
+  font-size: 1rem;
+}
+
+.learned {
+  width: 100%;
+  height: 0.625rem;
+  accent-color: var(--button);
+}
+
+.skill .percent {
+  color: var(--ink-soft);
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.unlocks {
+  margin: 0.25rem 0 0;
+  padding-left: 1.25rem;
 }

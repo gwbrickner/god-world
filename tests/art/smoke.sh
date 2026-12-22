@@ -28,6 +28,10 @@ run "village" --quit-after 5 -- --village
 grep -q 'look-test: scene ready' "$LOG" || fail "ready marker missing in the village"
 run "small village" --quit-after 5 -- --small-village
 grep -q 'look-test: scene ready' "$LOG" || fail "ready marker missing in the small village"
+for day in wedding festival funeral; do
+  run "$day" --quit-after 5 -- --day=$day
+  grep -q 'look-test: scene ready' "$LOG" || fail "ready marker missing in the $day"
+done
 run "contact sheets" res://sheet.tscn --quit-after 5
 grep -q 'sheet: ready' "$LOG" || fail "ready marker missing in the contact sheets"
 run "first day" res://first_day.tscn --quit-after 5

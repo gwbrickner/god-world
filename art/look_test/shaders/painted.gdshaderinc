@@ -67,7 +67,7 @@ void vertex() {
 	origin = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
 	vec3 at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	float gust = 0.55 + 0.45 * sin(TIME * (1.4 + wind) + at.x * 0.45 + at.z * 0.3);
-	vec3 lean = vec3(-1.0, 0.0, 0.25) * wind * gust * sways * max(VERTEX.y, 0.0);
+	vec3 lean = vec3(-1.0, 0.0, 0.25) * wind * gust * sways * abs(VERTEX.y);
 	VERTEX += transpose(mat3(MODEL_MATRIX)) * lean / dot(MODEL_MATRIX[0].xyz, MODEL_MATRIX[0].xyz);
 	up = normalize(mat3(MODEL_MATRIX) * NORMAL).y;
 }

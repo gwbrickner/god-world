@@ -1,0 +1,14 @@
+# The model of the real world. Installed once by hand (infra/README.md): an update of the game
+# never restarts it. The live server has 12 cores: 11 for the model, and the last one for the rest,
+# because llama.cpp waits for its slowest thread (#231).
+[Unit]
+Description=god-world: the model of the real world (llama.cpp, Gemma 4 E4B)
+
+[Service]
+CPUAffinity=0-10
+ExecStart=%h/src/llama.cpp/build/bin/llama-server -m /srv/models/gemma-4-E4B-it-Q4_K_M.gguf -t 11 -tb 11 -c 4096 -np 1 --swa-full --host 127.0.0.1 --port 8080
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=default.target

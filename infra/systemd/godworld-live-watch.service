@@ -1,0 +1,9 @@
+# Looks whether the real world is all right; see infra/README.md. Installed once by hand.
+[Unit]
+Description=god-world: is the real world all right?
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/godworld-live/current
+ExecStart=%h/.local/bin/uv run --frozen --quiet python infra/live_watch.py
+CPUAffinity=11
