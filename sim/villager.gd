@@ -20,8 +20,6 @@ var is_ill: bool:
 	get:
 		return ill_until > 0 or is_starving
 var is_dying := false
-## The god eased this illness of old age (powers.gd): once for each.
-var is_eased := false
 
 ## The tick someone who got hurt at work is well again, or 0. See accidents.gd.
 var injured_until := 0
@@ -371,7 +369,6 @@ func save_state() -> Dictionary:
 		"looks": looks,
 		"ill_until": ill_until,
 		"is_dying": is_dying,
-		"is_eased": is_eased,
 		"injured_until": injured_until,
 		"sick_until": sick_until,
 		"immune_until": immune_until,
@@ -437,7 +434,6 @@ func load_state(state: Dictionary) -> void:
 	birth_tick = int(state.get("birth_tick", 0))  # new in #286: see world.gd
 	ill_until = int(state.get("ill_until", 0))  # these two: new in #287
 	is_dying = state.get("is_dying", false)
-	is_eased = state.get("is_eased", false)  # new in #326
 	injured_until = int(state.get("injured_until", 0))  # these six: new in #316
 	accident_at = int(state.get("accident_at", 0))
 	sick_until = int(state.get("sick_until", 0))  # these five: new in #317
