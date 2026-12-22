@@ -30,6 +30,16 @@ var crop := {}
 ## whole units go. See Stores.step().
 var spoiling: Dictionary[String, float] = {}
 
+## In a store: how many rats there are, 0 to 1, whether there are so many that people do
+## something about it, and the part of a basket they've eaten so far. See rats.gd.
+var rats := 0.0:
+	set(value):
+		rats = PackedFloat32Array([clampf(value, 0.0, 1.0)])[0]  # the same after a save and load
+var has_many_rats := false
+var gnawed := 0.0:
+	set(value):
+		gnawed = PackedFloat32Array([value])[0]
+
 ## Activities villagers can do here, such as "eat" or "sleep".
 var provides: Array[String] = []
 
@@ -139,6 +149,9 @@ func save_state() -> Dictionary:
 		"resource": resource,
 		"left": left,
 		"is_overused": is_overused,
+		"rats": rats,
+		"has_many_rats": has_many_rats,
+		"gnawed": gnawed,
 		"building": building,
 		"w": w,
 		"d": d,
@@ -164,6 +177,9 @@ func load_state(state: Dictionary) -> void:
 		food_from[source] = int(state["food_from"][source])
 	_set_left(state.get("left", left))  # new in #190
 	is_overused = state.get("is_overused", false)  # new in #318
+	rats = state.get("rats", 0.0)  # these three: new in #319
+	has_many_rats = state.get("has_many_rats", false)
+	gnawed = state.get("gnawed", 0.0)
 	for item: String in state.get("spoiling", {}):  # new in #202
 		set_spoiling(item, state["spoiling"][item])
 

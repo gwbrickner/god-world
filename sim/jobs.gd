@@ -179,7 +179,7 @@ func _badly_needed(
 	var a_day := _work_minutes / float(_minutes_per_unit(food, food_job, world))
 	var wanted := ceili(eaten * SPARE_FOOD / a_day)
 	for villager: Villager in workers:
-		wanted -= int(villager not in free and _brings_food(villager.job))
+		wanted -= int(villager not in free and brings_food(villager.job))
 	for i in maxi(wanted, 0):
 		needed.append(food_job)
 	return needed
@@ -192,7 +192,7 @@ static func _is_his_going_up(world: RefCounted) -> bool:
 	)
 
 
-static func _brings_food(job: String) -> bool:
+static func brings_food(job: String) -> bool:
 	return items(job).any(func(item: String) -> bool: return item in Items.foods())
 
 
@@ -200,7 +200,7 @@ static func _quickest_food_job(world: RefCounted) -> String:
 	var best := ""
 	var fewest := 0
 	for id: String in _jobs():
-		if not _brings_food(id):
+		if not brings_food(id):
 			continue
 		var minutes := _minutes_per_unit(items(id)[0], id, world)
 		if minutes > 0 and (best.is_empty() or minutes < fewest):
@@ -215,7 +215,7 @@ static func _call_in(
 	free: Array, at_trade: Array, count: int, hands: Dictionary, most: int
 ) -> void:
 	var others := at_trade.filter(
-		func(v: Villager) -> bool: return v.trade not in hands and not _brings_food(v.trade)
+		func(v: Villager) -> bool: return v.trade not in hands and not brings_food(v.trade)
 	)
 	others.sort_custom(
 		func(a: Villager, b: Villager) -> bool:

@@ -82,9 +82,7 @@ func step(world: RefCounted) -> void:
 				continue
 			var due: float = place.spoiling.get(item, 0.0) + place.stock[item] * share
 			var gone := clampi(int(due), 0, available(place.id, item, world))
-			_move_sources(item, place.food_from, {}, gone, place.stock[item])
-			_change(place.stock, item, -gone)
-			_change(used, item, gone)
+			use(place, item, gone)
 			place.set_spoiling(item, minf(due - gone, 1.0))
 
 
@@ -151,11 +149,12 @@ func bring(villager: Villager, from: Place, item: String, count: int, world: Ref
 	return brought
 
 
-## Uses up to `count` of what they carry, for good. Returns how many.
-func use(villager: Villager, item: String, count: int) -> int:
-	var gone := clampi(count, 0, villager.carrying.get(item, 0))
-	_move_sources(item, villager.food_from, {}, gone, villager.carrying.get(item, 0))
-	_change(villager.carrying, item, -gone)
+## Uses up to `count` of what a villager carries or a store has, for good. Returns how many.
+func use(holder: RefCounted, item: String, count: int) -> int:
+	var counts: Dictionary = holder.stock if holder is Place else holder.carrying
+	var gone := clampi(count, 0, counts.get(item, 0))
+	_move_sources(item, holder.food_from, {}, gone, counts.get(item, 0))
+	_change(counts, item, -gone)
 	_change(used, item, gone)
 	return gone
 

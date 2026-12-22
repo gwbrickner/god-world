@@ -14,6 +14,7 @@ const Jobs := preload("res://jobs.gd")
 const Meals := preload("res://meals.gd")
 const Place := preload("res://place.gd")
 const Speed := preload("res://speed.gd")
+const Rats := preload("res://rats.gd")
 const Thinking := preload("res://thinking.gd")
 const Tools := preload("res://tools.gd")
 const Villager := preload("res://villager.gd")
@@ -334,18 +335,25 @@ static func _duty_text(villager: Villager, world: RefCounted) -> String:
 
 
 static func _task_text(villager: Villager, world: RefCounted) -> String:
-	match villager.task["id"]:
+	var task := villager.task
+	var text := ""
+	match task["id"]:
 		Construction.BUILD:
-			return _building_text(villager, villager.task, world)
+			text = _building_text(villager, task, world)
 		Crafting.CRAFT:
-			return _crafting_text(villager, villager.task, world)
+			text = _crafting_text(villager, task, world)
 		Farming.FARM:
-			return _farming_text(villager, world)
+			text = _farming_text(villager, world)
+		Rats.CLEAR:
+			var doing := "going to clear" if villager.is_walking() else "clearing"
+			text = "%s rats out of %s" % [doing, place_text(task["target"], world)]
 		Thinking.THINK:
-			return _thinking_text(villager, world)
+			text = _thinking_text(villager, world)
 		Tools.FETCH:
-			return "fetching a tool from %s" % place_text(villager.task["target"], world)
-	return _gathering_text(villager, villager.task, world)
+			text = "fetching a tool from %s" % place_text(task["target"], world)
+		_:
+			text = _gathering_text(villager, task, world)
+	return text
 
 
 static func _order_text(villager: Villager, world: RefCounted) -> String:

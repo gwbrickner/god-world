@@ -62,6 +62,7 @@ const Relationships := preload("res://relationships.gd")
 const Routine := preload("res://routine.gd")
 const Tools := preload("res://tools.gd")
 const SelfBuild := preload("res://self_build.gd")
+const Rats := preload("res://rats.gd")
 const Overuse := preload("res://overuse.gd")
 const Techs := preload("res://techs.gd")
 const Sickness := preload("res://sickness.gd")
@@ -107,6 +108,7 @@ var farming: Farming
 var self_build: SelfBuild
 var techs: Techs
 var overuse: Overuse
+var rats: Rats
 var tiredness: Tiredness
 var accidents: Accidents
 var diet: Diet
@@ -158,6 +160,7 @@ func _init(config: Dictionary) -> void:
 	self_build = SelfBuild.new(config)
 	techs = Techs.new(config)
 	overuse = Overuse.new(config)
+	rats = Rats.new(config)
 	tiredness = Tiredness.new(config)
 	accidents = Accidents.new(config)
 	diet = Diet.new(config)
@@ -192,6 +195,7 @@ func step() -> void:
 	Households.step(self)
 	births.step(self)
 	stores.step(self)
+	rats.step(self)
 	farming.step(self)
 	overuse.step(self)
 	self_build.step(self)

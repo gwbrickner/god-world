@@ -11,6 +11,7 @@ const Gathering := preload("res://gathering.gd")
 const Items := preload("res://items.gd")
 const Jobs := preload("res://jobs.gd")
 const Place := preload("res://place.gd")
+const Rats := preload("res://rats.gd")
 const Thinking := preload("res://thinking.gd")
 const Tools := preload("res://tools.gd")
 const Trades := preload("res://trades.gd")
@@ -172,17 +173,24 @@ func step(villager: Villager, world: RefCounted) -> bool:
 
 func _go_on(villager: Villager, world: RefCounted) -> bool:
 	var task := villager.task
-	if task["id"] == Construction.BUILD:
-		return Construction.step(villager, task, not is_time(world), false, world)
-	if task["id"] == Crafting.CRAFT:
-		return Crafting.step(villager, task, not is_time(world), world)
-	if task["id"] == Farming.FARM:
-		return world.farming.step_work(villager, task, not is_time(world), world)
-	if task["id"] == Thinking.THINK:
-		return Thinking.step(villager, task, not is_time(world), world)
-	if task["id"] == Tools.FETCH:
-		return world.tools.step(villager, task, world)
-	return Gathering.step(villager, task, not is_time(world), false, world)
+	var is_time_up := not is_time(world)
+	var goes_on := false
+	match task["id"]:
+		Construction.BUILD:
+			goes_on = Construction.step(villager, task, is_time_up, false, world)
+		Crafting.CRAFT:
+			goes_on = Crafting.step(villager, task, is_time_up, world)
+		Farming.FARM:
+			goes_on = world.farming.step_work(villager, task, is_time_up, world)
+		Rats.CLEAR:
+			goes_on = world.rats.step_work(villager, task, is_time_up, world)
+		Thinking.THINK:
+			goes_on = Thinking.step(villager, task, is_time_up, world)
+		Tools.FETCH:
+			goes_on = world.tools.step(villager, task, world)
+		_:
+			goes_on = Gathering.step(villager, task, is_time_up, false, world)
+	return goes_on
 
 
 ## A load of what's lowest compared with what the village wants of it, from the
@@ -192,6 +200,8 @@ func _next_task(villager: Villager, world: RefCounted) -> Dictionary:
 	if villager.job == Jobs.scholar():
 		return Thinking.task_for(villager, world)
 	var task := _craft_task(villager, world)
+	if task.is_empty() and is_worker(villager):
+		task = world.rats.task_for(villager, world)
 	if task.is_empty() and is_worker(villager):
 		task = world.tools.task_for(villager, world)
 	if task.is_empty() and villager.job == Jobs.builder():
