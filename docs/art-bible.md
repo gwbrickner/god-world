@@ -1,0 +1,125 @@
+# Art bible
+
+What god-world looks like, for anyone who makes a model, a texture, an icon or a screen: people, Gemini, lead and builder. Graeson picked the look (decisions 0044 and 0047) and has the last word on it. Numbers marked *start* are lead's starting points, and change once the test scene shows what works.
+
+## The look in one line
+
+A cozy storybook island in bold seasonal colours, read through a hand-kept parchment chronicle.
+
+## Colours
+
+Every model picks from these. No other hues. One step lighter or darker is fine for shading.
+
+### Same all year
+
+| Use | Colour |
+| --- | --- |
+| Walls, lit side | `#FCEBC4` |
+| Walls, shaded side | `#DDB87E` |
+| Timber | `#6E4527` |
+| Doors, dark wood | `#5B3820` |
+| Roofs | `#E07B39` |
+| Roof edges | `#B04F22` |
+| Stone | `#A9A7A6` |
+| Paths, sand | `#E8C98A` |
+| Clothes, warm | `#BF3A2B` |
+| Clothes, cool | `#2F7F93` |
+| Lamplight, lit windows | `#FFD267` |
+| Snow | `#FBFDFE` |
+
+### Changes with the season
+
+| | Spring | Summer | Autumn | Winter |
+| --- | --- | --- | --- | --- |
+| Sky | `#FCEFC8` | `#C6E8E4` | `#FBD594` | `#CFE3EF` |
+| Far hills | `#D3E3A6` | `#BBD88C` | `#E8B763` | `#B9D1E1` |
+| Near hills | `#AFD07A` | `#93C160` | `#D79C45` | `#D6E5EE` |
+| Grass | `#93C15C` | `#6FAE4B` | `#C2A548` | `#F1F6F9` |
+| Leaves | `#64A54B` | `#3F7F3C` | `#DB642C` | `#3E6B55` |
+| Second leaf | `#F59DA8` (blossom) | `#4F9145` | `#B9362C` | bare branches |
+
+- Seasons blend into each other over a day or two. They never snap.
+- Spring has blossom and small flowers, autumn has falling leaves, and winter has snow on the ground, roofs and evergreens.
+
+### Weather and time of day
+
+A tint over the whole scene, on top of any season. It's never a separate set of colours.
+
+| When | What happens |
+| --- | --- |
+| Rain | Colours fade toward `#6F8794`, shadows soften |
+| Storm | Darker and colder, so lit windows stand out |
+| Dusk and dawn | Everything warms toward `#F28A3C` |
+| Night | Everything turns blue; windows and lamps stay warm |
+
+- **People stay readable at night.** Villagers get a little moonlight, so you can always find a face.
+
+## Light
+
+- One warm sun, low enough for long soft shadows. Shade is cooler than sunlight, never black.
+- Things sit on the ground: a soft darkening where walls, feet and trunks touch it.
+- Distant hills fade into the sky colour. That haze is what makes it look painted.
+
+## Shapes
+
+- **No outlines in the 3D world.** Shapes, light and colour do that work, so every model needs a clear silhouette from above, from the side and from far away.
+- Chunky and rounded. Every edge has a small bevel that catches light. No razor-sharp corners.
+- A little too big where it's charming: roofs, chimneys, doors, tree crowns.
+- 3 to 5 colours a model. In greyscale it still reads.
+- Colour shifts gently across a roof, a wall or a field, as if painted by hand. No photo textures, no gloss.
+
+## Scale (*start*)
+
+1 Godot unit is 1 metre.
+
+| Thing | Size |
+| --- | --- |
+| Adult villager | 1.1 tall, the head about a third of it |
+| Child | 0.7 tall |
+| Door | 1.5 tall, 0.8 wide |
+| House | 4 by 5, walls 2.2, a 45 degree roof |
+| Storehouse | 5 by 6 |
+| Tree | 3 to 5 tall |
+
+People and doors are the same size everywhere, because that's how the eye judges the rest.
+
+## Villagers
+
+- A big round head, a short rounded body, simple arms with no fingers, small feet.
+- Two dot eyes and a little colour in the cheeks. No nose or mouth detail.
+- Clothes and one prop show the trade: a basket, an axe, an apron. Families share a colour accent.
+- Children are smaller with an even bigger head. Elders stoop a little and have grey hair.
+
+## Buildings
+
+- **Early homes are crooked:** leaning chimneys, sagging ridges, uneven beams, thick thatch. Nothing is perfectly straight.
+- **Later homes are neater,** once the village knows timber framing and masonry: straighter walls, stone bases, tiled roofs. Still rounded, still a little uneven.
+- Old crooked houses stay standing next to new ones, so you can read the village's history in its streets.
+- Both sets are built from shared kits: wall, window wall, door wall, corner, roof, chimney, fence, step. Nobody invents a new wall for one building.
+
+## The panel and the map
+
+- The parchment palette of decision 0044: paper `#F3E6C8`, ink `#3B2F25`, sage `#A3B18A`, amber `#E8C07A`, clay `#9A4A2E`.
+- IM Fell English for titles, Nunito for reading. Touch targets are at least 44 px.
+- Ink lines belong here: borders, icons and the map are drawn in one line weight.
+- Paper texture never sits under text.
+
+## Do and don't
+
+| Do | Don't |
+| --- | --- |
+| Reuse the kit | Invent a new part for each building |
+| Judge a model in the game, from the real camera | Judge it alone in Blender |
+| Recolour a free pack to this palette | Drop a pack in as it comes |
+| A few deliberate marks of wear | Dirt and noise on everything |
+| Leave calm, empty space | Add clutter, rivets and random detail |
+| Icons drawn in our style | Emoji, stock icons, gradient washes, glossy plastic |
+
+## How something gets in
+
+1. It's made as glTF, with its `.blend` source.
+2. It's shown in the game next to a villager and a door: close up, from far away, and low to the ground; at noon, dusk and night; in summer and in winter.
+3. Lead checks it against this page. Graeson has the last word.
+4. Anything off the palette or off scale goes back.
+
+**The first thing we make** is one small scene in Godot: a house, a tree and a villager, in all of those views. No other models start until it looks right.

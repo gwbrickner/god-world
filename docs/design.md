@@ -32,7 +32,7 @@ These are settled as of the first planning session.
 | Danger | Medium: people can die, but disasters are survivable and give warning |
 | Evolution | Tech tree in data files, plus villager inventions through the request board |
 | Starting era | Medieval |
-| Art style | Cozy low-poly island with a storybook parchment panel, built to look like a real game, not AI-made (decision 0044) |
+| Art style | Cozy low-poly storybook island in bold colours that change with the seasons, and a parchment panel, built to look like a real game, not AI-made (`docs/art-bible.md`, decisions 0044 and 0047) |
 | The god | Villagers know you exist |
 | God powers | Unlimited, with no energy or cooldowns |
 | Free will | Villagers can push back on commands, and you can punish them for it |
