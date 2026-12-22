@@ -7,6 +7,7 @@ const Gestures := preload("res://client/look/gestures.gd")
 const Moves := preload("res://client/look/moves.gd")
 const People := preload("res://client/look/people.gd")
 const Person := preload("res://client/person.gd")
+const Wardrobe := preload("res://client/wardrobe.gd")
 const Poser := preload("res://client/look/poser.gd")
 
 ## Movements that only make sense while somebody gets ahead.
@@ -49,6 +50,7 @@ var who: Dictionary
 var is_seated := false
 
 var _people: People
+var _wardrobe: Wardrobe
 var _body: Node3D
 var _bones: Skeleton3D
 var _player: AnimationPlayer
@@ -70,21 +72,15 @@ var _waiting := 0.0
 var _frame := 0
 
 
-func _init(id: String, looks: Dictionary, people: People) -> void:
+func _init(id: String, looks: Dictionary, people: People, wardrobe: Wardrobe) -> void:
 	who = looks
+	_wardrobe = wardrobe
 	_people = people
 	var moves := people.moves
 	if HOLD not in moves.data:
 		moves.data[HOLD] = moves.data[Moves.QUIET].merged({"based": CARRY, "with": "load"}, true)
 	_start = id.hash() % 100 / 100.0
-	# With every part they may ever show, so that a new tool is no new body.
-	var all := {}
-	for word: String in moves.data:
-		for part in _parts_for(word):
-			all[part] = true
-	all[BUCKET] = true
-	var wears := {"wears": all.keys(), "doing": Moves.QUIET, "start": _start}
-	_body = people.place(self, who.merged(wears, true), Vector3.ZERO)
+	_body = people.place(self, who.merged({"doing": Moves.QUIET, "start": _start}), Vector3.ZERO)
 	_bones = People.skeleton(_body)
 	_player = _body.get_node(Moves.PLAYER)
 	_player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
@@ -225,8 +221,14 @@ func _play(word: String, item: String) -> void:
 	_word = word
 	_item = item
 	var shown := _parts_for(word, item)
+	var missing := {}
+	for part in shown:
+		missing[part] = true
 	for mesh: MeshInstance3D in _meshes:
 		mesh.visible = mesh.name.left(-5) in shown
+		missing.erase(mesh.name.left(-5))
+	for part: String in missing:
+		_meshes.append_array(_wardrobe.put_on(_bones, who["size"], part, _meshes))
 	if _hook != null:
 		_hook.free()  # at once, because gestures ask whether hands are full
 		_hook = null

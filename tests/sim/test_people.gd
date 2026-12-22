@@ -206,3 +206,37 @@ func test_the_sims_own_walks() -> void:
 		assert_eq(_person().word(), word if word != "walk_backwards" else "walk")
 	_wait(20.0)
 	assert_eq(_person().word(), "stand")
+
+
+func test_nobody_has_more_parts_than_they_need() -> void:
+	_introduce({"tom": {"skin": 3, "hair": 2, "body": "adult"}})
+	_snapshot({"doing": "think", "trade": "woodcutter"})
+	_wait(0.2)
+	var parts := func() -> Array:
+		var names := {}
+		for mesh: MeshInstance3D in _person()._bones.find_children(
+			"*", "MeshInstance3D", false, false
+		):
+			names[mesh.name.left(-5)] = true
+		return names.keys()
+	assert_false("pick" in parts.call())
+	var few: int = parts.call().size()
+	_snapshot({"doing": "dig", "trade": "woodcutter"})
+	_wait(0.2)
+	assert_true(_person().is_showing("pick"))
+	assert_eq(parts.call().size(), few + 1)
+	var body: MeshInstance3D
+	var pick: MeshInstance3D
+	for mesh: MeshInstance3D in _person()._meshes:
+		body = mesh if mesh.name == "body_lod1" else body
+		pick = mesh if mesh.name == "pick_lod1" else pick
+	assert_eq(pick.visibility_range_end, body.visibility_range_end)
+	var own: Variant = body.get_instance_shader_parameter("own")
+	assert_eq(pick.get_instance_shader_parameter("own"), own, "with their own colours")
+	assert_not_null(pick.get_node(pick.skeleton) as Skeleton3D, "and it moves with them")
+	_snapshot({"doing": "dig", "trade": "woodcutter"})
+	_wait(0.2)
+	_snapshot({"doing": "think", "trade": "woodcutter"})
+	_wait(0.2)
+	assert_false(_person().is_showing("pick"))
+	assert_eq(parts.call().size(), few + 1, "kept for the next time")

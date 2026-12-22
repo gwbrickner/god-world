@@ -128,7 +128,9 @@ func _meet_everyone() -> void:
 		)
 		if not is_same:
 			_remove([id])
-			bodies[id] = _capsule(family) if kit == null else Person.new(id, who, kit)
+			bodies[id] = (
+				_capsule(family) if kit == null else Person.new(id, who, kit, _library.wardrobe())
+			)
 			_add_label(bodies[id], villager.name)
 			add_child(bodies[id])
 		if id not in _poses:

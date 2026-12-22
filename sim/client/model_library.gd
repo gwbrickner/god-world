@@ -10,6 +10,8 @@ const People := preload("res://client/look/people.gd")
 const SiteWorks := preload("res://client/site_works.gd")
 const PlacedModel := preload("res://client/placed_model.gd")
 
+const Wardrobe := preload("res://client/wardrobe.gd")
+
 const FOLDER := "res://models"
 
 ## Oldest first, as in content/eras/.
@@ -31,6 +33,7 @@ var _scenes: Dictionary[String, PackedScene] = {}  # null for a file that isn't 
 var _materials: Materials
 var _model_set: ModelSet
 var _people: People
+var _wardrobe: Wardrobe
 
 
 ## With another folder, like "", there are no models at all.
@@ -88,6 +91,17 @@ func people() -> People:
 		_use_materials()
 		_people = People.new(_model_set, _materials.palette)
 	return _people
+
+
+## Every part of the kit. Only there when `people` is.
+func wardrobe() -> Wardrobe:
+	if _wardrobe == null:
+		var scenes := {}
+		for body in BODIES:
+			scenes[body] = _scene(_path(ERAS[0], body))
+		_use_materials()
+		_wardrobe = Wardrobe.new(scenes, _materials)
+	return _wardrobe
 
 
 ## What stands around a building that goes up, for the model that `of_place` gave for it.
