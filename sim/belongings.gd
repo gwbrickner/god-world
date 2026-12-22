@@ -11,6 +11,7 @@ const Farming := preload("res://farming.gd")
 const Items := preload("res://items.gd")
 const Light := preload("res://light.gd")
 const Place := preload("res://place.gd")
+const Tide := preload("res://tide.gd")
 const Villager := preload("res://villager.gd")
 
 const TOOL := "tool"
@@ -50,8 +51,13 @@ func step(world: RefCounted) -> void:
 
 ## Food for every home while there's plenty, and back to the village when it's short.
 func _share_out(world: RefCounted) -> void:
+	var homes: Array = Light.homes(world)
+	# Nobody would ever eat what the last one to live somewhere left behind.
+	for house: Place in world.entities_of("place"):
+		if not house.is_store and house.is_built() and house not in homes:
+			_bring_back(house, world)
 	var days := Farming.days_of_food(world)
-	for house: Place in Light.homes(world):
+	for house: Place in homes:
 		if house.is_store:
 			continue
 		if days < _rules["home_back_below_days"]:
@@ -187,7 +193,8 @@ func inherit(dead: Villager, world: RefCounted) -> void:
 		return
 	var heir := heir_of(dead, world)
 	if heir != null:
-		heir.treasures.append_array(dead.treasures)
+		for what: String in dead.treasures:
+			Tide.keep(heir, what)
 	var passed := PackedStringArray()
 	for thing: Dictionary in things.duplicate():
 		if thing["owner"] != dead.id:
