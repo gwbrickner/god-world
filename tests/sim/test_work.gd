@@ -198,9 +198,15 @@ func test_the_same_on_every_tick_at_both_detail_levels_and_after_a_save() -> voi
 					== [other.activity, other.task, other.carrying, other.place, other.needs]
 				)
 				if one is Villager
-				else [one.stock, one.left] == [other.stock, other.left]
+				else _is_same(one, other)
 			)
 			if not is_same:
 				fail_test("%s differs at tick %d" % [id, full.tick])
 				return
 	assert_gt(full.stores.totals(full).size(), 4)
+
+
+static func _is_same(one: RefCounted, other: RefCounted) -> bool:
+	if one.kind == "animal":
+		return one.save_state() == other.save_state()
+	return [one.stock, one.left] == [other.stock, other.left]
