@@ -1,10 +1,11 @@
 extends SceneTree
 ## Every model the PC app has, in the app's own view, on hills, with everything that can change
-## changing: buildings go up, crops grow, places run out, hearths and lamps go on and off. For
-## looking at it on a real screen. It takes about a minute, and then starts again.
+## changing: buildings go up, crops grow, places run out, night falls, hearths and lamps go on
+## and off. For looking at it on a real screen. It takes about a minute, and then starts again.
 ##
 ##   godot --path sim -s "$PWD/tests/sim/model_show.gd"
-##   godot --path sim -s "$PWD/tests/sim/model_show.gd" -- --shots <folder>   (pictures, then quits)
+##   godot --path sim -s "$PWD/tests/sim/model_show.gd" -- --shots <folder>   [above night]
+## The second one takes pictures, all or only these, and quits.
 ##
 ## The app's keys fly the camera. It needs a project that was imported once. Every 5 seconds it
 ## prints the milliseconds a frame takes.
@@ -47,10 +48,15 @@ const SHOTS := {
 	"fields": [Vector3(-15, 8, 32), Vector3(-19, 0, 17)],
 	"quarry": [Vector3(20, 8, -20), Vector3(30, 1, -30)],
 	"fishing": [Vector3(8, 7, 44), Vector3(0, 0, 52)],
+	"forest": [Vector3(-24, 9, 38), Vector3(-35, 1, 25)],
+	"coast": [Vector3(-62, 16, 62), Vector3(-30, 0, 20)],
+	"beach": [Vector3(-27, 7, 36), Vector3(-38, -1, 47)],
 	"store": [Vector3(2, 6, -2), Vector3(10, 2, -8)],
+	"night": [Vector3(-2, 9, 14), Vector3(0, 1, -10)],
 }
 ## How far into the round the pictures are taken.
-const SHOT_AT := 0.6
+const SHOT_AT := 0.4
+const NIGHT_AT := 0.97
 
 var _model := ViewModel.new()
 var _seconds := 0.0
@@ -92,9 +98,16 @@ func _take_shots(folder: String) -> void:
 	await process_frame
 	await process_frame
 	var camera := root.get_camera_3d()
+	# Only these, or all of them without any.
+	var wanted := OS.get_cmdline_user_args().slice(2)
 	for shot: String in SHOTS:
+		if not wanted.is_empty() and shot not in wanted:
+			continue
 		camera.position = SHOTS[shot][0]
 		camera.look_at(SHOTS[shot][1])
+		if shot == "night":
+			_model.apply("snapshot", _snapshot(NIGHT_AT), 1)
+			await create_timer(3.0).timeout
 		for i in 3:
 			await process_frame
 		root.get_texture().get_image().save_png(folder.path_join("%s.png" % shot))
@@ -176,12 +189,13 @@ func _snapshot(share: float) -> Dictionary:
 		if "sleep" in place["provides"]:
 			var is_on := fmod(share * 3.0 + i * 0.5, 1.0) < 0.6
 			houses.append({"place": place["id"], "hearth": is_on, "lamp": not is_on or i % 2 == 0})
+	var hour := 12.0 + 11.9 * share
 	var resources := {}
 	for place in Content.load_all("places"):
 		if "amount" in place.get("resource", {}):
 			resources[place["id"]] = int(place["resource"]["amount"] * (1.0 - share))
 	return {
-		"time_text": "",
+		"time_text": "summer day 1, year 1, %02d:%02d" % [hour, fmod(hour, 1.0) * 60.0],
 		"speed": SPEED,
 		"villagers": [{"id": "ana", "x": 2.5, "z": 2.5, "activity": "", "needs": {}}],
 		"stores": {"food_store": {"food": 0 if share > 0.8 else 9}},

@@ -3,8 +3,11 @@ extends Node3D
 ## simple shape for the others, and a capsule for each villager. The shapes and colors are
 ## placeholders until there's a model.
 
+const Forest := preload("res://client/forest.gd")
 const FlyCamera := preload("res://client/fly_camera.gd")
+const Hills := preload("res://client/hills.gd")
 const ModelLibrary := preload("res://client/model_library.gd")
+const Names := preload("res://client/names.gd")
 const People := preload("res://client/people.gd")
 const PlacedModel := preload("res://client/placed_model.gd")
 const ViewModel := preload("res://client/view_model.gd")
@@ -26,6 +29,9 @@ const SITE_HEIGHT := 0.2  # with nothing built yet
 const STONE := Color("b8b8b0")
 const GRAVE := Vector3(0.6, ViewModel.GRAVE_HEIGHT, 0.2)
 
+## How long night takes to fall at the most, so that nothing flickers in fast speed.
+const DARK_SECONDS := 1.5
+
 ## What's drawn, by villager id and place id: a PlacedModel, or a MeshInstance3D without one.
 ## The first child is always the label.
 var bodies: Dictionary[String, MeshInstance3D] = {}
@@ -41,6 +47,7 @@ var _drawn_places := {}  # place id -> its entry in world_static
 var _drawn_static_version := 0
 var _drawn_snapshot_version := 0
 var _drawn_hills_version := 0
+var _darkness := -1.0
 var _drawn_projects := []
 var _drawn_graves := []
 
@@ -63,23 +70,24 @@ func _ready() -> void:
 	sky.environment.ambient_light_energy = 0.5
 	var sea := PlaneMesh.new()
 	sea.size = Vector2(2000.0, 2000.0)
-	for node: Node in [sun, sky, _camera, _shape(sea, SEA, Vector3(0.0, -0.6, 0.0))]:
+	for node: Node in [sun, sky, _camera, _shape(sea, SEA, Vector3(0.0, Hills.SEA_LEVEL, 0.0))]:
 		add_child(node)
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	var has_new_places := _drawn_static_version != _model.static_version
+	if has_new_places:
+		_drawn_static_version = _model.static_version
+		if _model.hills.is_flat():
+			_build_ground()
+		_build_places()
+		_remove_bodies(func(_id: String) -> bool: return true)
 	if _drawn_hills_version != _model.hills.version:
 		_drawn_hills_version = _model.hills.version
 		_build_ground()
 		for shapes: Dictionary in [place_shapes, project_shapes, grave_shapes]:
 			for shape: Node3D in shapes.values():
 				_stand_on_ground(shape)
-	var has_new_places := _drawn_static_version != _model.static_version
-	if has_new_places:
-		_drawn_static_version = _model.static_version
-		_build_ground()
-		_build_places()
-		_remove_bodies(func(_id: String) -> bool: return true)
 	if _drawn_projects != _model.projects:
 		_drawn_projects = _model.projects
 		_draw_projects()
@@ -91,7 +99,7 @@ func _process(_delta: float) -> void:
 		_show_states()
 	var under_camera := _model.hills.height_at(_camera.position.x, _camera.position.z)
 	_camera.position.y = maxf(_camera.position.y, under_camera + FlyCamera.MIN_HEIGHT)
-	_point_at_graves()
+	_grow_dark(delta, has_new_places)
 	_remove_bodies(func(id: String) -> bool: return id not in _model.villagers)
 	for id in _model.villagers:
 		if id not in bodies:
@@ -101,6 +109,9 @@ func _process(_delta: float) -> void:
 		bodies[id].position = feet + Vector3.UP * ViewModel.HEIGHT / 2.0
 		var label: Label3D = bodies[id].get_child(0)
 		label.modulate = Color.YELLOW if id == _model.selected else Color.WHITE
+	if is_inside_tree():
+		var is_on_panel := get_viewport().gui_get_hovered_control() != null
+		show_names(Vector2.INF if is_on_panel else get_viewport().get_mouse_position())
 
 
 ## Draws everything again, with the models of another library.
@@ -135,8 +146,9 @@ func place_at(screen_position: Vector2) -> String:
 	var direction := _camera.project_ray_normal(screen_position)
 	var hit := ""
 	var hit_distance := INF
-	for id in place_shapes:
-		var at: Variant = box_of(place_shapes[id]).intersects_ray(from, direction)
+	var shapes := place_shapes.merged(project_shapes)
+	for id: String in shapes:
+		var at: Variant = box_of(shapes[id]).intersects_ray(from, direction)
 		if at != null and from.distance_to(at) < hit_distance:
 			hit = id
 			hit_distance = from.distance_to(at)
@@ -145,16 +157,25 @@ func place_at(screen_position: Vector2) -> String:
 
 ## The room that a drawn shape takes up on the island.
 static func box_of(shape: Node3D) -> AABB:
-	var model := shape as PlacedModel
-	var own: AABB = (shape as MeshInstance3D).get_aabb() if model == null else model.size()
+	var mesh := shape as MeshInstance3D
+	var own: AABB = shape.size() if mesh == null else mesh.get_aabb()
 	return shape.transform * own
 
 
-## The name and years on a grave show while the mouse is on it.
-func _point_at_graves() -> void:
-	if grave_shapes.is_empty() or not is_inside_tree():
-		return
-	show_grave_text(grave_at(get_viewport().get_mouse_position()))
+## The names of the villagers around the mouse and of whoever is selected, and that of the
+## place or grave right under it.
+func show_names(mouse: Vector2) -> void:
+	var is_over_world := mouse.is_finite()
+	var place := place_at(mouse) if is_over_world else ""
+	for shapes: Dictionary in [place_shapes, project_shapes]:
+		for id: String in shapes:
+			shapes[id].get_child(0).visible = id == place
+	show_grave_text(grave_at(mouse) if is_over_world else "")
+	for id in bodies:
+		bodies[id].get_child(0).visible = (
+			id == _model.selected
+			or is_over_world and Names.is_near(mouse, bodies[id].position, _camera)
+		)
 
 
 func show_grave_text(pointed_at: String) -> void:
@@ -170,8 +191,7 @@ func _draw_graves() -> void:
 			var mesh := BoxMesh.new()
 			mesh.size = GRAVE
 			shape = _shape(mesh, STONE, Vector3(grave["x"], GRAVE.y / 2.0, grave["z"]))
-		_add_label(shape, People.grave_text(grave, _model), 0.7, 64)
-		shape.get_child(0).visible = false
+		_add_label(shape, People.grave_text(grave, _model), 0.4)
 		grave_shapes[grave["id"]] = shape
 		_stand_on_ground(shape)
 		add_child(shape)
@@ -198,6 +218,31 @@ func _stand_on_ground(shape: Node3D) -> void:
 	var up: float = shape.get_meta("up", shape.position.y)
 	shape.set_meta("up", up)
 	shape.position.y = up + _model.hills.height_at(shape.position.x, shape.position.z)
+	# A place on the shore is made for the level of the sea, and has water of its own only for
+	# an island without a shore.
+	if _is_on_shore(shape):
+		shape.show_part(PlacedModel.WATER, _model.hills.is_flat())
+		if not _model.hills.is_flat():
+			shape.position.y = Hills.SHORE_PLACE
+
+
+static func _is_on_shore(shape: Node3D) -> bool:
+	return shape is PlacedModel and not is_nan((shape as PlacedModel).shore)
+
+
+## Tells the ground where places want the sea right in front of them.
+func _open_bays() -> void:
+	var bays: Array[Hills.Bay] = []
+	for shape: Node3D in place_shapes.values():
+		if _is_on_shore(shape):
+			var bay := Hills.Bay.new()
+			bay.at = Vector2(shape.position.x, shape.position.z)
+			bay.out = -Vector2(sin(shape.rotation.y), cos(shape.rotation.y))
+			bay.line = -shape.shore
+			bay.half = shape.size().size.x / 2.0
+			bay.inland = shape.size().end.z
+			bays.append(bay)
+	_model.hills.set_bays(bays)
 
 
 ## Places that are still the same stay as they are: this comes with every birth too.
@@ -209,22 +254,28 @@ func _build_places() -> void:
 		func(id: String) -> bool: return _drawn_places[id] != places.get(id)
 	)
 	_remove(place_shapes, changed)
+	var is_new := false
 	for id: String in places:
 		if id not in place_shapes:
+			is_new = true
 			var shape: Node3D = _library.of_place(places[id])
 			if shape == null:
 				shape = _shape_of_place(places[id])
-			_add_label(shape, places[id]["label"], 1.2, 96)
+			_add_label(shape, places[id]["label"], 0.5)
 			place_shapes[id] = shape
 			_stand_on_ground(shape)
 			add_child(shape)
 	_drawn_places = places
+	if not changed.is_empty() or is_new:
+		_open_bays()
 
 
 ## Lets every model look the way its place is right now. What an older sim doesn't send stays
 ## as it is without it: no smoke, no lamps, and enough left to gather.
 func _show_states() -> void:
 	for id in place_shapes:
+		if place_shapes[id] is Forest and id in _model.resources:
+			place_shapes[id].show_left(_model.resources[id])
 		var model := place_shapes[id] as PlacedModel
 		if model == null:
 			continue
@@ -240,6 +291,19 @@ func _show_states() -> void:
 			model.show_part(
 				PlacedModel.GOODS, counts.any(func(count: float) -> bool: return count > 0)
 			)
+
+
+## Lamps are only as strong as it's dark, and the dark comes softly.
+func _grow_dark(delta: float, has_new_places: bool) -> void:
+	var before := _darkness
+	var now := _model.darkness()
+	_darkness = now if before < 0.0 else move_toward(before, now, delta / DARK_SECONDS)
+	if _darkness == before and not has_new_places:
+		return
+	RenderingServer.global_shader_parameter_set("lamps", _darkness)
+	for shape: Node3D in place_shapes.values():
+		if shape is PlacedModel:
+			(shape as PlacedModel).grow_dark(_darkness)
 
 
 ## Houses are boxes and everything else is round. Both stay inside the circle
@@ -279,7 +343,7 @@ func _draw_projects() -> void:
 		var project: Dictionary = projects[id]
 		if id not in project_shapes:
 			project_shapes[id] = _shape_of_project(project)
-			_add_label(project_shapes[id], "", 1.2, 96)
+			_add_label(project_shapes[id], "", 0.5)
 			_stand_on_ground(project_shapes[id])
 			add_child(project_shapes[id])
 		if project_shapes[id] is PlacedModel:
@@ -304,7 +368,8 @@ func _body_of(villager: ViewModel.Villager) -> MeshInstance3D:
 	mesh.radius = BODY_RADIUS
 	mesh.height = ViewModel.HEIGHT
 	var body := _shape(mesh, _family_color(villager.family), Vector3.ZERO)
-	_add_label(body, villager.name, 0.5, 64)
+	_add_label(body, villager.name, 0.4)
+	Names.fade(body.get_child(0))
 	return body
 
 
@@ -339,13 +404,8 @@ func _shape(mesh: Mesh, color: Color, at: Vector3) -> MeshInstance3D:
 
 
 ## `above` is how far over the top of the shape.
-func _add_label(shape: Node3D, text: String, above: float, font_size: int) -> void:
-	var label := Label3D.new()
-	label.text = text
-	label.font_size = font_size
-	label.outline_size = font_size / 4
-	label.pixel_size = 0.012
-	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+func _add_label(shape: Node3D, text: String, above: float) -> void:
+	var label := Names.label(text)
 	label.position.y = box_of(shape).end.y - shape.position.y + above
 	shape.add_child(label)
 	shape.move_child(label, 0)
