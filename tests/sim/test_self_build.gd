@@ -33,6 +33,7 @@ func after_each() -> void:
 
 
 func test_they_start_what_they_need_one_a_morning_and_two_at_once() -> void:
+	_give({"wood": 200, "stone": 60})
 	_start()
 	assert_eq(_sites(), ["field_1"], "food comes first")
 	var site: Place = _world.entities["field_1"]
@@ -45,14 +46,39 @@ func test_they_start_what_they_need_one_a_morning_and_two_at_once() -> void:
 	assert_eq(_sites().size(), 2)
 
 
-func test_what_the_god_ordered_does_not_count() -> void:
-	for i in 2:
-		_order("build", "workshop")
+func test_what_the_god_ordered_comes_first() -> void:
+	_give({"wood": 200, "stone": 60})
 	_start()
+	_order("build", "workshop")
 	_start()
-	assert_eq(_sites().size(), 4)
+	assert_eq(_sites(), ["workshop_1", "field_1"], "nobody starts anything until his is done")
 	var ordered := Construction.describe(_world.entities["workshop_1"], _world)
 	assert_does_not_have(ordered, "self_started")
+	var field: Place = _world.entities["field_1"]
+	var workshop: Place = _world.entities["workshop_1"]
+	assert_eq(Construction._fetchable(field, {"wood": 10}, _world), [], "the wood is for his")
+	assert_eq(Construction._fetchable(workshop, {"wood": 30}, _world), ["wood"])
+	workshop.project["delivered"] = {"wood": 30}
+	assert_eq(Construction._fetchable(field, {"wood": 10}, _world), ["wood"], "he has enough")
+
+
+func test_they_start_only_what_they_can_afford() -> void:
+	assert_true(_world.self_build._can_afford("field", _world), "a day's wood is enough")
+	assert_false(_world.self_build._can_afford("house", _world))
+	_give({"wood": 30})
+	assert_true(_world.self_build._can_afford("house", _world))
+	_start()
+	assert_eq(_sites(), ["field_1"])
+	assert_false(_world.self_build._can_afford("house", _world), "the field gets some of that wood")
+
+
+func test_nobody_is_called_to_a_site_that_waits_for_material() -> void:
+	_order("build", "workshop")
+	var jobs: RefCounted = _world.routine.work._jobs
+	var workers := _world.entities_of("villager").filter(_world.routine.work.is_worker)
+	assert_eq(jobs._builders_needed(workers, _world), 0, "it lacks wood, so the woodcutter cuts")
+	_give({"wood": 5})
+	assert_eq(jobs._builders_needed(workers, _world), 2)
 
 
 func test_they_start_in_the_morning_and_finish_it() -> void:
@@ -194,3 +220,9 @@ func _offered() -> Array:
 	return _world.requests._buildings_for(tom, menu, _world).map(
 		func(target: Dictionary) -> String: return target["id"]
 	)
+
+
+func _give(goods: Dictionary) -> void:
+	for item: String in goods:
+		for counts: Dictionary in [_world.entities["food_store"].stock, _world.stores.made]:
+			counts[item] = counts.get(item, 0) + goods[item]
