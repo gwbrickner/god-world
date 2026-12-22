@@ -1,0 +1,9 @@
+{
+  "id": "hardship",
+  "label": "Bring hardship",
+  "line": "Hail on their field, a broken tool or a torn roof.",
+  "needs": "villager",
+  "dangerous": false,
+  "does": "hardship",
+  "step": 3
+}

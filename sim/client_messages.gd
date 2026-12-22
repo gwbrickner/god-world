@@ -21,6 +21,7 @@ const Meals := preload("res://meals.gd")
 const Mistakes := preload("res://mistakes.gd")
 const Place := preload("res://place.gd")
 const Speed := preload("res://speed.gd")
+const Punishments := preload("res://punishments.gd")
 const Rats := preload("res://rats.gd")
 const Thinking := preload("res://thinking.gd")
 const Tools := preload("res://tools.gd")
@@ -127,6 +128,9 @@ static func snapshot(world: RefCounted, speed: Speed) -> Dictionary:
 	var says: Array = world.favor.texts(world)
 	if not says.is_empty():
 		body["village_says"] = says
+	var dreaming: Array = world.omens.dreaming(world)
+	if not dreaming.is_empty():
+		body["dreaming"] = dreaming
 	if world.omens.is_there(world):
 		body["omen"] = {"until_tick": world.omens.until_tick}
 	if not world.powers.gifts.is_empty():
@@ -294,6 +298,9 @@ static func villager_detail(
 			details["relationships"].append({"villager_id": other.id, "score": score})
 	details["trust"] = villager.trust
 	details["fear"] = villager.fear
+	var punished := Punishments.describe(villager, world)
+	if not punished.is_empty():
+		details["punished"] = punished
 	if not villager.trade.is_empty():
 		details["trade"] = Jobs.label(villager.trade)
 		if world.routine != null:
@@ -420,6 +427,8 @@ static func _walking_text(villager: Villager, world: RefCounted) -> String:
 	var verb := "wandering" if villager.activity == "wander" else "walking"
 	if villager.destination == villager.house:
 		return "%s home" % verb
+	if villager.destination.is_empty():  # a spot and no place: a gift that lies there (powers.gd)
+		return "fetching a gift"
 	return "%s to %s" % [verb, place_text(villager.destination, world)]
 
 
@@ -586,6 +595,9 @@ static func _current_state(villager: Villager, world: RefCounted) -> Dictionary:
 		state["job"] = Jobs.label(villager.job)
 	if villager.is_unwell:
 		state["health"] = _health(villager)
+	var punished := Punishments.describe(villager, world)
+	if not punished.is_empty():
+		state["punished"] = punished["step"]
 	var expecting: Dictionary = world.births.describe(villager)
 	if not expecting.is_empty():
 		state["expecting"] = expecting

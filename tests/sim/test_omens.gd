@@ -109,6 +109,18 @@ func test_a_dream_waits_for_the_night_and_is_a_memory_in_the_morning() -> void:
 	assert_eq(_told.size(), 1)
 
 
+func test_clients_see_who_is_dreaming() -> void:
+	var speed := Speed.new(_config["seconds_per_tick"])
+	var tom: Villager = _world.entities["tom"]
+	_use("dream", {"target": "tom", "text": "The sea"})
+	tom.activity = ""
+	assert_does_not_have(Messages.snapshot(_world, speed), "dreaming", "still awake")
+	tom.activity = "sleep"
+	assert_eq(Messages.snapshot(_world, speed)["dreaming"], ["tom"])
+	_world.day_started.emit(_world, tom)
+	assert_does_not_have(Messages.snapshot(_world, speed), "dreaming")
+
+
 func test_both_are_saved() -> void:
 	_use("omen", {"hour": 22})
 	_use("dream", {"target": "tom", "text": "The sea"})

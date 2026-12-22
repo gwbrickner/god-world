@@ -75,6 +75,8 @@ static func describe(world: RefCounted) -> Array:
 			var about := {"place": field.id, "state": field.crop["state"]}
 			if about["state"] == RIPE:
 				about["left"] = field.crop["left"]
+			if "blessed" in field.crop:
+				about["blessed"] = true
 			return about
 	)
 
@@ -170,12 +172,17 @@ func bless(field: Place, better: float, world: RefCounted) -> bool:
 ## Water stands on a field: part of what grows or is ripe there is lost, and the silt makes next
 ## year's harvest better (#345).
 func flood(field: Place, loss: float, world: RefCounted) -> void:
+	hail(field, loss)
+	field.silt_year = world.calendar.year(world.tick) + 1
+
+
+## Part of what grows or is ripe there is lost.
+func hail(field: Place, loss: float) -> void:
 	if field.crop["state"] == RIPE:
 		field.crop["left"] = roundi(field.crop["left"] * (1.0 - loss))
 	elif field.crop["state"] == GROWING:
 		var so_far: float = field.crop.get("weather", 0.0) - loss
 		field.crop["weather"] = snappedf(so_far, WEATHER_STEP)
-	field.silt_year = world.calendar.year(world.tick) + 1
 
 
 ## `harvest` is what known techs do to the harvest (#310), and `weather_most` how much a whole

@@ -187,10 +187,14 @@ Adding an optional field isn't a breaking change. Removing or renaming a field, 
 
 #350, decision 0046. A snapshot can carry `water`: the `level` of the groundwater (0 to 1), and `low` while the wells run low.
 
-#326, decisions 0048 and 0049. `world_static` lists the god's `powers` for the menus. A client uses one with `use_power`: its `power`, and `at` (a spot) or `target` (a villager or place) if it `needs` one, and for gifts a `count`. The sim answers that client with `power_result`: `done`, and a `text` that says what happened or why it couldn't. A `dangerous` one is asked about once more by the client. `gifts` in a snapshot are the ones still lying about.
+#326, decisions 0048 and 0049. `world_static` lists the god's `powers` for the menus. A client uses one with `use_power`: its `power`, and `at` (a spot) or `target` (a villager or place) if it `needs` one, and for gifts a `count`. A power that needs a place can say which kind with `on`: `field` or `site`, so that menus only offer those. The sim checks it either way. The sim answers that client with `power_result`: `done`, and a `text` that says what happened or why it couldn't. A `dangerous` one is asked about once more by the client. `gifts` in a snapshot are the ones still lying about.
+
+#326, decisions 0048 and 0049. `world_static` lists the god's `powers` for the menus. A client uses one with `use_power`: its `power`, and `at` (a spot) or `target` (a villager or place) if it `needs` one, and for gifts a `count`. The sim answers that client with `power_result`: `done`, and a `text` that says what happened or why it couldn't. A `dangerous` one is asked about once more by the client. `gifts` in a snapshot are the ones still lying about. A field or a building site that's blessed right now has `blessed` there, so that clients can show it as long as it lasts.
 
 #327. A snapshot can have `village_says`: up to 3 short lines on how the village sees its god, such as that people wait for gifts, or that one family gets more than the others.
 
-#329. A power in `world_static` can have `asks`: `text`, `hour` or both, which the client asks for and sends in `use_power`. While an omen is in the sky, a snapshot has `omen` with its `until_tick`.
+#329. A power in `world_static` can have `asks`: `text`, `hour` or both, which the client asks for and sends in `use_power`. While an omen is in the sky, a snapshot has `omen` with its `until_tick`. `dreaming` has the ids of those who are asleep and dreaming what the god sent them, so that clients can show it over their roof.
+
+#330, decision 0058. A power with a `step` (1 to 5) is a punishment. `villager_detail` has `punished` for whoever had one lately: the highest `step`, and `until_tick`, when it's forgotten. A villager in a snapshot has the step alone, as `punished`. Clients offer step 5 only for somebody who's at 4, and the sim checks it either way. `struck` is the cause of death of the last step.
 
 #341, decision 0046. Each of a snapshot's `houses` can say whether its `hearth` and its `lamp` are lit. The client draws chimney smoke and lit windows from them.

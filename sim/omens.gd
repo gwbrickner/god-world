@@ -76,7 +76,7 @@ func step(world: RefCounted) -> void:
 static func _make_something_of_it(villager: Villager, world: RefCounted) -> void:
 	var reading := reading_of(villager)
 	if reading == SIGN:
-		villager.set_trust(villager.trust + world.powers.trust_for_seeing())
+		world.powers.thank(villager, "omen", world)
 	var line: String = WORDS[reading] % villager.name.get_slice(" ", 0)
 	world.happenings.tell("omen_seen", line, [villager.id], world, {"cause": GOD})
 
@@ -90,6 +90,15 @@ static func reading_of(villager: Villager) -> String:
 	if villager.traits.get("curious", 0.0) >= A_LOT:
 		return "wonder"
 	return "fright" if villager.traits.get("brave", 1.0) < LITTLE else "puzzle"
+
+
+## The ids of those who are asleep right now and dreaming what he sent.
+static func dreaming(world: RefCounted) -> Array:
+	var ids := []
+	for villager: Villager in world.entities_of("villager"):
+		if not villager.dream.is_empty() and villager.activity == SLEEP:
+			ids.append(villager.id)
+	return ids
 
 
 ## They're up: a dream they had is something to remember, and to talk about.

@@ -350,7 +350,10 @@ is the third seat on the third thing, and `spot` says where that is.
 `-- --day=festival --shots=festival` saves `shots/festival.jpg`, and it's the same with `wedding` and
 `funeral`. `--look=summer,clear,night` changes the hour, and `--rolling` makes the ground roll.
 
-## A gift, or a blessing
+## Gifts, blessings and healing
+
+**Whatever the god does comes with the same soft light from above (`ray.gd`)**, so people learn what it
+means: on a gift, on a blessing, and on somebody who gets well.
 
 ```gdscript
 var gift := _models.place(self, "gift_crate", spot, turn)     # or "gift_sack", or "gift_bundle"
@@ -360,19 +363,50 @@ BigDays.show_only(gift, ["open", "food"])                     # later: or "wood"
 
 var blessing := Blessing.new(_palette, Vector3(0.7, 1.2, 0.7))   # as wide, high and deep as what's blessed
 person.add_child(blessing)                                       # it takes itself away
+
+person.add_child(Healing.new(_palette, 1.1))                     # somebody gets well; 1.1 is how high they are
+
+var glimmer := Glimmer.new(_palette, Vector3(7.0, 0.8, 6.0))     # as long as a field or a site stays blessed
+field.add_child(glimmer)
+glimmer.end()                                                    # it fades and takes itself away
 ```
 
 - **All three gifts** have the same sign, a red ribbon and a small sun, so people know who sent them.
   The sun glows a little in the dark. Every gift can hold every kind of thing.
 - **A landing** takes 2.6 seconds. The gift touches the ground after 0.8, gives a little, blows some
-  dust away, and stands exactly where it was put. People nearby can `look_up` meanwhile.
+  dust away, and stands exactly where it was put. People nearby can `look_up` meanwhile. In winter it blows
+  up snow, and wet ground gives hardly any dust.
 - **A blessing** takes 5 seconds: the light comes, small lights rise, and it goes. Around a person or a
   house the lights rise beside them, over a field everywhere. It never flashes and has no lamp of its
   own. For a field, give its size and a height of 0.9.
-- Both go by real seconds. In fast speed the game can leave them out.
+- **Healing** takes 4.5 seconds: small green-gold lights and a few petals go round somebody from their feet
+  to over their head. It goes with them when they walk.
+- **What stays** (`glimmer.gd`): 5 to 14 small lights come up now and then for as long as the blessing
+  lasts. Quiet enough to forget about, and only drawn within 60 metres.
+- All of them go by real seconds. In fast speed the game can leave them out.
 - `stop_at(seconds)` holds one moment for a picture.
 
 `-- --day=gifts --shots=gifts` saves `shots/gifts.jpg`.
+
+## Weather that he makes, omens and dreams
+
+```gdscript
+_mood.gather()              # rain, snow or a storm: clouds close in from the horizon until they meet overhead
+_mood.part()                # a clear sky: they open overhead and draw back
+_mood.show_omen(true)       # strange lights in the sky, until `false`
+var dream := Dream.new(_models, _palette)
+house.add_child(dream)
+dream.position.y = 4.6      # the ridge of the roof
+dream.end()                 # they wake up
+```
+
+- **Clouds** take 10 seconds, or as many as you say. Call it when the look begins to change to the new
+  weather, and let that take about as long, so that the land gets dark while the sky closes.
+- **An omen** comes and goes in 8 seconds. It's bright at night, soft at dusk and pale by day, and still
+  shines through the clouds of a storm. It says nothing about the weather or the hour: `Mood` adds it to any look.
+- **A dream** is a small cloud with a moon on it and five stars around it. It has room beside most
+  chimneys: move it along the ridge, away from the smoke.
+- `hold(omen, clouds)` stops one moment of the sky for a picture, each from 0 to 1.
 
 ## A house that ages, and a store that fills up
 
@@ -432,6 +466,9 @@ one of `berries`, `nuts`, `mushrooms`, `fish`, `crops` or `meat`.
 uv run python art/look_test/ui/draw.py
 godot --headless --path art/look_test --import
 ```
+
+Icons in `powers/` are named after the files in `content/powers`: a crate with a red ribbon is a gift, and
+the sun from above is a blessing. `omen` and `dream` wait for their files.
 
 A new icon also needs `svg/scale=2.0` and `mipmaps/generate=true` in its `.import` file, here and in
 the game, so that it's sharp when it's large and calm when it's small.

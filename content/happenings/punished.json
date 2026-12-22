@@ -1,0 +1,8 @@
+{
+  "id": "punished",
+  "memory": "god",
+  "hears": {
+    "them": 0.9,
+    "near": 0.7
+  }
+}

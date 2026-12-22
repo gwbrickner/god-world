@@ -46,7 +46,7 @@ export function speedText(speed, tick, requested = null) {
 }
 
 const HEALTH = { ill: "Very ill", starving: "Sick from hunger" };
-const CAUSES = { old_age: "old age", hunger: "hunger" };
+const CAUSES = { old_age: "old age", hunger: "hunger", sickness: "sickness", struck: "lightning" };
 
 /** What shows on a card for someone who isn't well, or "" for someone who is. */
 export function healthText(health) {

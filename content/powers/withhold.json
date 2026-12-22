@@ -1,0 +1,9 @@
+{
+  "id": "withhold",
+  "label": "Turn away",
+  "line": "No gifts and no answers for their home, for 10 days.",
+  "needs": "villager",
+  "dangerous": false,
+  "does": "withhold",
+  "step": 2
+}

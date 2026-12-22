@@ -53,7 +53,8 @@ func step(world: RefCounted) -> void:
 ## An hour in the cold.
 func _change(villager: Villager, degrees: float, world: RefCounted) -> float:
 	var where := world.entities.get(villager.place) as Place
-	if villager.place == villager.house and not villager.is_walking() and where != null:
+	var is_home := villager.place == villager.house and not villager.is_walking()
+	if is_home and where != null and not is_torn(where, world):
 		if has_fire(where, world):
 			return _rules["hearth_per_hour"]
 		return -degrees * _rules["outside_per_hour_per_degree"] * _rules["house_factor"]
@@ -65,7 +66,7 @@ func _change(villager: Villager, degrees: float, world: RefCounted) -> float:
 
 ## While someone's home, the hearth burns a piece of wood every few hours.
 func _keep_fire(house: Place, world: RefCounted) -> void:
-	if has_fire(house, world) or not Light.is_someone_home(house, world):
+	if has_fire(house, world) or is_torn(house, world) or not Light.is_someone_home(house, world):
 		return
 	var store := Light.nearest_with(house, WOOD, 1, world)
 	if store != null and world.stores.use(store, WOOD, 1) == 1:
@@ -81,7 +82,12 @@ func _keep_fire(house: Place, world: RefCounted) -> void:
 
 
 static func has_fire(house: Place, world: RefCounted) -> bool:
-	return world.tick < house.fire_until
+	return world.tick < house.fire_until and not is_torn(house, world)
+
+
+## With the roof open it's as cold inside as outside.
+static func is_torn(house: Place, world: RefCounted) -> bool:
+	return world.tick < house.torn_until
 
 
 ## Whether they drop what they're doing to warm up at home. They stay until they're warm again.
@@ -94,7 +100,8 @@ func goes_home(villager: Villager, world: RefCounted) -> bool:
 	elif warmth < _rules["too_cold"] and is_cold(world):
 		var house: Place = world.entities[villager.house]
 		villager.is_warming = (
-			has_fire(house, world) or Light.nearest_with(house, WOOD, 1, world) != null
+			has_fire(house, world)
+			or not is_torn(house, world) and Light.nearest_with(house, WOOD, 1, world) != null
 		)
 	return villager.is_warming
 

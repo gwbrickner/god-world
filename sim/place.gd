@@ -49,6 +49,7 @@ var lamp_until := 0
 
 ## And until when its fire has wood in the cold, and the last day it had none (cold.gd).
 var fire_until := 0
+var torn_until := 0  # the roof is open until then (punishments.gd)
 var cold_day := -99
 
 ## At a store: how many cats live there (pets.gd).
@@ -182,6 +183,7 @@ func save_state() -> Dictionary:
 		"rats": rats,
 		"lamp_until": lamp_until,
 		"fire_until": fire_until,
+		"torn_until": torn_until,
 		"cold_day": cold_day,
 		"silt_year": silt_year,
 		"lost_to_rats": lost_to_rats,
@@ -220,6 +222,7 @@ func load_state(state: Dictionary) -> void:
 	_set_left(state.get("left", left))  # new in #190
 	is_overused = state.get("is_overused", false)  # new in #318
 	lamp_until = int(state.get("lamp_until", 0))  # new in #341
+	torn_until = int(state.get("torn_until", 0))  # new in #330
 	fire_until = int(state.get("fire_until", 0))  # these three: new in #345
 	cold_day = int(state.get("cold_day", -99))
 	silt_year = int(state.get("silt_year", 0))

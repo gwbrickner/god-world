@@ -164,6 +164,12 @@
           "trade": {
             "$ref": "../common.schema.json#/$defs/content_id",
             "description": "#382: the id of their job (a file in content/jobs/), for clothes and tools. `job` is its label, for reading."
+          },
+          "punished": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4,
+            "description": "phase 7.6 (#330): the highest step of the ladder used on them, as in villager_detail, so that menus offer the last step only for somebody at 4. Left out for everybody else."
           }
         }
       }
@@ -300,6 +306,10 @@
           "delivered": {
             "$ref": "../common.schema.json#/$defs/count_map",
             "description": "#382: how much of it was brought so far, for the piles next to it"
+          },
+          "blessed": {
+            "const": true,
+            "description": "phase 7.6 (#509): the god's blessing is on it right now. Left out otherwise."
           }
         }
       }
@@ -482,6 +492,10 @@
           "left": {
             "type": "number",
             "minimum": 0
+          },
+          "blessed": {
+            "const": true,
+            "description": "phase 7.6 (#509): the god's blessing is on it right now. Left out otherwise."
           }
         },
         "allOf": [
@@ -791,6 +805,16 @@
           "minimum": 0
         }
       }
+    },
+    "dreaming": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 200,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "../common.schema.json#/$defs/id"
+      },
+      "description": "phase 7.6 (#329): ids of those who are asleep and dreaming what the god sent them right now. Never what the dream is about. Left out without any."
     }
   }
 }

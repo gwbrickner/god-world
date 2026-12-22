@@ -45,7 +45,8 @@
             "enum": [
               "old_age",
               "hunger",
-              "sickness"
+              "sickness",
+              "struck"
             ]
           },
           "x": {

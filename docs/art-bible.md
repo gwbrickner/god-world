@@ -109,6 +109,17 @@ A tint over the whole scene, on top of any season. It's never a separate set of 
 - The sea is one calm blue with thin light lines and a white edge of foam. It has no mirror and no shine like glass.
 - Rain and feet leave something behind: puddles in the low spots, prints in snow and mud. Both fade slowly.
 
+## What the god does
+
+Warm and holy, never like a laser show.
+
+- **One light for all of it:** soft and wide, from straight above, with no edge. Gifts, blessings and healing share it, so people learn what it means.
+- It comes slowly, stays a few seconds and goes slowly. It never flashes, and leaves nothing behind but what the power did.
+- What rises out of it is small: lights, a few petals, a little dust. Whoever it's about can always be seen.
+- As long as a blessing lasts, a few small lights come up now and then. That's all.
+- Big things happen in the sky, slowly: his clouds gather from every side, and an omen hangs over the hills in curtains of gold, rose and blue.
+- A dream is small and private: a cloud, a moon and a few stars over one roof.
+
 ## Scale (*start*)
 
 1 Godot unit is 1 metre.
