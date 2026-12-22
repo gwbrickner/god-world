@@ -11,8 +11,8 @@ const Plants := preload("res://client/plants.gd")
 const EFFECT := "life"
 const BIRDS := 8
 const FLOCK := 4
-const BUTTERFLIES := 7
-const FIREFLIES := 14
+const BUTTERFLIES := 9
+const FIREFLIES := 26
 
 ## How close somebody may come to a bird, and how far away birds go, in metres.
 const SHY := 3.2
@@ -24,8 +24,8 @@ const SKY := 16.0
 const STAYS := Vector2(14.0, 45.0)
 const LEAST_STAY := 4.0
 ## Butterflies and fireflies closer to the camera than this and farther than that.
-const NEAR := Vector2(3.5, 15.0)
-const TOO_FAR := 24.0
+const NEAR := Vector2(3.0, 12.0)
+const TOO_FAR := 20.0
 const COMES_IN := 1.5
 ## How often it's looked at who's near, in seconds.
 const EVERY := 0.2
@@ -58,6 +58,7 @@ var _butterflies: Array[Flutter] = []
 var _fireflies: Array[Flutter] = []
 var _drawn := {}  # which array -> its MultiMeshInstance3D
 var _bird_paint := ShaderMaterial.new()
+var _trodden: Array[Rect2] = []
 var _strength := 1.0
 var _wait := 0.0
 var _random := RandomNumberGenerator.new()
@@ -95,6 +96,11 @@ func use_materials(materials: Materials) -> void:
 		_draw(BUTTERFLIES, 0.0, palette.color("lamplight-light"), palette.color("sky-light")),
 		true: _draw(FIREFLIES, 1.0, palette.color("lamplight"), palette.color("lamplight-light")),
 	}
+
+
+## Cells of paths and yards.
+func land_on(trodden: Array[Rect2]) -> void:
+	_trodden = trodden
 
 
 ## Who's here depends on the season, the hour and the weather. `people` is where everybody is.
@@ -138,7 +144,7 @@ func _go_flock(
 	if not flock.is_here:
 		for bird in flock.birds:
 			bird.visible = false
-		var place := _free_spot(around, FLIES)
+		var place := _place_to_land(around)
 		if may_be_here and place.is_finite():
 			_come(flock, place)
 		return
@@ -148,9 +154,9 @@ func _go_flock(
 	if not may_be_here or is_far:
 		_leave(flock)
 	elif is_scared or flock.has_sat > flock.leaves_in:
-		var place := _free_spot(flock.at, FLIES)
+		var place := _place_to_land(flock.at)
 		if place.distance_to(around) > AROUND:
-			place = _free_spot(around, FLIES)
+			place = _place_to_land(around)
 		if place.is_finite():
 			_fly(flock, place, is_scared)
 
@@ -192,6 +198,16 @@ func _fly(flock: Flock, place: Vector2, is_scared: bool) -> void:
 
 func _aside(most: float) -> Vector3:
 	return Vector3(_random.randf_range(-most, most), 0.0, _random.randf_range(-most, most))
+
+
+## Birds like trodden ground, where the grass doesn't hide them.
+func _place_to_land(from: Vector2) -> Vector2:
+	for i in mini(_trodden.size(), TRIES * 4):
+		var spot := _trodden[_random.randi() % _trodden.size()].get_center()
+		var off := spot.distance_to(from)
+		if off > FLIES.x and off < FLIES.y:
+			return spot
+	return _free_spot(from, FLIES)
 
 
 ## Open ground that far from there, or Vector2.INF.

@@ -4,6 +4,8 @@ extends MeshInstance3D
 const SPEED := 7.0
 const HOP_EVERY := 1.7
 const HOP := 0.14
+## A little bigger than life, like the heads of the people.
+const SIZE := 1.2
 
 static var _shape: ArrayMesh
 
@@ -24,6 +26,7 @@ func _init(own: int, paint: ShaderMaterial) -> void:
 		_shape = _make()
 	mesh = _shape
 	material_override = paint
+	scale = Vector3.ONE * SIZE
 	_random.seed = own
 	set_instance_shader_parameter("own", _random.randf())
 	set_instance_shader_parameter("flying", 0.0)

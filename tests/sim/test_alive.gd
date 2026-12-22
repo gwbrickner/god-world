@@ -131,4 +131,4 @@ func test_half_of_the_small_life_on_weaker_cards() -> void:
 	_meadow()
 	_live(12.0)
 	assert_eq(_view._life.count("birds"), _view._life.BIRDS / 2)
-	assert_between(_view._life.count("butterflies"), 1, 4)
+	assert_between(_view._life.count("butterflies"), 1, 5)

@@ -25,7 +25,7 @@ void vertex() {
 	vec3 at = mix(way * vec3(1.1, 1.0, 1.1), vec3(0.0, 0.17, 0.0), sits);
 	if (glows > 0.5) {
 		// A light always looks at the camera, and shines for a moment every few seconds.
-		float shines = smoothstep(0.35, 0.9, sin(TIME * 0.9 + own * 70.0));
+		float shines = smoothstep(0.0, 0.8, sin(TIME * 0.9 + own * 70.0));
 		there *= shines;
 		vec4 middle = MODELVIEW_MATRIX * vec4(at + vec3(0.0, 0.25, 0.0), 1.0);
 		POSITION = PROJECTION_MATRIX * (middle + vec4(VERTEX.xz * 1.7, 0.0, 0.0));
@@ -34,7 +34,9 @@ void vertex() {
 		vec3 wing = vec3(VERTEX.x * cos(beat), abs(VERTEX.x) * sin(beat), VERTEX.z);
 		float a = t * 0.9 + own * 6.0;
 		wing.xz = mat2(vec2(cos(a), sin(a)), vec2(-sin(a), cos(a))) * wing.xz;
-		VERTEX = at + wing * there;
+		VERTEX = at + wing * there * 1.25;
+		// A shader that sets this for some has to set it for all.
+		POSITION = PROJECTION_MATRIX * MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
 	}
 }
 

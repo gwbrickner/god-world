@@ -39,6 +39,8 @@ const MEADOW := [Vector3(30, 1.9, 34), Vector3(20, 0.6, 22)]
 const SHORE := [Vector3(12, 3.0, 44), Vector3(26, 0.4, 56)]
 const COAST := [Vector3(8, 1.6, 57.5), Vector3(24, -1.2, 62)]
 const LAWN := [Vector3(30, 1.1, 34), Vector3(26, 0.3, 28)]
+const BIRDS := [Vector3(4, 2, 12), Vector3.ZERO]
+const BUTTERFLIES := [Vector3(30, 1.2, 34), Vector3.ZERO]
 const LOOKS := {
 	"morning": ["summer", 390, "clear", VILLAGE],
 	"noon": ["summer", 720, "clear", VILLAGE],
@@ -57,6 +59,8 @@ const LOOKS := {
 	"shore": ["summer", 600, "clear", SHORE],
 	"coast": ["summer", 1010, "clear", COAST],
 	"coast_storm": ["autumn", 900, "storm", COAST],
+	"birds": ["spring", 700, "clear", BIRDS],
+	"butterflies": ["spring", 840, "clear", BUTTERFLIES],
 	"lawn": ["summer", 900, "clear", LAWN],
 	"lawn_night": ["summer", 1400, "clear", LAWN],
 	"above": ["summer", 720, "clear", ABOVE],
@@ -169,6 +173,13 @@ func _show(look: Array) -> void:
 	root.get_camera_3d().look_at_from_position(look[3][0], look[3][1])
 	for i in 150:  # birds and butterflies need a while to come
 		_view._life.go(0.1, _view._daylight.look, look[0], look[3][0], [])
+	if look[3] == BIRDS:  # wherever they are
+		var bird: Vector3 = _view._life._flocks[0].birds[0].position
+		root.get_camera_3d().look_at_from_position(bird + Vector3(1.6, 1.1, 2.4), bird)
+	elif look[3] == BUTTERFLIES:
+		var one: Vector2 = _view._life._butterflies[0].at
+		var at := Vector3(one.x, _model.hills.height_at(one.x, one.y) + 0.4, one.y)
+		root.get_camera_3d().look_at_from_position(at + Vector3(1.0, 0.7, 2.6), at)
 
 
 func _take_shots(folder: String, wanted: Array) -> void:

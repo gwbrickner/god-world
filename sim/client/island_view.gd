@@ -451,6 +451,7 @@ func _plant() -> void:
 	var walls := {}
 	var fences := {}
 	var busy := _model.worn.cells_above(WORN_MOST)
+	_life.land_on(busy.duplicate())
 	for id in place_shapes:
 		var model := place_shapes[id] as PlacedModel
 		if model == null:
