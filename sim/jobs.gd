@@ -23,6 +23,9 @@ const THINK := "think"
 ## Food workers bring in this many times what everyone eats while food is short. A placeholder.
 const SPARE_FOOD := 1.25
 
+## With food for less than this many days, it comes before everything else. A placeholder too.
+const HUNGRY_DAYS := 3.0
+
 static var _all: Dictionary[String, Dictionary] = {}
 
 var _work_minutes := 0
@@ -164,6 +167,7 @@ func _has_work(trade: String, hands: Dictionary, stock: Dictionary, world: RefCo
 ## The jobs that still need someone today, the most urgent first: what buildings and fields need,
 ## what the village has none of but could make (tools), and food while it's short. Only so many are
 ## called in, so tools go before the villagers' own buildings, but not before the god's (#372).
+## With less food than for HUNGRY_DAYS, that comes before everything.
 func _badly_needed(
 	hands: Dictionary, stock: Dictionary, workers: Array, free: Array, world: RefCounted
 ) -> Array:
@@ -186,9 +190,14 @@ func _badly_needed(
 	var wanted := ceili(eaten * SPARE_FOOD / a_day)
 	for villager: Villager in workers:
 		wanted -= int(villager not in free and brings_food(villager.job))
+	var for_food := []
 	for i in maxi(wanted, 0):
-		needed.append(food_job)
-	return needed
+		for_food.append(food_job)
+	if world.farming.days_of_food(world) >= HUNGRY_DAYS:
+		return needed + for_food
+	var is_farming := func(job: String) -> bool: return job == farmer()  # a harvest is food too
+	var others := needed.filter(func(job: String) -> bool: return job != farmer())
+	return needed.filter(is_farming) + for_food + others
 
 
 static func _is_his_going_up(world: RefCounted) -> bool:
