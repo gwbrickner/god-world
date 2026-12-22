@@ -58,7 +58,7 @@ export function apply(world, { type, tick, body }) {
     case "graves":
       return { ...world, graves: body.graves };
     case "history":
-      return { ...world, history: [...world.history, ...body.entries] };
+      return { ...world, history: body.older ? [...body.entries, ...world.history] : [...world.history, ...body.entries] };
     case "news":
       return { ...world, news: [...world.news, ...body.entries] };
     case "command_status":

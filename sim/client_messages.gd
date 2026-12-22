@@ -4,6 +4,7 @@ extends RefCounted
 
 const Construction := preload("res://construction.gd")
 const Crafting := preload("res://crafting.gd")
+const Entity := preload("res://entity.gd")
 const Families := preload("res://families.gd")
 const Farming := preload("res://farming.gd")
 const Gathering := preload("res://gathering.gd")
@@ -173,9 +174,31 @@ static func _partner(id: String, stage: String) -> Variant:
 	return null if id.is_empty() else {"villager_id": id, "stage": stage}
 
 
-## What the chronicle keeps for good, without the first `known` entries.
-static func history(world: RefCounted, known: int) -> Dictionary:
-	return {"entries": world.chronicle.history.slice(known).map(_with_date.bind(world))}
+## What the chronicle keeps for good, from entry `from` up to and without `to`.
+static func history(world: RefCounted, from: int, to: int) -> Dictionary:
+	return {"entries": world.chronicle.history.slice(from, to).map(_with_date.bind(world))}
+
+
+## These rows from happenings.gd, with the spot to show each at.
+static func happenings(rows: Array, world: RefCounted) -> Dictionary:
+	return {"happenings": rows.map(_describe_happening.bind(world))}
+
+
+static func _describe_happening(one: Dictionary, world: RefCounted) -> Dictionary:
+	var described := {}
+	for field: String in ["tick", "kind", "text", "villager_ids", "cause"]:
+		described[field] = one[field]
+	var where: String = one["where"]
+	var spots: Array = [where] + one["villager_ids"]
+	if not where.is_empty():
+		described["where"] = where
+	for id: String in spots:
+		var spot := world.entities.get(id) as Entity
+		if spot != null:
+			described["x"] = spot.position.x
+			described["z"] = spot.position.y
+			break
+	return described
 
 
 ## The news from after a tick.

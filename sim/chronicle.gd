@@ -58,10 +58,12 @@ func lines_between(from: int, to: int, most: int) -> Array:
 
 
 ## Something for the history, and with it for the recent lines.
-func keep(tick: int, kind: String, line: String, villager_ids := []) -> void:
+## `more` can have `where` and `cause`, see happenings.gd.
+func keep(tick: int, kind: String, line: String, villager_ids := [], more := {}) -> void:
 	add(tick, line)
 	var text := line.left(MAX_LINE)
-	history.append({"tick": tick, "kind": kind, "text": text, "villager_ids": villager_ids})
+	var entry := {"tick": tick, "kind": kind, "text": text, "villager_ids": villager_ids}
+	history.append(entry.merged(more))
 
 
 func add_news(tick: int, text: String) -> void:

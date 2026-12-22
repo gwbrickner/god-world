@@ -41,11 +41,11 @@ class Alerts:
         self._waiting: list[str] = []
         self._last_tick: int | None = None
 
-    def heard(self, entries: list[dict]) -> None:
-        """A `history` message. The first one only says what was there already."""
+    def heard(self, entries: list[dict], older: bool = False) -> None:
+        """A `history` message. The first one, and the `older` parts after it, only say what was there already."""
         keys = [(entry["tick"], entry["kind"], entry["text"]) for entry in entries]
-        if self._seen is None:
-            self._seen = set(keys)
+        if self._seen is None or older:
+            self._seen = (self._seen or set()) | set(keys)
             return
         for key, entry in zip(keys, entries, strict=True):
             if key not in self._seen and entry["kind"] in KINDS:
@@ -97,7 +97,7 @@ async def watch(args: argparse.Namespace, alerts: Alerts, clock: Callable[[], da
         async for raw in ws:
             message = json.loads(raw)
             if message["type"] == "history":
-                alerts.heard(message["body"]["entries"])
+                alerts.heard(message["body"]["entries"], message["body"].get("older", False))
             elif message["type"] == "snapshot":
                 if args.off_file.exists():
                     alerts.drop()

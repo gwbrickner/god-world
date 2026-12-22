@@ -19,8 +19,15 @@ const THEM := "them"
 const FAMILY := "family"
 const NEAR := "near"
 const EVERYONE := "everyone"
+## As many as fit in one message to a client.
+const MOST_RECENT := 50
+
 const HEARERS := [THEM, FAMILY, NEAR, EVERYONE]
 
+## How many there have been that clients hear of. Not saved: it's only to know what's new.
+var count := 0
+
+var _recent: Array[Dictionary] = []  # the newest of those, oldest first
 var _kinds: Dictionary[String, Dictionary] = {}
 var _near := 0.0
 
@@ -49,10 +56,23 @@ func tell(kind: String, text: String, who: Array, world: RefCounted, more := {})
 	if more.get("about") != null:
 		one["about"] = more["about"]
 	if about.get("keep", false):
-		world.chronicle.keep(one["tick"], kind, text, who)
+		var kept := {"cause": one["cause"]}
+		if not one["where"].is_empty():
+			kept["where"] = one["where"]
+		world.chronicle.keep(one["tick"], kind, text, who, kept)
 	elif not about.get("quiet", false):
 		world.chronicle.add(one["tick"], text)
+	if not about.get("quiet", false):
+		count += 1
+		_recent.append(one)
+		if _recent.size() > MOST_RECENT:
+			_recent.pop_front()
 	world.happened.emit(world, one, about.get("memory", ""), _heard(about, one, more, world))
+
+
+## What happened after the first `known`, but at most the newest MOST_RECENT.
+func since(known: int) -> Array:
+	return _recent.slice(-mini(count - known, _recent.size())) if count > known else []
 
 
 ## How strongly -> who remembers it like that. Small children never do.

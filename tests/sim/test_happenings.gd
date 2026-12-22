@@ -2,6 +2,7 @@ extends GutTest
 ## One way to say that something happened (#380).
 
 const Content := preload("res://content.gd")
+const Messages := preload("res://client_messages.gd")
 const NewWorld := preload("res://new_world.gd")
 const Villager := preload("res://villager.gd")
 const World := preload("res://world.gd")
@@ -73,3 +74,23 @@ func test_near_is_who_stands_there() -> void:
 	_world.entities["ana"].position = well + Vector2(16, 0)
 	_world.happenings.tell("wedding", "They married", ["mira", "tom"], _world, {"where": "well"})
 	assert_eq(_told[0][3], {0.9: ["mira", "tom"], 0.4: ["jory"]})
+
+
+func test_clients_get_what_is_new_and_nothing_old() -> void:
+	var happenings: RefCounted = _world.happenings
+	happenings.tell("land", "The forest recovered", [], _world, {"where": "forest_1"})
+	assert_eq(happenings.count, 1)
+	happenings.tell("birthday", "Tom turned 32", ["tom"], _world)
+	assert_eq(happenings.count, 1, "that one is only a memory")
+	happenings.tell("came_of_age", "Elsie came of age", ["elsie"], _world)
+	var new: Array = Messages.happenings(happenings.since(1), _world)["happenings"]
+	assert_eq(new.size(), 1)
+	assert_eq([new[0]["kind"], new[0]["cause"]], ["came_of_age", "unknown"])
+	assert_eq(new[0]["x"], _world.entities["elsie"].position.x)
+	assert_does_not_have(new[0], "where")
+	var all: Array = Messages.happenings(happenings.since(0), _world)["happenings"]
+	assert_eq([all.size(), all[0]["where"]], [2, "forest_1"])
+	assert_eq(happenings.since(2), [])
+	for i in 80:
+		happenings.tell("rats", "Rats", [], _world)
+	assert_eq(happenings.since(0).size(), 50)
