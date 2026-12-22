@@ -29,6 +29,7 @@ import sqlite3
 import subprocess
 import sys
 import tempfile
+import time
 from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -118,6 +119,13 @@ def folders(kind: str) -> list[Path]:
     return sorted(p for p in parent.iterdir() if p.is_dir() and IS_STAMP.fullmatch(p.name)) if parent.is_dir() else []
 
 
+def free_stamp(parent: Path) -> Path:
+    """A folder for now. Two in the same second would be in each other's way."""
+    while (folder := parent / datetime.now(UTC).strftime(STAMP)).exists():
+        time.sleep(0.2)
+    return folder
+
+
 def make_backup(kind: str) -> Path | None:
     """The world first: when it connects, the brain forgets whatever is newer than the world."""
     if not list((LIVE / "saves").glob("*.sqlite")):
@@ -130,7 +138,7 @@ def make_backup(kind: str) -> Path | None:
             (partial / name).mkdir()
             for database in sorted((LIVE / name).glob("*.sqlite")):
                 copy_database(database, partial / name / database.name)
-        made = parent / datetime.now(UTC).strftime(STAMP)
+        made = free_stamp(parent)
         partial.rename(made)
     except BaseException:
         shutil.rmtree(partial)
@@ -239,7 +247,7 @@ def put_back(folder: Path) -> None:
 
 def set_aside(kind: str) -> Path:
     """Keeps what's there now. Never deleted by itself."""
-    aside = BACKUPS / kind / datetime.now(UTC).strftime(STAMP)
+    aside = free_stamp(BACKUPS / kind)
     aside.mkdir(parents=True)
     for name in STATE:
         if (LIVE / name).is_dir():
@@ -262,15 +270,15 @@ def update(commit: str) -> None:
         stop()
         try:
             before = make_backup("pre-update")
-        except LiveError:
+        except Exception as error:  # whatever it is, the world has to go on
             start()
-            raise
+            raise LiveError(f"no backup, so no update: {error}. {old.name[:7]} runs on") from error
     try:
         install(new)
         start()
         problem = problem_with(new)
-    except LiveError as error:
-        problem = str(error)
+    except Exception as error:  # here too: whatever it is, go back
+        problem = str(error) or repr(error)
     if not problem:
         say(f"running {new.name[:7]}")
         prune()
@@ -288,7 +296,10 @@ def go_back(old: Path, before: Path | None, new: Path, problem: str) -> None:
     for unit in reversed(UNITS):  # one that never started can't be stopped, and that's fine
         with contextlib.suppress(LiveError):
             systemctl("stop", unit)
-    aside = set_aside("failed-update")
+    try:
+        aside = str(set_aside("failed-update"))
+    except OSError as error:  # a full disk, say. Going back matters more than keeping it.
+        aside = f"lost ({error})"
     if before is not None:
         put_back(before)
     install(old)
@@ -321,7 +332,11 @@ def restore(folder: Path) -> None:
         if found != "ok":
             raise LiveError(f"{database} is damaged: {found}; nothing was changed")
     stop()
-    aside = set_aside("before-restore")
+    try:
+        aside = set_aside("before-restore")
+    except OSError as error:
+        start()
+        raise LiveError(f"can't keep what's there now: {error}. Nothing was changed") from error
     put_back(folder)
     start()
     problem = problem_with(CURRENT.resolve())
@@ -373,7 +388,7 @@ def main() -> int:
             else:
                 FROZEN.unlink(missing_ok=True)
                 say("updates may come again")
-    except LiveError as error:
+    except (LiveError, OSError) as error:
         print(f"live: {error}", file=sys.stderr)
         return 1
     return 0
