@@ -27,6 +27,9 @@ const FOOD := "food"
 const CARE := "care"
 
 ## What a couple without a home asks for.
+## They put these up themselves when it's time, or not at all.
+const NOT_ASKED_FOR := ["monument"]
+
 const HOUSE := "house"
 
 const OPEN := "open"
@@ -121,7 +124,11 @@ func _buildings_for(villager: Villager, menu: Dictionary, world: RefCounted) -> 
 	return menu["targets"].filter(
 		func(target: Dictionary) -> bool:
 			var id: String = target["id"]
-			return id not in taken and not world.self_build.is_theirs(id, world)
+			return (
+				id not in taken
+				and id not in NOT_ASKED_FOR
+				and not world.self_build.is_theirs(id, world)
+			)
 	)
 
 
