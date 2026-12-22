@@ -25,10 +25,10 @@ const ITEMS := ["wood", "stone", "clay", "fibre", "ore", "tool", "food", "lamp_o
 const FAMILIES := ["fenn", "holt", "reed", "alder", "marsh"]
 const GRID := 60
 const CELL := 2.0
-const ACROSS := 7
+const ACROSS := 9
 const APART := 2.2
-const ROWS_FROM := Vector2(-6.6, 22.0)
-const SLOPE_FROM := Vector2(28.0, 18.0)
+const ROWS_FROM := Vector2(-8.8, 21.0)
+const SLOPE_FROM := Vector2(28.0, 14.0)
 
 ## What each scene is called, how long it takes, how often a snapshot comes, and where the
 ## camera is and looks.
@@ -101,6 +101,17 @@ const AT_THE_SHORE := [
 	["site_1", "chop"],
 ]
 
+
+## Shows everybody's name. In the app it's only the one next to the mouse.
+class AllNames:
+	extends Node
+	var view: IslandView
+
+	func _process(_delta: float) -> void:
+		for body: Node3D in view.bodies.values():
+			body.get_child(0).visible = true
+
+
 var _model := ViewModel.new()
 var _view: IslandView
 var _title := Label.new()
@@ -125,6 +136,10 @@ func _init() -> void:
 	_view = IslandView.new(_model)
 	root.add_child(_view)
 	_way = _view._crowd.way
+	var names := AllNames.new()
+	names.view = _view
+	names.process_priority = 1  # after the view
+	root.add_child(names)
 	var layer := CanvasLayer.new()
 	_title.position = Vector2(24, 16)
 	_title.add_theme_font_size_override("font_size", 30)
