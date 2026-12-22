@@ -160,6 +160,11 @@ func test_save_format_v6() -> void:
 			{"key": "taboos", "value": '{"bad":[],"dared":{},"taboos":{}}', "type": "text"},
 			{"key": "things", "value": "[]", "type": "text"},
 			{"key": "tick", "value": "5", "type": "text"},
+			{
+				"key": "water",
+				"value": '{"dry":{},"fetching":{},"level":0.7,"low":false}',
+				"type": "text"
+			},
 			{"key": "world_id", "value": world.world_id, "type": "text"},
 		]
 	)

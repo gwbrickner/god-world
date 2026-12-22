@@ -28,7 +28,7 @@ const CARE := "care"
 
 ## What a couple without a home asks for.
 ## They put these up themselves when it's time, or not at all.
-const NOT_ASKED_FOR := ["monument"]
+const NOT_ASKED_FOR := ["monument", "pen", "dug_well"]
 
 const HOUSE := "house"
 
