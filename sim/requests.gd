@@ -105,7 +105,7 @@ func _has_turn(villager: Villager, world: RefCounted) -> bool:
 	if turn == -1:
 		return false
 	var first: int = world.calendar.days_elapsed(world.tick) * _offers_per_day
-	return posmod(turn - first, adults.size()) < _offers_per_day
+	return posmod(turn - first, adults.size()) < _offers_per_day + world.favor.more_offers()
 
 
 ## The buildings from the build menu that a villager can ask for. Not the ones they can put up

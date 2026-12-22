@@ -31,6 +31,8 @@ var gifts: Array[Dictionary] = []
 
 var _bringing: Array = []  # ids of those with something from a gift in their hands
 var _count := 0
+var _thanked := {}  # today: kind of help -> ids of those who trust the god more for it already
+var _thanked_day := -1
 var _kinds: Dictionary[String, Dictionary] = {}
 var _rules: Dictionary
 
@@ -114,36 +116,26 @@ func _give(kind: Dictionary, at: Vector2, count: int, world: RefCounted) -> Dict
 		var gift := {"id": "gift_%d" % _count, "x": at.x, "z": at.y}
 		gifts.append(gift.merged({"item": item, "count": how_many}))
 		names.append(Items.count_text(item, how_many))
+		world.favor.helped(how_many / float(kind["gives"][item]), item, at, world)
 	var near := _place_near(at, world)
 	var line := "The god left %s by %s" % [" and ".join(names), Wording.place(near.id, world)]
 	_tell("god_gift", line, at, [], [], near, world)
 	return _yes("%s." % line)
 
 
+## Always works, against old age too (decision 0057).
 func _heal(villager: Villager, world: RefCounted) -> Dictionary:
 	var name := villager.name.get_slice(" ", 0)
-	if villager.ill_until > 0:
-		return _ease(villager, world)
-	if maxi(villager.sick_until, villager.injured_until) == 0:
+	if maxi(maxi(villager.sick_until, villager.injured_until), villager.ill_until) == 0:
 		return _no("%s is well already." % name)
 	if villager.sick_until > 0:
 		world.sickness.get_well(villager, world)
 	villager.injured_until = 0
+	villager.ill_until = 0
 	world.requests.close_help(villager.id, world.requests.CARE)
 	var line := "The god made %s well again" % name
 	_tell("healed", line, villager.position, [villager], _home_of(villager, world), null, world)
 	return _yes("%s." % line)
-
-
-## Old age is more than a power can heal. Most of them get well again after it, but not all.
-func _ease(villager: Villager, world: RefCounted) -> Dictionary:
-	var name := villager.name.get_slice(" ", 0)
-	if villager.is_eased:
-		return _no("%s's illness is eased already. The rest is up to them." % name)
-	world.ageing.ease_illness(villager)
-	var line := "The god eased %s's illness" % name
-	_tell("healed", line, villager.position, [villager], _home_of(villager, world), null, world)
-	return _yes("%s. The rest is up to them." % line)
 
 
 static func _home_of(villager: Villager, world: RefCounted) -> Array:
@@ -159,6 +151,7 @@ func _bless_field(field: Place, world: RefCounted) -> Dictionary:
 		return _no("That field is blessed already.")
 	if not world.farming.bless(field, _rules["harvest"], world):
 		return _no("Nothing grows there before spring.")
+	world.favor.helped(1.0, "", field.position, world)
 	var line := "The god blessed %s" % Wording.place(field.id, world)
 	_tell("blessing", line, field.position, [], [], field, world)
 	return _yes("%s. Its harvest will be bigger this year." % line)
@@ -168,6 +161,7 @@ func _bless_building(site: Place, world: RefCounted) -> Dictionary:
 	if site.is_built():
 		return _no("That's finished already.")
 	site.project["blessed_until"] = world.tick + int(_rules["build_hours"]) * MINUTES_PER_HOUR
+	world.favor.helped(1.0, "", site.position, world)
 	var line := "The god blessed the work on %s" % Wording.place(site.id, world)
 	_tell("blessing", line, site.position, Construction.builders_of(site, world), [], site, world)
 	return _yes("%s. It goes faster for a day." % line)
@@ -194,12 +188,24 @@ func _tell(
 	)
 	for villager: Villager in world.entities_of("villager"):
 		if (villager in them or villager in seen_by) and not world.ageing.is_small(villager):
-			villager.set_trust(villager.trust + _rules["trust"])
+			_thank(villager, kind, world)
 	var ids := them.map(func(villager: Villager) -> String: return villager.id)
 	var more := {"cause": GOD, "them": them, "near": seen_by}
 	if where != null:
 		more["where"] = where.id
 	world.happenings.tell(kind, line, ids, world, more)
+
+
+## Once a day for each kind of help, or fifty small gifts would be worth more than a big one.
+func _thank(villager: Villager, kind: String, world: RefCounted) -> void:
+	var today: int = world.calendar.days_elapsed(world.tick)
+	if today != _thanked_day:
+		_thanked_day = today
+		_thanked.clear()
+	var ids: Array = _thanked.get_or_add(kind, [])
+	if villager.id not in ids:
+		ids.append(villager.id)
+		villager.set_trust(villager.trust + _rules["trust"])
 
 
 static func _place_near(at: Vector2, world: RefCounted) -> Place:
@@ -268,7 +274,13 @@ static func _on_their_way(at: Vector2, villager: Villager, world: RefCounted) ->
 
 
 func save_state() -> Dictionary:
-	return {"gifts": gifts.duplicate(true), "bringing": _bringing.duplicate(), "count": _count}
+	return {
+		"gifts": gifts.duplicate(true),
+		"bringing": _bringing.duplicate(),
+		"count": _count,
+		"thanked": _thanked.duplicate(true),
+		"thanked_day": _thanked_day,
+	}
 
 
 func load_state(saved: Dictionary) -> void:
@@ -277,3 +289,5 @@ func load_state(saved: Dictionary) -> void:
 		gifts.append(gift.merged({"count": int(gift["count"])}, true))
 	_bringing = saved.get("bringing", []).duplicate()
 	_count = int(saved.get("count", 0))
+	_thanked = saved.get("thanked", {}).duplicate(true)  # these two: new in #327
+	_thanked_day = int(saved.get("thanked_day", -1))
