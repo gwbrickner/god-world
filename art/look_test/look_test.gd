@@ -429,7 +429,13 @@ func _place(name_of_model: String, at: Vector2, turn := 0.0, size := 1.0) -> Nod
 func _add_person(who: Dictionary, at: Vector2, up := 0.0, turn := 0.0) -> void:
 	var spot := Vector3(at.x, _height_at(at) + up, at.y)
 	_placed.append(["person", spot])
-	_people.place(self, who, spot, turn)
+	var model := _people.place(self, who, spot, turn)
+	if up == 0.0:
+		_people.moves.stand_on(model, _ground_at)
+
+
+func _ground_at(x: float, z: float) -> float:
+	return _height_at(Vector2(x, z))
 
 
 ## A house with smoke from its chimney and light from its lamps and windows.

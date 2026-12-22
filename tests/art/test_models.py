@@ -191,8 +191,23 @@ DOING = """walk carry chop dig gather fish plant harvest build craft tend talk t
 rest_ill mourn celebrate play""".split()
 
 
+# What they do when the game says a word that nobody knows here.
+QUIET = "stand"
+
+
 def test_every_doing_has_a_movement():
-    assert list(MOVES) == DOING
+    assert list(MOVES) == [*DOING, QUIET]
+
+
+def test_everyone_has_what_the_work_needs():
+    """Nobody works with an empty hand. The smallest ones only play, eat and gather."""
+    small = {"play", "eat", "gather"}
+    for size in ("adult", "elder", "child", "small_child"):
+        parts = {re.sub(r"_lod\d$", "", name) for name in Model(MODELS / f"{size}.glb").meshes}
+        for doing, move in MOVES.items():
+            if (doing == "play" and size in ("adult", "elder")) or (size == "small_child" and doing not in small):
+                continue
+            assert move["with"] in parts | {"none", "load"} if "with" in move else True, f"{size} {doing}"
 
 
 @pytest.mark.parametrize("doing", MOVES)
@@ -202,7 +217,9 @@ def test_movement(doing):
         "seconds",
         "based",
         "with",
+        "away",
         "stands",
+        "lies",
         "bareheaded",
         "eyes_shut",
         "misses",
@@ -210,6 +227,8 @@ def test_movement(doing):
     }
     assert 0.5 <= move["seconds"] <= 8.0
     assert move["based"] in PEOPLE["poses"]
+    assert 0.3 <= move.get("away", 0.5) <= 1.2
+    assert move.get("lies", "side") in {"side", "back"}
     adult = Model(MODELS / "adult.glb")
     child = Model(MODELS / "child.glb")
     parts = {re.sub(r"_lod\d$", "", name) for made in (adult, child) for name in made.meshes}
