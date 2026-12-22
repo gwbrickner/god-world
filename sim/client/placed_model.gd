@@ -73,6 +73,17 @@ func set_amount(amount: float) -> void:
 		_amount = amount
 
 
+## The room its walls take up, without the roof over them. All of it for a model without walls.
+func walls() -> AABB:
+	return _box_of(["foundation"]) if "foundation" in _parts else _size
+
+
+## Where the door is, or null.
+func door() -> Node3D:
+	var doors := _spots("door")
+	return null if doors.is_empty() else doors[0] as Node3D
+
+
 func parts() -> Array:
 	return _parts.keys()
 

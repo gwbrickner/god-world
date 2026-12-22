@@ -5,28 +5,26 @@ extends RefCounted
 const Paints := preload("res://client/look/paints.gd")
 const Palette := preload("res://client/look/palette.gd")
 
-## The sim's clock doesn't choose the season's colours yet (#384).
+## What the palette starts with, until the daylight says which season it is.
 const SEASON := "summer"
 const PUFFS := 14
+const PATH_POINTS := 24
 
 ## How strong each effect is: 1 is as designed, 0.5 is half of it, and 0 is none.
 const EFFECTS := "res://client/look/effects.json"
-
-## The wind on a calm day. Every shader reads the same one, the global `wind`.
-const CALM_WIND := 0.25
 const LAMP_FADES_AT := 60.0
 
 var palette := Palette.new(SEASON)
 var paints := Paints.new(palette)
 
 var _effects: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(EFFECTS))
+var _ground: ShaderMaterial
 var _growing: ShaderMaterial
 var _smoke: ShaderMaterial
 var _puff := SphereMesh.new()
 
 
 func _init() -> void:
-	RenderingServer.global_shader_parameter_set("wind", CALM_WIND * strength("wind"))
 	_puff.radius = 0.2 * strength("smoke")
 	_puff.height = 0.36 * strength("smoke")
 	_puff.radial_segments = 16
@@ -48,6 +46,32 @@ func growing() -> ShaderMaterial:
 		_growing = paint("paint").duplicate()  # with the same palette texture
 		_growing.shader = load("res://client/look/shaders/growing.gdshader")
 	return _growing
+
+
+## The grass, with worn paths and the shade beside walls. `use_season` colours it.
+func ground() -> ShaderMaterial:
+	if _ground == null:
+		_ground = ShaderMaterial.new()
+		_ground.shader = load("res://client/look/shaders/ground.gdshader")
+		# The look test's own path and house aren't here.
+		var nowhere := PackedVector2Array()
+		nowhere.resize(PATH_POINTS)
+		nowhere.fill(Vector2(1e5, 1e5))
+		_ground.set_shader_parameter("path_points", nowhere)
+		_ground.set_shader_parameter("house_half", Vector2(-1e5, -1e5))
+		color_ground()
+	return _ground
+
+
+## The season has changed.
+func color_ground() -> void:
+	if _ground == null:
+		return
+	for key: String in ["grass", "near_hills", "far_hills"]:
+		_ground.set_shader_parameter(key, palette.color(key))
+	_ground.set_shader_parameter("path_color", palette.color("path"))
+	var meadow := palette.color("grass").lerp(palette.color("green"), 0.42)
+	_ground.set_shader_parameter("meadow", meadow)
 
 
 ## Soft puffs that rise from a chimney. The shader moves them. `start` is from 0 to 1, so that
