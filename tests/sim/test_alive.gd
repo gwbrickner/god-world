@@ -57,6 +57,15 @@ func test_the_sea_shines_toward_the_sun() -> void:
 	assert_lt(paint.get_shader_parameter("glitter"), 0.1)
 
 
+func test_the_foam_follows_the_land() -> void:
+	var paint: ShaderMaterial = _view._alive.water.sea()
+	_snapshot()
+	assert_null(paint.get_shader_parameter("height_area"), "a flat island has no coast")
+	_hills()
+	assert_eq(paint.get_shader_parameter("height_area"), _model.hills.reach())
+	assert_eq(paint.get_shader_parameter("height_points"), _model.hills.picture().get_width())
+
+
 func test_a_jetty_has_rings() -> void:
 	var jetty := {"id": "fishing_spot", "label": "", "x": 0.0, "z": -58.0, "radius": 4}
 	jetty = jetty.merged({"provides": ["fish"]})

@@ -288,6 +288,7 @@ func _build_ground() -> void:
 		_ground = _shape(_model.hills.mesh(), GRASS, Vector3.ZERO)
 		_ground.material_override = _library.materials().ground()
 	add_child(_ground)
+	_alive.follow_coast()
 	_ring_jetties()
 
 

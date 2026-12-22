@@ -43,6 +43,8 @@ const BIRDS := [Vector3(4, 2, 12), Vector3.ZERO]
 const BUTTERFLIES := [Vector3(30, 1.2, 34), Vector3.ZERO]
 const PATH := [Vector3(6, 2.2, 16), Vector3(0, 0, 6)]
 const WOOD := [Vector3(14, 1.9, 44), Vector3(22, 0.8, 49)]
+const FIREFLIES := [Vector3(30, 1.2, 30), Vector3.ZERO]
+const JETTY := [Vector3(30, 1.2, 30), Vector3.ONE]
 const LOOKS := {
 	"morning": ["summer", 390, "clear", VILLAGE],
 	"noon": ["summer", 720, "clear", VILLAGE],
@@ -69,6 +71,8 @@ const LOOKS := {
 	"above_drought": ["summer", 780, "drought", ABOVE],
 	"wood": ["summer", 900, "clear", WOOD],
 	"wood_autumn": ["autumn", 900, "storm", WOOD],
+	"fireflies": ["summer", 1330, "clear", FIREFLIES],
+	"jetty": ["summer", 960, "clear", JETTY],
 	"lawn": ["summer", 900, "clear", LAWN],
 	"lawn_night": ["summer", 1400, "clear", LAWN],
 	"above": ["summer", 720, "clear", ABOVE],
@@ -187,8 +191,14 @@ func _show(look: Array) -> void:
 	if look[3] == BIRDS:  # wherever they are
 		var bird: Vector3 = _view._alive.flocks[0].birds[0].at
 		root.get_camera_3d().look_at_from_position(bird + Vector3(1.6, 1.1, 2.4), bird)
-	elif look[3] == BUTTERFLIES:
-		var one: Vector2 = _view._alive._places[0][0][0]
+	elif look[3] == JETTY:
+		var jetty: Vector3 = _view.place_shapes["fishing_spot"].position
+		var out := Vector3(jetty.x, 0.0, jetty.z).normalized()
+		var from := jetty + out * 4.5 + out.cross(Vector3.UP) * 3.5 + Vector3.UP * 2.4
+		root.get_camera_3d().look_at_from_position(from, jetty + out * 1.2)
+	elif look[3] in [BUTTERFLIES, FIREFLIES]:
+		var places: Array = _view._alive._places
+		var one: Vector2 = places[0][0][0] if look[3] == BUTTERFLIES else places[1][0]
 		var at := Vector3(one.x, _model.hills.height_at(one.x, one.y) + 0.4, one.y)
 		root.get_camera_3d().look_at_from_position(at + Vector3(1.0, 0.7, 2.6), at)
 

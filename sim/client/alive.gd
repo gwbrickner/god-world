@@ -99,6 +99,15 @@ func show_light(look: Dictionary, toward_sun: Vector3) -> void:
 	water.shine(toward_sun, clear * _library.materials().strength("water"))
 
 
+## The ground has another shape.
+func follow_coast() -> void:
+	if _hills.is_flat():
+		return
+	var heights := _hills.picture()
+	var picture := ImageTexture.create_from_image(heights)
+	water.follow(picture, heights.get_width(), _hills.reach())
+
+
 ## Rings around the posts of every place that stands in the sea: [kind, where it is].
 func set_jetties(jetties: Array) -> void:
 	for ring in _rings:

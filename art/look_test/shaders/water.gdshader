@@ -16,6 +16,12 @@ uniform vec3 glint : source_color;
 uniform vec3 to_sun = vec3(1.0, 0.0, 0.0);
 // 0 at night.
 uniform float glitter = 1.0;
+// The heights of the ground, if the land has a map of them. What's behind the water is made of
+// triangles, and close to the shore their corners would show in the foam. Without a map the
+// width is 0.
+uniform sampler2D height_map : hint_default_black, filter_linear, repeat_disable;
+uniform float height_area = 0.0;
+uniform float height_points = 2.0;
 
 varying vec3 world;
 varying float stroke;
@@ -30,6 +36,12 @@ void fragment() {
 	vec4 seen = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, texture(behind, SCREEN_UV).r, 1.0);
 	float ground = (INV_VIEW_MATRIX * vec4(seen.xyz / seen.w, 1.0)).y;
 	// How deep it is, with a slow breath that runs up the shore and back.
+	if (height_area > 0.0) {
+		vec2 on_map = (at / height_area + 0.5) * (height_points - 1.0) / height_points + 0.5 / height_points;
+		float land = texture(height_map, on_map).r;
+		// A post or a rock isn't on the map, and stands out of it.
+		ground = mix(land, ground, smoothstep(0.15, 0.30, ground - land));
+	}
 	float still = max(world.y - ground, 0.0);
 	float breath = 0.034 * sin(TIME * 0.55 + at.x * 0.07 + at.y * 0.05) + 0.016 * sin(TIME * 0.83 - at.x * 0.21 + at.y * 0.17);
 	float deepness = still + breath - 0.05;
