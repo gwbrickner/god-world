@@ -49,7 +49,7 @@ static func flock(world: RefCounted) -> Array:
 
 ## Once a tick. Everything happens on the hour.
 func step(world: RefCounted) -> void:
-	if not is_on or world.tick % MINUTES_PER_HOUR != 0:
+	if not is_on or world.routine == null or world.tick % MINUTES_PER_HOUR != 0:
 		return
 	var today: int = world.calendar.days_elapsed(world.tick)
 	if nest == Vector2.INF:
