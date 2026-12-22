@@ -43,7 +43,10 @@ LOOK = [
     "shaders/leaf.gdshader",
     "shaders/smoke.gdshader",
     "shaders/flame.gdshader",
+    "shaders/motes.gdshader",
     "fire.gd",
+    "blessing.gd",
+    "landing.gd",
     "big_days.json",
 ]
 # Models that stand in the world without a content file of their own.
@@ -67,6 +70,8 @@ CLASSES = {
     "Lead": "lead",
     "Scaffolding": "scaffolding",
 }
+# What the god sends down.
+OTHERS += ["gift_crate", "gift_sack", "gift_bundle"]
 # What a place where people cut wood is drawn with: single trees, and what's left of them.
 WOODS = {"trees": ["tree", "old_oak"], "stumps": ["stump"], "bushes": ["bush"]}
 # In front of these lies the sea: in the model's own metres, how far along z it begins.

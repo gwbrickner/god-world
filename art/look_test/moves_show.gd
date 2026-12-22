@@ -290,6 +290,7 @@ func _check() -> void:
 		push_error("an unknown word has to be a quiet stand")
 	_check_lead()
 	_check_fire()
+	_check_gifts()
 	for problem in BigDayChecks.problems(self, _models):
 		push_error(problem)
 	for body in BODIES:
@@ -348,6 +349,29 @@ func _check_fire() -> void:
 		if light.visible == (state == "cold"):
 			push_error("the light of a %s fire is wrong" % state)
 	model.free()
+
+
+## A gift ends up where it was put, and nothing is left of the light and the dust.
+func _check_gifts() -> void:
+	for kind: String in ["gift_crate", "gift_sack", "gift_bundle"]:
+		var gift := _models.place(self, kind, Vector3(1.0, 0.4, -2.0), 30.0)
+		var stands := gift.transform
+		var landing := Landing.new(_palette)
+		gift.add_child(landing)
+		if gift.position.y < stands.origin.y + 1.0:
+			push_error("%s doesn't come from above" % kind)
+		for i in 40:
+			landing._process(0.1)
+			if gift.position.y < stands.origin.y - 0.001:
+				push_error("%s goes into the ground" % kind)
+		if not gift.transform.is_equal_approx(stands) or not landing.is_queued_for_deletion():
+			push_error("%s isn't still where it was put" % kind)
+		gift.free()
+	var blessing := Blessing.new(_palette, Vector3(0.7, 1.2, 0.7))
+	add_child(blessing)
+	blessing._process(Blessing.SECONDS + 0.1)
+	if not blessing.is_queued_for_deletion():
+		push_error("a blessing has to end")
 
 
 ## Somebody is told to do something else, twice in each movement, for every pair there is. Their

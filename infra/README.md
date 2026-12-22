@@ -7,7 +7,7 @@ VM setup notes, systemd units, and deploy and backup scripts. Only lead has a sh
 - `deploy-staging.sh` and `systemd/godworld-staging.service`: the staging world, below.
 - `agent-msg.sh`: the lead ↔ builder mailbox in `/srv/godworld/mailbox` (group `godworld`): `send`, `read`, `list`, and `watch` for Claude Code's Monitor tool. Both Linux users must be in `godworld` (`sudo usermod -aG godworld builder`).
 - `auto-deploy-staging.sh` and `systemd/godworld-staging-deploy.{service,timer}`: deploy `main` to staging on their own, below.
-- `live.py`, `world_ping.py` and `systemd/godworld-live-*`: updates and backups of the real world, below.
+- `live.py`, `live_watch.py`, `world_ping.py`, `pull-live-backups.sh` and `systemd/godworld-live-*`: the real world, below.
 - `backup-staging.sh`, `restore-staging.sh` and `systemd/godworld-staging-backup.{service,timer}`: backups of the staging world, below.
 - `systemd/godworld-model.service`: the shared dev model server on `127.0.0.1:8080` (Gemma 4 E4B, the decision 0001 settings), run by `lead`. Check it with `curl localhost:8080/health`. The brain's real-model checks and the staging world use it. CI never does.
 - `village_alerts.py` and `systemd/godworld-village-alerts.service`: phone pushes for what matters in the staging world, such as births, weddings, deaths and a new age (#294). Which kinds is in `content/happenings/` (`push`). It connects as a client of kind `watcher`, which doesn't keep the world awake, reads `history`, and calls `notify.sh village` with a one-line summary: at most one push per game hour, and none from 22:00 to 07:00 in America/New_York (`--timezone`, `--night-start`, `--night-end`). What happens at night comes in one push at 07:00, except for a new age, which goes out at any hour (`push_at_night`). **To turn it off,** create `/srv/godworld/village-alerts-off` (`--off-file`), and delete it to turn alerts back on; no restart needed. What was in the history before it started is never pushed. The deploy doesn't install it yet: `systemctl --user link ~/godworld-staging/repo/infra/systemd/godworld-village-alerts.service` and `systemctl --user enable --now godworld-village-alerts`.
@@ -209,16 +209,22 @@ The world stands still for about a minute. Only commits of `main` are taken, and
 
 **Backups** are made every hour, 7 minutes past. The last 48 stay, and of every day (14), week (8) and month (24) the first one. They take the last autosave, so at most a game hour is missing. A failed one sends a push.
 
+**Trouble is noticed by itself.** Every 5 minutes `live_watch.py` looks whether every service runs, whether time goes on fast enough, whether the brain answers, how full the disk is and how old the last backup is. Graeson gets one push when something is wrong twice in a row, and one when it's over.
+
+**A second home for the backups.** Every day `pull-live-backups.sh` copies them to the dev server (`~/godworld-live-copies`), where the weekly and monthly ones stay for good. On Mondays it loads the newest one into a throwaway folder and lets the world run for a game hour, so we know that a backup really opens. Both servers are virtual machines on the same computer, so **this doesn't help if that computer breaks**: for that, a copy has to go somewhere else too (#386).
+
 **The first time**, as `lead` on the live server: put Godot (the version in `ci.yml`) and `uv` into `~/.local/bin`, build llama.cpp in `~/src/llama.cpp` and put the model in `/srv/models` (as on the dev server), then:
 
 ```bash
 git clone https://github.com/gwbrickner/god-world ~/setup
 mkdir -p ~/.config/systemd/user
-cp ~/setup/infra/systemd/godworld-live-{model.service,backup.service,backup.timer} ~/.config/systemd/user/
+cp ~/setup/infra/systemd/godworld-live-{model.service,backup.service,backup.timer,watch.service,watch.timer} ~/.config/systemd/user/
 systemctl --user daemon-reload
 systemctl --user enable --now godworld-live-model
 python3 ~/setup/infra/live.py update <commit>
-systemctl --user enable --now godworld-live-backup.timer
+systemctl --user enable --now godworld-live-backup.timer godworld-live-watch.timer
 ```
+
+And once on the dev server: copy `godworld-live-copy.service` and `.timer` to `~/.config/systemd/user/` and `systemctl --user enable --now godworld-live-copy.timer`.
 
 For pushes, the ntfy topic goes where `infra/notify.sh` reads it, outside the repo.
