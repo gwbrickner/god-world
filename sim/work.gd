@@ -261,6 +261,7 @@ func _nearest_spot(item: String, villager: Villager, world: RefCounted, can_go: 
 	var has_it := func(place: Place) -> bool:
 		return place.has_some() and place.resource["item"] == item and can_go.call(place)
 	var spots: Array = world.overuse.leave_alone(world.entities_of("place").filter(has_it), world)
+	spots = world.taboos.keep_away(spots, world)
 	return Place.nearest(world.feuds.keep_apart(villager, spots, world), villager, world)
 
 

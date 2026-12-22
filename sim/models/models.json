@@ -171,6 +171,11 @@
         "lead"
       ]
     },
+    "monument": {
+      "files": [
+        "monument"
+      ]
+    },
     "mushroom_glade": {
       "files": [
         "mushroom_glade"

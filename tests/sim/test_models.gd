@@ -134,6 +134,18 @@ func test_a_project_shows_its_stages_and_the_current_one_grows() -> void:
 	assert_eq(walls, done)
 
 
+func test_a_model_in_one_piece_goes_up_as_a_whole() -> void:
+	var project := _project(0.3)
+	project.merge({"id": "monument_1", "building": "monument"}, true)
+	_show([], {"projects": [project]})
+	var site := _view.project_shapes["monument_1"] as PlacedModel
+	assert_true(site.is_showing("body"))
+	var before := _built(site, "body")
+	_snapshot({"projects": [project.merged({"progress": 1.0}, true)]})
+	assert_gt(_built(site, "body"), before)
+	assert_almost_eq(_built(site, "body"), site.size().end.y, 0.01)
+
+
 func test_a_finished_house_keeps_the_face_it_was_built_with() -> void:
 	var library := ModelLibrary.new()
 	var site := library.of_place(_project(0.5))

@@ -7,6 +7,7 @@ extends RefCounted
 const Construction := preload("res://construction.gd")
 const Jobs := preload("res://jobs.gd")
 const Messages := preload("res://client_messages.gd")
+const Mistakes := preload("res://mistakes.gd")
 const Place := preload("res://place.gd")
 const VillageNeeds := preload("res://village_needs.gd")
 const Villager := preload("res://villager.gd")
@@ -24,6 +25,8 @@ const SHARE_AT_IT := 0.6
 ## A placeholder too.
 const PATIENCE := 2
 const MINUTES_PER_DAY := 1440
+
+const WELL := "well"
 
 ## Whether they do. The god can change it, and it's saved with the world.
 var is_on := true
@@ -132,6 +135,9 @@ func _start_one(world: RefCounted) -> void:
 	)
 	if own.size() >= _max_projects:
 		return
+	if world.mistakes.wants_monument(world) and is_theirs(Mistakes.MONUMENT, world):
+		if _start(Mistakes.MONUMENT, world.entities.get(WELL) as Place, world):
+			return
 	var coming := going_up.map(func(site: Place) -> String: return site.building)
 	for need: Dictionary in VillageNeeds.find(Construction.known(world), world):
 		if need["building"] in coming or not is_theirs(need["building"], world):
