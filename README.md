@@ -61,6 +61,9 @@ Started without `--server`, the project is the PC client. It shows a server's wo
 - **Run it:** `godot --path sim`, or build the Windows version with `make export-windows` and copy all three files in `sim/build/windows/`.
 - **Pick the server:** it connects to `godworld-dev:8770` (the staging world) until you type another address, which it remembers. `-- --connect HOST:PORT` picks one for a single run.
 - **Controls:** WASD to fly, Q and E for down and up, Shift for faster, right-drag to look around, wheel to zoom. Click a villager to inspect them, and anywhere else to close the inspector.
+- **Families:** the inspector shows someone's partner, parents and children. Click a name to open their card. The dead have a card too: click their name, or their grave. Pointing at a grave shows who lies there.
+- **The chronicle** (C) has the daily news and the village's history, newest first, with the people in it to click on.
+- **While you were away:** when you come back after more than 6 game hours, a box says what you missed, until you close it. This needs the brain running. The client keeps the last tick it saw of each server in its own settings.
 - **Speed:** the buttons at the top left fast-forward until you stop, until morning, until the next season or for 1 to 40 days. "Normal" cancels it.
 - **The village:** below the speed buttons is what each store holds, how far each building site is, and what's left at the spots that can run out. Buildings that villagers ask for are below that, with Approve and Turn down.
 - **Commands:** press Enter, type what the villagers should do and press Enter again (Escape closes the box). It goes to the selected villager, or to everyone if nobody is selected. The village answers with its plan, and nothing happens until you press Confirm. Every open client shows the same plan, and the first answer counts. This needs the brain running.
