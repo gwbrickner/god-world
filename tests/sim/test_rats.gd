@@ -45,13 +45,13 @@ func _midnights(count: int) -> void:
 
 
 func test_they_come_faster_the_more_food_there_is_and_leave_when_it_runs_out() -> void:
-	_stock(40)
+	_stock(150)
 	_midnights(3)
 	assert_eq(_store.rats, 0.0, "that's an ordinary store")
-	_stock(60)
+	_stock(225)
 	_midnights(1)
 	assert_almost_eq(_store.rats, 0.05, 0.001)
-	_stock(500)
+	_stock(1000)
 	_midnights(1)
 	assert_almost_eq(_store.rats, 0.15, 0.001)
 	_stock(10)
@@ -133,3 +133,23 @@ func test_they_are_saved_and_older_saves_have_none() -> void:
 	copy = Place.new()
 	copy.load_state(state)
 	assert_eq([copy.rats, copy.has_many_rats, copy.gnawed], [0.0, false, 0.0])
+
+
+func test_cats_keep_them_down_better_the_longer_they_live_there() -> void:
+	_stock(100000)
+	_store.rats = 1.0
+	_store.cats = 1
+	_midnights(1)
+	assert_gt(_store.rats, 0.99, "the first day it only looks around")
+	_midnights(10)
+	var before := _store.rats
+	_midnights(1)
+	assert_lt(_store.rats, before - 0.02)
+	_midnights(100)
+	assert_almost_eq(_store.rats, 0.45, 0.06, "some are always left where there's so much food")
+	_store.cats = 2
+	_midnights(100)
+	assert_almost_eq(_store.rats, 0.2, 0.06)
+	_store.cats = 0
+	_midnights(1)
+	assert_eq(_store.cat_days, 0)

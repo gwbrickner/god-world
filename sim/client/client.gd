@@ -7,6 +7,7 @@ const ClockSign := preload("res://client/clock_sign.gd")
 const CommandBox := preload("res://client/command_box.gd")
 const Cozy := preload("res://client/cozy.gd")
 const Connection := preload("res://client/connection.gd")
+const Graphics := preload("res://client/graphics.gd")
 const Inspector := preload("res://client/inspector.gd")
 const IslandView := preload("res://client/island_view.gd")
 const People := preload("res://client/people.gd")
@@ -85,6 +86,10 @@ func _init(address := "", settings_path := SETTINGS_PATH) -> void:
 
 
 func _ready() -> void:
+	var detail := Graphics.picked(OS.get_cmdline_user_args(), _settings_path)
+	Graphics.use(detail)
+	view.thin_plants(Graphics.PLANTS[detail])
+	view.thin_effects(Graphics.EFFECTS[detail])
 	add_child(view)
 	add_child(portraits)
 	village_column.requests.portraits = portraits

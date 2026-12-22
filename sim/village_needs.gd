@@ -136,11 +136,19 @@ static func _spoiling(id: String, world: RefCounted) -> String:
 
 
 ## Only while there are few fields for so many people.
+## By last year's food once it's known, and before that by how many people there are.
+static func _fields_wanted(world: RefCounted) -> int:
+	var by_people := ceili(world.entities_of("villager").size() / float(VILLAGERS_PER_FIELD))
+	if not world.food_year.is_known():
+		return by_people
+	return maxi(world.food_year.fields_needed(world), 1)
+
+
 static func _short_of_food(id: String, world: RefCounted) -> String:
 	var fields := Farming.fields(world).size()
 	if not world.farming.needs_crops(world):
 		return ""
-	if fields * VILLAGERS_PER_FIELD >= world.entities_of("villager").size():
+	if fields >= _fields_wanted(world):
 		return ""
 	var label: String = Construction.kind(id)["label"]
 	var days := floori(world.farming.days_of_food(world))

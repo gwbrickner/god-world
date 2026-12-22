@@ -161,7 +161,7 @@ Adding an optional field isn't a breaking change. Removing or renaming a field, 
 
 #380, decision 0053. `happenings` tells a client what just happened, with its `kind` (a file in `content/happenings/`), `text`, who it's about, where, and the `cause`: `god`, `nature`, `unknown` or a villager's id. It comes with the next snapshot, is never repeated, and may be ignored. `history` comes in parts of at most 500 entries, the newest part first and each part oldest first. A part with `older` goes in front of what the client has, and `more` says that another follows.
 
-#382, #444, decision 0053. How people look and move. In a snapshot, a villager can have `doing` (one fixed word for the movement), `gesture` (a short one on top), `carrying` (an item id), `inside` (don't draw them) and `trade` (their job's id, for clothes). `world_static` has `looks`: `skin`, `hair` and `body`, and is sent again when someone's body changes. `activity` and `job` stay for reading only: no picture may depend on them. Places and projects have a `look`, a number that picks one of their kind's models and stays with them. Gathering places have the `amount` they hold when full, and projects their `cost` and what's `delivered`. With empty hands, `walk_cane`, `limp`, `walk_tired` and `walk_grumpy` can stand for `walk`. A snapshot has `minute_of_day` (0 to 1439) for the light.
+#382, #444, decision 0053. How people look and move. In a snapshot, a villager can have `doing` (one fixed word for the movement), `gesture` (a short one on top), `carrying` (an item id), `inside` (don't draw them) and `trade` (their job's id, for clothes). `world_static` has `looks`: `skin`, `hair` and `body`, and is sent again when someone's body changes. `activity` and `job` stay for reading only: no picture may depend on them. Places and projects have a `look`, a number that picks one of their kind's models and stays with them. Gathering places have the `amount` they hold when full, and projects their `cost` and what's `delivered`. With empty hands, `walk_cane`, `limp`, `walk_tired` and `walk_grumpy` can stand for `walk`. A snapshot has `minute_of_day` (0 to 1439) for the light. And `season`, `season_day` and `year`, for the light and the plants.
 
 #312, decision 0045. `world_static` and every snapshot carry `era` (`id` and `label`). While a new era is celebrated, a snapshot has `festival` with its `until_tick`.
 
@@ -182,5 +182,9 @@ Adding an optional field isn't a breaking change. Removing or renaming a field, 
 #347, decision 0046. A snapshot can carry `animals`, the dogs and geese that walk about (`id`, `kind`, `x`, `z`, and for a dog its `name` and the `owner` it follows), and `cats`, how many live at each store. They move about once a game hour, so a client slides them there.
 
 #348, decision 0046. `villager_detail` can carry `belongings`, up to 8 short lines about what's theirs, and each of a snapshot's `houses` the `food` kept there.
+
+#349, decision 0046. `villager_detail` can carry `debts`, up to 5 short lines, and `wealth`: `poor`, `modest`, `comfortable` or `rich`, their household compared with the village's middle one.
+
+#350, decision 0046. A snapshot can carry `water`: the `level` of the groundwater (0 to 1), and `low` while the wells run low.
 
 #341, decision 0046. Each of a snapshot's `houses` can say whether its `hearth` and its `lamp` are lit. The client draws chimney smoke and lit windows from them.

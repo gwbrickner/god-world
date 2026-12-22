@@ -58,6 +58,10 @@
     "pets",
     "geese",
     "belongings",
+    "debts",
+    "wealth",
+    "newcomers",
+    "water",
     "drift"
   ],
   "properties": {
@@ -1307,7 +1311,9 @@
         "bad_from",
         "gone_below",
         "clear_minutes",
-        "clear_by"
+        "clear_by",
+        "cat_catches",
+        "cat_learns_days"
       ],
       "description": "phase 7.5 (#319, decision 0046): each store has a rat level, 0 to 1, that moves once a day with how much food it holds. Placeholders.",
       "properties": {
@@ -1375,6 +1381,18 @@
           "minimum": 0,
           "maximum": 1,
           "description": "taken off the level"
+        },
+        "cat_catches": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "#494: the share of the rats a cat catches each day, once it has learned"
+        },
+        "cat_learns_days": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 400,
+          "description": "#494: how long that takes"
         }
       }
     },
@@ -2948,7 +2966,8 @@
         "treasure_chance",
         "told_chance",
         "found_within",
-        "calm_days"
+        "calm_days",
+        "guard_after"
       ],
       "description": "phase 7.5 (#347, his idea of a goose mafia): one wild flock that takes small things to a hidden nest, and gets bolder until someone finds it. Never the last food. Placeholders.",
       "properties": {
@@ -3013,6 +3032,12 @@
           "minimum": 0,
           "maximum": 400,
           "description": "the flock stays away after that"
+        },
+        "guard_after": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "description": "#494: after so many thefts in a season somebody stands guard"
         }
       }
     },
@@ -3095,6 +3120,293 @@
             "maxLength": 60
           },
           "description": "with their article"
+        }
+      }
+    },
+    "debts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "on",
+        "lends_from",
+        "tool_days",
+        "food_days",
+        "most_days_a_season",
+        "forgiven_after_days",
+        "forgiven_from",
+        "grudge"
+      ],
+      "description": "phase 7.5 (#349, decision 0046): borrowing between households, paid back in kind or by days of work. Only adults, never while hungry or ill, and it ends with the debtor. Placeholders.",
+      "properties": {
+        "on": {
+          "type": "boolean"
+        },
+        "lends_from": {
+          "type": "number",
+          "minimum": -1,
+          "maximum": 1,
+          "description": "who gets along at least this well lends"
+        },
+        "tool_days": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 40,
+          "description": "days of work for a tool"
+        },
+        "food_days": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 40,
+          "description": "and for food for a home"
+        },
+        "most_days_a_season": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10,
+          "description": "nobody works more than this for others"
+        },
+        "forgiven_after_days": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 400,
+          "description": "what's left ends after so long"
+        },
+        "forgiven_from": {
+          "type": "number",
+          "minimum": -1,
+          "maximum": 1,
+          "description": "forgiven if they get along at least this well"
+        },
+        "grudge": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "otherwise it leaves this grudge"
+        }
+      }
+    },
+    "wealth": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "on",
+        "tool",
+        "keepsake",
+        "heirloom",
+        "treasure",
+        "sheep",
+        "chicken",
+        "master_chance",
+        "gives_above"
+      ],
+      "description": "phase 7.5 (#349): what a household owns, in points, never food. Placeholders.",
+      "properties": {
+        "on": {
+          "type": "boolean"
+        },
+        "tool": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000
+        },
+        "keepsake": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000
+        },
+        "heirloom": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000
+        },
+        "treasure": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000
+        },
+        "sheep": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000
+        },
+        "chicken": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000
+        },
+        "master_chance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "that a master makes a keepsake for their own home, each day"
+        },
+        "gives_above": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 100,
+          "description": "times the middle household: from there on they give some away in winter"
+        }
+      }
+    },
+    "newcomers": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "on",
+        "base_chance",
+        "need_factor",
+        "min_days",
+        "min_food_days",
+        "ages",
+        "most",
+        "looked_at_by",
+        "surnames"
+      ],
+      "description": "phase 7.5 (#356, decision 0051): now and then a boat brings strangers, mostly when young people have nobody to marry. Placeholders.",
+      "properties": {
+        "on": {
+          "type": "boolean"
+        },
+        "base_chance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "of a boat, each season"
+        },
+        "need_factor": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "and this times the share of single people who could marry nobody"
+        },
+        "min_days": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000,
+          "description": "between two boats"
+        },
+        "min_food_days": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "no boat with less food than for this many days"
+        },
+        "ages": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "integer",
+            "minimum": 18,
+            "maximum": 80
+          },
+          "description": "from and to"
+        },
+        "most": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10,
+          "description": "in one boat"
+        },
+        "looked_at_by": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "how many come to look"
+        },
+        "surnames": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 500,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Z][a-z]+$",
+            "maxLength": 20
+          }
+        }
+      }
+    },
+    "water": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "on",
+        "start",
+        "per_rain_hour",
+        "per_person_day",
+        "dry_day",
+        "low_below",
+        "full_again",
+        "near",
+        "far",
+        "people_per_well",
+        "no_water_pace"
+      ],
+      "description": "phase 7.5 (#350, decision 0046): groundwater for the whole island, shared by the wells. Running low makes homes a little slower the next day, and nothing worse. Placeholders.",
+      "properties": {
+        "on": {
+          "type": "boolean"
+        },
+        "start": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "how full it is in a new world"
+        },
+        "per_rain_hour": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "what an hour of rain adds"
+        },
+        "per_person_day": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "what each person uses in a day"
+        },
+        "dry_day": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "what a day without rain takes"
+        },
+        "low_below": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "under this the wells run low"
+        },
+        "full_again": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "and from this on they don't"
+        },
+        "near": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 200,
+          "description": "a well this near costs no time, in metres"
+        },
+        "far": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 200,
+          "description": "a home farther than this from water wants a well"
+        },
+        "people_per_well": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000,
+          "description": "one well is enough for so many"
+        },
+        "no_water_pace": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "how fast people work the day after a day without water"
         }
       }
     },

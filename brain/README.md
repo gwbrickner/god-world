@@ -14,6 +14,8 @@ uv run python -m godworld_brain
 | `--port` | `GODWORLD_BRAIN_PORT` | `8765` | Port to listen on |
 | `--llama-url` | `GODWORLD_LLAMA_URL` | `http://127.0.0.1:8080` | llama.cpp's server |
 | `--queue-limit` | `GODWORLD_QUEUE_LIMIT` | `20` | Thoughts that can wait before the least important are dropped |
+| `--timeout` | `GODWORLD_LLM_TIMEOUT` | `60` | Seconds an answer may take that somebody waits for: commands, talks, recaps |
+| `--patient-timeout` | `GODWORLD_LLM_PATIENT_TIMEOUT` | `120` | The same for what nobody waits for: plans, looking back, ideas, news |
 | `--memory-db` | `GODWORLD_MEMORY_DB` | `~/.local/share/godworld/memory.sqlite` | The file with the villagers' memories. Back it up together with the world save |
 | `--thought-log` | `GODWORLD_THOUGHT_LOG` | `~/.local/share/godworld/thoughts.jsonl` | Where every thought is written down |
 
@@ -31,7 +33,7 @@ A `recap` (`recaps.py`, `recap_prompt.txt`) is the brain telling the god what ha
 
 `--fake-llm` makes the brain answer at random, without a model, for a developer's own world (`make dev`).
 
-The prompts are in `godworld_brain/thought_prompt.txt`, `idea_prompt.txt` and `command_prompt.txt`. How villagers talk to the god is one line for all of them, `to_the_god.txt`: plainly, and never as a prayer. Each starts with everything that never changes, because llama.cpp can skip the beginning a prompt shares with the one before. On the dev model server that only happened once the shared beginning was over about 500 tokens (measured in #132), and `thought_prompt.txt` is still well short of that.
+The prompts are in `godworld_brain/thought_prompt.txt`, `idea_prompt.txt` and `command_prompt.txt`. How villagers talk to the god is one line for all of them, `to_the_god.txt`: plainly, and never as a prayer. Each starts with everything that never changes, because llama.cpp can skip the beginning a prompt shares with the one before. On the dev model server that only happened once the shared beginning was over about 500 tokens (measured in #132), and `thought_prompt.txt` is still well short of that. Talks and evening thoughts have a shorter one, `short_prompt.txt`: what's the same for everyone comes first, and what the answer should be about comes last, because the model listens most to what it read last (#471).
 
 A command's plan is read back in a line the brain writes from the orders, never the model. The wording for each order is its `readback` in `content/orders/`; an order without any is read back by its label. The brain reads `content/orders/` (wording, and which orders can have an end time), when the sim starts to care about each need, and the world's start time from `content/`. A plan has to be confirmed within 10 real minutes.
 

@@ -49,6 +49,8 @@ const FRAMES := {0: 1, 1: 2, 2: 4}
 var who: Dictionary
 var is_seated := false
 
+var _dressed: Dictionary  # the same, in clothes for the weather
+
 var _people: People
 var _wardrobe: Wardrobe
 var _body: Node3D
@@ -74,6 +76,7 @@ var _frame := 0
 
 func _init(id: String, looks: Dictionary, people: People, wardrobe: Wardrobe) -> void:
 	who = looks
+	_dressed = looks
 	_wardrobe = wardrobe
 	_people = people
 	var moves := people.moves
@@ -88,6 +91,14 @@ func _init(id: String, looks: Dictionary, people: People, wardrobe: Wardrobe) ->
 	_meshes = _body.find_children("*", "MeshInstance3D", true, false)
 	_frame = id.hash() % 4  # so that far people don't all move on the same frame
 	_play(Moves.QUIET, "")
+
+
+## In clothes for the season and the weather. An older sim says nothing about the weather.
+func dress(season: String, weather: String) -> void:
+	var now := _people.dressed(who, season, weather)
+	if now != _dressed:
+		_dressed = now
+		_play(_word, _item)
 
 
 ## `doing` and `carrying` are the sim's words, "" for none, and `speed` is in metres a second.
@@ -240,7 +251,7 @@ func _play(word: String, item: String) -> void:
 ## The parts they show. With an item in their arms there's nothing in their hands, and an old
 ## person without a trade walks with a stick.
 func _parts_for(word: String, item := "") -> Array[String]:
-	var now := who.merged({"doing": word})
+	var now := _dressed.merged({"doing": word})
 	if not item.is_empty() and _has_model(item):
 		now["with"] = "none"
 	elif word in [CARRY, HOLD] and _has_water:

@@ -1,0 +1,7 @@
+{
+  "id": "geese_chased",
+  "memory": "did",
+  "hears": {
+    "them": 0.7
+  }
+}

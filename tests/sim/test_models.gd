@@ -65,6 +65,12 @@ func test_homes_and_the_food_store_from_the_first_day_have_one_too() -> void:
 	assert_true("goods" in _drawn("food_store").parts())
 
 
+func test_a_well_that_they_dug_looks_like_the_first_one() -> void:
+	_show([_place("well", {"x": 0.0}), _building("dug_well_1", "dug_well")])
+	assert_not_null(_drawn("dug_well_1"))
+	assert_eq(_drawn("dug_well_1").parts(), _drawn("well").parts())
+
+
 func test_the_same_place_always_gets_the_same_variant() -> void:
 	var files := ["house", "house_02", "house_03", "house_04"]
 	var chosen := range(1, 5).map(
@@ -186,6 +192,8 @@ func test_smoke_and_lamplight_follow_the_hearth_and_the_lamp() -> void:
 		var home := {"place": "fenn_house", "beds": 4, "residents": []}
 		_snapshot({"houses": [home.merged({"hearth": state[0], "lamp": state[1]})]})
 		assert_eq([house.has_smoke(), house.has_lamplight()], state)
+		if house._fade != null:
+			house._fade.custom_step(PlacedModel.LAMP_FADES)
 		var glow: float = house._parts["walls"][0].get_instance_shader_parameter("lit")
 		assert_eq(glow, 1.0 if state[1] else 0.0)
 

@@ -9,6 +9,7 @@ const Crafting := preload("res://crafting.gd")
 const Families := preload("res://families.gd")
 const Farming := preload("res://farming.gd")
 const Gathering := preload("res://gathering.gd")
+const Geese := preload("res://geese.gd")
 const Items := preload("res://items.gd")
 const Jobs := preload("res://jobs.gd")
 const Place := preload("res://place.gd")
@@ -66,6 +67,7 @@ func hand_out_jobs(world: RefCounted) -> void:
 			villager.job = ""  # too old by now, or a child: see below
 			villager.has_fixed_job = false
 	trades.pick(workers, world)
+	world.debts.start_day(workers, world)
 	_jobs.hand_out(workers, world)
 	for villager: Villager in world.entities_of("villager"):
 		if _ageing.is_helper(villager):
@@ -154,7 +156,7 @@ func hours_text() -> String:
 ## on. Gives them something to do if they have nothing yet.
 func has_work(villager: Villager, world: RefCounted) -> bool:
 	var has_job := _ageing.is_helper(villager) and not villager.job.is_empty()
-	if not has_job and not is_worker(villager):
+	if not has_job and not is_worker(villager) or world.debts.has_day_off(villager, world):
 		return false
 	if villager.task.is_empty() and is_time(world):
 		villager.task = _next_task(villager, world)
@@ -185,6 +187,8 @@ func _go_on(villager: Villager, world: RefCounted) -> bool:
 			goes_on = world.farming.step_work(villager, task, is_time_up, world)
 		Animals.HERD:
 			goes_on = world.animals.step_work(villager, task, is_time_up, world)
+		Geese.GUARD:
+			goes_on = world.geese.step_work(villager, task, is_time_up, world)
 		Rats.CLEAR:
 			goes_on = world.rats.step_work(villager, task, is_time_up, world)
 		Thinking.THINK:
@@ -210,7 +214,9 @@ func _next_task(villager: Villager, world: RefCounted) -> Dictionary:
 	if task.is_empty() and villager.job == Jobs.builder():
 		task = Construction.task_for(villager, world)
 	if task.is_empty() and villager.job == Jobs.farmer():
-		task = world.farming.task_for(villager, world)
+		task = world.geese.task_for(villager, world)
+		if task.is_empty():
+			task = world.farming.task_for(villager, world)
 		if task.is_empty():
 			task = world.animals.task_for(villager, world)
 	if task.is_empty():

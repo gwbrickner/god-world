@@ -234,7 +234,7 @@
   },
   "rats": {
     "on": true,
-    "plenty": 40,
+    "plenty": 150,
     "up_per_day": 0.1,
     "down_per_day": 0.1,
     "rack_factor": 0.5,
@@ -244,7 +244,9 @@
     "bad_from": 0.6,
     "gone_below": 0.3,
     "clear_minutes": 60,
-    "clear_by": 0.5
+    "clear_by": 0.5,
+    "cat_catches": 0.1,
+    "cat_learns_days": 10
   },
   "evenings": {
     "on": true,
@@ -452,7 +454,8 @@
     "treasure_chance": 0.15,
     "told_chance": 0.35,
     "found_within": 8,
-    "calm_days": 10
+    "calm_days": 10,
+    "guard_after": 3
   },
   "belongings": {
     "on": true,
@@ -478,6 +481,75 @@
       "a little clay sheep",
       "a birch-bark basket"
     ]
+  },
+  "debts": {
+    "on": true,
+    "lends_from": 0.1,
+    "tool_days": 3,
+    "food_days": 1,
+    "most_days_a_season": 3,
+    "forgiven_after_days": 20,
+    "forgiven_from": 0.2,
+    "grudge": 0.2
+  },
+  "wealth": {
+    "on": true,
+    "tool": 3,
+    "keepsake": 2,
+    "heirloom": 6,
+    "treasure": 1,
+    "sheep": 2,
+    "chicken": 0.5,
+    "master_chance": 0.01,
+    "gives_above": 3
+  },
+  "newcomers": {
+    "on": true,
+    "base_chance": 0.05,
+    "need_factor": 0.6,
+    "min_days": 20,
+    "min_food_days": 5,
+    "ages": [
+      18,
+      30
+    ],
+    "most": 2,
+    "looked_at_by": 6,
+    "surnames": [
+      "Marsh",
+      "Ashby",
+      "Croft",
+      "Lark",
+      "Winter",
+      "Thorne",
+      "Hale",
+      "Finch",
+      "Moor",
+      "Pike",
+      "Rowe",
+      "Sedge",
+      "Vane",
+      "Wold",
+      "Birch",
+      "Drake",
+      "Heron",
+      "Lowe",
+      "Quill",
+      "Stroud"
+    ]
+  },
+  "water": {
+    "on": true,
+    "start": 0.7,
+    "per_rain_hour": 0.02,
+    "per_person_day": 0.002,
+    "dry_day": 0.012,
+    "low_below": 0.25,
+    "full_again": 0.4,
+    "near": 25,
+    "far": 45,
+    "people_per_well": 12,
+    "no_water_pace": 0.9
   },
   "light": {
     "on": true,

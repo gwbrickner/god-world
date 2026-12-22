@@ -104,7 +104,7 @@ def test_a_log_from_before_commands_still_plays_back(tmp_path):
 
 def test_what_is_written_down(tmp_path):
     class Model(LLM):
-        async def ask(self, messages, schema, max_tokens=MAX_TOKENS):
+        async def ask(self, messages, schema, max_tokens=MAX_TOKENS, can_wait=False):
             return Reply(IDLE, '{"action": ...', {"cache_n": 7, "prompt_n": 380}, 12.34567)
 
     log = ThoughtLog(tmp_path / "log.jsonl")

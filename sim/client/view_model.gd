@@ -116,10 +116,13 @@ var news: Array = []  # the daily news of the last days, oldest first
 ## What happened while this viewer was away, until it's closed. "" without any.
 var recap := ""
 
+var _date := {}  # the last snapshot, for its season, day and year
 var _request_snapshots := 0
 var _who := {}  # villager id -> their entry in world_static
 var _slide_ticks := 1
 var _minutes_per_second := 0.0
+var _minutes_measured := 0.0
+var _seconds_measured := 0.0
 var _slide_seconds := MIN_SLIDE_SECONDS
 var _since_snapshot := 0.0
 
@@ -213,6 +216,11 @@ func hour() -> float:
 ## has them as numbers, so they come from `time_text`, "summer day 3, year 1, 21:30".
 func date() -> Dictionary:
 	var found := {"season": SEASONS[1], "day": 5, "is_first": false}
+	if _date.get("season", "") in SEASONS:
+		var is_first: bool = _date["season"] == SEASONS[0] and _date.get("year", 0) == 1
+		return {
+			"season": _date["season"], "day": int(_date.get("season_day", 5)), "is_first": is_first
+		}
 	var words := time_text.replace(",", "").split(" ")
 	if words.size() < 5 or words[0] not in SEASONS:
 		return found
@@ -369,16 +377,27 @@ func _apply_snapshot(body: Dictionary, message_tick: int) -> void:
 	snapshot_version += 1
 	requests = body.get("requests", [])
 	time_text = body["time_text"]
+	_date = body
 	weather = body.get("weather", {})
 	minute_of_day = int(body.get("minute_of_day", -1))
 	_apply_speed(body["speed"])
 	# The first one after connecting says nothing about it.
-	var minutes := maxf(message_tick - tick, 0.0) if tick >= 0 else 0.0
-	_minutes_per_second = minutes / maxf(_since_snapshot, 0.001)
+	if tick >= 0:
+		_measure_speed(message_tick - tick)
 	_slide_ticks = message_tick - tick if slides else 1
 	tick = message_tick
 	_slide_seconds = clampf(_since_snapshot, MIN_SLIDE_SECONDS, MAX_SLIDE_SECONDS)
 	_since_snapshot = 0.0
+
+
+## Over a second or more: now and then two snapshots come at once, and that isn't fast.
+func _measure_speed(minutes: int) -> void:
+	_minutes_measured += maxi(minutes, 0)
+	_seconds_measured += _since_snapshot
+	if _seconds_measured >= 1.0:
+		_minutes_per_second = _minutes_measured / _seconds_measured
+		_minutes_measured = 0.0
+		_seconds_measured = 0.0
 
 
 func _apply_speed(new_speed: Dictionary) -> void:

@@ -96,11 +96,11 @@ func test_nothing_jumps() -> void:
 
 func test_days_that_flash_by_stay_noon() -> void:
 	var noon := _at("summer day 5, year 1", "12:00")
-	for i in 3:
-		_tick += 1
+	for i in 6:
+		_tick += 50
 		var body := {"time_text": "summer day 5, year 1, 23:00", "speed": SPEED, "villagers": []}
 		_model.apply("snapshot", body, _tick)
-		_model.advance(0.005)
+		_model.advance(0.25)
 	assert_eq(_view._daylight.wanted(), noon)
 
 
@@ -121,7 +121,9 @@ func test_lamps_are_as_bright_as_it_is_dark() -> void:
 	_at("summer day 5, year 1", "12:00", homes)
 	_view._daylight.skip()
 	_view._process(0.1)
-	var lamp: OmniLight3D = (_view.place_shapes["h"] as PlacedModel)._lamps[0]
+	var home := _view.place_shapes["h"] as PlacedModel
+	home._fade.custom_step(PlacedModel.LAMP_FADES)  # it goes on slowly
+	var lamp: OmniLight3D = home._lamps[0]
 	assert_eq(lamp.light_energy, 0.0, "at noon")
 	_at("summer day 5, year 1", "22:00", homes)
 	_view._daylight.skip()
@@ -149,3 +151,13 @@ func test_paths_and_walls_mark_the_ground() -> void:
 	assert_gt(_model.worn.worn_at(-39.0, 1.0), 0.8)
 	_model.apply("ground", {"changed": [[30 * 60 + 10, 255, 0, false]]}, 1)
 	assert_eq(_model.worn.worn_at(-39.0, 1.0), 0.0, "it grows over")
+
+
+func test_two_snapshots_at_once_are_not_fast_speed() -> void:
+	var night := {"time_text": "summer day 5, year 1, 23:00", "speed": SPEED, "villagers": []}
+	for tick in 5:
+		_model.apply("snapshot", night, tick)
+		if tick != 2:
+			_model.advance(1.0)
+	assert_lt(_model.minutes_per_second(), 3.0)
+	assert_eq(_view._daylight.wanted()["lamps"], 1.0, "still night")

@@ -268,6 +268,17 @@ func _whom_to_ask(villager: Villager, world: RefCounted) -> Array:
 	return ranked.slice(0, MAX_ASK).map(func(row: Array) -> Dictionary: return row[2])
 
 
+## Whether two people could marry one day, whatever they feel now: free, not close kin, and not
+## too far apart in age. Children count too.
+func could_marry(a: Villager, b: Villager, world: RefCounted) -> bool:
+	return (
+		world.relationships.stage_of(a.id).is_empty()
+		and world.relationships.stage_of(b.id).is_empty()
+		and absf(a.age - b.age) <= _rules["max_age_gap"]
+		and not Families.are_related(a, b, world)
+	)
+
+
 func _is_asked(from: Villager, to: Villager) -> bool:
 	return _asked.any(
 		func(one: Dictionary) -> bool: return one["from"] == from.id and one["to"] == to.id

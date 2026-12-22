@@ -654,6 +654,27 @@
       },
       "description": "phase 7.5 (#347): place id of a store -> how many cats live there. Left out without any."
     },
+    "water": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "level",
+        "low"
+      ],
+      "description": "phase 7.5 (#350): the groundwater. Left out by older sims.",
+      "properties": {
+        "level": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "1 is full"
+        },
+        "low": {
+          "type": "boolean",
+          "description": "the wells run low"
+        }
+      }
+    },
     "era": {
       "type": "object",
       "additionalProperties": false,
@@ -689,6 +710,27 @@
       "minimum": 0,
       "maximum": 1439,
       "description": "#384: the time of day, for light and shadows. `time_text` is for reading only. Left out by older sims."
+    },
+    "season": {
+      "enum": [
+        "spring",
+        "summer",
+        "autumn",
+        "winter"
+      ],
+      "description": "#384: for light and plants. Left out by older sims."
+    },
+    "season_day": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100,
+      "description": "#384: its day, from 1. Left out by older sims."
+    },
+    "year": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000000,
+      "description": "#384: from 1. Left out by older sims."
     }
   }
 }

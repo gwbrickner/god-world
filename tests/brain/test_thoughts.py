@@ -348,10 +348,23 @@ def test_a_plan_with_nothing_usable_fails():
     assert answer_to(REQUEST["body"], WELL | {"target": "moon", "then": [goal("fly")]})["status"] == "failed"
 
     class Broken(LLM):
-        async def ask(self, messages, schema, max_tokens=MAX_TOKENS):
+        async def ask(self, messages, schema, max_tokens=MAX_TOKENS, can_wait=False):
             return Reply(check_answer('{"action": "go_to", "tar', schema), '{"action": "go_to", "tar')
 
     assert asyncio.run(think(REQUEST["body"], Broken()))["status"] == "failed"
+
+
+def test_only_what_nobody_waits_for_may_take_long():
+    waited = {}
+
+    class Asked(LLM):
+        async def ask(self, messages, schema, max_tokens=MAX_TOKENS, can_wait=False):
+            waited[kind] = can_wait
+            return Reply(Failure("x"))
+
+    for kind in ("morning_plan", "evening_reflection", "meeting", "command", "event"):
+        asyncio.run(think(request("a", kind), Asked()))
+    assert [kind for kind, may in waited.items() if may] == ["morning_plan", "evening_reflection"]
 
 
 IDEA = json.loads((EXAMPLES / "thought_request_idea.json").read_text())["body"]
@@ -453,7 +466,7 @@ def test_a_talk_prompt_is_about_both_of_them():
     asyncio.run(think(meeting(), llm, minds=SomeMinds(memories)))
     prompt = llm.asked[0].messages[0]["content"]
     for text in [
-        "how Mira Holt and Tom Holt got along",
+        "how the two of them got along",
         "## Tom Holt\n\n- Traits: kind 0.9",
         "- Needs: rest urgent\n",
         "Mira Holt and Tom Holt don't like each other.",
@@ -465,6 +478,25 @@ def test_a_talk_prompt_is_about_both_of_them():
     assert "this from today: " in prompt
     assert "$" not in prompt
     assert "remembers" not in build_prompt(meeting()), "nothing to remember yet"
+
+
+def shared(one: str, other: str) -> int:
+    return next((i for i, (a, b) in enumerate(zip(one, other, strict=False)) if a != b), min(len(one), len(other)))
+
+
+@pytest.mark.parametrize(("kind", "at_least"), [("meeting", 1100), ("evening_reflection", 1150)])
+def test_two_people_share_most_of_what_does_not_change(kind, at_least):
+    """llama.cpp only reads what comes after the shared beginning (#471). A new line near the top would cost seconds."""
+    oskar = REQUEST["body"]["villager"] | {"id": "oskar", "name": "Oskar Fenn", "age": 61, "traits": {"kind": 0.1}}
+    late = REQUEST["body"]["situation"] | {"time_text": "winter day 9, year 4, 20:00", "weather": "snow"}
+    one = request("a", kind) | {"mood": "warm"}
+    other = request("b", kind) | {"villager": oskar, "situation": late, "mood": "tense"}
+    assert shared(build_prompt(one), build_prompt(other)) >= at_least
+
+
+def test_what_a_talk_is_about_comes_last():
+    prompt = build_prompt(meeting() | {"topic": "the leaking roof"})
+    assert prompt.index("## Action menu") < prompt.index("the leaking roof")
 
 
 def test_a_reflection_is_kept_and_not_sent():

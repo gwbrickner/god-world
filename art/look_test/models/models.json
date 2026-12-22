@@ -843,5 +843,41 @@
       "half",
       "full"
     ]
+  },
+  "ground_tuft": {
+    "kind": "cover"
+  },
+  "fern": {
+    "kind": "cover"
+  },
+  "roots": {
+    "kind": "cover"
+  },
+  "daisies": {
+    "kind": "cover"
+  },
+  "poppies": {
+    "kind": "cover"
+  },
+  "buttercups": {
+    "kind": "cover"
+  },
+  "cornflowers": {
+    "kind": "cover"
+  },
+  "yarrow": {
+    "kind": "cover"
+  },
+  "moss": {
+    "kind": "cover"
+  },
+  "leaf_drift": {
+    "kind": "cover"
+  },
+  "fallen_branch": {
+    "kind": "cover"
+  },
+  "toadstools": {
+    "kind": "cover"
   }
 }

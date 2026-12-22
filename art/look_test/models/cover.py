@@ -109,11 +109,12 @@ def rock(folder: str) -> None:
 
 
 def flowers(folder: str) -> None:
-    """Three kinds: daisies, poppies and buttercups."""
+    """Three kinds: daisies, poppies and buttercups. Their leaves have the grass's colour, because
+    the trees' one turns orange in autumn. Yellow is straw: lamplight is dark where no lamp is lit."""
     for name, paint, heart, petals, wide in (
-        ("daisy", "snow", "lamplight", 9, 0.030),
+        ("daisy", "snow", "roof-straw", 9, 0.030),
         ("poppy", "clothes_warm", "eyes", 5, 0.032),
-        ("buttercup", "lamplight", "roof", 5, 0.030),
+        ("buttercup", "roof-straw", "clay", 5, 0.030),
     ):
         flower = kit.Building(name, seed=petals)
         draw = flower.random
@@ -121,7 +122,7 @@ def flowers(folder: str) -> None:
             angle = k * 2.1 + 0.4
             top = Vector((0.07 * math.cos(angle), 0.07 * math.sin(angle), draw.uniform(0.15, 0.25)))
             flower.add(
-                kit.tube([top * 0.15, top * 0.6 + Vector((0, 0, 0.02)), top], [0.008, 0.007, 0.006], 5), "leaves"
+                kit.tube([top * 0.15, top * 0.6 + Vector((0, 0, 0.02)), top], [0.008, 0.007, 0.006], 5), "grass-dark"
             )
             face = (
                 Matrix.Translation(top)
@@ -140,7 +141,7 @@ def flowers(folder: str) -> None:
         for i in range(5):
             angle = i * 1.3
             way = Vector((math.cos(angle), math.sin(angle), 0))
-            blade(flower, way * 0.02, way, draw.uniform(0.07, 0.12), 0.013, "leaves", 0.5)
+            blade(flower, way * 0.02, way, draw.uniform(0.07, 0.12), 0.013, "grass-dark", 0.5)
         flower.finish(folder, budget=(260,), levels=1, soft_from=(0,))
 
 

@@ -422,7 +422,7 @@ async def watch_staging(args: argparse.Namespace, tracker: Tracker, started: flo
         await asyncio.sleep(args.retry_seconds)
 
 
-async def run_staging(args: argparse.Namespace) -> int:
+async def run_staging(args: argparse.Namespace, phase: str = "Phase 7") -> int:
     started_at = datetime.now(UTC)
     started = time.monotonic()
     before = get_stats(args.stats)["dropped_since_start"]
@@ -434,7 +434,7 @@ async def run_staging(args: argparse.Namespace) -> int:
     rows = staging_rows(tracker, dropped(before, after), seconds, failed, journal_problems(since))
     real = time.monotonic() - started
     out = [
-        f"## Phase 7 check, {args.days:g} game days on staging",
+        f"## {phase} check, {args.days:g} game days on staging",
         "",
         f"From {since}, {real / 3600:.1f} real hours.",
         "",

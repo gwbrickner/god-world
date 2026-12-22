@@ -12,6 +12,7 @@ const Mistakes := preload("res://mistakes.gd")
 const Place := preload("res://place.gd")
 const VillageNeeds := preload("res://village_needs.gd")
 const Villager := preload("res://villager.gd")
+const Water := preload("res://water.gd")
 
 ## The god's orders about it.
 const CANCEL := "cancel_building"
@@ -138,11 +139,12 @@ func _start_one(world: RefCounted) -> void:
 	if own.size() >= _max_projects:
 		return
 	for extra: Array in [
-		[Mistakes.MONUMENT, world.mistakes.wants_monument(world), WELL],
-		[Animals.PEN, world.animals.wants_pen(world), STORE],
+		[Mistakes.MONUMENT, world.mistakes.wants_monument(world), world.entities.get(WELL)],
+		[Animals.PEN, world.animals.wants_pen(world), world.entities.get(STORE)],
+		[Water.DUG_WELL, world.water.wants_well(world), world.water.where_next(world)],
 	]:
 		if extra[1] and is_theirs(extra[0], world) and _can_afford(extra[0], world):
-			if _start(extra[0], world.entities.get(extra[2]) as Place, world):
+			if _start(extra[0], extra[2] as Place, world):
 				return
 	var coming := going_up.map(func(site: Place) -> String: return site.building)
 	for need: Dictionary in VillageNeeds.find(Construction.known(world), world):

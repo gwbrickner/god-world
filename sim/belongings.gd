@@ -173,7 +173,12 @@ func _pay_for_mending(shop: Place, world: RefCounted) -> bool:
 
 ## For a wedding or a birth, now and then someone makes a keepsake.
 func may_make_keepsake(owner: Villager, why: String, world: RefCounted) -> void:
-	if not is_on or Ageing.roll(owner.id, "keepsake %d" % world.tick, world) >= _chance():
+	if is_on and Ageing.roll(owner.id, "keepsake %d" % world.tick, world) < _chance():
+		add_keepsake(owner, why, world)
+
+
+func add_keepsake(owner: Villager, why: String, world: RefCounted) -> void:
+	if not is_on:
 		return
 	var kinds: Array = _rules["keepsakes"]
 	var pick := Ageing.roll(owner.id, "which keepsake %d" % world.tick, world)
@@ -181,6 +186,27 @@ func may_make_keepsake(owner: Villager, why: String, world: RefCounted) -> void:
 	things.append(_row(KEEPSAKE, what, owner))
 	var line := "%s got %s for %s" % [owner.name.get_slice(" ", 0), what, why]
 	world.happenings.tell("keepsake", line, [owner.id], world)
+
+
+## A keepsake that's no heirloom goes to someone else as a gift. Returns what it is.
+func give_keepsake(giver: Villager, to: Villager) -> String:
+	for thing in things:
+		if thing["owner"] == giver.id and thing["kind"] == KEEPSAKE and not thing["is_heirloom"]:
+			_pass_on(thing, to)
+			return thing["what"]
+	return ""
+
+
+## Someone's tool is someone else's now, see debts.gd.
+func hand_over(from: Villager, to: Villager) -> void:
+	var tool := tool_of(from)
+	if not tool.is_empty():
+		_pass_on(tool, to)
+
+
+## Whether the village has enough food for homes to get some.
+func has_plenty(world: RefCounted) -> bool:
+	return Farming.days_of_food(world) >= _rules["home_from_days"]
 
 
 func _chance() -> float:
@@ -192,26 +218,47 @@ func inherit(dead: Villager, world: RefCounted) -> void:
 	if not is_on:
 		return
 	var heir := heir_of(dead, world)
+	var children := _children_of(dead, world)
+	if heir not in children:
+		children = []  # it all goes to their partner
 	if heir != null:
 		for what: String in dead.treasures:
 			Tide.keep(heir, what)
 	var passed := PackedStringArray()
+	var shared := 0
 	for thing: Dictionary in things.duplicate():
 		if thing["owner"] != dead.id:
 			continue
 		if heir == null:
 			things.erase(thing)
+		elif thing["kind"] != TOOL and children.size() > 1:
+			var child: Villager = children[shared % children.size()]  # one after the other
+			shared += 1
+			_pass_on(thing, child)
+			_untold.append(["inherited", _line_for(child, thing["what"], dead), child.id])
 		elif thing["kind"] != TOOL:
 			_pass_on(thing, heir)
 			passed.append(thing["what"])
 		elif _pass_tool_on(thing, dead, heir, world):
 			passed.append("the tool")
 	if not passed.is_empty():
-		var names := [
-			heir.name.get_slice(" ", 0), " and ".join(passed), dead.name.get_slice(" ", 0)
-		]
-		var line := "%s has %s from %s now" % names
-		_untold.append(["inherited", line, heir.id])
+		_untold.append(["inherited", _line_for(heir, " and ".join(passed), dead), heir.id])
+
+
+static func _line_for(heir: Villager, what: String, dead: Villager) -> String:
+	var names := [heir.name.get_slice(" ", 0), what, dead.name.get_slice(" ", 0)]
+	return "%s has %s from %s now" % names
+
+
+## The oldest first.
+static func _children_of(dead: Villager, world: RefCounted) -> Array:
+	var found: Array = world.entities_of("villager").filter(
+		func(villager: Villager) -> bool: return dead.id in villager.parents
+	)
+	found.sort_custom(
+		func(a: Villager, b: Villager) -> bool: return [-a.age, a.id] < [-b.age, b.id]
+	)
+	return found
 
 
 ## What was inherited, once everyone knows of the death.
