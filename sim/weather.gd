@@ -117,18 +117,22 @@ func _roll_kind(at: int, world: RefCounted) -> String:
 	return CLEAR
 
 
-## Some summers have one. It starts in late spring or early summer.
+## Some summers have one, and never two in a row. It starts in late spring or early summer.
 func _is_in_dry_spell(at: int, world: RefCounted) -> bool:
 	if not _rules["droughts"]:
 		return false
 	var year: int = world.calendar.year(at)
-	if Ageing.roll("weather", "dry summer %d" % year, world) >= _rules["dry_summer_chance"]:
+	if not _is_dry_year(year, world) or _is_dry_year(year - 1, world):
 		return false
 	var days: Array = _rules["dry_days"]
 	var length := lerpf(days[0], days[1], Ageing.roll("weather", "dry days %d" % year, world))
 	var first := 6.0 + 6.0 * Ageing.roll("weather", "dry from %d" % year, world)
 	var day: float = world.calendar.days_elapsed(at) % DAYS_PER_YEAR
 	return day >= first and day < first + length
+
+
+func _is_dry_year(year: int, world: RefCounted) -> bool:
+	return Ageing.roll("weather", "dry summer %d" % year, world) < _rules["dry_summer_chance"]
 
 
 func _watch_the_rain(now: String, world: RefCounted) -> void:
