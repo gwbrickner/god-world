@@ -1,0 +1,114 @@
+{
+  "house": {
+    "kind": "building",
+    "content": "buildings/house",
+    "spots": [
+      "door",
+      "smoke",
+      "light"
+    ],
+    "parts": [
+      "flowers"
+    ]
+  },
+  "grower": {
+    "kind": "person",
+    "spots": [
+      "hand_left",
+      "hand_right",
+      "back",
+      "head"
+    ],
+    "parts": [
+      "body",
+      "hat",
+      "carried"
+    ]
+  },
+  "woodcutter": {
+    "kind": "person",
+    "spots": [
+      "hand_left",
+      "hand_right",
+      "back",
+      "head"
+    ],
+    "parts": [
+      "body",
+      "hat",
+      "carried"
+    ]
+  },
+  "tree": {
+    "kind": "tree"
+  },
+  "old_oak": {
+    "kind": "old_tree"
+  },
+  "bush": {
+    "kind": "prop"
+  },
+  "rock": {
+    "kind": "prop"
+  },
+  "barrel": {
+    "kind": "prop"
+  },
+  "bench": {
+    "kind": "prop",
+    "spots": [
+      "seat"
+    ]
+  },
+  "chopping_block": {
+    "kind": "prop"
+  },
+  "fence": {
+    "kind": "prop"
+  },
+  "vegetables": {
+    "kind": "big_prop",
+    "parts": [
+      "body",
+      "greens",
+      "pumpkins"
+    ]
+  },
+  "washing": {
+    "kind": "prop",
+    "parts": [
+      "body",
+      "clothes"
+    ]
+  },
+  "woodpile": {
+    "kind": "prop"
+  },
+  "grass": {
+    "kind": "cover"
+  },
+  "tall_grass": {
+    "kind": "cover"
+  },
+  "clover": {
+    "kind": "cover"
+  },
+  "daisy": {
+    "kind": "cover"
+  },
+  "poppy": {
+    "kind": "cover"
+  },
+  "buttercup": {
+    "kind": "cover"
+  },
+  "fallen_leaf": {
+    "kind": "cover"
+  },
+  "pebbles": {
+    "kind": "cover"
+  },
+  "path_stone": {
+    "kind": "cover"
+  }
+}

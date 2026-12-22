@@ -1,0 +1,145 @@
+"""Every model must fit the game: docs/art-bible.md, "Made to fit the game".
+
+models.json lists each model with its kind, the content file it belongs to, the parts that
+can be switched off, and the spots it marks. Variants like house_03 share the entry of the name without its number.
+"""
+
+import json
+import re
+import struct
+from pathlib import Path
+
+import pytest
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+MODELS = REPO_ROOT / "art" / "look_test" / "models"
+PALETTE = REPO_ROOT / "art" / "look_test" / "palette.json"
+KNOWN = json.loads((MODELS / "models.json").read_text(encoding="utf-8"))
+FILES = sorted(MODELS.glob("*.glb"))
+
+# The most triangles at each level of detail.
+BUDGETS = {
+    "building": (25000, 6000, 1500),
+    "person": (6000, 1500, 300),
+    "tree": (5000, 1500, 300),
+    "old_tree": (9000, 2500, 500),
+    "prop": (3500, 1000, 600),
+    "big_prop": (6000, 1500, 400),
+    "cover": (600,),
+}
+# Roofs and flower boxes may stick out this far over the footprint.
+OVERHANG = 0.6
+SUFFIXES = 6
+
+
+def base_name(name: str) -> str:
+    return re.sub(r"_\d+$", "", name)
+
+
+class Model:
+    """What a .glb holds: its nodes, and each mesh's size, triangles and paints."""
+
+    def __init__(self, path: Path):
+        data = path.read_bytes()
+        size = struct.unpack_from("<I", data, 12)[0]
+        self.gltf = json.loads(data[20 : 20 + size])
+        self.blob = data[20 + size + 8 :]
+        self.nodes = self.gltf["nodes"]
+        self.root = self.nodes[self.gltf["scenes"][0]["nodes"][0]]
+        self.meshes = {node["name"]: node["mesh"] for node in self.nodes if "mesh" in node}
+        self.spots = [node["name"] for node in self.nodes if "mesh" not in node and node is not self.root]
+
+    def primitives(self, name: str) -> list[dict]:
+        return self.gltf["meshes"][self.meshes[name]]["primitives"]
+
+    def triangles(self, name: str) -> int:
+        return sum(self.gltf["accessors"][part["indices"]]["count"] // 3 for part in self.primitives(name))
+
+    def bounds(self, names: list[str]) -> tuple[list[float], list[float]]:
+        spans = [
+            self.gltf["accessors"][part["attributes"]["POSITION"]] for name in names for part in self.primitives(name)
+        ]
+        low = [min(span["min"][axis] for span in spans) for axis in range(3)]
+        high = [max(span["max"][axis] for span in spans) for axis in range(3)]
+        return low, high
+
+    def columns(self) -> set[int]:
+        """Which columns of the palette texture its faces use."""
+        wide = len(json.loads(PALETTE.read_text(encoding="utf-8"))["order"]) * SUFFIXES
+        found = set()
+        for name in self.meshes:
+            for part in self.primitives(name):
+                accessor = self.gltf["accessors"][part["attributes"]["TEXCOORD_0"]]
+                view = self.gltf["bufferViews"][accessor["bufferView"]]
+                start = view.get("byteOffset", 0) + accessor.get("byteOffset", 0)
+                numbers = struct.unpack_from(f"<{accessor['count'] * 2}f", self.blob, start)
+                found |= {u * wide for u in numbers[::2]}
+        return found
+
+
+@pytest.fixture(params=FILES, ids=lambda path: path.stem)
+def model(request) -> tuple[str, dict, Model]:
+    name = request.param.stem
+    assert base_name(name) in KNOWN, f"{name} isn't in models.json"
+    return name, KNOWN[base_name(name)], Model(request.param)
+
+
+def test_every_known_model_exists():
+    assert {base_name(path.stem) for path in FILES} == set(KNOWN)
+
+
+def test_root_and_spots(model):
+    name, known, made = model
+    assert len(made.gltf["scenes"][0]["nodes"]) == 1
+    assert made.root["name"] == name
+    assert not {"translation", "rotation", "scale", "matrix"} & set(made.root), "the root must be clean"
+    for spot in known.get("spots", []):
+        assert spot in made.spots
+    for node in made.nodes:
+        moved = {"translation", "rotation", "scale", "matrix"} & set(node)
+        assert "mesh" not in node or not moved, "a moved part would escape the size check"
+
+
+def test_parts(model):
+    _, known, made = model
+    parts = {re.sub(r"_lod\d$", "", name) for name in made.meshes}
+    assert set(known.get("parts", [])) <= parts
+
+
+def test_levels_and_budget(model):
+    _, known, made = model
+    budget = BUDGETS[known["kind"]]
+    for level, most in enumerate(budget):
+        parts = [name for name in made.meshes if name.endswith(f"_lod{level}")]
+        assert parts, f"no level {level}"
+        assert sum(made.triangles(name) for name in parts) <= most, f"level {level}"
+    assert all(re.search(r"_lod[0-2]$", name) for name in made.meshes)
+
+
+def test_stands_on_the_ground(model):
+    _, _, made = model
+    low, high = made.bounds([name for name in made.meshes if name.endswith("_lod0")])
+    assert -0.4 <= low[1] <= 0.12
+    assert high[1] > 0
+
+
+def test_paints(model):
+    _, _, made = model
+    assert {material["name"] for material in made.gltf["materials"]} <= {"paint", "leaf"}
+    for column in made.columns():
+        assert abs(column % 1.0 - 0.5) < 0.05, "a face lies between two paints"
+
+
+def test_buildings_fit_the_game(model):
+    _, known, made = model
+    if "content" not in known:
+        return
+    content = json.loads((REPO_ROOT / "content" / f"{known['content']}.json").read_text(encoding="utf-8"))
+    parts = {re.sub(r"_lod\d$", "", name) for name in made.meshes}
+    assert set(content["stages"]) <= parts
+    half = [content["footprint"]["w"] / 2, content["footprint"]["d"] / 2]
+    for part in parts:
+        extra = 0.05 if part == "foundation" else OVERHANG + 0.05
+        low, high = made.bounds([f"{part}_lod0"])
+        for axis, most in zip((0, 2), half, strict=True):
+            assert max(-low[axis], high[axis]) <= most + extra, f"{part} is too wide"
