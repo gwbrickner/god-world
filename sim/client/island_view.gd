@@ -9,6 +9,7 @@ const Daylight := preload("res://client/daylight.gd")
 const Forest := preload("res://client/forest.gd")
 const FlyCamera := preload("res://client/fly_camera.gd")
 const Gifts := preload("res://client/gifts.gd")
+const GodLooks := preload("res://client/god_looks.gd")
 const Hills := preload("res://client/hills.gd")
 const ModelLibrary := preload("res://client/model_library.gd")
 const Names := preload("res://client/names.gd")
@@ -74,6 +75,8 @@ var bodies: Dictionary[String, Node3D]:
 var aim := PowerAim.new()
 var gifts := Gifts.new()
 
+var _god_looks := GodLooks.new()
+
 var _crowd: Crowd
 var _daylight: Daylight
 var _plants: Plants
@@ -101,13 +104,14 @@ func _init(model: ViewModel) -> void:
 	_daylight.changed.connect(_on_light_changed)
 	_alive = Alive.new(model.hills)
 	_alive.use_library(_library)
+	_god_looks.use_library(_library)
 	_plants = Plants.new(model.hills)
 	_plants.settled.connect(func() -> void: _alive.settle(_plants))
 	_plants.trees_changed.connect(func() -> void: _drawn_worn_version = -1)
 
 
 func _ready() -> void:
-	for node: Node in [aim, gifts, _daylight, _plants, _camera, _crowd, _alive]:
+	for node: Node in [aim, gifts, _god_looks, _daylight, _plants, _camera, _crowd, _alive]:
 		add_child(node)
 
 
@@ -139,6 +143,7 @@ func _process(delta: float) -> void:
 		_show_states()
 		_show_flower_boxes()
 	gifts.show_gifts(_model, _library)
+	_god_looks.show_all(_model, _shape_of, box_of)
 	_plant()
 	_plants.follow(_camera.position)
 	fit_shadows(_daylight.sun(), _camera.position.y)
@@ -173,6 +178,7 @@ func use_models(library: ModelLibrary) -> void:
 	_crowd.use_models(library)
 	_daylight.use_materials(library.materials())
 	_alive.use_library(library)
+	_god_looks.use_library(library)
 	_drawn_hills_version = -1  # the ground has the paint of the old one
 	_planted_world = []
 	for shapes: Dictionary in [place_shapes, project_shapes, grave_shapes]:
@@ -279,11 +285,20 @@ func room_of(id: String) -> AABB:
 	return AABB(_model.on_ground(Vector2(middle.x, middle.z)), box.size)
 
 
-## The light of a blessing on somebody or on a place.
-func bless(id: String) -> void:
+## Somebody gets well. For somebody in bed indoors, the light falls on the house.
+func heal(id: String) -> void:
 	var shape := _shape_of(id)
-	if shape != null:
-		Gifts.bless(shape, room_of(id).size, _library)
+	if shape == null or _model.is_fast():
+		return
+	if shape == bodies.get(id):
+		_god_looks.heal(shape)
+	else:
+		_god_looks.bless(shape, box_of(shape))
+
+
+## The god has just used a power over the sky: the weather that comes now is his.
+func expect_his_weather() -> void:
+	_daylight.expect_his_weather()
 
 
 func _shape_of(id: String) -> Node3D:

@@ -63,6 +63,9 @@ var world_id := ""  # the same world has the same plants
 var island_radius := 0.0
 var places: Array = []  # as in world_static
 var powers: Array = []  # what the god can do, as in world_static. Older sims have none.
+var blessed := {}  # ids of fields and building sites that are blessed right now -> true
+var dreaming: Array = []  # who dreams what the god sent them right now
+var has_omen := false
 var gifts: Array = []  # of his that still lie about, as in a snapshot
 var visit := 0  # goes up with every welcome
 var stores := {}  # place id -> item -> count, as in a snapshot
@@ -241,6 +244,11 @@ func minutes_per_second() -> float:
 	return _minutes_per_second
 
 
+## Whether days fly by. What goes by real seconds is left out then.
+func is_fast() -> bool:
+	return speed.get("mode", "normal") not in ["normal", "idle"]
+
+
 func request_speed(body: Dictionary) -> void:
 	requested_speed = body
 	_request_snapshots = 0
@@ -373,10 +381,18 @@ func _apply_snapshot(body: Dictionary, message_tick: int) -> void:
 	resources = body.get("resources", {})
 	projects = body.get("projects", [])
 	gifts = body.get("gifts", [])
+	dreaming = body.get("dreaming", [])
+	has_omen = "omen" in body
+	blessed = {}
+	for site: Dictionary in projects:
+		if site.get("blessed", false):
+			blessed[site["id"]] = true
 	era = body.get("era", {}).get("id", era)
 	fields = {}
 	for field: Dictionary in body.get("fields", []):
 		fields[field["place"]] = field["state"]
+		if field.get("blessed", false):
+			blessed[field["place"]] = true
 	pens = {}
 	for pen: Dictionary in body.get("pens", []):
 		pens[pen["place"]] = pen

@@ -34,7 +34,6 @@ const TRIES := 200
 ## How often birds look around, in seconds.
 const EVERY := 0.25
 
-const SLOW: Array[String] = ["normal", "idle"]
 const SNOW_FROM := 0.5
 const MUD_FROM := 0.3
 const WORN_FROM := 0.35
@@ -172,7 +171,7 @@ func settle(plants: Plants) -> void:
 func go(
 	delta: float, model: ViewModel, look: Dictionary, people: Dictionary, sizes: Dictionary
 ) -> void:
-	var is_fast: bool = model.speed.get("mode", "normal") not in SLOW
+	var is_fast := model.is_fast()
 	var weather: String = model.weather.get("kind", "clear")
 	if weather == "drought":
 		weather = "clear"  # it's a clear sky over dry ground

@@ -2,7 +2,6 @@ extends Node3D
 ## The god's gifts that still lie about (#509), as the snapshot has them. A new one comes down
 ## from the sky. When people have carried it all away, it's gone.
 
-const Blessing := preload("res://client/look/blessing.gd")
 const Landing := preload("res://client/look/landing.gd")
 const ModelLibrary := preload("res://client/model_library.gd")
 const Names := preload("res://client/names.gd")
@@ -46,7 +45,7 @@ func show_gifts(model: ViewModel, library: ModelLibrary) -> void:
 			shapes[id] = _shape(there[id], library)
 			add_child(shapes[id])
 			_stand(shapes[id], there[id], model)  # Landing keeps it where it stands now
-			if not is_first:
+			if not is_first and not model.is_fast():
 				shapes[id].add_child(Landing.new(library.materials().palette))
 		_stand(shapes[id], there[id], model)
 		var label: Label3D = shapes[id].get_child(0)
@@ -64,11 +63,6 @@ func show_names(mouse: Vector2, camera: Camera3D) -> void:
 			shortest = off
 	for id in shapes:
 		shapes[id].get_child(0).visible = id == closest
-
-
-## A warm light on whoever or whatever has just been blessed or healed.
-static func bless(shape: Node3D, room: Vector3, library: ModelLibrary) -> void:
-	shape.add_child(Blessing.new(library.materials().palette, room))
 
 
 ## While one comes down, Landing has it in its hands.
