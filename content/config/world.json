@@ -41,8 +41,8 @@
   "relationships": {
     "start_family": 0.5,
     "start_other": 0.0,
-    "warm_step": 0.05,
-    "tense_step": 0.08
+    "warm_step": 0.15,
+    "tense_step": 0.17
   },
   "pushback": {
     "start_trust": 0.5,
@@ -378,7 +378,7 @@
     "tense": 0.15,
     "reach": 0.4,
     "bad_day": 0.15,
-    "used_to_step": 0.01,
+    "used_to_step": 0.03,
     "used_to_most": 0.3
   },
   "happenings": {
