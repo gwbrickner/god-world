@@ -23,6 +23,7 @@ const SETTINGS := "user://powers_show.cfg"
 const START_MINUTES := 200
 const SECONDS_PER_MINUTE := 5.0
 const SPOT := Vector2(5.0, 9.0)
+const UP := Vector3(0.0, 4.0, 0.0)
 const EYE := Vector3(0.6, 4.0, 7.5)  # from what's looked at
 
 var _world: World
@@ -95,6 +96,9 @@ func _take(folder: String) -> void:
 	await _shot(folder, "aim_building", _look(_site_at))
 	_client._point_at(_look(_site_at))
 	await _answered()
+	while _client.view._god_looks._glimmers.is_empty():
+		_until_step = 0.0
+		await process_frame
 	for one in _client.view.find_children("*", "Decal", true, false):
 		if one.get_parent() is Blessing:
 			(one.get_parent() as Blessing).stop_at(2.0)
@@ -102,7 +106,32 @@ func _take(folder: String) -> void:
 	_client.view.aim.forget()
 	_client.power_menu.pick(_power("heal"))
 	await _shot(folder, "heal", _look(SPOT))
+	_client.power_menu.put_away()
+	await _show_night(folder)
 	quit()
+
+
+## Tom dreams what the god sent him, under an omen. The world stands still for it.
+func _show_night(folder: String) -> void:
+	_until_step = INF
+	var model := _client.model
+	model.dreaming = ["tom"]
+	model.has_omen = true
+	model.minute_of_day = 1400
+	model.snapshot_version += 1
+	_client.view._daylight.skip()
+	_client.view._daylight._mood.hold(1.0)
+	for home: String in model.homes:
+		if "tom" in model.homes[home]["residents"]:
+			var room := _client.view.room_of(home)
+			var camera := root.get_camera_3d()
+			camera.look_at_from_position(
+				room.position + Vector3(5.0, 4.5, 12.0), room.position + UP
+			)
+	await process_frame
+	for dream: Node3D in _client.view._god_looks._dreams.values():
+		dream.call("stop_at", 5.0)
+	await _shot(folder, "dream_and_omen")
 
 
 func _answered() -> void:
