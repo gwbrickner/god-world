@@ -14,9 +14,12 @@ var normal := Button.new()
 var fast := Button.new()
 var morning := Button.new()
 var season := Button.new()
+## Opens a slip of paper with the days, so that nothing up here looks like a form.
+var calendar := Button.new()
 var days := SpinBox.new()
 var for_days := Button.new()
 
+var _slip := PanelContainer.new()
 var _label := Label.new()
 var _is_fast_toggled := false
 
@@ -26,7 +29,10 @@ func _init() -> void:
 	Cozy.give_icon(fast, "speeds", "fast", "Fast-forward, until you turn it off")
 	Cozy.give_icon(morning, "speeds", "until_morning", "Fast-forward until morning")
 	Cozy.give_icon(season, "speeds", "until_season", "Fast-forward until the next season")
-	Cozy.give_icon(for_days, "speeds", "days", "Fast-forward for so many days")
+	Cozy.give_icon(calendar, "speeds", "days", "Fast-forward for some days")
+	calendar.toggle_mode = true
+	calendar.toggled.connect(func(is_on: bool) -> void: _slip.visible = is_on)
+	for_days.text = "days, go"
 	days.min_value = 1
 	days.max_value = MAX_DAYS
 	days.value = 1
@@ -39,15 +45,22 @@ func _init() -> void:
 	for_days.pressed.connect(_on_days_pressed)
 	var buttons := HBoxContainer.new()
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
-	for control: Control in [normal, fast, morning, season, days, for_days]:
-		if control is Button:
-			control.focus_mode = Control.FOCUS_NONE
+	for control: Button in [normal, fast, morning, season, calendar]:
+		control.focus_mode = Control.FOCUS_NONE
 		buttons.add_child(control)
+	for_days.focus_mode = Control.FOCUS_NONE
+	var row := HBoxContainer.new()
+	row.add_child(days)
+	row.add_child(for_days)
+	_slip.add_child(row)
+	_slip.visible = false
+	_slip.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_label.theme_type_variation = Cozy.ON_WOOD
 	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_label.add_theme_color_override("font_outline_color", Cozy.INK)
 	_label.add_theme_constant_override("outline_size", 6)
 	add_child(buttons)
+	add_child(_slip)
 	add_child(_label)
 
 
@@ -83,6 +96,7 @@ func _on_fast_pressed() -> void:
 func _on_days_pressed() -> void:
 	days.apply()  # what's typed counts, even without pressing Enter
 	_choose_until({"days": int(days.value)})
+	calendar.button_pressed = false
 
 
 func _choose_until(until: Dictionary) -> void:

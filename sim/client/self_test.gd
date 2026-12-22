@@ -174,7 +174,7 @@ func village_problem() -> String:
 func mind_problem() -> String:
 	var details := client.model.details
 	var shown := client.inspector.text()
-	var expected := [] if "memories" in details else [client.Inspector.NO_MIND]
+	var expected := []
 	for field: String in ["thought", "reflection"]:
 		if field in details:
 			expected.append(details[field])

@@ -23,8 +23,6 @@ const MAX_HEIGHT := 0.7
 const FRIEND_FROM := 0.2
 const RIVAL_BELOW := -0.2
 
-const NO_MIND := "What's on their mind isn't available right now."
-
 ## Takes the pictures. Without one there's none on the card.
 var portraits: Portraits
 
@@ -280,7 +278,7 @@ func _mind_text(details: Dictionary) -> String:
 	if details.is_empty():
 		return ""
 	if "memories" not in details:
-		return NO_MIND
+		return ""  # the brain isn't there, and nothing is no news
 	var parts := PackedStringArray()
 	if "thought" in details:
 		parts.append('Thinking: "%s"' % details["thought"])

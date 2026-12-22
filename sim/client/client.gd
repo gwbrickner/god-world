@@ -459,18 +459,23 @@ func _build_corner() -> Control:
 	rows.offset_bottom = -EDGE
 	var help := Label.new()
 	help.text = HELP
+	_detail_button.tooltip_text = "Light is for weaker graphics cards"
+	_detail_button.focus_mode = Control.FOCUS_NONE
+	_detail_button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_detail_button.pressed.connect(_on_detail_pressed)
+	var page := VBoxContainer.new()
+	page.add_child(help)
+	page.add_child(_detail_button)
 	_keys.visible = false
-	_keys.add_child(help)
+	_keys.add_child(page)
 	var buttons := HBoxContainer.new()
 	for one: Array in [
-		[Button.new(), "?", "Keys", func() -> void: _keys.visible = not _keys.visible],
+		[Button.new(), "?", "Keys and graphics", func() -> void: _keys.visible = not _keys.visible],
 		[Button.new(), "Aa", "Bigger text", _on_text_size_pressed],
-		[_detail_button, "", "For weaker graphics cards", _on_detail_pressed],
 		[_chronicle_button, "Chronicle", "What has happened (C)", chronicle.toggle],
 	]:
 		var button: Button = one[0]
-		if not one[1].is_empty():
-			button.text = one[1]
+		button.text = one[1]
 		button.tooltip_text = one[2]
 		button.focus_mode = Control.FOCUS_NONE
 		button.pressed.connect(one[3])

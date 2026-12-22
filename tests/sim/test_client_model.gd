@@ -129,7 +129,7 @@ func _inspect(fields: Dictionary) -> String:
 	_snapshot(1, Vector2.ZERO)
 	_model.select("tom")
 	inspector.show_villager(_model)
-	assert_false(Inspector.NO_MIND in inspector.text(), "not before the details are in")
+	assert_false("null" in inspector.text(), "nor before the details are in")
 	var villager := {"id": "tom", "age": 41}.merged(fields)
 	_model.apply("villager_detail", {"re": "x", "found": true, "villager": villager}, 1)
 	inspector.show_villager(_model)
@@ -159,8 +159,10 @@ func test_the_inspector_shows_trust_and_fear() -> void:
 	)
 
 
-func test_the_inspector_says_when_the_mind_is_not_available() -> void:
-	assert_string_contains(_inspect({}), Inspector.NO_MIND)
+func test_the_inspector_says_nothing_about_a_mind_it_does_not_know() -> void:
+	var text := _inspect({})
+	assert_false("mind" in text or "Thinking" in text, text)
+	assert_string_contains(_inspect({"thought": "Rain."}), 'Thinking: "Rain."')
 
 
 func test_the_inspector_names_friends_and_rivals() -> void:
