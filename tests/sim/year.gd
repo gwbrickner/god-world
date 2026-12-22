@@ -54,6 +54,8 @@ func _initialize() -> void:
 		func(w: RefCounted, child: RefCounted) -> void:
 			_born_into_debt += int(_has_work_debt(child.house, w))
 	)
+	var books: RefCounted = load(here.path_join("food_books.gd")).new(village.config)
+	books.take_over(world)
 	var society: RefCounted = load(here.path_join("society.gd")).new(world)
 	var food := []
 	var was_outbreak := false
@@ -69,6 +71,7 @@ func _initialize() -> void:
 		if world.calendar.minute_of_day(world.tick) != 0:
 			continue
 		village.hold_ages()
+		books.end_day(world)
 		if world.calendar.days_elapsed(world.tick) % DAYS_PER_SEASON == 0:
 			var people: int = world.entities_of("villager").size()
 			_size.append([people, world.farming.fields(world).size()])
@@ -130,6 +133,9 @@ func _initialize() -> void:
 			% [world.farming.fields(world).size(), world.farming.fields_with_seed]
 		)
 	)
+	for i in books.years.size():
+		if books.years[i].size() > 0:
+			print("  food, year %d: %s" % [i + 1, JSON.stringify(books.years[i])])
 	society.report(world)
 	var data := {
 		"seed": world.world_id,
@@ -139,6 +145,8 @@ func _initialize() -> void:
 		"deaths": _deaths,
 		"lowest_food": years_low,
 		"people_and_fields": _size,
+		"food_books":
+		books.years.filter(func(year: Dictionary) -> bool: return not year.is_empty()),
 		"wealth": _wealth,
 		"born_into_debt": _born_into_debt,
 		"happened": _happened,

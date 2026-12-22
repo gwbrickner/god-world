@@ -15,6 +15,7 @@ const HOMES := ["holt_house", "fenn_house", "reed_house"]
 const NEW_AGES := [30, 24, 35, 28, 40, 10, 63]
 
 var world: World
+var config: Dictionary
 
 var _ages: Dictionary[String, float] = {}
 
@@ -22,7 +23,7 @@ var _ages: Dictionary[String, float] = {}
 ## `changes` go over content/config/world.json, like {"accidents": {"on": false}}. Another `luck`
 ## is another world: the same one is as lucky with a hazard on as off.
 func _init(changes: Dictionary, luck := "big village", villagers := VILLAGERS) -> void:
-	var config := Content.load_object("config", "world").duplicate(true)
+	config = Content.load_object("config", "world").duplicate(true)
 	for block: String in changes:
 		config[block].merge(changes[block], true)
 	if "max_villagers" not in changes.get("births", {}):
