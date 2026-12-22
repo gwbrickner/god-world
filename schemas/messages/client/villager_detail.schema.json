@@ -254,6 +254,26 @@
             "rich"
           ],
           "description": "phase 7.5 (#349): their household, compared with the village's middle one"
+        },
+        "punished": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "step",
+            "until_tick"
+          ],
+          "description": "phase 7.6 (#330): the highest step of the ladder used on them, and when that's forgotten. Clients offer step 5 only from 4 on. Left out for nobody punished, and for children.",
+          "properties": {
+            "step": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4
+            },
+            "until_tick": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
         }
       }
     }

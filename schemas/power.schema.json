@@ -41,6 +41,12 @@
       "type": "boolean",
       "description": "clients ask once more before it's used"
     },
+    "step": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 5,
+      "description": "#330: a punishment, and which step of the ladder it is: 1 warning, 2 withholding, 3 hardship, 4 sign, 5 severe. Left out for everything else."
+    },
     "gives": {
       "type": "object",
       "minProperties": 1,
