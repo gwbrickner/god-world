@@ -30,6 +30,7 @@ ROOT = Path(__file__).resolve().parents[1]
 CLIENT = "ws://127.0.0.1:8770/v1/client"
 HAPPENINGS = ROOT / "content/happenings"
 KINDS = {kind["id"] for kind in map(json.loads, (p.read_text() for p in HAPPENINGS.glob("*.json"))) if kind.get("push")}
+
 AT_NIGHT = {p.stem for p in HAPPENINGS.glob("*.json") if json.loads(p.read_text()).get("push_at_night")}
 GAME_HOUR = 60  # ticks
 MAX_SUMMARY = 200  # notify.sh's limit

@@ -50,6 +50,7 @@ def test_the_prompt_has_the_day_and_what_happened():
     assert "- Mira and Tom got married\n- Ana and Jory talked: the $rain" in prompt
 
 
+BOAT = ["The Holts started a field", "A boat brought Arlo Penn, who came to stay"]
 QUIET = ["Ana and Lise talked: Ana told Lise about her worry from the fishing spot"]
 BUSY = ["The Holts started a field", "Jory Reed and Mira Holt got married", "The god said yes to the storehouse"]
 
@@ -62,6 +63,8 @@ BUSY = ["The Holts started a field", "Jory Reed and Mira Holt got married", "The
         ("Ana told Lise about her worry, and the god smiled.", QUIET, "god"),
         ("Ana told Lise what worries her, and Thomas listened.", QUIET, "Thomas"),
         ("Everyone came to the funeral.", QUIET, "funeral"),
+        ("Arlo Penn has arrived by boat.", BOAT, ""),
+        ("Little Arlo was born today.", BOAT, "born"),
         ("Ana told Lise what worries her at the fishing spot.", QUIET, ""),
         ("Jory and Mira are wed! The Holts started a field.", BUSY, ""),
         ("Jory and Mira are married, and the god wants a storehouse.", BUSY, ""),
@@ -76,6 +79,10 @@ def test_made_up_news_is_replaced_by_the_days_headline():
     request = REQUEST | {"news": {"date_text": "winter day 6, year 2", "lines": QUIET}}
     response = asyncio.run(think(request, FakeLLM([{"news": "Little Thomas has arrived!"}])))
     assert response["news"] == f"{QUIET[0]}."
+
+
+def test_someone_new_is_the_headline_on_a_quiet_day():
+    assert headline([*BOAT, "Ana told Lise what worries her"]) == BOAT[1]
 
 
 def test_a_rule_says_what_matters_most_and_whether_the_god_did_anything():

@@ -15,7 +15,8 @@ log = logging.getLogger(__name__)
 # What the news can't claim unless one of the day's lines says it: words in the news, and the words a line has then.
 # Without this check the model announced a child on a day when nobody was born (#291).
 CLAIMS = (
-    (r"\b(born|birth|newborn|baby|arrived)\b", r"\b(born|expecting)\b"),
+    (r"\b(born|birth|newborn|baby)\b", r"\b(born|expecting)\b"),
+    (r"\b(arrived|newcomers?|strangers?)\b", r"\b(born|boat)\b"),
     (r"\b(wed|weds|wedding|married|marry)\b", r"\b(married|wedding)\b"),
     (r"\b(died|dead|death|passed away|buried|burial|funeral|rests)\b", r"\b(died|buried|funeral)\b"),
     (r"\b(god|god's|gods)\b", r"\bgod\b"),
@@ -29,6 +30,7 @@ HEADLINES = (
     r"\bgot married\b",
     r"\bdied\b",
     r"\bburied\b",
+    r"\bcame to stay\b",
     r"\bfirst\b",
     r"\bworked out\b",
     r"\bgod\b",
