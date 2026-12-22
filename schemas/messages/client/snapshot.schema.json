@@ -710,6 +710,27 @@
       "minimum": 0,
       "maximum": 1439,
       "description": "#384: the time of day, for light and shadows. `time_text` is for reading only. Left out by older sims."
+    },
+    "season": {
+      "enum": [
+        "spring",
+        "summer",
+        "autumn",
+        "winter"
+      ],
+      "description": "#384: for light and plants. Left out by older sims."
+    },
+    "season_day": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100,
+      "description": "#384: its day, from 1. Left out by older sims."
+    },
+    "year": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000000,
+      "description": "#384: from 1. Left out by older sims."
     }
   }
 }
