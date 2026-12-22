@@ -690,7 +690,11 @@
     "harvest": 1.5,
     "build_pace": 2,
     "build_hours": 24,
-    "fetch_within": 60
+    "fetch_within": 60,
+    "rain_hours": 8,
+    "clear_hours": 24,
+    "weather_minutes": 60,
+    "believe_from": 0.6
   },
   "favor": {
     "on": true,

@@ -15,6 +15,18 @@ const Wording := preload("res://wording.gd")
 const SPOT := "spot"
 const VILLAGER := "villager"
 const PLACE := "place"
+const NOTHING := "nothing"
+
+const BRING_RAIN := "bring_rain"
+const CLEAR_SKY := "clear_sky"
+const CALM_STORM := "calm_storm"
+
+## Words in what someone asked for that mean they wanted it, and what then happened.
+const WEATHER := {
+	BRING_RAIN: [["rain", "drought", "dry"], "Rain came over the island"],
+	CLEAR_SKY: [["sun", "clear", "rain to stop"], "The sky cleared"],
+	CALM_STORM: [["storm"], "The storm calmed down"],
+}
 
 const GOD := "god"
 const MINUTES_PER_HOUR := 60
@@ -25,6 +37,12 @@ const BESIDE := 1.0
 
 ## As many as fit in a snapshot.
 const MOST_GIFTS := 200
+
+const DONE := {
+	BRING_RAIN: "Rain is on its way",
+	CLEAR_SKY: "The sky clears",
+	CALM_STORM: "The storm calms down",
+}
 
 ## What's still lying there: {id, x, z, item, count}.
 var gifts: Array[Dictionary] = []
@@ -63,8 +81,9 @@ func use(wish: Dictionary, world: RefCounted) -> Dictionary:
 		return _no("There's no such power.")
 	if "count" in wish and "gives" not in kind:
 		return _no("Only a gift can have a number.")
-	return {SPOT: _on_spot, VILLAGER: _on_villager, PLACE: _on_place}[kind["needs"]].call(
-		kind, wish, world
+	return (
+		{SPOT: _on_spot, VILLAGER: _on_villager, PLACE: _on_place, NOTHING: _on_weather}[kind["needs"]]
+		. call(kind, wish, world)
 	)
 
 
@@ -87,6 +106,46 @@ func _on_place(kind: Dictionary, wish: Dictionary, world: RefCounted) -> Diction
 	if kind["does"] == "bless_field":
 		return _bless_field(place, world)
 	return _bless_building(place, world)
+
+
+func _on_weather(kind: Dictionary, _wish: Dictionary, world: RefCounted) -> Dictionary:
+	var weather: RefCounted = world.weather
+	if not weather.is_on:
+		return _no("There's no weather in this world.")
+	var minutes := int(_rules["weather_minutes"])
+	var does: String = kind["does"]
+	if does == CALM_STORM:
+		if not weather.calm(minutes, world):
+			return _no("There's no storm to calm.")
+	elif does == CLEAR_SKY:
+		var hours := int(_rules["clear_hours"])
+		if weather.stays(weather.CLEAR, world.tick + minutes + hours * MINUTES_PER_HOUR):
+			return _no("The sky stays clear for longer than that already.")
+		weather.change(weather.CLEAR, minutes, hours, world)
+	elif does == BRING_RAIN:
+		var is_winter: bool = world.calendar.season(world.tick) == weather.WINTER
+		var falls: String = weather.SNOW if is_winter else weather.RAIN
+		weather.change(falls, minutes, int(_rules["rain_hours"]), world)
+	else:
+		return _no("The world doesn't know how to do that yet.")
+	return _tell_of_weather(does, world)
+
+
+## Who asked for it knows, and who trusts the god believes it. The others call it luck.
+func _tell_of_weather(does: String, world: RefCounted) -> Dictionary:
+	var words: Array = WEATHER[does][0]
+	var line: String = WEATHER[does][1]
+	var asked: Array = world.requests.askers_about(words)
+	var them: Array = world.entities_of("villager").filter(
+		func(villager: Villager) -> bool:
+			return villager.id in asked or villager.trust >= _rules["believe_from"]
+	)
+	for villager: Villager in them:
+		villager.set_trust(villager.trust + _rules["trust"])
+	world.favor.helped(1.0, "", Vector2.INF, world)
+	var more := {"cause": GOD, "them": them}
+	world.happenings.tell("god_weather", "%s, and some say it was the god" % line, [], world, more)
+	return _yes("%s: it takes about an hour." % DONE[does])
 
 
 static func _no(why: String) -> Dictionary:

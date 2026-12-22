@@ -64,7 +64,9 @@ func _is_needed(item: String, world: RefCounted) -> bool:
 	if item == FOOD and Farming.days_of_food(world) < HUNGRY_DAYS:
 		return true
 	var since: int = world.tick - _disaster_tick
-	return world.sickness.is_outbreak or since < int(_rules["disaster_days"]) * MINUTES_PER_DAY
+	if world.sickness.is_outbreak or world.weather.kind() in DISASTERS:
+		return true
+	return since < int(_rules["disaster_days"]) * MINUTES_PER_DAY
 
 
 ## The family whose home this is right beside, or "".
