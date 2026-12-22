@@ -1,0 +1,12 @@
+{
+  "v": 1,
+  "type": "power_result",
+  "id": "sim-000950",
+  "tick": 90000,
+  "body": {
+    "re": "panel-31",
+    "power": "gift_wood",
+    "done": true,
+    "text": "60 wood landed by the well"
+  }
+}

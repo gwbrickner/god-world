@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/gwbrickner/god-world/schemas/messages/client/power_result.schema.json",
+  "title": "power_result (sim -> client)",
+  "description": "phase 7.6 (#326): what became of a use_power, only to the client that sent it.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "re",
+    "power",
+    "done",
+    "text"
+  ],
+  "properties": {
+    "re": {
+      "$ref": "../common.schema.json#/$defs/id",
+      "description": "the id of the use_power message"
+    },
+    "power": {
+      "type": "string",
+      "maxLength": 64
+    },
+    "done": {
+      "type": "boolean"
+    },
+    "text": {
+      "$ref": "../common.schema.json#/$defs/line",
+      "description": "what happened, or why it couldn't"
+    }
+  }
+}

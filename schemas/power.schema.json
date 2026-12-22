@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/gwbrickner/god-world/schemas/power.schema.json",
+  "title": "A power of the god",
+  "description": "phase 7.6 (#326, decisions 0048 and 0049): one file per power in content/powers/. Free, with no cooldown. The sim checks and does it, and no AI is involved.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "label",
+    "line",
+    "needs",
+    "dangerous"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "label": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 40
+    },
+    "line": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 160,
+      "description": "one sentence for the menu"
+    },
+    "needs": {
+      "enum": [
+        "spot",
+        "villager",
+        "place",
+        "nothing"
+      ],
+      "description": "what he points at"
+    },
+    "dangerous": {
+      "type": "boolean",
+      "description": "clients ask once more before it's used"
+    },
+    "gives": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "pattern": "^[a-z][a-z0-9_]*$"
+      },
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 1000
+      },
+      "description": "for a gift: item -> how many, unless he says another number"
+    },
+    "does": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "description": "for the others: a word the sim knows, like heal"
+    }
+  },
+  "oneOf": [
+    {
+      "required": [
+        "gives"
+      ]
+    },
+    {
+      "required": [
+        "does"
+      ]
+    }
+  ]
+}

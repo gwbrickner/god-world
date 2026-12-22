@@ -61,7 +61,8 @@
     "debts",
     "wealth",
     "newcomers",
-    "water"
+    "water",
+    "powers"
   ],
   "properties": {
     "id": {
@@ -3385,6 +3386,64 @@
           "minimum": 0,
           "maximum": 1,
           "description": "how fast people work the day after a day without water"
+        }
+      }
+    },
+    "powers": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "see_within",
+        "trust",
+        "most",
+        "harvest",
+        "build_pace",
+        "build_hours",
+        "fetch_within"
+      ],
+      "description": "phase 7.6 (#326, decision 0048): what powers do, and who sees them. Placeholders.",
+      "properties": {
+        "see_within": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 200,
+          "description": "who is this near sees it, in metres"
+        },
+        "trust": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "what they, and whoever it's for, trust the god more"
+        },
+        "most": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000,
+          "description": "in one gift"
+        },
+        "harvest": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 10,
+          "description": "times as big a harvest from a blessed field"
+        },
+        "build_pace": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 20,
+          "description": "times as fast at a blessed building"
+        },
+        "build_hours": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 240,
+          "description": "for so long"
+        },
+        "fetch_within": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 200,
+          "description": "who is free and this near carries a gift to a store, in metres"
         }
       }
     }

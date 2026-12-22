@@ -111,6 +111,53 @@
           }
         }
       }
+    },
+    "powers": {
+      "type": "array",
+      "maxItems": 100,
+      "description": "phase 7.6 (#326): what the god can do, for the menus. Left out by older sims.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "label",
+          "line",
+          "needs",
+          "dangerous"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 40
+          },
+          "line": {
+            "$ref": "../common.schema.json#/$defs/line"
+          },
+          "needs": {
+            "enum": [
+              "spot",
+              "villager",
+              "place",
+              "nothing"
+            ]
+          },
+          "dangerous": {
+            "type": "boolean"
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000,
+            "description": "gifts only: the usual number"
+          }
+        }
+      }
     }
   }
 }

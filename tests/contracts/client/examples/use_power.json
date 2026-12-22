@@ -1,0 +1,14 @@
+{
+  "v": 1,
+  "type": "use_power",
+  "id": "panel-31",
+  "tick": 0,
+  "body": {
+    "power": "gift_wood",
+    "at": {
+      "x": 4.5,
+      "z": -12
+    },
+    "count": 60
+  }
+}
