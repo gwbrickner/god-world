@@ -1,0 +1,25 @@
+{
+  "id": "dug_well",
+  "label": "well",
+  "era": "medieval",
+  "requires_tech": [
+    "wells"
+  ],
+  "cost": {
+    "stone": 20,
+    "wood": 5
+  },
+  "build_hours": 8,
+  "workers": 2,
+  "footprint": {
+    "w": 2,
+    "d": 2
+  },
+  "stages": [
+    "shaft",
+    "rim"
+  ],
+  "place": {
+    "provides": []
+  }
+}

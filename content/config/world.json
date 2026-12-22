@@ -535,6 +535,19 @@
       "Stroud"
     ]
   },
+  "water": {
+    "on": true,
+    "start": 0.7,
+    "per_rain_hour": 0.02,
+    "per_person_day": 0.002,
+    "dry_day": 0.012,
+    "low_below": 0.25,
+    "full_again": 0.4,
+    "near": 25,
+    "far": 45,
+    "people_per_well": 12,
+    "no_water_pace": 0.9
+  },
   "light": {
     "on": true,
     "dark_from": "21:30",

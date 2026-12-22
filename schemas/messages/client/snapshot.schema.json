@@ -654,6 +654,27 @@
       },
       "description": "phase 7.5 (#347): place id of a store -> how many cats live there. Left out without any."
     },
+    "water": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "level",
+        "low"
+      ],
+      "description": "phase 7.5 (#350): the groundwater. Left out by older sims.",
+      "properties": {
+        "level": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "1 is full"
+        },
+        "low": {
+          "type": "boolean",
+          "description": "the wells run low"
+        }
+      }
+    },
     "era": {
       "type": "object",
       "additionalProperties": false,
