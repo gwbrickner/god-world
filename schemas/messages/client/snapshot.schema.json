@@ -446,6 +446,12 @@
           "lamp": {
             "type": "boolean",
             "description": "phase 7.5 (#341): a lamp is lit, so the windows glow. Left out by older sims."
+          },
+          "food": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000,
+            "description": "phase 7.5 (#348): baskets kept at home. Left out by older sims."
           }
         }
       }

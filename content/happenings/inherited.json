@@ -1,0 +1,7 @@
+{
+  "id": "inherited",
+  "memory": "did",
+  "hears": {
+    "them": 0.7
+  }
+}

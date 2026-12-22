@@ -1,0 +1,9 @@
+{
+  "id": "heirloom",
+  "keep": true,
+  "memory": "did",
+  "hears": {
+    "them": 0.8,
+    "family": 0.5
+  }
+}

@@ -19,7 +19,12 @@ const SIDE_BY_SIDE := 1.0
 
 
 static func can_eat(villager: Villager, world: RefCounted) -> bool:
-	return not _held(villager).is_empty() or _store_with_food(villager, world) != null
+	if not _held(villager).is_empty() or _store_with_food(villager, world) != null:
+		return true
+	var house := world.entities.get(villager.house) as Place
+	return (
+		house != null and Items.foods().any(func(item: String) -> bool: return item in house.stock)
+	)
 
 
 ## In their hands.
@@ -33,8 +38,13 @@ static func can_forage(villager: Villager, world: RefCounted) -> bool:
 
 ## Whether there's no food in any store, also none that's reserved.
 static func is_famine(world: RefCounted) -> bool:
-	var totals: Dictionary = world.stores.totals(world)
-	return not Items.foods().any(func(item: String) -> bool: return item in totals)
+	return not world.entities_of("place").any(
+		func(place: Place) -> bool:
+			return (
+				place.is_store
+				and Items.foods().any(func(item: String) -> bool: return item in place.stock)
+			)
+	)
 
 
 ## Sends them to the nearest store with food, and holds enough of it to get their
@@ -44,6 +54,9 @@ static func set_off_to_eat(villager: Villager, hunger: float, world: RefCounted)
 	if not _held(villager).is_empty():
 		return true
 	var store := _store_with_food(villager, world)
+	var some := ceili(maxf(FULL - hunger - villager.meal, 1.0) / Items.food(Items.foods()[0]))
+	if world.belongings.eats_at_home(villager, some, store, world):
+		return true
 	if store == null or not _join_at_meal(villager, world):
 		if store == null or not villager.walk_to(store.id, world):
 			return false

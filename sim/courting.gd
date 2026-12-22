@@ -343,6 +343,7 @@ func _wed(a: Villager, b: Villager, world: RefCounted) -> void:
 	var line := "%s and %s got married" % [Wording.name_of(a, world), Wording.name_of(b, world)]
 	world.happenings.tell("wedding", line, [a.id, b.id], world, {"where": a.place, "near": guests})
 	world.feuds.on_wedding(a, b, world)
+	world.belongings.may_make_keepsake(a, "the wedding", world)
 	Households.move_in(a, b, true, world)
 
 

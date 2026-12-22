@@ -1,0 +1,8 @@
+{
+  "id": "keepsake",
+  "quiet": true,
+  "memory": "did",
+  "hears": {
+    "them": 0.6
+  }
+}
