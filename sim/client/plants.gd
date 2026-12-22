@@ -15,8 +15,9 @@ const ModelSet := preload("res://client/look/model_set.gd")
 ## Drawn together in squares this wide, so that what's out of view costs nothing.
 const SQUARE := 14.0
 const FADES_AT := 70.0
-## So many are looked at in one frame after a change. All of them at once would be seen.
-const SQUARES_A_FRAME := 5
+## After a change, squares are looked at for so long in one frame, in milliseconds, and at least
+## one of them. All of them at once would be seen.
+const LOOKS_FOR := 3.0
 ## The map of where nothing grows, in cells to a side and metres for each.
 const WIDE := 256
 const CELL := 0.5
@@ -187,6 +188,8 @@ func start(library: ModelLibrary, world: String, radius: float) -> void:
 	for carpet in _carpets:
 		carpet.use_library(library)
 	_bloom = Image.create_empty(BLOOM_WIDE, BLOOM_WIDE, false, Image.FORMAT_RGBA8)
+	if not _look.is_empty():
+		show_season(_look)  # the carpets have new paint
 	if library.people() != null:  # the models are there
 		_thinking = WorkerThreadPool.add_task(_think_of_plants)
 
@@ -237,7 +240,11 @@ func _process(_delta: float) -> void:
 	if not _news.is_empty():
 		_hear_news()
 	elif not _to_do.is_empty():
-		_look_at_squares(_to_do.keys().slice(0, SQUARES_A_FRAME))
+		var until := Time.get_ticks_usec() + int(LOOKS_FOR * 1000.0)
+		while not _to_do.is_empty():
+			_look_at_squares([_to_do.keys()[0]])
+			if Time.get_ticks_usec() >= until:
+				break
 
 
 ## Everything that would come with the next frames, at once.
@@ -282,21 +289,29 @@ func _look_at_squares(squares: Array) -> void:
 		_has_other_trees = false
 		trees_changed.emit()
 	if not _look.is_empty():
-		show_season(_look)
+		_show_shares(squares)
 
 
 ## Fewer tufts and flowers in autumn, and nearly none in winter.
 func show_season(look: Dictionary) -> void:
 	_look = look
-	var share := thickness
+	var share := _thickness()
 	if _library != null:
-		share *= _library.materials().strength("plants")
 		for carpet in _carpets:
 			carpet.show_share(look["tufts"] * share)
 		_library.materials().ground().set_shader_parameter("in_bloom", look["flowers"] * share)
-	var shares := _shares(look)
-	for square: Vector2i in _drawn:
-		for many: MultiMeshInstance3D in _drawn[square]:
+	_show_shares(_drawn.keys())
+
+
+func _thickness() -> float:
+	return thickness * (_library.materials().strength("plants") if _library != null else 1.0)
+
+
+func _show_shares(squares: Array) -> void:
+	var shares := _shares(_look)
+	var share := _thickness()
+	for square: Vector2i in squares:
+		for many: MultiMeshInstance3D in _drawn.get(square, []):
 			var shown: float = shares.get(many.get_meta("kind"), shares["flowers"]) * share
 			many.multimesh.visible_instance_count = roundi(many.multimesh.instance_count * shown)
 
