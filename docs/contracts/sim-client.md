@@ -169,4 +169,6 @@ Adding an optional field isn't a breaking change. Removing or renaming a field, 
 
 #342, decision 0046. A place in `world_static` can have `lines`, each with a `date` and a `text`: what the village wrote on its monument.
 
+#343, decision 0046. A snapshot has `tide: low` while the sea is out extra far. `villager_detail` can carry `treasures`, strange things from the beach that they keep.
+
 #341, decision 0046. Each of a snapshot's `houses` can say whether its `hearth` and its `lamp` are lit. The client draws chimney smoke and lit windows from them.

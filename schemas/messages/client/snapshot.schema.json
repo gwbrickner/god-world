@@ -437,6 +437,10 @@
         }
       },
       "description": "phase 7.5 (#344, decision 0046): the island's weather now. Left out by older sims, and with weather switched off."
+    },
+    "tide": {
+      "const": "low",
+      "description": "phase 7.5 (#343): the sea is out extra far right now. Left out otherwise."
     }
   }
 }
