@@ -272,14 +272,14 @@ def chick(folder: str) -> None:
     it.bone = "head"
     it.ball("lamplight", (0, -0.030, 0.128), (0.042, 0.042, 0.040))
     beak = kit.turned([(0.012, 0.0), (0.001, 0.024)], 5)
-    it.add(beak, "roof", Matrix.Translation((0, -0.066, 0.124)) @ Matrix.Rotation(math.radians(95), 4, "X"))
+    it.add(beak, "orange", Matrix.Translation((0, -0.066, 0.124)) @ Matrix.Rotation(math.radians(95), 4, "X"))
     it.eyes((0.028, -0.058, 0.138), 0.009)
     it.finish(folder, budget=(900, 300, 100), drop=(0.05, 0.10))
 
 
 def goose(folder: str) -> None:
     it = bird("goose", 337, 0.17, 0.062, (0, -0.16, 0.32), (0, -0.20, 0.60), (0, 0.22, 0.32), (0.115, -0.05, 0.31))
-    bird_legs(it, 0.062, 0.18, 0.015, 0.105, "roof", True)
+    bird_legs(it, 0.062, 0.18, 0.015, 0.105, "orange", True)
     it.bone = "body"
     it.ball(COAT, (0, 0.01, 0.275), (0.135, 0.225, 0.130), (-8, 0, 0), detail=3)
     it.ball(COAT, (0, 0.155, 0.300), (0.095, 0.130, 0.085), (-22, 0, 0), detail=2)
@@ -297,8 +297,8 @@ def goose(folder: str) -> None:
     it.line(COAT, neck, [0.100, 0.064, 0.046, 0.046], 9)
     it.bone = "head"
     it.ball(COAT, (0, -0.215, 0.615), (0.056, 0.072, 0.056), detail=3)
-    it.ball("roof", (0, -0.300, 0.600), (0.030, 0.056, 0.022), (8, 0, 0), detail=2)
-    it.ball("roof-dark", (0, -0.268, 0.622), (0.030, 0.024, 0.024), detail=2, lods=(0, 1))
+    it.ball("orange", (0, -0.300, 0.600), (0.030, 0.056, 0.022), (8, 0, 0), detail=2)
+    it.ball("orange-dark", (0, -0.268, 0.622), (0.030, 0.024, 0.024), detail=2, lods=(0, 1))
     it.eyes((0.045, -0.250, 0.632), 0.0125)
     it.finish(folder, budget=BUDGET, drop=(0.05, 0.10))
 

@@ -15,7 +15,7 @@
       ],
       [
         "wall_shaded",
-        "roof_edge"
+        "clay"
       ]
     ],
     "poses": {
@@ -202,7 +202,7 @@
     "coats": [
       [
         "roof",
-        "roof_edge"
+        "clay"
       ],
       [
         "stone",

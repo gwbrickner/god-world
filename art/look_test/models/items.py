@@ -168,7 +168,7 @@ def lump(thing: kit.Building, at: Matrix, size: float, seed: float) -> None:
         turn = Matrix.Rotation(angle, 4, Vector((1, 0.4, 0.7)).normalized())
         edge = size * thing.random.uniform(0.42, 0.62)
         thing.box(
-            ("roof_edge", "roof", "lamplight-dark")[k], (edge, edge, edge * 0.8), at @ spot @ turn, 0.012, lods=(0, 1)
+            ("clay", "orange", "lamplight-dark")[k], (edge, edge, edge * 0.8), at @ spot @ turn, 0.012, lods=(0, 1)
         )
 
 
@@ -313,7 +313,7 @@ def food(folder: str) -> None:
         )
         it.add(kit.turned([(0.020, -0.045), (0.016, 0.0)], 6), "wall_lit", turn.copy(), lods=(0, 1))
         shape = [(0.012, -0.006), (0.052, -0.004), (0.052, 0.010), (0.034, 0.032), (0.010, 0.040)]
-        it.add(kit.turned(shape, 8), ("roof_edge", "hair_3-light", "lamplight-dark")[i % 3], turn)
+        it.add(kit.turned(shape, 8), ("clay", "hair_3-light", "lamplight-dark")[i % 3], turn)
 
     heap(15, 0.05, cap)
     it.part("fish")
@@ -342,7 +342,7 @@ def food(folder: str) -> None:
         foot = Vector((0.07 * math.cos(angle), 0.07 * math.sin(angle), 0.14))
         tip = foot + Vector((0.13 * math.cos(angle), 0.13 * math.sin(angle), 0.17))
         if i % 2:
-            it.add(kit.tube([foot, foot.lerp(tip, 0.6), tip], [0.020, 0.034, 0.008], 7), "roof", lods=(0, 1, 2))
+            it.add(kit.tube([foot, foot.lerp(tip, 0.6), tip], [0.020, 0.034, 0.008], 7), "orange", lods=(0, 1, 2))
             for k in range(3):
                 leaf = tip + Vector((0.03 * math.cos(k * 2.1), 0.03 * math.sin(k * 2.1), 0.07))
                 it.add(kit.tube([foot.lerp(tip, 0.85), leaf], [0.012, 0.003], 4), "green", lods=(0, 1))
@@ -357,7 +357,7 @@ def food(folder: str) -> None:
     for x, y, turn in ((-0.05, 0.0, 30), (0.065, 0.035, -50), (0.02, -0.08, 110)):
         lies = put(x, y, 0.225, turn) @ Matrix.Rotation(math.radians(74), 4, "Y")
         leg = [(0.020, -0.105), (0.058, -0.055), (0.066, 0.0), (0.040, 0.060), (0.018, 0.090)]
-        it.add(kit.turned(leg, 9), "roof_edge", lies.copy())
+        it.add(kit.turned(leg, 9), "clay", lies.copy())
         it.add(kit.turned([(0.013, 0.08), (0.013, 0.165)], 6), "wall_lit", lies.copy(), lods=(0, 1))
         it.add(kit.blob(0.024, 0.8, 0.0, 1), "wall_lit", lies @ Matrix.Translation((0, 0, 0.17)), lods=(0, 1))
     inside = {name: (900, 300, 80) for name in ("berries", "nuts", "mushrooms", "fish", "crops", "meat")}
@@ -368,11 +368,11 @@ def oil(folder: str) -> None:
     """A jug of lamp oil."""
     jug = kit.Building("oil", seed=463)
     side = [(0.055, 0.0), (0.095, 0.05), (0.105, 0.12), (0.075, 0.20), (0.036, 0.25), (0.034, 0.295), (0.050, 0.315)]
-    jug.add(kit.turned(side, 14), "roof_edge", lods=(0, 1, 2))
+    jug.add(kit.turned(side, 14), "clay", lods=(0, 1, 2))
     jug.add(kit.turned([(0.099, 0.085), (0.108, 0.10), (0.107, 0.125), (0.098, 0.14)], 14), "lamplight", lods=(0, 1))
     jug.add(kit.turned([(0.030, 0.29), (0.034, 0.345), (0.026, 0.352)], 8), "path-dark", lods=(0, 1))
     grip = [Vector((x, 0, z)) for x, z in ((0.036, 0.27), (0.10, 0.275), (0.125, 0.22), (0.092, 0.155))]
-    jug.add(kit.tube(grip, [0.013] * 4, 6), "roof_edge", lods=(0, 1))
+    jug.add(kit.tube(grip, [0.013] * 4, 6), "clay", lods=(0, 1))
     jug.finish(folder, budget=(700, 300, 120))
 
 
@@ -393,10 +393,10 @@ def keepsakes(folder: str) -> None:
     spoon.finish(folder, budget=(500, 200, 80), drop=(0.0, 0.0))
     cup = kit.Building("cup", seed=479)
     side = [(0.034, 0.0), (0.046, 0.02), (0.045, 0.085), (0.038, 0.085), (0.036, 0.022)]
-    cup.add(kit.turned(side, 14), "roof", lods=(0, 1, 2))
+    cup.add(kit.turned(side, 14), "orange", lods=(0, 1, 2))
     cup.add(kit.turned([(0.0455, 0.045), (0.0485, 0.052), (0.0455, 0.059)], 14), "wall_lit", lods=(0, 1))
     grip = [Vector((x, 0, z)) for x, z in ((0.043, 0.072), (0.074, 0.066), (0.072, 0.034), (0.045, 0.026))]
-    cup.add(kit.tube(grip, [0.0075] * 4, 6), "roof", lods=(0, 1))
+    cup.add(kit.tube(grip, [0.0075] * 4, 6), "orange", lods=(0, 1))
     cup.finish(folder, budget=(500, 200, 80), drop=(0.0, 0.0))
     wreath = kit.Building("wreath", seed=487)
     ring = [Vector((0.205 * math.cos(math.tau * i / 20), 0.195 * math.sin(math.tau * i / 20), 0.0)) for i in range(21)]
