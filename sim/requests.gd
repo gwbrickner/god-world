@@ -194,11 +194,11 @@ func close_help(villager_id: String, what: String) -> void:
 ## the god is already making stays.
 func forget(villager_id: String) -> void:
 	for request: Dictionary in _open():
-		if request["askers"][0]["villager_id"] == villager_id:
-			board.erase(request)
 		request["askers"] = request["askers"].filter(
 			func(asker: Dictionary) -> bool: return asker["villager_id"] != villager_id
 		)
+		if request["askers"].is_empty():
+			board.erase(request)
 
 
 ## Adds a villager to those who want an open request. Returns false if it isn't open
