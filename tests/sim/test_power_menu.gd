@@ -122,11 +122,10 @@ func test_an_older_sim_has_no_button_and_a_new_power_needs_no_code() -> void:
 	assert_eq(menu._grid.get_child_count(), 2)
 
 
-func test_icons_come_from_the_words_of_the_id() -> void:
-	assert_eq(PowerMenu.icon_of("gift_wood"), Frames.icon("items", "wood"))
-	assert_eq(PowerMenu.icon_of("gift_tools"), Frames.icon("items", "tool"))
-	assert_eq(PowerMenu.icon_of("make_rain"), Frames.icon("weather", "rain"))
-	assert_eq(PowerMenu.icon_of("smite"), Frames.part("seal"))
+func test_a_power_has_its_own_icon_or_one_from_the_words_of_its_id() -> void:
+	assert_eq(PowerMenu.icon_of("gift_wood"), Frames.icon("powers", "gift_wood"))
+	assert_eq(PowerMenu.icon_of("mend_tools"), Frames.icon("items", "tool"))
+	assert_eq(PowerMenu.icon_of("something_new"), Frames.part("seal"))
 
 
 func test_a_gift_lands_where_he_points() -> void:
