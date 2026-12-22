@@ -1,0 +1,10 @@
+{
+  "id": "gift_food",
+  "label": "Gift of food",
+  "line": "Leaves food at a spot, and people bring it to a store.",
+  "needs": "spot",
+  "dangerous": false,
+  "gives": {
+    "food": 40
+  }
+}

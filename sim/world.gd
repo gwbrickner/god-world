@@ -65,6 +65,7 @@ const Entity := preload("res://entity.gd")
 const Farming := preload("res://farming.gd")
 const Households := preload("res://households.gd")
 const PathFinder := preload("res://path_finder.gd")
+const Powers := preload("res://powers.gd")
 const Mistakes := preload("res://mistakes.gd")
 const Newcomers := preload("res://newcomers.gd")
 const Pets := preload("res://pets.gd")
@@ -163,6 +164,7 @@ var debts: Debts
 var wealth: Wealth
 var newcomers: Newcomers
 var water: Water
+var powers: Powers
 var tiredness: Tiredness
 var accidents: Accidents
 var diet: Diet
@@ -238,6 +240,7 @@ func _init(config: Dictionary) -> void:
 	wealth = Wealth.new(config)
 	newcomers = Newcomers.new(config)
 	water = Water.new(config)
+	powers = Powers.new(config)
 	tiredness = Tiredness.new(config)
 	accidents = Accidents.new(config)
 	diet = Diet.new(config)
@@ -370,12 +373,12 @@ func free_spot_at(place_id: String, near: Vector2, villager: Villager) -> Vector
 	return _closest(spots if free.is_empty() else free, near)
 
 
-## A free spot `distance` meters from another villager, on the side closest to
-## this one. Vector2.INF if there's no room.
-func free_spot_beside(other: Villager, distance: float, villager: Villager) -> Vector2:
+## A free spot `distance` meters from a point, on the side closest to this villager.
+## Vector2.INF if there's no room.
+func free_spot_beside(at: Vector2, distance: float, villager: Villager) -> Vector2:
 	var spots := PackedVector2Array()
 	for i in SPOTS_BESIDE:
-		var spot := other.position + Vector2.from_angle(TAU * i / SPOTS_BESIDE) * distance
+		var spot := at + Vector2.from_angle(TAU * i / SPOTS_BESIDE) * distance
 		if _paths().can_stand_on(spot):
 			spots.append(spot)
 	return _closest(_free_spots(spots, villager), villager.position)
@@ -456,6 +459,7 @@ func restore(saved: Dictionary) -> String:
 	debts.load_state(saved.get("debts", {}))  # new in #349
 	newcomers.load_state(saved.get("newcomers", {}))  # new in #356
 	water.load_state(saved.get("water", {}))  # new in #350
+	powers.load_state(saved.get("powers", {}))  # new in #326
 	if not ground.is_made():
 		ground.make(self)
 	guilds.masters = saved.get("guilds", {}).duplicate()  # new in #340

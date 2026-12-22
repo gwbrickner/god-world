@@ -462,9 +462,16 @@ func _seek_company(villager: Villager, villagers: Array, world: RefCounted) -> v
 		villager.walk_beside(company, _talk_radius / 2.0, world)
 
 
+## Gifts from the god, water, and what the sea left come before anything they planned.
+static func _spends_it_on_something(villager: Villager, world: RefCounted) -> bool:
+	return [world.powers, world.water, world.tide].any(
+		func(what: RefCounted) -> bool: return what.spend(villager, world)
+	)
+
+
 ## Stays a while after arriving somewhere, then moves on.
 func _spend_free_time(villager: Villager, world: RefCounted) -> void:
-	if world.water.spend(villager, world) or world.tide.spend(villager, world):
+	if _spends_it_on_something(villager, world):
 		return
 	if villager.goals.is_empty() and _keeps_company(villager, world):
 		return

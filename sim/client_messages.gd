@@ -69,7 +69,9 @@ static func world_static(world: RefCounted) -> Dictionary:
 	var villagers := []
 	for villager: Villager in world.entities_of("villager"):
 		villagers.append({"id": villager.id, "name": villager.name, "family": villager.family})
-	return {"island_radius": world.island_radius, "places": places, "villagers": villagers}
+	var body := {"island_radius": world.island_radius, "places": places, "villagers": villagers}
+	body["powers"] = world.powers.describe()
+	return body
 
 
 static func snapshot(world: RefCounted, speed: Speed) -> Dictionary:
@@ -101,6 +103,8 @@ static func snapshot(world: RefCounted, speed: Speed) -> Dictionary:
 		body["requests"] = requests
 	if world.weather.is_on:
 		body["weather"] = world.weather.describe(world)
+	if not world.powers.gifts.is_empty():
+		body["gifts"] = world.powers.gifts
 	if world.water.is_on:
 		body["water"] = world.water.describe()
 	if world.tide.is_low(world):

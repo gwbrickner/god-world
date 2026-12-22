@@ -142,6 +142,7 @@ func test_save_format_v6() -> void:
 			{"key": "last_bark_day", "value": "-99", "type": "text"},
 			{"key": "mistakes", "value": "[]", "type": "text"},
 			{"key": "newcomers", "value": '{"came":0,"due_day":-1,"last_day":-99}', "type": "text"},
+			{"key": "powers", "value": '{"bringing":[],"count":0,"gifts":[]}', "type": "text"},
 			{"key": "reputation", "value": '{"scores":{},"today":{}}', "type": "text"},
 			{"key": "requests_made", "value": "0", "type": "text"},
 			{"key": "save_version", "value": "12", "type": "text"},

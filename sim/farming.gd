@@ -89,6 +89,7 @@ func step(world: RefCounted) -> void:
 		var better := 1.0
 		if field.silt_year == world.calendar.year(world.tick):
 			better += world.floods.silt()
+		better *= field.crop.get("blessed", 1.0)
 		_grow(field.crop, season, harvest * better, world.weather.field_most())
 		if was_growing and field.crop["state"] == RIPE:
 			_ripe += 1
@@ -151,6 +152,17 @@ func load_seed(saved: Dictionary) -> void:
 	_bad_years = int(saved.get("bad_years", 0))
 
 
+## The god makes this year's harvest of a field `better` times as big. Returns false if nothing
+## can grow there before next spring.
+func bless(field: Place, better: float, world: RefCounted) -> bool:
+	if field.crop["state"] == EMPTY and world.calendar.season(world.tick) != SPRING:
+		return false
+	field.crop["blessed"] = better
+	if field.crop["state"] == RIPE:
+		field.crop["left"] = roundi(field.crop["left"] * better)
+	return true
+
+
 ## Water stands on a field: part of what grows or is ripe there is lost, and the silt makes next
 ## year's harvest better (#345).
 func flood(field: Place, loss: float, world: RefCounted) -> void:
@@ -184,6 +196,7 @@ func _grow(crop: Dictionary, season: int, harvest: float, weather_most := 1.0) -
 			var ripe := _yield(crop["tended"], harvest * (1.0 + weather))
 			crop.merge({"state": RIPE, "left": ripe}, true)
 		_:
+			crop.erase("blessed")
 			crop.merge(NOTHING_YET, true)  # what wasn't planted or harvested in time is lost
 
 

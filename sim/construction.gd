@@ -341,6 +341,7 @@ static func _build(villager: Villager, site: Place, world: RefCounted) -> bool:
 		return villager.walk_to(site.id, world)
 	if _can_build(site):
 		var pace: float = world.routine.work_pace(villager, world) * world.tools.speed_of(villager)
+		pace *= world.powers.build_pace(site, world)
 		site.project["minutes"] = minf(site.project["minutes"] + pace, _minutes(site))
 		world.tools.wear(villager, pace / MINUTES_PER_HOUR, world)
 	if site.project["minutes"] < _minutes(site):

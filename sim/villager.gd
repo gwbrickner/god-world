@@ -305,10 +305,13 @@ func walk_to(place_id: String, world: RefCounted) -> bool:
 	return _set_off(place_id, world.free_spot_at(place_id, position, self), world)
 
 
-## Sets off to stand `distance` meters from someone who is standing still.
-func walk_beside(other: RefCounted, distance: float, world: RefCounted) -> bool:
-	var spot: Vector2 = world.free_spot_beside(other, distance, self)
-	return spot.is_finite() and _set_off(other.place, spot, world)
+## Sets off to stand `distance` meters from someone who is standing still, or from a point that
+## isn't at any place.
+func walk_beside(other: Variant, distance: float, world: RefCounted) -> bool:
+	var is_point := other is Vector2
+	var at: Vector2 = other if is_point else other.position
+	var spot: Vector2 = world.free_spot_beside(at, distance, self)
+	return spot.is_finite() and _set_off("" if is_point else other.place, spot, world)
 
 
 ## After new places appeared: gets out from under one if they have to, and walks
