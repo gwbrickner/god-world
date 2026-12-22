@@ -120,9 +120,13 @@
               "hold_baby",
               "teach",
               "shovel_snow",
-              "comb_beach"
+              "comb_beach",
+              "walk_cane",
+              "limp",
+              "walk_tired",
+              "walk_grumpy"
             ],
-            "description": "#382: what they're doing, for the app to pick a movement. `activity` is for reading only and may change any time. Left out by older sims and when they just stand. A client that doesn't know a word lets them stand."
+            "description": "#382: what they're doing, for the app to pick a movement. `activity` is for reading only and may change any time. Left out by older sims and when they just stand. A client that doesn't know a word lets them stand. The four after comb_beach are other ways to walk, instead of `walk`: an elder, someone hurt, someone tired, and someone on an order they don't like."
           },
           "gesture": {
             "enum": [
@@ -700,6 +704,12 @@
           "$ref": "../common.schema.json#/$defs/tick"
         }
       }
+    },
+    "minute_of_day": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1439,
+      "description": "#384: the time of day, for light and shadows. `time_text` is for reading only. Left out by older sims."
     }
   }
 }
