@@ -130,3 +130,5 @@ Not used. Decision 0036 has the panel read the board from the sim (sim-client: `
 ### Feuds (phase 7.5)
 
 #339, decision 0046. Each of `others` in a `thought_request` can carry `feud: true`, when their family and the villager's are feuding.
+
+#340, decision 0046. `villager` in a `thought_request` can carry `guild`, the same short line as in `villager_detail`. Older brains may ignore it.

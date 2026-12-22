@@ -39,9 +39,10 @@
               "first",
               "made",
               "tech",
-              "feud"
+              "feud",
+              "guild"
             ],
-            "description": "first: the first finished building of a kind; made: a request built through build it; tech: a tech the village learned (#310); feud: two families began or ended one (#339)"
+            "description": "first: the first finished building of a kind; made: a request built through build it; tech: a tech the village learned (#310); feud: two families began or ended one (#339); guild: one formed, got a new master or ended (#340)"
           },
           "text": {
             "$ref": "../common.schema.json#/$defs/line"
