@@ -35,7 +35,8 @@
     "courtship": 0.6,
     "wedding_guest": 0.4,
     "birth": 0.9,
-    "birth_others": 0.4
+    "birth_others": 0.4,
+    "injury": 0.6
   },
   "relationships": {
     "start_family": 0.5,
@@ -175,5 +176,20 @@
   "techs": {
     "need_factor": 1.5,
     "scholar_points": 40
+  },
+  "tiredness": {
+    "per_work_hour": 0.05,
+    "per_sleep_hour": 0.07,
+    "per_hungry_hour": 0.02,
+    "slowest_work": 0.7
+  },
+  "accidents": {
+    "on": true,
+    "chance_per_day": 0.002,
+    "tired_factor": 4,
+    "worn_tool_below": 0.2,
+    "worn_tool_factor": 2,
+    "days": 4,
+    "healer_factor": 2
   }
 }

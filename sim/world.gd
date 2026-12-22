@@ -10,6 +10,7 @@ signal talk_ended(world: RefCounted, a: Villager, b: Villager)
 signal birthday(world: RefCounted, villager: Villager)
 ## Someone was ill of old age, and `carer` pulled them through.
 signal recovered(world: RefCounted, villager: Villager, carer: Villager)
+signal was_hurt(world: RefCounted, villager: Villager)
 ## Something changed between two villagers who court or did (see courting.gd). `event` is one
 ## of its events, and `a` is who asked or ended it.
 signal courtship(world: RefCounted, a: Villager, b: Villager, event: String)
@@ -62,6 +63,8 @@ const Routine := preload("res://routine.gd")
 const Tools := preload("res://tools.gd")
 const SelfBuild := preload("res://self_build.gd")
 const Techs := preload("res://techs.gd")
+const Tiredness := preload("res://tiredness.gd")
+const Accidents := preload("res://accidents.gd")
 const Stores := preload("res://stores.gd")
 const Villager := preload("res://villager.gd")
 
@@ -70,6 +73,9 @@ const PERSONAL_SPACE := 0.5
 
 ## How many spots around a villager to consider when joining them.
 const SPOTS_BESIDE := 16
+
+## For tests: the id that every new world gets, instead of one of its own.
+static var fixed_id := ""
 
 ## Game minutes since the world began. Read-only outside this class.
 var tick: int:
@@ -97,6 +103,8 @@ var births: Births
 var farming: Farming
 var self_build: SelfBuild
 var techs: Techs
+var tiredness: Tiredness
+var accidents: Accidents
 
 var tools: Tools
 
@@ -143,12 +151,16 @@ func _init(config: Dictionary) -> void:
 	farming = Farming.new(config)
 	self_build = SelfBuild.new(config)
 	techs = Techs.new(config)
+	tiredness = Tiredness.new(config)
+	accidents = Accidents.new(config)
 	tools = Tools.new(config["economy"])
 	pushback = Pushback.new(config["pushback"])
 	# Not `Place.new` itself: that doesn't compile in an exported release (#98).
 	register_kind("place", func() -> Entity: return Place.new())
 	register_kind("villager", _new_villager.bind(config["pushback"]))
-	world_id = Crypto.new().generate_random_bytes(8).hex_encode()
+	world_id = fixed_id
+	if world_id.is_empty():
+		world_id = Crypto.new().generate_random_bytes(8).hex_encode()
 
 
 ## With what everyone feels about the god at first, also for villagers from a save
@@ -177,6 +189,8 @@ func step() -> void:
 	if routine != null:
 		routine.step(self)
 	techs.step(self)
+	tiredness.step(self)
+	accidents.step(self)
 	if calendar.minute_of_day(_tick) == 0:
 		midnight.emit(self)
 

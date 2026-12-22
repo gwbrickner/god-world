@@ -3,12 +3,14 @@ extends SceneTree
 ## decision 0046). Not a test: it takes minutes. Run it with the hazard on and off.
 ##
 ##   godot --headless --path sim -s <this file> -- <game years> '<changes to the config>'
+##       [<any word, for other luck> [<villagers, 15 without it>]]
 ##
 ## The changes are JSON, like '{"accidents": {"on": false}}'.
 
 const DAY := 1440
 const DAYS_PER_YEAR := 40
 
+var _at_first := 0
 var _deaths: Dictionary[String, int] = {}
 var _events: Dictionary[String, int] = {}
 
@@ -19,8 +21,13 @@ func _initialize() -> void:
 	var changes: Dictionary = JSON.parse_string(args[1]) if args.size() > 1 else {}
 	# Loaded here because it isn't part of the project folder.
 	var here: String = get_script().resource_path.get_base_dir()
-	var village: RefCounted = load(here.path_join("big_village.gd")).new(changes)
+	var village: RefCounted = load(here.path_join("big_village.gd")).new(
+		changes,
+		args[2] if args.size() > 2 else "big village",
+		args[3].to_int() if args.size() > 3 else 15
+	)
 	var world: RefCounted = village.world
+	_at_first = world.entities_of("villager").size()
 	world.died.connect(
 		func(_w: RefCounted, one: Dictionary, _m: Array) -> void: _add(_deaths, one["cause"])
 	)
@@ -42,8 +49,13 @@ func _initialize() -> void:
 			away += int(world.ageing.stays_home(villager))
 	var sorted := food.duplicate()
 	sorted.sort()
-	print("RESULT %s" % JSON.stringify(changes))
-	print("  villagers: 15 -> %d, deaths %s" % [world.entities_of("villager").size(), _deaths])
+	print("RESULT %s %s" % [JSON.stringify(changes), world.world_id])
+	print(
+		(
+			"  villagers: %d -> %d, deaths %s"
+			% [_at_first, world.entities_of("villager").size(), _deaths]
+		)
+	)
 	print(
 		(
 			"  days of food: lowest %.1f, middle %.1f, at the end %.1f"

@@ -136,3 +136,7 @@ Adding an optional field isn't a breaking change. Removing or renaming a field, 
 ### Techs (phase 8)
 
 #310, decision 0045. `techs` is sent after `world_static`, and again whenever it changes, at most once a game hour. `known` lists the techs the village knows in the order learned (`id`, `label`, `line`, `tick`). `learnable` lists the techs whose `requires` are all known, with `progress` (0 up to `cost`). A learned tech also adds a `history` entry of kind `tech`.
+
+### Injured (phase 7.5)
+
+#316, decision 0046. `health` in `snapshot` and `villager_detail` can be `injured`: hurt at work and resting at home for a few days.

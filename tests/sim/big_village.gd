@@ -1,7 +1,8 @@
 extends RefCounted
-## A village of 15 for long runs without a model: 11 adults, 2 children and 2 elders. Without a
-## model nobody courts, so there are no births, and their ages are held where they are, because
-## otherwise the village would die out. Only hunger and hazards can shrink it.
+## A village of 15, or more, for long runs without a model: 11 adults, 2 children and 2 elders, and
+## more like them. Without a model nobody courts, so there are no births, and their ages are held
+## where they are, because otherwise the village would die out. Only hunger and hazards can
+## shrink it.
 
 const Content := preload("res://content.gd")
 const NewWorld := preload("res://new_world.gd")
@@ -17,20 +18,22 @@ var world: World
 var _ages: Dictionary[String, float] = {}
 
 
-## `changes` go over content/config/world.json, like {"accidents": {"on": false}}.
-func _init(changes: Dictionary) -> void:
+## `changes` go over content/config/world.json, like {"accidents": {"on": false}}. Another `luck`
+## is another world: the same one is as lucky with a hazard on as off.
+func _init(changes: Dictionary, luck := "big village", villagers := VILLAGERS) -> void:
 	var config := Content.load_object("config", "world").duplicate(true)
 	for block: String in changes:
 		config[block].merge(changes[block], true)
 	config["births"]["max_villagers"] = 0
 	config["ageing"]["death_chance_per_year"] = 0.0
 	world = NewWorld.create(config)
+	world.world_id = luck
 	NewWorld.populate(world)
-	for i in VILLAGERS - world.entities_of("villager").size():
+	for i in villagers - world.entities_of("villager").size():
 		var villager: Villager = world.spawn("villager", "extra_%d" % i)
 		var state: Dictionary = world.entities["jory"].save_state().duplicate(true)
 		state.merge({"name": "Extra %d" % i, "family": "extra_%d" % i, "parents": []}, true)
-		state.merge({"house": HOMES[i % HOMES.size()], "age": NEW_AGES[i]}, true)
+		state.merge({"house": HOMES[i % HOMES.size()], "age": NEW_AGES[i % NEW_AGES.size()]}, true)
 		villager.load_state(state)
 	for villager: Villager in world.entities_of("villager"):
 		_ages[villager.id] = villager.age

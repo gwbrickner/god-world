@@ -91,6 +91,20 @@ func step(world: RefCounted) -> void:
 	work.trades.step(world)
 
 
+## The minute the night ends.
+func is_waking_time(world: RefCounted) -> bool:
+	return world.calendar.minute_of_day(world.tick) == _sleep_to
+
+
+## What they're doing, also while they look after someone, or "" on the way to it.
+func doing_of(villager: Villager, world: RefCounted) -> String:
+	return _doing_while_caring(villager, world) if _cares(villager) else villager.doing()
+
+
+func is_very_hungry(villager: Villager) -> bool:
+	return _shortfall(villager, EAT, _urgent_need_below) > 0.0
+
+
 func is_bedtime(minute_of_day: int) -> bool:
 	if _sleep_from <= _sleep_to:
 		return minute_of_day >= _sleep_from and minute_of_day < _sleep_to
@@ -98,7 +112,7 @@ func is_bedtime(minute_of_day: int) -> bool:
 
 
 func _change_needs(villager: Villager, world: RefCounted) -> void:
-	var doing := _doing_while_caring(villager, world) if _cares(villager) else villager.doing()
+	var doing := doing_of(villager, world)
 	for need in _needs:
 		var id: String = need["id"]
 		if id not in villager.needs:
@@ -156,15 +170,14 @@ func hunger_a_day() -> float:
 	return sum
 
 
-## How fast they work, as a share of the usual: slower while they're very hungry, or a child.
-## Known techs can make a job faster (#310). In small exact steps, because it's added up every
-## minute, and a save has to have exactly the same sum.
+## How fast they work, as a share of the usual: slower while they're very hungry, tired (#316)
+## or a child. Known techs can make a job faster (#310). In small exact steps, because it's
+## added up every minute, and a save has to have exactly the same sum.
 func work_pace(villager: Villager, world: RefCounted) -> float:
-	var is_hungry := _shortfall(villager, EAT, _urgent_need_below) > 0.0
-	var known: float = world.techs.work_speed(villager.job)
-	return snappedf(
-		work.pace_of(villager) * known * (_hungry_pace if is_hungry else 1.0), PACE_STEP
-	)
+	var pace: float = work.pace_of(villager) * world.techs.work_speed(villager.job)
+	pace *= world.tiredness.work_factor(villager)
+	pace *= _hungry_pace if is_very_hungry(villager) else 1.0
+	return snappedf(pace, PACE_STEP)
 
 
 ## Asks for a plan when they get up, and forgets what's left of it at bedtime.
@@ -312,7 +325,7 @@ func _is_caring(villager: Villager, world: RefCounted) -> bool:
 	if villager.is_walking():
 		return true
 	var ill := world.entities.get(villager.order["target"]) as Villager
-	if ill == null or ill.ill_until == 0:
+	if ill == null or not ill.needs_care:
 		return false  # over, see _is_under_orders()
 	if _score(villager, EAT, world) > FREE_TIME_SCORE and villager.meal <= 0.0:
 		Meals.bring_to(villager, FULL - _shortfall(villager, EAT, FULL), world)
@@ -345,7 +358,7 @@ func _stay_home(villager: Villager, world: RefCounted) -> void:
 		return
 	if villager.activity == EAT and _shortfall(villager, EAT, FULL) > 0.0:
 		return
-	villager.activity = SLEEP if villager.is_ill else IDLE
+	villager.activity = SLEEP if villager.is_unwell else IDLE
 	var hunger := FULL - _shortfall(villager, EAT, FULL)
 	if _score(villager, EAT, world) > FREE_TIME_SCORE and Meals.bring_to(villager, hunger, world):
 		villager.activity = EAT

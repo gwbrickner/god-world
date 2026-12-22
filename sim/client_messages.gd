@@ -218,7 +218,7 @@ static func villager_detail(
 static func activity_text(villager: Villager, world: RefCounted) -> String:
 	if not villager.order.is_empty() or villager.activity in [Work.WORK, Meals.FORAGE]:
 		return _duty_text(villager, world)
-	if villager.is_ill or villager.activity in ["funeral", "wedding"]:
+	if villager.is_unwell or villager.activity in ["funeral", "wedding"]:
 		return _special_text(villager, world)
 	if villager.activity == "wander" and not villager.goals.is_empty():
 		return _goal_text(villager, world)
@@ -237,7 +237,16 @@ static func _special_text(villager: Villager, world: RefCounted) -> String:
 		return _wedding_text(villager, world)
 	if villager.is_walking() or villager.activity == "eat":
 		return _walking_text(villager, world) if villager.is_walking() else "eating"
-	return "sick from hunger" if villager.is_starving else "ill in bed"
+	return {"starving": "sick from hunger", "ill": "ill in bed", "injured": "hurt, in bed"}[_health(
+		villager
+	)]
+
+
+## The worst of what keeps them in bed.
+static func _health(villager: Villager) -> String:
+	if villager.is_starving:
+		return "starving"
+	return "ill" if villager.is_ill else "injured"
 
 
 static func _funeral_text(villager: Villager, world: RefCounted) -> String:
@@ -427,8 +436,8 @@ static func _current_state(villager: Villager, world: RefCounted) -> Dictionary:
 	}
 	if Jobs.exists(villager.job):
 		state["job"] = Jobs.label(villager.job)
-	if villager.is_ill:
-		state["health"] = "starving" if villager.is_starving else "ill"
+	if villager.is_unwell:
+		state["health"] = _health(villager)
 	var expecting: Dictionary = world.births.describe(villager)
 	if not expecting.is_empty():
 		state["expecting"] = expecting

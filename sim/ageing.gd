@@ -69,7 +69,7 @@ func is_small(villager: Villager) -> bool:
 
 ## Whether they're looked after at home, and don't choose what to do.
 func stays_home(villager: Villager) -> bool:
-	return is_small(villager) or villager.is_ill
+	return is_small(villager) or villager.is_unwell
 
 
 ## Children only think about their day, and only now and then.

@@ -113,7 +113,7 @@ func sweetheart_of(villager: Villager, world: RefCounted) -> Villager:
 ## turns by the day in who decides where to go. Null if it's their turn.
 func date_of(villager: Villager, world: RefCounted) -> Villager:
 	var other := sweetheart_of(villager, world)
-	if other == null or other.is_ill or not other.order.is_empty():
+	if other == null or other.is_unwell or not other.order.is_empty():
 		return null
 	var is_first_today: bool = world.calendar.days_elapsed(world.tick) % 2 == 0
 	var decides := is_first_today == (villager.id < other.id)

@@ -31,7 +31,7 @@ done
 # Each run has its own user:// folder, since some files use the same names in it.
 run() { # <number> <files, with commas between them>
   XDG_DATA_HOME="$LOGS/data$1" timeout 300 "$GODOT" --headless --path "$ROOT/sim" -s res://addons/gut/gut_cmdln.gd \
-    -gtest="$2" -gexit -gdisable_colors >"$LOGS/$1" 2>&1
+    -gpre_run_script="$ROOT/tests/sim/same_luck.gd" -gtest="$2" -gexit -gdisable_colors >"$LOGS/$1" 2>&1
   echo $? >"$LOGS/$1.status"
 }
 

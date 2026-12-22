@@ -177,10 +177,14 @@ func healer_bonus(carer: Villager) -> float:
 	return _rules["healer_bonus"] if Jobs.kind_of(carer.trade) == Jobs.HEAL else 0.0
 
 
-## The nearest healer who is free goes to whoever is ill and has nobody with them.
+## The nearest healer who is free goes to whoever is ill or hurt and has nobody with them, the
+## gravely ill first.
 func _send_healers(world: RefCounted) -> void:
-	for ill: Villager in world.entities_of("villager"):
-		if ill.ill_until == 0 or ill.is_walking() or _has_carer(ill, world):
+	var everyone: Array = world.entities_of("villager")
+	var in_need: Array = everyone.filter(func(v: Villager) -> bool: return v.ill_until > 0)
+	in_need += everyone.filter(func(v: Villager) -> bool: return v.ill_until == 0 and v.needs_care)
+	for ill: Villager in in_need:
+		if ill.is_walking() or _has_carer(ill, world):
 			continue
 		var free: Array = world.entities_of("villager").filter(_is_free_healer.bind(ill, world))
 		for healer: Villager in free:
@@ -204,7 +208,8 @@ static func _has_carer(ill: Villager, world: RefCounted) -> bool:
 	)
 
 
-## Not one the god has given another job.
+## Not one the god has given another job. They leave someone who is only hurt for the gravely
+## ill.
 static func _is_free_healer(villager: Villager, ill: Villager, world: RefCounted) -> bool:
 	return (
 		villager != ill
@@ -212,6 +217,13 @@ static func _is_free_healer(villager: Villager, ill: Villager, world: RefCounted
 		and world.routine.work.is_worker(villager)
 		and not world.ageing.stays_home(villager)
 		and not (villager.has_fixed_job and villager.job != villager.trade)
-		and villager.order.is_empty()
+		and (villager.order.is_empty() or _can_leave(villager, ill, world))
 		and villager.considering.is_empty()
 	)
+
+
+static func _can_leave(healer: Villager, ill: Villager, world: RefCounted) -> bool:
+	if ill.ill_until == 0 or not healer.order.get("is_own", false):
+		return false
+	var patient := world.entities.get(healer.order.get("target", "")) as Villager
+	return healer.order["id"] == Ageing.CARE_FOR and patient != null and patient.ill_until == 0

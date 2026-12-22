@@ -54,9 +54,10 @@ var _orders := Orders.new()
 var _orders_given := 0
 
 ## Over the first DAYS_COUNTED days, before anyone gets orders: villager id -> game
-## minutes spent working and wandering, and how many talks there were.
+## minutes spent working and wandering, who was in bed, and how many talks there were.
 var _worked: Dictionary[String, int] = {}
 var _wandered: Dictionary[String, int] = {}
+var _in_bed: Dictionary[String, bool] = {}
 var _talks := 0
 
 ## Food that spoiled, and all that was used up a tick ago.
@@ -77,6 +78,7 @@ func _soak(save_dir: String) -> bool:
 	var invariants_script: GDScript = load(here.path_join("invariants.gd"))
 	var config := Content.load_object("config", "world")
 	var world := NewWorld.create(config)
+	world.world_id = "soak"  # the same luck every time
 	var island_problem := NewWorld.populate(world)
 	if not island_problem.is_empty():
 		printerr("SOAK FAIL: can't make the island: %s" % island_problem)
@@ -183,6 +185,8 @@ func _count_talks(world: World) -> void:
 
 func _count_minutes(world: World) -> void:
 	for villager: Villager in world.entities_of("villager"):
+		if villager.is_unwell:
+			_in_bed[villager.id] = true
 		var counts := _worked if villager.activity == "work" else _wandered
 		if villager.activity in ["work", "wander"]:
 			counts[villager.id] = counts.get(villager.id, 0) + 1
@@ -193,8 +197,8 @@ func _count_minutes(world: World) -> void:
 func _without_work_or_free_time(world: World) -> PackedStringArray:
 	var problems := PackedStringArray()
 	for villager: Villager in world.entities_of("villager"):
-		if world.ageing.is_small(villager):
-			continue  # born since, and at home all day
+		if world.ageing.is_small(villager) or villager.id in _in_bed:
+			continue  # born since, or ill or hurt: at home all day
 		var worked: float = _worked.get(villager.id, 0) / 60.0 / DAYS_COUNTED
 		var free: float = _wandered.get(villager.id, 0) / 60.0 / DAYS_COUNTED
 		var is_worker: bool = world.routine.work.is_worker(villager)
@@ -262,12 +266,20 @@ func _move_goods(world: World) -> void:
 				stores.put(villager, item, 5, world)
 
 
+## Nobody who is in bed gets one by name.
 func _give_order(world: World) -> String:
 	var order: Dictionary = ORDERS[_orders_given % ORDERS.size()].duplicate()
 	_orders_given += 1
 	if order.has("for"):
 		order["until_tick"] = world.tick + order["for"]
 		order.erase("for")
+	if order["scope"].has("villagers"):
+		var up: Array = order["scope"]["villagers"].filter(
+			func(id: String) -> bool: return not world.entities[id].is_unwell
+		)
+		order["scope"] = {"villagers": up}
+		if up.is_empty():
+			return ""
 	return _orders.hand_out(order, world)
 
 
