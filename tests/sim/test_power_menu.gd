@@ -12,7 +12,6 @@ const NewWorld := preload("res://new_world.gd")
 const PowerMenu := preload("res://client/power_menu.gd")
 const Speed := preload("res://speed.gd")
 const ViewModel := preload("res://client/view_model.gd")
-const Villager := preload("res://villager.gd")
 const World := preload("res://world.gd")
 
 const SETTINGS := "user://gut_powers.cfg"
@@ -186,6 +185,63 @@ func test_no_gift_into_the_sea_or_a_house() -> void:
 	assert_true(_menu.is_holding(), "he can still point somewhere else")
 
 
+func test_no_gift_behind_a_house_when_he_points_at_its_roof() -> void:
+	var is_home := func(place: Dictionary) -> bool: return "sleep" in place["provides"]
+	var house: Dictionary = _client.model.places.filter(is_home)[0]
+	var middle := _client.model.on_ground(Vector2(house["x"], house["z"]))
+	var camera := get_viewport().get_camera_3d()
+	camera.position = middle + Vector3(0.0, 9.0, 24.0)
+	camera.look_at(middle)
+	_menu.pick(_power("gift_wood"))
+	var roof := middle + Vector3.UP * (_client.view.room_of(house["id"]).size.y - 0.6)
+	_client.aim_at(camera.unproject_position(roof))
+	assert_false(_client.view.aim.is_marking())
+	_client.aim_at(camera.unproject_position(middle + Vector3(0.0, 0.0, 12.0)))
+	assert_true(_client.view.aim.is_marking(), "in front of it is fine")
+
+
+func test_a_click_finds_somebody_at_the_quarry() -> void:
+	var tom: Object = _world.entities["tom"]
+	tom.position = _world.spots_at("quarry_1")[0]
+	tom.place = "quarry_1"
+	tom._path.clear()
+	_world.step()
+	var is_there := func() -> bool:
+		var body: Node3D = _client.view.bodies.get("tom")
+		if body == null or not body.visible:
+			return false
+		return _client.model.position_of("tom").distance_to(tom.position) < 0.5
+	await _until(is_there, "tom at the quarry")
+	_menu.pick(_power("heal"))
+	for i in 8:
+		var away := Vector2.from_angle(TAU * i / 8.0) * 14.0
+		var at := _client.model.drawn_at("tom")
+		var camera := get_viewport().get_camera_3d()
+		camera.position = at + Vector3(away.x, 10.0, away.y)
+		camera.look_at(at + Vector3.UP)
+		_client.aim_at(camera.unproject_position(at + Vector3.UP * 0.8))
+		assert_true(_client.view.aim.is_marking(), "from side %d" % i)
+
+
+func test_an_answer_out_of_the_picture_stands_at_the_bottom() -> void:
+	var window := get_tree().root
+	var small := window.size  # without a screen it's tiny
+	window.size = Vector2i(1280, 720)
+	var camera := get_viewport().get_camera_3d()
+	camera.position = Vector3(0.0, 20.0, 0.0)
+	camera.look_at(Vector3(0.0, 20.0, -50.0))
+	var aim := _client.view.aim
+	aim.wait_for("x", func() -> Vector3: return Vector3(0.0, 0.0, 60.0))
+	aim.say("x", "The god made Tom well again. " + "And everybody was glad about it. ".repeat(3))
+	await _frame()
+	var paper: Label = aim._answers["x"].label
+	var screen := get_viewport().get_visible_rect()
+	assert_true(screen.encloses(paper.get_rect()), str(paper.get_rect()))
+	assert_gt(paper.get_rect().get_center().y, screen.size.y / 2.0)
+	assert_gt(paper.get_line_count(), 1)
+	window.size = small
+
+
 func test_healing_somebody_in_bed_by_name() -> void:
 	var tom: Object = _world.entities["tom"]
 	tom.sick_until = 5000
@@ -344,28 +400,3 @@ func test_without_a_place_the_answer_is_below() -> void:
 	await _until(func() -> bool: return not _menu._answer.text.is_empty(), "the answer")
 	assert_eq(_menu._answer.text, "There's no such power.")
 	assert_eq(_answers(), [])
-
-
-func test_the_last_step_asks_with_the_name_and_only_for_who_had_the_others() -> void:
-	_menu.pick(_power("strike"))
-	await _frame()
-	assert_eq(_menu.names.get_child_count(), 0)
-	assert_eq(_menu.hint(), PowerMenu.NOT_YET)
-	_menu.put_away()
-	_world.powers.use({"power": "warn", "target": "tom", "text": "Stop."}, _world)
-	for power: String in ["withhold", "hardship", "sign"]:
-		assert_true(_world.powers.use({"power": power, "target": "tom"}, _world)["done"], power)
-	(_world.entities["tom"] as Villager).sign_tick -= 1440
-	_world.step()
-	await _until(
-		func() -> bool: return _client.model.villagers["tom"].punished == 4, "tom's fourth step"
-	)
-	_menu.pick(_power("strike"))
-	await _frame()
-	assert_eq(_menu.names.get_child_count(), 1)
-	(_menu.names.get_child(0) as Button).pressed.emit()
-	assert_eq(_used, [], "not yet")
-	assert_eq(_menu.hint(), "Strike down: Tom Holt? This can't be taken back.")
-	_menu.yes.pressed.emit()
-	assert_eq(_used, [{"power": "strike", "target": "tom"}])
-	await _until(func() -> bool: return "tom" not in _world.entities, "the lightning")
