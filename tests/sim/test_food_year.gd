@@ -99,7 +99,8 @@ func test_fields_go_by_what_the_wild_does_not_give() -> void:
 
 func test_full_stores_are_no_reason_to_wait_forever() -> void:
 	_live_on(4.0, 4.0, 0.0)  # for 7 people with some to spare, and there are 8
-	_world.stores.make(_world.entities["tom"], "food", 5000)
+	for counts: Dictionary in [_world.entities["food_store"].stock, _world.stores.made]:
+		counts["food"] = 5000
 	assert_gt(_world.farming.days_of_food(_world), 100.0)
 	assert_true(_world.farming.needs_crops(_world), "one more field, so that they can grow")
 	_live_on(8.0, 8.0, 0.0)
