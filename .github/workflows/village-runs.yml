@@ -1,0 +1,134 @@
+# Long village runs without a model (tests/sim/year.gd), one job for each world, so that they don't
+# need the dev server. Only started by hand: `gh workflow run village-runs.yml -f branch=... -f years=2`.
+# It reads the repo and nothing else. Inputs only reach the scripts through env, after
+# infra/village_runs.py has checked them.
+name: village runs
+
+on:
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: branch of this repo to run
+        required: true
+        default: main
+      years:
+        description: game years (1 to 20)
+        default: "2"
+      people:
+        description: how many villagers, one or more numbers (5 to 60)
+        default: "15 30"
+      seeds:
+        description: one or more words, each for a world with other luck
+        default: "ada"
+      food:
+        description: days of food to start with (0 to 60, 0 for the usual), once friendships are in
+        default: "0"
+      changes:
+        description: changes to the config, as JSON
+        default: "{}"
+
+permissions:
+  contents: read
+
+# One set at a time, so that PR checks still get runners. GitHub keeps only one more waiting.
+concurrency:
+  group: village-runs
+
+env:
+  # Keep in step with ci.yml.
+  GODOT_VERSION: 4.7.2-stable
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      worlds: ${{ steps.plan.outputs.worlds }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - name: Check the inputs and list the worlds
+        id: plan
+        env:
+          YEARS: ${{ inputs.years }}
+          PEOPLE: ${{ inputs.people }}
+          SEEDS: ${{ inputs.seeds }}
+          FOOD: ${{ inputs.food }}
+          CHANGES: ${{ inputs.changes }}
+        run: python3 infra/village_runs.py plan >> "$GITHUB_OUTPUT"
+
+  run:
+    name: ${{ matrix.world.people }} people, ${{ matrix.world.seed }}
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        world: ${{ fromJSON(needs.plan.outputs.worlds) }}
+    env:
+      YEARS: ${{ matrix.world.years }}
+      PEOPLE: ${{ matrix.world.people }}
+      SEED: ${{ matrix.world.seed }}
+      FOOD: ${{ matrix.world.food }}
+      CHANGES: ${{ matrix.world.changes }}
+    steps:
+      # refs/heads/ so that it's always a branch of this repo, never a commit from a fork.
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: refs/heads/${{ inputs.branch }}
+          path: village
+          persist-credentials: false
+
+      # The table comes from the workflow's own copy, so that it works for older branches too.
+      - uses: actions/checkout@v7.0.1
+        with:
+          path: tools
+          persist-credentials: false
+
+      # Only read: a run executes a branch's code, so it never writes the cache that CI uses.
+      - name: Godot from the cache
+        id: godot-cache
+        uses: actions/cache/restore@v6.1.0
+        with:
+          path: ~/godot
+          key: godot-${{ env.GODOT_VERSION }}-linux-x86_64
+
+      - name: Download Godot
+        if: steps.godot-cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/godot && cd ~/godot
+          zip="Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          base="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}"
+          curl -fsSLO "$base/$zip"
+          curl -fsSLO "$base/SHA512-SUMS.txt"
+          grep " $zip\$" SHA512-SUMS.txt | sha512sum -c -
+          unzip -q "$zip"
+          mv "Godot_v${GODOT_VERSION}_linux.x86_64" godot
+          rm "$zip"
+
+      - name: Run the village
+        working-directory: village
+        run: |
+          set -o pipefail
+          ~/godot/godot --headless --path sim --import > /dev/null 2>&1 || true
+          ~/godot/godot --headless --path sim -s "$PWD/tests/sim/year.gd" -- \
+            "$YEARS" "$CHANGES" "$SEED" "$PEOPLE" "$FOOD" 2>&1 | tee ../run.log
+
+      - name: Table
+        if: always()
+        run: |
+          COMMIT="$(git -C village rev-parse --short HEAD)" \
+            python3 tools/infra/village_runs.py table run.log > result.md
+          cat result.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep the results
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: village-${{ matrix.world.people }}-${{ matrix.world.seed }}
+          path: |
+            run.log
+            result.md
+          retention-days: 14
