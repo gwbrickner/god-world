@@ -59,8 +59,8 @@ OTHERS = ["building_site", "grave", "scaffold", "open_fire", "lead", "adult", "e
 # What comes out on a big day. big_days.json says what stands where.
 OTHERS += ["flower_arch", "garland", "string", "paper_lantern", "pennant", "banner", "banner_cloth"]
 OTHERS += ["long_table", "long_bench", "stage", "candles", "bouquet"]
-# What people carry has the name of its item, except for these.
-OTHER_NAMES = {"lamp_oil": "oil"}
+# Models have the name of their content file, except for these.
+OTHER_NAMES = {"lamp_oil": "oil", "pen": "animal_pen"}
 # The look test's classes, and their files.
 CLASSES = {
     "Palette": "palette",

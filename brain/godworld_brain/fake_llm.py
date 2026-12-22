@@ -46,7 +46,9 @@ class FakeLLM(LLM):
 
         return cls(play)
 
-    async def ask(self, messages: list[dict], schema: dict, max_tokens: int = MAX_TOKENS) -> Reply:
+    async def ask(
+        self, messages: list[dict], schema: dict, max_tokens: int = MAX_TOKENS, can_wait: bool = False
+    ) -> Reply:
         self.asked.append(Asked(messages, schema, max_tokens))
         if callable(self._script):
             answer = self._script(messages, schema)
