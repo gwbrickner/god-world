@@ -39,16 +39,17 @@ func _until(hour: int, minute: int) -> void:
 
 
 func _in_house(id: String) -> Dictionary:
-	return Households.describe(_world).filter(func(house: Dictionary) -> bool: return house["place"] == id)[0]
+	for house: Dictionary in Households.describe(_world):
+		if house["place"] == id:
+			return house
+	return {}
 
 
 func _asleep() -> int:
-	return (
-		_world
-		. entities_of("villager")
-		. filter(func(villager: Villager) -> bool: return villager.activity == "sleep")
-		. size()
-	)
+	var count := 0
+	for villager: Villager in _world.entities_of("villager"):
+		count += int(villager.activity == "sleep")
+	return count
 
 
 func test_houses_with_oil_sit_up_and_the_others_go_to_bed() -> void:
