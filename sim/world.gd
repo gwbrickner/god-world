@@ -407,8 +407,13 @@ func restore(saved: Dictionary) -> String:
 	self_build.stopped.clear()
 	for building: String in saved.get("self_build_stopped", {}):
 		self_build.stopped[building] = int(saved["self_build_stopped"][building])
-	Looks.give_all(self)  # new in #382
+	if saved["entities"].any(_knows_no_looks):  # new in #382
+		Looks.give_all(self)
 	return ""
+
+
+static func _knows_no_looks(row: Dictionary) -> bool:
+	return row["kind"] == "villager" and "looks" not in row["state"]
 
 
 ## The spots with nobody else on them or on their way there.
