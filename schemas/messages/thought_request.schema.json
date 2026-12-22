@@ -137,6 +137,16 @@
             "maxLength": 60
           },
           "description": "phase 7 (#288): names of the dead they're mourning. Left out when there's nobody."
+        },
+        "habits": {
+          "type": "array",
+          "maxItems": 2,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "description": "phase 7.5 (#320, decision 0046): what they do about every day at the same time, like \"goes to the well at dusk\". Left out without any."
         }
       }
     },
