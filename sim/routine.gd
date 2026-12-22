@@ -175,7 +175,7 @@ func hunger_a_day() -> float:
 ## added up every minute, and a save has to have exactly the same sum.
 func work_pace(villager: Villager, world: RefCounted) -> float:
 	var pace: float = work.pace_of(villager) * world.techs.work_speed(villager.job)
-	pace *= world.tiredness.work_factor(villager)
+	pace *= world.tiredness.work_factor(villager) * world.guilds.speed_of(villager, world)
 	pace *= _hungry_pace if is_very_hungry(villager) else 1.0
 	return snappedf(pace, PACE_STEP)
 

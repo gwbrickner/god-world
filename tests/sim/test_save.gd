@@ -118,6 +118,7 @@ func test_save_format_v6() -> void:
 				"value": '{"families":{},"feuding":[],"flared_day":-1,"people":{}}',
 				"type": "text"
 			},
+			{"key": "guilds", "value": "{}", "type": "text"},
 			{"key": "has_starting_stock", "value": "0", "type": "text"},
 			{"key": "is_outbreak", "value": "0", "type": "text"},
 			{"key": "reputation", "value": '{"scores":{},"today":{}}', "type": "text"},

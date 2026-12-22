@@ -64,6 +64,7 @@ const Tools := preload("res://tools.gd")
 const SelfBuild := preload("res://self_build.gd")
 const Evenings := preload("res://evenings.gd")
 const Feuds := preload("res://feuds.gd")
+const Guilds := preload("res://guilds.gd")
 const Habits := preload("res://habits.gd")
 const Reputation := preload("res://reputation.gd")
 const Rats := preload("res://rats.gd")
@@ -117,6 +118,7 @@ var evenings: Evenings
 var habits: Habits
 var reputation: Reputation
 var feuds: Feuds
+var guilds: Guilds
 var tiredness: Tiredness
 var accidents: Accidents
 var diet: Diet
@@ -173,6 +175,7 @@ func _init(config: Dictionary) -> void:
 	habits = Habits.new(config)
 	reputation = Reputation.new(config)
 	feuds = Feuds.new(config)
+	guilds = Guilds.new(config)
 	tiredness = Tiredness.new(config)
 	accidents = Accidents.new(config)
 	diet = Diet.new(config)
@@ -217,6 +220,7 @@ func step() -> void:
 	techs.step(self)
 	reputation.step(self)
 	feuds.step(self)
+	guilds.step(self)
 	tiredness.step(self)
 	accidents.step(self)
 	sickness.step(self)
@@ -361,6 +365,7 @@ func restore(saved: Dictionary) -> String:
 	farming.load_seed(saved.get("seed", {}))  # new in #318
 	reputation.load_state(saved.get("reputation", {}), self)  # new in #338
 	feuds.load_state(saved.get("feuds", {}))  # new in #339
+	guilds.masters = saved.get("guilds", {}).duplicate()  # new in #340
 	sickness.is_outbreak = saved.get("is_outbreak", false)  # new in #317
 	self_build.is_on = saved.get("self_build_on", self_build.is_on)  # new in #302
 	return ""

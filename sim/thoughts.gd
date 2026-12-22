@@ -126,6 +126,9 @@ func _describe(villager: Villager, world: World) -> Dictionary:
 		described["mourning"] = villager.mourning.keys()
 	if not villager.habits.is_empty():
 		described["habits"] = Habits.texts(villager, world)
+	var guild: String = world.guilds.text(villager, world) if world.routine != null else ""
+	if not guild.is_empty():
+		described["guild"] = guild
 	var known_for: String = world.reputation.text(villager, world)
 	if not known_for.is_empty():
 		described["reputation"] = known_for

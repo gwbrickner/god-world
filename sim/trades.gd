@@ -48,7 +48,7 @@ func _init(config: Dictionary) -> void:
 func step(world: RefCounted) -> void:
 	for villager: Villager in world.entities_of("villager"):
 		if not villager.trade.is_empty() and is_at_it(villager):
-			_practise(villager, world.calendar.days_elapsed(world.tick))
+			_practise(villager, world.calendar.days_elapsed(world.tick), world)
 	if world.tick % MINUTES_PER_HOUR == 0:
 		_send_healers(world)
 
@@ -71,6 +71,7 @@ func pick(workers: Array, world: RefCounted) -> void:
 			var fits: float = SHORT_WEIGHT * short[id] / (1 + taken) - TAKEN_WEIGHT * taken
 			for villager: Villager in without:
 				var score := fits + _likes(villager, id, world)
+				score += world.guilds.welcome(villager, id, short[id], world)
 				if score > most:
 					best = villager
 					trade = id
@@ -163,13 +164,13 @@ static func is_working_at(villager: Villager, job: String) -> bool:
 	return villager.task.get("id") == work.get(kind, "")
 
 
-static func _practise(villager: Villager, today: int) -> void:
+static func _practise(villager: Villager, today: int, world: RefCounted) -> void:
 	if villager.practice_day != today:
 		villager.practice_day = today
 		villager.practice_minutes = 0
 	villager.practice_minutes += 1
 	if villager.practice_minutes == PRACTICE_MINUTES:
-		villager.practice_days += 1
+		villager.practice_days += 2 if world.guilds.is_taught(villager, today, world) else 1
 
 
 ## What a healer adds to the chance that someone recovers.
