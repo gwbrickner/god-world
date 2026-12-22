@@ -47,6 +47,7 @@ MEADOW = ["grass", "grass_02", "grass_03", "ground_tuft", "fern", "fern_02", "ro
 FLOWERS = ["daisy", "poppy", "buttercup", "daisies", "poppies", "buttercups", "cornflowers", "yarrow"]
 LITTER = ["leaf_drift", "fallen_branch", "toadstools"]
 ALIVE = ["butterfly", "sparrow"]
+DREAM = ["dream_cloud", "dream_star"]
 # How many columns a UV counts in, whatever the palette has by now: COLUMNS in kit.py.
 COLUMNS = 180
 

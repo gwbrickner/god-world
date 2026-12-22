@@ -388,6 +388,26 @@ glimmer.end()                                                    # it fades and 
 
 `-- --day=gifts --shots=gifts` saves `shots/gifts.jpg`.
 
+## Weather that he makes, omens and dreams
+
+```gdscript
+_mood.gather()              # rain, snow or a storm: clouds close in from the horizon until they meet overhead
+_mood.part()                # a clear sky: they open overhead and draw back
+_mood.show_omen(true)       # strange lights in the sky, until `false`
+var dream := Dream.new(_models, _palette)
+house.add_child(dream)
+dream.position.y = 4.6      # the ridge of the roof
+dream.end()                 # they wake up
+```
+
+- **Clouds** take 10 seconds, or as many as you say. Call it when the look begins to change to the new
+  weather, and let that take about as long, so that the land gets dark while the sky closes.
+- **An omen** comes and goes in 8 seconds. It's bright at night, soft at dusk and pale by day, and still
+  shines through the clouds of a storm. It says nothing about the weather or the hour: `Mood` adds it to any look.
+- **A dream** is a small cloud with a moon on it and five stars around it. It has room beside most
+  chimneys: move it along the ridge, away from the smoke.
+- `hold(omen, clouds)` stops one moment of the sky for a picture, each from 0 to 1.
+
 ## A house that ages, and a store that fills up
 
 ```gdscript
