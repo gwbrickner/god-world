@@ -208,6 +208,33 @@
         "garland"
       ]
     },
+    "gift_bundle": {
+      "files": [
+        "gift_bundle"
+      ],
+      "states": [
+        "closed",
+        "open"
+      ]
+    },
+    "gift_crate": {
+      "files": [
+        "gift_crate"
+      ],
+      "states": [
+        "closed",
+        "open"
+      ]
+    },
+    "gift_sack": {
+      "files": [
+        "gift_sack"
+      ],
+      "states": [
+        "closed",
+        "open"
+      ]
+    },
     "grass": {
       "files": [
         "grass"
@@ -235,6 +262,22 @@
         "foundation",
         "walls",
         "roof"
+      ]
+    },
+    "house_age": {
+      "files": [
+        "house_age",
+        "house_age_02",
+        "house_age_03",
+        "house_age_04",
+        "house_age_05",
+        "house_age_06",
+        "house_age_07",
+        "house_age_08"
+      ],
+      "states": [
+        "old",
+        "empty"
       ]
     },
     "lamp_oil": {
@@ -325,6 +368,19 @@
         "green"
       ]
     },
+    "pen": {
+      "files": [
+        "animal_pen"
+      ],
+      "stages": [
+        "posts",
+        "fence"
+      ],
+      "states": [
+        "fence",
+        "broken"
+      ]
+    },
     "pennant": {
       "files": [
         "pennant"
@@ -396,6 +452,36 @@
         "stage"
       ]
     },
+    "stock_food": {
+      "files": [
+        "stock_food"
+      ],
+      "states": [
+        "low",
+        "half",
+        "full"
+      ]
+    },
+    "stock_stone": {
+      "files": [
+        "stock_stone"
+      ],
+      "states": [
+        "low",
+        "half",
+        "full"
+      ]
+    },
+    "stock_wood": {
+      "files": [
+        "stock_wood"
+      ],
+      "states": [
+        "low",
+        "half",
+        "full"
+      ]
+    },
     "stone": {
       "files": [
         "stone"
@@ -451,6 +537,11 @@
     "woodpile": {
       "files": [
         "woodpile"
+      ],
+      "states": [
+        "low",
+        "half",
+        "full"
       ]
     },
     "workshop": {

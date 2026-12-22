@@ -47,11 +47,14 @@ Contact sheets show the models side by side with their names, and a villager for
 godot --path art/look_test -- --small-village --shots              # shots/small_village.jpg and small_village_people.jpg
 godot --path art/look_test -- --small-village --evening --look=winter,clear,dusk --shots   # everyone round the well
 godot --path art/look_test res://sheet.tscn -- --sheet=buildings   # shots/sheet_buildings.jpg
+godot --path art/look_test -s icon_sheet.gd                        # shots/sheet_icons.jpg
+godot --path art/look_test res://windows.tscn -- --shots           # shots/windows.jpg and sheet_portraits.jpg
 ```
 
 The sheets are `buildings`, `houses`, `land`, `places`, `gather`, `dig`, `memory`, `people`,
 `people_any`, `people_at_work`, `moves`, `more_moves`, `walks`, `gestures`, `pairs`, `animals`,
-`animal_moves`, `scaffold`, `fire`, `weather`, `weather_trades`, `big_days`, `shore` and `items`.
+`animal_moves`, `ages`, `stores`, `scaffold`, `fire`, `weather`, `weather_trades`, `big_days`, `gifts`,
+`blessings`, `shore` and `items`.
 
 Keys: 1 to 7 change the view, S the season, W the weather, T the time of day, and Space
 steps through all of them. More arguments: `--look=winter,storm,night`,
@@ -89,6 +92,12 @@ With 30 different houses, an earlier version of this village took the same time.
 | `small_village.gd` | What stands in the small village, and who lives there |
 | `model_set.gd` | Puts a model in the scene: paint, levels of detail, wind |
 | `big_days.gd`, `big_days.json` | Puts up a wedding, a festival or a funeral, on any ground. `big_day_checks.gd` checks it |
+| `landing.gd`, `gifts.json` | How a gift from the god comes down, and the picture of it by the well |
+| `blessing.gd` | The light of a blessing, on a person, a field or a building |
+| `ui/draw.py`, `ui/` | Draws the parts of the app's windows and all icons, in the palette's colours |
+| `frames.gd` | Gives the app a window, a button, an icon or a portrait in its ring |
+| `portrait.gd` | Takes a small round picture of any villager |
+| `windows.gd`, `icon_sheet.gd` | A mock-up of the app's windows, and all the icons |
 | `people.gd`, `people.json` | Puts together a villager: size, trade, clothes, hair, colours and pose |
 | `animals.gd`, `animals.json` | Puts an animal in the scene: its coat, what it's doing, hen or rooster. Leans it with a slope |
 | `sheet.gd`, `sheet_*.json` | The contact sheets |
@@ -114,7 +123,7 @@ With 30 different houses, an earlier version of this village took the same time.
 | `weather_fall.gd` | Rain, snow, petals and falling leaves |
 | `scatter.gd` | Where the grass, flowers, bushes and stones go |
 | `shapes.gd` | The ground's shape |
-| `models/` | The models: a `.py` script makes each `.glb`, from the parts in `kit.py`. `shell.py` has walls, roofs, doors and windows for every building. `house.py`, `works.py` (store, workshop, bakery, rack), `land.py` (field, pen, building site, scaffolding) and `places.py` (well, graves, monument) use them. `nature.py` makes the places where people gather, `shore.py` the wreck, the boat and crates, `animals.py` the animals, and `items.py` small things. `people.py` makes the villagers |
+| `models/` | The models: a `.py` script makes each `.glb`, from the parts in `kit.py`. `shell.py` has walls, roofs, doors and windows for every building. `house.py`, `works.py` (store, workshop, bakery, rack), `land.py` (field, pen, building site, scaffolding) and `places.py` (well, graves, monument) use them. `age.py` makes what the years do to a house, and `stocks.py` what a store has piled up around it. `nature.py` makes the places where people gather, `shore.py` the wreck, the boat and crates, `animals.py` the animals, and `items.py` small things. `people.py` makes the villagers |
 | `models/models.json` | What each model is, for the check |
 | `shaders/` | The painted feel (`paint.gdshaderinc`), shared by the models and the ground, the sky, and the beach and the sea |
 | `shots/` | The latest pictures |
@@ -314,6 +323,56 @@ is the third seat on the third thing, and `spot` says where that is.
 `-- --day=festival --shots=festival` saves `shots/festival.jpg`, and it's the same with `wedding` and
 `funeral`. `--look=summer,clear,night` changes the hour, and `--rolling` makes the ground roll.
 
+## A gift, or a blessing
+
+```gdscript
+var gift := _models.place(self, "gift_crate", spot, turn)     # or "gift_sack", or "gift_bundle"
+BigDays.show_only(gift, ["closed"])
+gift.add_child(Landing.new(_palette))                         # it comes down and stands at `spot`
+BigDays.show_only(gift, ["open", "food"])                     # later: or "wood", "stone", "tool"
+
+var blessing := Blessing.new(_palette, Vector3(0.7, 1.2, 0.7))   # as wide, high and deep as what's blessed
+person.add_child(blessing)                                       # it takes itself away
+```
+
+- **All three gifts** have the same sign, a red ribbon and a small sun, so people know who sent them.
+  The sun glows a little in the dark. Every gift can hold every kind of thing.
+- **A landing** takes 2.6 seconds. The gift touches the ground after 0.8, gives a little, blows some
+  dust away, and stands exactly where it was put. People nearby can `look_up` meanwhile.
+- **A blessing** takes 5 seconds: the light comes, small lights rise, and it goes. Around a person or a
+  house the lights rise beside them, over a field everywhere. It never flashes and has no lamp of its
+  own. For a field, give its size and a height of 0.9.
+- Both go by real seconds. In fast speed the game can leave them out.
+- `stop_at(seconds)` holds one moment for a picture.
+
+`-- --day=gifts --shots=gifts` saves `shots/gifts.jpg`.
+
+## A house that ages, and a store that fills up
+
+```gdscript
+var turn := 12.0
+var house := _models.place(self, "house_03", spot, turn)
+BigDays.show_only(house, ["foundation", "walls", "roof", "flowers"])   # brand new; add "worn" later
+var age := _models.place(self, "house_age_03", spot, turn)             # the same number, place and turn
+BigDays.show_only(age, ["old"])                                        # or "empty"
+
+_models.place(self, "storehouse", spot, turn)                          # without its part `goods`
+BigDays.show_only(_models.place(self, "stock_wood", spot, turn), ["half"])
+```
+
+- **A new house is clean.** `worn` has its first cracks, patches and moss, and is on every house after
+  a while. An old one gets `house_age` over it: weathered straw, a mended roof, ivy, and a pole
+  that holds up the wall. Its flowers stay.
+- **`empty` is for a house where nobody lives:** boards over door and windows, a hole in the roof and
+  high weeds. Hide `flowers` with it, and put out the light and the smoke. It has all that `old` has
+  except the mended roof and the pole, so only one of them shows.
+- **Every roof is golden** when it's new (decision 0054). Grey straw comes with the years.
+- **Stocks stand where the storehouse stands,** with the same turn: `stock_wood` along its left wall,
+  `stock_stone` along the right one, `stock_food` at the door. Each is `low`, `half` or `full`, or
+  isn't there at all. A store can have all three, and the door stays free.
+- **`stock_food` stands in for the storehouse's part `goods`,** so hide that one with it.
+- **`woodpile`** has the same three states on top of its `body`.
+
 ## Let the animals move
 
 Animals have `doing` too. All of them `stand`, `walk`, `run`, `eat`, `lie` and `sleep`. A chicken can
@@ -337,6 +396,59 @@ _animals.stand_on(rex, "dog", _ground_at, 40.0)      # at its height, facing 40 
 Each item in `content/items` has a model of the same name. Its part `carried` is what one person
 carries, and `stack` is a pile of it on the ground: show one of them. `food` is a `basket`, plus
 one of `berries`, `nuts`, `mushrooms`, `fish`, `crops` or `meat`.
+
+## Windows, icons and portraits
+
+`ui/draw.py` draws them all as SVG, in the palette's colours. After a change to it or to the palette:
+
+```bash
+uv run python art/look_test/ui/draw.py
+godot --headless --path art/look_test --import
+```
+
+A new icon also needs `svg/scale=2.0` and `mipmaps/generate=true` in its `.import` file, here and in
+the game, so that it's sharp when it's large and calm when it's small.
+
+```gdscript
+panel.add_theme_stylebox_override("panel", Frames.box("paper"))
+Frames.dress(button, "button_yes")            # all four looks: normal, over, down and off
+button.icon = Frames.icon("answers", "yes_light")
+picture.texture = Frames.icon("items", "food")
+```
+
+- Frames that stretch: `paper` for a letter with an inner line, `note` for a page that's pinned up,
+  `board` and `sign` of wood, `ribbon` for a name, `field` to type in, `rule` between two parts, and
+  `button`, `button_yes` and `button_no`. `ui/frames.json` says how far the edges reach, and how much
+  room there is inside.
+- Parts that don't: `seal`, `pin`, and `ring` for a portrait.
+- Icons are named by content id: `items`, `jobs` (the trades), `seasons` and `weather`. `speeds` has
+  the panel's five and `days`, and `answers` has yes and no, dark for paper and light for a button.
+  Something new without an icon gets a plain sack.
+- On `board`, text goes in the `snow` colour, and on `paper` in dark brown.
+
+A portrait comes from the villager's own model, so it always has their clothes and hair:
+
+```gdscript
+var portrait := Portrait.new(palette)   # one for the whole app
+add_child(portrait)
+var model := people.place(portrait.stage, who, Vector3.ZERO)
+var face := await portrait.take(model, who["size"])
+add_child(Frames.face(face, 120))       # in its ring, 120 pixels wide
+```
+
+It has its own light, and night and weather don't reach it. Taking one draws a single extra
+picture of 256 pixels, so keep it until the villager looks different.
+
+## The next era, as an idea
+
+`ideas/` holds a first look at the Renaissance: one house, one workshop and one person, next to
+today's. It's for a picture and isn't in the game. The models aren't in the repo, so make them first:
+
+```bash
+blender --background --factory-startup --python art/look_test/ideas/renaissance.py -- art/look_test/ideas
+godot --headless --path art/look_test --import
+godot --path art/look_test -s ideas/next_era.gd   # shots/next_era.jpg, _street and _people
+```
 
 ## Made with
 

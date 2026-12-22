@@ -31,20 +31,27 @@ def log(thing: kit.Building, place: Matrix, radius: float, length: float) -> Non
 
 
 def woodpile(folder: str) -> None:
+    """It grows and shrinks: `low`, `half` and `full`. Without any of them only the frame is left."""
     pile = kit.Building("woodpile", seed=3)
     draw = pile.random
     for x in (-0.36, 0.36):
         pile.block("timber-dark", (0.10, 1.75, 0.09), (x, 0, 0), bevel=0.025)
     for y in (-0.86, 0.86):
         pile.beam("timber-dark", (0, y, 0), (0.02, y * 1.05, 0.98), 0.09, 0.025)
+    logs = []
     for row in range(5):
         count = 8 - row % 2
         for i in range(count):
             y = (i - (count - 1) / 2) * 0.205 + draw.uniform(-0.012, 0.012)
             place = put(draw.uniform(-0.05, 0.05), y, 0.185 + row * 0.172)
-            log(pile, place @ Matrix.Rotation(draw.uniform(-0.04, 0.04), 4, "Z"), draw.uniform(0.084, 0.103), 0.86)
+            logs.append((place @ Matrix.Rotation(draw.uniform(-0.04, 0.04), 4, "Z"), draw.uniform(0.084, 0.103)))
+    for state, count in (("low", 11), ("half", 23), ("full", len(logs))):
+        pile.part(state)
+        for place, radius in logs[:count]:
+            log(pile, place, radius, 0.86)
     # From afar it's one stack.
-    pile.finish(folder, budget=(3500, 900, 250))
+    small = {"body": (280, 60, 40), "low": (1100, 300, 100), "half": (2200, 550, 150), "full": (3200, 780, 190)}
+    pile.finish(folder, budget=small)
 
 
 def chopping_block(folder: str) -> None:

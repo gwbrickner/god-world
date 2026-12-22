@@ -48,9 +48,17 @@ LOOK = [
     "shaders/leaf.gdshader",
     "shaders/smoke.gdshader",
     "shaders/flame.gdshader",
+    "shaders/motes.gdshader",
     "fire.gd",
+    "blessing.gd",
+    "landing.gd",
     "big_days.json",
+    "frames.gd",
+    "portrait.gd",
+    "ui/frames.json",
 ]
+# The icons and the frames of the app's windows.
+LOOK += sorted(path.relative_to(LOOK_TEST).as_posix() for path in (LOOK_TEST / "ui").glob("*/*.svg"))
 # Models that stand in the world without a content file of their own.
 OTHERS = ["building_site", "grave", "scaffold", "open_fire", "lead", "adult", "elder", "child", "small_child"]
 # What comes out on a big day. big_days.json says what stands where.
@@ -59,8 +67,8 @@ OTHERS += ["flower_arch", "garland", "string", "paper_lantern", "pennant", "bann
 OTHERS += ["grass", "tall_grass", "clover", "daisy", "poppy", "buttercup", "fallen_leaf", "rock"]
 OTHERS += ["woodpile", "chopping_block", "barrel", "bench"]
 OTHERS += ["long_table", "long_bench", "stage", "candles", "bouquet"]
-# What people carry has the name of its item, except for these.
-OTHER_NAMES = {"lamp_oil": "oil"}
+# Models have the name of their content file, except for these.
+OTHER_NAMES = {"lamp_oil": "oil", "pen": "animal_pen"}
 # The look test's classes, and their files.
 CLASSES = {
     "Palette": "palette",
@@ -76,6 +84,10 @@ CLASSES = {
     "Mood": "mood",
     "Scaffolding": "scaffolding",
 }
+# What the god sends down.
+OTHERS += ["gift_crate", "gift_sack", "gift_bundle"]
+# What lies over a house as the years go by, and what a store has piled up around it.
+OTHERS += ["house_age", "stock_wood", "stock_stone", "stock_food", "woodpile"]
 # What a place where people cut wood is drawn with: single trees, and what's left of them.
 WOODS = {"trees": ["tree", "old_oak"], "stumps": ["stump"], "bushes": ["bush"]}
 # In front of these lies the sea: in the model's own metres, how far along z it begins.

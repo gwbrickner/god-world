@@ -58,6 +58,7 @@ var look := {}
 
 var _model: ViewModel
 var _mood := Mood.new()
+var _sun: DirectionalLight3D
 var _fall := WeatherFall.new()
 var _materials: Materials
 var _looks := {}  # season, weather and hour -> their look
@@ -89,6 +90,13 @@ func _process(delta: float) -> void:
 		return
 	look = target if share == 1.0 else _mixed(look, target, share)
 	_show()
+
+
+## The sun, or the moon at night.
+func sun() -> DirectionalLight3D:
+	if _sun == null:
+		_sun = _mood.find_children("*", "DirectionalLight3D", false, false)[0]
+	return _sun
 
 
 ## Goes to the look of right now at once, as when the app starts.

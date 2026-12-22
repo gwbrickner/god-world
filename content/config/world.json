@@ -343,6 +343,78 @@
     "monument_after": 3,
     "most_lines": 12
   },
+  "tide": {
+    "on": true,
+    "chance_per_day": 0.3,
+    "hours": 3,
+    "finds": [
+      1,
+      3
+    ],
+    "strange_share": 0.17,
+    "near": 45,
+    "items": {
+      "wood": [
+        4,
+        5
+      ],
+      "stone": [
+        3,
+        3
+      ],
+      "ore": [
+        2,
+        2
+      ],
+      "tool": [
+        1,
+        1
+      ]
+    },
+    "strange": [
+      "a green glass ball",
+      "a bone whistle",
+      "a coin with a stranger's face",
+      "a stone with a hole in it",
+      "a carved wooden fish",
+      "a rusty key",
+      "a blue bead",
+      "a tooth as long as a finger",
+      "a shell that hums",
+      "a scrap of sail with a star on it",
+      "a small bronze bell",
+      "a doll without a head"
+    ]
+  },
+  "animals": {
+    "on": true,
+    "max": 30,
+    "per_pen": 12,
+    "arrive_chance": 0.2,
+    "eggs": 0.25,
+    "wool": 0.15,
+    "breed_chance": 0.03,
+    "fence_per_day": 0.015,
+    "storm_wear": 0.08,
+    "breaks_below": 0.33,
+    "break_chance": 0.25,
+    "loose_most": 4,
+    "eats_per_hour": 1,
+    "winter_feed": {
+      "sheep": 0.2,
+      "chicken": 0.05
+    },
+    "starve_days": 3,
+    "keep": 3,
+    "meat": {
+      "sheep": 8,
+      "chicken": 2
+    },
+    "meat_from_day": 26,
+    "meat_until_day": 34,
+    "hungry_days": 4,
+    "grudge": 0.1
+  },
   "light": {
     "on": true,
     "dark_from": "21:30",

@@ -2,6 +2,7 @@ extends RefCounted
 ## Message bodies of the sim-client contract (docs/contracts/sim-client.md).
 ## Only reads the world.
 
+const Animals := preload("res://animals.gd")
 const Construction := preload("res://construction.gd")
 const Crafting := preload("res://crafting.gd")
 const Entity := preload("res://entity.gd")
@@ -21,6 +22,7 @@ const Speed := preload("res://speed.gd")
 const Rats := preload("res://rats.gd")
 const Thinking := preload("res://thinking.gd")
 const Tools := preload("res://tools.gd")
+const Techs := preload("res://techs.gd")
 const Villager := preload("res://villager.gd")
 const Work := preload("res://work.gd")
 
@@ -116,9 +118,14 @@ static func snapshot(world: RefCounted, speed: Speed) -> Dictionary:
 		body["festival"] = {"until_tick": world.eras.festival_until}
 	if world.weather.is_on:
 		body["weather"] = world.weather.describe(world)
+	if world.tide.is_low(world):
+		body["tide"] = "low"
 	var fields := Farming.describe(world)
 	if not fields.is_empty():
 		body["fields"] = fields
+	var pens := Animals.describe(world)
+	if not pens.is_empty():
+		body["pens"] = pens
 	var houses := Households.describe(world)
 	if not houses.is_empty():
 		body["houses"] = houses
@@ -146,19 +153,28 @@ static func techs(world: RefCounted) -> Dictionary:
 		func(a: String, b: String) -> bool:
 			return [world.techs.known[a], a] < [world.techs.known[b], b]
 	)
+	var era: Dictionary = world.eras.all()[world.eras.current]
 	var describe_known := func(id: String) -> Dictionary:
-		var tech: Dictionary = world.techs.tech(id)
-		return {
-			"id": id, "label": tech["label"], "line": tech["line"], "tick": world.techs.known[id]
-		}
+		return _tech(id, era).merged({"tick": world.techs.known[id]})
 	var describe_learnable := func(id: String) -> Dictionary:
-		var tech: Dictionary = world.techs.tech(id)
 		var progress: float = world.techs.progress.get(id, 0.0)
-		return {"id": id, "label": tech["label"], "progress": progress, "cost": tech["cost"]}
+		return _tech(id, era).merged({"progress": progress, "cost": Techs.tech(id)["cost"]})
 	return {
 		"known": known.map(describe_known),
 		"learnable": world.techs.learnable().map(describe_learnable),
+		"key": world.techs.key_count(era),
 	}
+
+
+static func _tech(id: String, era: Dictionary) -> Dictionary:
+	var tech := Techs.tech(id)
+	var about := {"id": id, "label": tech["label"], "line": tech["line"]}
+	if id in era["key_techs"]:
+		about["key"] = true
+	var unlocks := Techs.unlocks(id)
+	if not unlocks.is_empty():
+		about["unlocks"] = unlocks
+	return about
 
 
 ## Everyone who ever lived here (#292): the living in snapshot order, then the dead oldest first.
@@ -261,6 +277,8 @@ static func villager_detail(
 	var against: Array = world.feuds.texts(villager)
 	if not against.is_empty():
 		details["feuds"] = against
+	if not villager.treasures.is_empty():
+		details["treasures"] = villager.treasures
 	var guild: String = world.guilds.text(villager, world) if world.routine != null else ""
 	if not guild.is_empty():
 		details["guild"] = guild
@@ -403,6 +421,8 @@ static func _task_text(villager: Villager, world: RefCounted) -> String:
 			text = _crafting_text(villager, task, world)
 		Farming.FARM:
 			text = _farming_text(villager, world)
+		Animals.HERD:
+			text = _herding_text(villager, world)
 		Rats.CLEAR:
 			var doing := "going to clear" if villager.is_walking() else "clearing"
 			text = "%s rats out of %s" % [doing, place_text(task["target"], world)]
@@ -450,6 +470,15 @@ static func _farming_text(villager: Villager, world: RefCounted) -> String:
 	if not villager.is_walking():
 		var field: Place = world.entities[villager.task["target"]]
 		return "%s at %s" % [Farming.doing_text(field), place_text(field.id, world)]
+	var where := place_text(villager.destination, world)
+	if villager.carrying.is_empty():
+		return "going to %s" % where
+	return "carrying %s to %s" % [_goods_text(villager), where]
+
+
+static func _herding_text(villager: Villager, world: RefCounted) -> String:
+	if not villager.is_walking():
+		return Animals.doing_text(world.entities[villager.task["target"]])
 	var where := place_text(villager.destination, world)
 	if villager.carrying.is_empty():
 		return "going to %s" % where

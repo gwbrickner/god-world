@@ -169,3 +169,13 @@ func test_a_foundation_is_whole_from_the_start_and_the_roof_waits() -> void:
 	assert_true(site.is_showing("walls"))
 	for part: String in ["foundation", "walls"]:
 		assert_eq(site._parts[part][0].get_instance_shader_parameter("lit"), 0.0, "no glow")
+
+
+func test_shadows_are_fine_close_by_and_reach_far_from_above() -> void:
+	var sun: DirectionalLight3D = autofree(DirectionalLight3D.new())
+	IslandView.fit_shadows(sun, 3.0)
+	assert_eq(sun.directional_shadow_max_distance, 80.0)
+	assert_almost_eq(sun.shadow_normal_bias, 1.0, 0.001)
+	assert_almost_eq(sun.shadow_bias, 0.05, 0.001)
+	IslandView.fit_shadows(sun, 45.0)
+	assert_gt(sun.directional_shadow_max_distance, 180.0, "as the app opens")

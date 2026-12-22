@@ -53,6 +53,7 @@ signal minute_passed(world: RefCounted)
 signal idea_due(world: RefCounted, villager: Villager)
 
 const Ageing := preload("res://ageing.gd")
+const Animals := preload("res://animals.gd")
 const Births := preload("res://births.gd")
 const Calendar := preload("res://calendar.gd")
 const Chronicle := preload("res://chronicle.gd")
@@ -89,6 +90,7 @@ const Eras := preload("res://eras.gd")
 const Techs := preload("res://techs.gd")
 const Sickness := preload("res://sickness.gd")
 const Diet := preload("res://diet.gd")
+const Tide := preload("res://tide.gd")
 const Tiredness := preload("res://tiredness.gd")
 const Accidents := preload("res://accidents.gd")
 const Stores := preload("res://stores.gd")
@@ -147,6 +149,8 @@ var floods: Floods
 var cold: Cold
 var taboos: Taboos
 var mistakes: Mistakes
+var tide: Tide
+var animals: Animals
 var tiredness: Tiredness
 var accidents: Accidents
 var diet: Diet
@@ -213,6 +217,8 @@ func _init(config: Dictionary) -> void:
 	cold = Cold.new(config)
 	taboos = Taboos.new(config)
 	mistakes = Mistakes.new(config)
+	tide = Tide.new(config)
+	animals = Animals.new(config)
 	tiredness = Tiredness.new(config)
 	accidents = Accidents.new(config)
 	diet = Diet.new(config)
@@ -242,6 +248,7 @@ func step() -> void:
 	weather.step(self)
 	ground.step(self)
 	floods.step(self)
+	tide.step(self)
 	for id in entities:
 		entities[id].step(self)
 	ageing.step(self)
@@ -252,6 +259,7 @@ func step() -> void:
 	stores.step(self)
 	rats.step(self)
 	farming.step(self)
+	animals.step(self)
 	overuse.step(self)
 	self_build.step(self)
 	requests.step(self)
@@ -417,6 +425,7 @@ func restore(saved: Dictionary) -> String:
 	floods.load_state(saved.get("floods", {}))  # new in #345
 	taboos.load_state(saved.get("taboos", {}))  # these two: new in #342
 	mistakes.load_rows(saved.get("mistakes", []))
+	tide.load_rows(saved.get("finds", []))  # new in #343
 	if not ground.is_made():
 		ground.make(self)
 	guilds.masters = saved.get("guilds", {}).duplicate()  # new in #340

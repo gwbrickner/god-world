@@ -31,6 +31,12 @@ const GRAVE := Vector3(0.6, ViewModel.GRAVE_HEIGHT, 0.2)
 
 const SEA_RADIUS := 3400.0
 const SEA_DEPTH := 1.0
+## How far away shadows are drawn, in metres, for a camera at these two heights.
+const SHADOWS_NEAR := 80.0
+const SHADOWS_FAR := 240.0
+const LOW_CAMERA := 14.0
+const HIGH_CAMERA := 50.0
+const PEN := "pen"
 const SAND := "sand"
 
 ## Whoever stands behind a place is hidden. Its box reaches out as far as the roof, but at the
@@ -40,6 +46,7 @@ const EAVES := 0.7
 ## ground is more worn than this.
 const SITE_ROOM := 0.6
 const DOOR_ROOM := Vector2(1.5, 1.6)
+const WALLS := "walls"
 const FLOWER_BOX := "flowers"
 const FLOWERS_FROM := 0.06
 const GRAVE_ROOM := Vector2(1.3, 2.2)
@@ -126,12 +133,25 @@ func _process(delta: float) -> void:
 		_show_states()
 		_show_flower_boxes()
 	_plant()
+	fit_shadows(_daylight.sun(), _camera.position.y)
 	var under_camera := _model.hills.height_at(_camera.position.x, _camera.position.z)
 	_camera.position.y = maxf(_camera.position.y, under_camera + FlyCamera.MIN_HEIGHT)
 	_crowd.draw(delta, _camera, place_shapes.merged(project_shapes), _model.graves)
 	if is_inside_tree():
 		var is_on_panel := get_viewport().gui_get_hovered_control() != null
 		show_names(Vector2.INF if is_on_panel else get_viewport().get_mouse_position())
+
+
+## Close by, shadows have to reach people's feet, so they're drawn for a small part of the
+## island. From high up they reach far, and nobody sees how fine they are. It goes in steps, or
+## they'd crawl while the camera rises.
+static func fit_shadows(sun: DirectionalLight3D, height: float) -> void:
+	var share := snappedf(
+		clampf((height - LOW_CAMERA) / (HIGH_CAMERA - LOW_CAMERA), 0.0, 1.0), 0.25
+	)
+	sun.directional_shadow_max_distance = lerpf(SHADOWS_NEAR, SHADOWS_FAR, share)
+	sun.shadow_normal_bias = lerpf(1.0, 2.5, share)
+	sun.shadow_bias = lerpf(0.05, 0.15, share)
 
 
 ## Draws everything again, with the models of another library.
@@ -275,7 +295,7 @@ func _mark_ground() -> void:
 	var walls: Array[Rect2] = []
 	for shape: Node3D in place_shapes.values():
 		var model := shape as PlacedModel
-		if model != null and model.has_spot("door"):
+		if model != null and WALLS in model.parts():
 			walls.append(_ground_of(model.transform * model.walls()))
 	_model.worn.set_buildings(walls)
 	_drawn_worn_version = _model.worn.version
@@ -357,11 +377,13 @@ func _show_states() -> void:
 		if model == null:
 			continue
 		var home: Dictionary = _model.homes.get(id, {})
-		if model.has_spot("door"):
+		if WALLS in model.parts():
 			var things := Yard.things_for(id, _model, _model.date()["season"])
 			Yard.set_out(model, id, things, _library.model_set())
 		model.show_hearth(home.get("hearth", false))
 		model.show_lamp(home.get("lamp", false))
+		if _drawn_places[id].get("building") == PEN:
+			model.show_state("broken" if "loose" in _model.pens.get(id, {}) else "fence")
 		if id in _model.fields:
 			model.show_state(_model.fields[id])
 		if id in _model.resources:

@@ -154,6 +154,7 @@ const SHEETS := {
 
 ## More sheets, written the same way.
 const FILES: Array[String] = [
+	"res://sheet_ages.json",
 	"res://sheet_people.json",
 	"res://sheet_places.json",
 	"res://sheet_animals.json",
@@ -166,6 +167,7 @@ const FILES: Array[String] = [
 	"res://sheet_fire.json",
 	"res://sheet_weather.json",
 	"res://sheet_big_days.json",
+	"res://sheet_gifts.json",
 ]
 
 var _sheets := _all_sheets()
@@ -238,6 +240,22 @@ func _on_mood_changed(now: Dictionary) -> void:
 	_ground.set_shader_parameter("meadow", _palette.color("grass"))
 
 
+## One moment of a blessing, or of a gift that lands.
+func _show_effect(thing: Dictionary, spot: Vector3) -> void:
+	if thing["effect"] == "landing":
+		var gift := _models.place(_stage, thing["model"], spot)
+		BigDays.show_only(gift, ["closed"])
+		var landing := Landing.new(_palette)
+		gift.add_child(landing)
+		landing.stop_at(thing["seconds"])
+		return
+	var size: Array = thing["size"]
+	var blessing := Blessing.new(_palette, Vector3(size[0], size[1], size[2]))
+	_stage.add_child(blessing)
+	blessing.position = spot
+	blessing.stop_at(thing["seconds"])
+
+
 func _show_tile(tile: Array) -> void:
 	for old in _stage.get_children():
 		_stage.remove_child(old)
@@ -265,6 +283,9 @@ func _show_tile(tile: Array) -> void:
 				for end: Array in string.slice(1, 3):
 					ends.append(Vector3(end[0], end[1], end[2]))
 				model = BigDays.hang(_models, _stage, string[0], ends[0], ends[1], string[3])
+			elif thing.has("effect"):
+				_show_effect(thing, spot)
+				continue
 			elif thing.has("banner"):
 				model = BigDays.banner(_models, _stage, thing["banner"], spot)
 			elif thing.has("animal"):

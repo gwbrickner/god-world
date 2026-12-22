@@ -4,6 +4,7 @@ extends RefCounted
 ## can't build themselves they ask their god for, see requests.gd. The numbers are
 ## `self_build` in the config.
 
+const Animals := preload("res://animals.gd")
 const Construction := preload("res://construction.gd")
 const Jobs := preload("res://jobs.gd")
 const Messages := preload("res://client_messages.gd")
@@ -27,6 +28,7 @@ const PATIENCE := 2
 const MINUTES_PER_DAY := 1440
 
 const WELL := "well"
+const STORE := "food_store"
 
 ## Whether they do. The god can change it, and it's saved with the world.
 var is_on := true
@@ -135,9 +137,13 @@ func _start_one(world: RefCounted) -> void:
 	)
 	if own.size() >= _max_projects:
 		return
-	if world.mistakes.wants_monument(world) and is_theirs(Mistakes.MONUMENT, world):
-		if _start(Mistakes.MONUMENT, world.entities.get(WELL) as Place, world):
-			return
+	for extra: Array in [
+		[Mistakes.MONUMENT, world.mistakes.wants_monument(world), WELL],
+		[Animals.PEN, world.animals.wants_pen(world), STORE],
+	]:
+		if extra[1] and is_theirs(extra[0], world) and _can_afford(extra[0], world):
+			if _start(extra[0], world.entities.get(extra[2]) as Place, world):
+				return
 	var coming := going_up.map(func(site: Place) -> String: return site.building)
 	for need: Dictionary in VillageNeeds.find(Construction.known(world), world):
 		if need["building"] in coming or not is_theirs(need["building"], world):
@@ -175,16 +181,21 @@ func _start(building: String, near: Place, world: RefCounted) -> bool:
 
 ## The family of whoever likes building most, for example "The Fenns".
 static func _who(world: RefCounted) -> String:
+	var best := keenest_builder(world)
+	if best == null:
+		return "The village"
+	var family := best.name.get_slice(" ", 1) if " " in best.name else ""
+	return best.name if family.is_empty() else "The %ss" % family
+
+
+static func keenest_builder(world: RefCounted) -> Villager:
 	var best: Villager = null
 	for villager: Villager in world.entities_of("villager"):
 		if not world.routine.work.is_worker(villager):
 			continue
 		if best == null or _likes_it(villager) > _likes_it(best):
 			best = villager
-	if best == null:
-		return "The village"
-	var family := best.name.get_slice(" ", 1) if " " in best.name else ""
-	return best.name if family.is_empty() else "The %ss" % family
+	return best
 
 
 static func _likes_it(villager: Villager) -> float:

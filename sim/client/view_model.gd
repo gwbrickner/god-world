@@ -49,11 +49,12 @@ class Villager:
 	## Whether they were put where they are, and didn't walk there.
 	var is_put := true
 
-	## What the island view does with them. `behind` is how far they still are from where the sim
-	## has them, and `aside` the steps from there up to their work.
+	## What the island view does with them: whether they're drawn, how far that is from where the
+	## sim has them, with y for a floor above the ground, and whether they're taking steps of
+	## their own, to their work or back from it.
 	var is_drawn := true
-	var behind := Vector2.ZERO
 	var aside := Vector3.ZERO
+	var strays := false
 
 
 var time_text := ""
@@ -67,6 +68,7 @@ var minute_of_day := -1  # -1 from an older sim
 var era := ""  # the id of the village's era, or "" from an older sim
 var projects: Array = []  # buildings going up, as in a snapshot
 var fields := {}  # place id -> its state, like "ripe"
+var pens := {}  # place id -> its entry in a snapshot's `pens`
 var homes := {}  # place id -> its entry in a snapshot's `houses`
 var requests: Array = []  # what villagers ask for, as in a snapshot
 
@@ -188,7 +190,7 @@ func seconds_per_tick() -> float:
 ## Where a villager's feet are drawn.
 func drawn_at(id: String) -> Vector3:
 	var aside := villagers[id].aside
-	var at := position_of(id) + villagers[id].behind + Vector2(aside.x, aside.z)
+	var at := position_of(id) + Vector2(aside.x, aside.z)
 	return on_ground(at) + Vector3.UP * aside.y
 
 
@@ -357,6 +359,9 @@ func _apply_snapshot(body: Dictionary, message_tick: int) -> void:
 	fields = {}
 	for field: Dictionary in body.get("fields", []):
 		fields[field["place"]] = field["state"]
+	pens = {}
+	for pen: Dictionary in body.get("pens", []):
+		pens[pen["place"]] = pen
 	homes = {}
 	for home: Dictionary in body.get("houses", []):
 		homes[home["place"]] = home
