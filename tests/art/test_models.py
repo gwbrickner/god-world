@@ -188,7 +188,26 @@ def looks(parts: set[str]) -> list[set[str]]:
                     under = "hair_fringe" if trade["hat"] in PEOPLE["covers_hair"] else style
                     beard = "beard" if cut != "dress" else ""
                     found.append({"body", cut, under, top, beard, held, *trade["wears"]} & parts)
+                    for clothes in PEOPLE["weather"].values():
+                        hats = clothes["hats"]
+                        hat = hats.get(trade["hat"], hats.get("*", trade["hat"]))
+                        under = "hair_fringe" if hat in PEOPLE["covers_hair"] else style
+                        worn = {*trade["wears"], *clothes["wears"]} - {*clothes["without"]}
+                        found.append({"body", cut, under, hat or "hair_top", beard, held, *worn} & parts)
     return found
+
+
+def test_weather_clothes_fit_everyone():
+    """Everybody owns them, and a straw hat stays at home in the cold half of the year."""
+    weather = PEOPLE["weather"]
+    assert set(weather) == {"autumn", "winter", "rain", "storm"}
+    for body in ("adult", "elder", "child", "small_child"):
+        parts = {re.sub(r"_lod\d$", "", name) for name in Model(MODELS / f"{body}.glb").meshes}
+        for clothes in weather.values():
+            assert {*clothes["hats"].values(), *clothes["wears"]} <= parts, body
+    for season in ("autumn", "winter"):
+        assert weather[season]["hats"]["straw_hat"] != "straw_hat"
+    assert "straw_hat" not in [hat for clothes in weather.values() for hat in clothes["hats"].values()]
 
 
 def test_everyone_is_within_budget(model):

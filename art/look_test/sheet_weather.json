@@ -1,0 +1,767 @@
+{
+  "weather": [
+    2,
+    [
+      [
+        "rain",
+        4.0,
+        0.5,
+        [
+          {
+            "who": {
+              "pose": "stand",
+              "trade": "farmer",
+              "skin": 2,
+              "hair_colour": "hair_1",
+              "top": "clothes_cool",
+              "family": "clothes_warm"
+            },
+            "for": [
+              "summer",
+              "rain"
+            ],
+            "at": [
+              -1.2,
+              0
+            ],
+            "turn": 12
+          },
+          {
+            "who": {
+              "pose": "stand",
+              "trade": "gatherer",
+              "cut": "dress",
+              "hair": "hair_bun",
+              "skin": 4,
+              "hair_colour": "hair_4",
+              "top": "green",
+              "family": "lamplight"
+            },
+            "for": [
+              "summer",
+              "rain"
+            ],
+            "at": [
+              -0.5,
+              0
+            ],
+            "turn": 12
+          },
+          {
+            "who": {
+              "pose": "hold",
+              "size": "elder",
+              "with": "stick",
+              "cut": "robe",
+              "hair": "hair_ring",
+              "beard": true,
+              "skin": 1,
+              "top": "stone",
+              "family": "clothes_cool",
+              "wears": [
+                "shawl"
+              ]
+            },
+            "for": [
+              "summer",
+              "rain"
+            ],
+            "at": [
+              0.2,
+              0
+            ],
+            "turn": 12
+          },
+          {
+            "who": {
+              "pose": "stand",
+              "size": "child",
+              "cut": "dress",
+              "hair": "hair_braids",
+              "skin": 3,
+              "hair_colour": "hair_2",
+              "top": "clothes_warm",
+              "family": "green",
+              "with": "none"
+            },
+            "for": [
+              "summer",
+              "rain"
+            ],
+            "at": [
+              0.78,
+              0
+            ],
+            "turn": 12
+          },
+          {
+            "who": {
+              "pose": "stand",
+              "size": "small_child",
+              "skin": 5,
+              "hair_colour": "hair_4",
+              "top": "clay",
+              "family": "orange",
+              "with": "none"
+            },
+            "for": [
+              "summer",
+              "rain"
+            ],
+            "at": [
+              1.25,
+              0
+            ],
+            "turn": 12
+          }
+        ],
+        14.0
+      ],
+      [
+        "rain, from behind",
+        4.0,
+        0.5,
+        [
+          {
+            "who": {
+              "pose": "stand",
+              "trade": "farmer",
+              "skin": 2,
+              "hair_colour": "hair_1",
+              "top": "clothes_cool",
+              "family": "clothes_warm"
+            },
+            "for": [
+              "summer",
+              "rain"
+            ],
+            "at": [
+              -1.2,
+              0
+            ],
+            "turn": 165
+          },
+          {
+            "who": {
+              "pose": "stand",
+              "trade": "gatherer",
+              "cut": "dress",
+              "hair": "hair_bun",
+              "skin": 4,
+              "hair_colour": "hair_4",
+              "top": "green",
+              "family": "lamplight"
+            },
+            "for": [
+              "summer",
+              "rain"
+            ],
+            "at": [
+              -0.5,
+              0
+            ],
+            "turn": 165
+          },
+          {
+            "who": {
+              "pose": "hold",
+              "size": "elder",
+              "with": "stick",
+              "cut": "robe",
+              "hair": "hair_ring",
+              "beard": true,
+              "skin": 1,
+              "top": "stone",
+              "family": "clothes_cool",
+              "wears": [
+                "shawl"
+              ]
+            },
+            "for": [
+              "summer",
+              "rain"
+            ],
+            "at": [
+              0.2,
+              0
+            ],
+            "turn": 165
+          },
+          {
+            "who": {
+              "pose": "stand",
+              "size": "child",
+              "cut": "dress",
+              "hair": "hair_braids",
+              "skin": 3,
+              "hair_colour": "hair_2",
+              "top": "clothes_warm",
+              "family": "green",
+              "with": "none"
+            },
+            "for": [
+              "summer",
+              "rain"
+            ],
+            "at": [
+              0.78,
+              0
+            ],
+            "turn": 165
+          },
+          {
+            "who": {
+              "pose": "stand",
+              "size": "small_child",
+              "skin": 5,
+              "hair_colour": "hair_4",
+              "top": "clay",
+              "family": "orange",
+              "with": "none"
+            },
+            "for": [
+              "summer",
+              "rain"
+            ],
+            "at": [
+              1.25,
+              0
+            ],
+            "turn": 165
+          }
+        ],
+        14.0
+      ],
+      [
+        "winter",
+        4.0,
+        0.5,
+        [
+          {
+            "who": {
+              "pose": "stand",
+              "trade": "farmer",
+              "skin": 2,
+              "hair_colour": "hair_1",
+              "top": "clothes_cool",
+              "family": "clothes_warm"
+            },
+            "for": [
+              "winter",
+              "clear"
+            ],
+            "at": [
+              -1.2,
+              0
+            ],
+            "turn": 12
+          },
+          {
+            "who": {
+              "pose": "stand",
+              "trade": "gatherer",
+              "cut": "dress",
+              "hair": "hair_bun",
+              "skin": 4,
+              "hair_colour": "hair_4",
+              "top": "green",
+              "family": "lamplight"
+            },
+            "for": [
+              "winter",
+              "clear"
+            ],
+            "at": [
+              -0.5,
+              0
+            ],
+            "turn": 12
+          },
+          {
+            "who": {
+              "pose": "hold",
+              "size": "elder",
+              "with": "stick",
+              "cut": "robe",
+              "hair": "hair_ring",
+              "beard": true,
+              "skin": 1,
+              "top": "stone",
+              "family": "clothes_cool",
+              "wears": [
+                "shawl"
+              ]
+            },
+            "for": [
+              "winter",
+              "clear"
+            ],
+            "at": [
+              0.2,
+              0
+            ],
+            "turn": 12
+          },
+          {
+            "who": {
+              "pose": "stand",
+              "size": "child",
+              "cut": "dress",
+              "hair": "hair_braids",
+              "skin": 3,
+              "hair_colour": "hair_2",
+              "top": "clothes_warm",
+              "family": "green",
+              "with": "none"
+            },
+            "for": [
+              "winter",
+              "clear"
+            ],
+            "at": [
+              0.78,
+              0
+            ],
+            "turn": 12
+          },
+          {
+            "who": {
+              "pose": "stand",
+              "size": "small_child",
+              "skin": 5,
+              "hair_colour": "hair_4",
+              "top": "clay",
+              "family": "orange",
+              "with": "none"
+            },
+            "for": [
+              "winter",
+              "clear"
+            ],
+            "at": [
+              1.25,
+              0
+            ],
+            "turn": 12
+          }
+        ],
+        14.0
+      ],
+      [
+        "winter, from behind",
+        4.0,
+        0.5,
+        [
+          {
+            "who": {
+              "pose": "stand",
+              "trade": "farmer",
+              "skin": 2,
+              "hair_colour": "hair_1",
+              "top": "clothes_cool",
+              "family": "clothes_warm"
+            },
+            "for": [
+              "winter",
+              "clear"
+            ],
+            "at": [
+              -1.2,
+              0
+            ],
+            "turn": 165
+          },
+          {
+            "who": {
+              "pose": "stand",
+              "trade": "gatherer",
+              "cut": "dress",
+              "hair": "hair_bun",
+              "skin": 4,
+              "hair_colour": "hair_4",
+              "top": "green",
+              "family": "lamplight"
+            },
+            "for": [
+              "winter",
+              "clear"
+            ],
+            "at": [
+              -0.5,
+              0
+            ],
+            "turn": 165
+          },
+          {
+            "who": {
+              "pose": "hold",
+              "size": "elder",
+              "with": "stick",
+              "cut": "robe",
+              "hair": "hair_ring",
+              "beard": true,
+              "skin": 1,
+              "top": "stone",
+              "family": "clothes_cool",
+              "wears": [
+                "shawl"
+              ]
+            },
+            "for": [
+              "winter",
+              "clear"
+            ],
+            "at": [
+              0.2,
+              0
+            ],
+            "turn": 165
+          },
+          {
+            "who": {
+              "pose": "stand",
+              "size": "child",
+              "cut": "dress",
+              "hair": "hair_braids",
+              "skin": 3,
+              "hair_colour": "hair_2",
+              "top": "clothes_warm",
+              "family": "green",
+              "with": "none"
+            },
+            "for": [
+              "winter",
+              "clear"
+            ],
+            "at": [
+              0.78,
+              0
+            ],
+            "turn": 165
+          },
+          {
+            "who": {
+              "pose": "stand",
+              "size": "small_child",
+              "skin": 5,
+              "hair_colour": "hair_4",
+              "top": "clay",
+              "family": "orange",
+              "with": "none"
+            },
+            "for": [
+              "winter",
+              "clear"
+            ],
+            "at": [
+              1.25,
+              0
+            ],
+            "turn": 165
+          }
+        ],
+        14.0
+      ],
+      [
+        "rain, at work",
+        4.0,
+        0.45,
+        [
+          {
+            "who": {
+              "doing": "chop",
+              "still": true,
+              "start": 0.35,
+              "trade": "woodcutter",
+              "skin": 2,
+              "hair_colour": "hair_2",
+              "top": "clothes_cool",
+              "family": "green",
+              "beard": true
+            },
+            "for": [
+              "summer",
+              "rain"
+            ],
+            "at": [
+              -1.2,
+              0
+            ],
+            "turn": 40
+          },
+          {
+            "who": {
+              "doing": "plant",
+              "still": true,
+              "start": 0.35,
+              "trade": "farmer",
+              "skin": 4,
+              "cut": "dress",
+              "hair": "hair_long",
+              "hair_colour": "hair_4",
+              "top": "clay",
+              "family": "lamplight"
+            },
+            "for": [
+              "summer",
+              "rain"
+            ],
+            "at": [
+              -0.35,
+              0
+            ],
+            "turn": 40
+          },
+          {
+            "who": {
+              "doing": "walk",
+              "still": true,
+              "start": 0.35,
+              "size": "child",
+              "skin": 3,
+              "hair_colour": "hair_3",
+              "top": "green",
+              "family": "clothes_warm"
+            },
+            "for": [
+              "summer",
+              "rain"
+            ],
+            "at": [
+              0.45,
+              0
+            ],
+            "turn": 40
+          },
+          {
+            "who": {
+              "doing": "sit",
+              "still": true,
+              "start": 0.35,
+              "size": "elder",
+              "skin": 1,
+              "cut": "robe",
+              "hair": "hair_ring",
+              "top": "hair_3",
+              "family": "clothes_cool",
+              "wears": [
+                "shawl"
+              ]
+            },
+            "for": [
+              "summer",
+              "rain"
+            ],
+            "at": [
+              1.1,
+              0
+            ],
+            "turn": 20
+          }
+        ],
+        14.0
+      ],
+      [
+        "winter, at work",
+        4.0,
+        0.45,
+        [
+          {
+            "who": {
+              "doing": "chop",
+              "still": true,
+              "start": 0.35,
+              "trade": "woodcutter",
+              "skin": 2,
+              "hair_colour": "hair_2",
+              "top": "clothes_cool",
+              "family": "green",
+              "beard": true
+            },
+            "for": [
+              "winter",
+              "clear"
+            ],
+            "at": [
+              -1.2,
+              0
+            ],
+            "turn": 40
+          },
+          {
+            "who": {
+              "doing": "plant",
+              "still": true,
+              "start": 0.35,
+              "trade": "farmer",
+              "skin": 4,
+              "cut": "dress",
+              "hair": "hair_long",
+              "hair_colour": "hair_4",
+              "top": "clay",
+              "family": "lamplight"
+            },
+            "for": [
+              "winter",
+              "clear"
+            ],
+            "at": [
+              -0.35,
+              0
+            ],
+            "turn": 40
+          },
+          {
+            "who": {
+              "doing": "walk",
+              "still": true,
+              "start": 0.35,
+              "size": "child",
+              "skin": 3,
+              "hair_colour": "hair_3",
+              "top": "green",
+              "family": "clothes_warm"
+            },
+            "for": [
+              "winter",
+              "clear"
+            ],
+            "at": [
+              0.45,
+              0
+            ],
+            "turn": 40
+          },
+          {
+            "who": {
+              "doing": "sit",
+              "still": true,
+              "start": 0.35,
+              "size": "elder",
+              "skin": 1,
+              "cut": "robe",
+              "hair": "hair_ring",
+              "top": "hair_3",
+              "family": "clothes_cool",
+              "wears": [
+                "shawl"
+              ]
+            },
+            "for": [
+              "winter",
+              "clear"
+            ],
+            "at": [
+              1.1,
+              0
+            ],
+            "turn": 20
+          }
+        ],
+        14.0
+      ],
+      [
+        "rain, close",
+        2.1,
+        0.62,
+        [
+          {
+            "who": {
+              "pose": "stand",
+              "trade": "farmer",
+              "skin": 4,
+              "cut": "dress",
+              "hair": "hair_long",
+              "hair_colour": "hair_4",
+              "top": "clay",
+              "family": "lamplight",
+              "with": "none"
+            },
+            "for": [
+              "summer",
+              "rain"
+            ],
+            "at": [
+              -0.33,
+              0
+            ],
+            "turn": 10
+          },
+          {
+            "who": {
+              "pose": "stand",
+              "trade": "",
+              "skin": 2,
+              "hair_colour": "hair_2",
+              "top": "clothes_cool",
+              "family": "green",
+              "beard": true,
+              "with": "none"
+            },
+            "for": [
+              "summer",
+              "rain"
+            ],
+            "at": [
+              0.33,
+              0
+            ],
+            "turn": -14
+          }
+        ],
+        16.0
+      ],
+      [
+        "winter, close",
+        2.1,
+        0.62,
+        [
+          {
+            "who": {
+              "pose": "stand",
+              "trade": "farmer",
+              "skin": 4,
+              "cut": "dress",
+              "hair": "hair_long",
+              "hair_colour": "hair_4",
+              "top": "clay",
+              "family": "lamplight",
+              "with": "none"
+            },
+            "for": [
+              "winter",
+              "clear"
+            ],
+            "at": [
+              -0.33,
+              0
+            ],
+            "turn": 10
+          },
+          {
+            "who": {
+              "pose": "stand",
+              "trade": "",
+              "skin": 2,
+              "hair_colour": "hair_2",
+              "top": "clothes_cool",
+              "family": "green",
+              "beard": true,
+              "with": "none"
+            },
+            "for": [
+              "winter",
+              "clear"
+            ],
+            "at": [
+              0.33,
+              0
+            ],
+            "turn": -14
+          }
+        ],
+        16.0
+      ]
+    ]
+  ]
+}
