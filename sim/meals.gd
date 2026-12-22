@@ -154,4 +154,5 @@ static func _has_food(place: Place, world: RefCounted) -> bool:
 static func _food_spot(villager: Villager, world: RefCounted) -> Place:
 	var is_food_spot := func(place: Place) -> bool:
 		return place.has_some() and place.resource["item"] in Items.foods()
-	return Place.nearest(world.entities_of("place").filter(is_food_spot), villager, world)
+	var spots: Array = world.overuse.leave_alone(world.entities_of("place").filter(is_food_spot))
+	return Place.nearest(spots, villager, world)

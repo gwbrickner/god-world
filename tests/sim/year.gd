@@ -12,6 +12,8 @@ const DAYS_PER_YEAR := 40
 var _deaths: Dictionary[String, int] = {}
 var _events: Dictionary[String, int] = {}
 var _outbreaks := 0
+var _land: Dictionary[String, int] = {}
+var _last_tick := -1
 
 
 func _initialize() -> void:
@@ -38,6 +40,10 @@ func _initialize() -> void:
 		if world.calendar.minute_of_day(world.tick) != 0:
 			continue
 		village.hold_ages()
+		for line: String in world.chronicle.lines_since(_last_tick, 100):
+			if "Too much" in line or "recovered" in line or "seed" in line:
+				_add(_land, line)
+		_last_tick = world.tick
 		_outbreaks += int(world.sickness.is_outbreak and not was_outbreak)
 		was_outbreak = world.sickness.is_outbreak
 		food.append(world.farming.days_of_food(world))
@@ -73,6 +79,13 @@ func _initialize() -> void:
 	)
 	print("  diets, in villager days: %s" % [diets])
 	print("  outbreaks: %d" % _outbreaks)
+	print("  land: %s" % [_land])
+	print(
+		(
+			"  fields now %d, seed for %d (-1: enough)"
+			% [world.farming.fields(world).size(), world.farming.fields_with_seed]
+		)
+	)
 	quit()
 
 
