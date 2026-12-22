@@ -221,7 +221,9 @@ func test_a_save_in_the_middle_goes_on_the_same() -> void:
 	_run_until(func() -> bool: return _tom.carrying.get("wood", 0) == 2)
 	var store := SaveStore.new(DIR)
 	assert_true(store.write(_world), store.error)
-	var loaded := NewWorld.create(Content.load_object("config", "world"))
+	var same := Content.load_object("config", "world").duplicate(true)
+	same["cold"]["on"] = false
+	var loaded := NewWorld.create(same)
 	assert_eq(loaded.restore(store.read(store.path_for(_world.world_id))), "")
 	for i in 1500:
 		if i % 100 == 0:
