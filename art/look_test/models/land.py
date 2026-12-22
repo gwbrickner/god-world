@@ -13,6 +13,7 @@ from mathutils import Matrix, Vector
 sys.path.insert(0, str(Path(__file__).parent))
 import kit
 import yard
+from places import bucket
 
 # The field inside its fence.
 HALF = Vector((3.62, 2.62))
@@ -222,7 +223,7 @@ def field(folder: str) -> None:
 
 def animal_pen(folder: str) -> None:
     """Six by five, with a fence that breaks, a gate, a trough, hay and a low shelter."""
-    pen = kit.Building("animal_pen", seed=43, part="ground")
+    pen = kit.Building("animal_pen", seed=44, part="ground")
     draw = pen.random
     soil(pen, Vector((2.9, 2.4)), 0.02, "path-dark")
     for _ in range(26):
@@ -238,14 +239,15 @@ def animal_pen(folder: str) -> None:
         (2.83, 0.4, 90),
         (2.83, 1.35, 90),
     ]
-    for state in ("whole", "broken"):
-        pen.part(state)
+    # The game builds it in two stages, posts and then fence. "broken" stands for both.
+    for part, posts, boards in (("posts", True, False), ("fence", False, True), ("broken", True, True)):
+        pen.part(part)
         for i, (x, y, turn) in enumerate(sides):
-            yard.fence_piece(pen, state == "whole" or i not in (1, 6, 9), put(x, y, 0, turn))
+            yard.fence_piece(pen, part != "broken" or i not in (1, 6, 9), put(x, y, 0, turn), posts, boards)
+        for x in (-0.86, 0.86) if posts else ():
+            pen.block("timber", (0.17, 0.17, 1.12), (x, -2.3, -0.06), bevel=0.04)
     pen.part("shelter")
     # The gate, a trough, and a lean-to with a thatched roof.
-    for x in (-0.86, 0.86):
-        pen.block("timber", (0.17, 0.17, 1.12), (x, -2.3, -0.06), bevel=0.04)
     gate = put(-0.76, -2.32, 0, 12)
     for z in (0.22, 0.46, 0.70):
         pen.box("timber-light", (1.44, 0.05, 0.11), gate @ Matrix.Translation((0.74, 0, z)), 0.015)
@@ -283,7 +285,7 @@ def animal_pen(folder: str) -> None:
 
 
 def building_site(folder: str) -> None:
-    """What stands round a building before it's done: cleared ground, then scaffolding."""
+    """What lies round a building before it's done. scaffold() stands along its walls."""
     site = kit.Building("building_site", seed=47, part="ground")
     draw = site.random
     soil(site, Vector((3.05, 2.55)), 0.015, "path-dark")
@@ -304,32 +306,6 @@ def building_site(folder: str) -> None:
     for _ in range(12):
         clod = kit.blob(draw.uniform(0.05, 0.12), 0.6, 0.25, 1, draw.random() * 9)
         site.add(clod, "timber", put(draw.uniform(-2.7, 2.7), draw.uniform(-2.3, 2.3), 0.02), lods=(0,))
-    site.part("scaffold")
-    # Poles along the left side and the back, with two floors of planks and a ladder.
-    for x, y0, y1 in ((-2.86, -2.0, 2.0),):
-        for i in range(4):
-            y = y0 + (y1 - y0) * i / 3
-            pole = [Vector((x, y, -0.05)), Vector((x + draw.uniform(-0.04, 0.04), y, 1.7)), Vector((x, y, 3.3))]
-            site.add(kit.tube(pole, [0.05, 0.045, 0.04], 6), "timber", lods=(0, 1, 2))
-            for z in (1.20, 2.32):
-                site.beam("timber-dark", (x - 0.1, y, z), (x + 0.62, y, z), 0.07, 0.02)
-                lash = kit.turned([(0.062, z - 0.05), (0.075, z), (0.062, z + 0.05)], 7)
-                site.add(lash, "path", put(x, y, 0), lods=(0,))
-        for z in (1.26, 2.38):
-            for k in range(2):
-                y = draw.uniform(-0.12, 0.12)
-                site.block(
-                    "timber-light", (0.27, 4.35, 0.055), (x + 0.12 + k * 0.29, y, z), (0, 0, draw.uniform(-1, 1)), 0.015
-                )
-        cross = ((x - 0.05, y0, 0.1), (x - 0.05, y0 + 1.35, 2.3))
-        site.beam("timber", *cross, 0.06, 0.02)
-    foot, top = Vector((-3.02, -2.62, 0.0)), Vector((-2.72, -2.12, 2.75))
-    for dx in (-0.17, 0.17):
-        site.beam("timber-light", tuple(foot + Vector((dx, 0, 0))), tuple(top + Vector((dx, 0, 0))), 0.06, 0.02)
-    for i in range(1, 9):
-        rung = foot.lerp(top, i / 9)
-        a, b = rung + Vector((-0.19, 0, 0)), rung + Vector((0.19, 0, 0))
-        site.add(kit.tube([a, b], [0.022] * 2, 5), "path-dark", lods=(0, 1))
     site.part("materials")
     # Logs, stone and a tub of clay, for as long as they last.
     for dx, z in ((0, 0.12), (0.25, 0.12), (0.50, 0.12), (0.125, 0.33), (0.375, 0.33)):
@@ -340,15 +316,91 @@ def building_site(folder: str) -> None:
         site.block(draw.choice(["stone", "stone-light", "stone-dark"]), size, at, (0, 0, draw.uniform(0, 90)), 0.06)
     tub = [(0.24, 0.0), (0.30, 0.24), (0.31, 0.25), (0.28, 0.24), (0.27, 0.18)]
     site.add(kit.turned(tub, 12), "timber-light", put(-0.35, 0.75, 0.0))
-    site.add(kit.blob(0.26, 0.4, 0.2, 2, 3), "roof_edge-dark", put(-0.35, 0.75, 0.17))
+    site.add(kit.blob(0.26, 0.4, 0.2, 2, 3), "clay-dark", put(-0.35, 0.75, 0.17))
     site.beam("timber-light", (-0.35, 0.72, 0.2), (-0.05, 0.60, 0.86), 0.04, 0.012)
     site.spot("work", (0.0, -1.0, 0.0))
     site.finish(folder, budget=(12000, 3500, 900), drop=(0.01, 0.05))
 
 
+def scaffold(folder: str) -> None:
+    """One bay, 2 metres long, that repeats along a wall of any length. It stands on its own feet,
+    so it needs no hole in the wall. The wall is on the +y side, and x runs along it.
+
+    `lower` and `upper` hold the posts at the left and the floor to the next ones. The last bay in
+    a row also gets the posts at its right: `lower end` and `upper end`.
+    """
+    frame = kit.Building("scaffold", seed=113, part="lower")
+    draw = frame.random
+    near, far = -0.16, -0.84  # The posts next to the wall, and those outside.
+    floors = (1.08, 2.18)
+
+    def lash(at: Vector) -> None:
+        z = at.z
+        rope = kit.turned([(0.052, z - 0.055), (0.072, z - 0.03), (0.072, z + 0.03), (0.052, z + 0.055)], 7)
+        frame.add(rope, "path", Matrix.Translation((at.x, at.y, 0)), lods=(0,))
+
+    def posts(x: float, low: float, high: float) -> None:
+        floor = floors[0] if low < 1 else floors[1]
+        for y in (near, far):
+            top = high + draw.uniform(-0.12, 0.10)
+            line = [
+                Vector((x, y, low)),
+                Vector((x + draw.uniform(-0.02, 0.02), y, (low + top) / 2)),
+                Vector((x, y, top)),
+            ]
+            frame.add(kit.tube(line, [0.050, 0.046, 0.040], 7), "timber", lods=(0, 1, 2))
+            lash(Vector((x, y, floor - 0.06)))
+        if low > 1:
+            # The upper posts are tied onto the lower ones.
+            for y in (near, far):
+                lash(Vector((x, y, low + 0.12)))
+        across = ((x + 0.045, near + 0.14, floor - 0.06), (x + 0.045, far - 0.14, floor - 0.06))
+        frame.beam("timber-dark", *across, 0.075, 0.02, lods=(0, 1))
+
+    def floor(z: float) -> None:
+        for k in range(3):
+            y = near - 0.10 - k * 0.225
+            long = 2.0 + draw.uniform(0.10, 0.30)
+            paint = draw.choice(["timber-light", "path-dark", "timber-light"])
+            at = (draw.uniform(-0.06, 0.06), y, z + 0.004 * k)
+            frame.block(paint, (long, 0.21, 0.05), at, (0, 0, draw.uniform(-0.8, 0.8)), 0.014, lods=(0, 1, 2))
+        rail = z + 0.50
+        line = [
+            Vector((-1.12, far - 0.06, rail)),
+            Vector((0, far - 0.06, rail - 0.03)),
+            Vector((1.12, far - 0.06, rail + 0.02)),
+        ]
+        frame.add(kit.tube(line, [0.034, 0.030, 0.034], 6), "timber-light", lods=(0, 1))
+
+    def brace(low: float, high: float) -> None:
+        frame.beam("timber", (-0.98, far - 0.07, low), (0.98, far - 0.07, high), 0.055, 0.016, lods=(0, 1))
+
+    posts(-1.0, -0.12, 2.26)
+    floor(floors[0])
+    brace(0.12, 1.0)
+    frame.part("upper")
+    posts(-1.0, 1.98, 3.22)
+    floor(floors[1])
+    frame.part("lower end")
+    posts(1.0, -0.12, 2.26)
+    frame.part("upper end")
+    posts(1.0, 1.98, 3.22)
+    frame.part("ladder")
+    foot, top = Vector((0.05, far - 0.78, 0.0)), Vector((0.0, far - 0.12, 2.62))
+    for dx in (-0.17, 0.17):
+        frame.beam("timber-light", tuple(foot + Vector((dx, 0, -0.04))), tuple(top + Vector((dx, 0, 0))), 0.058, 0.02)
+    for i in range(1, 11):
+        rung = foot.lerp(top, i / 11)
+        a, b = rung - Vector((0.20, 0, 0)), rung + Vector((0.20, 0, 0))
+        frame.add(kit.tube([a, b], [0.022] * 2, 5), "path-dark", lods=(0, 1))
+    # Where somebody goes up, a bucket waits too.
+    bucket(frame, put(0.50, far + 0.24, floors[0] + 0.06, 20) @ Matrix.Scale(0.85, 4), full=False)
+    frame.finish(folder, budget=(3000, 900, 300), drop=(0.0, 0.0))
+
+
 if __name__ == "__main__":
     into = kit.start()
     chosen = sys.argv[sys.argv.index("--") + 2 :]
-    for make in (field, animal_pen, building_site):
+    for make in (field, animal_pen, building_site, scaffold):
         if not chosen or make.__name__ in chosen:
             make(into)

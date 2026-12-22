@@ -1,0 +1,118 @@
+// Palette colours, painted: brush strokes, a darker foot, and bevels worn a
+// little lighter. A mesh marks its bevels in the vertex colour: red is 1 on flat
+// parts and 0 in the middle of a bevel. Where blue is 0, green is the part's own
+// tone, so no two stones or planks are quite the same.
+#include "paint.gdshaderinc"
+#include "world.gdshaderinc"
+
+global uniform float lamps;
+global uniform float moonlit;
+global uniform float bare;
+global uniform float wind;
+global uniform float turning;
+
+// The palette, one column for each paint. Rows: its colour and snow line, the colour
+// at its foot, its strokes per metre along each axis and their strength, and then
+// where the foot starts and ends, how strong it is, and how much it glows as a lamp.
+uniform sampler2D palette : filter_nearest, repeat_disable;
+
+const float WEAR = 0.13;
+// How many shades each paint has in a row: Paints.SUFFIXES.
+const int SUFFIXES = 6;
+// The UV's own count of columns, which stays when the palette grows: COLUMNS in kit.py.
+const float COLUMNS = 180.0;
+
+// 1 on people, who get a little moonlight so their faces can be found at night.
+instance uniform float person = 0.0;
+instance uniform float catches_snow = 1.0;
+// Nothing lower than this is snowed on, because a roof keeps it dry.
+instance uniform float snow_from = -9.0;
+// How far it leans in a storm, per metre of height.
+instance uniform float sways = 0.0;
+// How much of a tree is still green in autumn.
+instance uniform float late = 0.0;
+// How much its lamps and windows glow. In the game, 0 where nobody has a lamp lit.
+instance uniform float lit = 1.0;
+#ifdef GROWING
+// How high it's built so far, in the model's own metres. What's above isn't there yet.
+instance uniform float built = 0.0;
+#endif
+// Each villager's own colours, as their place in the palette's order: skin, hair, top and
+// legs, and then the family's. -1 leaves the model's.
+instance uniform ivec4 own = ivec4(-1);
+instance uniform int own_accent = -1;
+// The columns that hold leaves, and the green they start from.
+uniform ivec2 leaf_columns = ivec2(-1);
+uniform vec3 still_green : source_color;
+
+varying vec3 local;
+varying flat vec3 origin;
+varying float stroke;
+varying float up;
+// 1 where a roof slopes along z, so its strokes have to turn to run down it.
+varying float turned;
+varying flat int column;
+
+void vertex() {
+	local = VERTEX;
+	turned = step(abs(NORMAL.x) * 1.15, abs(NORMAL.z));
+	column = int(UV.x * COLUMNS);
+	int slot = int(round((UV.y - 0.5) * 16.0));
+	if (slot > 0) {
+		int mine = slot == 1 ? own.x : slot == 2 ? own.y : slot == 3 ? own.z : slot == 4 ? own.w : own_accent;
+		column = mine < 0 ? column : mine * SUFFIXES + column % SUFFIXES;
+	}
+	origin = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+	vec3 at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	float gust = 0.55 + 0.45 * sin(TIME * (1.4 + wind) + at.x * 0.45 + at.z * 0.3);
+	vec3 lean = vec3(-1.0, 0.0, 0.25) * wind * gust * sways * max(VERTEX.y, 0.0);
+	VERTEX += transpose(mat3(MODEL_MATRIX)) * lean / dot(MODEL_MATRIX[0].xyz, MODEL_MATRIX[0].xyz);
+	up = normalize(mat3(MODEL_MATRIX) * NORMAL).y;
+}
+
+void fragment() {
+#ifdef GROWING
+	if (local.y > built) {
+		discard;
+	}
+#endif
+#ifdef LEAF
+	if (noise3(local * 3.1 + 3.0) < bare * 1.01) {
+		discard;
+	}
+#endif
+	vec4 base = texelFetch(palette, ivec2(column, 0), 0);
+	if (column >= leaf_columns.x && column < leaf_columns.y) {
+		base.rgb = mix(base.rgb, still_green, late * turning);
+	}
+	vec3 foot_color = texelFetch(palette, ivec2(column, 1), 0).rgb;
+	vec4 brush = texelFetch(palette, ivec2(column, 2), 0);
+	if (brush.z > brush.x * 4.0 && turned > 0.5) {
+		brush.xz = brush.zx;
+	}
+	vec4 more = texelFetch(palette, ivec2(column, 3), 0);
+	// In the shape's own space, so the paint moves with whatever it's on.
+	stroke = strokes(local + origin * 0.37, brush.xyz, -VERTEX.z);
+	float height = clamp((local.y - more.x) / max(more.y - more.x, 0.001), 0.0, 1.0);
+	float foot = more.z * (1.0 - smoothstep(0.0, 1.0, height + (stroke - 0.5) * 0.35));
+	vec3 color = brushed(mix(base.rgb, foot_color, foot), stroke, brush.w);
+	color *= mix(mix(0.80, 1.14, COLOR.g), 1.0, COLOR.b);
+	// Dabs along the bevel, not a line: a full line looks like a glossy highlight.
+	float dab = smoothstep(0.48, 0.66, noise3(local * 2.6 + origin + 21.0));
+	color *= 1.0 + (1.0 - COLOR.r) * dab * WEAR;
+	color *= 1.0 - 0.16 * wet * smoothstep(0.0, 0.8, up) * (1.0 - person);
+	float drift = up + (patches(local * 2.3 + origin) - 0.5) * 0.7;
+	float snow = smoothstep(base.a, base.a + 0.14, drift) * snow_cover * catches_snow * (1.0 - person);
+	snow *= smoothstep(snow_from, snow_from + 0.1, local.y);
+	color = mix(color, brushed(snow_color.rgb * 0.96, stroke, 0.04), snow);
+	color = weathered(color, 1.0 - 0.6 * person);
+	ALBEDO = color;
+	// Lamps glow, but a yellow scarf doesn't.
+	EMISSION = base.rgb * more.w * lamps * lit * (1.0 - person) + color * vec3(0.72, 0.84, 1.0) * moonlit * person;
+	ROUGHNESS = 1.0;
+	SPECULAR = 0.0;
+}
+
+void light() {
+	DIFFUSE_LIGHT += painted_light(dot(NORMAL, LIGHT), ATTENUATION, stroke) * LIGHT_COLOR / PI;
+}

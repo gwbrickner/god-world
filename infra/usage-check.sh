@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Is this account's weekly Claude usage at or over the limit Graeson set (80%)?
+# Is this account's weekly Claude usage at or over the limit Graeson set (95%, or another
+# one for this account)?
 # Reads what usage-snapshot.sh saved. Prints the percentage, then exits
 #   0  under the limit
 #   3  at or over it: stop work (handoff, stop lock, no restarts)
@@ -7,7 +8,9 @@
 #      the week has reset since it said over
 set -euo pipefail
 file="${GODWORLD_USAGE_FILE:-$HOME/.godworld-usage.json}"
-limit="${GODWORLD_USAGE_LIMIT:-80}"
+# Graeson can set another limit for one account: a number in this file (decision 0055).
+limit_file="${GODWORLD_USAGE_LIMIT_FILE:-$HOME/.godworld-usage-limit}"
+limit="${GODWORLD_USAGE_LIMIT:-$(cat "$limit_file" 2>/dev/null || echo 95)}"
 max_age="${GODWORLD_USAGE_MAX_AGE:-1800}"
 python3 - "$file" "$limit" "$max_age" <<'PY'
 import json, os, sys, time

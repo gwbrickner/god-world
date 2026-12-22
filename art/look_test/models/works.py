@@ -220,7 +220,7 @@ def bakery(folder: str) -> None:
         angle = math.pi * i / 8
         at = mouth @ Matrix.Translation((0.40 * math.cos(angle), 0, 0.20 + 0.36 * math.sin(angle)))
         at = at @ Matrix.Rotation(math.pi / 2 - angle, 4, "Y")
-        house.box(draw.choice(["roof_edge", "roof_edge-light"]), (0.13, 0.42, 0.15), at, 0.025, lods=(0, 1))
+        house.box(draw.choice(["clay", "clay-light"]), (0.13, 0.42, 0.15), at, 0.025, lods=(0, 1))
     house.box("stone-light", (0.86, 0.34, 0.12), middle @ Matrix.Translation((0, -1.06, 0.50)), 0.04)
     # The peel, for getting bread out, leans on the wall.
     house.beam("timber-light", (1.72, front - 0.24, 0.0), (1.60, front - 0.08, 1.55), 0.045, 0.014, lods=(0, 1))
@@ -290,7 +290,7 @@ def drying_rack(folder: str) -> None:
         rack.add(bunch, draw.choice(["green", "green-light", "near_hills"]), put(-1.0 + i * 0.33, 0.30, 1.20))
     for i in range(8):
         strip = put(-1.02 + i * 0.29, -0.42, 0.42, draw.uniform(-9, 9))
-        rack.box("roof_edge-dark", (0.085, 0.022, draw.uniform(0.27, 0.32)), strip, 0.008)
+        rack.box("clay-dark", (0.085, 0.022, draw.uniform(0.27, 0.32)), strip, 0.008)
     rack.spot("work", (0.0, -1.1, 0.0), 180)
     rack.finish(folder, budget=(9000, 2500, 600), drop=(0.02, 0.05))
 

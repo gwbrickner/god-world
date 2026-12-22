@@ -682,5 +682,9 @@
     "fade_per_day": 0.03,
     "high_from": 120,
     "field_room": 12
+  },
+  "drift": {
+    "every_days": 7,
+    "max_step": 0.05
   }
 }

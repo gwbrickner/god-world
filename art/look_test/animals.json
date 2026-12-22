@@ -15,41 +15,9 @@
       ],
       [
         "wall_shaded",
-        "roof_edge"
+        "clay"
       ]
-    ],
-    "poses": {
-      "stand": {},
-      "peck": {
-        "body": 34,
-        "neck": 48,
-        "head": 24,
-        "tail": -10
-      },
-      "walk": {
-        "leg_left": -28,
-        "leg_right": 24,
-        "neck": 8
-      },
-      "flap": {
-        "wing_left": [
-          0,
-          0,
-          62
-        ],
-        "wing_right": [
-          0,
-          0,
-          -62
-        ],
-        "body": -12
-      },
-      "sit": {
-        "down": 0.09,
-        "leg_left": -80,
-        "leg_right": -80
-      }
-    }
+    ]
   },
   "chick": {
     "coats": [
@@ -57,18 +25,7 @@
         "lamplight",
         "lamplight"
       ]
-    ],
-    "poses": {
-      "stand": {},
-      "peck": {
-        "body": 30,
-        "head": 30
-      },
-      "walk": {
-        "leg_left": -28,
-        "leg_right": 24
-      }
-    }
+    ]
   },
   "goose": {
     "coats": [
@@ -84,35 +41,7 @@
         "stone",
         "hair_elder"
       ]
-    ],
-    "poses": {
-      "stand": {},
-      "graze": {
-        "body": 16,
-        "neck": 104,
-        "head": -34
-      },
-      "walk": {
-        "leg_left": -26,
-        "leg_right": 22,
-        "neck": 6
-      },
-      "hiss": {
-        "neck": 52,
-        "head": -46,
-        "wing_left": [
-          0,
-          0,
-          70
-        ],
-        "wing_right": [
-          0,
-          0,
-          -70
-        ],
-        "body": 6
-      }
-    }
+    ]
   },
   "sheep": {
     "coats": [
@@ -128,28 +57,7 @@
         "hair_3",
         "hair_4"
       ]
-    ],
-    "poses": {
-      "stand": {},
-      "graze": {
-        "neck": 74,
-        "head": -8,
-        "leg_front_left": -14
-      },
-      "walk": {
-        "leg_front_left": -24,
-        "leg_front_right": 20,
-        "leg_back_left": 20,
-        "leg_back_right": -24
-      },
-      "lie": {
-        "down": 0.21,
-        "leg_front_left": -86,
-        "leg_front_right": -86,
-        "leg_back_left": -80,
-        "leg_back_right": -80
-      }
-    }
+    ]
   },
   "dog": {
     "coats": [
@@ -165,44 +73,13 @@
         "hair_3",
         "hair_4"
       ]
-    ],
-    "poses": {
-      "stand": {},
-      "walk": {
-        "leg_front_left": -28,
-        "leg_front_right": 24,
-        "leg_back_left": 24,
-        "leg_back_right": -28,
-        "tail": -16
-      },
-      "sit": {
-        "down": 0.17,
-        "body": -42,
-        "leg_front_left": 42,
-        "leg_front_right": 42,
-        "leg_back_left": -44,
-        "leg_back_right": -44,
-        "neck": 22,
-        "head": 16,
-        "tail": 72
-      },
-      "lie": {
-        "down": 0.17,
-        "leg_front_left": -84,
-        "leg_front_right": -84,
-        "leg_back_left": -80,
-        "leg_back_right": -80,
-        "neck": 30,
-        "head": -22,
-        "tail": -34
-      }
-    }
+    ]
   },
   "cat": {
     "coats": [
       [
         "roof",
-        "roof_edge"
+        "clay"
       ],
       [
         "stone",
@@ -212,45 +89,7 @@
         "hair_4",
         "hair_4"
       ]
-    ],
-    "poses": {
-      "stand": {},
-      "walk": {
-        "leg_front_left": -28,
-        "leg_front_right": 24,
-        "leg_back_left": 24,
-        "leg_back_right": -28
-      },
-      "sit": {
-        "down": 0.105,
-        "body": -44,
-        "leg_front_left": 44,
-        "leg_front_right": 44,
-        "leg_back_left": -44,
-        "leg_back_right": -44,
-        "neck": 24,
-        "head": 16,
-        "tail": 84
-      },
-      "sleep": {
-        "down": 0.1,
-        "leg_front_left": -84,
-        "leg_front_right": -84,
-        "leg_back_left": -80,
-        "leg_back_right": -80,
-        "neck": 26,
-        "head": [
-          2,
-          34,
-          14
-        ],
-        "tail": [
-          -66,
-          44,
-          0
-        ]
-      }
-    }
+    ]
   },
   "rat": {
     "coats": [
@@ -262,25 +101,6 @@
         "stone",
         "stone"
       ]
-    ],
-    "poses": {
-      "stand": {},
-      "run": {
-        "leg_front_left": -36,
-        "leg_front_right": -30,
-        "leg_back_left": 36,
-        "leg_back_right": 30
-      },
-      "sit": {
-        "down": 0.008,
-        "body": -52,
-        "leg_front_left": -30,
-        "leg_front_right": -30,
-        "leg_back_left": 52,
-        "leg_back_right": 52,
-        "head": 40,
-        "tail": 52
-      }
-    }
+    ]
   }
 }
