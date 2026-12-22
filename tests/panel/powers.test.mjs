@@ -71,9 +71,19 @@ test("a dangerous one asks once more, and a change asks again", () => {
   const tom = withAim(withPower(village(), "strike"), { target: "tom" });
   const asked = pressed(tom);
   assert.equal(asked.body, null);
-  assert.match(aimHint(asked.world), /Really/);
+  assert.equal(aimHint(asked.world), "Lightning: Tom Holt? This can't be taken back.");
   assert.deepEqual(pressed(asked.world).body, { power: "strike", target: "tom" });
   assert.equal(pressed(withAim(asked.world, { target: "mira" })).body, null);
+});
+
+test("the last step is only offered for somebody who had all the others", () => {
+  const world = village();
+  world.powers = [{ ...POWERS.at(-1), step: 5 }];
+  assert.deepEqual(targets(withPower(world, "strike")), []);
+  assert.match(aimHint(withPower(world, "strike")), /The other steps come first/);
+  assert.equal(powerBody(withAim(withPower(world, "strike"), { target: "tom" })), null);
+  world.villagers = world.villagers.map((who) => ({ ...who, punished: who.id === "tom" ? 4 : 3 }));
+  assert.deepEqual(targets(withPower(world, "strike"))[0].list, [{ id: "tom", label: "Tom Holt" }]);
 });
 
 test("text and hour, for those that ask", () => {

@@ -6,6 +6,7 @@ extends RefCounted
 ## in the config. With `on` off, the model says how a talk went, as before.
 
 const Ageing := preload("res://ageing.gd")
+const Punishments := preload("res://punishments.gd")
 const Relationships := preload("res://relationships.gd")
 const Villager := preload("res://villager.gd")
 
@@ -13,6 +14,9 @@ const NEUTRAL := "neutral"
 
 ## Two people picked at random are about this much alike.
 const USUAL_LIKENESS := 0.78
+
+## How much worse a talk goes with someone who lives in fear of the god.
+const FEAR_IN_A_TALK := 0.1
 
 const LEAST_CHANCE := 0.02
 const MOST_CHANCE := 0.9
@@ -60,6 +64,8 @@ func _share(a: Villager, b: Villager, tone: String, world: RefCounted) -> float:
 func _mood_of(a: Villager, b: Villager, world: RefCounted) -> String:
 	var leaning: float = fit(a, b, world) + world.relationships.score(a, b) * _rules["feelings"]
 	var worse: float = _troubles(a, b, world) * _rules["bad_day"]
+	if Punishments.is_afraid(a) or Punishments.is_afraid(b):
+		worse += FEAR_IN_A_TALK
 	var tense := _chance(_rules["tense"] - leaning * _rules["reach"] + worse)
 	var warm := _chance(_rules["warm"] + leaning * _rules["reach"] - worse)
 	var roll := Ageing.roll(_pair(a, b), "talk %d" % world.tick, world)
