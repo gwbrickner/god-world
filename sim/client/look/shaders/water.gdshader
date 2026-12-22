@@ -30,6 +30,16 @@ void vertex() {
 	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 
+// Bent and turned, or the threads would show the squares that the noise is made of.
+vec2 web_at(vec2 at) {
+	at += 0.34 * vec2(sin(at.y * 1.7 + TIME * 0.31), sin(at.x * 1.3 - TIME * 0.23));
+	return vec2(at.x * 0.88 + at.y * 0.47, at.y * 0.88 - at.x * 0.47);
+}
+
+float web_of(vec2 at) {
+	return noise3(vec3(at.x * 0.95, TIME * 0.20, at.y * 1.25));
+}
+
 void fragment() {
 	vec2 at = world.xz;
 	float away = -VERTEX.z;
@@ -61,11 +71,25 @@ void fragment() {
 	float toward = max(dot(normalize(look.xz + 0.0001), normalize(to_sun.xz + 0.0001)), 0.0);
 	// Two sizes, near and far: stretching one of them with the distance would bend it.
 	// Near, thin bent threads of light, and far off short strokes.
-	float web = noise3(vec3(at.x * 0.85 + stroke * 0.3, TIME * 0.22, at.y * 1.5));
-	float gaps = smoothstep(0.50, 0.68, noise3(vec3(at.x * 0.55, TIME * 0.16 + 5.0, at.y * 0.55)));
-	float near_light = (1.0 - smoothstep(0.012, 0.030, abs(web - 0.5))) * gaps * (0.30 + 0.4 * toward);
-	float chips = noise3(vec3(at.x * 0.42, TIME * 0.35 + 9.0, at.y * 1.5));
-	float far_light = smoothstep(0.715, 0.80, chips) * (0.08 + 0.42 * toward * toward);
+	float near_light = 0.0;
+	if (glitter > 0.0 && away < 30.0) {
+		vec2 threads = web_at(at);
+		// How far from the thread, in metres: divided by how steep it is, so that it's as wide
+		// everywhere. Where it's flat there would be a blot, so there's nothing.
+		float web = web_of(threads);
+		vec2 steep = vec2(web_of(threads + vec2(0.05, 0.0)), web_of(threads + vec2(0.0, 0.05))) - web;
+		float slope = length(steep) / 0.05;
+		float off = abs(web - 0.5) / max(slope, 0.2);
+		float wide = mix(0.016, 0.036, smoothstep(2.0, 12.0, away));
+		// Never thinner than what the screen can show, only fainter.
+		float shown = max(wide, fwidth(off) * 0.9);
+		near_light = (1.0 - smoothstep(shown * 0.5, shown, off)) * min(wide / shown * 1.5, 1.0) * smoothstep(0.12, 0.34, slope);
+		near_light *= smoothstep(0.48, 0.70, noise3(vec3(at.x * 0.55, TIME * 0.16 + 5.0, at.y * 0.55))) * (0.32 + 0.4 * toward);
+	}
+	// Two turned layers, so the strokes have no corners.
+	vec2 turned = vec2(at.x * 0.94 + at.y * 0.34, at.y * 0.94 - at.x * 0.34);
+	float chips = noise3(vec3(at.x * 0.55, TIME * 0.35 + 9.0, at.y * 2.7)) * 0.6 + noise3(vec3(turned.x * 0.9, TIME * 0.3 + 3.0, turned.y * 3.6)) * 0.4;
+	float far_light = smoothstep(0.66, 0.78, chips) * (0.06 + 0.34 * toward * toward);
 	float lit = mix(near_light, far_light, smoothstep(12.0, 30.0, away)) * glitter;
 	color = mix(color, glint, lit * smoothstep(0.3, 1.0, still) * (1.0 - calm));
 
