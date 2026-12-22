@@ -119,6 +119,8 @@ static func snapshot(world: RefCounted, speed: Speed) -> Dictionary:
 		body["festival"] = {"until_tick": world.eras.festival_until}
 	if world.weather.is_on:
 		body["weather"] = world.weather.describe(world)
+	if world.water.is_on:
+		body["water"] = world.water.describe()
 	if world.tide.is_low(world):
 		body["tide"] = "low"
 	var fields := Farming.describe(world)
@@ -287,6 +289,12 @@ static func villager_detail(
 	var against: Array = world.feuds.texts(villager)
 	if not against.is_empty():
 		details["feuds"] = against
+	var debts: Array = world.debts.texts(villager, world)
+	if not debts.is_empty():
+		details["debts"] = debts
+	var wealth: String = world.wealth.word_for(villager, world)
+	if not wealth.is_empty():
+		details["wealth"] = wealth
 	var belongings: Array = world.belongings.texts(villager)
 	if not belongings.is_empty():
 		details["belongings"] = belongings

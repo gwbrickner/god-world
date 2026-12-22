@@ -19,8 +19,12 @@ const SIDE_BY_SIDE := 1.0
 
 
 static func can_eat(villager: Villager, world: RefCounted) -> bool:
-	if not _held(villager).is_empty() or _store_with_food(villager, world) != null:
+	if not _held(villager).is_empty():
 		return true
+	villager.settle(world)  # as when they look for the nearest one
+	for place: Place in world.entities_of("place"):
+		if place.is_store and _has_food(place, world):
+			return true
 	var house := world.entities.get(villager.house) as Place
 	return (
 		house != null and Items.foods().any(func(item: String) -> bool: return item in house.stock)
@@ -33,7 +37,8 @@ static func has_food(villager: Villager) -> bool:
 
 
 static func can_forage(villager: Villager, world: RefCounted) -> bool:
-	return _food_spot(villager, world) != null
+	villager.settle(world)
+	return not _food_spots(world).is_empty()
 
 
 ## Whether there's no food in any store, also none that's reserved.
@@ -160,15 +165,20 @@ static func _store_with_food(villager: Villager, world: RefCounted) -> Place:
 
 
 static func _has_food(place: Place, world: RefCounted) -> bool:
-	return Items.foods().any(
-		func(item: String) -> bool: return world.stores.available(place.id, item, world) > 0
-	)
+	for item: String in Items.foods():
+		if world.stores.available(place.id, item, world) > 0:
+			return true
+	return false
 
 
 static func _food_spot(villager: Villager, world: RefCounted) -> Place:
-	var is_food_spot := func(place: Place) -> bool:
-		return place.has_some() and place.resource["item"] in Items.foods()
-	var spots: Array = world.overuse.leave_alone(
-		world.entities_of("place").filter(is_food_spot), world
-	)
-	return Place.nearest(spots, villager, world)
+	return Place.nearest(_food_spots(world), villager, world)
+
+
+static func _food_spots(world: RefCounted) -> Array:
+	var foods := Items.foods()
+	var spots := []
+	for place: Place in world.entities_of("place"):
+		if place.has_some() and place.resource["item"] in foods:
+			spots.append(place)
+	return world.overuse.leave_alone(spots, world)

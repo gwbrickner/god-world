@@ -32,6 +32,16 @@
         "green"
       ]
     },
+    "barrel": {
+      "files": [
+        "barrel"
+      ]
+    },
+    "bench": {
+      "files": [
+        "bench"
+      ]
+    },
     "berry_bushes": {
       "files": [
         "berry_bushes"
@@ -61,6 +71,11 @@
     "child": {
       "files": [
         "child"
+      ]
+    },
+    "chopping_block": {
+      "files": [
+        "chopping_block"
       ]
     },
     "clay": {

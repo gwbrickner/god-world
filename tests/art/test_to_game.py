@@ -50,6 +50,7 @@ def test_a_change_in_a_copy_is_noticed(tmp_path, monkeypatch):
 def test_every_model_is_named_after_something_in_the_game():
     names = {*content("buildings"), *content("places"), *content("items")}
     names |= {*to_game.OTHERS, *to_game.OTHER_NAMES.values()}
+    names |= {*to_game.COVER}
     names |= {name for kind in to_game.WOODS.values() for name in kind}
     assert FILES
     for path in FILES:

@@ -1,0 +1,10 @@
+{
+  "id": "arrival",
+  "keep": true,
+  "push": true,
+  "memory": "saw",
+  "hears": {
+    "them": 0.9,
+    "near": 0.5
+  }
+}

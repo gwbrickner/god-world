@@ -119,6 +119,11 @@ func test_save_format_v6() -> void:
 		db.query_result,
 		[
 			{
+				"key": "debts",
+				"value": '{"loans":[],"off":{},"season":0,"worked":{}}',
+				"type": "text"
+			},
+			{
 				"key": "eras",
 				"value": '{"current":"medieval","due":false,"until":0}',
 				"type": "text"
@@ -141,6 +146,7 @@ func test_save_format_v6() -> void:
 			{"key": "is_outbreak", "value": "0", "type": "text"},
 			{"key": "last_bark_day", "value": "-99", "type": "text"},
 			{"key": "mistakes", "value": "[]", "type": "text"},
+			{"key": "newcomers", "value": '{"came":0,"due_day":-1,"last_day":-99}', "type": "text"},
 			{"key": "reputation", "value": '{"scores":{},"today":{}}', "type": "text"},
 			{"key": "requests_made", "value": "0", "type": "text"},
 			{"key": "save_version", "value": "12", "type": "text"},
@@ -154,6 +160,11 @@ func test_save_format_v6() -> void:
 			{"key": "taboos", "value": '{"bad":[],"dared":{},"taboos":{}}', "type": "text"},
 			{"key": "things", "value": "[]", "type": "text"},
 			{"key": "tick", "value": "5", "type": "text"},
+			{
+				"key": "water",
+				"value": '{"dry":{},"fetching":{},"level":0.7,"low":false}',
+				"type": "text"
+			},
 			{"key": "world_id", "value": world.world_id, "type": "text"},
 		]
 	)

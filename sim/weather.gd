@@ -187,6 +187,14 @@ func is_wet() -> bool:
 	return is_on and kind() in WET
 
 
+func is_raining() -> bool:
+	return is_on and kind() in [RAIN, STORM]
+
+
+func rained_yesterday() -> bool:
+	return _yesterday.get(RAIN, 0) + _yesterday.get(STORM, 0) > 0
+
+
 func is_storming() -> bool:
 	return is_on and kind() == STORM
 
