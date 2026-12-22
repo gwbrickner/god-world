@@ -261,6 +261,7 @@ func _init(config: Dictionary) -> void:
 	day_started.connect(omens.on_day_started)
 	punishments = Punishments.new(config)
 	terraform = Terraform.new(config)
+	ground.wade = config["terraform"]["wade"]
 	order_answered.connect(punishments.on_order_answered)
 	favor = Favor.new(config)
 	happened.connect(favor.on_happened)
