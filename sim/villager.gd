@@ -163,6 +163,7 @@ var punished_steps: Array = []
 var punished_until := 0
 var withheld_until := 0
 var refused_tick := -1
+var sign_tick := 0  # the last sign: death comes a day later at the earliest
 var usual_fear := -1.0:
 	set(value):
 		usual_fear = PackedFloat32Array([value])[0]  # the same after a save and load
@@ -439,6 +440,7 @@ func save_state() -> Dictionary:
 		"punished_until": punished_until,
 		"withheld_until": withheld_until,
 		"refused_tick": refused_tick,
+		"sign_tick": sign_tick,
 		"usual_fear": usual_fear,
 		"reflected_day": reflected_day,
 		"talk_partner": talk_partner,
@@ -547,6 +549,7 @@ func load_state(state: Dictionary) -> void:
 	punished_until = int(state.get("punished_until", 0))
 	withheld_until = int(state.get("withheld_until", 0))
 	refused_tick = int(state.get("refused_tick", -1))
+	sign_tick = int(state.get("sign_tick", 0))
 	usual_fear = state.get("usual_fear", -1.0)
 	reflected_day = int(state.get("reflected_day", -1))  # new in #114
 	_path.clear()

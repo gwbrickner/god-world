@@ -12,6 +12,7 @@ const NewWorld := preload("res://new_world.gd")
 const PowerMenu := preload("res://client/power_menu.gd")
 const Speed := preload("res://speed.gd")
 const ViewModel := preload("res://client/view_model.gd")
+const Villager := preload("res://villager.gd")
 const World := preload("res://world.gd")
 
 const SETTINGS := "user://gut_powers.cfg"
@@ -354,6 +355,7 @@ func test_the_last_step_asks_with_the_name_and_only_for_who_had_the_others() -> 
 	_world.powers.use({"power": "warn", "target": "tom", "text": "Stop."}, _world)
 	for power: String in ["withhold", "hardship", "sign"]:
 		assert_true(_world.powers.use({"power": power, "target": "tom"}, _world)["done"], power)
+	(_world.entities["tom"] as Villager).sign_tick -= 1440
 	_world.step()
 	await _until(
 		func() -> bool: return _client.model.villagers["tom"].punished == 4, "tom's fourth step"

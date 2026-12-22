@@ -21,6 +21,9 @@ const NAMES := {
 	WARNING: "a warning", WITHHOLDING: "withholding", HARDSHIP: "hardship", SIGN: "a sign"
 }
 
+## As in powers.gd, so that nothing of it gets cut.
+const LONGEST_WARNING := 120
+
 const GOD := "god"
 const HELP := "help"
 const MINUTES_PER_DAY := 1440
@@ -94,22 +97,15 @@ func idea_factor(villager: Villager) -> float:
 
 ## Uses a power with a `step`. Returns {done, text} as in powers.gd.
 func use(kind: Dictionary, villager: Villager, text: String, world: RefCounted) -> Dictionary:
-	var name := villager.name.get_slice(" ", 0)
 	var step_number := int(kind["step"])
-	if world.ageing.stage_of(villager) in ["child", "small_child"]:
-		return _no("%s is a child. Nobody punishes children." % name)
-	var missing := NAMES.keys().filter(
-		func(number: int) -> bool: return number not in steps_of(villager, world)
-	)
-	if step_number == SEVERE and not missing.is_empty():
-		var first: String = NAMES[missing[0]]
-		return _no("Death is the very last step. There hasn't been %s for %s yet." % [first, name])
+	var why_not := _why_not(step_number, villager, text, world)
+	if not why_not.is_empty():
+		return _no(why_not)
+	var name := villager.name.get_slice(" ", 0)
 	var was_fair := is_fair(villager, world)
 	var line := ""
 	match step_number:
 		WARNING:
-			if text.is_empty():
-				return _no("What should %s hear?" % name)
 			line = 'The god warned %s: "%s"' % [name, text]
 		WITHHOLDING:
 			_withhold(villager, world)
@@ -129,6 +125,28 @@ func use(kind: Dictionary, villager: Villager, text: String, world: RefCounted) 
 	return {"done": true, "text": line if line.ends_with('"') else line + "."}
 
 
+## The reason against this step for them right now, or "".
+static func _why_not(
+	step_number: int, villager: Villager, text: String, world: RefCounted
+) -> String:
+	var name := villager.name.get_slice(" ", 0)
+	if world.ageing.stage_of(villager) in ["child", "small_child"]:
+		return "%s is a child. Nobody punishes children." % name
+	if step_number == WARNING:
+		if text.is_empty():
+			return "What should %s hear?" % name
+		if text.length() > LONGEST_WARNING:
+			return "That's too long. It has at most %d characters." % LONGEST_WARNING
+	if step_number == SEVERE:
+		for one: int in NAMES:
+			if one not in steps_of(villager, world):
+				var what := [NAMES[one], name]
+				return "Death is the very last step. There hasn't been %s for %s yet." % what
+		if world.tick - villager.sign_tick < MINUTES_PER_DAY:
+			return "Give %s a day after the sign. Nobody dies in anger." % name
+	return ""
+
+
 static func _no(why: String) -> Dictionary:
 	return {"done": false, "text": why}
 
@@ -138,6 +156,8 @@ func _remember(villager: Villager, step_number: int, world: RefCounted) -> void:
 	if step_number not in steps:
 		steps.append(step_number)
 	villager.punished_steps = steps
+	if step_number == SIGN:
+		villager.sign_tick = world.tick
 	villager.punished_until = world.tick + int(_rules["remembered_days"]) * MINUTES_PER_DAY
 
 
