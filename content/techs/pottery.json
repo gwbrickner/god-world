@@ -1,0 +1,16 @@
+{
+  "id": "pottery",
+  "label": "Pottery",
+  "era": "medieval",
+  "requires": [],
+  "cost": 300,
+  "learned_by": {
+    "jobs": [
+      "stonecutter"
+    ],
+    "needs": [
+      "spoiling"
+    ]
+  },
+  "line": "Shaping and firing clay makes pots that keep food dry."
+}

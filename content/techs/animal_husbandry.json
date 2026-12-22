@@ -1,0 +1,16 @@
+{
+  "id": "animal_husbandry",
+  "label": "Animal husbandry",
+  "era": "medieval",
+  "requires": [],
+  "cost": 300,
+  "learned_by": {
+    "jobs": [
+      "farmer"
+    ],
+    "needs": [
+      "food"
+    ]
+  },
+  "line": "Keeping and breeding goats and sheep gives milk, wool and meat."
+}

@@ -1,0 +1,19 @@
+{
+  "id": "crop_rotation",
+  "label": "Crop rotation",
+  "era": "medieval",
+  "requires": [],
+  "cost": 300,
+  "learned_by": {
+    "jobs": [
+      "farmer"
+    ],
+    "needs": [
+      "food"
+    ]
+  },
+  "effects": {
+    "farming_harvest": 1.2
+  },
+  "line": "Planting the fields in turn, and resting one, keeps the soil rich."
+}

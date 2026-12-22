@@ -1,0 +1,22 @@
+{
+  "id": "plough",
+  "label": "Plough",
+  "era": "medieval",
+  "requires": [
+    "iron_tools",
+    "crop_rotation"
+  ],
+  "cost": 1200,
+  "learned_by": {
+    "jobs": [
+      "farmer"
+    ],
+    "needs": [
+      "food"
+    ]
+  },
+  "effects": {
+    "farming_harvest": 1.25
+  },
+  "line": "An iron-tipped plough turns heavy soil deep."
+}

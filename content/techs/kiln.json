@@ -1,0 +1,15 @@
+{
+  "id": "kiln",
+  "label": "Kiln",
+  "era": "medieval",
+  "requires": [
+    "pottery"
+  ],
+  "cost": 600,
+  "learned_by": {
+    "jobs": [
+      "stonecutter"
+    ]
+  },
+  "line": "A closed oven fires clay harder and hotter than an open fire."
+}

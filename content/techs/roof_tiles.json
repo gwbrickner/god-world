@@ -1,0 +1,18 @@
+{
+  "id": "roof_tiles",
+  "label": "Roof tiles",
+  "era": "medieval",
+  "requires": [
+    "kiln"
+  ],
+  "cost": 600,
+  "learned_by": {
+    "jobs": [
+      "builder"
+    ],
+    "needs": [
+      "houses"
+    ]
+  },
+  "line": "Fired clay tiles make roofs that keep out rain and fire."
+}

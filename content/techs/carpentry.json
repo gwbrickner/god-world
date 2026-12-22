@@ -1,0 +1,22 @@
+{
+  "id": "carpentry",
+  "label": "Carpentry",
+  "era": "medieval",
+  "requires": [],
+  "cost": 300,
+  "learned_by": {
+    "jobs": [
+      "woodcutter",
+      "builder"
+    ],
+    "needs": [
+      "houses"
+    ]
+  },
+  "effects": {
+    "work_speed": {
+      "builder": 1.1
+    }
+  },
+  "line": "Sawing and joining wood makes stronger beams and quicker building."
+}

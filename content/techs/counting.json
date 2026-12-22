@@ -1,0 +1,13 @@
+{
+  "id": "counting",
+  "label": "Counting",
+  "era": "medieval",
+  "requires": [],
+  "cost": 300,
+  "learned_by": {
+    "jobs": [
+      "scholar"
+    ]
+  },
+  "line": "Tallies and numbers keep track of the stores and the days."
+}
