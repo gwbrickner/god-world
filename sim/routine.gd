@@ -49,6 +49,12 @@ const BEDTIME_SCORE := 300.0
 var work: Work
 
 var _needs: Array[Dictionary] = []
+
+## Activity -> the active needs it fills. Asked for everyone, several times a tick.
+var _filled_by := {}
+
+## What everyone goes to right now: a funeral, a wedding or "". Worked out once a tick.
+var _event := ""
 var _sleep_from := 0
 var _sleep_to := 0
 var _talk_radius := 0.0
@@ -64,6 +70,9 @@ var _hungry_trust_step := 0.0
 ## content/config/world.json.
 func _init(needs: Array[Dictionary], schedule: Dictionary, config: Dictionary) -> void:
 	_needs = needs
+	for need in needs:
+		if need["active"]:
+			_filled_by.get_or_add(need["satisfied_by"], []).append(need)
 	work = Work.new(config)
 	_sleep_from = int(schedule["sleep_from"])
 	_sleep_to = int(schedule["sleep_to"])
@@ -87,6 +96,7 @@ func step(world: RefCounted) -> void:
 	work.hand_out_thoughts(world)
 	for villager: Villager in villagers:
 		_plan_day(villager, world)
+	_event = _event_now(world)
 	for villager: Villager in villagers:
 		_choose(villager, villagers, world)
 	work.trades.step(world)
@@ -326,14 +336,16 @@ func _finds_food_while_sick(villager: Villager, world: RefCounted) -> bool:
 	return true
 
 
+static func _event_now(world: RefCounted) -> String:
+	if not world.deaths.funeral_of(world).is_empty():
+		return FUNERAL
+	return "" if world.courting.weddings(world).is_empty() else Courting.WEDDING
+
+
 ## Everyone goes to the well while someone is buried or gets married, before anything else but
 ## an order.
 func _attends(villager: Villager, world: RefCounted) -> bool:
-	var event := ""
-	if not world.deaths.funeral_of(world).is_empty():
-		event = FUNERAL
-	elif not world.courting.weddings(world).is_empty():
-		event = Courting.WEDDING
+	var event := _event
 	if event.is_empty():
 		if villager.activity in [FUNERAL, Courting.WEDDING]:
 			villager.activity = IDLE
@@ -440,9 +452,8 @@ static func _not_now(villager: Villager) -> bool:
 func _shortfall(villager: Villager, activity: String, level: float) -> float:
 	var most := 0.0
 	var fills := EAT if activity == FORAGE else activity
-	for need in _needs:
-		if need["active"] and need["satisfied_by"] == fills:
-			most = maxf(most, level - villager.needs[need["id"]])
+	for need: Dictionary in _filled_by.get(fills, []):
+		most = maxf(most, level - villager.needs[need["id"]])
 	return most
 
 
@@ -620,14 +631,15 @@ func _score(villager: Villager, activity: String, world: RefCounted) -> float:
 		return BUSY_SCORE if villager.activity == FORAGE else _score(villager, EAT, world)
 	var score := FREE_TIME_SCORE
 	var is_full := true
-	for need in _needs:
-		if need["active"] and need["satisfied_by"] == activity:
-			var value: float = villager.needs[need["id"]]
-			var act_below: float = need["act_below"]
-			if activity == TALK and world.courting.sweetheart_of(villager, world) != null:
+	for need: Dictionary in _filled_by.get(activity, []):
+		var value: float = villager.needs[need["id"]]
+		var act_below: float = need["act_below"]
+		# Only asked when it could make a difference, because everyone asks it of everyone.
+		if activity == TALK and act_below + COUPLES_TALK_SOONER - value > score:
+			if world.courting.sweetheart_of(villager, world) != null:
 				act_below += COUPLES_TALK_SOONER
-			score = maxf(score, act_below - value)
-			is_full = is_full and value >= FULL
+		score = maxf(score, act_below - value)
+		is_full = is_full and value >= FULL
 	if villager.activity == activity and (activity == TALK or not is_full):
 		return BUSY_SCORE
 	return score
@@ -696,10 +708,10 @@ func _find_partner(
 	if villager.is_walking():
 		return null
 	for other: Villager in villagers:
-		if other == villager or other.is_walking() or not _wants_company(other, world):
+		if other == villager or other.is_walking():
 			continue
 		var distance := villager.position.distance_to(other.position)
-		if distance > reach:
+		if distance > reach or not _wants_company(other, world):
 			continue
 		var is_sweetheart: bool = world.courting.sweetheart_of(villager, world) == other
 		if world.feuds.are_feuding(villager, other) and not is_sweetheart:

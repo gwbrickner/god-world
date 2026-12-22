@@ -10,8 +10,9 @@ extends RefCounted
 ## speed, "fast" like a blow, "slow" like something thrown up. Without it, it starts and stops
 ## softly.
 ##
-## `away` is how far they stand from the middle of what they work at, for an adult. `lies` says
-## what they lie on, their "side" or their "back". `grown` isn't for children.
+## `away` is how far they stand from what they work at, for an adult: from the bark of a tree, and
+## from the middle of anything else. `lies` says what they lie on, their "side" or their "back".
+## `grown` isn't for children.
 
 const FILE := "res://moves.json"
 const EVERY := 1.0 / 20.0

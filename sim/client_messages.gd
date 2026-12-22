@@ -10,6 +10,7 @@ const Entity := preload("res://entity.gd")
 const Families := preload("res://families.gd")
 const Farming := preload("res://farming.gd")
 const Gathering := preload("res://gathering.gd")
+const Geese := preload("res://geese.gd")
 const Goals := preload("res://goals.gd")
 const Households := preload("res://households.gd")
 const Habits := preload("res://habits.gd")
@@ -104,6 +105,9 @@ static func snapshot(world: RefCounted, speed: Speed) -> Dictionary:
 	var body := {
 		"time_text": world.time_text(),
 		"minute_of_day": world.calendar.minute_of_day(world.tick),
+		"season": world.calendar.season_name(world.tick),
+		"season_day": world.calendar.day(world.tick),
+		"year": world.calendar.year(world.tick),
 		"speed": speed.to_message(world.calendar),
 		"villagers": villagers,
 		"stores": stores,
@@ -450,6 +454,9 @@ static func _task_text(villager: Villager, world: RefCounted) -> String:
 			text = _farming_text(villager, world)
 		Animals.HERD:
 			text = _herding_text(villager, world)
+		Geese.GUARD:
+			var guarding := "running to" if villager.is_walking() else "guarding"
+			text = "%s %s against the geese" % [guarding, place_text(task["target"], world)]
 		Rats.CLEAR:
 			var doing := "going to clear" if villager.is_walking() else "clearing"
 			text = "%s rats out of %s" % [doing, place_text(task["target"], world)]

@@ -53,6 +53,7 @@ var cold_day := -99
 
 ## At a store: how many cats live there (pets.gd).
 var cats := 0
+var cat_days := 0  # since when there are any
 
 ## In a pen: the animals, what they gave, and its fence. See animals.gd.
 var herd: Dictionary = {}
@@ -186,6 +187,7 @@ func save_state() -> Dictionary:
 		"lost_to_rats": lost_to_rats,
 		"herd": herd,
 		"cats": cats,
+		"cat_days": cat_days,
 		"has_many_rats": has_many_rats,
 		"gnawed": gnawed,
 		"building": building,
@@ -224,6 +226,7 @@ func load_state(state: Dictionary) -> void:
 	lost_to_rats = int(state.get("lost_to_rats", 0))  # new in #342
 	herd = _herd_from(state.get("herd", {}))  # new in #346
 	cats = int(state.get("cats", 0))  # new in #347
+	cat_days = int(state.get("cat_days", 0))  # new in #351
 	rats = state.get("rats", 0.0)  # these three: new in #319
 	has_many_rats = state.get("has_many_rats", false)
 	gnawed = state.get("gnawed", 0.0)
