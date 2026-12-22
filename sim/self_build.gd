@@ -20,6 +20,11 @@ const ALLOW := "allow_self_building"
 ## placeholder.
 const SHARE_AT_IT := 0.6
 
+## How many days a building of the god's may wait for material before they start something else.
+## A placeholder too.
+const PATIENCE := 2
+const MINUTES_PER_DAY := 1440
+
 ## Whether they do. The god can change it, and it's saved with the world.
 var is_on := true
 
@@ -63,6 +68,17 @@ static func _can_get(item: String, count: int, world: RefCounted) -> bool:
 	)
 
 
+## Whether a building of the god's still keeps them from starting their own: while there's
+## something to do or fetch there, and for PATIENCE days after that (#372). Without an end to it,
+## one that can never be finished would stop the village for good. Looked at every morning.
+static func _goes_on(site: Place, world: RefCounted) -> bool:
+	if Construction.has_material(site, world):
+		site.project.erase("waits_since")
+		return true
+	var since: int = site.project.get_or_add("waits_since", world.tick)
+	return world.tick - since < PATIENCE * MINUTES_PER_DAY
+
+
 ## Whether the stores have what it takes, or will within about a day, and enough is left for
 ## tools (#372). What other sites still need isn't there for this one.
 func _can_afford(building: String, world: RefCounted) -> bool:
@@ -94,8 +110,10 @@ static func _comes_back(place: Place) -> bool:
 ## For the first need that a building of theirs answers.
 func _start_one(world: RefCounted) -> void:
 	var going_up := Construction.sites(world)
-	if going_up.any(Construction.is_from_god):
+	var his := going_up.filter(Construction.is_from_god)
+	if his.any(_goes_on.bind(world)):
 		return  # his comes first
+	var for_him := Construction.missing_everywhere(world, true)
 	var own := going_up.filter(
 		func(site: Place) -> bool: return site.project.get("self_started", false)
 	)
@@ -106,6 +124,9 @@ func _start_one(world: RefCounted) -> void:
 		if need["building"] in coming or not is_theirs(need["building"], world):
 			continue
 		if not _can_afford(need["building"], world):
+			continue
+		var cost: Dictionary = Construction.kind(need["building"])["cost"]
+		if cost.keys().any(func(item: String) -> bool: return item in for_him):
 			continue
 		if _start(need["building"], need["near"], world):
 			return
