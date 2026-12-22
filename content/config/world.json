@@ -244,7 +244,9 @@
     "bad_from": 0.6,
     "gone_below": 0.3,
     "clear_minutes": 60,
-    "clear_by": 0.5
+    "clear_by": 0.5,
+    "cat_catches": 0.1,
+    "cat_learns_days": 10
   },
   "evenings": {
     "on": true,
@@ -452,7 +454,8 @@
     "treasure_chance": 0.15,
     "told_chance": 0.35,
     "found_within": 8,
-    "calm_days": 10
+    "calm_days": 10,
+    "guard_after": 3
   },
   "belongings": {
     "on": true,
