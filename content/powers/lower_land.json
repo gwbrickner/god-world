@@ -1,0 +1,9 @@
+{
+  "id": "lower_land",
+  "label": "Lower the land",
+  "line": "The land sinks there. Low land floods first.",
+  "needs": "spot",
+  "dangerous": false,
+  "does": "lower_land",
+  "reach": 8
+}

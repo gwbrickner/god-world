@@ -197,3 +197,4 @@ func test_it_is_saved_and_shown() -> void:
 	assert_eq(fields_only.size(), 1)
 	for power: Dictionary in menu:
 		assert_eq("count" in power, power["id"].begins_with("gift_"), power["id"])
+		assert_eq("reach" in power, power["needs"] == "spot", power["id"])

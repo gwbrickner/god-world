@@ -111,7 +111,7 @@ func level(at: Vector2, radius: float) -> void:
 	if not is_made():
 		return
 	var flat := height_at(at)
-	for cell in _cells_within(at, radius + SLOPE):
+	for cell in cells_within(at, radius + SLOPE):
 		if is_water[cell]:
 			continue
 		var beyond := spot_of(cell).distance_to(at) - radius
@@ -222,7 +222,7 @@ func is_high(spot: Vector2) -> bool:
 	return height_at(spot) >= _rules["high_from"]
 
 
-static func _cells_within(at: Vector2, radius: float) -> Array[int]:
+static func cells_within(at: Vector2, radius: float) -> Array[int]:
 	var found: Array[int] = []
 	var reach := ceili(radius / CELL)
 	for dz in range(-reach, reach + 1):
