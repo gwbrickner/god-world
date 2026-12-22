@@ -807,6 +807,40 @@ def tools(person: kit.Building, kinds: tuple) -> None:
                 "path-dark",
                 Matrix.Translation(top + Vector((side * 0.025, 0.02, 0.135))),
             )
+    if "sickle" in kinds:
+        # It hooks to the left, so it lies flat when the hand reaches ahead.
+        person.part("sickle")
+        handle(person, right, -0.07, 0.09)
+        hook = ((0.0, 0.08), (-0.022, 0.15), (0.005, 0.215), (0.07, 0.25), (0.135, 0.235), (0.175, 0.185))
+        blade = kit.tube([Vector((x, 0, z)) for x, z in hook], [0.013, 0.024, 0.028, 0.026, 0.019, 0.003], 6)
+        for vert in blade.verts:
+            vert.co.y *= 0.4
+        person.add(blade, "stone-light", Matrix.Translation(right))
+    if "bread" in kinds:
+        person.part("bread")
+        loaf = kit.blob(0.052, 0.8, 0.05, 2, 3)
+        for vert in loaf.verts:
+            vert.co.x *= 1.35
+        person.add(loaf, "hair_1-dark", Matrix.Translation(right + Vector((0.02, -0.03, 0.035))))
+        for x in (-0.03, 0.0, 0.03):
+            cut = [right + Vector((0.02 + x + 0.008 * k, -0.03 + 0.017 * k, 0.070)) for k in (-1, 1)]
+            person.add(kit.tube(cut, [0.007, 0.007], 5), "wall_shaded", lods=(0,))
+    if "seed_bag" in kinds:
+        # Open, on a strap, at the left hip.
+        person.part("seed_bag")
+        bag = Vector((0.185, -0.115, 0.0))
+        person.bone = "hips"
+        sack = [(0.030, 0.205), (0.068, 0.215), (0.082, 0.265), (0.070, 0.325), (0.080, 0.35), (0.066, 0.345)]
+        person.add(kit.turned(sack, 10), "path", Matrix.Translation(bag))
+        person.add(kit.blob(0.064, 0.45, 0.10, 1, 2), "hair_1", Matrix.Translation(bag + Vector((0, 0, 0.335))))
+        person.bone = "spine"
+        for y in (-1, 1):
+            strap = [
+                Vector((0.175, y * 0.10, 0.40)),
+                Vector((0.06, y * 0.186, 0.53)),
+                Vector((-0.09, y * 0.125, 0.655)),
+            ]
+            person.add(kit.tube(strap, [0.012] * 3, 5), "timber-light")
     if "basket" in kinds:
         person.part("basket")
         person.bone = "wrist_left"
@@ -929,6 +963,7 @@ def from_afar(person: kit.Building, parts: list) -> None:
         "plank": ("path-dark", (0.115, 1.35, 0.08), (-0.185, -0.05, 0.66), "spine"),
         "bundle": ("near_hills", (0.17, 0.13, 0.52), (0, 0.225, 0.37), "spine"),
         "straps": ("timber-light", (0.24, 0.27, 0.03), (0, 0, 0.60), "spine"),
+        "seed_bag": ("path", (0.15, 0.15, 0.14), (0.185, -0.115, 0.21), "hips"),
         "basket": ("hair_1", (0.17, 0.17, 0.10), tuple(HAND[1] + Vector((0, 0, -0.205))), "wrist_left"),
     }
     heads = {
@@ -937,6 +972,8 @@ def from_afar(person: kit.Building, parts: list) -> None:
         "hoe": ("stone-dark", (0.14, 0.12, 0.06), (0, -0.06, 0.55)),
         "hammer": ("stone-dark", (0.075, 0.17, 0.075), (0, 0, 0.20)),
         "mallet": ("timber-light", (0.12, 0.20, 0.12), (0, 0, 0.15)),
+        "sickle": ("stone-light", (0.18, 0.02, 0.10), (0.07, 0, 0.14)),
+        "bread": ("hair_1-dark", (0.13, 0.09, 0.08), (0.02, -0.03, 0.0)),
         "herbs": ("green", (0.13, 0.13, 0.12), (0, 0, 0.06)),
         "toy": ("path-dark", (0.09, 0.18, 0.14), (0, -0.05, 0.24)),
         "rod": ("path-dark", (0.02, 0.02, 0.9), (0, 0.05, -0.1)),
@@ -971,7 +1008,21 @@ OWN_BUDGETS = {
 }
 HATS = ("straw_hat", "cap", "flat_cap", "hood", "headscarf", "brim_hat", "scholar_cap", "linen_cap")
 HAIR = ("hair_fringe", "hair_short", "hair_long", "hair_bun", "hair_braids", "hair_ring", "hair_top", "beard")
-TOOLS = ("axe", "pick", "hoe", "hammer", "mallet", "rod", "herbs", "basket", "stick", "toy")
+TOOLS = (
+    "axe",
+    "pick",
+    "hoe",
+    "hammer",
+    "mallet",
+    "rod",
+    "herbs",
+    "basket",
+    "stick",
+    "toy",
+    "sickle",
+    "seed_bag",
+    "bread",
+)
 LOADS = ("logs", "stone", "loaves", "book", "plank", "bundle")
 # For each size: how big the body and the head are, next to an adult's, and what it leaves out.
 SIZES = {
@@ -984,7 +1035,7 @@ SIZES = {
     ),
     "small_child": (0.44, 0.70, ("stick", "beard", "hair_ring", "robe", "hood", "straw_hat", "leather", *LOADS)),
 }
-FOR_CHILDREN = ("basket", "toy", "cap", "straw_hat", "headscarf", "hood")
+FOR_CHILDREN = ("basket", "toy", "bread", "cap", "straw_hat", "headscarf", "hood")
 
 
 def person(folder: str, size: str) -> None:
