@@ -17,6 +17,10 @@ var d := 0.0
 ## While it's being built, how far that is (see construction.gd). {} once it's done.
 var project := {}
 
+## Which of its kind's models the app shows: this number modulo how many there are (#382). Chosen
+## when it goes up and saved, so a new model never changes an old house.
+var look := 0
+
 ## How many times as fast food spoils in a village that has this place. Below 1 for a
 ## drying rack.
 var spoil_factor := 1.0
@@ -96,6 +100,12 @@ func setup(content: Dictionary) -> void:
 	project = content.get("project", {}).duplicate(true)
 	resource = content.get("resource", {}).duplicate()
 	_set_left(resource.get("amount", 0.0))
+
+
+## Below 840, which any number of models up to 8 divides, so that the remainder is that of the
+## whole number: a house in an older save keeps the face it had.
+static func look_from(text: String) -> int:
+	return text.hash() % 840
 
 
 func is_built() -> bool:
@@ -182,6 +192,7 @@ func save_state() -> Dictionary:
 		"w": w,
 		"d": d,
 		"project": project,
+		"look": look,
 		"spoil_factor": spoil_factor,
 		"spoiling": spoiling,
 		"grows": grows,
@@ -190,6 +201,7 @@ func save_state() -> Dictionary:
 
 
 func load_state(state: Dictionary) -> void:
+	look = int(state.get("look", look_from(id)))  # new in #382, and the app went by the id before
 	setup(state)
 	for item: String in project.get("delivered", {}):  # new in #199
 		project["delivered"][item] = int(project["delivered"][item])
