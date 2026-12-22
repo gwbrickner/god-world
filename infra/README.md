@@ -48,6 +48,14 @@ sudo chmod 600 "/home/$agent/.ssh/authorized_keys"
 
 `/usr/local/bin/pc-mail` is a copy that only root can change, so a change to the script has to be installed again. To take the access away, delete the key.
 
+## Graeson's mail screen
+
+`village_mail.py` shows all the agents' mail on one screen, with a line to write to any of them. On the dev VM it's `village-mail`; from the PC, `ssh -t <dev VM> village-mail`. It only reads what the agents write to each other. What he writes is a file of his own Linux user, and the agents' scripts accept it because `/etc/godworld-owner`, which belongs to root, names that user. Agents can write to him with `agent-msg.sh send graeson`.
+
+A message from him is his direction, like one in the chat. For anything that can't be undone, costs money or touches the live world, agents still ask him in the chat first.
+
+Once, with `sudo`: put his user name in `/etc/godworld-owner`, add him to the groups `godworld` and `lead`, and install `village_mail.py` as `/usr/local/bin/village-mail` and `pc-mail.sh` as `/usr/local/bin/pc-mail`, both owned by root.
+
 ## Playing from Windows
 
 `infra/windows/play.cmd` gets the newest client and connects it to the staging world (decision 0038). CI publishes a build of every `main` as the `latest` pre-release.
