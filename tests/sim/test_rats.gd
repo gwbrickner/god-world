@@ -18,6 +18,7 @@ var _store: Place
 
 func before_each() -> void:
 	_config = Content.load_object("config", "world").duplicate(true)
+	_config["mistakes"]["on"] = false  # see test_taboos.gd
 	_config["accidents"]["on"] = false
 	_config["sickness"]["on"] = false
 	_make_world()
