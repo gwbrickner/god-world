@@ -55,7 +55,7 @@ func test_it_turns_at_midnight_once_every_key_tech_is_known() -> void:
 	assert_eq(_world.eras.current, "renaissance")
 	assert_eq(_told.size(), 1)
 	assert_eq(_told[0][0], "The village entered a new age: the Renaissance")
-	assert_eq(_told[0][1][0.9].size(), 7, "everyone but little Elsie remembers it")
+	assert_eq(_told[0][1][0.9].size(), 8, "everyone remembers it")
 	assert_eq(_world.chronicle.history[-1]["kind"], "era")
 	_until(0)
 	assert_eq(_told.size(), 1, "it's the last one there is")

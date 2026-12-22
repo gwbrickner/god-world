@@ -2,6 +2,7 @@
   "id": "era",
   "keep": true,
   "push": true,
+  "push_at_night": true,
   "memory": "saw",
   "hears": {
     "everyone": 0.9
