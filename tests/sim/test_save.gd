@@ -123,6 +123,7 @@ func test_save_format_v6() -> void:
 				"value": '{"families":{},"feuding":[],"flared_day":-1,"people":{}}',
 				"type": "text"
 			},
+			{"key": "finds", "value": "[]", "type": "text"},
 			{"key": "floods", "value": '{"cells":[],"rained":"","until":0}', "type": "text"},
 			{"key": "ground", "value": "{}", "type": "text"},
 			{"key": "guilds", "value": "{}", "type": "text"},

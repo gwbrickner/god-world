@@ -461,6 +461,8 @@ func _seek_company(villager: Villager, villagers: Array, world: RefCounted) -> v
 
 ## Stays a while after arriving somewhere, then moves on.
 func _spend_free_time(villager: Villager, world: RefCounted) -> void:
+	if world.tide.spend(villager, world):
+		return
 	if villager.goals.is_empty() and _keeps_company(villager, world):
 		return
 	if villager.goals.is_empty():

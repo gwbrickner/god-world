@@ -319,7 +319,8 @@ def build_prompt(request: dict, memories: Mapping[str, list[str]] | None = None,
         + _mourning_line(villager.get("mourning", []))
         + _habits_line(villager.get("habits", []))
         + _reputation_line(villager)
-        + (f"- Guild: {villager['guild']}\n" if "guild" in villager else ""),
+        + (f"- Guild: {villager['guild']}\n" if "guild" in villager else "")
+        + (f"- Treasures they found: {', '.join(villager['treasures'])}\n" if villager.get("treasures") else ""),
         traits=_numbers(villager["traits"]),
         skills=_numbers(villager["skills"]),
         trust=f"{villager['trust']:.2f}",
