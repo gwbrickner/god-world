@@ -150,5 +150,5 @@ Until Gemini is set up, `builder` also writes villager content and `lead` does a
 
 - Dev VM `godworld-dev` (VM 300), Ubuntu Server 24.04 LTS, no sudo for agents.
 - Godot: `~/.local/bin/godot` (each user installs their own copy, same version as CI).
-- llama.cpp: built under `~/src/llama.cpp`; dev model server on `localhost:8080` (one shared instance run by `lead`).
+- llama.cpp: built under `~/src/llama.cpp`; dev model server on `localhost:8080` (one shared instance run by `lead`). It has cores 0 to 6 to itself: start local sims, suites and builds with `taskset -c 7 nice -n 19`, or it stalls (#231).
 - Models: `/srv/models`, group `godworld`, writable by both agents.
