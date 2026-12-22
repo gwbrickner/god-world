@@ -404,6 +404,39 @@
           }
         ]
       }
+    },
+    "weather": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "temperature"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "clear",
+            "cloudy",
+            "rain",
+            "storm",
+            "snow",
+            "drought"
+          ]
+        },
+        "temperature": {
+          "type": "integer",
+          "minimum": -60,
+          "maximum": 60,
+          "description": "degrees Celsius; a client may show another unit"
+        },
+        "coming": {
+          "enum": [
+            "storm"
+          ],
+          "description": "within a day. Left out without one."
+        }
+      },
+      "description": "phase 7.5 (#344, decision 0046): the island's weather now. Left out by older sims, and with weather switched off."
     }
   }
 }

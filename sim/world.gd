@@ -86,6 +86,7 @@ const Tiredness := preload("res://tiredness.gd")
 const Accidents := preload("res://accidents.gd")
 const Stores := preload("res://stores.gd")
 const Villager := preload("res://villager.gd")
+const Weather := preload("res://weather.gd")
 
 ## Two villagers never choose to stand closer together than this, in meters.
 const PERSONAL_SPACE := 0.5
@@ -132,6 +133,7 @@ var guilds: Guilds
 var light: Light
 var talks: Talks
 var happenings: Happenings
+var weather: Weather
 var tiredness: Tiredness
 var accidents: Accidents
 var diet: Diet
@@ -192,6 +194,7 @@ func _init(config: Dictionary) -> void:
 	light = Light.new(config)
 	talks = Talks.new(config)
 	happenings = Happenings.new(config)
+	weather = Weather.new(config)
 	tiredness = Tiredness.new(config)
 	accidents = Accidents.new(config)
 	diet = Diet.new(config)
@@ -218,6 +221,7 @@ static func _new_villager(feelings: Dictionary) -> Entity:
 ## Runs exactly one tick (one game minute).
 func step() -> void:
 	_tick += 1
+	weather.step(self)
 	for id in entities:
 		entities[id].step(self)
 	ageing.step(self)
@@ -383,6 +387,7 @@ func restore(saved: Dictionary) -> String:
 	farming.load_seed(saved.get("seed", {}))  # new in #318
 	reputation.load_state(saved.get("reputation", {}), self)  # new in #338
 	feuds.load_state(saved.get("feuds", {}))  # new in #339
+	weather.load_state(saved.get("weather", {}))  # new in #344
 	guilds.masters = saved.get("guilds", {}).duplicate()  # new in #340
 	sickness.is_outbreak = saved.get("is_outbreak", false)  # new in #317
 	self_build.is_on = saved.get("self_build_on", self_build.is_on)  # new in #302

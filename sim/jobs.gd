@@ -20,6 +20,9 @@ const FARM := "farm"
 const HEAL := "heal"
 const THINK := "think"
 
+## The kinds of work that are done inside.
+const INDOORS := [CRAFT, HEAL, THINK]
+
 ## Food workers bring in this many times what everyone eats while food is short. A placeholder.
 const SPARE_FOOD := 1.25
 
@@ -62,6 +65,11 @@ static func all() -> Array:
 ## "gather", "build" and so on. "" for no job.
 static func kind_of(id: String) -> String:
 	return _jobs()[id]["kind"] if exists(id) else ""
+
+
+## Whether it goes on in a storm.
+static func is_indoors(id: String) -> bool:
+	return kind_of(id) in INDOORS
 
 
 static func exists(id: String) -> bool:

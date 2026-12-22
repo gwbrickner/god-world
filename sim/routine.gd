@@ -9,6 +9,7 @@ const Courting := preload("res://courting.gd")
 const Deaths := preload("res://deaths.gd")
 const Families := preload("res://families.gd")
 const Gathering := preload("res://gathering.gd")
+const Jobs := preload("res://jobs.gd")
 const Meals := preload("res://meals.gd")
 const Place := preload("res://place.gd")
 const Villager := preload("res://villager.gd")
@@ -258,7 +259,7 @@ func _choose(villager: Villager, villagers: Array, world: RefCounted) -> void:
 		return
 
 	if world.light.sits_up(villager, world):
-		_sit_by_the_lamp(villager, world)
+		_stay_in(villager, world)
 		return
 	var is_night: bool = world.is_bedtime() or world.light.is_early_night(villager, world)
 	var scores := {
@@ -274,7 +275,10 @@ func _choose(villager: Villager, villagers: Array, world: RefCounted) -> void:
 		if scores[activity] > best_score and _can_do(activity, villager, villagers, world):
 			best = activity
 			best_score = scores[activity]
-	if best != villager.activity:
+	if best == WANDER and world.weather.is_storming():
+		_stay_in(villager, world)
+		best = ""  # and nothing else now
+	elif best != villager.activity:
 		_start(best, villager, villagers, world)
 	elif best == FORAGE and not Meals.forage(villager, world):
 		_start(EAT if Meals.can_eat(villager, world) else IDLE, villager, villagers, world)
@@ -284,7 +288,9 @@ func _choose(villager: Villager, villagers: Array, world: RefCounted) -> void:
 		_spend_free_time(villager, world)
 
 
-func _sit_by_the_lamp(villager: Villager, world: RefCounted) -> void:
+## By the lamp at night, or while there's a storm.
+func _stay_in(villager: Villager, world: RefCounted) -> void:
+	villager.task = {}
 	if villager.activity != IDLE:
 		villager.settle(world)
 		villager.leave_talk(world)
@@ -390,6 +396,8 @@ func _works(villager: Villager, villagers: Array, world: RefCounted) -> bool:
 	if villager.activity != Work.WORK and _score(villager, villager.activity, world) == BUSY_SCORE:
 		return false
 	if world.is_bedtime() or not work.has_work(villager, world):
+		return false
+	if world.weather.is_storming() and not Jobs.is_indoors(villager.job):
 		return false
 	if work.is_meal(world) and _shortfall(villager, EAT, FULL) > 0.0:
 		if _can_do(EAT, villager, villagers, world):

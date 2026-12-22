@@ -176,7 +176,7 @@
         },
         "weather": {
           "$ref": "common.schema.json#/$defs/line",
-          "description": "left out while the world has no weather (until a later phase), so villagers never think about weather that didn't happen"
+          "description": "phase 7.5 (#344): like \"rain, 9 degrees, and a storm is coming\". Left out while the world has no weather, so villagers never think about weather that didn't happen."
         },
         "stores": {
           "$ref": "common.schema.json#/$defs/count_map",

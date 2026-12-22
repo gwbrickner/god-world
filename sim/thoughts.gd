@@ -69,6 +69,8 @@ func ask_about_village(
 		"trigger": trigger,
 		"situation": {"time_text": world.time_text(), "stores": _stores(world)},
 	}
+	if world.weather.is_on:
+		body["situation"]["weather"] = world.weather.text(world)
 	body.merge(extra)
 	if "time_text" in body:  # it's about another time than now
 		body["situation"]["time_text"] = body["time_text"]
