@@ -1,0 +1,103 @@
+extends RefCounted
+## How trodden the ground is, from the sim's `ground` message, and the texture that the ground
+## shader reads: red is how worn the grass is, green how dark it is beside a wall. So paths
+## appear where people walk, and nobody draws them.
+
+## Pixels along each side of the texture.
+const WIDE := 240
+## All the way to bare earth in the shader, for a cell as trodden as it gets.
+const MOST := 0.9
+## Beside a wall: how far the shade reaches, how far the bare earth, and how bare it is.
+const SHADE := 1.5
+const YARD := 0.8
+const YARD_WORN := 0.42
+
+## Goes up with every change.
+var version := 0
+
+var _size := 0
+var _cell := 2.0
+var _trodden := PackedByteArray()
+var _buildings: Array[Rect2] = []
+
+
+func apply(body: Dictionary) -> void:
+	if "trodden" in body:
+		_size = int(body["size"])
+		_cell = body["cell"]
+		_trodden.resize(_size * _size)
+		_trodden.fill(0)
+		for i: int in body["trodden"].size():
+			_trodden[i] = int(body["trodden"][i])
+	for one: Array in body.get("changed", []):
+		if int(one[0]) < _trodden.size():
+			_trodden[int(one[0])] = int(one[2])
+	version += 1
+
+
+func clear() -> void:
+	_size = 0
+	_trodden.clear()
+	version += 1
+
+
+## The footprints of everything with walls.
+func set_buildings(buildings: Array[Rect2]) -> void:
+	if buildings != _buildings:
+		_buildings = buildings
+		version += 1
+
+
+## From 0 to 1, as the shader shows it. 0.5 is a path.
+func worn_at(x: float, z: float) -> float:
+	var worn := 0.0
+	if _size > 0:
+		var column := floori(x / _cell + _size / 2.0)
+		var row := floori(z / _cell + _size / 2.0)
+		if column >= 0 and row >= 0 and column < _size and row < _size:
+			worn = _trodden[row * _size + column] / 255.0 * MOST
+	return worn
+
+
+## How wide the texture reaches, in metres.
+func reach() -> float:
+	return _size * _cell if _size > 0 else 120.0
+
+
+func texture() -> ImageTexture:
+	var red := PackedByteArray()
+	if _size > 0:
+		var image := Image.create_from_data(_size, _size, false, Image.FORMAT_L8, _trodden)
+		image.resize(WIDE, WIDE, Image.INTERPOLATE_CUBIC)
+		red = image.get_data()
+	else:
+		red.resize(WIDE * WIDE)
+	var marks := PackedByteArray()
+	marks.resize(WIDE * WIDE * 2)
+	for i in red.size():
+		marks[i * 2] = int(red[i] * MOST)
+	for building in _buildings:
+		_mark(building, marks)
+	return ImageTexture.create_from_image(
+		Image.create_from_data(WIDE, WIDE, false, Image.FORMAT_RG8, marks)
+	)
+
+
+func _mark(building: Rect2, marks: PackedByteArray) -> void:
+	var metres := reach() / WIDE
+	var half := building.size / 2.0
+	var middle := building.get_center()
+	var room := building.grow(SHADE)
+	var low := Vector2i((room.position / metres).floor()) + Vector2i(WIDE, WIDE) / 2
+	var high := Vector2i((room.end / metres).ceil()) + Vector2i(WIDE, WIDE) / 2
+	for row in range(maxi(low.y, 0), mini(high.y, WIDE)):
+		for column in range(maxi(low.x, 0), mini(high.x, WIDE)):
+			var spot := (
+				(Vector2(column, row) + Vector2(0.5, 0.5) - Vector2(WIDE, WIDE) / 2.0) * metres
+			)
+			var out := (spot - middle).abs() - half
+			var off := out.max(Vector2.ZERO).length() + minf(maxf(out.x, out.y), 0.0)
+			var i := (row * WIDE + column) * 2
+			var worn := YARD_WORN * (1.0 - smoothstep(0.1, YARD, off))
+			marks[i] = maxi(marks[i], int(worn * 255.0))
+			marks[i + 1] = maxi(marks[i + 1], int((1.0 - smoothstep(-0.2, SHADE, off)) * 255.0))

@@ -1,0 +1,182 @@
+extends Node3D
+## The light of the island: which season, hour and weather it is, as one look from the look
+## test's Mood. The hours between night, dawn, noon and dusk are blends of their looks, and so
+## are the days when one season turns into the next. What's shown always follows softly, so
+## nothing jumps, whatever the sim sends.
+
+## Something about the light, the season or the weather has changed.
+signal changed(look: Dictionary)
+
+const Materials := preload("res://client/look/materials.gd")
+const Mood := preload("res://client/look/mood.gd")
+const ViewModel := preload("res://client/view_model.gd")
+const WeatherFall := preload("res://client/look/weather_fall.gd")
+
+## Hours of the day and the look they have. At dawn it's the look of dusk, with the sun on the
+## other side. It's all dark when the sim lights the lamps.
+const HOURS := [
+	[0.0, "night"],
+	[4.5, "night"],
+	[6.2, "dusk"],
+	[8.0, "noon"],
+	[17.0, "noon"],
+	[19.6, "dusk"],
+	[21.5, "night"],
+	[24.0, "night"]
+]
+## Where the sun stands in the morning and in the evening: it goes round between them.
+const SUNRISE := 5.0
+const SUNSET := 20.0
+const TURN_AT_SUNRISE := 122.0
+const TURN_AT_SUNSET := 58.0
+
+## A season turns into the next one from the last day of it to the end of the first new one.
+const DAYS_PER_SEASON := 10
+
+## The sim's weather in the words of the look test, and how much of it. A drought is for later.
+const WEATHERS := {
+	"clear": ["clear", 0.0],
+	"cloudy": ["rain", 0.45],
+	"rain": ["rain", 1.0],
+	"storm": ["storm", 1.0],
+	"snow": ["rain", 0.8],
+	"drought": ["clear", 0.0],
+}
+const DRY := ["cloudy", "clear", "drought"]
+
+## How long the light takes for most of the way to a new look, and how often it's worked out,
+## in seconds.
+const FOLLOWS_IN := 1.6
+const EVERY := 0.1
+## Anything smaller than this can't be seen.
+const SAME := 0.0015
+## Above this many game minutes a second days would flash by, and it stays noon.
+const FASTEST := 60.0
+
+## What's shown right now, as in Mood.look().
+var look := {}
+
+var _model: ViewModel
+var _mood := Mood.new()
+var _fall := WeatherFall.new()
+var _materials: Materials
+var _looks := {}  # season, weather and hour -> their look
+var _wait := 0.0
+
+
+func _init(model: ViewModel) -> void:
+	_model = model
+	add_child(_mood)
+	add_child(_fall)
+
+
+## The materials follow the season from now on.
+func use_materials(materials: Materials) -> void:
+	_materials = materials
+	_looks.clear()
+	if not look.is_empty():
+		_show()
+
+
+func _process(delta: float) -> void:
+	_wait += delta
+	if _wait < EVERY and not look.is_empty():
+		return
+	var target := wanted()
+	var share := 1.0 if look.is_empty() else 1.0 - exp(-_wait / FOLLOWS_IN)
+	_wait = 0.0
+	if not look.is_empty() and _is_same(look, target):
+		return
+	look = target if share == 1.0 else _mixed(look, target, share)
+	_show()
+
+
+## Goes to the look of right now at once, as when the app starts.
+func skip() -> void:
+	look = {}
+	_process(0.0)
+
+
+## The look of the season, hour and weather that the sim has.
+func wanted() -> Dictionary:
+	var date := _model.date()
+	var seasons: Array[String] = Mood.SEASONS
+	var season: String = date["season"]
+	var hour := 12.0 if _model.minutes_per_second() > FASTEST else _model.hour()
+	var now := _at(season, hour)
+	# Halfway at midnight between the last day and the first one.
+	var into: float = date["day"] - 1.0 + hour / 24.0
+	var at := seasons.find(season)
+	if into < 1.0 and not date["is_first"]:
+		now = _mixed(_at(seasons[at - 1], hour), now, 0.5 + into / 2.0)
+	elif into > DAYS_PER_SEASON - 1:
+		now = _mixed(now, _at(seasons[(at + 1) % 4], hour), (into - DAYS_PER_SEASON + 1) / 2.0)
+	return now
+
+
+func _at(season: String, hour: float) -> Dictionary:
+	var next := 1
+	while HOURS[next][0] < hour and next < HOURS.size() - 1:
+		next += 1
+	var from: Array = HOURS[next - 1]
+	var to: Array = HOURS[next]
+	var share := smoothstep(from[0], to[0], hour)
+	var now := _mixed(_weather_look(season, from[1]), _weather_look(season, to[1]), share)
+	if hour > SUNRISE and hour < SUNSET:
+		var gone := (hour - SUNRISE) / (SUNSET - SUNRISE)
+		now["sun_turn"] = lerpf(TURN_AT_SUNRISE, TURN_AT_SUNSET, gone)
+	return now
+
+
+func _weather_look(season: String, time: String) -> Dictionary:
+	var kind: String = _model.weather.get("kind", "clear")
+	if kind not in WEATHERS:
+		kind = "clear"  # a newer sim's
+	var weather: Array = WEATHERS[kind]
+	var key := "%s %s %s" % [season, kind, time]
+	if key not in _looks:
+		var dry := Mood.look(season, "clear", time)
+		var now := _mixed(dry, Mood.look(season, weather[0], time), weather[1])
+		var falls: float = _strength("rain") * (now["rain"] + now["snowfall"])
+		if kind in DRY:
+			falls = 0.0
+		var is_snow: bool = kind == "snow" or season == "winter"
+		now["rain"] = 0.0 if is_snow else falls
+		now["snowfall"] = falls if is_snow else 0.0
+		now["petals"] *= _strength("petals")
+		now["wind"] *= _strength("wind")
+		_looks[key] = now
+	return _looks[key]
+
+
+func _show() -> void:
+	_mood.show_only(look)
+	if _materials != null:
+		_materials.palette.use_season(look)
+		_materials.paints.recolor()
+		_materials.color_ground()
+		_fall.show_look(look, _materials.palette)
+	changed.emit(look)
+
+
+func _strength(effect: String) -> float:
+	return _materials.strength(effect) if _materials != null else 1.0
+
+
+static func _mixed(from: Dictionary, to: Dictionary, share: float) -> Dictionary:
+	var now := {}
+	for key: String in to:
+		now[key] = lerp(from[key], to[key], share)
+	return now
+
+
+static func _is_same(one: Dictionary, other: Dictionary) -> bool:
+	for key: String in other:
+		var here: Variant = one[key]
+		if here is Color:
+			var off: Color = here - other[key]
+			if maxf(absf(off.r), maxf(absf(off.g), absf(off.b))) > SAME:
+				return false
+		elif absf(here - other[key]) > SAME * maxf(absf(other[key]), 1.0):
+			return false
+	return true

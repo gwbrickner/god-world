@@ -23,14 +23,11 @@ const CLICK_RADIUS := 0.9
 const HEIGHT := 1.7
 const GRAVE_HEIGHT := 0.9
 
-## Hours of the day. Night is when the sim's `dark_from` is in the config. Placeholders until the
-## light itself changes (#384).
-const DAWN_FROM := 5.0
-const DAY_FROM := 6.5
-const DUSK_FROM := 19.0
-const NIGHT_FROM := 21.5
+## In the sim's own words (content/config/world.json).
+const SEASONS: Array[String] = ["spring", "summer", "autumn", "winter"]
 
 const Hills := preload("res://client/hills.gd")
+const Worn := preload("res://client/worn.gd")
 
 
 class Villager:
@@ -60,6 +57,7 @@ class Villager:
 
 
 var time_text := ""
+var world_id := ""  # the same world has the same plants
 var island_radius := 0.0
 var places: Array = []  # as in world_static
 var stores := {}  # place id -> item -> count, as in a snapshot
@@ -108,6 +106,7 @@ var people := {}
 var people_version := 0
 
 var hills := Hills.new()
+var worn := Worn.new()
 var graves: Array = []  # as in the `graves` message
 var history: Array = []  # what the village keeps for good, oldest first
 var news: Array = []  # the daily news of the last days, oldest first
@@ -129,6 +128,7 @@ func advance(real_seconds: float) -> void:
 func apply(type: String, body: Dictionary, message_tick: int) -> void:
 	match type:
 		"welcome":
+			world_id = body.get("world_id", "")
 			time_text = body["time_text"]
 			speed = body["speed"]
 			requested_speed = {}
@@ -139,6 +139,7 @@ func apply(type: String, body: Dictionary, message_tick: int) -> void:
 			people = {}  # an older server sends none of these
 			people_version += 1
 			hills.clear()
+			worn.clear()
 			graves = []
 			history = []
 			news = []
@@ -158,6 +159,7 @@ func apply(type: String, body: Dictionary, message_tick: int) -> void:
 			people_version += 1
 		"ground":
 			hills.apply(body, island_radius)
+			worn.apply(body)
 		"graves":
 			graves = body["graves"]
 		"history":
@@ -204,10 +206,22 @@ func hour() -> float:
 	return 12.0 if clock.size() < 2 else clock[0].to_int() + clock[1].to_int() / 60.0
 
 
-## How dark it is, from 0 to 1: the sim lights the lamps when it's all dark.
-func darkness() -> float:
-	var now := hour()
-	return maxf(smoothstep(DUSK_FROM, NIGHT_FROM, now), 1.0 - smoothstep(DAWN_FROM, DAY_FROM, now))
+## The season, its day from 1 on, and whether it's the very first one of the world. No message
+## has them as numbers, so they come from `time_text`, "summer day 3, year 1, 21:30".
+func date() -> Dictionary:
+	var found := {"season": SEASONS[1], "day": 5, "is_first": false}
+	var words := time_text.replace(",", "").split(" ")
+	if words.size() < 5 or words[0] not in SEASONS:
+		return found
+	found["season"] = words[0]
+	found["day"] = words[2].to_int()
+	found["is_first"] = words[0] == SEASONS[0] and words[4].to_int() == 1
+	return found
+
+
+## How fast the world runs right now.
+func minutes_per_second() -> float:
+	return 1.0 / seconds_per_tick()
 
 
 func request_speed(body: Dictionary) -> void:

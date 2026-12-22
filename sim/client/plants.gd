@@ -1,0 +1,342 @@
+extends Node3D
+## What grows by itself: grass, flowers, bushes, stones and single trees. Where they could grow
+## comes from the world's id, once and for all. What people build or tread on only takes some of
+## them away, and they come back when it's gone. So the same world looks the same everywhere.
+
+const Hills := preload("res://client/hills.gd")
+const ModelLibrary := preload("res://client/model_library.gd")
+const ModelSet := preload("res://client/look/model_set.gd")
+
+## Drawn together in squares this wide, so that what's out of view costs nothing.
+const SQUARE := 14.0
+const FADES_AT := 70.0
+## The map of where nothing grows, in cells to a side and metres for each.
+const WIDE := 256
+const CELL := 0.5
+
+## How many of each there could be. Open land is calm, and the edges of the island are fuller.
+const CLUMPS := 900
+const DRIFTS := 70
+const FLOWERS := 130
+const CLOVER := 90
+const BUSHES := 46
+const ROCKS := 30
+const TREES := 34
+## Trees keep to the outer part of the island, and this far from anything.
+const TREES_FROM := 0.52
+const TREE_ROOM := 3.2
+const LEAVES_PER_TREE := 60
+const BY_A_WALL := 110
+
+const TREE_FILES: Array[String] = ["tree", "tree_02", "tree_03"]
+const FLOWER_KINDS: Array[String] = ["daisy", "poppy", "buttercup", "daisy"]
+const ROCK_KINDS: Array[String] = ["rock", "rock_02"]
+const FLAT_THINGS: Array[String] = ["grass", "clover", "fallen_leaf"]
+## More worn than this, nothing grows.
+const WORN_MOST := 0.26
+## Never closer to the water's level than this.
+const ABOVE_SEA := 0.35
+
+
+## One plant that could grow somewhere.
+class Plant:
+	extends RefCounted
+	var kind := ""
+	var at := Vector2.ZERO
+	var turn := 0.0
+	var size := 1.0
+	var room := 0.0  # how far from anything it has to be
+
+
+var _library: ModelLibrary
+var _hills: Hills
+var _seed := ""
+var _radius := 0.0
+var _all: Dictionary[Vector2i, Array] = {}  # square -> the plants that could be there
+var _trees: Array[Plant] = []
+var _beside: Dictionary[String, Array] = {}  # place id -> the plants along its walls
+var _taken := PackedByteArray()
+var _drawn: Dictionary[Vector2i, Array] = {}  # square -> its MultiMeshInstance3Ds
+var _drawn_trees: Array[Node3D] = []
+var _look := {}
+var _meshes := {}
+
+
+func _init(hills: Hills) -> void:
+	_hills = hills
+
+
+## Forgets everything: another world, or another library.
+func start(library: ModelLibrary, world: String, radius: float) -> void:
+	_library = library
+	_seed = world
+	_radius = radius
+	_meshes.clear()
+	_beside.clear()
+	_all.clear()
+	_trees.clear()
+	if library.people() != null:  # the models are there
+		_think_of_plants()
+
+
+## `walls` are the footprints of buildings by place id, `busy` every other spot where nothing
+## grows, and `worn_at` how worn the ground is there.
+func grow(walls: Dictionary, busy: Array[Rect2], worn_at: Callable) -> void:
+	if _all.is_empty():
+		_clear()
+		return
+	for id: String in _beside.keys():
+		if id not in walls:
+			_beside.erase(id)
+	for id: String in walls:
+		if id not in _beside:
+			_beside[id] = _along_walls(id, walls[id])
+	_mark_taken(walls, busy, worn_at)
+	_clear()
+	var by_square: Dictionary[Vector2i, Array] = {}
+	for square: Vector2i in _all:
+		by_square[square] = _all[square].filter(_can_grow)
+	for plants: Array in _beside.values():
+		for plant: Plant in plants:
+			if _can_grow(plant):
+				by_square.get_or_add(_square_of(plant.at), []).append(plant)
+	for square: Vector2i in by_square:
+		_draw_square(square, by_square[square])
+	for tree in _trees:
+		if _can_grow(tree):
+			_draw_tree(tree)
+	if not _look.is_empty():
+		show_season(_look)
+
+
+## Fewer tufts and flowers in autumn, and nearly none in winter.
+func show_season(look: Dictionary) -> void:
+	_look = look
+	var share := _library.materials().strength("plants") if _library != null else 1.0
+	for square: Vector2i in _drawn:
+		for many: MultiMeshInstance3D in _drawn[square]:
+			var shown := _share_of(many.get_meta("kind"), look) * share
+			many.multimesh.visible_instance_count = roundi(many.multimesh.instance_count * shown)
+
+
+## How many there are of a kind right now, for tests.
+func count(kind: String) -> int:
+	var found := 0
+	for square: Vector2i in _drawn:
+		for many: MultiMeshInstance3D in _drawn[square]:
+			if many.get_meta("kind") == kind:
+				found += many.multimesh.instance_count
+	return _drawn_trees.size() if kind == "tree" else found
+
+
+static func _share_of(kind: String, look: Dictionary) -> float:
+	match kind:
+		"grass", "tall_grass":
+			return look["tufts"]
+		"fallen_leaf":
+			return look["litter"]
+		"bush", "rock", "rock_02":
+			return 1.0
+	return look["flowers"]
+
+
+func _think_of_plants() -> void:
+	var random := RandomNumberGenerator.new()
+	random.seed = ("plants" + _seed).hash()
+	for i in TREES:
+		var tree := _plant("tree", _somewhere(random, TREES_FROM), 0.9, 1.15, random)
+		tree.kind = TREE_FILES[random.randi() % TREE_FILES.size()]
+		tree.room = TREE_ROOM
+		var is_free := _trees.all(
+			func(other: Plant) -> bool: return other.at.distance_to(tree.at) > TREE_ROOM
+		)
+		if is_free:
+			_trees.append(tree)
+			for leaf in LEAVES_PER_TREE:
+				var off := Vector2.from_angle(random.randf() * TAU) * absf(random.randfn(0.0, 1.7))
+				_add(_plant("fallen_leaf", tree.at + off, 0.7, 1.3, random))
+			for tuft in 40:
+				var off := Vector2.from_angle(random.randf() * TAU) * random.randf_range(0.45, 1.5)
+				_add(_plant("grass", tree.at + off, 0.5, 1.05, random))
+	for i in CLUMPS:
+		_clump("grass", _somewhere(random), random.randi_range(6, 14), 0.34, random)
+	for i in DRIFTS:
+		var middle := _somewhere(random, 0.4)
+		var way := Vector2.from_angle(random.randf() * TAU)
+		for n in random.randi_range(18, 40):
+			var off := way * random.randfn(0.0, 1.7) + way.orthogonal() * random.randfn(0.0, 0.55)
+			_add(_plant("tall_grass", middle + off, 0.7, 1.3, random))
+	for i in FLOWERS:
+		var kind := FLOWER_KINDS[random.randi() % FLOWER_KINDS.size()]
+		_clump(kind, _somewhere(random), random.randi_range(4, 8), 0.4, random)
+	for i in CLOVER:
+		_add(_plant("clover", _somewhere(random), 0.8, 1.6, random))
+	for i in BUSHES:
+		var bush := _plant("bush", _somewhere(random, 0.35), 0.8, 1.8, random)
+		bush.room = 1.2
+		_add(bush)
+	for i in ROCKS:
+		var rock := _plant(ROCK_KINDS[i % 2], _somewhere(random, 0.4), 0.7, 1.6, random)
+		rock.room = 0.8
+		_add(rock)
+	# Mixed, so that a season can show only some of them and leave no bare spots.
+	for square: Vector2i in _all:
+		_mix(_all[square], random)
+
+
+func _along_walls(id: String, walls: Rect2) -> Array:
+	var random := RandomNumberGenerator.new()
+	random.seed = ("walls" + _seed + id).hash()
+	var found := []
+	for i in BY_A_WALL:
+		var side := random.randi() % 4
+		var along := random.randf()
+		var out := 0.08 + absf(random.randfn(0.0, 0.28))
+		var at := walls.position + walls.size * Vector2(along, 0.0) - Vector2(0.0, out)
+		match side:
+			1:
+				at = walls.position + Vector2(walls.size.x * along, walls.size.y + out)
+			2:
+				at = walls.position + Vector2(-out, walls.size.y * along)
+			3:
+				at = walls.position + Vector2(walls.size.x + out, walls.size.y * along)
+		var kind := "grass" if i % 9 else FLOWER_KINDS[random.randi() % FLOWER_KINDS.size()]
+		found.append(_plant(kind, at, 0.6, 1.0 if i % 7 else 1.6, random))
+	return found
+
+
+## Somewhere on the island. `from` is how much of it is left out in the middle.
+func _somewhere(random: RandomNumberGenerator, from := 0.0) -> Vector2:
+	var out := sqrt(lerpf(from * from, 1.0, random.randf())) * _radius
+	return Vector2.from_angle(random.randf() * TAU) * out
+
+
+func _clump(
+	kind: String, middle: Vector2, number: int, spread: float, random: RandomNumberGenerator
+) -> void:
+	for i in number:
+		var off := Vector2(random.randfn(0.0, spread), random.randfn(0.0, spread))
+		_add(_plant(kind, middle + off, 0.5, 1.0, random))
+
+
+static func _plant(
+	kind: String, at: Vector2, small: float, large: float, random: RandomNumberGenerator
+) -> Plant:
+	var plant := Plant.new()
+	plant.kind = kind
+	plant.at = at
+	plant.turn = random.randf() * TAU
+	plant.size = random.randf_range(small, large)
+	return plant
+
+
+func _add(plant: Plant) -> void:
+	_all.get_or_add(_square_of(plant.at), []).append(plant)
+
+
+static func _square_of(at: Vector2) -> Vector2i:
+	return Vector2i((at / SQUARE).floor())
+
+
+static func _mix(plants: Array, random: RandomNumberGenerator) -> void:
+	for i in range(plants.size() - 1, 0, -1):
+		var j := random.randi() % (i + 1)
+		var kept: Plant = plants[i]
+		plants[i] = plants[j]
+		plants[j] = kept
+
+
+func _mark_taken(walls: Dictionary, busy: Array[Rect2], worn_at: Callable) -> void:
+	_taken.resize(WIDE * WIDE)
+	for i in _taken.size():
+		var at := (Vector2(i % WIDE, i / WIDE) + Vector2(0.5, 0.5)) * CELL - _half()
+		var is_low := _hills.height_at(at.x, at.y) < Hills.SEA_LEVEL + ABOVE_SEA
+		_taken[i] = int(is_low or at.length() > _radius or worn_at.call(at.x, at.y) > WORN_MOST)
+	for area: Rect2 in walls.values() + busy:
+		var low := _cell_of(area.position)
+		var high := _cell_of(area.end)
+		for row in range(maxi(low.y, 0), mini(high.y + 1, WIDE)):
+			for column in range(maxi(low.x, 0), mini(high.x + 1, WIDE)):
+				var at := (Vector2(column, row) + Vector2(0.5, 0.5)) * CELL - _half()
+				if area.has_point(at):
+					_taken[row * WIDE + column] = 1
+
+
+static func _half() -> Vector2:
+	return Vector2(WIDE, WIDE) * CELL / 2.0
+
+
+static func _cell_of(at: Vector2) -> Vector2i:
+	return Vector2i(((at + _half()) / CELL).floor())
+
+
+func _can_grow(plant: Plant) -> bool:
+	if _is_taken(plant.at):
+		return false
+	if plant.room == 0.0:
+		return true
+	for i in 8:
+		var way := Vector2.from_angle(TAU * i / 8.0)
+		if _is_taken(plant.at + way * plant.room) or _is_taken(plant.at + way * plant.room / 2.0):
+			return false
+	return true
+
+
+func _is_taken(at: Vector2) -> bool:
+	var cell := _cell_of(at)
+	if cell.x < 0 or cell.y < 0 or cell.x >= WIDE or cell.y >= WIDE:
+		return true
+	return _taken[cell.y * WIDE + cell.x] == 1
+
+
+func _draw_square(square: Vector2i, plants: Array) -> void:
+	var kinds := {}
+	for plant: Plant in plants:
+		kinds.get_or_add(plant.kind, []).append(plant)
+	for kind: String in kinds:
+		var many := MultiMesh.new()
+		many.transform_format = MultiMesh.TRANSFORM_3D
+		many.mesh = _mesh_of(kind)
+		many.instance_count = kinds[kind].size()
+		for i in many.instance_count:
+			many.set_instance_transform(i, _place_of(kinds[kind][i]))
+		var drawn := MultiMeshInstance3D.new()
+		drawn.multimesh = many
+		drawn.set_meta("kind", kind)
+		if kind in FLAT_THINGS:
+			drawn.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			drawn.visibility_range_end = FADES_AT
+		drawn.set_instance_shader_parameter("lit", 0.0)
+		drawn.set_instance_shader_parameter("sways", ModelSet.sway(kind))
+		drawn.set_instance_shader_parameter("late", 0.55 if kind == "bush" else 0.0)
+		add_child(drawn)
+		_drawn.get_or_add(square, []).append(drawn)
+
+
+func _place_of(plant: Plant) -> Transform3D:
+	var turned := Basis(Vector3.UP, plant.turn).scaled(Vector3.ONE * plant.size)
+	return Transform3D(
+		turned, Vector3(plant.at.x, _hills.height_at(plant.at.x, plant.at.y), plant.at.y)
+	)
+
+
+func _mesh_of(kind: String) -> Mesh:
+	if kind not in _meshes:
+		_meshes[kind] = _library.model_set().shared_mesh(kind)
+	return _meshes[kind]
+
+
+func _draw_tree(tree: Plant) -> void:
+	var at := _place_of(tree)
+	var turn := rad_to_deg(tree.turn)
+	_drawn_trees.append(_library.model_set().place(self, tree.kind, at.origin, turn, tree.size))
+
+
+func _clear() -> void:
+	for square: Vector2i in _drawn:
+		for many: Node3D in _drawn[square]:
+			many.queue_free()
+	_drawn.clear()
+	for tree in _drawn_trees:
+		tree.queue_free()
+	_drawn_trees.clear()

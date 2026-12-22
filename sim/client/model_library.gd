@@ -147,6 +147,12 @@ static func _ids_of(place: Dictionary) -> Array[String]:
 	return ids
 
 
+## The paint and the palette that everything on the island shares.
+func materials() -> Materials:
+	_use_materials()
+	return _materials
+
+
 func _use_materials() -> void:
 	if _materials == null:
 		_materials = Materials.new()

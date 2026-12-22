@@ -32,6 +32,16 @@
         "green"
       ]
     },
+    "barrel": {
+      "files": [
+        "barrel"
+      ]
+    },
+    "bench": {
+      "files": [
+        "bench"
+      ]
+    },
     "berry_bushes": {
       "files": [
         "berry_bushes"
@@ -53,6 +63,11 @@
         "building_site"
       ]
     },
+    "buttercup": {
+      "files": [
+        "buttercup"
+      ]
+    },
     "candles": {
       "files": [
         "candles"
@@ -61,6 +76,11 @@
     "child": {
       "files": [
         "child"
+      ]
+    },
+    "chopping_block": {
+      "files": [
+        "chopping_block"
       ]
     },
     "clay": {
@@ -83,6 +103,16 @@
       ],
       "amount": 150
     },
+    "clover": {
+      "files": [
+        "clover"
+      ]
+    },
+    "daisy": {
+      "files": [
+        "daisy"
+      ]
+    },
     "drying_rack": {
       "files": [
         "drying_rack"
@@ -95,6 +125,11 @@
     "elder": {
       "files": [
         "elder"
+      ]
+    },
+    "fallen_leaf": {
+      "files": [
+        "fallen_leaf"
       ]
     },
     "fibre": {
@@ -171,6 +206,11 @@
     "garland": {
       "files": [
         "garland"
+      ]
+    },
+    "grass": {
+      "files": [
+        "grass"
       ]
     },
     "grave": {
@@ -296,6 +336,11 @@
         "green"
       ]
     },
+    "poppy": {
+      "files": [
+        "poppy"
+      ]
+    },
     "quarry_1": {
       "files": [
         "quarry_1"
@@ -317,6 +362,12 @@
         "low"
       ],
       "amount": 120
+    },
+    "rock": {
+      "files": [
+        "rock",
+        "rock_02"
+      ]
     },
     "scaffold": {
       "files": [
@@ -369,6 +420,11 @@
         "string"
       ]
     },
+    "tall_grass": {
+      "files": [
+        "tall_grass"
+      ]
+    },
     "tool": {
       "files": [
         "tool"
@@ -390,6 +446,11 @@
       "states": [
         "carried",
         "stack"
+      ]
+    },
+    "woodpile": {
+      "files": [
+        "woodpile"
       ]
     },
     "workshop": {

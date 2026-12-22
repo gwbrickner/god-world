@@ -32,6 +32,11 @@ LOOK = [
     "gestures.gd",
     "gesture_layer.gd",
     "lead.gd",
+    "mood.gd",
+    "weather_fall.gd",
+    "shaders/ground.gdshader",
+    "shaders/sky.gdshader",
+    "shaders/falling.gdshader",
     "poser.gd",
     "scaffolding.gd",
     "feet.gd",
@@ -50,6 +55,9 @@ LOOK = [
 OTHERS = ["building_site", "grave", "scaffold", "open_fire", "lead", "adult", "elder", "child", "small_child"]
 # What comes out on a big day. big_days.json says what stands where.
 OTHERS += ["flower_arch", "garland", "string", "paper_lantern", "pennant", "banner", "banner_cloth"]
+# What grows by itself, and what stands around a house.
+OTHERS += ["grass", "tall_grass", "clover", "daisy", "poppy", "buttercup", "fallen_leaf", "rock"]
+OTHERS += ["woodpile", "chopping_block", "barrel", "bench"]
 OTHERS += ["long_table", "long_bench", "stage", "candles", "bouquet"]
 # What people carry has the name of its item, except for these.
 OTHER_NAMES = {"lamp_oil": "oil"}
@@ -65,6 +73,7 @@ CLASSES = {
     "Poser": "poser",
     "Feet": "feet",
     "Lead": "lead",
+    "Mood": "mood",
     "Scaffolding": "scaffolding",
 }
 # What a place where people cut wood is drawn with: single trees, and what's left of them.
