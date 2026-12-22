@@ -66,6 +66,7 @@ const Farming := preload("res://farming.gd")
 const Households := preload("res://households.gd")
 const PathFinder := preload("res://path_finder.gd")
 const Mistakes := preload("res://mistakes.gd")
+const Newcomers := preload("res://newcomers.gd")
 const Pets := preload("res://pets.gd")
 const Place := preload("res://place.gd")
 const Deaths := preload("res://deaths.gd")
@@ -159,6 +160,7 @@ var geese: Geese
 var belongings: Belongings
 var debts: Debts
 var wealth: Wealth
+var newcomers: Newcomers
 var tiredness: Tiredness
 var accidents: Accidents
 var diet: Diet
@@ -232,6 +234,7 @@ func _init(config: Dictionary) -> void:
 	belongings = Belongings.new(config)
 	debts = Debts.new(config)
 	wealth = Wealth.new(config)
+	newcomers = Newcomers.new(config)
 	tiredness = Tiredness.new(config)
 	accidents = Accidents.new(config)
 	diet = Diet.new(config)
@@ -270,6 +273,7 @@ func step() -> void:
 	courting.step(self)
 	Households.step(self)
 	births.step(self)
+	newcomers.step(self)
 	stores.step(self)
 	rats.step(self)
 	farming.step(self)
@@ -446,6 +450,7 @@ func restore(saved: Dictionary) -> String:
 	pets.last_bark_day = saved.get("last_bark_day", -99)
 	belongings.load_rows(saved.get("things", []), self)  # new in #348
 	debts.load_state(saved.get("debts", {}))  # new in #349
+	newcomers.load_state(saved.get("newcomers", {}))  # new in #356
 	if not ground.is_made():
 		ground.make(self)
 	guilds.masters = saved.get("guilds", {}).duplicate()  # new in #340
