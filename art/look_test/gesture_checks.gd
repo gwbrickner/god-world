@@ -6,8 +6,9 @@ extends RefCounted
 
 const UNDER: Array[String] = ["stand", "walk", "carry", "chop", "gather", "plant", "sit", "talk"]
 const STEP := 1.0 / 30.0
-## The most a bone may turn in one step, in degrees. A blow with an axe turns 30.
-const FASTEST := 34.0
+## How much faster a bone may turn with gestures than without them. A change of movement is a
+## little faster or slower depending on the moment it comes.
+const FASTER := 1.2
 ## How far two heads may be in each other, for an adult: hair is soft.
 const HAIR := 0.09
 const HEAD_UP := 0.19
@@ -38,6 +39,7 @@ func run(parent: Node3D, bodies: Array[String]) -> void:
 		push_error("an unknown gesture has to do nothing")
 	one.free()
 	for body in bodies:
+		var usual := _without(parent, body)
 		_worst = 0.0
 		var low := 0.0
 		for doing in UNDER:
@@ -53,12 +55,27 @@ func run(parent: Node3D, bodies: Array[String]) -> void:
 			)
 		)
 		print("gestures: %s, feet at %.3f" % [body, low])
-		if _worst > FASTEST:
+		print("gestures: %s, %.0f degrees without any" % [body, usual])
+		if _worst > usual * FASTER:
 			push_error("%s: a jump of %.0f degrees in %s" % [body, _worst, _worst_is])
+		_check_slope(parent, body)
 		if low < -0.02:
 			push_error("%s: a foot is %.3f under the ground" % [body, -low])
 	for pair: Array in PAIRS:
 		_check_pair(parent, pair)
+
+
+## The most a bone turns in one step when somebody only goes from one movement to another.
+func _without(parent: Node3D, body: String) -> float:
+	_worst = 0.0
+	for doing in UNDER:
+		var model := _place(parent, body)
+		_before = []
+		for next: String in [doing, "stand" if doing != "stand" else "talk", doing]:
+			_people.moves.play(model, next, body)
+			_go_on(model, 1.0, "")
+		model.free()
+	return _worst
 
 
 ## Somebody makes a gesture and lets it end. Then they start it again and are cut off: by another
@@ -112,6 +129,33 @@ func _go_on(model: Node3D, seconds: float, what: String) -> float:
 				_worst_is = "%s, %s" % [what, bones.get_bone_name(bone)]
 		_before = now
 	return low
+
+
+## The ones that use the legs, on a slope of 20 degrees, facing every way.
+func _check_slope(parent: Node3D, body: String) -> void:
+	var off := 0.0
+	var who := ""
+	for word: String in _people.gestures.data:
+		if not _people.gestures.data[word].get("whole", false):
+			continue
+		var model := _place(parent, body)
+		var feet: Feet = People.skeleton(model).get_node(Feet.NAME)
+		feet.checks = true
+		_people.moves.stand_on(
+			model, func(x: float, _z: float) -> float: return x * tan(deg_to_rad(20.0))
+		)
+		for i in 8:
+			model.rotation_degrees.y = 45.0 * i
+			_people.gestures.play(model, word, body)
+			for part in 10:
+				_go_on(model, float(_people.gestures.data[word]["seconds"]) / 10.0, word)
+				if feet.off > off:
+					off = feet.off
+					who = word
+		model.free()
+	print("gestures: %s on a slope, a foot is off by %.3f (%s)" % [body, off, who])
+	if off > 0.035:
+		push_error("%s, %s: a foot is off by %.2f on a slope" % [body, who, off])
 
 
 ## Two people stand where they should for it. Their heads mustn't be in each other, and when one

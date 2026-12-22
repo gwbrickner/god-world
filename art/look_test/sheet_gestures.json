@@ -1395,5 +1395,682 @@
         ]
       ]
     ]
+  ],
+  "pairs": [
+    3,
+    [
+      [
+        "hug",
+        3.6,
+        0.45,
+        [
+          {
+            "pair": [
+              {
+                "trade": "toolmaker",
+                "cut": "tunic",
+                "hair": "hair_short",
+                "skin": 2,
+                "top": "red",
+                "with": "none",
+                "doing": "stand",
+                "start": 0,
+                "still": true
+              },
+              {
+                "trade": "baker",
+                "cut": "dress",
+                "hair": "hair_bun",
+                "skin": 4,
+                "top": "green",
+                "with": "none",
+                "doing": "stand",
+                "start": 0,
+                "still": true
+              }
+            ],
+            "gesture": "hug",
+            "gesture_at": 0.5,
+            "at": [
+              -1.0,
+              0
+            ],
+            "turn": 70
+          },
+          {
+            "pair": [
+              {
+                "trade": "toolmaker",
+                "cut": "tunic",
+                "hair": "hair_short",
+                "skin": 2,
+                "top": "red",
+                "with": "none",
+                "doing": "stand",
+                "start": 0,
+                "still": true
+              },
+              {
+                "size": "elder",
+                "trade": "",
+                "cut": "robe",
+                "hair": "hair_ring",
+                "skin": 1,
+                "hair_colour": "hair_elder",
+                "beard": true,
+                "with": "none",
+                "doing": "stand",
+                "start": 0,
+                "still": true
+              }
+            ],
+            "gesture": "hug",
+            "gesture_at": 0.5,
+            "at": [
+              0.0,
+              0
+            ],
+            "turn": 70
+          },
+          {
+            "pair": [
+              {
+                "trade": "baker",
+                "cut": "dress",
+                "hair": "hair_bun",
+                "skin": 4,
+                "top": "green",
+                "with": "none",
+                "doing": "stand",
+                "start": 0,
+                "still": true
+              },
+              {
+                "size": "child",
+                "trade": "",
+                "cut": "tunic",
+                "hair": "hair_short",
+                "skin": 3,
+                "top": "clothes_cool",
+                "with": "none",
+                "doing": "stand",
+                "start": 0,
+                "still": true
+              }
+            ],
+            "gesture": "hug",
+            "gesture_at": 0.5,
+            "at": [
+              1.0,
+              0
+            ],
+            "turn": 70
+          }
+        ]
+      ],
+      [
+        "hug, small ones",
+        3.6,
+        0.45,
+        [
+          {
+            "pair": [
+              {
+                "size": "child",
+                "trade": "",
+                "cut": "tunic",
+                "hair": "hair_short",
+                "skin": 3,
+                "top": "clothes_cool",
+                "with": "none",
+                "doing": "stand",
+                "start": 0,
+                "still": true
+              },
+              {
+                "size": "small_child",
+                "trade": "",
+                "cut": "dress",
+                "hair": "hair_braids",
+                "skin": 2,
+                "top": "orange",
+                "with": "none",
+                "doing": "stand",
+                "start": 0,
+                "still": true
+              }
+            ],
+            "gesture": "hug",
+            "gesture_at": 0.5,
+            "at": [
+              -1.0,
+              0
+            ],
+            "turn": 70
+          },
+          {
+            "pair": [
+              {
+                "trade": "toolmaker",
+                "cut": "tunic",
+                "hair": "hair_short",
+                "skin": 2,
+                "top": "red",
+                "with": "none",
+                "doing": "stand",
+                "start": 0,
+                "still": true
+              },
+              {
+                "size": "small_child",
+                "trade": "",
+                "cut": "dress",
+                "hair": "hair_braids",
+                "skin": 2,
+                "top": "orange",
+                "with": "none",
+                "doing": "stand",
+                "start": 0,
+                "still": true
+              }
+            ],
+            "gesture": "hug",
+            "gesture_at": 0.5,
+            "at": [
+              0.0,
+              0
+            ],
+            "turn": 70
+          },
+          {
+            "pair": [
+              {
+                "size": "elder",
+                "trade": "",
+                "cut": "robe",
+                "hair": "hair_ring",
+                "skin": 1,
+                "hair_colour": "hair_elder",
+                "beard": true,
+                "with": "none",
+                "doing": "stand",
+                "start": 0,
+                "still": true
+              },
+              {
+                "size": "child",
+                "trade": "",
+                "cut": "tunic",
+                "hair": "hair_short",
+                "skin": 3,
+                "top": "clothes_cool",
+                "with": "none",
+                "doing": "stand",
+                "start": 0,
+                "still": true
+              }
+            ],
+            "gesture": "hug",
+            "gesture_at": 0.5,
+            "at": [
+              1.0,
+              0
+            ],
+            "turn": 70
+          }
+        ]
+      ],
+      [
+        "kiss",
+        3.6,
+        0.45,
+        [
+          {
+            "pair": [
+              {
+                "trade": "toolmaker",
+                "cut": "tunic",
+                "hair": "hair_short",
+                "skin": 2,
+                "top": "red",
+                "with": "none",
+                "doing": "stand",
+                "start": 0,
+                "still": true
+              },
+              {
+                "trade": "baker",
+                "cut": "dress",
+                "hair": "hair_bun",
+                "skin": 4,
+                "top": "green",
+                "with": "none",
+                "doing": "stand",
+                "start": 0,
+                "still": true
+              }
+            ],
+            "gesture": "kiss",
+            "gesture_at": 0.5,
+            "at": [
+              -0.575,
+              0
+            ],
+            "turn": 70
+          },
+          {
+            "pair": [
+              {
+                "size": "elder",
+                "trade": "",
+                "cut": "robe",
+                "hair": "hair_ring",
+                "skin": 1,
+                "hair_colour": "hair_elder",
+                "beard": true,
+                "with": "none",
+                "doing": "stand",
+                "start": 0,
+                "still": true
+              },
+              {
+                "size": "child",
+                "trade": "",
+                "cut": "tunic",
+                "hair": "hair_short",
+                "skin": 3,
+                "top": "clothes_cool",
+                "with": "none",
+                "doing": "stand",
+                "start": 0,
+                "still": true
+              }
+            ],
+            "gesture": "kiss",
+            "gesture_at": 0.5,
+            "at": [
+              0.575,
+              0
+            ],
+            "turn": 70
+          }
+        ]
+      ],
+      [
+        "kiss a child",
+        3.6,
+        0.45,
+        [
+          {
+            "pair": [
+              {
+                "trade": "baker",
+                "cut": "dress",
+                "hair": "hair_bun",
+                "skin": 4,
+                "top": "green",
+                "with": "none",
+                "doing": "stand",
+                "start": 0,
+                "still": true
+              },
+              {
+                "size": "child",
+                "trade": "",
+                "cut": "tunic",
+                "hair": "hair_short",
+                "skin": 3,
+                "top": "clothes_cool",
+                "with": "none",
+                "doing": "stand",
+                "start": 0,
+                "still": true
+              }
+            ],
+            "gesture": "kiss",
+            "gesture_at": 0.5,
+            "at": [
+              -0.575,
+              0
+            ],
+            "turn": 70
+          },
+          {
+            "pair": [
+              {
+                "trade": "toolmaker",
+                "cut": "tunic",
+                "hair": "hair_short",
+                "skin": 2,
+                "top": "red",
+                "with": "none",
+                "doing": "stand",
+                "start": 0,
+                "still": true
+              },
+              {
+                "size": "small_child",
+                "trade": "",
+                "cut": "dress",
+                "hair": "hair_braids",
+                "skin": 2,
+                "top": "orange",
+                "with": "none",
+                "doing": "stand",
+                "start": 0,
+                "still": true
+              }
+            ],
+            "gesture": "kiss",
+            "gesture_at": 0.5,
+            "at": [
+              0.575,
+              0
+            ],
+            "turn": 70
+          }
+        ]
+      ],
+      [
+        "hold_hands",
+        3.9,
+        0.45,
+        [
+          {
+            "pair": [
+              {
+                "trade": "toolmaker",
+                "cut": "tunic",
+                "hair": "hair_short",
+                "skin": 2,
+                "top": "red",
+                "with": "none",
+                "doing": "stand",
+                "start": 0,
+                "still": true
+              },
+              {
+                "trade": "baker",
+                "cut": "dress",
+                "hair": "hair_bun",
+                "skin": 4,
+                "top": "green",
+                "with": "none",
+                "doing": "stand",
+                "start": 0,
+                "still": true
+              }
+            ],
+            "gesture": "hold_hands",
+            "gesture_at": 0.4,
+            "at": [
+              -0.575,
+              0
+            ],
+            "turn": 160
+          },
+          {
+            "pair": [
+              {
+                "trade": "baker",
+                "cut": "dress",
+                "hair": "hair_bun",
+                "skin": 4,
+                "top": "green",
+                "with": "none",
+                "doing": "stand",
+                "start": 0,
+                "still": true
+              },
+              {
+                "size": "child",
+                "trade": "",
+                "cut": "tunic",
+                "hair": "hair_short",
+                "skin": 3,
+                "top": "clothes_cool",
+                "with": "none",
+                "doing": "stand",
+                "start": 0,
+                "still": true
+              }
+            ],
+            "gesture": "hold_hands",
+            "gesture_at": 0.4,
+            "at": [
+              0.575,
+              0
+            ],
+            "turn": 160
+          }
+        ]
+      ],
+      [
+        "hold_hands, more",
+        3.9,
+        0.45,
+        [
+          {
+            "pair": [
+              {
+                "size": "elder",
+                "trade": "",
+                "cut": "robe",
+                "hair": "hair_ring",
+                "skin": 1,
+                "hair_colour": "hair_elder",
+                "beard": true,
+                "with": "none",
+                "doing": "stand",
+                "start": 0,
+                "still": true
+              },
+              {
+                "trade": "toolmaker",
+                "cut": "tunic",
+                "hair": "hair_short",
+                "skin": 2,
+                "top": "red",
+                "with": "none",
+                "doing": "stand",
+                "start": 0,
+                "still": true
+              }
+            ],
+            "gesture": "hold_hands",
+            "gesture_at": 0.4,
+            "at": [
+              -0.575,
+              0
+            ],
+            "turn": 160
+          },
+          {
+            "pair": [
+              {
+                "trade": "toolmaker",
+                "cut": "tunic",
+                "hair": "hair_short",
+                "skin": 2,
+                "top": "red",
+                "with": "none",
+                "doing": "stand",
+                "start": 0,
+                "still": true
+              },
+              {
+                "size": "small_child",
+                "trade": "",
+                "cut": "dress",
+                "hair": "hair_braids",
+                "skin": 2,
+                "top": "orange",
+                "with": "none",
+                "doing": "stand",
+                "start": 0,
+                "still": true
+              }
+            ],
+            "gesture": "hold_hands",
+            "gesture_at": 0.4,
+            "at": [
+              0.575,
+              0
+            ],
+            "turn": 160
+          }
+        ]
+      ],
+      [
+        "propose",
+        3.6,
+        0.45,
+        [
+          {
+            "pair": [
+              {
+                "trade": "toolmaker",
+                "cut": "tunic",
+                "hair": "hair_short",
+                "skin": 2,
+                "top": "red",
+                "with": "none",
+                "doing": "stand",
+                "start": 0,
+                "still": true
+              },
+              {
+                "trade": "baker",
+                "cut": "dress",
+                "hair": "hair_bun",
+                "skin": 4,
+                "top": "green",
+                "with": "none",
+                "doing": "stand",
+                "start": 0,
+                "still": true
+              }
+            ],
+            "gesture": "propose",
+            "gesture_at": 0.5,
+            "at": [
+              -0.575,
+              0
+            ],
+            "turn": 70,
+            "answers": "laugh"
+          },
+          {
+            "pair": [
+              {
+                "trade": "baker",
+                "cut": "dress",
+                "hair": "hair_bun",
+                "skin": 4,
+                "top": "green",
+                "with": "none",
+                "doing": "stand",
+                "start": 0,
+                "still": true
+              },
+              {
+                "trade": "toolmaker",
+                "cut": "tunic",
+                "hair": "hair_short",
+                "skin": 2,
+                "top": "red",
+                "with": "none",
+                "doing": "stand",
+                "start": 0,
+                "still": true
+              }
+            ],
+            "gesture": "propose",
+            "gesture_at": 0.5,
+            "at": [
+              0.575,
+              0
+            ],
+            "turn": 70,
+            "answers": "laugh"
+          }
+        ]
+      ],
+      [
+        "argue",
+        3.6,
+        0.45,
+        [
+          {
+            "pair": [
+              {
+                "trade": "toolmaker",
+                "cut": "tunic",
+                "hair": "hair_short",
+                "skin": 2,
+                "top": "red",
+                "with": "none",
+                "doing": "stand",
+                "start": 0,
+                "still": true
+              },
+              {
+                "trade": "baker",
+                "cut": "dress",
+                "hair": "hair_bun",
+                "skin": 4,
+                "top": "green",
+                "with": "none",
+                "doing": "stand",
+                "start": 0,
+                "still": true
+              }
+            ],
+            "gesture": "argue",
+            "gesture_at": 0.25,
+            "at": [
+              -0.575,
+              0
+            ],
+            "turn": 70
+          },
+          {
+            "pair": [
+              {
+                "trade": "toolmaker",
+                "cut": "tunic",
+                "hair": "hair_short",
+                "skin": 2,
+                "top": "red",
+                "with": "none",
+                "doing": "stand",
+                "start": 0,
+                "still": true
+              },
+              {
+                "size": "elder",
+                "trade": "",
+                "cut": "robe",
+                "hair": "hair_ring",
+                "skin": 1,
+                "hair_colour": "hair_elder",
+                "beard": true,
+                "with": "none",
+                "doing": "stand",
+                "start": 0,
+                "still": true
+              }
+            ],
+            "gesture": "argue",
+            "gesture_at": 0.25,
+            "at": [
+              0.575,
+              0
+            ],
+            "turn": 70
+          }
+        ]
+      ]
+    ]
   ]
 }

@@ -18,6 +18,7 @@ MODELS = REPO_ROOT / "art" / "look_test" / "models"
 PALETTE = REPO_ROOT / "art" / "look_test" / "palette.json"
 PEOPLE = json.loads((REPO_ROOT / "art" / "look_test" / "people.json").read_text(encoding="utf-8"))
 MOVES = json.loads((REPO_ROOT / "art" / "look_test" / "moves.json").read_text(encoding="utf-8"))
+GESTURES = json.loads((REPO_ROOT / "art" / "look_test" / "gestures.json").read_text(encoding="utf-8"))
 ANIMAL_MOVES = json.loads((REPO_ROOT / "art" / "look_test" / "animal_moves.json").read_text(encoding="utf-8"))
 KNOWN = json.loads((MODELS / "models.json").read_text(encoding="utf-8"))
 FILES = sorted(MODELS.glob("*.glb"))
@@ -245,6 +246,36 @@ def check_moments(bones: dict) -> None:
         assert when == sorted(set(when)) and when[0] >= 0 and when[-1] <= 1
         assert len({len(how) if isinstance(how, list) else 0 for _, how, *_ in moments}) == 1
         assert all(len(moment) == 2 or moment[2] in {"even", "fast", "slow"} for moment in moments)
+
+
+# The game's words for gestures: issue 382.
+GESTURE_WORDS = (
+    "wave nod shake_head laugh shrug point argue hug hold_hands propose kiss look_up cheer duck sulk "
+    "shiver cough wipe_brow yawn stumble"
+).split()
+
+
+def test_every_gesture_is_there():
+    assert list(GESTURES) == GESTURE_WORDS
+
+
+@pytest.mark.parametrize("word", GESTURE_WORDS)
+def test_gestures(word):
+    gesture = GESTURES[word]
+    legs = {"up", "down", "turn", "leg_left", "leg_right"}
+    known = {"seconds", "starts", "hands", "whole", "pair", "apart", "eyes_shut", "moments"}
+    assert set(gesture) <= known
+    assert 1.0 <= gesture["seconds"] <= 4.0
+    assert gesture["hands"] in {0, 1, 2}
+    assert gesture.get("pair", "face") in {"face", "side"}
+    assert ("pair" in gesture) == ("apart" in gesture)
+    moved = set(gesture["moments"])
+    assert moved <= legs | {"left_hand", "right_hand"} | set(Model(MODELS / "adult.glb").spots)
+    # The legs only move in the ones that say so: the others also work while somebody walks.
+    assert gesture.get("whole", False) == bool(moved & legs)
+    if gesture["hands"] == 1:
+        assert not any("left" in bone for bone in moved), "it's written for the right hand"
+    check_moments(gesture["moments"])
 
 
 # What every animal can do, and what only one kind does: issue 444.

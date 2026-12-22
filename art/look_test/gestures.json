@@ -1,7 +1,8 @@
 {
   "wave": {
-    "seconds": 2.0,
+    "seconds": 2.2,
     "hands": 1,
+    "starts": 0.32,
     "moments": {
       "arm_right": [
         [
@@ -774,6 +775,7 @@
   "point": {
     "seconds": 2.0,
     "hands": 1,
+    "starts": 0.3,
     "moments": {
       "arm_right": [
         [

@@ -1,12 +1,14 @@
 extends Node3D
 ## Everything villagers do, all at once: one of them for each movement in moves.json, and
-## some who walk round the others, and the animals. moves.cmd starts it, Esc ends it, and A goes
-## closer to the animals.
+## some who walk round the others, and the animals. moves.cmd starts it, Esc ends it, A goes
+## closer to the animals, and G shows the gestures.
 ##   godot --path art/look_test res://moves.tscn -- --shots
 ## saves shots/moves.jpg and quits, and says how long a frame takes with and without movement.
+## With --gestures as well it does the same for the gestures.
 
 const SHOTS_ARG := "--shots"
 const ANIMALS_ARG := "--animals"
+const GESTURES_ARG := "--gestures"
 const SHEET := "res://sheet_moves.json"
 const BODIES: Array[String] = ["adult", "elder", "child", "small_child"]
 const ACROSS := 7
@@ -68,6 +70,7 @@ var _speeds: Array[float] = []
 var _ways: Array[float] = []
 var _rounds: Array[Vector2] = []
 var _actors: Array[Node3D] = []
+var _gestures: GestureShow
 var _close := ANIMALS_ARG in OS.get_cmdline_user_args()
 var _time := 0.0
 
@@ -95,6 +98,8 @@ func _ready() -> void:
 		_show_animal(kind)
 	for i in RUNNERS.size():
 		_send_animal(RUNNERS[i], float(i) / RUNNERS.size())
+	if GESTURES_ARG in OS.get_cmdline_user_args():
+		_show_gestures()
 	_look()
 	if DisplayServer.get_name() == "headless":
 		_check()
@@ -124,12 +129,25 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		get_tree().quit()
 	elif key.keycode == KEY_A and key.pressed and not key.echo:
 		_close = not _close
+	elif key.keycode == KEY_G and key.pressed and not key.echo:
+		_show_gestures()
+
+
+func _show_gestures() -> void:
+	if _gestures == null:
+		_gestures = GestureShow.new(_people, _models, _name)
+		add_child(_gestures)
+	else:
+		_gestures.visible = not _gestures.visible
 
 
 func _look() -> void:
 	var turn := sin(_time * 0.12) * 0.35
 	var middle := Vector3(0.0, 0.2, 1.6)
 	_camera.fov = 38.0
+	if _gestures != null and _gestures.visible:
+		_gestures.look(_camera, turn)
+		return
 	if _close:
 		middle = ANIMALS_AT + Vector3((_actors.size() - 1) * ANIMALS_APART * 0.5, 0.3, 0.0)
 		_camera.look_at_from_position(middle + Vector3(turn * 3.0, 3.2, 11.5), middle)
@@ -341,7 +359,8 @@ func _take() -> void:
 		await RenderingServer.frame_post_draw
 	var picture := viewport.get_texture().get_image()
 	picture.convert(Image.FORMAT_RGB8)
-	picture.save_jpg(ProjectSettings.globalize_path("res://shots/moves.jpg"), 0.85)
+	var name := "moves" if _gestures == null else "gestures"
+	picture.save_jpg(ProjectSettings.globalize_path("res://shots/%s.jpg" % name), 0.85)
 	get_tree().quit()
 
 

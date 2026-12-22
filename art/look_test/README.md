@@ -13,8 +13,9 @@ people who are all busy with something.
 ## Everyone at work
 
 Double-click `moves.cmd` to see everything villagers do, at once, and some of them walking
-round the others, with the animals in front. A goes closer to the animals, and Esc ends it.
-`shots/sheet_moves.jpg` and `shots/sheet_animal_moves.jpg` have a few moments of each.
+round the others, with the animals in front. A goes closer to the animals, G shows the gestures, and
+Esc ends it. `shots/sheet_moves.jpg`, `shots/sheet_gestures.jpg` and `shots/sheet_animal_moves.jpg`
+have a few moments of each.
 
 ## The slide show
 
@@ -48,7 +49,8 @@ godot --path art/look_test res://sheet.tscn -- --sheet=buildings   # shots/sheet
 ```
 
 The sheets are `buildings`, `houses`, `land`, `places`, `gather`, `dig`, `memory`, `people`,
-`people_any`, `people_at_work`, `animals`, `animal_moves`, `shore` and `items`.
+`people_any`, `people_at_work`, `gestures`, `pairs`, `animals`,
+`animal_moves`, `shore` and `items`.
 
 Keys: 1 to 7 change the view, S the season, W the weather, T the time of day, and Space
 steps through all of them. More arguments: `--look=winter,storm,night`,
@@ -90,6 +92,9 @@ With 30 different houses, an earlier version of this village took the same time.
 | `sheet.gd`, `sheet_*.json` | The contact sheets |
 | `first_day.gd`, `first_day.json` | The first day: the beach, the sea, the wreck, the first families and their footprints |
 | `moves.gd`, `moves.json` | What villagers do, as movements that repeat |
+| `gestures.gd`, `gestures.json` | Gestures: short, once, on top of any movement |
+| `gesture_layer.gd` | Lays a gesture over the movement, and takes it away again |
+| `gesture_checks.gd`, `gesture_show.gd` | The check of the gestures, and all of them at once |
 | `animal_moves.gd`, `animal_moves.json` | What animals do: a list for all with two legs, one for all with four, and what's special about each kind |
 | `poser.gd` | Bends the bones, for poses and for movements |
 | `feet.gd` | Keeps feet on the ground, between two movements and on a slope |
@@ -185,6 +190,38 @@ needs no code. `godot --headless --path art/look_test res://moves.tscn --quit-af
 one on every body: no feet in the ground, no jump at the end, and hands that get where they should.
 It also cuts every movement off and goes on with every other one, and tries slopes and steps. What
 goes through what is for `checks/through.py`, which says at its top how to run it.
+
+## Gestures
+
+A gesture is short, plays once on top of what somebody is doing, and then they go on. The words are
+the game's (issue 382): wave, nod, shake_head, laugh, shrug, point, argue, hug, hold_hands, propose,
+kiss, look_up, cheer, duck, sulk, shiver, cough, wipe_brow, yawn and stumble.
+
+```gdscript
+_people.gestures.play(ann, "wave", "adult")
+
+# Two people: where they stand and which way they face, and then each makes it with the other.
+var places := _people.gestures.places("hug", ann, tom)   # [[place, turn], [place, turn]]
+_people.gestures.play(ann, "hug", "adult", tom)
+_people.gestures.play(tom, "hug", "elder", ann)
+```
+
+- It works while they stand, walk, sit, carry or work. A full hand stays where it is: with a tool in
+  the right hand they wave with the left, and with both hands full only the head and the back move.
+  Someone working with a tool stops for as long as it takes. Lying ill they can `cough`, `shiver`
+  and `yawn`. Asleep, nothing happens.
+- `propose`, `cheer`, `duck`, `sulk` and `stumble` use the legs, but only of somebody who stands still.
+- It may be cut off at any moment: by another gesture, by `gestures.stop` or by another movement.
+- `hug`, `kiss`, `propose` and `hold_hands` are for two, and `argue` is better with two. The game has to
+  move them to their `places` first. It works for any two sizes: a child is hugged lower down. When
+  one of them leaves, the other lets go. Whoever is proposed to can `nod` or `shake_head`.
+- An unknown word does nothing, and the log says so once.
+- It goes at the pace of the movement's player only when that's paused: then it waits.
+
+`gestures.json` is written like `moves.json`. `hands` says how many it needs, `whole` that it uses the
+legs, `pair` that two people stand face to `face` or `side` by side, `apart` how far, and `starts` how
+long the arms take to get there. The same command as for the movements checks every gesture on every
+body: nothing jumps, feet stay on the ground, and heads aren't in each other.
 
 ## Let the animals move
 

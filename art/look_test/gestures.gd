@@ -11,8 +11,9 @@ extends RefCounted
 
 const FILE := "res://gestures.json"
 const EVERY := 1.0 / 20.0
-## How somebody stands with something in one hand, or in both.
-const HOLDING := {"none": "stand", "right": "hold", "left": "basket", "both": "carry"}
+## How somebody stands with something in one hand, or in both. A tool goes farther out than
+## usual, so that it's not in the way of a head.
+const HOLDING := {"none": "stand", "right": "hold_out", "left": "basket", "both": "carry"}
 const IN_BOTH: Array[String] = ["logs", "stone", "plank", "book", "loaves"]
 const IN_LEFT: Array[String] = ["basket"]
 const IN_RIGHT: Array[String] = [
@@ -25,7 +26,6 @@ const IN_RIGHT: Array[String] = [
 	"herbs",
 	"sickle",
 	"bread",
-	"quill",
 	"toy",
 	"stick",
 ]
@@ -203,6 +203,9 @@ func _own(bones: Skeleton3D, way: Dictionary) -> Array[int]:
 		elif way["holds"] not in [side, "both"]:
 			for part: String in ["arm_", "fore_", "wrist_"]:
 				wanted[part + side] = true
+	if way["holds"] == "right":
+		for part: String in ["arm_right", "fore_right", "wrist_right"]:
+			wanted[part] = true
 	if data[way["word"]].get("pair", "") == "face":
 		wanted["spine"] = true
 		wanted["neck"] = true
