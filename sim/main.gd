@@ -13,6 +13,8 @@ extends Node
 ##   --smoke-test      print a marker and quit with exit code 0
 ##   --server          run the world until stopped: idle with no client connected,
 ##                     otherwise as fast as the clients ask (see speed.gd)
+##   --never-idle      with --server: normal speed with no client connected, too. For the
+##                     live world (decision 0054).
 ##   --run-ticks N     run N ticks as fast as possible, then quit with exit code 0
 ##   --save-dir PATH   folder for the world's save (default user://saves).
 ##                     --run-ticks only loads and saves when this is given, so a
@@ -54,6 +56,7 @@ const SMOKE_TEST_ARG := "--smoke-test"
 const SERVER_ARG := "--server"
 const RUN_TICKS_ARG := "--run-ticks"
 const SAVE_DIR_ARG := "--save-dir"
+const NEVER_IDLE_ARG := "--never-idle"
 const STOP_FILE_ARG := "--stop-file"
 const CLIENT_PORT_ARG := "--client-port"
 const FAST_TICK_ARG := "--fast-tick-seconds"
@@ -125,6 +128,9 @@ func _ready() -> void:
 		_start_server(SaveStore.DEFAULT_DIR if save_dir.is_empty() else save_dir)
 		if not fast_tick.is_empty() and _speed != null:
 			_speed.set_fast(fast_tick.to_float())
+		if NEVER_IDLE_ARG in args and _speed != null:
+			_speed.never_idle()
+			print("server: never idle")
 	elif SELF_TEST_ARG in args:
 		_test_client(_value_of(SELF_TEST_ARG, args))
 	else:

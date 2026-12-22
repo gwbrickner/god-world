@@ -105,6 +105,21 @@ func height_at(x: float, z: float) -> float:
 	return 0.0 if is_flat() else _between(_fine, _fine_size, _fine_cell, x, z)
 
 
+## The heights as a picture, a point for each one of the mesh, and how wide it reaches.
+func picture() -> Image:
+	if is_flat():
+		return Image.create_from_data(
+			2, 2, false, Image.FORMAT_RF, PackedFloat32Array([0, 0, 0, 0]).to_byte_array()
+		)
+	return Image.create_from_data(
+		_fine_size, _fine_size, false, Image.FORMAT_RF, _fine.to_byte_array()
+	)
+
+
+func reach() -> float:
+	return (_fine_size - 1) * _fine_cell
+
+
 func mesh() -> ArrayMesh:
 	var points := PackedVector3Array()
 	points.resize(_fine.size())

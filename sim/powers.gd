@@ -231,21 +231,34 @@ func _give(kind: Dictionary, at: Vector2, count: int, world: RefCounted) -> Dict
 
 func _heal(villager: Villager, world: RefCounted) -> Dictionary:
 	var name := villager.name.get_slice(" ", 0)
-	if maxi(maxi(villager.sick_until, villager.injured_until), villager.ill_until) == 0:
-		if not villager.is_dying:
-			return _no("%s is well already." % name)
+	if villager.ill_until > 0:
+		return _ease(villager, world)
+	if maxi(villager.sick_until, villager.injured_until) == 0:
+		return _no("%s is well already." % name)
 	if villager.sick_until > 0:
 		world.sickness.get_well(villager, world)
 	villager.injured_until = 0
-	villager.ill_until = 0
-	villager.is_dying = false
 	world.requests.close_help(villager.id, world.requests.CARE)
-	var home: Array = world.entities_of("villager").filter(
+	var line := "The god made %s well again" % name
+	_tell("healed", line, villager.position, [villager], _home_of(villager, world), null, world)
+	return _yes("%s." % line)
+
+
+## Old age is more than a power can heal. Most of them get well again after it, but not all.
+func _ease(villager: Villager, world: RefCounted) -> Dictionary:
+	var name := villager.name.get_slice(" ", 0)
+	if villager.is_eased:
+		return _no("%s's illness is eased already. The rest is up to them." % name)
+	world.ageing.ease_illness(villager)
+	var line := "The god eased %s's illness" % name
+	_tell("healed", line, villager.position, [villager], _home_of(villager, world), null, world)
+	return _yes("%s. The rest is up to them." % line)
+
+
+static func _home_of(villager: Villager, world: RefCounted) -> Array:
+	return world.entities_of("villager").filter(
 		func(other: Villager) -> bool: return other.house == villager.house
 	)
-	var line := "The god made %s well again" % name
-	_tell("healed", line, villager.position, [villager], home, null, world)
-	return _yes("%s." % line)
 
 
 func _bless_field(field: Place, world: RefCounted) -> Dictionary:

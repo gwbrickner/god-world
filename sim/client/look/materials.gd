@@ -8,7 +8,6 @@ const Palette := preload("res://client/look/palette.gd")
 ## What the palette starts with, until the daylight says which season it is.
 const SEASON := "summer"
 const PUFFS := 14
-const PATH_POINTS := 24
 
 ## How strong each effect is: 1 is as designed, 0.5 is half of it, and 0 is none.
 const EFFECTS := "res://client/look/effects.json"
@@ -19,6 +18,7 @@ var paints := Paints.new(palette)
 
 var _effects: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(EFFECTS))
 var _ground: ShaderMaterial
+var _carpet: ShaderMaterial
 var _growing: ShaderMaterial
 var _smoke: ShaderMaterial
 var _puff := SphereMesh.new()
@@ -48,30 +48,42 @@ func growing() -> ShaderMaterial:
 	return _growing
 
 
-## The grass, with worn paths and the shade beside walls. `use_season` colours it.
+## The ground: a meadow with worn paths, and shade beside walls and trees.
 func ground() -> ShaderMaterial:
 	if _ground == null:
 		_ground = ShaderMaterial.new()
-		_ground.shader = load("res://client/look/shaders/ground.gdshader")
-		# The look test's own path and house aren't here.
-		var nowhere := PackedVector2Array()
-		nowhere.resize(PATH_POINTS)
-		nowhere.fill(Vector2(1e5, 1e5))
-		_ground.set_shader_parameter("path_points", nowhere)
-		_ground.set_shader_parameter("house_half", Vector2(-1e5, -1e5))
+		_ground.shader = load("res://client/look/shaders/island.gdshader")
 		color_ground()
 	return _ground
 
 
-## The season has changed.
+## The thick grass that stands on it, close to the camera.
+func carpet() -> ShaderMaterial:
+	if _carpet == null:
+		_carpet = ShaderMaterial.new()
+		_carpet.shader = load("res://client/look/shaders/carpet.gdshader")
+		color_ground()
+	return _carpet
+
+
+## The season has changed: the ground and its grass always have the same colours.
 func color_ground() -> void:
-	if _ground == null:
-		return
-	for key: String in ["grass", "near_hills", "far_hills"]:
-		_ground.set_shader_parameter(key, palette.color(key))
-	_ground.set_shader_parameter("path_color", palette.color("path"))
-	var meadow := palette.color("grass").lerp(palette.color("green"), 0.42)
-	_ground.set_shader_parameter("meadow", meadow)
+	for paint: ShaderMaterial in [_ground, _carpet]:
+		if paint == null:
+			continue
+		for key: String in ["grass", "near_hills"]:
+			paint.set_shader_parameter(key, palette.color(key))
+		paint.set_shader_parameter("path_color", palette.color("path"))
+		paint.set_shader_parameter("stone_color", palette.color("stone"))
+		var meadow := palette.color("grass").lerp(palette.color("green"), 0.42)
+		paint.set_shader_parameter("meadow", meadow)
+
+
+## Where people walk, and where it's shady (worn.gd).
+func mark_ground(marks: Texture2D, reach: float) -> void:
+	for paint: ShaderMaterial in [ground(), carpet()]:
+		paint.set_shader_parameter("marks_map", marks)
+		paint.set_shader_parameter("marks_area", Vector3(0.0, 0.0, reach))
 
 
 ## Soft puffs that rise from a chimney. The shader moves them. `start` is from 0 to 1, so that

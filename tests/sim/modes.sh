@@ -48,6 +48,12 @@ first="$(ls "$SAVES")"
 sim --run-ticks 130 --save-dir "$SAVES" >"$TMP/first.log" 2>&1 || fail "couldn't resume after a kill"
 sim --run-ticks 20 --save-dir "$SAVES" >"$TMP/second.log" 2>&1 || fail "couldn't resume after run-ticks"
 sim --server --client-port 0 --brain-url nope --save-dir "$TMP/nobrain" >"$TMP/badbrain.log" 2>&1 && fail "--brain-url accepted a bad address"
+# The live world never idles (#438). It saves and stops at once, because the stop file is already there.
+touch "$TMP/stop"
+sim --server --never-idle --client-port 0 --brain-url none --save-dir "$TMP/awake" --stop-file "$TMP/stop" \
+  >"$TMP/awake.log" 2>&1 || fail "--never-idle didn't start"
+grep -q 'server: never idle' "$TMP/awake.log" || fail "--never-idle was ignored"
+grep -q 'server: never idle' "$TMP/server.log" && fail "a server without --never-idle never idles"
 # A quicker fast speed is only for a throwaway world (#295).
 sim --server --client-port 0 --brain-url none --save-dir "$SAVES" --fast-tick-seconds 0.01 >"$TMP/quick.log" 2>&1 \
   && fail "--fast-tick-seconds ran a world that isn't a throwaway one"

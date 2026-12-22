@@ -259,9 +259,12 @@ func usual_harvest() -> float:
 
 
 ## Whether they need crops. A field that isn't planted in spring feeds nobody until autumn of the
-## next year, so a month of food in the stores is no reason to skip it.
+## next year, so a month of food in the stores is no reason to skip it. And when the village waits
+## with more people, full stores after a harvest aren't either: they'd wait forever.
 func needs_crops(world: RefCounted) -> bool:
-	return days_of_food(world) < _rules["food_days"] * CROPS_AHEAD
+	if days_of_food(world) < _rules["food_days"] * CROPS_AHEAD:
+		return true
+	return world.food_year.is_short(world)
 
 
 ## The nearest field with something to do that nobody else is at. {} if there's none.
