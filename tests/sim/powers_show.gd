@@ -130,7 +130,8 @@ func _show_night(folder: String) -> void:
 			camera.look_at_from_position(
 				room.position + Vector3(5.0, 4.5, 12.0), room.position + UP
 			)
-	await process_frame
+	while _client.view._god_looks._dreams.is_empty():
+		await process_frame
 	for dream: Node3D in _client.view._god_looks._dreams.values():
 		dream.call("stop_at", 5.0)
 	await _shot(folder, "dream_and_omen")
