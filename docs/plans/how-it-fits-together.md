@@ -57,9 +57,25 @@ Every tick (one game minute) runs the same list. Its order matters, because what
 10. **Bodies:** tiredness, accidents, sickness, habits.
 11. **Midnight:** the news, and the daily part of each system above.
 
+### What runs when
+
+Read from the code on the builder's newest branch. **Bold** is planned.
+
+| When | What |
+| --- | --- |
+| Every tick | moving, needs, choosing what to do, the work itself, counting minutes worked and slept, trade practice, births that are due |
+| Every hour | autosave, tech points, healers' rounds, moving house, the board's deadlines, care that counts for reputations and feuds, quarrels flaring up, **weather changes** |
+| 00:00 | crops, regrowth and overuse, spoiled food, rats, new pregnancies, the news of the day, **animals, wells, worn paths fading, debts** |
+| 06:00, waking up | morning plans (thoughts), tiredness, sickness spreading, habits, reputations, feuds beginning and ending, their own building projects |
+| 08:00 to 16:00 | jobs are handed out at 08:00, the meal is at 12:00, each adult's one chance of an accident lies in between |
+| 19:00 to 21:30 | evenings at the well, **lamps at 21:30** |
+| 22:00 | bed, and the evening reflections (thoughts) |
+| Every season | everyone a year older, planting or harvest or winter, **a boat, perhaps; a leader's standing** |
+| Once an era | **the festival, new names for things, a new look** |
+
 ### Three rules for everything new
 
-- **Daily work is a function of its own** (`day(world)`), called at midnight. Most systems do this already. It keeps ticks cheap, and a time skip (phase 10) can later call only the daily parts.
+- **Daily work is a function of its own** (`day(world)`), called once a day at its hour. Most systems already work once a day, but each checks the clock itself. It keeps ticks cheap, and a time skip (phase 10) can later call only the daily parts.
 - **Work is spread out.** Nothing loops over every pair of people every tick.
 - **Chance comes from the world's seed,** so a test world repeats itself.
 
