@@ -24,11 +24,25 @@ const THINGS := [
 	["chopping_block", Vector2(8.6, 5.5), 20.0, []],
 	["vegetables", Vector2(-11.8, -5.0), 20.0, []],
 	["washing", Vector2(-15.2, -5.6), 60.0, []],
-	["bush", Vector2(-12.6, 5.0), 0.0, []],
+	["bush", Vector2(-16.6, 3.6), 0.0, []],
+	["berry_bushes", Vector2(-6.4, 8.6), 15.0, ["bushes", "full"]],
+	["monument", Vector2(4.3, -5.0), -28.0, []],
+	["grave", Vector2(-13.2, 6.1), 24.0, []],
+	["grave_02", Vector2(-11.4, 6.8), 14.0, []],
+	["grave_03", Vector2(-14.7, 4.9), 32.0, []],
+	["stump", Vector2(13.6, 6.6), 0.0, []],
+	["stump_02", Vector2(12.4, 8.6), 60.0, []],
 	["bush", Vector2(4.9, -10.2), 70.0, []],
 	["bush", Vector2(-9.6, -10.4), 170.0, []],
 	["bush", Vector2(13.0, -6.2), 220.0, []],
 ]
+## What's different in winter: the field lies bare, nobody dries clothes outside, and only a
+## few berries are left.
+const WINTER := {
+	"field": ["fence", "turned soil"],
+	"washing": ["none"],
+	"berry_bushes": ["bushes", "low"],
+}
 const BENCH_SEAT := Vector2(-3.24, 2.28)
 ## Everyone who lives there, each busy with something: who, place, height and turn.
 const PEOPLE := [
@@ -281,3 +295,36 @@ const PEOPLE := [
 		-50.0
 	],
 ]
+## In the evening everyone comes to the well: which one of PEOPLE, place, turn away from the
+## well, and what's different.
+const EVENING := [
+	[0, Vector2(3.1, 0.6), 8.0, {"pose": "talk", "with": "none"}],
+	[1, Vector2(3.5, -0.7), -25.0, {"pose": "stand", "with": "none"}],
+	[2, Vector2(2.4, 2.5), 0.0, {"pose": "wave", "with": "none"}],
+	[3, Vector2(2.4, -2.5), 0.0, {"pose": "stand", "with": "none"}],
+	[4, Vector2(1.1, -3.2), 20.0, {"pose": "talk", "with": "none"}],
+	[5, Vector2(-3.4, -0.6), 0.0, {}],
+	[6, Vector2(-0.5, -3.0), -15.0, {"pose": "wave", "with": "none"}],
+	[7, Vector2(-2.5, -2.1), 0.0, {}],
+	[8, Vector2(1.0, 3.9), 150.0, {}],
+	[9, Vector2(0.3, 5.0), 0.0, {"pose": "stand"}],
+	[11, Vector2(-2.3, 2.95), 0.0, {"with": "none", "pose": "stand"}],
+	[12, Vector2(-2.9, 0.75), 0.0, {}],
+	[13, Vector2(1.5, 5.5), 0.0, {}],
+	[14, Vector2(2.3, 4.6), 20.0, {"pose": "stand"}],
+]
+## Lanterns that somebody put down for the evening.
+const LANTERNS: Array[Vector2] = [
+	Vector2(-1.5, 2.2), Vector2(2.2, 1.35), Vector2(-1.9, -1.7), Vector2(1.55, 4.0)
+]
+
+
+## Who's where in the evening, written like PEOPLE. The old one stays on the bench.
+static func evening() -> Array:
+	var all := [PEOPLE[10]]
+	for moved: Array in EVENING:
+		var who: Dictionary = PEOPLE[moved[0]][0].duplicate()
+		who.merge(moved[3], true)
+		var at: Vector2 = moved[1]
+		all.append([who, at, 0.0, rad_to_deg(atan2(-at.x, -at.y)) + float(moved[2])])
+	return all

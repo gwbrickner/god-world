@@ -66,224 +66,6 @@ const SHEETS := {
 			["well from above", 9.0, 0.9, [["well", Vector2.ZERO, 0.0, []]], 48.0],
 		]
 	],
-	"gather":
-	[
-		3,
-		[
-			[
-				"berry_bushes: full",
-				11.0,
-				0.7,
-				[["berry_bushes", Vector2.ZERO, 0.0, ["bushes", "full"]]],
-				26.0
-			],
-			[
-				"berry_bushes: half",
-				11.0,
-				0.7,
-				[["berry_bushes", Vector2.ZERO, 0.0, ["bushes", "half"]]],
-				26.0
-			],
-			[
-				"berry_bushes: low",
-				11.0,
-				0.7,
-				[["berry_bushes", Vector2.ZERO, 0.0, ["bushes", "low"]]],
-				26.0
-			],
-			[
-				"nut_trees: full",
-				12.5,
-				0.7,
-				[["nut_trees", Vector2.ZERO, 0.0, ["trees", "full"]]],
-				26.0
-			],
-			[
-				"nut_trees: half",
-				12.5,
-				0.7,
-				[["nut_trees", Vector2.ZERO, 0.0, ["trees", "half"]]],
-				26.0
-			],
-			[
-				"nut_trees: low",
-				12.5,
-				0.7,
-				[["nut_trees", Vector2.ZERO, 0.0, ["trees", "low"]]],
-				26.0
-			],
-			[
-				"mushroom_glade: full",
-				9.0,
-				0.7,
-				[["mushroom_glade", Vector2.ZERO, 0.0, ["glade", "full"]]],
-				26.0
-			],
-			[
-				"mushroom_glade: half",
-				9.0,
-				0.7,
-				[["mushroom_glade", Vector2.ZERO, 0.0, ["glade", "half"]]],
-				26.0
-			],
-			[
-				"mushroom_glade: low",
-				9.0,
-				0.7,
-				[["mushroom_glade", Vector2.ZERO, 0.0, ["glade", "low"]]],
-				26.0
-			],
-			[
-				"fishing_spot: full",
-				10.0,
-				0.7,
-				[["fishing_spot", Vector2.ZERO, 0.0, ["jetty", "water", "full"]]],
-				26.0
-			],
-			[
-				"fishing_spot: half",
-				10.0,
-				0.7,
-				[["fishing_spot", Vector2.ZERO, 0.0, ["jetty", "water", "half"]]],
-				26.0
-			],
-			[
-				"fishing_spot: low",
-				10.0,
-				0.7,
-				[["fishing_spot", Vector2.ZERO, 0.0, ["jetty", "water", "low"]]],
-				26.0
-			],
-			[
-				"shell_beach: full",
-				10.0,
-				0.7,
-				[["shell_beach", Vector2.ZERO, 0.0, ["sand", "water", "full"]]],
-				26.0
-			],
-			[
-				"shell_beach: half",
-				10.0,
-				0.7,
-				[["shell_beach", Vector2.ZERO, 0.0, ["sand", "water", "half"]]],
-				26.0
-			],
-			[
-				"shell_beach: low",
-				10.0,
-				0.7,
-				[["shell_beach", Vector2.ZERO, 0.0, ["sand", "water", "low"]]],
-				26.0
-			],
-		]
-	],
-	"dig":
-	[
-		3,
-		[
-			[
-				"reed_bed: full",
-				11.5,
-				0.7,
-				[["reed_bed", Vector2.ZERO, 0.0, ["bank", "water", "full"]]],
-				26.0
-			],
-			[
-				"reed_bed: half",
-				11.5,
-				0.7,
-				[["reed_bed", Vector2.ZERO, 0.0, ["bank", "water", "half"]]],
-				26.0
-			],
-			[
-				"reed_bed: low",
-				11.5,
-				0.7,
-				[["reed_bed", Vector2.ZERO, 0.0, ["bank", "water", "low"]]],
-				26.0
-			],
-			[
-				"clay_pit: full",
-				11.5,
-				0.7,
-				[["clay_pit", Vector2.ZERO, 0.0, ["ground", "full"]]],
-				26.0
-			],
-			[
-				"clay_pit: half",
-				11.5,
-				0.7,
-				[["clay_pit", Vector2.ZERO, 0.0, ["ground", "half"]]],
-				26.0
-			],
-			[
-				"clay_pit: low",
-				11.5,
-				0.7,
-				[["clay_pit", Vector2.ZERO, 0.0, ["ground", "low"]]],
-				26.0
-			],
-			[
-				"quarry_1: full",
-				18.0,
-				0.7,
-				[["quarry_1", Vector2.ZERO, 0.0, ["ground", "full"]]],
-				26.0
-			],
-			[
-				"quarry_1: half",
-				18.0,
-				0.7,
-				[["quarry_1", Vector2.ZERO, 0.0, ["ground", "half"]]],
-				26.0
-			],
-			[
-				"quarry_1: low",
-				18.0,
-				0.7,
-				[["quarry_1", Vector2.ZERO, 0.0, ["ground", "low"]]],
-				26.0
-			],
-			[
-				"ore_outcrop: full",
-				9.5,
-				0.7,
-				[["ore_outcrop", Vector2.ZERO, 0.0, ["rock", "full"]]],
-				26.0
-			],
-			[
-				"ore_outcrop: half",
-				9.5,
-				0.7,
-				[["ore_outcrop", Vector2.ZERO, 0.0, ["rock", "half"]]],
-				26.0
-			],
-			[
-				"ore_outcrop: low",
-				9.5,
-				0.7,
-				[["ore_outcrop", Vector2.ZERO, 0.0, ["rock", "low"]]],
-				26.0
-			],
-		]
-	],
-	"memory":
-	[
-		3,
-		[
-			["grave", 5.4, 0.5, [["grave", Vector2.ZERO, 0.0, []]], 20.0],
-			["grave_02", 5.4, 0.5, [["grave_02", Vector2.ZERO, 0.0, []]], 20.0],
-			["grave_03", 5.4, 0.5, [["grave_03", Vector2.ZERO, 0.0, []]], 20.0],
-			["monument (1)", 7.4, 0.9, [["monument", Vector2.ZERO, 0.0, []]]],
-			["monument_02 (2)", 7.4, 0.9, [["monument_02", Vector2.ZERO, 0.0, []]]],
-			[
-				"stump, stump_02",
-				5.4,
-				0.3,
-				[["stump", Vector2(-0.6, 0.0), 0.0, []], ["stump_02", Vector2(1.0, 0.0), 0.0, []]]
-			],
-		]
-	],
 	"houses":
 	[
 		4,
@@ -365,12 +147,10 @@ const SHEETS := {
 	],
 }
 
-## The sheets of villagers, written the same way.
-const PEOPLE_FILE := "res://sheet_people.json"
+## More sheets, written the same way.
+const FILES: Array[String] = ["res://sheet_people.json", "res://sheet_places.json"]
 
-var _sheets: Dictionary = SHEETS.merged(
-	JSON.parse_string(FileAccess.get_file_as_string(PEOPLE_FILE))
-)
+var _sheets := _all_sheets()
 var _palette := Palette.new("summer")
 var _paints := Paints.new(_palette)
 var _models := ModelSet.new(_paints)
@@ -379,6 +159,13 @@ var _mood := Mood.new()
 var _ground := ShaderMaterial.new()
 var _stage := Node3D.new()
 var _camera := Camera3D.new()
+
+
+static func _all_sheets() -> Dictionary:
+	var all := SHEETS.duplicate()
+	for file in FILES:
+		all.merge(JSON.parse_string(FileAccess.get_file_as_string(file)))
+	return all
 
 
 func _ready() -> void:

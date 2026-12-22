@@ -21,7 +21,6 @@ import tree as trees
 import yard
 from places import bucket
 
-BUDGET = (25000, 6000, 1500)
 SHARES = {"full": 1.0, "half": 0.5, "low": 0.14}
 
 
@@ -41,6 +40,14 @@ def left_over(place: kit.Building, count: int, make) -> None:
             place.random = random.Random(i * 31 + 5)
             make(i)
     place.random = kept
+
+
+def limits(place: kit.Building, states=(12500, 3000, 750), water=(1200, 300, 120)) -> dict:
+    """The most triangles for each part. Only one state shows, so each may be as full as `states`."""
+    rest = [name for name in dict.fromkeys(piece["part"] for piece in place.pieces) if name not in SHARES]
+    wet = "water" in rest
+    left = [most - own - wet * sea for most, own, sea in zip((25000, 6000, 1500), states, water, strict=True)]
+    return {name: water if name == "water" else tuple(left) for name in rest} | dict.fromkeys(SHARES, states)
 
 
 def water(place: kit.Building, half: Vector, at=(0.0, 0.0)) -> None:
@@ -63,13 +70,16 @@ def water(place: kit.Building, half: Vector, at=(0.0, 0.0)) -> None:
 def shrub(place: kit.Building, x: float, y: float, size: float) -> None:
     draw = place.random
     middle = Vector((x, y, 0.2 * size))
+    # Something to hold it together when the lighter leaves have fallen.
+    heart = kit.blob(0.40 * size, 0.85, 0.22, 2, x)
+    place.add(heart, "leaves", Matrix.Translation((x, y, 0.30 * size)), puff=middle, tone=0.15)
     for i in range(17):
         angle, high = i * 2.4, (i + 0.5) / 17
         far = 0.40 * math.sqrt(1 - high * high) * size
         at = Vector((x + far * math.cos(angle), y + far * math.sin(angle), (0.10 + high * 0.46) * size))
         clump = kit.blob(draw.uniform(0.15, 0.21) * size, 0.85, 0.28, 2, i + x)
         tone = 0.2 + high * 0.6
-        place.add(clump, draw.choice(["leaves", "second_leaf"]), Matrix.Translation(at), puff=middle, tone=tone)
+        place.add(clump, "leaves", Matrix.Translation(at), puff=middle, tone=tone)
 
 
 def berry_bushes(folder: str) -> None:
@@ -97,7 +107,7 @@ def berry_bushes(folder: str) -> None:
     place.spot("work", (0.0, -1.9, 0.0), 180)
     place.spot("work", (-2.4, -0.5, 0.0), -120)
     place.spot("work", (2.4, -0.5, 0.0), 120)
-    place.finish(folder, budget=BUDGET, drop=(0.02, 0.05))
+    place.finish(folder, budget=limits(place), drop=(0.02, 0.05))
 
 
 def nut_trees(folder: str) -> None:
@@ -123,22 +133,23 @@ def nut_trees(folder: str) -> None:
         rims += balls[1:]
 
     def nuts(i: int) -> None:
+        # They hang at the outside of the crown, in a green husk.
         middle, radius = rims[i % len(rims)]
         root = Vector(spots[(i % len(rims)) // 4][:2] + (0,))
         out = (Vector((middle.x, middle.y, 0)) - root).normalized()
-        out = Matrix.Rotation((i * 0.618 % 1.0 - 0.5) * 2.2, 4, "Z") @ out + Vector((0, 0, -0.65 + (i % 5) * 0.22))
-        at = middle + out.normalized() * radius * 1.12
+        out = Matrix.Rotation((i * 0.618 % 1.0 - 0.5) * 2.6, 4, "Z") @ out + Vector((0, 0, -0.45 + (i % 5) * 0.24))
+        at = middle + out.normalized() * (radius + 0.30)
         for k in range(3):
-            off = Vector((0.055 * math.cos(k * 2.1), 0.055 * math.sin(k * 2.1), 0))
+            off = Vector((0.085 * math.cos(k * 2.1 + i), 0.085 * math.sin(k * 2.1 + i), -0.03 * k))
             nut = Matrix.Translation(at + off)
-            place.add(kit.blob(0.058, 1.15, 0.0, 1), "path-dark" if k else "path", nut, lods=(0, 1))
-        cup = kit.turned([(0.02, 0.10), (0.10, 0.05), (0.085, 0.0)], 6)
-        place.add(cup, "near_hills", Matrix.Translation(at), lods=(0,))
+            place.add(kit.blob(0.088, 1.15, 0.0, 1), "hair_3-light" if k else "path-dark", nut, lods=(0, 1))
+            husk = kit.turned([(0.02, 0.105), (0.10, 0.075), (0.115, 0.015)], 6)
+            place.add(husk, "second_leaf", nut.copy(), tone=0.9, lods=(0,))
 
-    left_over(place, 48, nuts)
+    left_over(place, 60, nuts)
     for x, y, turn in ((0.0, -2.2, 180), (-2.3, -0.4, -110), (2.3, -0.2, 110)):
         place.spot("work", (x, y, 0.0), turn)
-    place.finish(folder, budget=BUDGET, drop=(0.02, 0.05))
+    place.finish(folder, budget=limits(place), drop=(0.02, 0.05))
 
 
 def mushroom(place: kit.Building, at: Vector, size: float, paint: str) -> None:
@@ -185,7 +196,7 @@ def mushroom_glade(folder: str) -> None:
     left_over(place, 42, grow)
     place.spot("work", (0.0, -1.9, 0.0), 180)
     place.spot("work", (-1.9, -0.6, 0.0), -90)
-    place.finish(folder, budget=BUDGET, drop=(0.015, 0.05))
+    place.finish(folder, budget=limits(place), drop=(0.015, 0.05))
 
 
 def fishing_spot(folder: str) -> None:
@@ -243,7 +254,7 @@ def fishing_spot(folder: str) -> None:
     left_over(place, 9, fish)
     place.spot("work", (0.0, 1.35, 0.43), 0)
     place.spot("seat", (0.0, 1.75, 0.43), 0)
-    place.finish(folder, budget=BUDGET, drop=(0.02, 0.06))
+    place.finish(folder, budget=limits(place), drop=(0.02, 0.06))
 
 
 def shell_beach(folder: str) -> None:
@@ -270,10 +281,10 @@ def shell_beach(folder: str) -> None:
 
     def shell(i: int) -> None:
         own = place.random
-        x = -2.5 + 5.0 * ((i * 0.618) % 1.0)
-        y = -1.75 + 2.7 * ((i * 0.381 + 0.13) % 1.0)
-        at = put(x, y, 0.045, own.uniform(0, 360)) @ Matrix.Scale(own.uniform(0.8, 1.35), 4)
-        paint = ("skin_1", "wall_lit", "snow", "second_leaf-light")[i % 4] if i % 4 != 3 else "skin_2-light"
+        x = -2.5 + 5.0 * ((i * 0.7549 + 0.3) % 1.0)
+        y = -1.9 + 2.9 * ((i * 0.5698 + 0.1) % 1.0)
+        at = put(x, y, 0.045, own.uniform(0, 360)) @ Matrix.Scale(own.uniform(0.85, 1.35), 4)
+        paint = ("roof_edge-light", "wall_lit", "skin_1-warm", "wall_shaded")[i % 4]
         if i % 3 == 0:
             # A pointed one, lying on its side.
             cone = [(0.012, 0.0), (0.05, 0.04), (0.042, 0.07), (0.075, 0.10), (0.062, 0.14), (0.09, 0.19), (0.05, 0.25)]
@@ -287,7 +298,7 @@ def shell_beach(folder: str) -> None:
             angle = math.pi * (0.06 + 0.88 * k / 8)
             far = 0.125 * (1.0 if k % 2 else 0.91)
             rim.append(fan.verts.new((far * math.cos(angle), far * math.sin(angle) - 0.03, 0.0)))
-            up = 0.062 if k % 2 else 0.040
+            up = 0.062 if k % 2 else 0.036
             crest.append(fan.verts.new((far * 0.6 * math.cos(angle), far * 0.6 * math.sin(angle) - 0.03, up)))
         for k in range(8):
             fan.faces.new((rim[k], rim[k + 1], crest[k + 1], crest[k]))
@@ -300,7 +311,7 @@ def shell_beach(folder: str) -> None:
     left_over(place, 56, shell)
     place.spot("work", (0.0, -0.9, 0.03))
     place.spot("work", (1.6, -0.4, 0.03), 60)
-    place.finish(folder, budget=BUDGET, drop=(0.02, 0.05))
+    place.finish(folder, budget=limits(place), drop=(0.02, 0.05))
 
 
 def reed_bed(folder: str) -> None:
@@ -344,7 +355,7 @@ def reed_bed(folder: str) -> None:
     left_over(place, count, reeds)
     place.spot("work", (0.0, -2.55, 0.0), 180)
     place.spot("work", (-2.6, -1.0, 0.0), -90)
-    place.finish(folder, budget=BUDGET, drop=(0.0, 0.0))
+    place.finish(folder, budget=limits(place), drop=(0.0, 0.0))
 
 
 def clay_pit(folder: str) -> None:
@@ -396,7 +407,7 @@ def clay_pit(folder: str) -> None:
             place.add(kit.blob(0.30, 0.34, 0.25, 1, i), "grass", tuft)
     place.spot("work", (-0.4, 0.4, 0.05), 180)
     place.spot("work", (0.9, 0.55, 0.05), 150)
-    place.finish(folder, budget=BUDGET, drop=(0.02, 0.05))
+    place.finish(folder, budget=limits(place), drop=(0.02, 0.05))
 
 
 def quarry(folder: str) -> None:
@@ -422,35 +433,62 @@ def quarry(folder: str) -> None:
         band = put(1.0, -0.5, 0.595, turn) @ Matrix.Translation((0, 0, 0))
         place.box("path-dark", (0.66 if turn == 24 else 0.54, 0.05, 0.435), band, 0.01, lods=(0,))
 
-    def face(tier: int, column: int, row: int) -> None:
-        own = random.Random(tier * 100 + column * 10 + row)
-        x = -3.55 + column * 1.02 + own.uniform(-0.07, 0.07)
-        y = 1.75 + row * 1.0 + tier * 0.12 + own.uniform(-0.08, 0.08)
-        size = (own.uniform(0.98, 1.10), own.uniform(1.0, 1.12), own.uniform(0.86, 1.0))
-        turn = (own.uniform(-2, 2), own.uniform(-2, 2), own.uniform(-5, 5))
-        paint = own.choice(["stone", "stone", "stone-dark", "stone-light"])
-        place.block(paint, size, (x, y, tier * 0.86 - 0.04), turn, 0.10, 0.95)
+    # The cliff behind always stands: tall, uneven, with grass on top and boulders at its foot.
+    x = -4.6
+    for i in range(7):
+        wide = draw.uniform(1.15, 1.55)
+        tall = (1.9, 2.7, 3.5, 3.9, 3.4, 2.8, 1.9)[i] + draw.uniform(-0.15, 0.15)
+        y = 3.95 + draw.uniform(-0.15, 0.2)
+        turn = (draw.uniform(1, 4), draw.uniform(-3, 3), draw.uniform(-9, 9))
+        low = tall * draw.uniform(0.50, 0.62)
+        place.block("stone-dark", (wide + 0.35, 1.55, low), (x + wide / 2, y - 0.12, -0.08), turn, 0.16, 0.94)
+        place.block(
+            "stone", (wide + 0.15, 1.35, tall - low + 0.2), (x + wide / 2, y + 0.05, low - 0.2), turn, 0.18, 0.86
+        )
+        for k in range(2):
+            tuft = put(x + wide * (0.3 + 0.45 * k), y + draw.uniform(-0.25, 0.25), tall - 0.05)
+            place.add(
+                kit.blob(draw.uniform(0.42, 0.58), 0.30, 0.25, 2, i * 2 + k), draw.choice(["grass", "green"]), tuft
+            )
+        x += wide
+    boulders = ((-4.35, 2.1, 0.7), (-4.5, 1.1, 0.45), (4.3, 2.2, 0.75), (4.45, 1.2, 0.5), (3.9, 1.0, 0.28))
+    for x, y, size in boulders:
+        rock = kit.blob(size, 0.85, 0.32, 2, x + y)
+        place.add(rock, "stone-dark", put(x, y, size * 0.48, x * 50))
 
-    # How many tiers still stand in each column, from left to right.
+    # Benches of stone in front of it, in courses like the layers of a real rock.
+    # For every metre from left to right: how many courses are still there.
     heights = {
-        "full": (2, 3, 4, 4, 3, 4, 3, 2),
-        "half": (2, 3, 3, 1, 1, 2, 3, 2),
-        "low": (1, 2, 1, 0, 0, 0, 1, 2),
+        "full": (2, 3, 3, 3, 2, 3, 3, 2),
+        "half": (2, 3, 2, 1, 0, 1, 2, 2),
+        "low": (1, 1, 0, 0, 0, 0, 0, 1),
     }
+    courses = []
+    own = random.Random(5)
+    for tier in range(3):
+        x = -3.85 + own.uniform(0.0, 0.3)
+        while x < 3.5:
+            wide = min(own.uniform(0.85, 1.75), 3.95 - x)
+            courses.append((tier, x + wide / 2, wide, own.randrange(1000)))
+            x += wide
     for state, columns in heights.items():
         place.part(state)
-        for column, high in enumerate(columns):
-            for row in range(3):
-                # Lower in front, like steps.
-                stands = min(max(high - (1 if row == 0 else 0), 0), high)
-                for tier in range(stands):
-                    face(tier, column, row)
-                if stands and (row > 0 or column in (0, 7)):
-                    at = put(-3.55 + column * 1.02, 1.8 + row * 1.0, stands * 0.86 + 0.04)
-                    place.add(kit.blob(0.52, 0.22, 0.25, 2, column + row), "grass", at)
+        for tier, x, wide, seed in courses:
+            if columns[min(max(int(x + 4.0), 0), 7)] <= tier:
+                continue
+            own = random.Random(seed)
+            deep = 1.75 - tier * 0.45 + own.uniform(-0.12, 0.12)
+            size = (wide - 0.03, deep, 0.74)
+            turn = (own.uniform(-1.5, 1.5), own.uniform(-1.5, 1.5), own.uniform(-4, 4))
+            paint = own.choice(["stone", "stone-light", "stone", "stone-dark"])
+            place.block(paint, size, (x, 3.45 - deep / 2, tier * 0.70 - 0.04), turn, own.uniform(0.07, 0.13), 0.96)
+            if columns[min(max(int(x + 4.0), 0), 7)] == tier + 1 and seed % 3:
+                rubble = kit.blob(own.uniform(0.10, 0.20), 0.7, 0.3, 1, seed)
+                at = put(x + own.uniform(-0.3, 0.3), 3.45 - deep * 0.7, tier * 0.70 + 0.74)
+                place.add(rubble, "stone-light", at, lods=(0, 1))
     place.spot("work", (-1.0, 0.7, 0.03), 180)
     place.spot("work", (2.6, 0.6, 0.03), 180)
-    place.finish(folder, budget=BUDGET, drop=(0.02, 0.06))
+    place.finish(folder, budget=limits(place), drop=(0.02, 0.06))
 
 
 def ore_outcrop(folder: str) -> None:
@@ -463,7 +501,7 @@ def ore_outcrop(folder: str) -> None:
     for i, (x, y, tall, wide) in enumerate(crags):
         turn = (draw.uniform(-9, 9), draw.uniform(-11, 11), draw.uniform(0, 90))
         paint = ("stone-dark", "stone-deep", "stone-dark", "stone")[i % 4]
-        place.block(paint, (wide, wide * 0.9, tall), (x, y, -0.08), turn, 0.13, 0.55)
+        place.block(paint, (wide, wide * 0.9, tall + 0.22), (x, y, -0.30), turn, 0.13, 0.55)
         if i < 4:
             moss = kit.blob(0.24, 0.4, 0.3, 1, i)
             place.add(moss, "green", put(x + 0.1, y + 0.12, tall - 0.10), lods=(0, 1))
@@ -488,7 +526,7 @@ def ore_outcrop(folder: str) -> None:
     left_over(place, 30, ore)
     place.spot("work", (0.0, -1.3, 0.02), 180)
     place.spot("work", (1.7, -0.4, 0.02), 120)
-    place.finish(folder, budget=BUDGET, drop=(0.02, 0.06))
+    place.finish(folder, budget=limits(place), drop=(0.02, 0.06))
 
 
 def stump_shape(place: kit.Building, at: Vector, size: float) -> None:

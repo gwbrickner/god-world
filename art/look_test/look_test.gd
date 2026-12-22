@@ -16,6 +16,9 @@ const TIMED_LOOKS: Array[String] = [
 	"winter,clear,noon",
 	"winter,storm,night",
 ]
+## With `--small-village`: everyone comes to the well, with lanterns. The pictures get the
+## look's name too, like small_village_people_winter_dusk.
+const EVENING_ARG := "--evening"
 ## The season, weather and time of day to start with, like `--look=winter,storm,night`.
 const LOOK_ARG := "--look="
 ## Which house in models/ to show.
@@ -208,6 +211,7 @@ var _placed: Array[Array] = []
 var _buildings: Array[Array] = []
 var _marks: GroundMap
 var _small := SMALL_ARG in OS.get_cmdline_user_args()
+var _evening := EVENING_ARG in OS.get_cmdline_user_args()
 var _village := VILLAGE_ARG in OS.get_cmdline_user_args()
 var _camera := Camera3D.new()
 var _noise := FastNoiseLite.new()
@@ -486,9 +490,19 @@ func _add_small_village() -> void:
 			var at := Vector2(door.x, door.z)
 			_wear(made[i], [at * 0.86, at], 0.74)
 	_buildings.append([SmallVillage.FIELD, 32.0, HALF["field"]])
+	var winter := _argument(LOOK_ARG, "").begins_with("winter")
 	for thing: Array in SmallVillage.THINGS:
-		_only(_place(thing[0], thing[1], thing[2]), thing[3])
-	for person: Array in SmallVillage.PEOPLE:
+		var made_thing := _place(thing[0], thing[1], thing[2])
+		_only(made_thing, SmallVillage.WINTER.get(thing[0], thing[3]) if winter else thing[3])
+		for home in _buildings:
+			# What stands under a roof stays dry.
+			if GroundMap.off(thing[1], home[0], home[1], home[2]) < 0.1 and thing[0] != "field":
+				for mesh: MeshInstance3D in ModelSet.meshes(made_thing):
+					mesh.set_instance_shader_parameter("catches_snow", 0.0)
+	for at: Vector2 in SmallVillage.LANTERNS if _evening else []:
+		var lantern := _place("lantern", at, at.x * 40.0)
+		_add_lamp(ModelSet.spots(lantern, "light")[0].global_position, 5.0, 1.1)
+	for person: Array in SmallVillage.evening() if _evening else SmallVillage.PEOPLE:
 		_add_person(person[0], person[1], person[2], person[3])
 	for spot: Array in _far_trees():
 		var at: Vector2 = spot[1]
@@ -701,7 +715,8 @@ func _take_shots(wanted: PackedStringArray) -> void:
 		if view not in wanted:
 			continue
 		await _shoot(view, _argument(LOOK_ARG, "summer,clear,noon"))
-		_save(viewport.get_texture().get_image(), view)
+		var named := view + ("_%s_%s" % [_mood.season, _mood.time] if _evening else "")
+		_save(viewport.get_texture().get_image(), named)
 		await _time(viewport, view)
 	for sheet: String in SHEETS:
 		if sheet not in wanted:

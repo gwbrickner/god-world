@@ -25,6 +25,8 @@ const float COLUMNS = 180.0;
 // 1 on people, who get a little moonlight so their faces can be found at night.
 instance uniform float person = 0.0;
 instance uniform float catches_snow = 1.0;
+// Nothing lower than this is snowed on, because a roof keeps it dry.
+instance uniform float snow_from = -9.0;
 // How far it leans in a storm, per metre of height.
 instance uniform float sways = 0.0;
 // How much of a tree is still green in autumn.
@@ -90,6 +92,7 @@ void fragment() {
 	color *= 1.0 - 0.16 * wet * smoothstep(0.0, 0.8, up) * (1.0 - person);
 	float drift = up + (patches(local * 2.3 + origin) - 0.5) * 0.7;
 	float snow = smoothstep(base.a, base.a + 0.14, drift) * snow_cover * catches_snow * (1.0 - person);
+	snow *= smoothstep(snow_from, snow_from + 0.1, local.y);
 	color = mix(color, brushed(snow_color.rgb * 0.96, stroke, 0.04), snow);
 	color = weathered(color, 1.0 - 0.6 * person);
 	ALBEDO = color;
