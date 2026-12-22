@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://c0b2v3t5mpfpb"
-path="res://.godot/imported/woodcutter.glb-5dd909a7be2756dd5fbe98f4048f1aa5.scn"
+uid="uid://b5pldesntpek"
+path="res://.godot/imported/house_07.glb-5ed9992156b3a2d0e1e629096a800b45.scn"
 
 [deps]
 
-source_file="res://models/woodcutter.glb"
-dest_files=["res://.godot/imported/woodcutter.glb-5dd909a7be2756dd5fbe98f4048f1aa5.scn"]
+source_file="res://models/house_07.glb"
+dest_files=["res://.godot/imported/house_07.glb-5ed9992156b3a2d0e1e629096a800b45.scn"]
 
 [params]
 
