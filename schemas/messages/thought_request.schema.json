@@ -610,6 +610,12 @@
           "maximum": 28
         }
       }
+    },
+    "dream": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "description": "phase 7.6 (#329), only for the trigger morning_plan: what the god let them dream this night, in the player's words. A wish at most, never an order."
     }
   },
   "allOf": [
@@ -767,6 +773,24 @@
             "properties": {
               "kind": {
                 "const": "evening_reflection"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "dream"
+        ]
+      },
+      "then": {
+        "properties": {
+          "trigger": {
+            "properties": {
+              "kind": {
+                "const": "morning_plan"
               }
             }
           }

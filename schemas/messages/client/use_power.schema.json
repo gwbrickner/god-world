@@ -44,6 +44,18 @@
       "minimum": 1,
       "maximum": 1000,
       "description": "gifts only, instead of the usual number"
+    },
+    "text": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "description": "#329: for a power that asks for one, like what a dream is about"
+    },
+    "hour": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 23,
+      "description": "#329: for a power that asks for one: when it comes. Without it, now."
     }
   },
   "not": {

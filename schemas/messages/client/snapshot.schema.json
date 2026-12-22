@@ -777,6 +777,20 @@
       "minimum": 1,
       "maximum": 1000000,
       "description": "#384: from 1. Left out by older sims."
+    },
+    "omen": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "until_tick"
+      ],
+      "description": "phase 7.6 (#329): strange lights in the sky. Left out without any.",
+      "properties": {
+        "until_tick": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
     }
   }
 }

@@ -191,4 +191,6 @@ Adding an optional field isn't a breaking change. Removing or renaming a field, 
 
 #327. A snapshot can have `village_says`: up to 3 short lines on how the village sees its god, such as that people wait for gifts, or that one family gets more than the others.
 
+#329. A power in `world_static` can have `asks`: `text`, `hour` or both, which the client asks for and sends in `use_power`. While an omen is in the sky, a snapshot has `omen` with its `until_tick`.
+
 #341, decision 0046. Each of a snapshot's `houses` can say whether its `hearth` and its `lamp` are lit. The client draws chimney smoke and lit windows from them.
