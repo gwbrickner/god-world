@@ -1,0 +1,391 @@
+{
+  "things": [
+    [
+      "wreck",
+      [
+        1.55,
+        -1.7
+      ],
+      -6
+    ],
+    [
+      "boat",
+      [
+        -5.6,
+        -1.6
+      ],
+      140
+    ],
+    [
+      "crate",
+      [
+        -2.6,
+        2.3
+      ],
+      14
+    ],
+    [
+      "crate_02",
+      [
+        -1.7,
+        3.0
+      ],
+      -20
+    ],
+    [
+      "crate",
+      [
+        -3.2,
+        1.7
+      ],
+      50
+    ],
+    [
+      "barrel",
+      [
+        -1.75,
+        1.75
+      ],
+      0
+    ],
+    [
+      "lantern",
+      [
+        -0.9,
+        3.55
+      ],
+      20
+    ]
+  ],
+  "people": [
+    {
+      "who": {
+        "trade": "woodcutter",
+        "with": "none",
+        "pose": "talk",
+        "skin": 3,
+        "hair_colour": "hair_3",
+        "beard": true,
+        "top": "clothes_warm",
+        "legs": "timber",
+        "family": "clothes_cool"
+      },
+      "at": [
+        -0.35,
+        2.75
+      ],
+      "turn": 45,
+      "up": 0
+    },
+    {
+      "who": {
+        "trade": "gatherer",
+        "with": "none",
+        "pose": "stand",
+        "hair": "hair_long",
+        "cut": "dress",
+        "skin": 2,
+        "hair_colour": "hair_1",
+        "top": "green",
+        "family": "clothes_warm"
+      },
+      "at": [
+        0.75,
+        2.85
+      ],
+      "turn": -15,
+      "up": 0
+    },
+    {
+      "who": {
+        "size": "child",
+        "hair": "hair_braids",
+        "cut": "dress",
+        "skin": 2,
+        "hair_colour": "hair_1",
+        "top": "clothes_cool",
+        "family": "clothes_warm",
+        "pose": "stand",
+        "with": "none"
+      },
+      "at": [
+        0.62,
+        3.6
+      ],
+      "turn": 30,
+      "up": 0
+    },
+    {
+      "who": {
+        "size": "elder",
+        "hair": "hair_ring",
+        "beard": true,
+        "cut": "robe",
+        "skin": 4,
+        "top": "hair_3",
+        "family": "clothes_warm",
+        "pose": "sit",
+        "with": "none"
+      },
+      "at": [
+        -2.6,
+        2.36
+      ],
+      "turn": 30,
+      "up": 0.555
+    },
+    {
+      "who": {
+        "trade": "builder",
+        "with": "load",
+        "pose": "shoulder",
+        "skin": 5,
+        "hair_colour": "hair_4",
+        "top": "path",
+        "legs": "stone",
+        "family": "lamplight"
+      },
+      "at": [
+        -4.2,
+        -0.1
+      ],
+      "turn": 65,
+      "up": 0
+    },
+    {
+      "who": {
+        "trade": "stonecutter",
+        "hat": "",
+        "with": "logs",
+        "pose": "carry",
+        "hair": "hair_bun",
+        "cut": "dress",
+        "skin": 5,
+        "hair_colour": "hair_4",
+        "top": "roof_edge",
+        "family": "lamplight"
+      },
+      "at": [
+        -0.6,
+        0.9
+      ],
+      "turn": -20,
+      "up": 0
+    },
+    {
+      "who": {
+        "trade": "fisher",
+        "pose": "hold",
+        "hair": "hair_long",
+        "skin": 1,
+        "hair_colour": "hair_2",
+        "top": "clothes_cool",
+        "legs": "stone",
+        "family": "clothes_warm"
+      },
+      "at": [
+        -6.1,
+        1.0
+      ],
+      "turn": 150,
+      "up": 0
+    },
+    {
+      "who": {
+        "size": "child",
+        "hat": "cap",
+        "pose": "wave",
+        "skin": 5,
+        "hair_colour": "hair_4",
+        "top": "wall_lit",
+        "family": "lamplight",
+        "with": "stick"
+      },
+      "at": [
+        2.0,
+        3.35
+      ],
+      "turn": 10,
+      "up": 0
+    }
+  ],
+  "animals": [
+    {
+      "animal": {
+        "kind": "dog",
+        "pose": "sit",
+        "coat": 1
+      },
+      "at": [
+        2.75,
+        3.45
+      ],
+      "turn": -30
+    },
+    {
+      "animal": {
+        "kind": "chicken",
+        "pose": "peck",
+        "coat": 1
+      },
+      "at": [
+        -0.75,
+        3.95
+      ],
+      "turn": 60
+    },
+    {
+      "animal": {
+        "kind": "chicken",
+        "coat": 0
+      },
+      "at": [
+        -1.9,
+        3.75
+      ],
+      "turn": -10
+    },
+    {
+      "animal": {
+        "kind": "goose"
+      },
+      "at": [
+        -4.3,
+        3.1
+      ],
+      "turn": 50
+    }
+  ],
+  "walks": [
+    {
+      "points": [
+        [
+          -0.9,
+          -0.9
+        ],
+        [
+          -1.3,
+          0.3
+        ],
+        [
+          -1.9,
+          1.5
+        ]
+      ]
+    },
+    {
+      "points": [
+        [
+          0.2,
+          0.2
+        ],
+        [
+          -0.8,
+          0.9
+        ],
+        [
+          -1.3,
+          2.1
+        ]
+      ]
+    },
+    {
+      "points": [
+        [
+          -5.3,
+          -0.8
+        ],
+        [
+          -4.6,
+          0.6
+        ],
+        [
+          -3.4,
+          2.2
+        ],
+        [
+          -2.4,
+          3.4
+        ]
+      ]
+    },
+    {
+      "points": [
+        [
+          -4.9,
+          0.4
+        ],
+        [
+          -5.6,
+          0.9
+        ],
+        [
+          -6.0,
+          1.1
+        ]
+      ]
+    },
+    {
+      "points": [
+        [
+          4.6,
+          1.2
+        ],
+        [
+          3.4,
+          2.4
+        ],
+        [
+          1.6,
+          3.2
+        ],
+        [
+          0.9,
+          3.0
+        ]
+      ]
+    },
+    {
+      "points": [
+        [
+          -0.2,
+          4.4
+        ],
+        [
+          1.2,
+          4.9
+        ],
+        [
+          2.2,
+          4.4
+        ],
+        [
+          2.7,
+          3.7
+        ]
+      ],
+      "foot": 0.72
+    },
+    {
+      "points": [
+        [
+          3.6,
+          0.6
+        ],
+        [
+          4.4,
+          2.0
+        ],
+        [
+          4.0,
+          3.4
+        ],
+        [
+          3.0,
+          3.7
+        ]
+      ],
+      "foot": 0.72
+    }
+  ]
+}
