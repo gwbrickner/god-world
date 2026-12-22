@@ -80,6 +80,7 @@ func test_only_what_the_server_sends_is_on_the_card() -> void:
 		"health": "ill",
 		"trade": "healer",
 		"practice": 0.254,
+		"guild": "in the woodcutters' guild",
 		"reputation": "the generous Fenns",
 		"feuds": ["the Holts"],
 		"habits": ["goes to the well at dusk"],
@@ -89,6 +90,7 @@ func test_only_what_the_server_sends_is_on_the_card() -> void:
 		", age 41, gatherer",
 		"Gravely ill",
 		"Trade: healer, 25% of the way to a master",
+		"In the woodcutters' guild",
 		"One of the generous Fenns",
 		"Feuding with the Holts",
 		"Goes to the well at dusk"
@@ -152,6 +154,44 @@ func test_a_recap_stays_until_it_is_closed() -> void:
 	_client.recap_box.close.pressed.emit()
 	await get_tree().process_frame
 	assert_false(_client.recap_box.visible)
+
+
+func test_escape_closes_one_window_after_the_other() -> void:
+	await _until(_is_showing, "the world")
+	_client.chronicle.toggle()
+	_client.model.apply("recap", {"since_tick": 1, "text": "It was quiet."}, 9)
+	await get_tree().process_frame
+	var escape := InputEventAction.new()
+	escape.action = "ui_cancel"
+	escape.pressed = true
+	_client._input(escape)
+	await get_tree().process_frame
+	assert_false(_client.recap_box.visible)
+	assert_true(_client.chronicle.visible)
+	_client._input(escape)
+	assert_false(_client.chronicle.visible)
+
+
+func test_a_new_entry_does_not_move_what_he_is_reading() -> void:
+	await _until(_is_showing, "the world")
+	for i in 60:
+		_world.chronicle.keep(0, "birth", "Child %d was born" % i, [])
+	_client.chronicle.toggle()
+	_world.step()
+	await _until(func() -> bool: return _client.model.history.size() == 60, "the history")
+	_client.chronicle.tabs.current_tab = 1
+	var box: RichTextLabel = _client.chronicle._texts["History"]
+	var bar := box.get_v_scroll_bar()
+	await _until(func() -> bool: return bar.max_value > 1000.0, "it's long")
+	bar.value = 300.0
+	var from_bottom := bar.max_value - bar.value
+	_world.step()
+	_world.chronicle.keep(1, "wedding", "Mira and Tom got married", [])
+	await _until(func() -> bool: return _client.model.history.size() == 61, "the wedding")
+	for i in 3:
+		await get_tree().process_frame
+	assert_almost_eq(bar.max_value - bar.value, from_bottom, 2.0)
+	assert_gt(bar.value, 300.0)
 
 
 func test_the_last_tick_seen_is_kept_and_sent() -> void:
