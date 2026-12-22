@@ -26,11 +26,32 @@
     "hair_elder": "#B8B1A8",
     "eyes": "#2E1F1A"
   },
-  "light": {
-    "sun": "#FFF1E0",
-    "sun_glow": "#FFF1CF",
-    "shade_from_above": "#BFC0DE",
-    "shade_from_below": "#EACB9E"
+  "weather": {
+    "rain": "#6F8794",
+    "dusk": "#F28A3C"
+  },
+  "hours": {
+    "noon": {
+      "sun": "#FFF1E0",
+      "above": "#BFC0DE",
+      "below": "#EACB9E",
+      "sky": "#C6E8E4",
+      "tint": "#C6E8E4"
+    },
+    "dusk": {
+      "sun": "#FFA35C",
+      "above": "#B196C4",
+      "below": "#E0A070",
+      "sky": "#F9A766",
+      "tint": "#F28A3C"
+    },
+    "night": {
+      "sun": "#9DB6EE",
+      "above": "#4E66AE",
+      "below": "#39497E",
+      "sky": "#1F2F5E",
+      "tint": "#3A55A5"
+    }
   },
   "seasons": {
     "spring": {

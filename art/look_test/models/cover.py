@@ -112,6 +112,16 @@ def stones(folder: str) -> None:
     flag.finish(folder)
 
 
+def fallen_leaf(folder: str) -> None:
+    """A curled leaf lying on the ground."""
+    leaf = kit.Building("fallen_leaf", seed=3)
+    outline = [(-0.045, 0.0), (0.0, -0.022), (0.045, -0.006), (0.052, 0.0), (0.045, 0.006), (0.0, 0.022)]
+    flat = Matrix.Rotation(-math.pi / 2, 4, "X")
+    curl = [(1.0, 0.024), (0.55, 0.010)]
+    leaf.add(kit.layered(outline, curl, True), "leaves", flat, tone=0.6, closed=False)
+    leaf.finish(folder)
+
+
 def bush(folder: str) -> None:
     shrub = kit.Building("bush", seed=12)
     draw = shrub.random
@@ -136,5 +146,5 @@ def bush(folder: str) -> None:
 
 if __name__ == "__main__":
     into = kit.start()
-    for make in (grass, flowers, clover, stones, bush):
+    for make in (grass, flowers, clover, stones, fallen_leaf, bush):
         make(into)

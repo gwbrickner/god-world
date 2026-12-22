@@ -62,3 +62,11 @@ def test_colours_of_every_season():
             if value := colour(cell):
                 bible[season][BY_SEASON[use]] = value
     assert json.loads(PALETTE.read_text(encoding="utf-8"))["seasons"] == bible
+
+
+def test_colours_of_the_weather():
+    text = BIBLE.read_text(encoding="utf-8").split("### Weather and time of day\n", 1)[1].split("\n## ", 1)[0]
+    rows = [line.strip("| ").split("|") for line in text.splitlines() if line.startswith("|")]
+    found = {row[0].strip(): colour(row[1]) for row in rows}
+    weather = json.loads(PALETTE.read_text(encoding="utf-8"))["weather"]
+    assert weather == {"rain": found["Rain"], "dusk": found["Dusk and dawn"]}

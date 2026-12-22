@@ -26,3 +26,42 @@ lights_and_shadows/directional_shadow/size=8192
 lights_and_shadows/directional_shadow/soft_shadow_filter_quality=4
 environment/ssao/quality=3
 environment/ssao/half_size=false
+
+[shader_globals]
+
+snow_cover={
+"type": "float",
+"value": 0.0
+}
+weather_fade={
+"type": "float",
+"value": 0.0
+}
+wet={
+"type": "float",
+"value": 0.0
+}
+lamps={
+"type": "float",
+"value": 0.0
+}
+moonlit={
+"type": "float",
+"value": 0.0
+}
+bare={
+"type": "float",
+"value": 0.0
+}
+snow_color={
+"type": "color",
+"value": Color(1, 1, 1, 1)
+}
+weather_color={
+"type": "color",
+"value": Color(1, 1, 1, 1)
+}
+day_light={
+"type": "color",
+"value": Color(1, 1, 1, 1)
+}

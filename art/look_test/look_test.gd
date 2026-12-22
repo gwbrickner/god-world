@@ -1,10 +1,13 @@
 extends Node3D
 ## The look test (#323): one small scene that shows what god-world looks like.
 ##
-## Keys 1 to 4 change the view. `-- --shots` saves a picture of each view to
-## shots/ and prints the frame time, then quits.
+## Keys 1 to 4 change the view, S the season, W the weather and T the time of day.
+## Space steps through all of them. `-- --shots` saves the pictures in shots/ and
+## prints the frame times, then quits. `--shots=people,winter` makes only those.
 
 const SHOTS_ARG := "--shots"
+## The season, weather and time of day to start with, like `--look=winter,storm,night`.
+const LOOK_ARG := "--look="
 ## Which cottage in models/ to show.
 const COTTAGE_ARG := "--cottage="
 ## Everything in one grey, to judge the shapes alone.
@@ -24,21 +27,66 @@ const VIEWS := {
 	"people": [Vector3(1.5, 1.25, 10.6), Vector3(0.05, 0.95, 3.5), 34.0],
 }
 
-## The colour a paint turns to at its foot, and the heights where it starts and ends.
-const FEET := {
-	"wall_lit": ["wall_shaded", 0.0, 1.2],
-	"timber": ["dark_wood", 0.0, 2.2],
-	"roof": ["roof_edge", 1.4, 3.4],
-	"grass": ["leaves", 0.0, 0.13],
-}
-
-const CLAY := Color(0.72, 0.71, 0.70)
-
+const PEOPLE: Array[String] = ["grower", "woodcutter"]
 const GROWER := Vector2(2.35, 4.5)
 const WOODCUTTER := Vector2(-2.35, 4.35)
 ## The old tree that shades the front of the roof.
 const BIG_TREE := Vector2(10.3, 4.9)
 const NEAR_TREES: Array[Vector2] = [Vector2(-4.6, 0.6), BIG_TREE]
+
+## Pictures put together on one page: how many across, and each one's view and look.
+const SHEETS := {
+	"seasons":
+	[
+		2,
+		[
+			["close", "spring,clear,noon"],
+			["close", "summer,clear,noon"],
+			["close", "autumn,clear,noon"],
+			["close", "winter,clear,noon"],
+		]
+	],
+	"weather":
+	[
+		2,
+		[
+			["close", "summer,rain,noon"],
+			["close", "summer,storm,noon"],
+			["close", "winter,storm,dusk"],
+			["close", "autumn,rain,night"],
+		]
+	],
+	"summer":
+	[
+		3,
+		[
+			["close", "summer,clear,noon"],
+			["close", "summer,clear,dusk"],
+			["close", "summer,clear,night"],
+			["above", "summer,clear,noon"],
+			["above", "summer,clear,dusk"],
+			["above", "summer,clear,night"],
+			["low", "summer,clear,noon"],
+			["low", "summer,clear,dusk"],
+			["low", "summer,clear,night"],
+		]
+	],
+	"winter":
+	[
+		3,
+		[
+			["close", "winter,clear,noon"],
+			["close", "winter,clear,dusk"],
+			["close", "winter,clear,night"],
+			["above", "winter,clear,noon"],
+			["above", "winter,clear,dusk"],
+			["above", "winter,clear,night"],
+			["low", "winter,clear,noon"],
+			["low", "winter,clear,dusk"],
+			["low", "winter,clear,night"],
+		]
+	],
+}
 
 ## What stands in the yard: model, place, turn and size.
 const YARD := [
@@ -67,21 +115,32 @@ const FENCES := [
 ]
 const BEDS: Array[Rect2] = [Rect2(4.9, -1.1, 2.9, 3.2)]
 
-const SUN_ANGLES := Vector2(29.0, 71.0)
+## Where the lamps are, how far they reach, and how bright.
+const LAMPS := [
+	[Vector3(0.95, 1.45, 3.15), 6.5, 1.9],
+	[Vector3(2.75, 1.05, 1.15), 4.5, 1.4],
+	[Vector3(2.75, 1.3, -1.05), 3.5, 0.7],
+]
 
 var _palette := Palette.new("summer")
-var _paints := {}
+var _paints := Paints.new(_palette)
+var _mood := Mood.new()
+var _fall := WeatherFall.new()
+var _ground := ShaderMaterial.new()
+## Each kind of ground cover, and which number of the mood says how much of it shows.
+var _cover := {}
+var _lamps: Array[OmniLight3D] = []
+var _sign := Label.new()
 var _smoke: Array[MeshInstance3D] = []
 var _camera := Camera3D.new()
 var _noise := FastNoiseLite.new()
-var _sun_direction := Vector3.UP
 
 
 func _ready() -> void:
 	_noise.seed = 7
 	_noise.frequency = 0.012
 	_noise.fractal_octaves = 2
-	_add_light()
+	_paints.clay = CLAY_ARG in OS.get_cmdline_user_args()
 	_add_ground()
 	_add_house()
 	for tree in NEAR_TREES:
@@ -94,76 +153,84 @@ func _ready() -> void:
 		_add_model("res://models/fence.glb", fence[0], fence[1])
 	_add_cover()
 	_add_smoke()
+	_add_lamps()
+	add_child(_fall)
+	add_child(_mood)
+	_mood.changed.connect(_on_mood_changed)
+	var look := _argument(LOOK_ARG, "summer,clear,noon").split(",")
+	_mood.change(look[0], look[1], look[2], true)
 	add_child(_camera)
+	_sign.position = Vector2(24.0, 18.0)
+	_sign.add_theme_font_size_override("font_size", 26)
+	_sign.add_theme_constant_override("outline_size", 8)
+	_sign.add_theme_color_override("font_outline_color", _palette.color("eyes"))
+	add_child(_sign)
 	_show_view("close")
 	print("look-test: scene ready")
-	if SHOTS_ARG in OS.get_cmdline_user_args():
-		_take_shots()
+	for argument in OS.get_cmdline_user_args():
+		if argument.begins_with(SHOTS_ARG):
+			_take_shots(
+				_argument(SHOTS_ARG + "=", ",".join(VIEWS.keys() + SHEETS.keys())).split(",")
+			)
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	var key := event as InputEventKey
 	var index := key.keycode - KEY_1
-	if key.pressed and index >= 0 and index < VIEWS.size():
+	if not key.pressed or key.echo:
+		return
+	if index >= 0 and index < VIEWS.size():
 		_show_view(VIEWS.keys()[index])
+	var season := _mood.season
+	var weather := _mood.weather
+	var time := _mood.time
+	match key.keycode:
+		KEY_S:
+			season = _after(Mood.SEASONS, season)
+		KEY_W:
+			weather = _after(Mood.WEATHERS, weather)
+		KEY_T:
+			time = _after(Mood.TIMES, time)
+		KEY_SPACE:
+			time = _after(Mood.TIMES, time)
+			if time == Mood.TIMES[0]:
+				weather = _after(Mood.WEATHERS, weather)
+				if weather == Mood.WEATHERS[0]:
+					season = _after(Mood.SEASONS, season)
+		_:
+			return
+	_mood.change(season, weather, time)
+
+
+func _after(all: Array[String], one: String) -> String:
+	return all[(all.find(one) + 1) % all.size()]
+
+
+## Recolours what the season changes, and shows the right plants, lamps and weather.
+func _on_mood_changed(now: Dictionary) -> void:
+	_palette.use_season(now)
+	_paints.recolor()
+	for key: String in ["grass", "near_hills", "far_hills"]:
+		_ground.set_shader_parameter(key, _palette.color(key))
+	for kind: String in _cover:
+		var share: float = {"grass": now["tufts"], "fallen_leaf": now["litter"]}.get(
+			kind, now["flowers"]
+		)
+		if kind in ["pebbles", "path_stone"]:
+			share = 1.0
+		for many: MultiMesh in _cover[kind]:
+			many.visible_instance_count = roundi(many.instance_count * share)
+	for lamp in _lamps:
+		lamp.light_energy = float(lamp.get_meta("bright")) * float(now["lamps"])
+		lamp.visible = lamp.light_energy > 0.01
+	_fall.show_look(now, _palette)
+	_sign.text = "%s, %s, %s" % [_mood.season, _mood.weather, _mood.time]
 
 
 func _show_view(view: String) -> void:
 	_camera.look_at_from_position(VIEWS[view][0], VIEWS[view][1])
 	_camera.fov = VIEWS[view][2]
 	_camera.far = 900.0
-
-
-func _add_light() -> void:
-	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-SUN_ANGLES.x, SUN_ANGLES.y, 0.0)
-	_sun_direction = sun.basis.z
-	sun.light_color = _palette.color("sun")
-	sun.light_energy = 0.86
-	sun.light_angular_distance = 0.0
-	sun.shadow_enabled = true
-	sun.shadow_opacity = 0.92
-	sun.shadow_blur = 2.2
-	sun.directional_shadow_max_distance = 170.0
-	sun.shadow_normal_bias = 4.0
-	sun.shadow_bias = 0.2
-	sun.directional_shadow_blend_splits = true
-	add_child(sun)
-
-	var sky_material := ShaderMaterial.new()
-	sky_material.shader = load("res://shaders/sky.gdshader")
-	sky_material.set_shader_parameter("sky_color", _palette.color("sky"))
-	sky_material.set_shader_parameter("glow_color", _palette.color("sun_glow"))
-	sky_material.set_shader_parameter("cloud_color", _palette.color("snow"))
-	sky_material.set_shader_parameter("shade_from_above", _palette.color("shade_from_above"))
-	sky_material.set_shader_parameter("shade_from_below", _palette.color("shade_from_below"))
-	sky_material.set_shader_parameter("sun_direction", _sun_direction)
-	var sky := Sky.new()
-	sky.sky_material = sky_material
-
-	var environment := Environment.new()
-	environment.background_mode = Environment.BG_SKY
-	environment.sky = sky
-	environment.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	environment.ambient_light_energy = 0.78
-	environment.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
-	environment.tonemap_mode = Environment.TONE_MAPPER_LINEAR
-	environment.ssao_enabled = true
-	environment.ssao_radius = 1.1
-	environment.ssao_intensity = 3.0
-	environment.ssao_power = 1.4
-	environment.ssao_light_affect = 0.4
-	environment.fog_enabled = true
-	environment.fog_mode = Environment.FOG_MODE_DEPTH
-	environment.fog_light_color = _palette.color("sky")
-	environment.fog_density = 0.86
-	environment.fog_depth_begin = 40.0
-	environment.fog_depth_end = 420.0
-	environment.fog_depth_curve = 0.8
-	environment.fog_sky_affect = 0.0
-	var world_environment := WorldEnvironment.new()
-	world_environment.environment = environment
-	add_child(world_environment)
 
 
 ## Level round the house, rolling farther out, then two rings of hills.
@@ -179,14 +246,11 @@ func _height_at(at: Vector2) -> float:
 
 
 func _add_ground() -> void:
-	var material := ShaderMaterial.new()
-	material.shader = load("res://shaders/ground.gdshader")
-	for key: String in ["grass", "near_hills", "far_hills"]:
-		material.set_shader_parameter(key, _palette.color(key))
-	material.set_shader_parameter("path_color", _palette.color("path"))
-	material.set_shader_parameter("path_points", _path())
-	material.set_shader_parameter("footprints", _footprints())
-	_add(self, Shapes.terrain(330.0, _height_at), material, Vector3.ZERO)
+	_ground.shader = load("res://shaders/ground.gdshader")
+	_ground.set_shader_parameter("path_color", _palette.color("path"))
+	_ground.set_shader_parameter("path_points", _path())
+	_ground.set_shader_parameter("footprints", _footprints())
+	_add(self, Shapes.terrain(330.0, _height_at), _ground, Vector3.ZERO)
 
 
 ## Where the ground gets a soft dark patch: x, z and radius.
@@ -235,35 +299,12 @@ func _add_model(path: String, at := Vector2.ZERO, turn := 0.0, size := 1.0) -> N
 	add_child(model)
 	for node in model.find_children("*", "MeshInstance3D"):
 		var part := node as MeshInstance3D
+		if path.get_file().get_basename() in PEOPLE:
+			part.set_instance_shader_parameter("person", 1.0)
 		for surface in part.mesh.get_surface_count():
 			var key := part.mesh.surface_get_material(surface).resource_name
-			part.set_surface_override_material(surface, _shared_paint(key))
+			part.set_surface_override_material(surface, _paints.paint(key))
 	return model
-
-
-func _shared_paint(key: String) -> ShaderMaterial:
-	if not _paints.has(key):
-		_paints[key] = _model_paint(key)
-	return _paints[key]
-
-
-func _model_paint(key: String) -> ShaderMaterial:
-	var foot: Array = FEET.get(key, [key, 0.0, 1.0])
-	var material := _paint(key, foot[0], foot[1], foot[2])
-	if key == "wall_lit":
-		material.set_shader_parameter("foot_strength", 0.2)
-		material.set_shader_parameter("stroke_strength", 0.06)
-	elif key.begins_with("roof"):
-		# Straw runs down the slope, so the strokes do too.
-		material.set_shader_parameter("stroke_scale", Vector3(1.2, 1.2, 17.0))
-		material.set_shader_parameter("stroke_strength", 0.24)
-	elif key == "grass":
-		material.set_shader_parameter("foot_strength", 0.75)
-	elif key.begins_with("clothes") or key.begins_with("skin") or key.begins_with("hair"):
-		# Small things, so the strokes are smaller too, and soft.
-		material.set_shader_parameter("stroke_scale", Vector3(8.0, 4.0, 8.0))
-		material.set_shader_parameter("stroke_strength", 0.10)
-	return material
 
 
 ## The value of a `--name=value` argument.
@@ -293,7 +334,7 @@ func _add_cover() -> void:
 		scene.free()
 		for surface in mesh.get_surface_count():
 			var key := mesh.surface_get_material(surface).resource_name
-			mesh.surface_set_material(surface, _shared_paint(key))
+			mesh.surface_set_material(surface, _paints.paint(key))
 		var many := MultiMesh.new()
 		many.transform_format = MultiMesh.TRANSFORM_3D
 		many.mesh = mesh
@@ -304,7 +345,22 @@ func _add_cover() -> void:
 		instance.multimesh = many
 		if kind == "grass" or kind == "clover":
 			instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		instance.set_instance_shader_parameter("catches_snow", 0.5 if kind == "path_stone" else 1.0)
 		add_child(instance)
+		_cover[kind] = [many]
+
+
+## Warm light from the lantern by the door and from the windows.
+func _add_lamps() -> void:
+	for spot: Array in LAMPS:
+		var lamp := OmniLight3D.new()
+		lamp.position = spot[0]
+		lamp.omni_range = spot[1]
+		lamp.omni_attenuation = 1.2
+		lamp.light_color = _palette.color("lamplight").lerp(_palette.color("dusk"), 0.25)
+		lamp.set_meta("bright", spot[2])
+		add_child(lamp)
+		_lamps.append(lamp)
 
 
 ## Soft puffs that rise from the chimney, grow, drift and thin out.
@@ -354,21 +410,6 @@ func _far_trees() -> Array:
 	]
 
 
-func _paint(key: String, foot_key: String, foot_y: float, top_y: float) -> ShaderMaterial:
-	var material := ShaderMaterial.new()
-	material.shader = load("res://shaders/painted.gdshader")
-	var clay := CLAY_ARG in OS.get_cmdline_user_args()
-	var base := _palette.color(key)
-	if key.begins_with("stone") and not key.ends_with("deep"):
-		# The blue shade turns a true grey lavender, so stone starts a little warm.
-		base = base.lerp(_palette.color("wall_shaded"), 0.2)
-	material.set_shader_parameter("base_color", CLAY if clay else base)
-	material.set_shader_parameter("foot_color", CLAY if clay else _palette.color(foot_key))
-	material.set_shader_parameter("foot_y", foot_y)
-	material.set_shader_parameter("top_y", top_y)
-	return material
-
-
 func _add(parent: Node3D, mesh: Mesh, material: Material, at: Vector3) -> MeshInstance3D:
 	var instance := MeshInstance3D.new()
 	instance.mesh = mesh
@@ -379,7 +420,7 @@ func _add(parent: Node3D, mesh: Mesh, material: Material, at: Vector3) -> MeshIn
 
 
 ## Draws into a viewport of its own, so the pictures are the same size on any screen.
-func _take_shots() -> void:
+func _take_shots(wanted: PackedStringArray) -> void:
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	var viewport := SubViewport.new()
 	viewport.size = SHOT_SIZE
@@ -389,24 +430,53 @@ func _take_shots() -> void:
 	_camera.reparent(viewport)
 	get_viewport().disable_3d = true
 	RenderingServer.viewport_set_measure_render_time(viewport.get_viewport_rid(), true)
+	_camera.make_current()
 	for view: String in VIEWS:
-		_show_view(view)
-		_camera.make_current()
-		for i in 20:
-			await RenderingServer.frame_post_draw
-		var file := ProjectSettings.globalize_path("res://shots/%s.jpg" % view)
-		viewport.get_texture().get_image().save_jpg(file, 0.85)
-		var gpu := 0.0
-		var started := Time.get_ticks_usec()
-		for i in TIMED_FRAMES:
-			await RenderingServer.frame_post_draw
-			gpu += RenderingServer.viewport_get_measured_render_time_gpu(
-				viewport.get_viewport_rid()
-			)
-		var frame := (Time.get_ticks_usec() - started) / 1000.0 / TIMED_FRAMES
-		var triangles := viewport.get_render_info(
-			Viewport.RENDER_INFO_TYPE_VISIBLE, Viewport.RENDER_INFO_PRIMITIVES_IN_FRAME
-		)
-		var numbers := [view, frame, gpu / TIMED_FRAMES, triangles / 1000]
-		print("%s: %.2f ms a frame, %.2f ms on the GPU, %dk triangles" % numbers)
+		if view not in wanted:
+			continue
+		await _shoot(view, "summer,clear,noon")
+		_save(viewport.get_texture().get_image(), view)
+		await _time(viewport, view)
+	for sheet: String in SHEETS:
+		if sheet not in wanted:
+			continue
+		var columns: int = SHEETS[sheet][0]
+		var pictures: Array = SHEETS[sheet][1]
+		var small := SHOT_SIZE / 2
+		var rows := ceili(float(pictures.size()) / columns)
+		var page := Image.create_empty(small.x * columns, small.y * rows, false, Image.FORMAT_RGB8)
+		for i in pictures.size():
+			await _shoot(pictures[i][0], pictures[i][1])
+			var picture := viewport.get_texture().get_image()
+			picture.convert(Image.FORMAT_RGB8)
+			picture.resize(small.x, small.y, Image.INTERPOLATE_LANCZOS)
+			var place := Vector2i(i % columns, i / columns) * small
+			page.blit_rect(picture, Rect2i(Vector2i.ZERO, small), place)
+		_save(page, sheet)
 	get_tree().quit()
+
+
+func _shoot(view: String, look: String) -> void:
+	var parts := look.split(",")
+	_mood.change(parts[0], parts[1], parts[2], true)
+	_show_view(view)
+	for i in 14:
+		await RenderingServer.frame_post_draw
+
+
+func _save(picture: Image, name_of_file: String) -> void:
+	picture.save_jpg(ProjectSettings.globalize_path("res://shots/%s.jpg" % name_of_file), 0.85)
+
+
+func _time(viewport: SubViewport, view: String) -> void:
+	var gpu := 0.0
+	var started := Time.get_ticks_usec()
+	for i in TIMED_FRAMES:
+		await RenderingServer.frame_post_draw
+		gpu += RenderingServer.viewport_get_measured_render_time_gpu(viewport.get_viewport_rid())
+	var frame := (Time.get_ticks_usec() - started) / 1000.0 / TIMED_FRAMES
+	var triangles := viewport.get_render_info(
+		Viewport.RENDER_INFO_TYPE_VISIBLE, Viewport.RENDER_INFO_PRIMITIVES_IN_FRAME
+	)
+	var numbers := [view, frame, gpu / TIMED_FRAMES, triangles / 1000]
+	print("%s: %.2f ms a frame, %.2f ms on the GPU, %dk triangles" % numbers)

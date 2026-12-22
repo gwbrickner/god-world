@@ -94,7 +94,7 @@ class Building:
         self.add(part, paint, Matrix.Translation(a) @ (b - a).to_track_quat("Z", "Y").to_matrix().to_4x4())
 
     def finish(self, folder: str, bend=None) -> None:
-        """Exports the .glb and its .blend. `bend` moves every point first."""
+        """Exports the .glb. `bend` moves every point first."""
         if bend:
             for vert in self.mesh.verts:
                 vert.co = bend(vert.co.copy())
@@ -116,8 +116,6 @@ class Building:
             export_vertex_color="ACTIVE",
             export_animations=False,
         )
-        bpy.context.preferences.filepaths.save_version = 0
-        bpy.ops.wm.save_as_mainfile(filepath=f"{folder}/{self.name}.blend", compress=True)
         data.calc_loop_triangles()
         print(f"MADE {self.name}: {len(data.loop_triangles)} triangles, {len(self.paints)} colours")
 
@@ -259,7 +257,7 @@ class Straw:
         self.draw = draw
         self.parts = {}
 
-    def bundle(self, root: Vector, tip: Vector, out: Vector, width: float, thick: float, paint="") -> None:
+    def bundle(self, root: Vector, tip: Vector, out: Vector, width: float, thick: float, paint="", under=False) -> None:
         """One bundle, lying from root to tip with a ragged cut end. `out` is away from the roof."""
         draw = self.draw
         paint = paint or draw.choice(self.PAINTS)
@@ -293,6 +291,10 @@ class Straw:
         for a, b in zip(rows, rows[1:], strict=False):
             for k in range(3):
                 part.faces.new((a[k], a[k + 1], b[k + 1], b[k]))
+        if under:
+            # Only at the gables can you see one from below.
+            part.faces.new((rows[0][0], rows[1][0], rows[1][3], rows[0][3]))
+            part.faces.new((rows[1][0], rows[3][0], rows[3][3], rows[1][3]))
 
     def add_to(self, building: Building) -> None:
         for paint, part in self.parts.items():

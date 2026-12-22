@@ -62,6 +62,31 @@ func fill(trees: Array[Vector2], fences: Array[Vector2]) -> void:
 		if i % 7 == 0:
 			_put("clover", middle + Vector2(0.4, 0.1), 0.8, 1.6)
 
+	for tree in trees:
+		for i in 170:
+			var far := absf(_random.randfn(0.0, 1.7)) + 0.3
+			_put(
+				"fallen_leaf",
+				tree + Vector2.from_angle(_random.randf() * TAU) * far,
+				0.7,
+				1.3,
+				true
+			)
+	for i in 260:
+		var anywhere := Vector2(_random.randf_range(-9.0, 9.0), _random.randf_range(-7.0, 11.0))
+		_put("fallen_leaf", anywhere, 0.7, 1.2, true)
+	# Mixed, so a season can show only some of them and leave no bare spots.
+	for kind: String in spots:
+		_shuffle(spots[kind])
+
+
+func _shuffle(places: Array) -> void:
+	for i in range(places.size() - 1, 0, -1):
+		var j := _random.randi() % (i + 1)
+		var kept: Transform3D = places[i]
+		places[i] = places[j]
+		places[j] = kept
+
 
 func _beside_house(spread: float) -> Vector2:
 	var along := _random.randf_range(-1.0, 1.0)

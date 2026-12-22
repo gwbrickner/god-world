@@ -4,6 +4,7 @@ shader_type spatial;
 render_mode specular_disabled;
 
 #include "paint.gdshaderinc"
+#include "world.gdshaderinc"
 
 const int PATH_POINTS = 24;
 const int FOOTPRINTS = 32;
@@ -69,11 +70,15 @@ void fragment() {
 	float on_path = 1.0 - smoothstep(path_width - 0.04, path_width + 0.04, d);
 	float worn = 1.0 - smoothstep(path_width + 0.06, path_width + 0.18, d);
 	color = mix(color, mix(color, path_color, 0.20), worn);
-	color = mix(color, brushed(path_color, stroke, 0.09), on_path);
+	// Feet keep the path half clear of snow, and rain turns it to mud.
+	vec3 trodden = mix(path_color, path_color * vec3(0.62, 0.58, 0.56), wet);
+	trodden = mix(trodden, snow_color.rgb, snow_cover * (0.35 + 0.5 * smoothstep(0.35, 0.65, wobble + 0.5)));
+	color = mix(color, brushed(trodden, stroke, 0.09), on_path);
+	color *= 1.0 - 0.14 * wet;
 
 	color *= mix(vec3(1.0), vec3(0.42, 0.53, 0.64), contact(at));
 
-	ALBEDO = color;
+	ALBEDO = weathered(color, 1.0);
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
 }

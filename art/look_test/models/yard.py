@@ -125,8 +125,8 @@ def cabbage(bed: kit.Building, at: Matrix, size: float) -> None:
             turn = Matrix.Rotation(math.tau * i / count + ring * 0.5, 4, "Z")
             petal = kit.blob(0.092 * size, 0.22, 0.12, 2, i + ring * 5.0)
             lean = Matrix.Translation((far * size, 0, 0.05 * size + ring * 0.03)) @ Matrix.Rotation(-tilt, 4, "Y")
-            bed.add(petal, ["leaves", "second_leaf", "near_hills"][ring], at @ turn @ lean)
-    bed.add(kit.blob(0.075 * size, 0.95, 0.08, 2, 3), "near_hills", at @ put(0, 0, 0.10 * size))
+            bed.add(petal, ["green-dark", "green", "green-light"][ring], at @ turn @ lean)
+    bed.add(kit.blob(0.075 * size, 0.95, 0.08, 2, 3), "green-light", at @ put(0, 0, 0.10 * size))
 
 
 def vegetables(folder: str) -> None:
@@ -152,7 +152,7 @@ def vegetables(folder: str) -> None:
                 foot + out * 0.04 + Vector((0, 0, 0.10)),
                 foot + out * 0.11 + Vector((0, 0, draw.uniform(0.13, 0.2))),
             ]
-            bed.add(kit.tube(line, [0.010, 0.017, 0.004], 5), draw.choice(["second_leaf", "leaves"]))
+            bed.add(kit.tube(line, [0.010, 0.017, 0.004], 5), draw.choice(["green", "green-dark"]))
     for i, x in enumerate((-0.85, 0.05, 0.86)):
         size = (0.17, 0.21, 0.15)[i]
         pumpkin = kit.turned(
@@ -168,13 +168,13 @@ def vegetables(folder: str) -> None:
             Vector((x + 0.01, 0.76, 0.12 + size)),
             Vector((x + 0.05, 0.77, 0.16 + size)),
         ]
-        bed.add(kit.tube(stalk, [0.028, 0.018, 0.022], 7), "leaves-dark")
+        bed.add(kit.tube(stalk, [0.028, 0.018, 0.022], 7), "green-dark")
         for k in range(5):
             leaf = kit.blob(0.10, 0.16, 0.2, 2, k + i * 5)
             angle = k * 1.3 + i
             bed.add(
                 leaf,
-                "leaves",
+                "green-dark",
                 put(x + 0.30 * math.cos(angle), 0.76 + 0.24 * math.sin(angle), 0.13) @ Matrix.Rotation(0.3, 4, "X"),
             )
     bed.finish(folder)

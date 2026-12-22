@@ -261,7 +261,7 @@ def add_window(house: kit.Building, off, y: float, z: float, size: float) -> Non
         at = Vector(
             (x + 0.22 + draw.uniform(-0.05, 0.06), y - size / 2 + 0.09 + i * (size - 0.18) / (count - 1), z + 0.14)
         )
-        house.add(kit.blob(draw.uniform(0.065, 0.095), 0.85, 0.25, 1, i), "leaves", Matrix.Translation(at))
+        house.add(kit.blob(draw.uniform(0.065, 0.095), 0.85, 0.25, 1, i), "green", Matrix.Translation(at))
         for _ in range(2):
             petal = at + Vector((draw.uniform(-0.03, 0.09), draw.uniform(-0.06, 0.06), draw.uniform(0.05, 0.11)))
             paint = draw.choice(["clothes_warm", "clothes_warm", "snow", "lamplight"])
@@ -300,7 +300,7 @@ def add_roof(house: kit.Building) -> None:
                 down = 0.12 + i * 0.168 + draw.uniform(-0.05, 0.05)
                 root = on_roof(side, down - 0.42, 0.24, front * (length / 2 - 0.42))
                 tip = on_roof(side, down + 0.10, 0.13, front * (length / 2 + draw.uniform(0.02, 0.13)))
-                straw.bundle(root, tip, out, draw.uniform(0.18, 0.24), draw.uniform(0.15, 0.22))
+                straw.bundle(root, tip, out, draw.uniform(0.18, 0.24), draw.uniform(0.15, 0.22), under=True)
         # Loose straws that slipped out.
         for i in range(70):
             end, up = courses[1 + i % 6] if i < 40 else courses[0]
@@ -326,7 +326,14 @@ def add_ridge(house: kit.Building) -> None:
         for i in range(count):
             y = (i + 0.5 + draw.uniform(-0.3, 0.3)) / count * length - length / 2
             tip = on_roof(side, 0.66 + draw.uniform(-0.05, 0.07), 0.33, y + draw.uniform(-0.03, 0.03))
-            straw.bundle(on_roof(side, -0.28, 0.33, y), tip, out, 0.21, draw.uniform(0.10, 0.14))
+            straw.bundle(
+                on_roof(side, -0.28, 0.33, y),
+                tip,
+                out,
+                0.21,
+                draw.uniform(0.10, 0.14),
+                under=i in (0, 1, count - 2, count - 1),
+            )
         up = 0.475
         for down in (0.08, 0.40):
             rod = [on_roof(side, down, up, -length / 2 + 0.2 + i * (length - 0.4) / 10) for i in range(11)]
@@ -350,7 +357,7 @@ def add_moss(house: kit.Building) -> None:
             at = on_roof(side, down + draw.gauss(0, 0.16), 0.33, y + draw.gauss(0, 0.26))
             turn = Matrix.Rotation(side * math.pi / 4, 4, "Y")
             size = draw.uniform(0.06, 0.15)
-            paint = draw.choice(["leaves", "second_leaf", "near_hills"])
+            paint = draw.choice(["green", "green-dark", "green-light"])
             house.add(kit.blob(size, 0.45, 0.3, 2, i * 1.7), paint, Matrix.Translation(at) @ turn)
 
 
