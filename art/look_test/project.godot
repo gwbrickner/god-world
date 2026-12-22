@@ -73,3 +73,11 @@ day_light={
 "type": "color",
 "value": Color(1, 1, 1, 1)
 }
+cloud_shade={
+"type": "float",
+"value": 0.0
+}
+cloud_turn={
+"type": "float",
+"value": 0.0
+}

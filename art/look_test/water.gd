@@ -42,6 +42,14 @@ func recolor() -> void:
 	_ring.set_shader_parameter("foam", _palette.color("snow"))
 
 
+## The heights of the land as a picture, a point for each of `points` to a side, and how wide it
+## is in metres. Then the foam follows the land's shape and not its triangles.
+func follow(heights: Texture2D, points: int, wide: float) -> void:
+	_sea.set_shader_parameter("height_map", heights)
+	_sea.set_shader_parameter("height_points", points)
+	_sea.set_shader_parameter("height_area", wide)
+
+
 ## `glitter` is 1 in the sun and 0 at night and under clouds.
 func shine(to_sun: Vector3, glitter: float) -> void:
 	_sea.set_shader_parameter("to_sun", to_sun)
