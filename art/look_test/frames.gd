@@ -27,7 +27,9 @@ static func box(name: String) -> StyleBoxTexture:
 
 ## All four looks of a button at once.
 static func dress(button: Button, name := "button") -> void:
-	for look: Array in [["normal", ""], ["hover", "_over"], ["pressed", "_down"], ["disabled", "_off"]]:
+	for look: Array in [
+		["normal", ""], ["hover", "_over"], ["pressed", "_down"], ["disabled", "_off"]
+	]:
 		button.add_theme_stylebox_override(look[0], box(name + look[1]))
 
 

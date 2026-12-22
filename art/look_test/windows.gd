@@ -39,6 +39,7 @@ func _ready() -> void:
 	await _windows()
 	if "--shots" in OS.get_cmdline_user_args():
 		await _save("windows")
+		await _check_night()
 		for child in _view.get_children():
 			child.free()
 		await _faces()
@@ -169,7 +170,9 @@ func _request() -> void:
 	trade.add_child(_icon("jobs", "farmer", 28))
 	trade.add_child(_label("Farmer", 20))
 	names.add_child(trade)
-	var words := _label("“The rats got into the grain again. Could we have a cat for the storehouse?”", 22)
+	var words := _label(
+		"“The rats got into the grain again. Could we have a cat for the storehouse?”", 22
+	)
 	words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	rows.add_child(words)
 	var answers := HBoxContainer.new()
@@ -184,7 +187,12 @@ func _request() -> void:
 
 func _villager() -> void:
 	var who := {
-		"trade": "scholar", "cut": "robe", "hair": "hair_ring", "size": "elder", "beard": true, "skin": 3
+		"trade": "scholar",
+		"cut": "robe",
+		"hair": "hair_ring",
+		"size": "elder",
+		"beard": true,
+		"skin": 3
 	}
 	var rows := VBoxContainer.new()
 	rows.add_theme_constant_override("separation", 10)
@@ -236,6 +244,29 @@ func _command() -> void:
 	row.add_child(_button("Say it", "button"))
 	row.add_child(_button("Not now", "button"))
 	(row.get_child(2) as Button).disabled = true
+
+
+## The same face by day and in a snowy night must be the same picture.
+func _check_night() -> void:
+	var who := {"size": "adult", "trade": "farmer", "skin": 2}
+	var pictures: Array[Image] = []
+	for much: float in [0.0, 1.0]:
+		for word: String in ["lamps", "moonlit", "snow_cover", "wet", "weather_fade"]:
+			RenderingServer.global_shader_parameter_set(word, much)
+		RenderingServer.global_shader_parameter_set("weather_color", Color(0.2, 0.3, 0.6))
+		var model := _people.place(_portrait.stage, who, Vector3.ZERO)
+		pictures.append((await _portrait.take(model)).get_image())
+	for word: String in ["lamps", "moonlit", "snow_cover", "wet", "weather_fade"]:
+		RenderingServer.global_shader_parameter_set(word, 0.0)
+	var most := 0.0
+	for y in range(0, pictures[0].get_height(), 4):
+		for x in range(0, pictures[0].get_width(), 4):
+			var a := pictures[0].get_pixel(x, y)
+			var b := pictures[1].get_pixel(x, y)
+			most = maxf(most, absf(a.r - b.r) + absf(a.g - b.g) + absf(a.b - b.b))
+	print("windows: a portrait by night differs by %.3f" % most)
+	if most > 0.03:
+		push_error("A portrait changes with the night or the weather")
 
 
 ## Everyone from the contact sheet of people, as a portrait.

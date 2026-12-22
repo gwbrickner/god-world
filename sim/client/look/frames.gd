@@ -26,18 +26,22 @@ static func box(name: String) -> StyleBoxTexture:
 
 ## All four looks of a button at once.
 static func dress(button: Button, name := "button") -> void:
-	for look: Array in [["normal", ""], ["hover", "_over"], ["pressed", "_down"], ["disabled", "_off"]]:
+	for look: Array in [
+		["normal", ""], ["hover", "_over"], ["pressed", "_down"], ["disabled", "_off"]
+	]:
 		button.add_theme_stylebox_override(look[0], box(name + look[1]))
 
 
-## One that doesn't stretch: seal, pin, ring or behind.
+## One that doesn't stretch: seal, pin, ring, behind or other.
 static func part(name: String) -> Texture2D:
 	return load("res://client/look/ui/frames/%s.svg" % name)
 
 
 ## `kind` is items, jobs, seasons, weather, answers or speeds, and `id` is what content calls it.
+## What has no icon yet gets a plain sack.
 static func icon(kind: String, id: String) -> Texture2D:
-	return load("res://client/look/ui/%s/%s.svg" % [kind, id])
+	var path := "res://client/look/ui/%s/%s.svg" % [kind, id]
+	return load(path) if ResourceLoader.exists(path) else part("other")
 
 
 ## A picture from Portrait in its wooden ring, `wide` pixels wide and a little higher.

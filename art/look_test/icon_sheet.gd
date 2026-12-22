@@ -52,11 +52,15 @@ func _init() -> void:
 					both.add_child(icon)
 				var label := Label.new()
 				label.text = file.get_basename()
-				label.add_theme_color_override("font_color", Color("#3B2F25") if on == "paper" else Color("#FBFDFE"))
+				label.add_theme_color_override(
+					"font_color", Color("#3B2F25") if on == "paper" else Color("#FBFDFE")
+				)
 				label.add_theme_font_size_override("font_size", 17)
 				one.add_child(label)
 	for i in 6:
 		await process_frame
-	view.get_texture().get_image().save_jpg("res://shots/sheet_icons.jpg", 0.85)
+	# Without a window there's no picture to save.
+	if DisplayServer.get_name() != "headless":
+		view.get_texture().get_image().save_jpg("res://shots/sheet_icons.jpg", 0.85)
 	print("icons: ready")
 	quit()

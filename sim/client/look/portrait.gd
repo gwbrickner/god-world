@@ -20,6 +20,8 @@ const LOOKS := {
 	"small_child": [0.49, 0.54],
 }
 const LENS := 22.0
+## Only portraits are on this layer, so painted.gdshaderinc knows one by its camera.
+const LAYER := 1 << 19
 ## From a little to the side and a little above.
 const FROM := Vector3(0.30, 0.10, 1.0)
 
@@ -41,6 +43,7 @@ func _init(palette: Palette) -> void:
 	light.rotation_degrees = Vector3(-38, 34, 0)
 	light.light_energy = 0.92
 	light.shadow_enabled = true
+	light.layers = LAYER
 	add_child(light)
 	var air := Environment.new()
 	air.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
@@ -50,12 +53,17 @@ func _init(palette: Palette) -> void:
 	world.environment = air
 	add_child(world)
 	_camera.fov = LENS
+	_camera.cull_mask = LAYER
 	add_child(_camera)
 	add_child(stage)
 
 
 ## Several may be asked for at once: they take turns.
 func take(model: Node3D, body := "adult") -> Texture2D:
+	if DisplayServer.get_name() == "headless":
+		# Nothing is ever drawn, so there's nothing to wait for.
+		model.free()
+		return PlaceholderTexture2D.new()
 	model.hide()
 	while _is_busy:
 		await get_tree().process_frame
@@ -67,6 +75,8 @@ func take(model: Node3D, body := "adult") -> Texture2D:
 	elif model.get_parent() != stage:
 		model.reparent(stage, false)
 	model.transform = Transform3D.IDENTITY
+	for mesh: VisualInstance3D in model.find_children("*", "VisualInstance3D", true, false):
+		mesh.layers = LAYER
 	var middle := Vector3(0.0, look[0], 0.0)
 	var far: float = look[1] / 2.0 / tan(deg_to_rad(LENS / 2.0))
 	_camera.look_at_from_position(middle + FROM.normalized() * far, middle)
@@ -77,9 +87,6 @@ func take(model: Node3D, body := "adult") -> Texture2D:
 	var picture := get_texture().get_image()
 	model.free()
 	_is_busy = false
-	if picture == null:
-		# Without a window there's nothing to see.
-		return PlaceholderTexture2D.new()
 	if _behind == null:
 		_behind = Frames.part("behind").get_image()
 		_behind.convert(Image.FORMAT_RGBA8)

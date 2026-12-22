@@ -47,6 +47,8 @@ Contact sheets show the models side by side with their names, and a villager for
 godot --path art/look_test -- --small-village --shots              # shots/small_village.jpg and small_village_people.jpg
 godot --path art/look_test -- --small-village --evening --look=winter,clear,dusk --shots   # everyone round the well
 godot --path art/look_test res://sheet.tscn -- --sheet=buildings   # shots/sheet_buildings.jpg
+godot --path art/look_test -s icon_sheet.gd                        # shots/sheet_icons.jpg
+godot --path art/look_test res://windows.tscn -- --shots           # shots/windows.jpg and sheet_portraits.jpg
 ```
 
 The sheets are `buildings`, `houses`, `land`, `places`, `gather`, `dig`, `memory`, `people`,
@@ -92,6 +94,10 @@ With 30 different houses, an earlier version of this village took the same time.
 | `big_days.gd`, `big_days.json` | Puts up a wedding, a festival or a funeral, on any ground. `big_day_checks.gd` checks it |
 | `landing.gd`, `gifts.json` | How a gift from the god comes down, and the picture of it by the well |
 | `blessing.gd` | The light of a blessing, on a person, a field or a building |
+| `ui/draw.py`, `ui/` | Draws the parts of the app's windows and all icons, in the palette's colours |
+| `frames.gd` | Gives the app a window, a button, an icon or a portrait in its ring |
+| `portrait.gd` | Takes a small round picture of any villager |
+| `windows.gd`, `icon_sheet.gd` | A mock-up of the app's windows, and all the icons |
 | `people.gd`, `people.json` | Puts together a villager: size, trade, clothes, hair, colours and pose |
 | `animals.gd`, `animals.json` | Puts an animal in the scene: its coat, what it's doing, hen or rooster. Leans it with a slope |
 | `sheet.gd`, `sheet_*.json` | The contact sheets |
@@ -364,6 +370,48 @@ _animals.stand_on(rex, "dog", _ground_at, 40.0)      # at its height, facing 40 
 Each item in `content/items` has a model of the same name. Its part `carried` is what one person
 carries, and `stack` is a pile of it on the ground: show one of them. `food` is a `basket`, plus
 one of `berries`, `nuts`, `mushrooms`, `fish`, `crops` or `meat`.
+
+## Windows, icons and portraits
+
+`ui/draw.py` draws them all as SVG, in the palette's colours. After a change to it or to the palette:
+
+```bash
+uv run python art/look_test/ui/draw.py
+godot --headless --path art/look_test --import
+```
+
+A new icon also needs `svg/scale=2.0` and `mipmaps/generate=true` in its `.import` file, here and in
+the game, so that it's sharp when it's large and calm when it's small.
+
+```gdscript
+panel.add_theme_stylebox_override("panel", Frames.box("paper"))
+Frames.dress(button, "button_yes")            # all four looks: normal, over, down and off
+button.icon = Frames.icon("answers", "yes_light")
+picture.texture = Frames.icon("items", "food")
+```
+
+- Frames that stretch: `paper` for a letter with an inner line, `note` for a page that's pinned up,
+  `board` and `sign` of wood, `ribbon` for a name, `field` to type in, `rule` between two parts, and
+  `button`, `button_yes` and `button_no`. `ui/frames.json` says how far the edges reach, and how much
+  room there is inside.
+- Parts that don't: `seal`, `pin`, and `ring` for a portrait.
+- Icons are named by content id: `items`, `jobs` (the trades), `seasons` and `weather`. `speeds` has
+  the panel's five and `days`, and `answers` has yes and no, dark for paper and light for a button.
+  Something new without an icon gets a plain sack.
+- On `board`, text goes in the `snow` colour, and on `paper` in dark brown.
+
+A portrait comes from the villager's own model, so it always has their clothes and hair:
+
+```gdscript
+var portrait := Portrait.new(palette)   # one for the whole app
+add_child(portrait)
+var model := people.place(portrait.stage, who, Vector3.ZERO)
+var face := await portrait.take(model, who["size"])
+add_child(Frames.face(face, 120))       # in its ring, 120 pixels wide
+```
+
+It has its own light, and night and weather don't reach it. Taking one draws a single extra
+picture of 256 pixels, so keep it until the villager looks different.
 
 ## Made with
 
