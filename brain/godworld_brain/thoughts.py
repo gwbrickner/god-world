@@ -52,10 +52,10 @@ $name $trust, and $name $fear.
 MEETING_RULES = """
 ## Extra fields
 
-- "summary": "<what one of them told, asked or suggested to the other, past tense, at most 100 characters>".
-  It's how a neighbor would retell it, such as "Ana asked Tom to help mend her roof" or "Tom grumbled that the
-  forest is too far". They got talking about $topic. Start with a first name, make up no events, and don't say
-  that they talked or where.
+- "summary": "<what was said, retold by a neighbor in the past tense, at most 100 characters>". This time $way
+  $topic. Say what exactly they said, such as "Ana asked Tom to help mend her roof before the rain" or "Tom grumbled
+  that the forest is too far for his old boots". Start with a first name. A small detail may be made up, but no
+  events. Don't say that they talked, met or where.
 - "tone": "<warm, neutral or tense>", which is how $name and $partner got along this time.
   Friends are mostly warm. Rivals are mostly tense: they complain, blame or mock.
 """
@@ -348,7 +348,10 @@ def _extra_rules(request: dict) -> str:
     if kind == "meeting":
         partners = " and ".join(other["name"] for other in request.get("others", []))
         return Template(MEETING_RULES).substitute(
-            name=request["villager"]["name"], partner=partners or "the other", topic=request.get("topic", "their day")
+            name=request["villager"]["name"],
+            partner=partners or "the other",
+            topic=request.get("topic", "their day"),
+            way=talks.way_of_talking(request),
         )
     return ""
 

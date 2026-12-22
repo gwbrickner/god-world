@@ -43,10 +43,48 @@ def topic(request: dict, told: Mapping[str, list[Memory]], minds: Minds) -> str:
     today = _day(request["situation"]["time_text"])
     own = [m for memories in told.values() for m in memories if m.kind != "talk" and minds.is_from_today(m)]
     if own:
-        return f"something from today: {as_told(max(own, key=lambda m: m.tick).text)}"
+        return f"this from today: {as_told(max(own, key=lambda m: m.tick).text)}"
     seed = f"{request['request_id']} {request['villager']['id']} {today}"
-    pick = int(hashlib.md5(seed.encode()).hexdigest(), 16) % len(SMALL_TALK)
+    pick = _number(seed) % len(SMALL_TALK)
     return SMALL_TALK[pick].format(season=today.split(" ")[0])
+
+
+# How one of them brings it up, by how they get along. The model hardly varies this by itself: without it, nearly every
+# talk was "Ana went to the store". `{other}` is the one they talk to.
+FRIENDLY = (
+    "asks {other} for help with something to do with",
+    "teases {other} about",
+    "tells {other} a funny detail about",
+    "makes a plan with {other} because of",
+    "gives {other} advice about",
+    "thanks or praises {other} because of",
+    "asks {other} a curious question about",
+    "admits a small worry to {other} about",
+)
+UNFRIENDLY = (
+    "complains to {other} about",
+    "blames {other} for something to do with",
+    "mocks {other} over",
+    "argues with {other} about",
+)
+NEUTRAL = (*FRIENDLY[:1], *FRIENDLY[2:], UNFRIENDLY[0])
+
+
+def way_of_talking(request: dict) -> str:
+    """Such as "Tom teases Ana about". Another one for each talk, and always the same for the same request."""
+    if not request.get("others"):
+        return "they talk about"
+    villager, other = request["villager"], request["others"][0]
+    score = other["relationship"]
+    ways = FRIENDLY if score >= 0.4 else UNFRIENDLY if score <= -0.4 else NEUTRAL
+    pick = _number(f"way {request['request_id']}")
+    speaker, listener = (villager, other) if pick % 2 else (other, villager)
+    first = [person["name"].split(" ")[0] for person in (speaker, listener)]
+    return f"{first[0]} {ways[pick // 2 % len(ways)].format(other=first[1])}"
+
+
+def _number(seed: str) -> int:
+    return int(hashlib.md5(seed.encode()).hexdigest(), 16)
 
 
 def needs_for_talk(needs: Mapping[str, float]) -> dict[str, float]:

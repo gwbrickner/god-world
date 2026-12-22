@@ -73,7 +73,7 @@ def test_the_topic_is_from_today_or_else_small_talk(store):
     remember(store, ["tom"], "e2", "Tom chopped wood", NOW - 90)
     request = meeting()
     assert talks.topic(request, talks.to_tell(request, minds(store)), minds(store)) == (
-        "something from today: Ana finished the storehouse"
+        "this from today: Ana finished the storehouse"
     )
     later = minds(store, NOW + 5 * DAY)
     topics = {talks.topic(request | {"request_id": f"tr-{i}"}, talks.to_tell(request, later), later) for i in range(60)}
@@ -93,7 +93,7 @@ def test_a_talk_has_its_topic_and_is_remembered_as_told(store):
     llm = FakeLLM([answer, answer])
     assert asyncio.run(think(meeting(), llm, minds=minds(store)))["status"] == "ok"
     first = llm.asked[0].messages[0]["content"]
-    assert "They got talking about something from today: Tom saw a fox." in first and "- Tom saw a fox\n" in first
+    assert "this from today: Tom saw a fox." in first and "- Tom saw a fox\n" in first
     asyncio.run(think(meeting(), llm, minds=minds(store)))
     assert "fox" not in llm.asked[1].messages[0]["content"]
 
@@ -123,3 +123,15 @@ def test_an_older_file_gets_the_new_table(tmp_path):
     minds(store).keep_told("tom", "ana", minds(store).to_tell("tom", "ana"))
     assert told(store) == []
     store.close()
+
+
+def test_friends_and_rivals_bring_things_up_in_their_own_ways():
+    def ways(score: float) -> set[str]:
+        request = meeting()
+        request["others"][0]["relationship"] = score
+        return {talks.way_of_talking(request | {"request_id": f"tr-{i}"}) for i in range(200)}
+
+    assert len(ways(0.9)) == 2 * len(talks.FRIENDLY), "either of them starts"
+    assert len(ways(-0.9)) == 2 * len(talks.UNFRIENDLY)
+    assert "Tom teases Ana about" in ways(0.9) and "Ana mocks Tom over" in ways(-0.9)
+    assert not {"Tom teases Ana about", "Tom mocks Ana over"} & ways(0.0)
