@@ -6,6 +6,7 @@ extends RefCounted
 ## are `water` in the config.
 
 const Ageing := preload("res://ageing.gd")
+const Construction := preload("res://construction.gd")
 const Light := preload("res://light.gd")
 const Place := preload("res://place.gd")
 const Villager := preload("res://villager.gd")
@@ -136,8 +137,12 @@ func _look_who_is_there(world: RefCounted) -> void:
 			fetching[house] = ""
 
 
-## A minute of free time for whoever fetches the water today. Returns false for anyone else.
+## A minute of free time for whoever fetches the water today. Returns false for anyone else, and
+## once it's too late to count.
 func spend(villager: Villager, world: RefCounted) -> bool:
+	var minute: int = world.calendar.minute_of_day(world.tick)
+	if minute < FETCH_FROM or minute >= FETCH_UNTIL:
+		return false
 	if fetching.get(villager.house, "") != villager.id:
 		return false
 	var source := source_for(world.entities[villager.house].position, world)
@@ -153,7 +158,7 @@ func pace_of(villager: Villager, world: RefCounted) -> float:
 
 
 ## Whether the village should dig another well: it knows how, and there are many people for each
-## one, or a home is far from all of them.
+## one, or a home is far from all of them and a new one would help it.
 func wants_well(world: RefCounted) -> bool:
 	if not is_on or TECH not in world.techs.known:
 		return false
@@ -167,14 +172,18 @@ func wants_well(world: RefCounted) -> bool:
 	return people > there.size() * _rules["people_per_well"] or _far_home(world) != null
 
 
-## The first home that's far from every well, or null.
+## The first home that's far from every well and has room for one close enough, or null. Without
+## room, a well would land somewhere else and the home would want the next one, without end.
 func _far_home(world: RefCounted) -> Place:
 	for house: Place in Light.homes(world):
 		var is_near := wells(world).any(
 			func(well: Place) -> bool:
 				return well.position.distance_to(house.position) <= _rules["far"]
 		)
-		if not is_near:
+		if is_near:
+			continue
+		var spot := Construction.find_site(DUG_WELL, house, world)
+		if spot != Vector2.INF and spot.distance_to(house.position) <= _rules["far"]:
 			return house
 	return null
 
