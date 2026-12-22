@@ -6,8 +6,10 @@ import { showChronicle } from "./chronicle-view.mjs";
 import { showFamilies } from "./families-view.mjs";
 import { browserStorage, lastSeen } from "./last-seen.mjs";
 import { showKnowledge } from "./knowledge-view.mjs";
-import { showMap } from "./map-view.mjs";
+import { onAim, showMap } from "./map-view.mjs";
 import { worldUrl } from "./messages.mjs";
+import { pressed, withAim, withoutPower, withPower, withSentPower } from "./powers.mjs";
+import { showPowers } from "./powers-view.mjs";
 import { withoutQuestion, withQuestion, withReply } from "./requests.mjs";
 import { showRequests } from "./requests-view.mjs";
 import { show, showLink } from "./view.mjs";
@@ -33,6 +35,7 @@ function update(newWorld) {
   show(world);
   showRequests(world, boardButtons);
   showChronicle(world);
+  showPowers(world, powerButtons);
   if (!document.getElementById("families-screen").hidden) showFamilies(world);
   if (!document.getElementById("knowledge-screen").hidden) showKnowledge(world);
   if (!document.getElementById("map-screen").hidden) showMap(world);
@@ -42,9 +45,9 @@ function onClick(id, run) {
   document.getElementById(id).addEventListener("click", run);
 }
 
-/** The page is "village", "map", "requests", "news", "families" or "knowledge". */
+/** The page is "village", "powers", "map", "requests", "news", "families" or "knowledge". */
 function openScreen(name) {
-  for (const screen of ["village", "map", "requests", "news", "families", "knowledge"]) {
+  for (const screen of ["village", "powers", "map", "requests", "news", "families", "knowledge"]) {
     document.getElementById(`${screen}-screen`).hidden = screen !== name;
     document.getElementById(`open-${screen}`).setAttribute("aria-pressed", String(screen === name));
   }
@@ -72,8 +75,25 @@ function answer(confirmed) {
   if (connection.send("command_confirm", { command_id: command.id, confirmed })) update(withAnswer(world, command.id));
 }
 
+const powerButtons = {
+  pick(id) {
+    update(withPower(world, id));
+    if (world.powers.find((power) => power.id === id)?.needs === "spot") openScreen("map");
+  },
+  change: (change) => update(withAim(world, change)),
+  close: () => update(withoutPower(world)),
+  use() {
+    const next = pressed(world);
+    if (next.body === null) return update(next.world);
+    const id = connection.send("use_power", next.body);
+    if (id !== null) update(withSentPower(next.world, id));
+  },
+};
+onAim(powerButtons.change);
+
 onClick("retry", () => connection.connect());
 onClick("open-village", () => openScreen("village"));
+onClick("open-powers", () => openScreen("powers"));
 onClick("open-map", () => openScreen("map"));
 onClick("open-requests", () => openScreen("requests"));
 onClick("open-news", () => openScreen("news"));
