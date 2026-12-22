@@ -325,7 +325,7 @@ func test_a_dream_needs_words_and_an_omen_can_have_an_hour() -> void:
 	_menu.hour.select(22)
 	_menu.go.pressed.emit()
 	assert_eq(_used.size(), 1, "a dangerous one asks once more")
-	assert_string_contains(_menu.hint(), "Really?")
+	assert_eq(_menu.hint(), "A comet? This can't be taken back.")
 	_menu.no.pressed.emit()
 	assert_eq(_used.size(), 1)
 	_menu.pick(COMET)
@@ -343,3 +343,27 @@ func test_without_a_place_the_answer_is_below() -> void:
 	await _until(func() -> bool: return not _menu._answer.text.is_empty(), "the answer")
 	assert_eq(_menu._answer.text, "There's no such power.")
 	assert_eq(_answers(), [])
+
+
+func test_the_last_step_asks_with_the_name_and_only_for_who_had_the_others() -> void:
+	_menu.pick(_power("strike"))
+	await _frame()
+	assert_eq(_menu.names.get_child_count(), 0)
+	assert_eq(_menu.hint(), PowerMenu.NOT_YET)
+	_menu.put_away()
+	_world.powers.use({"power": "warn", "target": "tom", "text": "Stop."}, _world)
+	for power: String in ["withhold", "hardship", "sign"]:
+		assert_true(_world.powers.use({"power": power, "target": "tom"}, _world)["done"], power)
+	_world.step()
+	await _until(
+		func() -> bool: return _client.model.villagers["tom"].punished == 4, "tom's fourth step"
+	)
+	_menu.pick(_power("strike"))
+	await _frame()
+	assert_eq(_menu.names.get_child_count(), 1)
+	(_menu.names.get_child(0) as Button).pressed.emit()
+	assert_eq(_used, [], "not yet")
+	assert_eq(_menu.hint(), "Strike down: Tom Holt? This can't be taken back.")
+	_menu.yes.pressed.emit()
+	assert_eq(_used, [{"power": "strike", "target": "tom"}])
+	await _until(func() -> bool: return "tom" not in _world.entities, "the lightning")

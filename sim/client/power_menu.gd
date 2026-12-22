@@ -44,6 +44,10 @@ const POINT := {
 	PLACE: "Click a building, a field or a building site.",
 	NOTHING: "",
 }
+## The last step of the punishment ladder is only for somebody who had all the others.
+const LAST_STEP := 5
+const NOT_YET := "The other steps come first, and nobody had all of them."
+
 ## Kinds of icons that a word of a power's id can stand for.
 const ICON_KINDS: Array[String] = ["items", "weather", "seasons", "jobs"]
 
@@ -66,6 +70,7 @@ var _grid := GridContainer.new()
 var _shown_powers := []
 var _shown_names: Variant = null  # not looked for yet
 var _wish := {}  # what waits for a yes
+var _named := ""  # who or what it's for
 var _title: Label
 var _line: Label
 var _hint: Label
@@ -185,6 +190,7 @@ func point(where: Dictionary) -> void:
 		wish["hour"] = hour.selected - 1
 	if power["dangerous"]:
 		_wish = wish
+		_named = _name_of(where.get("target", ""))
 		_show_sheet()
 	else:
 		_use(wish)
@@ -227,7 +233,9 @@ func _show_sheet() -> void:
 	var asks: Array = power.get("asks", [])
 	_hint.text = str(POINT.get(needs, ""))
 	if is_asking:
-		_hint.text = "Really? This can't be taken back."
+		_hint.text = "%s%s? This can't be taken back." % [power["label"], _named]
+	elif power.get("step", 0) == LAST_STEP and _shown_names is Array and _shown_names.is_empty():
+		_hint.text = NOT_YET
 	elif needs == PLACE and _shown_names is Array and _shown_names.is_empty():
 		_hint.text = NONE_THERE.get(power.get("on", ""), "There's no place for it right now.")
 	_hint.visible = not _hint.text.is_empty()
@@ -243,7 +251,9 @@ func _show_sheet() -> void:
 
 ## Names to pick from, for who or what's hard to click on, the likeliest first.
 func _show_names(model: ViewModel) -> void:
-	var found := _people(model) if power["needs"] == VILLAGER else places_for(power, model)
+	var found := (
+		people_for(power, model) if power["needs"] == VILLAGER else places_for(power, model)
+	)
 	if found == _shown_names:
 		return
 	_shown_names = found
@@ -257,11 +267,23 @@ func _show_names(model: ViewModel) -> void:
 	_show_sheet()
 
 
-## Whoever isn't well first: they're in bed at home, where nobody can click on them.
-static func _people(model: ViewModel) -> Array:
+## ": Tom Holt", so that a slip gets noticed.
+func _name_of(id: String) -> String:
+	if _shown_names is Array:
+		for one: Array in _shown_names:
+			if one[2] == id:
+				return ": %s" % one[1]
+	return ""
+
+
+## Who a power can be for, as [order, name, id]. Whoever isn't well comes first: they're in bed at
+## home, where nobody can click on them.
+static func people_for(one: Dictionary, model: ViewModel) -> Array:
 	var found := []
 	for id in model.villagers:
 		var villager := model.villagers[id]
+		if one.get("step", 0) == LAST_STEP and villager.punished < LAST_STEP - 1:
+			continue
 		var is_well := villager.health.is_empty()
 		found.append([is_well, villager.name + ("" if is_well else " (%s)" % villager.health), id])
 	found.sort()
