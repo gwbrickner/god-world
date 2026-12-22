@@ -7,6 +7,7 @@ const Crafting := preload("res://crafting.gd")
 const Families := preload("res://families.gd")
 const Gathering := preload("res://gathering.gd")
 const Goals := preload("res://goals.gd")
+const Households := preload("res://households.gd")
 const Items := preload("res://items.gd")
 const Jobs := preload("res://jobs.gd")
 const Meals := preload("res://meals.gd")
@@ -81,6 +82,9 @@ static func snapshot(world: RefCounted, speed: Speed) -> Dictionary:
 	var requests: Array = world.requests.describe(world)
 	if not requests.is_empty():
 		body["requests"] = requests
+	var houses := Households.describe(world)
+	if not houses.is_empty():
+		body["houses"] = houses
 	if villagers.is_empty():
 		body["village_empty"] = true
 	return body
@@ -325,4 +329,7 @@ static func _current_state(villager: Villager, world: RefCounted) -> Dictionary:
 		state["job"] = Jobs.label(villager.job)
 	if villager.is_ill:
 		state["health"] = "starving" if villager.is_starving else "ill"
+	var expecting: Dictionary = world.births.describe(villager)
+	if not expecting.is_empty():
+		state["expecting"] = expecting
 	return state

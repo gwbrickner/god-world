@@ -681,3 +681,19 @@ def test_the_prompt_explains_the_choices_about_courting():
     assert "to ask Col Marsh, whom they're courting, to marry them" in prompt
     assert '{"choice": "end", "villager_id": "v-col"} to break up with Col Marsh' in prompt
     assert "love life" not in build_prompt(REQUEST["body"])
+
+
+NAMING = json.loads((EXAMPLES / "thought_request_name_child.json").read_text())["body"]
+
+
+def test_a_plan_can_name_the_child_they_expect():
+    assert answer_to(NAMING, WELL | {"then": [], "child_name": "Tamsin"})["child_name"] == "Tamsin"
+    assert answer_to(NAMING, WELL | {"then": [goal("fly")], "child_name": "Tamsin"})["child_name"] == "Tamsin"
+    undecided = answer_to(NAMING, WELL | {"then": [], "child_name": None})
+    assert undecided["status"] == "ok" and "child_name" not in undecided
+    assert answer_to(NAMING, WELL | {"then": [], "child_name": "Zog"})["status"] == "failed"
+    for option in answer_schema(NAMING)["anyOf"]:
+        assert "child_name" in option["required"]
+    prompt = build_prompt(NAMING)
+    assert "is expecting a child" in prompt and "Alys, Bran, Cecily" in prompt
+    assert "expecting" not in build_prompt(REQUEST["body"])

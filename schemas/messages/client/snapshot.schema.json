@@ -68,6 +68,23 @@
               "starving"
             ],
             "description": "phase 7: left out while they're well. `ill`: an elder before dying of old age (#287). `starving`: sick from hunger (#288)."
+          },
+          "expecting": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "partner",
+              "due_tick"
+            ],
+            "description": "phase 7 (#290): a child on the way. Left out otherwise.",
+            "properties": {
+              "partner": {
+                "$ref": "../common.schema.json#/$defs/id"
+              },
+              "due_tick": {
+                "$ref": "../common.schema.json#/$defs/tick"
+              }
+            }
           }
         }
       }
@@ -295,6 +312,38 @@
     "village_empty": {
       "const": true,
       "description": "phase 7 (#288): everyone has died. Left out otherwise."
+    },
+    "houses": {
+      "type": "array",
+      "maxItems": 200,
+      "description": "phase 7 (#290): the places people live in, with their beds and who lives there. Left out when the world has none.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "place",
+          "beds",
+          "residents"
+        ],
+        "properties": {
+          "place": {
+            "$ref": "../common.schema.json#/$defs/id"
+          },
+          "beds": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "residents": {
+            "type": "array",
+            "maxItems": 100,
+            "uniqueItems": true,
+            "items": {
+              "$ref": "../common.schema.json#/$defs/id"
+            }
+          }
+        }
+      }
     }
   }
 }

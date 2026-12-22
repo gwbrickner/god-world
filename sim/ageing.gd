@@ -122,7 +122,7 @@ static func carer_of(villager: Villager, world: RefCounted) -> Villager:
 
 func _end_illness(villager: Villager, world: RefCounted) -> void:
 	var carer := carer_of(villager, world)
-	var luck := _roll(villager, "recovers %d" % villager.ill_until, world)
+	var luck := roll(villager.id, "recovers %d" % villager.ill_until, world)
 	if carer == null or luck >= _rules["recover_chance"]:
 		villager.is_dying = true
 		return
@@ -150,7 +150,7 @@ func _grow_older(villager: Villager, world: RefCounted) -> void:
 		return
 	world.birthday.emit(world, villager)
 	for age in range(before + 1, floori(villager.age) + 1):
-		if villager.ill_until == 0 and _roll(villager, str(age), world) < death_chance(age):
+		if villager.ill_until == 0 and roll(villager.id, str(age), world) < death_chance(age):
 			_fall_ill(villager, world)
 
 
@@ -163,6 +163,6 @@ func _fall_ill(villager: Villager, world: RefCounted) -> void:
 
 
 ## From 0 to 1, and always the same for the same world, villager and question.
-func _roll(villager: Villager, about: String, world: RefCounted) -> float:
-	var seed_text := "%s %s %s" % [world.world_id, villager.id, about]
+static func roll(id: String, about: String, world: RefCounted) -> float:
+	var seed_text := "%s %s %s" % [world.world_id, id, about]
 	return seed_text.md5_buffer().decode_u32(0) / float(1 << 32)

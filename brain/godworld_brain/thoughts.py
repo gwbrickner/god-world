@@ -113,6 +113,13 @@ COURTSHIP_ANSWERS = {
     "propose": ("asked them to marry", "get engaged to {name}", "turn the proposal down"),
 }
 
+# Follows them when there's a child to name (decision 0040). Always there then too.
+NAME_RULES = """
+$name is expecting a child, and it needs a name. That takes none of their time. Add one more field:
+
+- "child_name": one of these names, whichever suits this family best, or null if they can't decide yet: $names
+"""
+
 # How two who court, or could, feel about each other, from this score up (-1 to 1). With this right above the choices,
 # the model picks what fits: without it, it said yes to everyone and never proposed (#289). Placeholders.
 LOVE = (
@@ -194,7 +201,9 @@ async def think(request: dict, llm: LLM, thought_log: ThoughtLog | None = None, 
         if (answer.get("courtship") or {}).get("choice") == "stay":
             answer["courtship"] = None  # nothing changes, and the sim doesn't have to know
         answer = {
-            name: value for name, value in answer.items() if value or name not in ("then", "propose", "courtship")
+            name: value
+            for name, value in answer.items()
+            if value or name not in ("then", "propose", "courtship", "child_name")
         }
         if "request_id" in answer.get("propose", {}):
             answer["back"] = answer.pop("propose")
@@ -228,7 +237,7 @@ def _what_is_left_of_plan(request: dict, raw: str, failure: Failure) -> dict | F
     left = [goal for goal in goals if (goal["action"], goal["target"]) in allowed]
     if not left:
         return failure
-    extra = {name: plan[name] for name in ("courtship", "propose") if plan.get(name)}
+    extra = {name: plan[name] for name in ("courtship", "child_name", "propose") if plan.get(name)}
     return left[0] | {"reason": plan["reason"]} | ({"then": left[1:]} if left[1:] else {}) | extra
 
 
@@ -356,7 +365,8 @@ def _choice(entry: dict) -> dict:
 
 def _plan_choices(request: dict) -> dict:
     """The fields of a plan besides its goals. Each can be null."""
-    return _courtship_choice(request) | _propose_choice(request)
+    name = {"child_name": {"enum": [*request["name_child"]["names"], None]}} if "name_child" in request else {}
+    return _courtship_choice(request) | name | _propose_choice(request)
 
 
 def _courtship_choice(request: dict) -> dict:
@@ -431,7 +441,7 @@ def _extra_rules(request: dict) -> str:
     if kind == "morning_plan":
         if _plan_choices(request):
             rules = PLAN_RULES.replace(LEAVE_OUT_THEN, EMPTY_THEN)
-            return rules + _courtship_rules(request) + _propose_rules(request)
+            return rules + _courtship_rules(request) + _name_rules(request) + _propose_rules(request)
         return PLAN_RULES
     if kind == "evening_reflection":
         return REFLECTION_RULES
@@ -455,6 +465,13 @@ def _courtship_rules(request: dict) -> str:
     return Template(COURTSHIP_RULES).substitute(
         name=request["villager"]["name"], asked=asked + _love_line(request), choices="".join(lines)
     )
+
+
+def _name_rules(request: dict) -> str:
+    if "name_child" not in request:
+        return ""
+    names = ", ".join(request["name_child"]["names"])
+    return Template(NAME_RULES).substitute(name=request["villager"]["name"], names=names)
 
 
 def _propose_rules(request: dict) -> str:

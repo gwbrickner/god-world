@@ -24,7 +24,8 @@
     "thinking",
     "ageing",
     "death",
-    "courting"
+    "courting",
+    "births"
   ],
   "properties": {
     "id": {
@@ -138,7 +139,9 @@
         "death",
         "wedding",
         "courtship",
-        "wedding_guest"
+        "wedding_guest",
+        "birth",
+        "birth_others"
       ],
       "properties": {
         "talk": {
@@ -187,6 +190,16 @@
           "maximum": 1
         },
         "wedding_guest": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "birth": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "birth_others": {
           "type": "number",
           "minimum": 0,
           "maximum": 1
@@ -751,6 +764,54 @@
           "minimum": 16,
           "maximum": 100,
           "description": "the age from which a villager can court"
+        }
+      }
+    },
+    "births": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "min_food_days",
+        "chance_per_day",
+        "days",
+        "max_villagers",
+        "names_offered",
+        "max_parent_age"
+      ],
+      "description": "phase 7 (decision 0040, #290). Placeholders.",
+      "properties": {
+        "min_food_days": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 60,
+          "description": "days of eating the stores must hold"
+        },
+        "chance_per_day": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "days": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 60,
+          "description": "game days from when it shows to the birth"
+        },
+        "max_villagers": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000,
+          "description": "no births at or past this, counting the ones on the way"
+        },
+        "names_offered": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50
+        },
+        "max_parent_age": {
+          "type": "number",
+          "minimum": 16,
+          "maximum": 200
         }
       }
     }

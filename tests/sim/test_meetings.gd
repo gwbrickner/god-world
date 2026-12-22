@@ -217,6 +217,7 @@ func _ignore(_answered_world: World, _body: Dictionary) -> void:
 
 func test_days_of_talks_are_the_same_at_both_detail_levels() -> void:
 	var worlds := [_new_world(2.3), _new_world(2.3)]
+	worlds[1].world_id = worlds[0].world_id  # chance goes by it
 	var brains := [_add_brain(worlds[0]), _add_brain(worlds[1])]
 	worlds[1].set_light(true)
 	var answered := [0, 0]

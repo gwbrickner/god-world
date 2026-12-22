@@ -172,6 +172,7 @@ func test_the_same_on_every_tick_at_both_detail_levels_and_after_a_save() -> voi
 	var slow := {"walk_speed": 3.3}
 	var full := _new_world(slow)
 	var light := _new_world(slow)
+	light.world_id = full.world_id  # chance goes by it
 	light.set_light(true)
 	var store := SaveStore.new(DIR)
 	for i in 3 * DAY:

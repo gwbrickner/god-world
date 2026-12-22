@@ -5,6 +5,7 @@ extends RefCounted
 ## relationships.gd, and here is everything else about it.
 
 const Families := preload("res://families.gd")
+const Households := preload("res://households.gd")
 const Relationships := preload("res://relationships.gd")
 const Villager := preload("res://villager.gd")
 
@@ -326,6 +327,7 @@ func _wed(a: Villager, b: Villager, world: RefCounted) -> void:
 		func(one: Villager) -> bool: return one.activity == WEDDING and one not in [a, b]
 	)
 	world.wedding.emit(world, a, b, guests)
+	Households.move_in(a, b, true, world)
 
 
 func _part(a: Villager, b: Villager, event: String, world: RefCounted) -> void:

@@ -154,6 +154,23 @@
             "starving"
           ],
           "description": "phase 7: left out while they're well. `ill`: an elder before dying of old age (#287). `starving`: sick from hunger (#288)."
+        },
+        "expecting": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "partner",
+            "due_tick"
+          ],
+          "description": "phase 7 (#290): a child on the way. Left out otherwise.",
+          "properties": {
+            "partner": {
+              "$ref": "../common.schema.json#/$defs/id"
+            },
+            "due_tick": {
+              "$ref": "../common.schema.json#/$defs/tick"
+            }
+          }
         }
       }
     }

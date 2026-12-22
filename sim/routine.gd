@@ -142,6 +142,18 @@ func _lose_trust_when_hungry(villager: Villager, world: RefCounted) -> void:
 		villager.set_trust(villager.trust - _hungry_trust_step)
 
 
+## How much of the need to eat everyone loses in a day.
+func hunger_a_day() -> float:
+	var sum := 0.0
+	for need in _needs:
+		if need["active"] and need["satisfied_by"] == EAT:
+			var hours := 24.0
+			if not need["decays_while_asleep"]:
+				hours -= posmod(_sleep_to - _sleep_from, 1440) / float(MINUTES_PER_HOUR)
+			sum += need["decay_per_hour"] * hours
+	return sum
+
+
 ## How fast they work, as a share of the usual: slower while they're very hungry, or a child.
 func work_pace(villager: Villager) -> float:
 	var is_hungry := _shortfall(villager, EAT, _urgent_need_below) > 0.0

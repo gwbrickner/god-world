@@ -33,7 +33,9 @@
     "death": 0.9,
     "wedding": 0.9,
     "courtship": 0.6,
-    "wedding_guest": 0.4
+    "wedding_guest": 0.4,
+    "birth": 0.9,
+    "birth_others": 0.4
   },
   "relationships": {
     "start_family": 0.5,
@@ -141,5 +143,13 @@
     "ends_below": 0.2,
     "max_age_gap": 15,
     "courting_age": 18
+  },
+  "births": {
+    "min_food_days": 3,
+    "chance_per_day": 0.1,
+    "days": 3,
+    "max_villagers": 30,
+    "names_offered": 10,
+    "max_parent_age": 50
   }
 }

@@ -1,0 +1,14 @@
+{
+  "id": "shell_beach",
+  "label": "Shell beach",
+  "x": -36,
+  "z": 44,
+  "radius": 3,
+  "provides": [],
+  "resource": {
+    "item": "food",
+    "minutes_per_unit": 25,
+    "amount": 70,
+    "regrow_per_day": 12
+  }
+}
