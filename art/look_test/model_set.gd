@@ -4,7 +4,7 @@ extends RefCounted
 ## A model's meshes are named `<part>_lod<n>`, and its marked spots are empty nodes.
 
 ## Models that belong to people, and how much each kind of thing gives in the wind.
-const PEOPLE: Array[String] = ["grower", "woodcutter"]
+const PEOPLE: Array[String] = ["adult", "elder", "child", "small_child"]
 const SWAY := {
 	"tree": 0.045,
 	"old_oak": 0.02,
@@ -12,11 +12,14 @@ const SWAY := {
 	"washing": 0.10,
 	"grass": 0.9,
 	"tall_grass": 0.6,
+	"dune_grass": 0.8,
 	"daisy": 0.6,
 	"poppy": 0.6,
 	"buttercup": 0.6,
 	"clover": 0.0,
 }
+## Buildings you can look into, and how high their roof starts: below that it stays dry.
+const SNOW_FROM := {"workshop": 1.75, "bakery": 1.75}
 
 var _paints: Paints
 var _scenes := {}
@@ -43,6 +46,7 @@ func place(parent: Node3D, name: String, at: Vector3, turn := 0.0, size := 1.0) 
 		part.set_instance_shader_parameter("person", 1.0 if name in PEOPLE else 0.0)
 		part.set_instance_shader_parameter("sways", sway(name))
 		part.set_instance_shader_parameter("late", _late(at) if sway(name) > 0.0 else 0.0)
+		part.set_instance_shader_parameter("snow_from", SNOW_FROM.get(name, -9.0))
 		_set_range(part, reach)
 	return model
 
