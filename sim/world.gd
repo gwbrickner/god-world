@@ -42,6 +42,8 @@ signal day_ended(world: RefCounted, villager: Villager)
 
 ## A new day starts, at 0:00.
 signal midnight(world: RefCounted)
+## A scholar gets a thought for a new idea. A few times each working day.
+signal idea_due(world: RefCounted, villager: Villager)
 
 const Ageing := preload("res://ageing.gd")
 const Births := preload("res://births.gd")
@@ -191,6 +193,7 @@ static func _new_villager(feelings: Dictionary) -> Entity:
 ## Runs exactly one tick (one game minute).
 func step() -> void:
 	_tick += 1
+	ageing.step(self)
 	for id in entities:
 		entities[id].step(self)
 	ageing.step(self)

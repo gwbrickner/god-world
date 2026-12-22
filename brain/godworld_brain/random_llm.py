@@ -2,7 +2,7 @@
 
 import random
 
-from godworld_brain.llm import LLM, Reply
+from godworld_brain.llm import LLM, MAX_TOKENS, Reply
 
 TEXT = "Made up, because no real model is running."
 CLOCK_TIME = "12:00"  # the only text with a pattern that answers have
@@ -14,7 +14,7 @@ class RandomLLM(LLM):
     def __init__(self, seed: int = 0) -> None:
         self._random = random.Random(seed)
 
-    async def ask(self, messages: list[dict], schema: dict) -> Reply:
+    async def ask(self, messages: list[dict], schema: dict, max_tokens: int = MAX_TOKENS) -> Reply:
         return Reply(self._make(schema))
 
     def _make(self, schema: dict) -> object:

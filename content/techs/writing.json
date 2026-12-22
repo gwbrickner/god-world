@@ -7,7 +7,9 @@
   ],
   "cost": 600,
   "learned_by": {
-    "jobs": []
+    "jobs": [
+      "scholar"
+    ]
   },
   "line": "Marks on bark or parchment keep what people know after they're gone."
 }
