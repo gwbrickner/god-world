@@ -72,7 +72,7 @@ func test_a_need_the_village_has_counts_more() -> void:
 
 
 func test_at_its_cost_it_is_known_with_a_line_and_a_history_entry() -> void:
-	_world.techs.progress["charcoal"] = 299.5
+	_world.techs.progress["charcoal"] = Techs.tech("charcoal")["cost"] - 0.5
 	_chop(60)
 	assert_eq(_world.techs.known, {"charcoal": 60})
 	assert_false("charcoal" in _world.techs.progress)
@@ -129,14 +129,15 @@ func test_known_techs_change_the_work_pace() -> void:
 
 
 func test_a_scholar_adds_to_the_tech_closest_to_done_or_the_one_named() -> void:
-	_world.techs.progress["pottery"] = 150.0  # half of 300
-	_world.techs.progress["masonry"] = 120.0  # a fifth of 600
+	var half: float = Techs.tech("pottery")["cost"] / 2.0
+	_world.techs.progress["pottery"] = half
+	_world.techs.progress["masonry"] = 120.0  # a small part of it
 	_world.techs.add_scholar_points(_world)
-	assert_eq(_progress("pottery"), 190.0)
+	assert_eq(_progress("pottery"), half + 40.0)
 	_world.techs.add_scholar_points(_world, "masonry")
 	assert_eq(_progress("masonry"), 160.0)
 	_world.techs.add_scholar_points(_world, "smelting")  # not learnable yet
-	assert_eq(_progress("pottery"), 230.0, "goes to the closest instead")
+	assert_eq(_progress("pottery"), half + 80.0, "goes to the closest instead")
 
 
 func test_clients_get_what_is_known_and_what_can_be_learned() -> void:
@@ -150,7 +151,9 @@ func test_clients_get_what_is_known_and_what_can_be_learned() -> void:
 	assert_eq(body["known"][1]["tick"], 30)
 	var is_kiln := func(t: Dictionary) -> bool: return t["id"] == "kiln"
 	var kiln: Dictionary = body["learnable"].filter(is_kiln)[0]
-	assert_eq(kiln, {"id": "kiln", "label": "Kiln", "progress": 12.5, "cost": 600.0})
+	assert_eq(
+		kiln, {"id": "kiln", "label": "Kiln", "progress": 12.5, "cost": Techs.tech("kiln")["cost"]}
+	)
 	assert_false(body["learnable"].any(func(t: Dictionary) -> bool: return t["id"] == "pottery"))
 
 
