@@ -57,6 +57,15 @@ def test_at_most_one_an_hour_and_the_rest_come_together():
     assert alerts.due(200, NOON) is None, "nothing new"
 
 
+def test_a_new_age_wakes_him_and_nothing_else_does():
+    night = NOON.replace(hour=3)
+    alerts = started()
+    alerts.heard([entry(10, "Pip Holt was born"), entry(11, "The village entered a new age: the Renaissance", "era")])
+    assert alerts.due(100, night) == "The village entered a new age: the Renaissance"
+    assert alerts.due(300, night) is None
+    assert alerts.due(400, NOON) == "Pip Holt was born"
+
+
 def test_none_at_night_and_one_in_the_morning():
     alerts = started()
     alerts.heard([entry(10, "Pip Holt was born"), entry(20, "Bram Fenn was born")])

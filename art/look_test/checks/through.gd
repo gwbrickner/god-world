@@ -29,6 +29,30 @@ func _init() -> void:
 					Poser.put(bones, people.moves.moment(way, float(i) / MOMENTS), always)
 					moves[way].append(_places(bones, bones.get_bone_pose))
 		found[body] = {"bones": names, "rest": _places(bones, bones.get_bone_rest), "moves": moves}
+	var animals := Animals.new(ModelSet.new(Paints.new(palette)), palette)
+	for kind: String in animals.data:
+		var root := Node3D.new()
+		get_root().add_child(root)
+		var bones := People.skeleton(animals.place(root, {"kind": kind}, Vector3.ZERO))
+		var moves := {}
+		for word in animals.moves.words(kind):
+			moves[word] = []
+			for i in MOMENTS:
+				var now := animals.moves.moment(kind, word, float(i) / MOMENTS)
+				var bent := animals.moves.bend(kind, bones, now)
+				for bone in bones.get_bone_count():
+					bones.set_bone_pose_rotation(bone, bent["turns"][bone])
+					if bones.get_bone_parent(bone) < 0:
+						var rest := bones.get_bone_rest(bone).origin
+						bones.set_bone_pose_position(bone, rest + bent["place"])
+				moves[word].append(_places(bones, bones.get_bone_pose))
+		var names := range(bones.get_bone_count()).map(bones.get_bone_name)
+		found[kind] = {
+			"bones": names,
+			"rest": _places(bones, bones.get_bone_rest),
+			"moves": moves,
+			"animal": true
+		}
 	var file := FileAccess.open(OS.get_cmdline_user_args()[0], FileAccess.WRITE)
 	file.store_string(JSON.stringify(found))
 	print("through: ready")

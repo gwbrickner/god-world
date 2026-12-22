@@ -171,7 +171,7 @@ func moment(name: String, when: float) -> Dictionary:
 	now["stands"] = move.get("stands", true)
 	now["lies"] = move.get("lies", "")
 	for key: String in move["moments"]:
-		now[key] = _between(move["moments"][key], when)
+		now[key] = between(move["moments"][key], when)
 	if "@" in name:
 		var seat := float(name.get_slice("@", 1))
 		var least := rad_to_deg(acos(clampf((seat + SITS) / Poser.SOLE, 0.05, 1.0)))
@@ -182,7 +182,7 @@ func moment(name: String, when: float) -> Dictionary:
 	return now
 
 
-static func _between(moments: Array, when: float) -> Variant:
+static func between(moments: Array, when: float) -> Variant:
 	var next := 0
 	while next < moments.size() and moments[next][0] <= when:
 		next += 1

@@ -178,13 +178,27 @@ def test_need_words_change_where_the_sim_acts(tmp_path, monkeypatch):
 
 def test_every_prompt_starts_with_the_same_text():
     """llama.cpp only reuses a prompt up to the first difference."""
-    shared = TEMPLATE.template.index("$")
+    name, line = content.load_eras()["medieval"]
+    start = TEMPLATE.template.replace("$era_line", line).replace("$era", name)
+    shared = start.index("$")
     assert shared > 400
     oskar = REQUEST["body"]["villager"] | {"id": "oskar", "name": "Oskar Fenn", "age": 61}
     prompts = [build_prompt(request("a", kind)) for kind in PRIORITY if kind != "idea"]  # that one has its own
     prompts.append(build_prompt(request("b") | {"villager": oskar}))
     assert len(set(prompts)) == len(prompts)
-    assert {p[:shared] for p in prompts} == {TEMPLATE.template[:shared]}
+    assert {p[:shared] for p in prompts} == {start[:shared]}
+
+
+def test_the_prompt_goes_with_the_era():
+    asked = REQUEST["body"]
+    later = asked | {"situation": asked["situation"] | {"era": "renaissance"}}
+    idea = IDEA | {"situation": IDEA["situation"] | {"era": "renaissance"}}
+    for prompt in (build_prompt(later), build_prompt(idea)):
+        assert "small renaissance island village" in prompt
+        assert "as the village enters a new age" in prompt
+        assert "medieval" not in prompt
+    unknown = asked | {"situation": asked["situation"] | {"era": "space_age"}}
+    assert build_prompt(unknown) == build_prompt(asked), "a sim that's newer than the brain"
 
 
 def test_the_prompt_names_the_family_without_husband_or_wife():

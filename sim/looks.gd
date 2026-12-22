@@ -88,6 +88,8 @@ static func doing(villager: Villager, world: RefCounted) -> String:
 		return "rest_ill"
 	if villager.activity == "forage":
 		return gathering(world.entities.get(villager.place) as Place)
+	if world.eras.is_celebrating(villager, world):
+		return "celebrate"
 	return BY_ACTIVITY.get(villager.activity, _busy_with(villager, world))
 
 
