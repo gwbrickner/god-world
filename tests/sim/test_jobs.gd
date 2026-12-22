@@ -22,6 +22,7 @@ var _targets: Dictionary
 func before_each() -> void:
 	var config := Content.load_object("config", "world")
 	config["starting_stock"] = {}
+	config["self_build"]["on"] = false
 	_targets = config["economy"]["stock_targets"]
 	_world = NewWorld.create(config)
 	assert_eq(NewWorld.populate(_world), "")

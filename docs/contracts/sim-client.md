@@ -113,3 +113,7 @@ Adding an optional field isn't a breaking change. Removing or renaming a field, 
 ### Fields (phase 7)
 
 #300, decision 0042. A snapshot carries `fields`: each field's `place` and `state` (`empty`, `planted`, `growing` or `ripe`), and `left` (food still to bring in) while it's ripe.
+
+### Building on their own (phase 7)
+
+#302, decision 0043. A project the villagers started themselves carries `self_started: true`. The god can cancel one (order `cancel_building`, whose target is a `project`), and turn self-building off or on (`stop_self_building`, `allow_self_building`).

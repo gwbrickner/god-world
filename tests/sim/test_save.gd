@@ -115,6 +115,8 @@ func test_save_format_v6() -> void:
 			{"key": "has_starting_stock", "value": "0", "type": "text"},
 			{"key": "requests_made", "value": "0", "type": "text"},
 			{"key": "save_version", "value": "10", "type": "text"},
+			{"key": "self_build_on", "value": "1", "type": "text"},
+			{"key": "self_build_stopped", "value": "{}", "type": "text"},
 			{"key": "tick", "value": "5", "type": "text"},
 			{"key": "world_id", "value": world.world_id, "type": "text"},
 		]

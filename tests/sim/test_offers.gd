@@ -120,9 +120,9 @@ func test_the_offer_says_what_the_village_lacks() -> void:
 	assert_eq(
 		_needs(),
 		[
-			"Food in the stores spoils, and there's no drying rack",
 			"The stores hold food for 3 days, and there's no field to grow more",
 			"Every house has a family in it, and none is free",
+			"Food in the stores spoils, and there's no drying rack",
 			(
 				"There are plenty of logs (156), but the nearest store, the food store, "
 				+ "is a long walk from the forest"

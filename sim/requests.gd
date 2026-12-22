@@ -105,9 +105,9 @@ func _has_turn(villager: Villager, world: RefCounted) -> bool:
 	return posmod(turn - first, adults.size()) < _offers_per_day
 
 
-## The buildings from the build menu that a villager can ask for. Not the ones that are
-## going up or asked for already, and none while the board is full or while they wait for
-## an answer about another building.
+## The buildings from the build menu that a villager can ask for. Not the ones they can put up
+## themselves (self_build.gd), that are going up or were asked for already. None while the
+## board is full or while they wait for an answer about another building.
 func _buildings_for(villager: Villager, menu: Dictionary, world: RefCounted) -> Array:
 	var asked := _open(BUILDING)
 	var is_waiting := asked.any(
@@ -119,7 +119,9 @@ func _buildings_for(villager: Villager, menu: Dictionary, world: RefCounted) -> 
 	for site: Place in Construction.sites(world):
 		taken.append(site.building)
 	return menu["targets"].filter(
-		func(target: Dictionary) -> bool: return target["id"] not in taken
+		func(target: Dictionary) -> bool:
+			var id: String = target["id"]
+			return id not in taken and not world.self_build.is_theirs(id, world)
 	)
 
 
@@ -142,8 +144,11 @@ func ask_for(villager: Villager, asked: Dictionary, world: RefCounted) -> bool:
 
 
 ## For a couple with no room to live together. If someone asked for a house already, they back
-## that. Nothing happens while one is going up, or when the board is full.
+## that. Nothing happens if the village can build one itself, while one is going up, or when
+## the board is full.
 func ask_for_house(a: Villager, b: Villager, world: RefCounted) -> void:
+	if world.self_build.is_theirs(HOUSE, world):
+		return
 	for request: Dictionary in _open(BUILDING):
 		if request["building"] == HOUSE:
 			back(a, request["id"])
@@ -234,7 +239,8 @@ func answer(id: String, reply: String, world: RefCounted) -> void:
 			var site := Construction.find_site(
 				request["building"], _place(request["near"], world), world
 			)
-			Construction.begin(request["building"], site, world)
+			var granted := Construction.begin(request["building"], site, world)
+			granted.project["askers"] = request["askers"].duplicate(true)
 			world.routine.work.hand_out_again(world)
 		"no":
 			board.erase(request)

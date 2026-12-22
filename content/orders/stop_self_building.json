@@ -1,0 +1,11 @@
+{
+  "id": "stop_self_building",
+  "label": "Stop building on their own",
+  "hint": "Villagers no longer start buildings by themselves. They ask first.",
+  "target": "none",
+  "can_wait": false,
+  "readback": {
+    "many": "stop starting buildings on their own",
+    "one": "stops starting buildings alone"
+  }
+}

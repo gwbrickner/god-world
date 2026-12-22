@@ -51,7 +51,7 @@ func setup(content: Dictionary) -> void:
 	spoil_factor = content.get("spoil_factor", 1.0)
 	label = content["label"]
 	position = Vector2(content["x"], content["z"])
-	radius = content["radius"]
+	radius = PackedFloat32Array([content["radius"]])[0]  # the same after a save and load
 	provides.assign(content["provides"])
 	is_store = content.get("stores", false)
 	_set_field(content.get("grows", ""), content.get("crop", {}))
@@ -145,6 +145,8 @@ func load_state(state: Dictionary) -> void:
 	setup(state)
 	for item: String in project.get("delivered", {}):  # new in #199
 		project["delivered"][item] = int(project["delivered"][item])
+	if "waits_since" in project:  # new in #372
+		project["waits_since"] = int(project["waits_since"])
 	stock.clear()
 	for item: String in state.get("stock", {}):  # new in #186
 		stock[item] = int(state["stock"][item])

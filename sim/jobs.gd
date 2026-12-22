@@ -64,6 +64,11 @@ static func farmer() -> String:
 	return _of_kind(FARM)
 
 
+## The trait that suits a job, or "".
+static func trait_for(job: String) -> String:
+	return "" if job.is_empty() else _jobs()[job].get("trait", "")
+
+
 ## The job of thinking up ideas, or "".
 static func scholar() -> String:
 	return _of_kind(THINK)
@@ -114,11 +119,13 @@ func hand_out(workers: Array, world: RefCounted) -> void:
 	_match(free, needed)
 
 
-## At most a part of the workers, so that someone still gathers.
+## At most a part of the workers, so that someone still gathers, and only for sites with something
+## to work with: until then, whoever gets that is worth more at their own work (#372).
 func _builders_needed(workers: Array, world: RefCounted) -> int:
 	var places := 0
 	for site: Place in Construction.sites(world):
-		places += int(Construction.kind(site.building)["workers"])
+		if Construction.has_material(site, world):
+			places += int(Construction.kind(site.building)["workers"])
 	return mini(places, int(workers.size() * _max_builder_share))
 
 
@@ -146,11 +153,20 @@ func _lowest_item(job: String, stock: Dictionary, world: RefCounted) -> String:
 		var item: String = Crafting.recipe(recipe)["outputs"].keys()[0]
 		if item not in world.stores.wanted() or Crafting.shops(recipe, world).is_empty():
 			continue
-		if Crafting.batches(recipe, stock) == 0:
+		if Crafting.batches(recipe, _spare_for_tools(world)) == 0:
 			continue
 		if best.is_empty() or _share(item, stock, world) < _share(best, stock, world):
 			best = item
 	return best
+
+
+## Tools come before the villagers' own buildings, but not before the god's (#372).
+static func _spare_for_tools(world: RefCounted) -> Dictionary:
+	var spare: Dictionary = world.stores.totals(world).duplicate()
+	var his := Construction.missing_everywhere(world, true)
+	for item: String in his:
+		spare[item] = spare.get(item, 0) - his[item]
+	return spare
 
 
 func _share(item: String, stock: Dictionary, world: RefCounted) -> float:
@@ -166,7 +182,9 @@ func _count_on(job: String, stock: Dictionary, world: RefCounted) -> void:
 		var about := Crafting.recipe(recipe)
 		if item not in about["outputs"]:
 			continue
-		var count := mini(_work_minutes / int(about["minutes"]), Crafting.batches(recipe, stock))
+		var count := mini(
+			_work_minutes / int(about["minutes"]), Crafting.batches(recipe, _spare_for_tools(world))
+		)
 		for input: String in about["inputs"]:
 			stock[input] -= count * int(about["inputs"][input])
 		stock[item] = stock.get(item, 0) + count * int(about["outputs"][item])
@@ -199,8 +217,7 @@ func _match(villagers: Array, needed: Array) -> void:
 
 ## Traits come in steps of 0.1, so having had the job only decides ties.
 func _suits(villager: Villager, job: String) -> float:
-	var trait_id: String = "" if job.is_empty() else _jobs()[job].get("trait", "")
-	return villager.traits.get(trait_id, 0.0) + (0.001 if villager.job == job else 0.0)
+	return villager.traits.get(trait_for(job), 0.0) + (0.001 if villager.job == job else 0.0)
 
 
 static func _jobs() -> Dictionary[String, Dictionary]:

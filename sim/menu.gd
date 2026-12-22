@@ -21,7 +21,11 @@ static func entries(
 		if kind["target"] == "building":
 			menu.append(Construction.menu_entry(kind, world))
 			continue
-		if kind["target"] != "none":
+		if kind["target"] == "project":
+			targets = Construction.sites(world)
+			if targets.is_empty():
+				continue
+		elif kind["target"] != "none":
 			targets = world.entities_of(kind["target"]).filter(
 				func(entity: RefCounted) -> bool:
 					return (
