@@ -112,6 +112,7 @@ func _give(kind: Dictionary, at: Vector2, count: int, world: RefCounted) -> Dict
 		var gift := {"id": "gift_%d" % _count, "x": at.x, "z": at.y}
 		gifts.append(gift.merged({"item": item, "count": how_many}))
 		names.append(Items.count_text(item, how_many))
+		world.favor.helped(how_many / float(kind["gives"][item]), item, at, world)
 	var near := _place_near(at, world)
 	var line := "The god left %s by %s" % [" and ".join(names), Wording.place(near.id, world)]
 	_tell("god_gift", line, at, [], [], near, world)
@@ -144,6 +145,7 @@ func _bless_field(field: Place, world: RefCounted) -> Dictionary:
 		return _no("That field is blessed already.")
 	if not world.farming.bless(field, _rules["harvest"], world):
 		return _no("Nothing grows there before spring.")
+	world.favor.helped(1.0, "", field.position, world)
 	var line := "The god blessed %s" % Wording.place(field.id, world)
 	_tell("blessing", line, field.position, [], [], field, world)
 	return _yes("%s. Its harvest will be bigger this year." % line)
@@ -153,6 +155,7 @@ func _bless_building(site: Place, world: RefCounted) -> Dictionary:
 	if site.is_built():
 		return _no("That's finished already.")
 	site.project["blessed_until"] = world.tick + int(_rules["build_hours"]) * MINUTES_PER_HOUR
+	world.favor.helped(1.0, "", site.position, world)
 	var line := "The god blessed the work on %s" % Wording.place(site.id, world)
 	_tell("blessing", line, site.position, Construction.builders_of(site, world), [], site, world)
 	return _yes("%s. It goes faster for a day." % line)

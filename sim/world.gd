@@ -63,6 +63,7 @@ const Cold := preload("res://cold.gd")
 const Courting := preload("res://courting.gd")
 const Entity := preload("res://entity.gd")
 const Farming := preload("res://farming.gd")
+const Favor := preload("res://favor.gd")
 const Households := preload("res://households.gd")
 const PathFinder := preload("res://path_finder.gd")
 const Powers := preload("res://powers.gd")
@@ -168,6 +169,7 @@ var wealth: Wealth
 var newcomers: Newcomers
 var water: Water
 var powers: Powers
+var favor: Favor
 var tiredness: Tiredness
 var accidents: Accidents
 var diet: Diet
@@ -244,6 +246,8 @@ func _init(config: Dictionary) -> void:
 	newcomers = Newcomers.new(config)
 	water = Water.new(config)
 	powers = Powers.new(config)
+	favor = Favor.new(config)
+	happened.connect(favor.on_happened)
 	tiredness = Tiredness.new(config)
 	accidents = Accidents.new(config)
 	diet = Diet.new(config)
@@ -294,6 +298,7 @@ func step() -> void:
 	requests.step(self)
 	light.step(self)
 	water.step(self)
+	favor.step(self)
 	belongings.step(self)
 	debts.step(self)
 	wealth.step(self)
@@ -466,6 +471,7 @@ func restore(saved: Dictionary) -> String:
 	newcomers.load_state(saved.get("newcomers", {}))  # new in #356
 	water.load_state(saved.get("water", {}))  # new in #350
 	powers.load_state(saved.get("powers", {}))  # new in #326
+	favor.load_state(saved.get("favor", {}))  # new in #327
 	if not ground.is_made():
 		ground.make(self)
 	guilds.masters = saved.get("guilds", {}).duplicate()  # new in #340

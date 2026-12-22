@@ -118,6 +118,9 @@ static func snapshot(world: RefCounted, speed: Speed) -> Dictionary:
 		body["festival"] = {"until_tick": world.eras.festival_until}
 	if world.weather.is_on:
 		body["weather"] = world.weather.describe(world)
+	var says: Array = world.favor.texts(world)
+	if not says.is_empty():
+		body["village_says"] = says
 	if not world.powers.gifts.is_empty():
 		body["gifts"] = world.powers.gifts
 	if world.water.is_on:
