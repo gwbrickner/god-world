@@ -51,7 +51,7 @@ godot --path art/look_test res://sheet.tscn -- --sheet=buildings   # shots/sheet
 
 The sheets are `buildings`, `houses`, `land`, `places`, `gather`, `dig`, `memory`, `people`,
 `people_any`, `people_at_work`, `moves`, `more_moves`, `walks`, `gestures`, `pairs`, `animals`,
-`animal_moves`, `scaffold`, `fire`, `weather`, `weather_trades`, `shore` and `items`.
+`animal_moves`, `scaffold`, `fire`, `weather`, `weather_trades`, `big_days`, `shore` and `items`.
 
 Keys: 1 to 7 change the view, S the season, W the weather, T the time of day, and Space
 steps through all of them. More arguments: `--look=winter,storm,night`,
@@ -88,6 +88,7 @@ With 30 different houses, an earlier version of this village took the same time.
 | `look_test.gd` | The scene: ground, house, yard, trees, village, views |
 | `small_village.gd` | What stands in the small village, and who lives there |
 | `model_set.gd` | Puts a model in the scene: paint, levels of detail, wind |
+| `big_days.gd`, `big_days.json` | Puts up a wedding, a festival or a funeral, on any ground. `big_day_checks.gd` checks it |
 | `people.gd`, `people.json` | Puts together a villager: size, trade, clothes, hair, colours and pose |
 | `animals.gd`, `animals.json` | Puts an animal in the scene: its coat, what it's doing, hen or rooster. Leans it with a slope |
 | `sheet.gd`, `sheet_*.json` | The contact sheets |
@@ -287,6 +288,31 @@ nobody, also no child, nearer than 0.75 metres to the middle, because the stones
 side by side don't flicker together.
 
 `first_day.tscn` with `--night` shows the first night round it: `shots/first_night.jpg`.
+
+## A wedding, a festival or a funeral
+
+```gdscript
+var days := BigDays.new(_models)
+var feast := days.put_up(self, "festival", well, height_at)      # and feast.queue_free() afterwards
+BigDays.hang(_models, self, "lanterns", from, to, 0.3)            # or "garland", or "pennants"
+```
+
+What stands where is in `big_days.json`, seen from the middle, which is the well or the grave. For
+each day it has the things, the strings between them, places for lamps, and the people the pictures
+have. A place for somebody is either a point, or a marked spot on one of the things: `[2, "seat_3"]`
+is the third seat on the third thing, and `spot` says where that is.
+
+- **On a slope:** `height_at(x, z)` gives the ground's height. Tables, benches and the stage stay level
+  on the highest ground under them, and their legs go on below it. That's enough for ground that rises
+  one metre in four. The check without a window tries every day on ground like that.
+- **Strings** hang in a curve, over everyone's heads. `slack` is how far down the middle hangs.
+- **Colours:** `paper_lantern`, `pennant` and `banner_cloth` have a part for each of `red`, `yellow`,
+  `blue` and `green`. Show only one of them.
+- **Later or gone:** the food on `long_table` and the flames of `candles` are parts of their own.
+- **Wreaths** are `{"wreath": {"model": "wreath"}}` on a person. Under a hood they stay off.
+
+`-- --day=festival --shots=festival` saves `shots/festival.jpg`, and it's the same with `wedding` and
+`funeral`. `--look=summer,clear,night` changes the hour, and `--rolling` makes the ground roll.
 
 ## Let the animals move
 

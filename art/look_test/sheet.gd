@@ -165,6 +165,7 @@ const FILES: Array[String] = [
 	"res://sheet_gestures.json",
 	"res://sheet_fire.json",
 	"res://sheet_weather.json",
+	"res://sheet_big_days.json",
 ]
 
 var _sheets := _all_sheets()
@@ -258,6 +259,14 @@ func _show_tile(tile: Array) -> void:
 				)
 			elif thing.has("pair"):
 				model = _pair(thing, spot)
+			elif thing.has("string"):
+				var string: Array = thing["string"]
+				var ends: Array[Vector3] = []
+				for end: Array in string.slice(1, 3):
+					ends.append(Vector3(end[0], end[1], end[2]))
+				model = BigDays.hang(_models, _stage, string[0], ends[0], ends[1], string[3])
+			elif thing.has("banner"):
+				model = BigDays.banner(_models, _stage, thing["banner"], spot)
 			elif thing.has("animal"):
 				model = _animals.place(_stage, thing["animal"], spot, thing["turn"])
 			else:
