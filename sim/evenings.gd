@@ -56,8 +56,11 @@ func _comes(villager: Villager, world: RefCounted) -> bool:
 		villager.evening_day = today
 		var luck := Ageing.roll(villager.id, "evening %d" % today, world)
 		villager.is_out = (
-			world.habits.has(villager, "go_to", WELL, _from, _until)
-			or luck < chance(villager, world)
+			not world.weather.is_storming()
+			and (
+				world.habits.has(villager, "go_to", WELL, _from, _until)
+				or luck < chance(villager, world)
+			)
 		)
 	return villager.is_out
 
@@ -76,9 +79,12 @@ func chance(villager: Villager, world: RefCounted) -> float:
 			)
 	)
 	return (
-		_rules["chance"]
-		+ _rules["lonely_chance"] * lonely
-		+ (_rules["friend_chance"] if has_friend else 0.0)
+		(
+			_rules["chance"]
+			+ _rules["lonely_chance"] * lonely
+			+ (_rules["friend_chance"] if has_friend else 0.0)
+		)
+		* world.weather.evening_factor()
 	)
 
 

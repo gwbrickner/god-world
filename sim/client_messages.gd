@@ -94,6 +94,8 @@ static func snapshot(world: RefCounted, speed: Speed) -> Dictionary:
 	var requests: Array = world.requests.describe(world)
 	if not requests.is_empty():
 		body["requests"] = requests
+	if world.weather.is_on:
+		body["weather"] = world.weather.describe(world)
 	var fields := Farming.describe(world)
 	if not fields.is_empty():
 		body["fields"] = fields
