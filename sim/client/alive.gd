@@ -151,7 +151,8 @@ func settle(plants: Plants) -> void:
 			lights.append(spot)
 	var places := drifts.map(_on_ground)
 	var glows := lights.map(func(at: Vector2) -> Array[Vector3]: return _on_ground([at]))
-	var now := [places, glows, _sea_spots(roundi(FISH * share))]
+	var fish := _sea_spots(roundi(FISH * share))
+	var now := [places, glows, [fish]]
 	if now == _places:
 		return
 	_places = now
@@ -166,10 +167,19 @@ func settle(plants: Plants) -> void:
 		_nodes.append(life.bees(places[i], i + 1))
 	for i in glows.size():
 		_nodes.append(life.fireflies(glows[i], i + 1))
-	if not now[2].is_empty():
-		_nodes.append(life.fish(now[2]))
+	if not fish.is_empty():
+		_nodes.append(life.fish(fish))
 	for node in _nodes:
 		add_child(node)
+
+
+## Whether any small life has its place there.
+func is_at(area: Rect2) -> bool:
+	for kind: Array in _places:
+		for spots: Array in kind:
+			if spots.any(func(at: Vector3) -> bool: return area.has_point(Vector2(at.x, at.z))):
+				return true
+	return false
 
 
 ## Once a frame. `people` is where everybody is who can be seen, by villager id, and `sizes`

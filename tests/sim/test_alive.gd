@@ -106,8 +106,8 @@ func test_butterflies_are_over_flowers_and_not_too_many() -> void:
 			if other != spots:
 				assert_gt(spots[0].distance_to(other[0]), 15.9)
 	assert_between(places[1].size(), 3, 9)
-	assert_between(places[2].size(), 3, 5, "fish")
-	for at: Vector3 in places[2]:
+	assert_between(places[2][0].size(), 3, 5, "fish")
+	for at: Vector3 in places[2][0]:
 		assert_lt(_model.hills.height_at(at.x, at.z), at.y - 0.3)
 	var nodes := _view._alive._nodes.duplicate()
 	_view._alive.settle(_view._plants)
@@ -251,6 +251,7 @@ func test_a_hill_grows_without_making_anything_anew() -> void:
 	var ground: Node = _view._ground
 	var squares := _view._plants._drawn.duplicate(true)
 	var land: ImageTexture = _view._land
+	var paths: int = _model.worn.version
 	var before: float = _view.place_shapes["home"].position.y
 	_raise([1829, 1830, 1831, 1889, 1890, 1891], 120)
 	for i in 30:
@@ -263,9 +264,24 @@ func test_a_hill_grows_without_making_anything_anew() -> void:
 	assert_almost_eq(_view.place_shapes["home"].position.y, 1.2, 0.02)
 	assert_almost_eq(_view.gifts.shapes["g"].position.y, 1.2, 0.05)
 	assert_eq(_view._ground, ground)
+	assert_eq(_model.worn.version, paths, "nobody has walked there")
 	assert_eq(_view._land, land, "the same picture, with other heights")
 	_view._plants.finish()
 	assert_eq(_view._plants._drawn, squares, "plants go along in their shader")
+
+
+func test_plants_go_where_the_land_sinks_under_the_sea() -> void:
+	_meadow()
+	var at := Vector2(45.0, 1.0)  # near the shore, in the middle of cell 1852
+	assert_false(_view._plants._is_low(at))
+	_raise([1851, 1852, 1853, 1791, 1792, 1793, 1911, 1912, 1913], -200)
+	for i in 70:
+		_view._process(0.1)
+	_view._plants.finish()
+	assert_true(_view._plants._is_low(at))
+	for plants: Array in _view._plants._kept.values():
+		for plant: Object in plants:
+			assert_gt(plant.at.distance_to(at), 1.0)
 
 
 func test_a_hill_is_there_at_once_in_fast_speed() -> void:

@@ -125,7 +125,6 @@ var _kept: Dictionary[Vector2i, Array] = {}  # square -> the plants that are dra
 var _beside_walls := {}  # place id -> the footprint that its plants were put along
 var _low := PackedByteArray()  # where there's sea or beach
 var _hills_version := -1
-var _hills_settled := 0
 var _has_other_trees := false
 var _look := {}
 var _drift_spots := []  # for each drift of flowers, some spots in it
@@ -569,13 +568,9 @@ func _mark_taken(walls: Dictionary, busy: Array[Rect2]) -> Dictionary:
 	if _hills_version != _hills.version:
 		_hills_version = _hills.version
 		_find_low_ground()
-		_hills_settled = _hills.settled
 		for square: Vector2i in _all.keys() + _kept.keys():
 			squares[square] = true
 			_stale[square] = true  # every plant stands at another height
-	if _hills_settled != _hills.settled:  # the plants went along, but some may be in water now
-		_hills_settled = _hills.settled
-		squares.merge(_look_for_water(_hills.settled_at))
 	var areas := {}
 	for area: Rect2 in walls.values() + busy:
 		areas[area] = true
@@ -621,8 +616,11 @@ func _is_low(at: Vector2) -> bool:
 	return at.length() > _radius or _hills.height_at(at.x, at.y) < Hills.SEA_LEVEL + ABOVE_SEA
 
 
-## Returns the squares where land has become water, or the other way round.
-func _look_for_water(area: Rect2) -> Dictionary:
+## The land has come to rest there. The plants went along by themselves, but some may stand in
+## water now, or water has become land. Returns whether that's so, and then grow() is needed.
+func look_for_water(area: Rect2) -> bool:
+	if _low.is_empty():
+		return false
 	var squares := {}
 	var low := _cell_of(area.position)
 	var high := _cell_of(area.end)
@@ -633,7 +631,8 @@ func _look_for_water(area: Rect2) -> Dictionary:
 			if _low[row * WIDE + column] != is_low:
 				_low[row * WIDE + column] = is_low
 				squares[_square_of(at)] = true
-	return squares
+	_to_do.merge(squares)
+	return not squares.is_empty()
 
 
 static func _half() -> Vector2:

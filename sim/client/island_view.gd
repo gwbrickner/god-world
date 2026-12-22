@@ -434,6 +434,12 @@ func _follow_land() -> void:
 			if area.has_point(Vector2(shape.position.x, shape.position.z)):
 				_stand_on_ground(shape)
 	gifts.stand(_model)
+	if hills.moving.has_area():
+		return
+	if _plants.look_for_water(area):
+		_planted = []
+	if _alive.is_at(area):
+		_alive.settle(_plants)
 
 
 ## From 0 to 1, for weaker graphics cards.
@@ -611,7 +617,6 @@ func _plant() -> void:
 	var now := [
 		_model.static_version,
 		_model.hills.version,
-		_model.hills.settled,
 		_model.worn.version,
 		_growing(),
 		project_shapes.keys(),
