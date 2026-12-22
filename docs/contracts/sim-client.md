@@ -83,7 +83,7 @@ The inspector asks only when Graeson opens it, and again each game minute while 
 
 - `set_speed` with `mode: fast` and no `until` is a toggle that stays on until a `set_speed` with `mode: normal`.
 - `until` can be `{"next": "morning"}` (06:00), `{"next": "season"}`, or `{"days": N}` (1 to 40). The sim works out `until_tick` and returns to normal when it gets there.
-- A client can't ask for idle. The world goes idle on its own when the last client disconnects, and that cancels any fast-forward. The first client to connect brings it back to normal.
+- A client can't ask for idle. The world goes idle on its own when the last client disconnects, and that cancels any fast-forward. The first client to connect brings it back to normal. Clients whose `hello` says `kind: "watcher"` (programs such as the phone-alert watcher, #294) don't count: with only watchers connected the world goes idle, and a watcher connecting doesn't wake it.
 - With several clients connected, the last `set_speed` wins. Everyone sees the change in the next snapshot.
 
 ### Commands (phase 3)

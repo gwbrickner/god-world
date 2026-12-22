@@ -17,9 +17,10 @@
     "kind": {
       "enum": [
         "pc",
-        "panel"
+        "panel",
+        "watcher"
       ],
-      "description": "which viewer this is (decision 0036). Left out means pc."
+      "description": "which viewer this is (decision 0036). Left out means pc. `watcher` is a program, not a person (#294): it doesn't count as watching, so the world still goes idle with only watchers connected, and it gets no recap."
     },
     "last_seen_tick": {
       "type": "integer",

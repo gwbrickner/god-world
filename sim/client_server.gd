@@ -30,7 +30,9 @@ const HEARTBEAT_SECONDS := 10.0
 const NEWS_DAYS := 7
 
 ## What a hello can say it is (decision 0036). Left out means the PC client.
-const KINDS := ["pc", "panel"]
+## A watcher is a program, such as the phone alerts (#294). Nobody watches through it.
+const KINDS := ["pc", "panel", "watcher"]
+const WATCHER := "watcher"
 
 ## Room for the messages sent on connecting. Snapshots never queue up.
 const OUTBOUND_BUFFER_BYTES := 1 << 20
@@ -51,6 +53,7 @@ class Client:
 	extends RefCounted
 	var peer := WebSocketPeer.new()
 	var greeted := false
+	var is_watcher := false  # it doesn't keep the world awake
 	var static_text := ""  # the world_static body they have
 	var graves := 0  # how many they know of
 	var families_text := ""  # the families body they have
@@ -131,11 +134,15 @@ func send_if_open(client: Client, type: String, body: Dictionary) -> void:
 		send(client, type, body)
 
 
-## Clients that have said hello and are still there.
+## Clients that have said hello and are still there, without watchers.
 func _watching_count() -> int:
 	var count := 0
 	for client in _clients:
-		if client.greeted and client.peer.get_ready_state() == WebSocketPeer.STATE_OPEN:
+		if (
+			client.greeted
+			and not client.is_watcher
+			and client.peer.get_ready_state() == WebSocketPeer.STATE_OPEN
+		):
 			count += 1
 	return count
 
@@ -213,10 +220,11 @@ func _on_hello(client: Client, body: Dictionary, world: RefCounted) -> String:
 	):
 		return "bad hello"
 	client.greeted = true
+	client.is_watcher = body.get("kind", "") == WATCHER
 	_speed.set_client_count(_watching_count())
 	send(client, "welcome", Messages.welcome(world, _speed, _max_snapshots_per_second))
 	client_joined.emit(client)
-	if "last_seen_tick" in body:
+	if "last_seen_tick" in body and not client.is_watcher:
 		client_returned.emit(world, client, int(body["last_seen_tick"]))
 	return ""
 
