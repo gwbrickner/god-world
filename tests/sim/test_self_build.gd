@@ -72,6 +72,21 @@ func test_they_start_only_what_they_can_afford() -> void:
 	assert_false(_world.self_build._can_afford("house", _world), "the field gets some of that wood")
 
 
+func test_tools_come_before_their_own_buildings_and_not_before_his() -> void:
+	_give({"wood": 4, "stone": 2})
+	_start()
+	var field: Place = _world.entities["field_1"]
+	assert_eq(Construction._fetchable(field, {"wood": 10}, _world), ["wood"], "nowhere to make any")
+	Construction.begin("workshop", Vector2(-14, -20), _world).finish(
+		Construction.kind("workshop")["place"]
+	)
+	assert_eq(Construction._fetchable(field, {"wood": 10}, _world), [])
+	var jobs: RefCounted = _world.routine.work._jobs
+	assert_eq(jobs._lowest_item("toolmaker", {}, _world), "tool")
+	_order("build", "house")
+	assert_eq(jobs._lowest_item("toolmaker", {}, _world), "", "his house needs all the wood")
+
+
 func test_nobody_is_called_to_a_site_that_waits_for_material() -> void:
 	_order("build", "workshop")
 	var jobs: RefCounted = _world.routine.work._jobs
