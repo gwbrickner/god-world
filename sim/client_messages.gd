@@ -59,6 +59,9 @@ static func world_static(world: RefCounted) -> Dictionary:
 		known["x"] = place.position.x
 		known["z"] = place.position.y
 		known["provides"] = place.provides
+		known["look"] = place.look
+		if "amount" in place.resource:
+			known["amount"] = int(place.resource["amount"])
 		if not place.building.is_empty():
 			known.merge({"building": place.building, "w": place.w, "d": place.d})
 		places.append(known)

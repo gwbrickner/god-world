@@ -289,6 +289,7 @@ func spawn(kind: String, id: String) -> Entity:
 	entity.id = id
 	entities[id] = entity
 	if entity is Place:
+		entity.look = Place.look_from("%s %s" % [world_id, id])
 		_new_places.append(entity)
 	return entity
 

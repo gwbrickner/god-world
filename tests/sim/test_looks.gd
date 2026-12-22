@@ -1,10 +1,12 @@
 extends GutTest
 ## What the app gets to draw people with (#382).
 
+const Construction := preload("res://construction.gd")
 const Content := preload("res://content.gd")
 const Looks := preload("res://looks.gd")
 const Messages := preload("res://client_messages.gd")
 const NewWorld := preload("res://new_world.gd")
+const Place := preload("res://place.gd")
 const Villager := preload("res://villager.gd")
 const World := preload("res://world.gd")
 
@@ -148,6 +150,31 @@ func test_looks_are_saved_and_an_older_save_gets_the_same_ones_every_time() -> v
 			_world.entities_of("villager").map(func(v: Villager) -> Dictionary: return v.looks)
 		)
 	assert_eq(given[0], given[1])
+
+
+func test_a_building_keeps_its_look() -> void:
+	var site := Construction.begin("house", Vector2(20, 20), _world)
+	var shown := Construction.describe(site, _world)
+	assert_eq(shown["look"], site.look)
+	assert_eq(shown["cost"].keys(), ["wood", "stone"])
+	assert_eq(shown["delivered"], {})
+	var before := site.look
+	site.finish(Construction.kind("house")["place"])
+	var state: Dictionary = JSON.parse_string(JSON.stringify(site.save_state()))
+	var copy := Place.new()
+	copy.id = site.id
+	copy.load_state(state)
+	assert_eq(copy.look, before)
+	state.erase("look")
+	copy.load_state(state)
+	for models in range(1, 9):
+		assert_eq(copy.look % models, site.id.hash() % models, "the same face as before")
+
+
+func test_clients_know_how_much_a_gathering_place_holds() -> void:
+	for place: Dictionary in Messages.world_static(_world)["places"]:
+		assert_eq("amount" in place, "amount" in _world.entities[place["id"]].resource)
+		assert_between(place["look"], 0, 999)
 
 
 func test_clients_get_the_body_that_goes_with_the_age() -> void:
