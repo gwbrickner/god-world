@@ -6,7 +6,15 @@ nothing in `sim/` uses it.
 
 **What it shows:** a thatched house, trees, two villagers, a yard and a garden, in four
 seasons, three kinds of weather and three times of day. It's always the same set of
-models. `--village` adds 29 more homes.
+models. `--village` adds 29 more homes round a well, and `--small-village` shows a small
+village instead: three houses, a store, a workshop and a field round their well, and fifteen
+people who are all busy with something.
+
+## The slide show
+
+Double-click `slideshow.cmd` on a Windows PC with Godot 4.7. Ten views, six seconds each, with a
+slow camera, over and over. The arrow keys go on and back, and Esc ends it. Which views, in what
+order and where the camera goes is in `slideshow.json`.
 
 ## Run it
 
@@ -17,7 +25,25 @@ godot --path art/look_test -- --village --shots         # the picture of the vil
 godot --path art/look_test -- --village --times=village # frame times in six kinds of weather
 ```
 
-Keys: 1 to 5 change the view, S the season, W the weather, T the time of day, and Space
+The first day of the world, on the beach where the first families landed, is a scene of its own:
+
+```bash
+godot --path art/look_test res://first_day.tscn -- --shots       # shots/first_day.jpg and first_day_people.jpg
+godot --path art/look_test res://slideshow.tscn -- --page        # shots/slideshow.jpg, every slide on one page
+```
+
+Contact sheets show the models side by side with their names, and a villager for scale:
+
+```bash
+godot --path art/look_test -- --small-village --shots              # shots/small_village.jpg and small_village_people.jpg
+godot --path art/look_test -- --small-village --evening --look=winter,clear,dusk --shots   # everyone round the well
+godot --path art/look_test res://sheet.tscn -- --sheet=buildings   # shots/sheet_buildings.jpg
+```
+
+The sheets are `buildings`, `houses`, `land`, `places`, `gather`, `dig`, `memory`, `people`,
+`people_any`, `people_at_work`, `animals`, `shore` and `items`.
+
+Keys: 1 to 7 change the view, S the season, W the weather, T the time of day, and Space
 steps through all of them. More arguments: `--look=winter,storm,night`,
 `--house=house_03`, `--gold` (roofs in golden straw) and `--clay` (shapes only).
 
@@ -30,19 +56,19 @@ parts, spots, levels of detail, paints and number of triangles.
 ## Frame times
 
 On Graeson's PC (RTX 4060 Ti), 1920 by 1080, 4x MSAA, shadows on, 400 frames each. In
-view: 30 different houses, 31 people and 265 trees. The goal is under 8 ms.
+view: 30 homes made from the 8 different houses, 31 people and 258 trees. The goal is
+under 8 ms.
 
 | Season, weather, time | ms a frame |
 | --- | --- |
-| summer, clear, noon | 5.03 |
-| summer, storm, noon | 5.20 |
-| summer, clear, night | 5.23 |
-| autumn, storm, night | 5.20 |
-| winter, clear, noon | 4.72 |
-| winter, storm, night | 4.86 |
+| summer, clear, noon | 5.19 |
+| summer, storm, noon | 5.34 |
+| summer, clear, night | 5.37 |
+| autumn, storm, night | 5.27 |
+| winter, clear, noon | 4.85 |
+| winter, storm, night | 4.96 |
 
-Six houses are in git. The other 24 are built for this test only, because each is 1 MB:
-`models/house.py -- models 7 30`. With only six built, the village repeats them.
+With 30 different houses, an earlier version of this village took the same time.
 
 ## What's here
 
@@ -50,27 +76,71 @@ Six houses are in git. The other 24 are built for this test only, because each i
 | --- | --- |
 | `palette.json` | Every colour, the art bible's. `order` is each paint's column in the palette texture: only ever add to its end |
 | `look_test.gd` | The scene: ground, house, yard, trees, village, views |
+| `small_village.gd` | What stands in the small village, and who lives there |
 | `model_set.gd` | Puts a model in the scene: paint, levels of detail, wind |
+| `people.gd`, `people.json` | Puts together a villager: size, trade, clothes, hair, colours and pose |
+| `animals.gd`, `animals.json` | Puts an animal in the scene: its coat, its pose, hen or rooster |
+| `sheet.gd`, `sheet_*.json` | The contact sheets |
+| `first_day.gd`, `first_day.json` | The first day: the beach, the sea, the wreck, the first families and their footprints |
+| `slideshow.gd`, `slideshow.json` | The slide show |
+| `ground_map.gd` | Worn trails and the shade beside walls, in one small texture for the ground |
 | `mood.gd` | Season, weather and time of day: numbers and colours that blend |
 | `paints.gd` | The two materials everything shares, and the palette texture they read |
 | `weather_fall.gd` | Rain, snow, petals and falling leaves |
 | `scatter.gd` | Where the grass, flowers, bushes and stones go |
 | `shapes.gd` | The ground's shape |
-| `models/` | The models: a `.py` script makes each `.glb`, from the parts in `kit.py`. `shell.py` has walls, roofs, doors and windows for every building |
+| `models/` | The models: a `.py` script makes each `.glb`, from the parts in `kit.py`. `shell.py` has walls, roofs, doors and windows for every building. `house.py`, `works.py` (store, workshop, bakery, rack), `land.py` (field, pen, building site) and `places.py` (well, graves, monument) use them. `nature.py` makes the places where people gather, `shore.py` the wreck, the boat and crates, `animals.py` the animals, and `items.py` small things. `people.py` makes the villagers |
 | `models/models.json` | What each model is, for the check |
-| `shaders/` | The painted feel (`paint.gdshaderinc`), shared by the models and the ground, and the sky |
+| `shaders/` | The painted feel (`paint.gdshaderinc`), shared by the models and the ground, the sky, and the beach and the sea |
 | `shots/` | The latest pictures |
 
 ## Make a model
 
 A script builds from `kit.Building(name)`: `.part("walls")` starts a part, `.spot("door", ...)`
 marks a place, and `.finish(folder, budget=...)` writes the three levels of detail. Add the
-model to `models.json`, and the check tells you what doesn't fit.
+model to `models.json`, and the check tells you what doesn't fit. A model with
+states, like a field, has all of them in one file, and `models.json` lists them: the game shows
+one at a time.
+
+## Show how much is left
+
+Berries, nuts, mushrooms, fish, shells, reeds, clay, stone and ore each have a model with the
+parts `full`, `half` and `low`. Show one of them and hide the other two. The rest of the model,
+like the bushes themselves, always shows. Places by the water have a part `water` for where the
+game has none of its own. Hide it where it does. Its far side is straight, so it meets the sea.
+`shore.glb` is a long beach for pictures only.
+
+## Make a villager
+
+There are four bodies (`adult`, `elder`, `child`, `small_child`), each with its own bones and
+with every garment, haircut, hat, tool and load as a part. `People.place` takes a dictionary
+and shows only the parts that person has:
+
+```gdscript
+_people.place(self, {"trade": "farmer", "cut": "dress", "hair": "hair_bun", "skin": 1,
+    "top": "clothes_cool", "family": "green", "pose": "bend"}, Vector3.ZERO)
+```
+
+Skin, hair, clothes and the family's colour are set for each person, so everybody shares the same
+meshes and the same material. What a trade wears and how a pose bends the bones is in
+`people.json`: a new trade or pose needs no code. Poses stand still for now.
+
+Anyone can hold anything from `items.py`, whatever their trade, or wear a wreath:
+
+```gdscript
+{"trade": "", "with": "none", "pose": "carry", "item": {"model": "food", "parts": ["basket", "fish"]}}
+```
+
+## Items
+
+Each item in `content/items` has a model of the same name. Its part `carried` is what one person
+carries, and `stack` is a pile of it on the ground: show one of them. `food` is a `basket`, plus
+one of `berries`, `nuts`, `mushrooms`, `fish`, `crops` or `meat`.
 
 ## Made with
 
 - Godot 4.7.2, Forward+ renderer. The soft darkening where things touch (SSAO)
   needs Forward+.
 - Blender 5.3.1. To rebuild a model, from this folder:
-  `blender --background --factory-startup --python models/house.py -- models 1 6`
+  `blender --background --factory-startup --python models/house.py -- models 1 8`
 - Everything is our own work. No outside assets.
