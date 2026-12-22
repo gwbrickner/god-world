@@ -70,7 +70,7 @@ func _write(title: String, entries: Array, model: ViewModel) -> void:
 		var entry: Dictionary = entries[i]
 		var date: String = entry["date"]
 		var part := (
-			"[color=gray]%s[/color]\n%s"
+			"[color=#6a4f38]%s[/color]\n%s"
 			% [People.plain(date.left(1).to_upper() + date.substr(1)), People.plain(entry["text"])]
 		)
 		var about: Array = entry.get("villager_ids", [])

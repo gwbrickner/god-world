@@ -7,6 +7,7 @@ signal given(text: String)
 signal answered(command_id: String, confirmed: bool)
 signal dismissed(command_id: String)
 
+const Cozy := preload("res://client/cozy.gd")
 const ViewModel := preload("res://client/view_model.gd")
 
 const WIDTH := 520.0
@@ -14,37 +15,48 @@ const MAX_LENGTH := 500  # as in the command schema
 
 var open_button := Button.new()
 var input := LineEdit.new()
+var say := Button.new()
 var confirm := Button.new()
 var cancel := Button.new()
 var close := Button.new()
 
 var _text := Label.new()
 var _shown_id := ""
+var _nothing := StyleBoxEmpty.new()
 
 
 func _init() -> void:
-	custom_minimum_size.x = WIDTH
 	open_button.text = "Give a command (Enter)"
 	open_button.pressed.connect(open)
 	input.max_length = MAX_LENGTH
 	input.visible = false
 	input.text_submitted.connect(submit)
+	input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	say.text = "Say it"
+	say.pressed.connect(func() -> void: submit(input.text))
 	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	confirm.text = "Confirm"
 	cancel.text = "Cancel"
+	confirm.theme_type_variation = Cozy.YES
+	cancel.theme_type_variation = Cozy.NO
+	Cozy.give_icon(confirm, "answers", "yes_light")
+	Cozy.give_icon(cancel, "answers", "no_light")
 	close.text = "Close"
 	confirm.pressed.connect(func() -> void: answered.emit(_shown_id, true))
 	cancel.pressed.connect(func() -> void: answered.emit(_shown_id, false))
 	close.pressed.connect(func() -> void: dismissed.emit(_shown_id))
 	var buttons := HBoxContainer.new()
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
-	for button: Button in [open_button, confirm, cancel, close]:
+	for button: Button in [open_button, say, confirm, cancel, close]:
 		button.focus_mode = Control.FOCUS_NONE  # so Enter can't confirm by accident
-		if button != open_button:
+		if button not in [open_button, say]:
 			buttons.add_child(button)
 	var rows := VBoxContainer.new()
-	for row: Control in [_text, buttons, input, open_button]:
+	var line := HBoxContainer.new()
+	line.add_child(input)
+	line.add_child(say)
+	for row: Control in [_text, buttons, line, open_button]:
 		rows.add_child(row)
 	add_child(rows)
 
@@ -79,6 +91,14 @@ func show_commands(model: ViewModel) -> void:
 	confirm.visible = status == "planned" and not is_answered
 	cancel.visible = confirm.visible
 	close.visible = status in ["failed", "carried_out"]
+	say.visible = input.visible
+	# Only a button until there's something to say or to read.
+	var is_folded := command.is_empty() and not input.visible
+	custom_minimum_size.x = 0.0 if is_folded else WIDTH
+	if is_folded:
+		add_theme_stylebox_override("panel", _nothing)
+	else:
+		remove_theme_stylebox_override("panel")
 
 
 ## What's in the box, for tests.

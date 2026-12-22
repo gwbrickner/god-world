@@ -2,6 +2,7 @@ extends PanelContainer
 ## "While you were away": what the brain wrote about the time since this PC last saw the world.
 ## Stays until it's closed.
 
+const Cozy := preload("res://client/cozy.gd")
 const ViewModel := preload("res://client/view_model.gd")
 
 const WIDTH := 440.0
@@ -19,10 +20,10 @@ func _init() -> void:
 	grow_horizontal = Control.GROW_DIRECTION_BOTH
 	offset_left = -WIDTH / 2.0
 	offset_right = WIDTH / 2.0
-	offset_top = 16.0
+	offset_top = 120.0  # below the time and the speeds
 	var title := Label.new()
 	title.text = TITLE
-	title.add_theme_font_size_override("font_size", 20)
+	title.theme_type_variation = Cozy.TITLE
 	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	close.text = "Close"
 	close.focus_mode = Control.FOCUS_NONE

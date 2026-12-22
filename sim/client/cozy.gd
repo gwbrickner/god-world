@@ -30,8 +30,10 @@ const BOARD := "Board"
 const NOTE := "Note"
 const RIBBON := "Ribbon"
 
-## The frames are drawn for a big window. This much of their inner room is enough here.
+## The frames are drawn for a big window. This much of their inner room is enough here. Paper
+## has a line on it that text has to stay clear of.
 const ROOM := 0.75
+const PAPER_ROOM := 0.95
 
 
 ## `bigger` makes all text that much larger.
@@ -150,8 +152,9 @@ static func _add_bars(made: Theme) -> void:
 
 static func _box(name: String) -> StyleBoxTexture:
 	var box := Frames.box(name)
+	var room := PAPER_ROOM if name == "paper" else ROOM
 	for side in 4:
-		box.set_content_margin(side, box.get_content_margin(side) * ROOM)
+		box.set_content_margin(side, box.get_content_margin(side) * room)
 	return box
 
 

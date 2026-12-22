@@ -84,6 +84,7 @@ func _ready() -> void:
 	add_child(view)
 	add_child(portraits)
 	village_column.requests.portraits = portraits
+	inspector.portraits = portraits
 	add_child(_build_panels())
 
 
