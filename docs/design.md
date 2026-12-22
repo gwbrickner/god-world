@@ -32,7 +32,7 @@ These are settled as of the first planning session.
 | Danger | Medium: people can die, but disasters are survivable and give warning |
 | Evolution | Tech tree in data files, plus villager inventions through the request board |
 | Starting era | Medieval |
-| Art style | Cute low-poly |
+| Art style | Cozy low-poly storybook island in bold colours that change with the seasons, and a parchment panel, built to look like a real game, not AI-made (`docs/art-bible.md`, decisions 0044 and 0047) |
 | The god | Villagers know you exist |
 | God powers | Unlimited, with no energy or cooldowns |
 | Free will | Villagers can push back on commands, and you can punish them for it |
@@ -67,7 +67,7 @@ The world simulation lives on the server and never stops. The PC app and phone p
 | Fast-forward | 10 to 30 real minutes | Long build projects, waiting out a winter |
 | Time skip | seconds | Jumping years ahead, era transitions |
 
-Proposed calendar: short years of 4 seasons x 10 days. At normal speed a year is about 80 real hours, so a 60-year life takes months of real time instead of decades, and fast-forward makes generations pass in weeks. Villagers age a year every season, four times as fast as the calendar, so a childhood takes about 8 real days at normal speed (decision 0039).
+Proposed calendar: short years of 4 seasons x 10 days. At normal speed a year is about 80 real hours, so a 60-year life takes months of real time instead of decades, and fast-forward makes generations pass in weeks. Villagers age a year every season, four times as fast as the calendar, so a whole childhood (0 to 16) takes about 13 real days at normal speed (decision 0039).
 
 ### The thought budget
 
@@ -281,10 +281,12 @@ Each phase ends with something you can actually watch run. Save and load exist f
    - Scope (decision 0028): wood, stone, clay, food, fibre and ore at spots that regrow slowly; food is eaten from the store, and an empty store sends villagers foraging; jobs by rule with Graeson's override; work hours; slower walking; house, storehouse, drying rack and workshop as projects, which villagers can also propose for Graeson to approve; the workshop makes tools.
    - Done when: over 7 game days on staging with the real model, everyone works their hours, stock rises and falls without going wrong, food runs low once and they forage, regrowth shows, an ordered building gets built and a villager proposal reaches Graeson (decision 0028).
 6. **Request board and phone panel**, plus scholars and thinking by personality (decision 0034), the "while you were away" recap and a simple 2D map. The panel has a cozy game look from the start (decision 0035).
-7. **Life cycle:** aging, families, births, deaths, the chronicle.
-8. **Eras:** tech tree, inventions, first era change from Medieval to Renaissance.
-9. **Art pass:** free low-poly packs (Kenney, Quaternius), day and night, seasons, weather.
-10. **Time skip:** abstract simulation for jumping years ahead.
+7. **Life cycle:** aging, families, births, deaths, the chronicle. Then **Living world** (phase 7.5, decision 0046): tiredness, sickness, rats, reputations and feuds, then weather, animals and family belongings, all run by rules. Then **Powers and talking** (phase 7.6, decision 0048): gifts, weather control, omens, punishments and terraforming, plus live chats with one villager and letters from them.
+8. **Eras:** tech tree (about 30 Medieval techs), inventions that can become new techs, and the first era change from Medieval to Renaissance, automatic and celebrated (decision 0045). Pace: about 2 real months to the Renaissance and 4.5 to Modern. Then **Society** (phase 8.5, decision 0048): leaders, laws, festivals, crime and money.
+9. **Art and sound:** the art bible first (`docs/art-bible.md`), then free low-poly packs (Kenney, Quaternius) recoloured to its palette and AI-made models that follow it, plus day and night, seasons and weather. Nature and village sounds, soft music, and made-up voices when zoomed in. Art starts early, next to the other phases (decision 0048).
+10. **Time skip:** abstract simulation for jumping years ahead. Not needed for going live, so its place is decided later.
+11. **Going live:** the permanent world starts on the live server. The three families wash ashore on an empty island (decision 0048).
+12. **More villages:** boats, settlers and the continent, as the first big update to the live world. How big depends on the optimization research.
 
 ## Open questions
 
@@ -323,7 +325,9 @@ Every feature idea so far, sorted by area. **Core** = needed for the first playa
 | Homes and households | Families share a house, own belongings and fix it up over time | Planned |
 | Relationships | Friends, rivals, crushes, marriages | Planned |
 | Kids and learning | Kids play, then apprentice under adults and inherit traits | Planned |
-| Aging and death | Elders slow down and pass on, with funerals and graves | Planned |
+| School | A building where kids learn from a teacher, so they grow up with a head start. Best when a villager asks for it: it comes through the request board (Graeson, 2026-12-21) | Idea |
+| Aging and death | Elders slow down and pass on, with funerals and graves. An ill elder can sometimes be saved if the god has someone care for them (decision 0041) | Planned |
+| Doctors and medicine | A doctor and better medicine with the eras raise the chance to save the ill (Graeson, decision 0041) | Idea |
 | Life goals | Each villager has an ambition (master smith, explorer) the AI works toward | Planned |
 | Illness and injury | Sick or hurt villagers rest, healers treat them | Planned |
 | Quirks | Small habits like humming, superstitions or hoarding | Someday |
@@ -355,7 +359,7 @@ Every feature idea so far, sorted by area. **Core** = needed for the first playa
 | Omens and dreams | Lights in the sky, or a dream sent to one villager | Planned |
 | Terraforming | Raise land, carve rivers, plant forests | Planned |
 | Avatar mode | Walk among them in third person as a disguised traveler | Someday |
-| Favor | Powers cost favor that comes back over time, so each miracle is a choice (decision 0026) | Planned |
+| Favor | Powers are free. Each village tracks how much help it gets, and people react to too much of it and to favorites (decision 0048, replaces 0026's cost) | Planned |
 
 ### Talking with your people
 
@@ -409,6 +413,7 @@ Every feature idea so far, sorted by area. **Core** = needed for the first playa
 | Photo mode | Hide the UI and frame shots of the village | Someday |
 | History book | The chronicle exported as a readable book | Someday |
 | While you were away | A recap of what happened since you last looked, from talk summaries and reflections (decision 0026) | Planned |
+| Sound and music | Nature and village sounds that match what happens, music that follows season, time and era, and made-up voices when zoomed in (decision 0048) | Planned |
 
 ### Under the hood
 

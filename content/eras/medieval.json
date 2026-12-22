@@ -1,0 +1,18 @@
+{
+  "id": "medieval",
+  "label": "Medieval",
+  "order": 0,
+  "key_techs": [
+    "writing",
+    "iron_tools",
+    "windmill",
+    "masonry",
+    "crop_rotation",
+    "herbal_medicine",
+    "markets",
+    "roof_tiles"
+  ],
+  "next": "renaissance",
+  "prompt": "You live in a small medieval village. You know farming, simple crafts and the seasons, and you explain the world through what your elders taught you.",
+  "festival_minutes": 720
+}
