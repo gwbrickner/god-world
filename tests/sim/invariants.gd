@@ -10,7 +10,7 @@ const SaveStore := preload("res://save_store.gd")
 const Villager := preload("res://villager.gd")
 const World := preload("res://world.gd")
 
-const ROUTINE := ["idle", "wander", "eat", "sleep", "talk", "work", "forage"]
+const ROUTINE := ["idle", "wander", "eat", "sleep", "talk", "work", "forage", "funeral"]
 
 ## The copy of the world that the last check() loaded from its save. The soak
 ## carries on with it, as the server does after a restart.
@@ -43,6 +43,10 @@ func check(world: World) -> PackedStringArray:
 			if not (feeling >= 0.0 and feeling <= 1.0):
 				problems.append("%s has trust or fear at %s" % [villager.id, feeling])
 		problems.append_array(_check_age(villager, world))
+	for row: Array in world.relationships.save_rows():
+		for id: String in [row[0], row[1]]:
+			if id not in world.entities:
+				problems.append("someone still feels something about %s, who is gone" % id)
 	problems.append_array(_check_goods(world))
 	problems.append_array(_check_save_and_load(world))
 	return problems
@@ -54,7 +58,7 @@ func _check_age(villager: Villager, world: World) -> PackedStringArray:
 	var problems := PackedStringArray()
 	if villager.id in _ages:
 		var last: Array = _ages[villager.id]
-		var expected: float = last[1] + (season - last[0]) * world.ageing.years_per_season
+		var expected: float = last[1] + (season - last[0]) * world.ageing.years_per_season()
 		if absf(villager.age - expected) > 0.01:
 			problems.append("%s is %s years old, not %s" % [villager.id, villager.age, expected])
 	_ages[villager.id] = [season, villager.age]
@@ -88,6 +92,11 @@ func _check_activity(villager: Villager, world: World) -> PackedStringArray:
 			return ["%s plans %s, which isn't on the menu" % [villager.id, goal]]
 	if (villager.activity in ["work", "forage"]) == villager.task.is_empty():
 		return ["%s is doing %s with the task %s" % [villager.id, villager.activity, villager.task]]
+	if world.ageing.stays_home(villager):
+		var is_busy := not villager.order.is_empty() or not villager.goals.is_empty()
+		var allowed := ["idle", "eat", "sleep"] + (["forage"] if villager.is_starving else [])
+		if is_busy or villager.activity not in allowed:
+			return ["%s is doing %s instead of staying home" % [villager.id, villager.activity]]
 	if villager.order.is_empty():
 		if villager.activity not in ROUTINE:
 			return ["%s is doing %s, which nobody told them to" % [villager.id, villager.activity]]
@@ -146,6 +155,8 @@ func _check_save_and_load(world: World) -> PackedStringArray:
 	var problems := PackedStringArray()
 	if loaded.tick != world.tick or loaded.world_id != world.world_id:
 		problems.append("save and load changed the tick or the world id")
+	if loaded.deaths.save_rows() != world.deaths.save_rows():
+		problems.append("save and load changed who is dead")
 	if (
 		loaded.relationships.save_rows() != world.relationships.save_rows()
 		or loaded.relationships.save_stage_rows() != world.relationships.save_stage_rows()

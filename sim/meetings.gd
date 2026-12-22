@@ -34,8 +34,16 @@ func _init(world: World, thoughts: Thoughts, memories: Memories) -> void:
 	world.talk_ended.connect(_on_talk_ended)
 
 
-## One thought for the two of them.
+## One thought for the two of them, by the one who isn't a child. Children among themselves
+## just chat.
 func _on_talk_started(world: World, a: Villager, b: Villager) -> void:
+	if world.ageing.thinks_freely(a):
+		_ask(world, a, b)
+	elif world.ageing.thinks_freely(b):
+		_ask(world, b, a)
+
+
+func _ask(world: World, a: Villager, b: Villager) -> void:
 	var detail := "talking with %s" % b.name
 	if not a.place.is_empty():
 		detail += " at %s" % Messages.place_text(a.place, world)

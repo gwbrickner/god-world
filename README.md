@@ -83,7 +83,16 @@ What villagers want from you waits on the board (`sim/requests.gd`, decision 003
 
 ### Ages and families
 
-Everyone gets `ageing.years_per_season` older as a season begins (`content/config/world.json`, decision 0039), and remembers a birthday (`sim/ageing.gd`). Changing that number only changes how fast they age from then on. Villagers keep who their parents are, and a pair is `courting`, `engaged` or `married` (`sim/relationships.gd`). For now nothing changes that: the first families come from `content/villagers/`, and a world saved before that gets them when it loads. The brain and the inspector's details get everyone's family as `kin` (`sim/families.gd`).
+Everyone gets `ageing.years_per_season` older as a season begins (`content/config/world.json`, decision 0039), and remembers a birthday (`sim/ageing.gd`). Changing that number only changes how fast they age from then on. Villagers keep who their parents are, and a pair is `courting`, `engaged` or `married` (`sim/relationships.gd`). What someone can do depends on their age (`ageing` and `life_stages` in the config):
+
+- **Small children** stay at home and think nothing. Food comes to them from the nearest store.
+- **Children from 6** plan every other day and otherwise go where a parent goes. They obey you without a thought. From 12 they help with a parent's work at half speed, but never with building.
+- **Adults from 16** get a job at the next hand-out.
+- **Elders from 60** stop working and walk slower. From 70, each birthday has a growing chance that they fall ill. They stay in bed for a day, and their family asks you for help on the board. If you have someone look after them ("look after Hanne"), they get better about half the time (`recover_chance`). Otherwise they die.
+
+Hunger kills too (`sim/deaths.gd`, the numbers are `death` in the config). After 3 days at 0 a villager is sick, stays in bed and has a request on the board. Any food in a store is brought to them, and eating ends it. With empty stores they still get up to look for food, at half speed. Otherwise they die a day later. The dead leave the map and are kept in the save. Everyone comes to the well for the funeral the next morning, and the grave stays near it, where nothing gets built. Family and close friends mourn for 3 days, which their thoughts know about. A child with no parents left moves in with a relative, or where there's most room. If everyone dies, the world goes on empty.
+
+For now nothing changes families: the first families come from `content/villagers/`, and a world saved before that gets them when it loads. The brain and the inspector's details get everyone's family as `kin` (`sim/families.gd`).
 
 ### While you were away
 

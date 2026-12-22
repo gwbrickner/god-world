@@ -116,6 +116,15 @@ func take(villager: Villager, world: RefCounted) -> int:
 	return count
 
 
+## As if someone had brought it to them: up to `count` from a store they aren't at. Returns how
+## many.
+func bring(villager: Villager, from: Place, item: String, count: int, world: RefCounted) -> int:
+	var brought := clampi(count, 0, available(from.id, item, world))
+	_change(from.stock, item, -brought)
+	_change(villager.carrying, item, brought)
+	return brought
+
+
 ## Uses up to `count` of what they carry, for good. Returns how many.
 func use(villager: Villager, item: String, count: int) -> int:
 	var gone := clampi(count, 0, villager.carrying.get(item, 0))
@@ -132,6 +141,24 @@ func start_using(villager: Villager, item: String) -> void:
 
 func count_worn_out(item: String) -> void:
 	_change(used, item, 1)
+
+
+## When someone is gone: what they carried is in the nearest store, and their tool is used up.
+func leave_everything(villager: Villager, world: RefCounted) -> void:
+	var stores: Array = world.entities_of("place").filter(
+		func(place: Place) -> bool: return place.is_store
+	)
+	var store: Place = Place.nearest(stores, villager, world)
+	for item: String in villager.carrying.keys():
+		var count: int = villager.carrying[item]
+		if store == null:
+			use(villager, item, count)
+			continue
+		_change(villager.carrying, item, -count)
+		_change(store.stock, item, count)
+	if villager.tool_uses > 0.0:
+		villager.tool_uses = 0.0
+		count_worn_out("tool")
 
 
 ## Brings everything they carry to the nearest store. Returns false if there's no way.

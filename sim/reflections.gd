@@ -19,6 +19,8 @@ func _init(world: World, thoughts: Thoughts) -> void:
 
 
 func _on_day_ended(world: World, villager: Villager) -> void:
+	if not world.ageing.thinks_freely(villager):
+		return
 	var trigger := {"kind": "evening_reflection"}
 	_thoughts.ask(world, villager, trigger, BEDTIME_MENU, _on_answer, [])
 
