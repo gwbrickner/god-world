@@ -38,6 +38,7 @@ const ABOVE := [Vector3(0, 45, 60), Vector3(0, 0, 4)]
 const MEADOW := [Vector3(30, 1.9, 34), Vector3(20, 0.6, 22)]
 const SHORE := [Vector3(12, 3.0, 44), Vector3(26, 0.4, 56)]
 const COAST := [Vector3(8, 1.6, 57.5), Vector3(24, -1.2, 62)]
+const LAWN := [Vector3(30, 1.1, 34), Vector3(26, 0.3, 28)]
 const LOOKS := {
 	"morning": ["summer", 390, "clear", VILLAGE],
 	"noon": ["summer", 720, "clear", VILLAGE],
@@ -56,6 +57,8 @@ const LOOKS := {
 	"shore": ["summer", 600, "clear", SHORE],
 	"coast": ["summer", 1010, "clear", COAST],
 	"coast_storm": ["autumn", 900, "storm", COAST],
+	"lawn": ["summer", 900, "clear", LAWN],
+	"lawn_night": ["summer", 1400, "clear", LAWN],
 	"above": ["summer", 720, "clear", ABOVE],
 	"above_autumn": ["autumn", 1020, "clear", ABOVE],
 	"above_night": ["summer", 1380, "clear", ABOVE],
@@ -164,6 +167,8 @@ func _show(look: Array) -> void:
 	_view._daylight.skip()
 	_view._plants.finish()
 	root.get_camera_3d().look_at_from_position(look[3][0], look[3][1])
+	for i in 150:  # birds and butterflies need a while to come
+		_view._life.go(0.1, _view._daylight.look, look[0], look[3][0], [])
 
 
 func _take_shots(folder: String, wanted: Array) -> void:

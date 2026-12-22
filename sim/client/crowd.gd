@@ -118,6 +118,15 @@ func draw(delta: float, camera: Camera3D, shapes: Dictionary, graves: Array) -> 
 		_act(id, delta, camera)
 
 
+## Where everybody is who can be seen.
+func seen_at() -> Array[Vector3]:
+	var found: Array[Vector3] = []
+	for body: Node3D in bodies.values():
+		if body.visible:
+			found.append(body.position)
+	return found
+
+
 func _meet_everyone() -> void:
 	_remove(bodies.keys().filter(func(id: String) -> bool: return id not in _model.villagers))
 	var families := _families()

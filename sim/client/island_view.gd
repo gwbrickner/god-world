@@ -15,6 +15,7 @@ const PlacedModel := preload("res://client/placed_model.gd")
 const Plants := preload("res://client/plants.gd")
 const Sea := preload("res://client/sea.gd")
 const SiteWorks := preload("res://client/site_works.gd")
+const SmallLife := preload("res://client/small_life.gd")
 const Yard := preload("res://client/yard.gd")
 const ViewModel := preload("res://client/view_model.gd")
 
@@ -73,6 +74,7 @@ var _camera := FlyCamera.new()
 var _library := ModelLibrary.new()
 var _ground: MeshInstance3D
 var _sea := Sea.new()
+var _life: SmallLife
 var _drawn_places := {}  # place id -> its entry in world_static
 var _drawn_static_version := 0
 var _drawn_snapshot_version := 0
@@ -90,11 +92,13 @@ func _init(model: ViewModel) -> void:
 	_daylight.changed.connect(_on_light_changed)
 	_sea.use_materials(_library.materials())
 	_plants = Plants.new(model.hills)
+	_life = SmallLife.new(model.hills, _plants)
+	_life.use_materials(_library.materials())
 	_plants.trees_changed.connect(func() -> void: _drawn_worn_version = -1)
 
 
 func _ready() -> void:
-	for node: Node in [_daylight, _plants, _camera, _crowd, _sea]:
+	for node: Node in [_daylight, _plants, _camera, _crowd, _sea, _life]:
 		add_child(node)
 
 
@@ -131,6 +135,8 @@ func _process(delta: float) -> void:
 	var under_camera := _model.hills.height_at(_camera.position.x, _camera.position.z)
 	_camera.position.y = maxf(_camera.position.y, under_camera + FlyCamera.MIN_HEIGHT)
 	_crowd.draw(delta, _camera, place_shapes.merged(project_shapes), _model.graves)
+	var season: String = _model.date()["season"]
+	_life.go(delta, _daylight.look, season, _camera.position, _crowd.seen_at())
 	if is_inside_tree():
 		var is_on_panel := get_viewport().gui_get_hovered_control() != null
 		show_names(Vector2.INF if is_on_panel else get_viewport().get_mouse_position())
@@ -155,6 +161,7 @@ func use_models(library: ModelLibrary) -> void:
 	_crowd.use_models(library)
 	_daylight.use_materials(library.materials())
 	_sea.use_materials(library.materials())
+	_life.use_materials(library.materials())
 	_drawn_hills_version = -1  # the ground has the paint of the old one
 	_planted_world = []
 	for shapes: Dictionary in [place_shapes, project_shapes, grave_shapes]:
@@ -295,6 +302,7 @@ func thin_plants(share: float) -> void:
 ## By the names in effects.json, for weaker graphics cards.
 func thin_effects(less: Dictionary) -> void:
 	_library.materials().thin(less)
+	_life.use_materials(_library.materials())
 
 
 ## Paths where people walk, and shade beside the walls.
