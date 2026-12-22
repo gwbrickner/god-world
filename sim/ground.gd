@@ -1,0 +1,235 @@
+extends RefCounted
+## The ground under the island (#381, decision 0053): one grid of cells, each with a height, how
+## trodden it is, and whether it's water. Floods, worn paths and the app's hills all read it.
+## People still walk on a flat map. Whole numbers only, so that a save has it exactly. The
+## numbers are `ground` in the config.
+
+const Ageing := preload("res://ageing.gd")
+const Place := preload("res://place.gd")
+
+const SIZE := 60
+const CELL := 2.0
+const COUNT := SIZE * SIZE
+
+## In centimetres.
+const SEA := -100
+const MOST_TRODDEN := 255
+
+## Clients hear of a cell once it's this much more or less trodden.
+const SEEN_FROM := 8
+
+const WELL := "well"
+
+## The slope from level ground back to the hills, in metres.
+const SLOPE := 8.0
+
+## How often a new world rolls its hills before it takes what it has.
+const MOST_ROLLS := 20
+
+## A field is about 6 by 6 metres, with room around it.
+const CELLS_PER_FIELD := 16
+
+## Fields go within about this far of the middle, in metres.
+const NEAR_MIDDLE := 36.0
+
+var heights := PackedInt32Array()
+var trodden := PackedByteArray()
+var is_water := PackedByteArray()  # 0 or 1
+
+## Goes up whenever something in it changed, so that a client server knows when to look.
+var version := 0
+
+var _rules: Dictionary
+
+
+## Takes the parsed content/config/world.json.
+func _init(config: Dictionary) -> void:
+	_rules = config["ground"]
+
+
+func is_made() -> bool:
+	return heights.size() == COUNT
+
+
+## Rolls the hills for a world that has its places. Rolls again when the fields wouldn't have
+## enough high ground near the middle. Also for a world from before there was any.
+func make(world: RefCounted) -> void:
+	for roll in MOST_ROLLS:
+		_roll_hills(roll, world)
+		if _count_high_near_middle() >= _rules["field_room"] * CELLS_PER_FIELD:
+			break
+
+
+func _roll_hills(roll: int, world: RefCounted) -> void:
+	heights.resize(COUNT)
+	trodden.resize(COUNT)
+	is_water.resize(COUNT)
+	var noise := FastNoiseLite.new()
+	noise.seed = int(Ageing.roll("ground", "hills %d" % roll, world) * 1000000.0)
+	noise.frequency = 1.0 / _rules["hill_size"]
+	noise.fractal_octaves = 2
+	var radius: float = world.island_radius
+	for cell in COUNT:
+		var spot := spot_of(cell)
+		var inland := radius - spot.length()
+		if inland <= 0.0:
+			heights[cell] = SEA
+			is_water[cell] = 1
+			continue
+		is_water[cell] = 0
+		var hill: float = (noise.get_noise_2dv(spot) + 1.0) / 2.0 * _rules["hills"]
+		heights[cell] = roundi(hill * clampf(inland / _rules["beach"], 0.0, 1.0))
+	for place: Place in world.entities_of("place"):
+		if place.id != WELL:
+			level(place.position, place.radius)
+	var middle := world.entities.get(WELL) as Place
+	if middle != null:  # last, so that it's one level around it
+		level(middle.position, _rules["level_radius"])
+	version += 1
+
+
+func _count_high_near_middle() -> int:
+	var count := 0
+	for cell in COUNT:
+		if spot_of(cell).length() <= NEAR_MIDDLE and heights[cell] >= _rules["high_from"]:
+			count += 1
+	return count
+
+
+## Makes the ground flat within `radius`, at its height in the middle, with a slope around it.
+func level(at: Vector2, radius: float) -> void:
+	if not is_made():
+		return
+	var flat := height_at(at)
+	for cell in _cells_within(at, radius + SLOPE):
+		if is_water[cell]:
+			continue
+		var beyond := spot_of(cell).distance_to(at) - radius
+		heights[cell] = roundi(lerpf(flat, heights[cell], smoothstep(0.0, SLOPE, beyond)))
+	version += 1
+
+
+## Someone walks this way. All of it counts now, whatever happens on the way.
+func tread(from: Vector2, path: PackedVector2Array) -> void:
+	if not is_made():
+		return
+	var last := -1
+	var at := from
+	for point in path:
+		var steps := maxi(ceili(at.distance_to(point) / CELL), 1)
+		for i in steps:
+			var cell := cell_of(at.lerp(point, (i + 0.5) / steps))
+			if cell != last and cell >= 0 and not is_water[cell]:
+				trodden[cell] = mini(trodden[cell] + int(_rules["per_walk"]), MOST_TRODDEN)
+				last = cell
+		at = point
+
+
+## Once a tick. At midnight, all paths fade a little.
+func step(world: RefCounted) -> void:
+	if not is_made() or world.calendar.minute_of_day(world.tick) != 0:
+		return
+	for cell in COUNT:
+		if trodden[cell] > 0:
+			var less := maxi(roundi(trodden[cell] * _rules["fade_per_day"]), 1)
+			trodden[cell] = maxi(trodden[cell] - less, 0)
+	version += 1
+
+
+static func spot_of(cell: int) -> Vector2:
+	var half := SIZE / 2.0
+	return Vector2(cell % SIZE + 0.5 - half, cell / SIZE + 0.5 - half) * CELL
+
+
+## -1 outside the grid.
+static func cell_of(spot: Vector2) -> int:
+	var x := floori(spot.x / CELL + SIZE / 2.0)
+	var z := floori(spot.y / CELL + SIZE / 2.0)
+	return z * SIZE + x if x >= 0 and z >= 0 and x < SIZE and z < SIZE else -1
+
+
+## In centimetres.
+func height_at(spot: Vector2) -> int:
+	var cell := cell_of(spot)
+	return SEA if cell < 0 or not is_made() else heights[cell]
+
+
+func is_high(spot: Vector2) -> bool:
+	return height_at(spot) >= _rules["high_from"]
+
+
+static func _cells_within(at: Vector2, radius: float) -> Array[int]:
+	var found: Array[int] = []
+	var reach := ceili(radius / CELL)
+	for dz in range(-reach, reach + 1):
+		for dx in range(-reach, reach + 1):
+			var cell := cell_of(at + Vector2(dx, dz) * CELL)
+			if cell >= 0 and spot_of(cell).distance_to(at) <= radius:
+				found.append(cell)
+	return found
+
+
+## All of it, as a client gets it first.
+func describe() -> Dictionary:
+	var water := []
+	for cell in COUNT:
+		if is_water[cell]:
+			water.append(cell)
+	return {
+		"size": SIZE,
+		"cell": CELL,
+		"heights": Array(heights),
+		"trodden": Array(trodden),
+		"water": water,
+	}
+
+
+## The cells that look different from what a client has, as [cell, height, trodden, is it water].
+func changes_since(other: RefCounted) -> Array:
+	var changed := []
+	for cell in COUNT:
+		if (
+			absi(trodden[cell] - other.trodden[cell]) >= SEEN_FROM
+			or heights[cell] != other.heights[cell]
+			or is_water[cell] != other.is_water[cell]
+		):
+			changed.append([cell, heights[cell], trodden[cell], is_water[cell] == 1])
+	return changed
+
+
+## What a client has once it got these changes, or everything.
+func keep_for(client_ground: RefCounted, changed: Array) -> void:
+	for one: Array in changed:
+		client_ground.heights[one[0]] = one[1]
+		client_ground.trodden[one[0]] = one[2]
+		client_ground.is_water[one[0]] = int(one[3])
+
+
+func copy() -> RefCounted:
+	var same: RefCounted = get_script().new({"ground": _rules})
+	same.heights = heights.duplicate()
+	same.trodden = trodden.duplicate()
+	same.is_water = is_water.duplicate()
+	return same
+
+
+## As text for one row in the save.
+func save_state() -> Dictionary:
+	return {
+		"heights": Marshalls.raw_to_base64(heights.to_byte_array()),
+		"trodden": Marshalls.raw_to_base64(trodden),
+		"water": Marshalls.raw_to_base64(is_water),
+	}
+
+
+## {} for a world from before #381. It gets its hills from make().
+func load_state(saved: Dictionary) -> void:
+	heights.clear()
+	trodden.clear()
+	is_water.clear()
+	if saved.is_empty():
+		return
+	heights = Marshalls.base64_to_raw(saved["heights"]).to_int32_array()
+	trodden = Marshalls.base64_to_raw(saved["trodden"])
+	is_water = Marshalls.base64_to_raw(saved["water"])
+	version += 1

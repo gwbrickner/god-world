@@ -25,6 +25,7 @@ static func populate(world: World, content_dir := Content.default_dir()) -> Stri
 	if not problem.is_empty():
 		return problem
 
+	world.ground.make(world)
 	world.stores.add_starting_stock(world)
 	var starting_needs := {}
 	for data in Content.load_all("needs", content_dir):

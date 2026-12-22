@@ -61,6 +61,8 @@ class Client:
 	var graves := 0  # how many they know of
 	var families_text := ""  # the families body they have
 	var techs_text := ""  # the techs body they have
+	var ground: RefCounted = null  # the ground as they have it
+	var ground_version := -1  # and the version that's from
 	var history := -1  # up to which entry they have it, or -1 before the first message
 	var history_from := 0  # and from which one, while older parts still have to follow
 	var happened := 0  # how many happenings there had been, last time
@@ -363,6 +365,7 @@ func _send_updates(client: Client, world: RefCounted) -> void:
 	if graves != client.graves:
 		client.graves = graves
 		send(client, "graves", Messages.graves(world))
+	_send_ground(client, world)
 	_send_chronicle(client, world)
 	var families := Messages.families(world)
 	var families_text := JSON.stringify(families)
@@ -383,6 +386,21 @@ func _send_updates(client: Client, world: RefCounted) -> void:
 		send(client, "happenings", Messages.happenings(new, world))
 	client.snapshot_tick = world.tick
 	client.next_snapshot_msec = now + ceili(1000.0 / _max_snapshots_per_second)
+
+
+## All of it once, and after that what looks different, at most once a game day.
+func _send_ground(client: Client, world: RefCounted) -> void:
+	if not world.ground.is_made() or client.ground_version == world.ground.version:
+		return
+	client.ground_version = world.ground.version
+	if client.ground == null:
+		client.ground = world.ground.copy()
+		send(client, "ground", world.ground.describe())
+		return
+	var changed: Array = world.ground.changes_since(client.ground)
+	if not changed.is_empty():
+		world.ground.keep_for(client.ground, changed)
+		send(client, "ground", {"changed": changed})
 
 
 ## Once everything they need, and after that what's new.
