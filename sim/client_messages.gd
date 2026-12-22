@@ -101,6 +101,8 @@ static func snapshot(world: RefCounted, speed: Speed) -> Dictionary:
 		body["requests"] = requests
 	if world.weather.is_on:
 		body["weather"] = world.weather.describe(world)
+	if world.water.is_on:
+		body["water"] = world.water.describe()
 	if world.tide.is_low(world):
 		body["tide"] = "low"
 	var fields := Farming.describe(world)

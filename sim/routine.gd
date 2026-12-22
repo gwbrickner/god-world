@@ -177,6 +177,7 @@ func hunger_a_day() -> float:
 func work_pace(villager: Villager, world: RefCounted) -> float:
 	var pace: float = work.pace_of(villager) * world.techs.work_speed(villager.job)
 	pace *= world.tiredness.work_factor(villager) * world.guilds.speed_of(villager, world)
+	pace *= world.water.pace_of(villager, world)
 	pace *= _hungry_pace if is_very_hungry(villager) else 1.0
 	return snappedf(pace, PACE_STEP)
 
@@ -463,7 +464,7 @@ func _seek_company(villager: Villager, villagers: Array, world: RefCounted) -> v
 
 ## Stays a while after arriving somewhere, then moves on.
 func _spend_free_time(villager: Villager, world: RefCounted) -> void:
-	if world.tide.spend(villager, world):
+	if world.water.spend(villager, world) or world.tide.spend(villager, world):
 		return
 	if villager.goals.is_empty() and _keeps_company(villager, world):
 		return

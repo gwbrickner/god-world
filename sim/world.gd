@@ -99,6 +99,7 @@ const Tiredness := preload("res://tiredness.gd")
 const Accidents := preload("res://accidents.gd")
 const Stores := preload("res://stores.gd")
 const Villager := preload("res://villager.gd")
+const Water := preload("res://water.gd")
 const Wealth := preload("res://wealth.gd")
 const Weather := preload("res://weather.gd")
 
@@ -161,6 +162,7 @@ var belongings: Belongings
 var debts: Debts
 var wealth: Wealth
 var newcomers: Newcomers
+var water: Water
 var tiredness: Tiredness
 var accidents: Accidents
 var diet: Diet
@@ -235,6 +237,7 @@ func _init(config: Dictionary) -> void:
 	debts = Debts.new(config)
 	wealth = Wealth.new(config)
 	newcomers = Newcomers.new(config)
+	water = Water.new(config)
 	tiredness = Tiredness.new(config)
 	accidents = Accidents.new(config)
 	diet = Diet.new(config)
@@ -284,6 +287,7 @@ func step() -> void:
 	self_build.step(self)
 	requests.step(self)
 	light.step(self)
+	water.step(self)
 	belongings.step(self)
 	debts.step(self)
 	wealth.step(self)
@@ -451,6 +455,7 @@ func restore(saved: Dictionary) -> String:
 	belongings.load_rows(saved.get("things", []), self)  # new in #348
 	debts.load_state(saved.get("debts", {}))  # new in #349
 	newcomers.load_state(saved.get("newcomers", {}))  # new in #356
+	water.load_state(saved.get("water", {}))  # new in #350
 	if not ground.is_made():
 		ground.make(self)
 	guilds.masters = saved.get("guilds", {}).duplicate()  # new in #340
