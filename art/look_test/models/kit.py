@@ -24,6 +24,19 @@ def smoothstep(low: float, high: float, value: float) -> float:
 PALETTE = json.loads((Path(__file__).parent.parent / "palette.json").read_text(encoding="utf-8"))
 SUFFIXES = ("", "dark", "light", "deep", "warm", "straw")
 PAINT_COUNT = len(PALETTE["order"]) * len(SUFFIXES)
+# A column is this share of a UV, for good: with more paints the UV just goes past 1. So a new
+# paint never moves the old ones in models that are already built.
+COLUMNS = 180
+# Paints that each villager has a colour of their own for, and what they look like without
+# one. Which of them a face has is written in its UV too, so the game picks the colour for
+# each person and all of them still share one mesh.
+OWN = {
+    "own_skin": "skin_2",
+    "own_hair": "hair_2",
+    "own_top": "clothes_cool",
+    "own_legs": "timber",
+    "own_accent": "clothes_warm",
+}
 LODS = 3
 # Up close, a rounded piece with fewer triangles than this is never thinned out.
 SOFT = (80, 20)
@@ -32,7 +45,9 @@ SOFT = (80, 20)
 def paint_index(paint: str) -> int:
     """Where a paint sits in the palette texture. The order in palette.json only ever grows."""
     name, _, suffix = paint.partition("-")
-    return PALETTE["order"].index(name) * len(SUFFIXES) + SUFFIXES.index(suffix)
+    slot = list(OWN).index(name) + 1 if name in OWN else 0
+    place = PALETTE["order"].index(OWN.get(name, name)) * len(SUFFIXES) + SUFFIXES.index(suffix)
+    return slot * PAINT_COUNT + place
 
 
 class Building:
@@ -51,6 +66,14 @@ class Building:
         self.now = part
         self.pieces = []
         self.spots = []
+        # For things that move: each bone's joint and the bone it hangs on. What's added
+        # follows the bone in `bone`, or bends between two: (lower, upper, from z, to z),
+        # or a function says for each point: (lower, upper, how much the upper one).
+        self.bones = {}
+        self.bone = None
+        # While this is on, what\'s made is never thinned out: thin legs would vanish from afar.
+        self.keep = False
+        self.spot_bones = {}
 
     def part(self, name: str) -> None:
         """What's added from here on belongs to this stage or state."""
@@ -63,6 +86,7 @@ class Building:
         """
         same = sum(1 for spot in self.spots if spot[0].split("_")[0] == name.split("_")[0] and name in spot[0])
         self.spots.append((f"{name}_{same + 1}" if same else name, Vector(at), turn))
+        self.spot_bones[self.spots[-1][0]] = self.bone
 
     def add(
         self,
@@ -101,10 +125,25 @@ class Building:
                 "boxy": 1.0 if part.verts.layers.float.get("boxy") else 0.0,
                 "puff": puff or Vector(),
                 "lods": lods,
+                "kept": self.keep,
                 "within": within,
+                "bones": self.follow([vert.co for vert in part.verts]),
             }
         )
         part.free()
+
+    def follow(self, points: list) -> list | None:
+        """For each point the two bones it follows, by number, and how much the second one."""
+        if self.bone is None:
+            return None
+        order = list(self.bones)
+        if callable(self.bone):
+            ways = [self.bone(at) for at in points]
+            return [(order.index(lower), order.index(upper), share) for lower, upper, share in ways]
+        if isinstance(self.bone, str):
+            return [(order.index(self.bone), order.index(self.bone), 0.0)] * len(points)
+        lower, upper, start_, end = self.bone
+        return [(order.index(lower), order.index(upper), smoothstep(start_, end, at.z)) for at in points]
 
     def block(
         self,
@@ -158,51 +197,32 @@ class Building:
         self, folder: str, bend=None, budget=(3000, 900, 250), drop=(0.03, 0.10), levels=LODS, soft_from=SOFT
     ) -> None:
         """Exports the .glb. `bend` moves every point first. `budget` is the most triangles at
-        each level, and `drop` how small a piece may be there, as a share of the whole model.
-        Rounded pieces with fewer triangles than `soft_from` are never thinned out up close."""
+        each level, for the whole model or, in a dict, for each part. `drop` is how small a piece
+        may be there, as a share of the whole model. Rounded pieces with fewer triangles than
+        `soft_from` are never thinned out up close."""
         bend = bend or (lambda at: at)
         for piece in self.pieces:
             piece["verts"] = [(bend(at), tone) for at, tone in piece["verts"]]
             piece["size"] = spread(at for at, _ in piece["verts"])
         whole = spread(at for piece in self.pieces for at, _ in piece["verts"])
-        root = bpy.data.objects.new(self.name, None)
-        bpy.context.scene.collection.objects.link(root)
-        counts = []
-        for level in range(levels):
-            least = 0.0 if level == 0 else drop[level - 1] * whole
-            chosen = [
-                piece
-                for piece in self.pieces
-                if (level in piece["lods"] if piece["lods"] else level in piece["within"] and piece["size"] >= least)
-            ]
-            # Only soft shapes can be thinned out. A block or a plank would lose its corners,
-            # and that shows until it's far away.
-            weights = [sum(len(face) - 2 for face in piece["faces"]) for piece in chosen]
-            smallest = 0 if level == 2 else soft_from[min(level, len(soft_from) - 1)]
-            while True:
-                for piece, weight in zip(chosen, weights, strict=True):
-                    piece["soft"] = level == 2 or (weight >= smallest and not piece["boxy"])
-                soft = sum(w for piece, w in zip(chosen, weights, strict=True) if piece["soft"])
-                hard = sum(weights) - soft
-                # A very full model has to thin out smaller pieces too.
-                if hard + 0.25 * soft <= budget[level] * 0.98 or smallest < 20:
-                    break
-                smallest *= 0.8
-            if hard + soft > budget[level]:
-                print(f"NOTE {self.name} level {level}: {hard} in blocks and {soft} soft, for {budget[level]}")
-            share = min(1.0, max((budget[level] * 0.98 - hard) / max(soft, 1), 0.08))
-            count = 0
-            for part in dict.fromkeys(piece["part"] for piece in self.pieces):
-                own = [piece for piece in chosen if piece["part"] == part]
-                if own:
-                    count += self.level(root, f"{part}_lod{level}", own, share)
-            counts.append(count)
+        root = self.skeleton() if self.bones else bpy.data.objects.new(self.name, None)
+        if not self.bones:
+            bpy.context.scene.collection.objects.link(root)
+        parts = list(dict.fromkeys(piece["part"] for piece in self.pieces))
+        groups = [([part], budget[part]) for part in parts] if isinstance(budget, dict) else [(parts, budget)]
+        counts = [
+            sum(self.level_of(root, level, own, most[level], drop, whole, soft_from) for own, most in groups)
+            for level in range(levels)
+        ]
         for name, at, turn in self.spots:
             mark = bpy.data.objects.new(name, None)
-            mark.location = bend(at)
-            mark.rotation_euler = (0.0, 0.0, math.radians(turn))
-            mark.parent = root
             bpy.context.scene.collection.objects.link(mark)
+            mark.parent = root
+            place = Matrix.Translation(bend(at)) @ Matrix.Rotation(math.radians(turn), 4, "Z")
+            if self.spot_bones.get(name):
+                mark.parent_type, mark.parent_bone = "BONE", self.spot_bones[name]
+                bpy.context.view_layer.update()
+            mark.matrix_world = place
         bpy.ops.export_scene.gltf(
             filepath=f"{folder}/{self.name}.glb",
             export_format="GLB",
@@ -211,6 +231,54 @@ class Building:
             export_animations=False,
         )
         print(f"MADE {self.name}: {counts} triangles, {[spot[0] for spot in self.spots]}")
+
+    def skeleton(self):
+        """The bones, all pointing up, so a turn means the same thing on every one."""
+        data = bpy.data.armatures.new(self.name)
+        root = bpy.data.objects.new(self.name, data)
+        bpy.context.scene.collection.objects.link(root)
+        bpy.context.view_layer.objects.active = root
+        bpy.ops.object.mode_set(mode="EDIT")
+        for name, (joint, parent) in self.bones.items():
+            bone = data.edit_bones.new(name)
+            bone.head, bone.tail = joint, Vector(joint) + Vector((0, 0, 0.1))
+            bone.parent = data.edit_bones[parent] if parent else None
+        bpy.ops.object.mode_set(mode="OBJECT")
+        return root
+
+    def level_of(self, root, level: int, parts: list, most: int, drop, whole: float, soft_from) -> int:
+        """These parts at one level of detail, together under `most` triangles."""
+        least = 0.0 if level == 0 else drop[level - 1] * whole
+        chosen = [
+            piece
+            for piece in self.pieces
+            if piece["part"] in parts
+            and (level in piece["lods"] if piece["lods"] else level in piece["within"] and piece["size"] >= least)
+        ]
+        # Only soft shapes can be thinned out. A block or a plank would lose its corners,
+        # and that shows until it's far away.
+        weights = [sum(len(face) - 2 for face in piece["faces"]) for piece in chosen]
+        smallest = 0 if level == 2 else soft_from[min(level, len(soft_from) - 1)]
+        while True:
+            for piece, weight in zip(chosen, weights, strict=True):
+                piece["soft"] = (level == 2 and not piece["kept"]) or (
+                    weight >= smallest and not piece["boxy"] and not piece["kept"]
+                )
+            soft = sum(w for piece, w in zip(chosen, weights, strict=True) if piece["soft"])
+            hard = sum(weights) - soft
+            # A very full model has to thin out smaller pieces too.
+            if hard + 0.25 * soft <= most * 0.98 or smallest < 20:
+                break
+            smallest *= 0.8
+        if hard + soft > most:
+            print(f"NOTE {self.name} level {level}: {hard} in blocks and {soft} soft, for {most}")
+        share = min(1.0, max((most * 0.98 - hard) / max(soft, 1), 0.08))
+        count = 0
+        for part in parts:
+            own = [piece for piece in chosen if piece["part"] == part]
+            if own:
+                count += self.level(root, f"{part}_lod{level}", own, share)
+        return count
 
     def level(self, root, name: str, pieces: list, share: float) -> int:
         """One part at one level of detail, its soft pieces thinned to a share of their triangles."""
@@ -235,8 +303,22 @@ class Building:
         thing = bpy.data.objects.new(name, data)
         bpy.context.scene.collection.objects.link(thing)
         thing.parent = root
+        if self.bones:
+            self.bind(thing, root)
         data.calc_loop_triangles()
         return len(data.loop_triangles)
+
+    def bind(self, thing, root) -> None:
+        """Ties every point to its bones."""
+        order = list(self.bones)
+        groups = [thing.vertex_groups.new(name=name) for name in order]
+        lower, upper, blend = (thing.data.attributes[key].data for key in ("lower", "upper", "blend"))
+        for i in range(len(thing.data.vertices)):
+            share = min(max(blend[i].value, 0.0), 1.0)
+            groups[round(lower[i].value)].add([i], 1.0 - share, "ADD")
+            if share > 0.0:
+                groups[round(upper[i].value)].add([i], share, "ADD")
+        thing.modifiers.new("bones", "ARMATURE").object = root
 
     def mesh(self, name: str, pieces: list) -> bpy.types.Mesh:
         """The pieces as one mesh, each face numbered with its paint."""
@@ -244,11 +326,14 @@ class Building:
         layers = mesh.verts.layers
         tone, boxy = layers.float.new("tone"), layers.float.new("boxy")
         puff = layers.float_vector.new("puff")
+        lower, upper, blend = (layers.float.new(key) for key in ("lower", "upper", "blend"))
         for piece in pieces:
             verts = []
-            for at, shade in piece["verts"]:
+            for i, (at, shade) in enumerate(piece["verts"]):
                 vert = mesh.verts.new(at)
                 vert[tone], vert[boxy], vert[puff] = shade, piece["boxy"], piece["puff"]
+                if piece["bones"]:
+                    vert[lower], vert[upper], vert[blend] = piece["bones"][i]
                 verts.append(vert)
             for face in piece["faces"]:
                 copy = mesh.faces.new([verts[i] for i in face])
@@ -258,7 +343,7 @@ class Building:
         mesh.to_mesh(data)
         mesh.free()
         # So that no face loses the paint it's numbered with.
-        for _ in range(PAINT_COUNT):
+        for _ in range(PAINT_COUNT * (len(OWN) + 1)):
             data.materials.append(None)
         return data
 
@@ -280,7 +365,8 @@ def paint_faces(data: bpy.types.Mesh) -> None:
     for face in data.polygons:
         index = face.material_index
         for loop in face.loop_indices:
-            uv.data[loop].uv = ((index + 0.5) / PAINT_COUNT, 0.5)
+            slot, place = divmod(index, PAINT_COUNT)
+            uv.data[loop].uv = ((place + 0.5) / COLUMNS, 0.5 - slot / 16)
         leafy = leafy or index in falls
         face.material_index = 1 if index in falls else 0
     kinds = [face.material_index for face in data.polygons]
@@ -463,14 +549,18 @@ class Straw:
 
     PAINTS = ("roof", "roof", "roof-straw", "roof-dark")
 
-    def __init__(self, draw: random.Random):
+    def __init__(self, draw: random.Random, paints=PAINTS, blunt: float = 0.86):
+        """`blunt` is how wide a bundle still is at its cut end. Wide ones look like tiles
+        from afar, so the simple level has pointed ones."""
         self.draw = draw
+        self.paints = paints
+        self.blunt = blunt
         self.parts = {}
 
     def bundle(self, root: Vector, tip: Vector, out: Vector, width: float, thick: float, paint="", under=False) -> None:
         """One bundle, lying from root to tip with a ragged cut end. `out` is away from the roof."""
         draw = self.draw
-        paint = paint or draw.choice(self.PAINTS)
+        paint = paint or draw.choice(self.paints)
         if paint not in self.parts:
             self.parts[paint] = bmesh.new()
             self.parts[paint].verts.layers.float.new("tone")
@@ -481,7 +571,7 @@ class Straw:
         across = along.cross(out).normalized()
         out = across.cross(along)
         rows = []
-        for t, wide, high in ((0.0, 0.85, 0.7), (0.80, 1.08, 1.0), (1.0, 0.86, 0.62)):
+        for t, wide, high in ((0.0, 0.85, 0.7), (0.80, 1.08, 1.0), (1.0, self.blunt, 0.62)):
             row = []
             for u, up in ((-1.0, 0.05), (-0.42, 0.9), (0.38, 1.0), (1.0, 0.05)):
                 at = root.lerp(tip, t) + across * (u * wide * width / 2) + out * (up * high * thick)
