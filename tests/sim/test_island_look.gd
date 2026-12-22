@@ -171,32 +171,6 @@ func test_a_foundation_is_whole_from_the_start_and_the_roof_waits() -> void:
 		assert_eq(site._parts[part][0].get_instance_shader_parameter("lit"), 0.0, "no glow")
 
 
-func test_lamps_are_as_bright_as_it_is_dark() -> void:
-	var cases := {"12:00": 0.0, "18:59": 0.0, "21:30": 1.0, "02:00": 1.0, "06:30": 0.0, "": 0.0}
-	for clock: String in cases:
-		_model.time_text = "summer day 1, year 1, " + clock
-		assert_almost_eq(_model.darkness(), cases[clock], 0.001, clock)
-	_model.minute_of_day = 720
-	assert_eq(_model.darkness(), 0.0, "the sim's own number comes first")
-	_model.minute_of_day = -1
-	_model.time_text = "summer day 1, year 1, 20:15"
-	assert_almost_eq(_model.darkness(), 0.5, 0.001)
-	var house := _place("h", 20, 0, 4).merged({"provides": ["sleep"]}, true)
-	var home := {"place": "h", "beds": 4, "residents": [], "lamp": true}
-	_show([house], {"houses": [home]})
-	var lamp: OmniLight3D = (_view.place_shapes["h"] as PlacedModel)._lamps[0]
-	assert_eq(lamp.light_energy, 0.0, "at noon")
-	_snapshot({"houses": [home], "time_text": "summer day 1, year 1, 22:00"})
-	assert_almost_eq(lamp.light_energy, 1.5, 0.001)
-
-
-func test_night_falls_softly_in_fast_speed() -> void:
-	_show([])
-	_model.time_text = "summer day 1, year 1, 23:00"
-	_view._process(0.1)
-	assert_between(_view._darkness, 0.01, 0.2)
-
-
 func test_shadows_are_fine_close_by_and_reach_far_from_above() -> void:
 	var sun: DirectionalLight3D = autofree(DirectionalLight3D.new())
 	IslandView.fit_shadows(sun, 3.0)

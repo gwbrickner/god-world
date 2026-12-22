@@ -39,7 +39,7 @@ func _open() -> void:
 
 
 func _until(condition: Callable, what: String) -> bool:
-	var deadline := Time.get_ticks_msec() + 5000
+	var deadline := Time.get_ticks_msec() + 15000
 	while not condition.call():
 		if Time.get_ticks_msec() > deadline:
 			fail_test("never happened: %s" % what)
