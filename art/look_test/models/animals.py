@@ -197,7 +197,11 @@ def bird_legs(it: Animal, wide: float, high: float, radius: float, toe: float, p
     for end, side in (("left", 1), ("right", -1)):
         it.bone = f"leg_{end}"
         x = side * wide
-        it.line(paint, [(x, 0.0, high), (x, 0.012, 0.015)], [radius * 1.2, radius], 6, lods=(0, 1, 2))
+        it.line(paint, [(x, 0.0, high), (x, 0.012, 0.015)], [radius * 1.2, radius], 6, lods=(0, 1))
+        # From afar a plain post, which can't get lost when shapes are simplified.
+        it.keep = True
+        it.box(paint, (radius * 2.2, radius * 2.2, high), Matrix.Translation((x, 0.006, 0.0)), 0.0, lods=(2,))
+        it.keep = False
         if webbed:
             foot = kit.extruded([(0, 0.02), (-toe * 0.62, -toe), (0, -toe * 1.12), (toe * 0.62, -toe)], 0.014, 0.0)
             it.add(foot, paint, Matrix.Translation((x, 0.012, 0.012)) @ Matrix.Rotation(-math.pi / 2, 4, "X"))

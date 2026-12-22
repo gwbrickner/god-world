@@ -227,6 +227,39 @@ static func blended(from: Dictionary, to: Dictionary, t: float) -> Dictionary:
 	return found
 
 
+## The first morning of the world: a low warm sun from the side, and the storm's dark clouds
+## moving off over the sea.
+static func after_the_storm() -> Dictionary:
+	var palette := Palette.new("summer")
+	var found := look("summer", "clear", "noon")
+	var dusk := look("summer", "clear", "dusk")
+	for key: String in ["light_sun", "light_above", "light_below"]:
+		found[key] = (found[key] as Color).lerp(dusk[key], 0.40 if key == "light_sun" else 0.25)
+	found["sun_height"] = 17.0
+	found["sun_turn"] = 82.0
+	found["sun"] = 0.98
+	found["shade"] = 0.66
+	# Pale gold where the sky meets the sea, and washed blue higher up.
+	found["light_sky"] = palette.color("snow").lerp(palette.color("skin_1"), 0.75)
+	found["sky_top"] = palette.color("clothes_cool").lerp(palette.color("snow"), 0.52)
+	found["sky_tint"] = 1.0
+	found["wind"] = 0.6
+	found["lamps"] = 0.5
+	found["storm_bank"] = 1.0
+	return found
+
+
+## Shows a look that isn't a season, a weather and an hour.
+func show_only(now: Dictionary) -> void:
+	if _blend:
+		_blend.kill()
+	_show(now)
+
+
+func toward_sun() -> Vector3:
+	return _sun.basis.z
+
+
 func _show(now: Dictionary) -> void:
 	_shown = now
 	var rain_color := _constant.color("rain")
@@ -253,7 +286,9 @@ func _show(now: Dictionary) -> void:
 	# High up, a clear sky is a deeper blue, and violet at dusk.
 	var top := sky * Color(0.62, 0.82, 0.95)
 	var dusky: float = now["sky_tint"] * (1.0 - now["stars"]) * (1.0 - now["overcast"])
-	_sky.set_shader_parameter("top_color", top.lerp(now["light_above"], 0.85 * dusky))
+	top = top.lerp(now["light_above"], 0.85 * dusky)
+	_sky.set_shader_parameter("top_color", now.get("sky_top", top))
+	_sky.set_shader_parameter("top_height", 0.28 if now.has("sky_top") else 0.75)
 	_sky.set_shader_parameter("glow_color", now["light_sun"])
 	_sky.set_shader_parameter(
 		"cloud_color", sky.lerp(now["light_sun"], 0.8 * (1.0 - now["stars"] * 0.85))
@@ -263,6 +298,8 @@ func _show(now: Dictionary) -> void:
 	_sky.set_shader_parameter("sun_direction", _sun.basis.z)
 	_sky.set_shader_parameter("overcast", now["overcast"])
 	_sky.set_shader_parameter("stars", now["stars"])
+	_sky.set_shader_parameter("storm_bank", now.get("storm_bank", 0.0))
+	_sky.set_shader_parameter("bank_color", rain_color.darkened(0.30))
 
 	_environment.fog_light_color = sky
 	_environment.fog_density = 0.86 + 0.1 * now["haze"]

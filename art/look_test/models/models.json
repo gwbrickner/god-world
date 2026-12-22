@@ -572,5 +572,14 @@
   },
   "wreath": {
     "kind": "prop"
+  },
+  "dune_grass": {
+    "kind": "cover"
+  },
+  "seaweed": {
+    "kind": "cover"
+  },
+  "shell": {
+    "kind": "cover"
   }
 }

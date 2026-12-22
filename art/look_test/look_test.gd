@@ -31,6 +31,8 @@ const SMALL_ARG := "--small-village"
 const GOLD_ARG := "--gold"
 ## Everything in one grey, to judge the shapes alone.
 const CLAY_ARG := "--clay"
+## Without the season, weather and hour in the corner.
+const NO_SIGN_ARG := "--no-sign"
 const SHOT_SIZE := Vector2i(1920, 1080)
 const PATH_POINTS := 24
 const FOOTPRINTS := 32
@@ -193,6 +195,9 @@ const WOODS := [
 	[Vector2(20.0, 13.0), 3.0, 4, "tree"],
 ]
 
+## What was asked for on the command line. Whoever builds this scene can ask for it instead.
+var arguments := OS.get_cmdline_user_args()
+
 var _palette := Palette.new("summer")
 var _paints := Paints.new(_palette)
 var _mood := Mood.new()
@@ -206,24 +211,28 @@ var _smoke: ShaderMaterial
 var _puff := SphereMesh.new()
 var _models := ModelSet.new(_paints)
 var _people := People.new(_models, _palette)
+var _animals := Animals.new(_models, _palette)
 var _placed: Array[Array] = []
 ## Every building but the first house: where, its turn, half its size.
 var _buildings: Array[Array] = []
 var _marks: GroundMap
-var _small := SMALL_ARG in OS.get_cmdline_user_args()
-var _evening := EVENING_ARG in OS.get_cmdline_user_args()
-var _village := VILLAGE_ARG in OS.get_cmdline_user_args()
+var _small := false
+var _evening := false
+var _village := false
 var _camera := Camera3D.new()
 var _noise := FastNoiseLite.new()
 
 
 func _ready() -> void:
+	_small = SMALL_ARG in arguments
+	_evening = EVENING_ARG in arguments
+	_village = VILLAGE_ARG in arguments
 	_noise.seed = 7
 	_noise.frequency = 0.012
 	_noise.fractal_octaves = 2
-	if GOLD_ARG in OS.get_cmdline_user_args():
+	if GOLD_ARG in arguments:
 		_palette.use_golden_roof()
-	_paints.clay = CLAY_ARG in OS.get_cmdline_user_args()
+	_paints.clay = CLAY_ARG in arguments
 	_add_ground()
 	if _small:
 		_add_small_village()
@@ -244,12 +253,13 @@ func _ready() -> void:
 	_sign.add_theme_font_size_override("font_size", 26)
 	_sign.add_theme_constant_override("outline_size", 8)
 	_sign.add_theme_color_override("font_outline_color", _palette.color("eyes"))
+	_sign.visible = NO_SIGN_ARG not in arguments
 	add_child(_sign)
 	_show_view("small_village" if _small else "close")
 	print("look-test: scene ready")
 	var wanted := PackedStringArray()
 	var asked := false
-	for argument in OS.get_cmdline_user_args():
+	for argument in arguments:
 		if argument.begins_with(SHOTS_ARG):
 			# A village is a picture of its own: its houses stand in the other views' way.
 			var all := "small_village,small_village_people" if _small else "village"
@@ -290,6 +300,11 @@ func _unhandled_key_input(event: InputEvent) -> void:
 					season = _after(Mood.SEASONS, season)
 		_:
 			return
+	_mood.change(season, weather, time)
+
+
+## Blends to another season, weather and hour.
+func change_look(season: String, weather: String, time: String) -> void:
 	_mood.change(season, weather, time)
 
 
@@ -508,6 +523,10 @@ func _add_small_village() -> void:
 		_add_lamp(light + Vector3(0.0, 1.1, 0.0), 8.5, 0.62)
 	for person: Array in SmallVillage.evening() if _evening else SmallVillage.PEOPLE:
 		_add_person(person[0], person[1], person[2], person[3])
+	for i in SmallVillage.ANIMALS.size() if not _evening else 2:
+		var animal: Array = SmallVillage.ANIMALS[i]
+		var here: Vector2 = animal[1]
+		_animals.place(self, animal[0], Vector3(here.x, _height_at(here), here.y), animal[2])
 	for spot: Array in _far_trees():
 		var at: Vector2 = spot[1]
 		var clear := at.length() > 14.5 and at.distance_to(SmallVillage.FIELD) > 6.5
@@ -517,7 +536,7 @@ func _add_small_village() -> void:
 
 ## The value of a `--name=value` argument.
 func _argument(name_part: String, fallback: String) -> String:
-	for argument in OS.get_cmdline_user_args():
+	for argument in arguments:
 		if argument.begins_with(name_part):
 			return argument.trim_prefix(name_part)
 	return fallback

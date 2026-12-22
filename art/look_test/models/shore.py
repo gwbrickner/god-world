@@ -59,6 +59,37 @@ class Hull:
         part.faces.new(rows[-1])
         self.thing.add(part, paint, self.lies.copy(), lods=lods)
 
+    def painted(self, paint: str, t: tuple, s: tuple, bare: list, draw, inward: float = -0.007) -> None:
+        """A coat of old paint on the boards. It has come off round the places in `bare`."""
+        part = bmesh.new()
+        rows = 5
+        # Where the paint starts and stops, at each height. Between two heights the edge runs slanted.
+        edges = []
+        for _ in range(rows + 1):
+            line = [t[0] + draw.uniform(0.0, 0.03)]
+            for middle, half in bare:
+                open_at, gap = middle + draw.uniform(-0.006, 0.006), half * draw.uniform(0.05, 1.0)
+                line += [open_at - gap, open_at + gap]
+            edges.append([*line, t[1]])
+        for row in range(rows):
+            low, high = (s[0] + (s[1] - s[0]) * (row + k) / rows for k in (0, 1))
+            for piece in range(0, len(edges[0]), 2):
+                a, b = edges[row][piece : piece + 2], edges[row + 1][piece : piece + 2]
+                steps = max(1, round((a[1] - a[0]) / 0.07))
+                for i in range(steps):
+                    u, v = i / steps, (i + 1) / steps
+                    spots = [(a[0] + (a[1] - a[0]) * u, low), (a[0] + (a[1] - a[0]) * v, low)]
+                    spots += [(b[0] + (b[1] - b[0]) * v, high), (b[0] + (b[1] - b[0]) * u, high)]
+                    part.faces.new([part.verts.new(self.at(*spot, inward)) for spot in spots])
+        bmesh.ops.remove_doubles(part, verts=part.verts, dist=0.0005)
+        for face in part.faces:
+            face.normal_update()
+            middle = self.at(0.6, 0.0, 0.0) + Vector((0, 0, self.high))
+            outward = (face.calc_center_median() - middle).dot(face.normal) > 0
+            if outward != (inward < 0):
+                face.normal_flip()
+        self.thing.add(part, paint, self.lies.copy(), closed=False, lods=(0, 1))
+
     def rib(self, paint: str, t: float, s: tuple, radius: float, inward: float, lods=None) -> None:
         line = [self.at(t, s[0] + (s[1] - s[0]) * i / 9, inward) for i in range(10)]
         self.thing.add(
@@ -123,9 +154,18 @@ def wreck(folder: str) -> None:
                 elif k == strakes - 2:
                     paint = "wall_shaded"
                 edge = 0.008
-                hull.plank(
-                    paint, (a + 0.0005, b - 0.0005), (side * (low + edge), side * (high - edge)), 0.06, (0, 1, 2)
-                )
+                ends, wide = (a + 0.0005, b - 0.0005), (side * (low + edge), side * (high - edge))
+                if k < strakes - 2:
+                    hull.plank(paint, ends, wide, 0.06, (0, 1, 2))
+                    continue
+                hull.plank(("path-dark", "timber-light")[i % 2], ends, wide, 0.06, (0, 1))
+                hull.plank(paint, ends, wide, 0.06, (2,))
+        for k, paint in ((strakes - 1, "clothes_cool"), (strakes - 2, "wall_lit")):
+            wide = (side * (k / strakes + 0.006), side * ((k + 1) / strakes - 0.006))
+            bare = [(0.44 + 0.105 * i + draw.uniform(-0.025, 0.025), draw.uniform(0.006, 0.028)) for i in range(6)]
+            hull.painted(paint, (0.36, 0.992), wide, bare, draw)
+            if k == strakes - 1:
+                hull.painted(paint, (0.38, 0.99), wide, bare, draw, 0.067)
     for t in (0.05, 0.12, 0.19, 0.26):
         # Bare ribs, like fish bones.
         hull.rib("timber-dark", t, (-draw.uniform(0.62, 0.98), draw.uniform(0.70, 1.0)), 0.075, 0.10, (0, 1, 2))

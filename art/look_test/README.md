@@ -10,6 +10,12 @@ models. `--village` adds 29 more homes round a well, and `--small-village` shows
 village instead: three houses, a store, a workshop and a field round their well, and fifteen
 people who are all busy with something.
 
+## The slide show
+
+Double-click `slideshow.cmd` on a Windows PC with Godot 4.7. Ten views, six seconds each, with a
+slow camera, over and over. The arrow keys go on and back, and Esc ends it. Which views, in what
+order and where the camera goes is in `slideshow.json`.
+
 ## Run it
 
 ```bash
@@ -17,6 +23,13 @@ godot --path art/look_test                              # look around
 godot --path art/look_test -- --shots                   # saves shots/*.jpg and prints frame times
 godot --path art/look_test -- --village --shots         # the picture of the village
 godot --path art/look_test -- --village --times=village # frame times in six kinds of weather
+```
+
+The first day of the world, on the beach where the first families landed, is a scene of its own:
+
+```bash
+godot --path art/look_test res://first_day.tscn -- --shots       # shots/first_day.jpg and first_day_people.jpg
+godot --path art/look_test res://slideshow.tscn -- --page        # shots/slideshow.jpg, every slide on one page
 ```
 
 Contact sheets show the models side by side with their names, and a villager for scale:
@@ -28,8 +41,7 @@ godot --path art/look_test res://sheet.tscn -- --sheet=buildings   # shots/sheet
 ```
 
 The sheets are `buildings`, `houses`, `land`, `places`, `gather`, `dig`, `memory`, `people`,
-`people_any`, `people_at_work`, `animals`, `shore` and `first_day`, which is one big picture of
-the beach where the first families landed.
+`people_any`, `people_at_work`, `animals`, `shore` and `items`.
 
 Keys: 1 to 7 change the view, S the season, W the weather, T the time of day, and Space
 steps through all of them. More arguments: `--look=winter,storm,night`,
@@ -69,6 +81,8 @@ With 30 different houses, an earlier version of this village took the same time.
 | `people.gd`, `people.json` | Puts together a villager: size, trade, clothes, hair, colours and pose |
 | `animals.gd`, `animals.json` | Puts an animal in the scene: its coat, its pose, hen or rooster |
 | `sheet.gd`, `sheet_*.json` | The contact sheets |
+| `first_day.gd`, `first_day.json` | The first day: the beach, the sea, the wreck, the first families and their footprints |
+| `slideshow.gd`, `slideshow.json` | The slide show |
 | `ground_map.gd` | Worn trails and the shade beside walls, in one small texture for the ground |
 | `mood.gd` | Season, weather and time of day: numbers and colours that blend |
 | `paints.gd` | The two materials everything shares, and the palette texture they read |
@@ -77,7 +91,7 @@ With 30 different houses, an earlier version of this village took the same time.
 | `shapes.gd` | The ground's shape |
 | `models/` | The models: a `.py` script makes each `.glb`, from the parts in `kit.py`. `shell.py` has walls, roofs, doors and windows for every building. `house.py`, `works.py` (store, workshop, bakery, rack), `land.py` (field, pen, building site) and `places.py` (well, graves, monument) use them. `nature.py` makes the places where people gather, `shore.py` the wreck, the boat and crates, `animals.py` the animals, and `items.py` small things. `people.py` makes the villagers |
 | `models/models.json` | What each model is, for the check |
-| `shaders/` | The painted feel (`paint.gdshaderinc`), shared by the models and the ground, and the sky |
+| `shaders/` | The painted feel (`paint.gdshaderinc`), shared by the models and the ground, the sky, and the beach and the sea |
 | `shots/` | The latest pictures |
 
 ## Make a model
@@ -110,6 +124,18 @@ _people.place(self, {"trade": "farmer", "cut": "dress", "hair": "hair_bun", "ski
 Skin, hair, clothes and the family's colour are set for each person, so everybody shares the same
 meshes and the same material. What a trade wears and how a pose bends the bones is in
 `people.json`: a new trade or pose needs no code. Poses stand still for now.
+
+Anyone can hold anything from `items.py`, whatever their trade, or wear a wreath:
+
+```gdscript
+{"trade": "", "with": "none", "pose": "carry", "item": {"model": "food", "parts": ["basket", "fish"]}}
+```
+
+## Items
+
+Each item in `content/items` has a model of the same name. Its part `carried` is what one person
+carries, and `stack` is a pile of it on the ground: show one of them. `food` is a `basket`, plus
+one of `berries`, `nuts`, `mushrooms`, `fish`, `crops` or `meat`.
 
 ## Made with
 
