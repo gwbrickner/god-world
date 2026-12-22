@@ -118,28 +118,13 @@ func test_who_is_near_remembers_it_and_trusts_the_god_more() -> void:
 	assert_eq(told[0][2].values(), [[tom]])
 
 
-func test_healing_sickness_and_a_wound() -> void:
+func test_healing_sickness_a_wound_and_the_last_illness() -> void:
 	var tom: Villager = _world.entities["tom"]
-	for kind: String in ["sick_until", "injured_until"]:
+	for kind: String in ["sick_until", "injured_until", "ill_until"]:
 		tom.set(kind, _world.tick + 5 * DAY)
 		assert_true(_world.ageing.stays_home(tom), kind)
 		assert_true(_use("heal", {"target": "tom"})["done"])
 		assert_false(_world.ageing.stays_home(tom), kind)
-
-
-func test_an_elders_last_illness_is_only_eased() -> void:
-	var well := 0
-	for i in 200:
-		var hanne: Villager = _world.entities["hanne"]
-		hanne.ill_until = _world.tick + i + 1
-		hanne.is_eased = false
-		hanne.is_dying = false
-		assert_true(_use("heal", {"target": "hanne"})["done"])
-		assert_true(_world.ageing.stays_home(hanne), "still ill")
-		assert_false(_use("heal", {"target": "hanne"})["done"], "once for each illness")
-		_world.ageing._end_illness(hanne, _world)
-		well += int(not hanne.is_dying)
-	assert_between(well, 125, 175, "about three of four")
 
 
 func test_a_blessed_field_gives_half_as_much_again_for_one_year() -> void:
