@@ -10,6 +10,7 @@
     "minutes_per_unit": 30,
     "amount": 80,
     "regrow_per_day": 18,
-    "job": "fisher"
+    "job": "fisher",
+    "food_source": "fish"
   }
 }
