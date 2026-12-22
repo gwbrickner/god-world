@@ -60,7 +60,8 @@
     "belongings",
     "debts",
     "wealth",
-    "newcomers"
+    "newcomers",
+    "drift"
   ],
   "properties": {
     "id": {
@@ -3301,6 +3302,27 @@
             "pattern": "^[A-Z][a-z]+$",
             "maxLength": 20
           }
+        }
+      }
+    },
+    "drift": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "every_days",
+        "max_step"
+      ],
+      "description": "phase 7 (decision 0026, #293): how often and how far traits move. Placeholders.",
+      "properties": {
+        "every_days": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 28
+        },
+        "max_step": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 0.5
         }
       }
     }

@@ -3,6 +3,7 @@ extends GutTest
 
 const BrainLink := preload("res://brain_link.gd")
 const Content := preload("res://content.gd")
+const Drift := preload("res://drift.gd")
 const NewWorld := preload("res://new_world.gd")
 const Plans := preload("res://plans.gd")
 const Reflections := preload("res://reflections.gd")
@@ -81,7 +82,8 @@ func before_each() -> void:
 func _listen(world: World) -> void:
 	_brain = SlowBrain.new()
 	var thoughts := Thoughts.new(_brain, _config)
-	_listeners = [Plans.new(world, thoughts), Reflections.new(world, thoughts)]
+	var drift := Drift.new(_config["drift"])
+	_listeners = [Plans.new(world, thoughts), Reflections.new(world, thoughts, drift)]
 
 
 func _grow_to(count: int) -> void:

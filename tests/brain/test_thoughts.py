@@ -178,13 +178,27 @@ def test_need_words_change_where_the_sim_acts(tmp_path, monkeypatch):
 
 def test_every_prompt_starts_with_the_same_text():
     """llama.cpp only reuses a prompt up to the first difference."""
-    shared = TEMPLATE.template.index("$")
+    name, line = content.load_eras()["medieval"]
+    start = TEMPLATE.template.replace("$era_line", line).replace("$era", name)
+    shared = start.index("$")
     assert shared > 400
     oskar = REQUEST["body"]["villager"] | {"id": "oskar", "name": "Oskar Fenn", "age": 61}
     prompts = [build_prompt(request("a", kind)) for kind in PRIORITY if kind != "idea"]  # that one has its own
     prompts.append(build_prompt(request("b") | {"villager": oskar}))
     assert len(set(prompts)) == len(prompts)
-    assert {p[:shared] for p in prompts} == {TEMPLATE.template[:shared]}
+    assert {p[:shared] for p in prompts} == {start[:shared]}
+
+
+def test_the_prompt_goes_with_the_era():
+    asked = REQUEST["body"]
+    later = asked | {"situation": asked["situation"] | {"era": "renaissance"}}
+    idea = IDEA | {"situation": IDEA["situation"] | {"era": "renaissance"}}
+    for prompt in (build_prompt(later), build_prompt(idea)):
+        assert "small renaissance island village" in prompt
+        assert "as the village enters a new age" in prompt
+        assert "medieval" not in prompt
+    unknown = asked | {"situation": asked["situation"] | {"era": "space_age"}}
+    assert build_prompt(unknown) == build_prompt(asked), "a sim that's newer than the brain"
 
 
 def test_the_prompt_names_the_family_without_husband_or_wife():
@@ -462,6 +476,55 @@ def test_a_reflection_is_kept_and_not_sent():
     prompt = llm.asked[0].messages[0]["content"]
     assert "## Mira Holt's day, from morning to evening\n\n- Mira ate\n- Mira saw a gull\n" in prompt
     assert "I miss Tom." in prompt
+
+
+DRIFT = {"changes": [{"trait": "brave", "change": "less"}], "reason": "The storm scared me."}
+
+
+def weekly() -> dict:
+    asked = request("eve", "evening_reflection")
+    return asked | {"drift": {"days": 7}}
+
+
+def test_once_a_week_a_reflection_says_how_it_changed_them():
+    class Week(Minds):
+        def last_days(self, villager_id, days):
+            assert (villager_id, days) == (REQUEST["body"]["villager"]["id"], 7)
+            return ["The storm came.", "I fixed the roof."]
+
+    llm = FakeLLM([IDLE | {"reflection": "A hard week.", "drift": DRIFT}])
+    response = asyncio.run(think(weekly(), llm, minds=Week()))
+    assert response["status"] == "ok" and response["drift"] == DRIFT and "reflection" not in response
+    prompt = llm.asked[0].messages[0]["content"]
+    assert "saw the past days, oldest first\n\n- The storm came.\n- I fixed the roof.\n" in prompt
+    assert '"drift"' in prompt and "$" not in prompt
+
+
+def test_a_week_can_change_nothing():
+    llm = FakeLLM([IDLE | {"reflection": "The same as ever.", "drift": None}])
+    response = asyncio.run(think(weekly(), llm))
+    assert response["status"] == "ok" and "drift" not in response
+
+
+def test_on_other_evenings_nobody_is_asked_about_the_week():
+    asked = request("eve", "evening_reflection")
+    assert '"drift"' not in build_prompt(asked)
+    assert "drift" not in json.dumps(answer_schema(asked))
+
+
+@pytest.mark.parametrize(
+    "drift",
+    [
+        DRIFT | {"changes": []},
+        DRIFT | {"changes": DRIFT["changes"] * 3},
+        DRIFT | {"changes": [{"trait": "tall", "change": "more"}]},
+        DRIFT | {"changes": [{"trait": "brave", "change": 0.5}]},
+        {"changes": DRIFT["changes"]},
+    ],
+)
+def test_a_drift_outside_the_rules_fails(drift):
+    llm = FakeLLM([IDLE | {"reflection": "A hard week.", "drift": drift}])
+    assert asyncio.run(think(weekly(), llm))["status"] == "failed"
 
 
 @pytest.mark.parametrize("reflection", [None, " ", "x" * 601])

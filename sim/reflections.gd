@@ -1,7 +1,9 @@
 extends RefCounted
 ## Has each villager look back on their day when they go to bed. The brain keeps
-## what they think. The answer changes nothing here: they're going to bed anyway.
+## what they think. They're going to bed anyway, so the answer only matters once a
+## week, when it says how the week changed them (see drift.gd).
 
+const Drift := preload("res://drift.gd")
 const Thoughts := preload("res://thoughts.gd")
 const Villager := preload("res://villager.gd")
 const World := preload("res://world.gd")
@@ -15,13 +17,15 @@ const BEDTIME_MENU := [{"id": "sleep", "hint": "Go to bed and sleep until mornin
 const MOST_WAITING := 10
 
 var _thoughts: Thoughts
+var _drift: Drift
 var _due: Array = []  # the ids of who still wants to look back tonight
 var _waiting: Dictionary[int, bool] = {}  # the numbers of requests without an answer yet
 var _number := 0
 
 
-func _init(world: World, thoughts: Thoughts) -> void:
+func _init(world: World, thoughts: Thoughts, drift: Drift) -> void:
 	_thoughts = thoughts
+	_drift = drift
 	world.day_ended.connect(_on_day_ended)
 	world.midnight.connect(_on_midnight)
 
@@ -46,10 +50,15 @@ func _ask_next(world: World) -> void:
 			continue
 		_number += 1
 		var trigger := {"kind": "evening_reflection"}
-		if _thoughts.ask(world, villager, trigger, BEDTIME_MENU, _on_answer.bind(_number), []):
+		var extra := _drift.request_for(villager)
+		if _thoughts.ask(
+			world, villager, trigger, BEDTIME_MENU, _on_answer.bind(_number), [], extra
+		):
 			_waiting[_number] = true
 
 
-func _on_answer(world: World, _body: Dictionary, number: int) -> void:
+func _on_answer(world: World, body: Dictionary, number: int) -> void:
 	if _waiting.erase(number):
 		_ask_next(world)
+	if "drift" in body and body.get("villager_id", "") in world.entities:
+		_drift.apply(world, world.entities[body["villager_id"]], body["drift"])
