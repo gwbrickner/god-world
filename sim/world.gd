@@ -72,6 +72,9 @@ const PERSONAL_SPACE := 0.5
 ## How many spots around a villager to consider when joining them.
 const SPOTS_BESIDE := 16
 
+## For tests: the id that every new world gets, instead of one of its own.
+static var fixed_id := ""
+
 ## Game minutes since the world began. Read-only outside this class.
 var tick: int:
 	get:
@@ -153,7 +156,9 @@ func _init(config: Dictionary) -> void:
 	# Not `Place.new` itself: that doesn't compile in an exported release (#98).
 	register_kind("place", func() -> Entity: return Place.new())
 	register_kind("villager", _new_villager.bind(config["pushback"]))
-	world_id = Crypto.new().generate_random_bytes(8).hex_encode()
+	world_id = fixed_id
+	if world_id.is_empty():
+		world_id = Crypto.new().generate_random_bytes(8).hex_encode()
 
 
 ## With what everyone feels about the god at first, also for villagers from a save
