@@ -3,6 +3,7 @@
 import { capitalize, healthText, jobIcon, seasonIcon, speedText, splitTime, villagerCount } from "./format.mjs";
 import { shownCommand } from "./controls.mjs";
 import { familyLine } from "./families.mjs";
+import { eraSign } from "./knowledge.mjs";
 import { cards } from "./world.mjs";
 
 export const FAMILY_COLORS = 5; // --family-0 and on in style.css
@@ -15,6 +16,7 @@ export function show(world) {
   write(find("clock"), clock);
   write(find("date"), date || "The village");
   write(find("speed"), speedText(world.speed, world.tick, world.requestedSpeed?.body.mode));
+  write(find("era"), eraSign(world));
   const season = seasonIcon(world.timeText);
   find("season").toggleAttribute("hidden", season === null);
   if (season !== null) setIcon(find("season"), season);
