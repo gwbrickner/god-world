@@ -77,10 +77,9 @@ func test_at_its_cost_it_is_known_with_a_line_and_a_history_entry() -> void:
 	assert_eq(_world.techs.known, {"charcoal": 60})
 	assert_false("charcoal" in _world.techs.progress)
 	assert_has(_world.chronicle.lines_since(-1, 10), "The Fenns worked out charcoal")
-	assert_eq(
-		_world.chronicle.history[-1],
-		{"tick": 60, "kind": "tech", "text": "The Fenns worked out charcoal", "villager_ids": []}
-	)
+	var entry: Dictionary = _world.chronicle.history[-1]
+	assert_eq([entry["tick"], entry["kind"], entry["villager_ids"]], [60, "tech", []])
+	assert_eq(entry["text"], "The Fenns worked out charcoal")
 	_chop(60)
 	assert_eq(_world.techs.known, {"charcoal": 60}, "learned once")
 
