@@ -31,7 +31,6 @@ var _villagers_per_scholar := 0
 ## Takes the parsed content/config/world.json. `work_minutes` is how long a working day is.
 func _init(config: Dictionary, work_minutes: int) -> void:
 	var economy: Dictionary = config["economy"]
-	_stock_targets = economy["stock_targets"]
 	_max_builder_share = economy["max_builder_share"]
 	_work_minutes = work_minutes
 	_villagers_per_scholar = int(config["thinking"]["villagers_per_scholar"])
