@@ -51,7 +51,8 @@ godot --path art/look_test res://sheet.tscn -- --sheet=buildings   # shots/sheet
 
 The sheets are `buildings`, `houses`, `land`, `places`, `gather`, `dig`, `memory`, `people`,
 `people_any`, `people_at_work`, `moves`, `more_moves`, `walks`, `gestures`, `pairs`, `animals`,
-`animal_moves`, `scaffold`, `fire`, `weather`, `weather_trades`, `big_days`, `shore` and `items`.
+`animal_moves`, `scaffold`, `fire`, `weather`, `weather_trades`, `big_days`, `gifts`,
+`blessings`, `shore` and `items`.
 
 Keys: 1 to 7 change the view, S the season, W the weather, T the time of day, and Space
 steps through all of them. More arguments: `--look=winter,storm,night`,
@@ -89,6 +90,8 @@ With 30 different houses, an earlier version of this village took the same time.
 | `small_village.gd` | What stands in the small village, and who lives there |
 | `model_set.gd` | Puts a model in the scene: paint, levels of detail, wind |
 | `big_days.gd`, `big_days.json` | Puts up a wedding, a festival or a funeral, on any ground. `big_day_checks.gd` checks it |
+| `landing.gd`, `gifts.json` | How a gift from the god comes down, and the picture of it by the well |
+| `blessing.gd` | The light of a blessing, on a person, a field or a building |
 | `people.gd`, `people.json` | Puts together a villager: size, trade, clothes, hair, colours and pose |
 | `animals.gd`, `animals.json` | Puts an animal in the scene: its coat, what it's doing, hen or rooster. Leans it with a slope |
 | `sheet.gd`, `sheet_*.json` | The contact sheets |
@@ -313,6 +316,30 @@ is the third seat on the third thing, and `spot` says where that is.
 
 `-- --day=festival --shots=festival` saves `shots/festival.jpg`, and it's the same with `wedding` and
 `funeral`. `--look=summer,clear,night` changes the hour, and `--rolling` makes the ground roll.
+
+## A gift, or a blessing
+
+```gdscript
+var gift := _models.place(self, "gift_crate", spot, turn)     # or "gift_sack", or "gift_bundle"
+BigDays.show_only(gift, ["closed"])
+gift.add_child(Landing.new(_palette))                         # it comes down and stands at `spot`
+BigDays.show_only(gift, ["open", "food"])                     # later: or "wood", "stone", "tool"
+
+var blessing := Blessing.new(_palette, Vector3(0.7, 1.2, 0.7))   # as wide, high and deep as what's blessed
+person.add_child(blessing)                                       # it takes itself away
+```
+
+- **All three gifts** have the same sign, a red ribbon and a small sun, so people know who sent them.
+  The sun glows a little in the dark. Every gift can hold every kind of thing.
+- **A landing** takes 2.6 seconds. The gift touches the ground after 0.8, gives a little, blows some
+  dust away, and stands exactly where it was put. People nearby can `look_up` meanwhile.
+- **A blessing** takes 5 seconds: the light comes, small lights rise, and it goes. Around a person or a
+  house the lights rise beside them, over a field everywhere. It never flashes and has no lamp of its
+  own. For a field, give its size and a height of 0.9.
+- Both go by real seconds. In fast speed the game can leave them out.
+- `stop_at(seconds)` holds one moment for a picture.
+
+`-- --day=gifts --shots=gifts` saves `shots/gifts.jpg`.
 
 ## Let the animals move
 
