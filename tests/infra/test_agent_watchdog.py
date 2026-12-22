@@ -100,8 +100,8 @@ def test_the_shared_lock_keeps_an_agent_shut_off(run):
     assert started == []
 
 
-def test_no_start_at_80_percent_of_the_week(run):
-    r, started = run(usage={"used_percentage": 85, "resets_at": time.time() + 3600})
+def test_no_start_at_95_percent_of_the_week(run):
+    r, started = run(usage={"used_percentage": 96, "resets_at": time.time() + 3600})
     assert r.returncode == 0, r.stderr
     assert "at or over the limit" in r.stdout
     assert started == []

@@ -350,7 +350,7 @@ def crates(folder: str) -> None:
             box.box("clothes_cool", (0.30, 0.42, 0.13), put(-0.12, 0.02, 0.31, 6), 0.05)
             box.box("clothes_warm", (0.27, 0.38, 0.10), put(-0.11, 0.0, 0.43, -5), 0.045)
             jar = [(0.05, 0.0), (0.09, 0.05), (0.095, 0.14), (0.055, 0.21), (0.065, 0.25)]
-            box.add(kit.turned(jar, 10), "roof_edge", put(0.16, 0.12, 0.31))
+            box.add(kit.turned(jar, 10), "clay", put(0.16, 0.12, 0.31))
             box.add(kit.blob(0.10, 0.62, 0.05, 2, 3), "path-dark", put(0.15, -0.13, 0.37))
         box.finish(folder, budget=(1800, 600, 200))
 

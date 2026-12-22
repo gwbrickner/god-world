@@ -111,6 +111,23 @@
           }
         }
       }
+    },
+    "era": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "label"
+      ],
+      "description": "phase 8 (#312): the village's era. Left out by older sims.",
+      "properties": {
+        "id": {
+          "$ref": "../common.schema.json#/$defs/content_id"
+        },
+        "label": {
+          "$ref": "../common.schema.json#/$defs/line"
+        }
+      }
     }
   }
 }
