@@ -119,6 +119,11 @@ $name is expecting a child, and it needs a name. That takes none of their time. 
 - "child_name": one of these names, whichever suits this family best, or null if they can't decide yet: $names
 """
 
+# How close two must be before proposing comes first on the list (-1 to 1), and how much of that courage takes off.
+# Placeholders.
+MARRY_FROM = 0.75
+BRAVE_SOONER = 0.2
+
 # How many goals can follow a plan's first one.
 MAX_THEN = 2
 
@@ -380,20 +385,32 @@ def _courtship_choice(request: dict) -> dict:
 
 
 def _courtship_options(request: dict) -> list[tuple[str, str, str]]:
-    """Every choice about courting: what to answer, the other one's id and what it means."""
+    """Every choice about courting: what to answer, the other one's id and what it means.
+
+    The model nearly always takes the first one, so a rule puts what fits their feelings there. With only "end" on the
+    list happy couples broke up, and with "stay" always first nobody proposed.
+    """
     offer = request["courtship"]
     options = []
     if "answer" in offer:
         one = offer["answer"]
         _, accept, decline = COURTSHIP_ANSWERS[one["step"]]
-        options += [("accept", one["id"], accept.format(**one)), ("decline", one["id"], decline.format(**one))]
-    options += [(o["step"], o["id"], COURTSHIP_CHOICES[o["step"]].format(**o)) for o in offer.get("ask", [])]
-    if "can_end" in offer:
-        one = offer["can_end"]
-        # Staying is a choice of its own, and comes first. With only "end" on the list, happy couples broke up.
-        options = [("stay", one["id"], COURTSHIP_CHOICES["stay"].format(**one)), *options]
-        options.append(("end", one["id"], COURTSHIP_CHOICES["end"].format(**one)))
-    return options
+        options = [("accept", one["id"], accept.format(**one)), ("decline", one["id"], decline.format(**one))]
+        if "can_end" in offer and offer["can_end"]["id"] != one["id"]:
+            options.reverse()  # they have someone
+    asks = [(o["step"], o["id"], COURTSHIP_CHOICES[o["step"]].format(**o)) for o in offer.get("ask", [])]
+    if "can_end" not in offer:
+        return options + asks
+    one = offer["can_end"]
+    stay, end = ((choice, one["id"], COURTSHIP_CHOICES[choice].format(**one)) for choice in ("stay", "end"))
+    return options + ([*asks, stay] if _is_ready_to_marry(request, one["id"]) else [stay, *asks]) + [end]
+
+
+def _is_ready_to_marry(request: dict, other_id: str) -> bool:
+    """Whether they're close enough to propose now. The brave dare sooner."""
+    brave = request["villager"]["traits"].get("brave", 0.5)
+    feeling = next((other["relationship"] for other in request.get("others", []) if other["id"] == other_id), 0.0)
+    return feeling >= MARRY_FROM - BRAVE_SOONER * brave
 
 
 def _propose_choice(request: dict) -> dict:

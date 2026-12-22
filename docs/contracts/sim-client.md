@@ -71,7 +71,7 @@ Phase 5's `proposals` and `proposal_answer` were replaced by `requests` and `req
 
 ### While you were away (phase 6)
 
-A `hello` may carry `last_seen_tick`. If more than a game hour has passed since then, the sim asks the brain for a `recap` thought (sim-brain) and, when it comes, sends `recap` (`since_tick`, `text`, at most 600 characters) to that client only. With no brain, or a failed thought, there's no recap. A viewer keeps its own `last_seen_tick`; the panel stores it in the browser.
+A `hello` may carry `last_seen_tick`. If more than 6 game hours have passed since then, the sim asks the brain for a `recap` thought (sim-brain) and, when it comes, sends `recap` (`since_tick`, `text`, at most 600 characters) to that client only. With no brain, or a failed thought, there's no recap. A viewer keeps its own `last_seen_tick`; the panel stores it in the browser.
 
 ### inspect and villager_detail
 

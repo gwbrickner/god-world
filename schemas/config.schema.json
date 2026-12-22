@@ -891,7 +891,8 @@
       "required": [
         "on",
         "max_projects",
-        "max_cost"
+        "max_cost",
+        "cancel_days"
       ],
       "description": "phase 7 (decision 0043, #302): villagers starting the buildings they need. `on` is only the start value: the world saves its own, which the god can change. Placeholders.",
       "properties": {
@@ -908,6 +909,12 @@
           "minimum": 0,
           "maximum": 100000,
           "description": "all of a building's materials added up; above this they ask instead"
+        },
+        "cancel_days": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "after the god cancels a building they started, they don't start that kind for so many days"
         }
       }
     },
