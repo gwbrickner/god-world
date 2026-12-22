@@ -15,7 +15,7 @@ from godworld_brain.llm import LLM, MAX_TOKENS, Failure, Reply, check_answer
 from godworld_brain.minds import Minds
 from godworld_brain.stats import Stats
 from godworld_brain.thought_queue import AS_IMPORTANT_AS, PRIORITY, ThoughtQueue
-from godworld_brain.thoughts import TEMPLATE, answer_schema, build_prompt, think
+from godworld_brain.thoughts import TEMPLATE, TO_THE_GOD, answer_schema, build_prompt, think
 
 TOM = {"id": "tom", "name": "Tom Holt", "traits": {"kind": 0.9}, "needs": {"rest": 12}, "relationship": -0.25}
 TALK = {"action": "talk_to", "target": "tom", "reason": "I like Tom.", "summary": "Mira asked Tom about lunch"}
@@ -363,6 +363,15 @@ def test_an_idea_prompt_has_the_problems_and_what_is_known():
     assert "struggles with\n\nNothing in particular\n" in build_prompt(none)
 
 
+def test_every_prompt_says_how_villagers_talk_to_the_god_before_anything_that_changes():
+    kinds = ["morning_plan", "meeting", "event", "evening_reflection", "command"]
+    prompts = [build_prompt(request("a", kind)) for kind in kinds] + [build_prompt(IDEA)]
+    for prompt in prompts:
+        assert prompt.split("\n\n")[1] == TO_THE_GOD
+        assert "$to_the_god" not in prompt
+    assert "grant us" in TO_THE_GOD and "\n" not in TO_THE_GOD
+
+
 def test_an_idea_prompt_ends_with_what_was_already_asked_for():
     known = ["items: wood, stone", "on the board: Clay cart, A bell", "on the board: Windmill"]
     prompt = build_prompt(IDEA | {"idea": IDEA["idea"] | {"known": known}})
@@ -438,7 +447,8 @@ def test_a_talk_prompt_is_about_both_of_them():
         assert text in prompt, text
     assert "## What Mira Holt remembers, newest first\n\n- Both saw a gull\n- Mira ate\n" in prompt
     assert "## What Tom Holt remembers, newest first\n\n- Tom slept\n" in prompt
-    assert prompt.count("Both saw a gull") == 1
+    assert prompt.count("- Both saw a gull\n") == 1
+    assert "this from today: " in prompt
     assert "$" not in prompt
     assert "remembers" not in build_prompt(meeting()), "nothing to remember yet"
 

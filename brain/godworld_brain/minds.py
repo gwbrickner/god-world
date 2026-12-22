@@ -4,7 +4,7 @@ import logging
 import sqlite3
 from collections.abc import Callable
 
-from godworld_brain.memory import TALK_RULES, MemoryStore
+from godworld_brain.memory import DAY, Memory, MemoryStore
 
 log = logging.getLogger(__name__)
 
@@ -19,6 +19,17 @@ class Minds:
     def memories(self, villager_id: str, kind: str, factor: int = 1) -> list[str]:
         """The ones for a thought with that trigger kind. A deep one gets `factor` times as many."""
         return []
+
+    def to_tell(self, villager_id: str, partner_id: str) -> list[Memory]:
+        """What they'd bring up in a talk with that partner, the best first."""
+        return [Memory("", 0, "did", text, 0.0) for text in self.memories(villager_id, "meeting")]
+
+    def is_from_today(self, memory: Memory) -> bool:
+        """In the last 24 hours."""
+        return True
+
+    def keep_told(self, villager_id: str, partner_id: str, memories: list[Memory]) -> None:
+        """Remembers that these came up, so that they don't tell that partner twice."""
 
     def reflection(self, villager_id: str) -> str | None:
         """What they thought about their last day, at its end."""
@@ -53,8 +64,7 @@ class StoredMinds(Minds):
             if kind == "evening_reflection":
                 memories = self._store.last_day(self._world_id, villager_id, self._tick)
             else:
-                rules = TALK_RULES if kind == "meeting" else None
-                memories = self._store.for_prompt(self._world_id, villager_id, rules, factor)
+                memories = self._store.for_prompt(self._world_id, villager_id, None, factor)
         except sqlite3.Error:
             log.exception("couldn't read what %s remembers", villager_id)
             return []
@@ -74,6 +84,24 @@ class StoredMinds(Minds):
         except sqlite3.Error:
             log.exception("couldn't read the reflections since tick %d", tick)
             return []
+
+    def to_tell(self, villager_id: str, partner_id: str) -> list[Memory]:
+        try:
+            return self._store.for_talk(self._world_id, villager_id, partner_id, self._tick)
+        except sqlite3.Error:
+            log.exception("couldn't read what %s could tell", villager_id)
+            return []
+
+    def is_from_today(self, memory: Memory) -> bool:
+        return memory.tick > self._tick - DAY
+
+    def keep_told(self, villager_id: str, partner_id: str, memories: list[Memory]) -> None:
+        if self._is_over() or not memories:
+            return
+        try:
+            self._store.keep_told(self._world_id, villager_id, partner_id, [m.event_id for m in memories])
+        except sqlite3.Error:
+            log.exception("couldn't store what %s told", villager_id)
 
     def keep_reflection(self, villager_id: str, text: str) -> None:
         if self._is_over():
