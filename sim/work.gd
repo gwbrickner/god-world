@@ -79,8 +79,9 @@ func hand_out_thoughts(world: RefCounted) -> void:
 	if world.calendar.minute_of_day(world.tick) not in _idea_times:
 		return
 	for villager: Villager in world.entities_of("villager"):
-		if is_worker(villager) and villager.job == Jobs.scholar():
-			world.idea_due.emit(world, villager)
+		if villager.job == Jobs.scholar() and is_worker(villager):
+			if not world.ageing.stays_home(villager):
+				world.idea_due.emit(world, villager)
 
 
 ## Gives everyone but those with a job from the god a new one, for example because
