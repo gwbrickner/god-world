@@ -39,8 +39,7 @@ func _init(kind: Dictionary) -> void:
 	_kind = kind
 	multimesh = MultiMesh.new()
 	multimesh.transform_format = MultiMesh.TRANSFORM_3D
-	if "blades" in kind:
-		multimesh.mesh = _tuft(kind)
+	multimesh.mesh = _tuft(LOW if "file" in kind else kind)  # until the models are there
 	multimesh.instance_count = kind["across"] * kind["across"]
 	for i in multimesh.instance_count:
 		multimesh.set_instance_transform(i, Transform3D.IDENTITY)
