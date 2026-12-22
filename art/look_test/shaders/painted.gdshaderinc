@@ -4,11 +4,11 @@
 // tone, so no two stones or planks are quite the same.
 #include "paint.gdshaderinc"
 #include "world.gdshaderinc"
+#include "wind.gdshaderinc"
 
 global uniform float lamps;
 global uniform float moonlit;
 global uniform float bare;
-global uniform float wind;
 global uniform float turning;
 
 // What only the camera of portrait.gd looks at: layer 20.
@@ -69,8 +69,10 @@ void vertex() {
 	}
 	origin = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
 	vec3 at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	float gust = 0.55 + 0.45 * sin(TIME * (1.4 + wind) + at.x * 0.45 + at.z * 0.3);
-	vec3 lean = vec3(-1.0, 0.0, 0.25) * wind * gust * sways * abs(VERTEX.y);
+	vec3 lean = vec3(0.0);
+	if (sways > 0.0) {
+		lean.xz = WIND_WAY * wind * leaning(at.xz, gust(at.xz)) * sways * abs(VERTEX.y);
+	}
 	VERTEX += transpose(mat3(MODEL_MATRIX)) * lean / dot(MODEL_MATRIX[0].xyz, MODEL_MATRIX[0].xyz);
 	up = normalize(mat3(MODEL_MATRIX) * NORMAL).y;
 }

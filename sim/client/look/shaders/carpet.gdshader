@@ -6,8 +6,7 @@ shader_type spatial;
 render_mode specular_disabled, cull_disabled;
 
 #include "meadow.gdshaderinc"
-
-global uniform float wind;
+#include "wind.gdshaderinc"
 
 // Where nothing grows: any more than nothing.
 uniform sampler2D taken_map : filter_linear, repeat_disable;
@@ -29,6 +28,7 @@ varying vec3 world;
 varying float tip;
 varying float tone;
 varying float shade;
+varying float blows;
 
 void vertex() {
 	vec2 cell = middle + vec2(float(INSTANCE_ID % across), float(INSTANCE_ID / across)) - float(across / 2);
@@ -54,8 +54,10 @@ void vertex() {
 	tip = UV.y;
 	tone = a;
 	shade = marks.g;
-	float gust = 0.55 + 0.45 * sin(TIME * (1.4 + wind) + at.x * 0.45 + at.y * 0.3);
-	vec3 lean = vec3(-1.0, 0.0, 0.25) * wind * gust * 0.20 * tip * tip;
+	blows = gust(at) * min(wind * 4.0, 1.0);
+	vec3 lean = vec3(0.0);
+	lean.xz = WIND_WAY * min(wind * 0.36, 0.26) * leaning(at, blows) * tip * tip;
+	lean.y = -length(lean.xz) * 0.35 * tip;  // it bends, and doesn't get longer
 	float up = texture(height_map, (at / height_area + 0.5) * (height_points - 1.0) / height_points + 0.5 / height_points).r;
 	world = vec3(at.x, up, at.y);
 	VERTEX = world + (VERTEX + lean) * size;
@@ -65,6 +67,7 @@ void fragment() {
 	vec3 color = meadow_color(world.xz, world.y, 0.5, shade);
 	// Dark at the foot, like the ground, and lighter where the sun gets to it.
 	color *= mix(0.80, 1.20, tip) * mix(0.90, 1.12, tone);
+	color *= 1.0 + 0.16 * blows * tip * (1.0 - snow_cover);
 	color = mix(color, color * vec3(1.14, 1.06, 0.72), step(0.72, tone) * tip * 0.7);
 	color = mix(color, snow_color.rgb, snow_cover * smoothstep(0.25, 0.8, tip) * 0.8);
 	color *= 1.0 - 0.14 * wet;

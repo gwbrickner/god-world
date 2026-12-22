@@ -4,6 +4,7 @@ shader_type spatial;
 render_mode specular_disabled;
 
 #include "meadow.gdshaderinc"
+#include "wind.gdshaderinc"
 
 uniform vec3 stone_color : source_color;
 
@@ -49,6 +50,10 @@ void fragment() {
 	// Single blades of light and dark, only close by.
 	float blades = noise3(vec3(at.x * 17.0, 1.0, at.y * 11.0)) - 0.5;
 	color *= 1.0 + blades * 0.22 * (1.0 - smoothstep(7.0, 24.0, away)) * (1.0 - snow_cover);
+
+	// Bent grass shows its light side, so gusts are seen from far away too.
+	float blows = gust(at) * min(wind * 4.0, 1.0);
+	color *= 1.0 + (blows - 0.3) * 0.09 * (1.0 - snow_cover);
 
 	// Trodden bare, with grass coming through at the edges and small stones along them.
 	float wobble = patches(vec3(at.x, 0.0, at.y) * 1.7 + 11.0) - 0.5;
