@@ -120,7 +120,7 @@ With 30 different houses, an earlier version of this village took the same time.
 | `mood.gd` | Season, weather and time of day: numbers and colours that blend |
 | `paints.gd` | The two materials everything shares, and the palette texture they read |
 | `scaffolding.gd` | Puts scaffolding along the sides of a building |
-| `small_life.gd` | Butterflies and fireflies, and which small life is out at what season, hour and weather |
+| `small_life.gd` | Butterflies, bees, fireflies and jumping fish, and which small life is out at what season, hour and weather |
 | `flock.gd` | Small birds that hop, peck, and fly to another place when somebody comes near |
 | `water.gd`, `shaders/water.gdshader` | The sea of the game: waves, foam, glitter, and rings around posts |
 | `footprints.gd` | Prints in snow, mud and sand that fill up again |
@@ -129,7 +129,7 @@ With 30 different houses, an earlier version of this village took the same time.
 | `weather_fall.gd` | Rain, snow, petals and falling leaves |
 | `scatter.gd` | Where the grass, flowers, bushes and stones go |
 | `shapes.gd` | The ground's shape |
-| `models/` | The models: a `.py` script makes each `.glb`, from the parts in `kit.py`. `shell.py` has walls, roofs, doors and windows for every building. `house.py`, `works.py` (store, workshop, bakery, rack), `land.py` (field, pen, building site, scaffolding) and `places.py` (well, graves, monument) use them. `age.py` makes what the years do to a house, and `stocks.py` what a store has piled up around it. `nature.py` makes the places where people gather, `shore.py` the wreck, the boat and crates, `animals.py` the animals, and `items.py` small things. `life.py` makes the butterfly and the sparrow, which are drawn many at once too. `cover.py` and `meadow.py` make what grows and lies on the ground, each one small mesh that the game draws many times. `people.py` makes the villagers |
+| `models/` | The models: a `.py` script makes each `.glb`, from the parts in `kit.py`. `shell.py` has walls, roofs, doors and windows for every building. `house.py`, `works.py` (store, workshop, bakery, rack), `land.py` (field, pen, building site, scaffolding) and `places.py` (well, graves, monument) use them. `age.py` makes what the years do to a house, and `stocks.py` what a store has piled up around it. `nature.py` makes the places where people gather, `shore.py` the wreck, the boat and crates, `animals.py` the animals, and `items.py` small things. `life.py` makes the butterfly, the sparrow, the bee and the fish that jumps, which are drawn many at once too. `cover.py` and `meadow.py` make what grows and lies on the ground, each one small mesh that the game draws many times. `people.py` makes the villagers |
 | `models/models.json` | What each model is, for the check |
 | `shaders/` | The painted feel (`paint.gdshaderinc`), shared by the models and the ground, the sky, and the beach and the sea |
 | `shots/` | The latest pictures |
@@ -257,18 +257,23 @@ goes through what is for `checks/through.py`, which says at its top how to run i
 
 ## Small life, water and traces
 
-`godot --path art/look_test res://life.tscn` shows all of it: R for rain, N for night, W for winter.
+`godot --path art/look_test res://life.tscn` shows all of it: R for rain, N for the next hour, W for winter.
 Without a window (`--headless ... --quit-after 5`) it checks that birds never jump or go into the
 ground, and that there are never more than two kinds at once. How each one is used stands at the top
 of its script. In short:
 
 - **Each kind is one mesh, one material and one draw,** and has no meaning for the game. The graphics
-  card moves butterflies and fireflies by itself. Only birds and prints need a script.
+  card moves butterflies, bees, fireflies and fish by itself. Only birds and prints need a script.
 - **What's out** says `SmallLife.who(season, minute, weather, is_fast)`. Give that to `show()` every
   frame, and to the flocks as `is_out`. Everything comes and goes over 4 seconds. In fast time
   and in the rain nothing is out.
 - **Few of them:** 3 or 4 butterflies for a drift of flowers, a flock of 4 or 5 birds with 3 or
   more places to fly between. Put them on open ground, not inside a house.
+- **Bees and butterflies take turns:** `life.bees(places)` gets the same places as
+  `life.butterflies(places)`. Bees are out until late morning, butterflies after that.
+- **Fish that jump:** `life.fish(places)`, with places on the surface of the sea, at least 3.5 m from
+  any shore. Each one jumps every 14 seconds, never twice in the same spot, early in the morning
+  and in the evening. Its rings come with it. 4 to 6 around the whole island are enough.
 - **Water** finds the shore by itself, from the depth of the picture. It needs `recolor()` when the
   season changes, and `shine()` for the sun: 1 on a clear day, 0 at night and under clouds.
 - **Puddles** are drawn by the ground's own shader. `level` should rise in the rain and sink slowly

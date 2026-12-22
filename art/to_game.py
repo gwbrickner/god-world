@@ -52,6 +52,10 @@ LOOK = [
     "shaders/motes.gdshader",
     "shaders/butterfly.gdshader",
     "shaders/bird.gdshader",
+    "shaders/bee.gdshader",
+    "shaders/fish.gdshader",
+    "shaders/splash.gdshader",
+    "shaders/leap.gdshaderinc",
     "shaders/firefly.gdshader",
     "shaders/footprint.gdshader",
     "shaders/water.gdshader",
@@ -92,7 +96,7 @@ COVER += ["daisies", "poppies", "buttercups", "cornflowers", "yarrow"]
 COVER += ["leaf_drift", "fallen_branch", "toadstools"]
 COVER += ["dune_grass", "pebbles"]
 # Small animals, drawn the same way (small_life.gd and flock.gd).
-COVER += ["butterfly", "sparrow"]
+COVER += ["butterfly", "sparrow", "bee", "fish_jumping"]
 # What hangs over the roof of somebody who dreams (dream.gd).
 COVER += ["dream_cloud", "dream_star"]
 OTHERS += ["long_table", "long_bench", "stage", "candles", "bouquet"]
