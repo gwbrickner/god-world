@@ -45,7 +45,6 @@ func clear() -> void:
 	version += 1
 
 
-## The footprints of everything with walls.
 ## Where trees stand: moss and shade are under them.
 func set_trees(trees: Array[Vector2]) -> void:
 	if trees != _trees:
@@ -53,6 +52,7 @@ func set_trees(trees: Array[Vector2]) -> void:
 		version += 1
 
 
+## The footprints of everything with walls.
 func set_buildings(buildings: Array[Rect2]) -> void:
 	if buildings != _buildings:
 		_buildings = buildings

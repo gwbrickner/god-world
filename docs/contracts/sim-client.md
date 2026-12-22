@@ -185,4 +185,6 @@ Adding an optional field isn't a breaking change. Removing or renaming a field, 
 
 #349, decision 0046. `villager_detail` can carry `debts`, up to 5 short lines, and `wealth`: `poor`, `modest`, `comfortable` or `rich`, their household compared with the village's middle one.
 
+#350, decision 0046. A snapshot can carry `water`: the `level` of the groundwater (0 to 1), and `low` while the wells run low.
+
 #341, decision 0046. Each of a snapshot's `houses` can say whether its `hearth` and its `lamp` are lit. The client draws chimney smoke and lit windows from them.
