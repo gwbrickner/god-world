@@ -63,6 +63,11 @@ static func _mouths(world: RefCounted) -> int:
 	return world.entities_of("villager").size() + world.births.on_the_way.size()
 
 
+## Whether last year's food wouldn't do for one more, however much is in store right now.
+func is_short(world: RefCounted) -> bool:
+	return is_known() and feeds(world) <= _mouths(world)
+
+
 ## Whether there's food for so many more. If not, the village says so, once a season.
 func has_room_for(more: int, world: RefCounted) -> bool:
 	if world.routine == null or not is_known() or feeds(world) >= _mouths(world) + more:
