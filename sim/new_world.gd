@@ -3,6 +3,7 @@ extends RefCounted
 ## that already has them gets the places that content/ has gained since.
 
 const Content := preload("res://content.gd")
+const Relationships := preload("res://relationships.gd")
 const Routine := preload("res://routine.gd")
 const World := preload("res://world.gd")
 
@@ -33,10 +34,13 @@ static func populate(world: World, content_dir := Content.default_dir()) -> Stri
 		# Everyone starts at home, on the side that faces the island center.
 		villager.position = world.free_spot_at(villager.house, Vector2.ZERO, villager)
 		villager.place = villager.house
+		world.ageing.set_birth_tick(villager, world)
+	world.relationships.load_stage_rows(_married_in_content(content_dir))
 	return ""
 
 
 ## Fills in what a save from an older version doesn't know, before World.restore().
+## Villagers from before #286 have no families: see below.
 ## Places from before #186 don't say whether they're stores. That comes from content/
 ## this once, and is part of the save from then on.
 static func upgrade(saved: Dictionary, content_dir := Content.default_dir()) -> void:
@@ -46,6 +50,33 @@ static func upgrade(saved: Dictionary, content_dir := Content.default_dir()) -> 
 	for row: Dictionary in saved["entities"]:
 		if row["kind"] == "place" and "stores" not in row["state"]:
 			row["state"]["stores"] = are_stores.get(row["id"], false)
+	_add_families(saved, content_dir)
+
+
+## Before v7 nobody had parents or a partner. The first villagers get theirs from content/.
+static func _add_families(saved: Dictionary, content_dir: String) -> void:
+	if "stages" in saved:
+		return
+	var parents := {}
+	for data in Content.load_all("villagers", content_dir):
+		parents[data["id"]] = data.get("parents", [])
+	var ids := []
+	for row: Dictionary in saved["entities"]:
+		if row["kind"] == "villager":
+			ids.append(row["id"])
+			row["state"]["parents"] = parents.get(row["id"], [])
+	saved["stages"] = _married_in_content(content_dir).filter(
+		func(pair: Array) -> bool: return pair[0] in ids and pair[1] in ids
+	)
+
+
+## The couples of the first villagers, as in Relationships.save_stage_rows().
+static func _married_in_content(content_dir: String) -> Array:
+	var rows := []
+	for data in Content.load_all("villagers", content_dir):
+		if data.get("partner", "") > data["id"]:
+			rows.append([data["id"], data["partner"], Relationships.MARRIED])
+	return rows
 
 
 ## Adds the places that a loaded world doesn't have yet. What it has stays as it

@@ -4,6 +4,10 @@
   "family": "fenn",
   "house": "fenn_house",
   "age": 38,
+  "parents": [
+    "hanne"
+  ],
+  "partner": "lise",
   "traits": {
     "brave": 0.8,
     "driven": 0.6,

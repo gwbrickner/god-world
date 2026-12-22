@@ -5,11 +5,18 @@ extends RefCounted
 
 const Villager := preload("res://villager.gd")
 
+## What a pair has agreed to be, one step after the other (decision 0040). A villager is in at
+## most one such pair.
+const COURTING := "courting"
+const ENGAGED := "engaged"
+const MARRIED := "married"
+
 const WARM := "warm"
 const TENSE := "tense"
 
 var _rules: Dictionary
 var _scores: Dictionary[String, Dictionary] = {}  # id -> later id -> score
+var _bonds: Dictionary[String, Dictionary] = {}  # id -> their `partner` and `stage`, both ways
 
 
 ## `rules` is relationships from content/config/world.json.
@@ -36,6 +43,42 @@ func nudge(a: Villager, b: Villager, tone: String) -> void:
 	var pair := _sorted(a.id, b.id)
 	var changed := clampf(score(a, b) + step, -1.0, 1.0)
 	_scores.get_or_add(pair[0], {})[pair[1]] = changed
+
+
+## Makes two villagers a pair at this stage, or no pair with "". Neither may have another partner.
+func set_stage(a: String, b: String, stage: String) -> void:
+	assert(partner_of(a) in ["", b] and partner_of(b) in ["", a], "%s or %s has a partner" % [a, b])
+	_bonds.erase(a)
+	_bonds.erase(b)
+	if not stage.is_empty():
+		_bonds[a] = {"partner": b, "stage": stage}
+		_bonds[b] = {"partner": a, "stage": stage}
+
+
+## The id of who they're courting, engaged to or married to, or "".
+func partner_of(id: String) -> String:
+	return _bonds[id]["partner"] if id in _bonds else ""
+
+
+## The stage they're at with their partner, or "" without one.
+func stage_of(id: String) -> String:
+	return _bonds[id]["stage"] if id in _bonds else ""
+
+
+## Every pair as [id, id, stage], in a fixed order.
+func save_stage_rows() -> Array:
+	var rows := []
+	for id in _bonds:
+		if id < _bonds[id]["partner"]:
+			rows.append([id, _bonds[id]["partner"], _bonds[id]["stage"]])
+	rows.sort()
+	return rows
+
+
+func load_stage_rows(rows: Array) -> void:
+	_bonds.clear()
+	for row: Array in rows:
+		set_stage(row[0], row[1], row[2])
 
 
 ## Every stored score as [id, id, score], in a fixed order.

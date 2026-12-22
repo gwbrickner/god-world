@@ -103,6 +103,20 @@ def test_villager_house_must_provide_sleep(repo):
     assert any("doesn't provide 'sleep'" in e for e in validate(content, schemas))
 
 
+def test_villager_family_must_be_villagers(repo):
+    content, schemas = repo
+    path = content / "villagers/elsie.json"
+    path.write_text(json.dumps(json.loads(path.read_text()) | {"parents": ["tom", "nobody"]}))
+    assert any("parent 'nobody' is not another villager" in e for e in validate(content, schemas))
+
+
+def test_partners_must_name_each_other(repo):
+    content, schemas = repo
+    path = content / "villagers/jory.json"
+    path.write_text(json.dumps(json.loads(path.read_text()) | {"partner": "mira"}))
+    assert any("partner 'mira' doesn't have them as partner" in e for e in validate(content, schemas))
+
+
 def test_villager_start_needs_must_be_needs(repo):
     content, schemas = repo
     data = json.loads((content / "villagers/mira.json").read_text())

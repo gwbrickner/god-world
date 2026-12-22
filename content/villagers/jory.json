@@ -4,6 +4,9 @@
   "family": "reed",
   "house": "reed_house",
   "age": 19,
+  "parents": [
+    "ana"
+  ],
   "traits": {
     "brave": 0.7,
     "driven": 0.4,

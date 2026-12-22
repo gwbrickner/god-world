@@ -78,6 +78,21 @@
         "minimum": 0,
         "maximum": 100
       }
+    },
+    "parents": {
+      "type": "array",
+      "maxItems": 2,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9_-]+$"
+      },
+      "description": "phase 7: the villager ids of their parents, if they live in the village (decision 0039)"
+    },
+    "partner": {
+      "type": "string",
+      "pattern": "^[a-z0-9_-]+$",
+      "description": "phase 7: the villager id of who they're married to at the start (decision 0039). Both have it."
     }
   }
 }

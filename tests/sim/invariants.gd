@@ -19,6 +19,7 @@ var reloaded: World
 var _store: SaveStore
 var _new_world: Callable
 var _last_tick := -1
+var _ages: Dictionary[String, Array] = {}  # villager id -> [season, age] at the last check
 var _orders := Orders.new()
 
 
@@ -41,8 +42,22 @@ func check(world: World) -> PackedStringArray:
 		for feeling: float in [villager.trust, villager.fear]:
 			if not (feeling >= 0.0 and feeling <= 1.0):
 				problems.append("%s has trust or fear at %s" % [villager.id, feeling])
+		problems.append_array(_check_age(villager, world))
 	problems.append_array(_check_goods(world))
 	problems.append_array(_check_save_and_load(world))
+	return problems
+
+
+## Everyone ages by the same amount as each season begins, and never the other way.
+func _check_age(villager: Villager, world: World) -> PackedStringArray:
+	var season: int = world.calendar.seasons_elapsed(world.tick)
+	var problems := PackedStringArray()
+	if villager.id in _ages:
+		var last: Array = _ages[villager.id]
+		var expected: float = last[1] + (season - last[0]) * world.ageing.years_per_season
+		if absf(villager.age - expected) > 0.01:
+			problems.append("%s is %s years old, not %s" % [villager.id, villager.age, expected])
+	_ages[villager.id] = [season, villager.age]
 	return problems
 
 
@@ -131,7 +146,10 @@ func _check_save_and_load(world: World) -> PackedStringArray:
 	var problems := PackedStringArray()
 	if loaded.tick != world.tick or loaded.world_id != world.world_id:
 		problems.append("save and load changed the tick or the world id")
-	if loaded.relationships.save_rows() != world.relationships.save_rows():
+	if (
+		loaded.relationships.save_rows() != world.relationships.save_rows()
+		or loaded.relationships.save_stage_rows() != world.relationships.save_stage_rows()
+	):
 		problems.append("save and load changed the relationships")
 	if loaded.stores.save_rows() != world.stores.save_rows():
 		problems.append("save and load changed how many goods were made or used")

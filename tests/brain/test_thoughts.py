@@ -186,6 +186,15 @@ def test_every_prompt_starts_with_the_same_text():
     assert {p[:shared] for p in prompts} == {TEMPLATE.template[:shared]}
 
 
+def test_the_prompt_names_the_family_without_husband_or_wife():
+    assert "- Family: Tom Holt (partner, married), Elsie Holt (child)\n" in build_prompt(REQUEST["body"])
+    late = {"villager_id": "v-tom", "name": "Tom Holt", "relation": "partner", "stage": "married", "dead": True}
+    widowed = REQUEST["body"]["villager"] | {"kin": [late]}
+    assert "- Family: Tom Holt (partner, married, dead)\n" in build_prompt(REQUEST["body"] | {"villager": widowed})
+    alone = {field: value for field, value in REQUEST["body"]["villager"].items() if field != "kin"}
+    assert "Family" not in build_prompt(REQUEST["body"] | {"villager": alone})
+
+
 def test_without_weather_the_prompt_does_not_mention_it():
     situation = {k: v for k, v in REQUEST["body"]["situation"].items() if k != "weather"}
     prompt = build_prompt(REQUEST["body"] | {"situation": situation})

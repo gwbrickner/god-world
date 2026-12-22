@@ -4,6 +4,7 @@ extends RefCounted
 
 const Construction := preload("res://construction.gd")
 const Crafting := preload("res://crafting.gd")
+const Families := preload("res://families.gd")
 const Gathering := preload("res://gathering.gd")
 const Goals := preload("res://goals.gd")
 const Items := preload("res://items.gd")
@@ -94,7 +95,8 @@ static func villager_detail(
 	details["name"] = villager.name
 	details["family"] = villager.family
 	details["house"] = villager.house
-	details["age"] = villager.age
+	details["age"] = floori(villager.age)
+	details["kin"] = Families.kin(villager, world)
 	details["traits"] = villager.traits
 	details["relationships"] = []
 	for other: Villager in world.entities_of("villager"):

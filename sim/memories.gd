@@ -40,6 +40,7 @@ func _init(world: World, brain: BrainLink, importance: Dictionary) -> void:
 	for order in Content.load_all("orders"):
 		_orders[order["id"]] = order
 	world.need_got_urgent.connect(_on_need_got_urgent)
+	world.birthday.connect(_on_birthday)
 	world.order_answered.connect(_on_order_answered)
 	world.goal_reached.connect(_on_goal_reached)
 	world.request_answered.connect(_on_request_answered)
@@ -111,6 +112,11 @@ func _tell_askers(world: World, request: Dictionary, line: String) -> void:
 			askers.append(world.entities[asker["villager_id"]])
 	if not askers.is_empty():
 		_send(world, "god", askers, line)
+
+
+func _on_birthday(world: World, villager: Villager) -> void:
+	var line := "%s turned %d" % [Wording.name_of(villager, world), floori(villager.age)]
+	_send(world, "did", [villager], line)
 
 
 func _on_goal_reached(world: World, villager: Villager, goal: Dictionary) -> void:

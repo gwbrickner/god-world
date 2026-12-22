@@ -99,7 +99,8 @@ def check_references(content_dir: Path) -> list[str]:
     errors = []
     places = load_folder(content_dir, "places")
     needs = load_folder(content_dir, "needs")
-    for vid, villager in load_folder(content_dir, "villagers").items():
+    villagers = load_folder(content_dir, "villagers")
+    for vid, villager in villagers.items():
         for need in villager.get("start_needs", {}):
             if need not in needs:
                 errors.append(
@@ -110,6 +111,12 @@ def check_references(content_dir: Path) -> list[str]:
             errors.append(f"content/villagers/{vid}.json: house {house!r} is not a place in content/places/")
         elif "sleep" not in places[house].get("provides", []):
             errors.append(f"content/villagers/{vid}.json: house {house!r} doesn't provide 'sleep'")
+        for parent in villager.get("parents", []):
+            if parent not in villagers or parent == vid:
+                errors.append(f"content/villagers/{vid}.json: parent {parent!r} is not another villager")
+        partner = villager.get("partner")
+        if partner is not None and (partner == vid or villagers.get(partner, {}).get("partner") != vid):
+            errors.append(f"content/villagers/{vid}.json: partner {partner!r} doesn't have them as partner")
     items = load_folder(content_dir, "items")
     for pid, place in places.items():
         resource = place.get("resource")
