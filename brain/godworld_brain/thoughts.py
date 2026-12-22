@@ -110,6 +110,9 @@ MAX_SUMMARY = 100
 # As in the action_response schema.
 MAX_IDEA_TITLE = 60
 
+# How the sim lists what's on the request board, in an idea's `known`.
+ON_THE_BOARD = "on the board: "
+
 # From this score up (-1 to 1), the best first.
 FEELINGS = (
     (0.6, "are close friends"),
@@ -260,8 +263,21 @@ def _idea_prompt(request: dict, memories: Mapping[str, list[str]]) -> str:
         place=villager["place"],
         stores=_numbers(request["situation"]["stores"]),
         problems="\n".join(f"- {problem}" for problem in about["problems"]) or "Nothing in particular",
-        known="\n".join(f"- {known}" for known in about["known"]),
+        known="\n".join(f"- {known}" for known in about["known"] if not known.startswith(ON_THE_BOARD)),
         people=_memory_section(villager["name"], memories.get(villager["id"], [])),
+        asked=_asked_section(about["known"]),
+    )
+
+
+def _asked_section(known: list[str]) -> str:
+    """The last thing it reads, because otherwise the model asks for the same thing again and again."""
+    titles = [t for line in known if line.startswith(ON_THE_BOARD) for t in line[len(ON_THE_BOARD) :].split(", ")]
+    if not titles:
+        return ""
+    lines = "\n".join(f"- {title}" for title in titles)
+    return (
+        f"\n\n## Already asked for\n\n{lines}\n\n"
+        "The god knows about these. Your idea has to be about another problem, or another part of life here."
     )
 
 

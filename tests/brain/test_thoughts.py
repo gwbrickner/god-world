@@ -330,11 +330,22 @@ def test_a_scholar_can_have_an_idea_or_none():
 
 def test_an_idea_prompt_has_the_problems_and_what_is_known():
     prompt = build_prompt(IDEA, {IDEA["villager"]["id"]: ["The god said no to a windmill"]})
-    for line in [*IDEA["idea"]["problems"], *IDEA["idea"]["known"], "The god said no to a windmill"]:
+    known = [line for line in IDEA["idea"]["known"] if not line.startswith("on the board: ")]
+    for line in [*IDEA["idea"]["problems"], *known, "The god said no to a windmill"]:
         assert f"- {line}\n" in prompt
     assert "menu" not in prompt and "$" not in prompt
     none = IDEA | {"idea": IDEA["idea"] | {"problems": []}}
     assert "struggles with\n\nNothing in particular\n" in build_prompt(none)
+
+
+def test_an_idea_prompt_ends_with_what_was_already_asked_for():
+    known = ["items: wood, stone", "on the board: Clay cart, A bell", "on the board: Windmill"]
+    prompt = build_prompt(IDEA | {"idea": IDEA["idea"] | {"known": known}})
+    asked = prompt.split("## Already asked for\n\n")[1]
+    assert asked.startswith("- Clay cart\n- A bell\n- Windmill\n\nThe god knows about these.")
+    assert "on the board" not in prompt and "- items: wood, stone\n" in prompt
+    nothing = build_prompt(IDEA | {"idea": IDEA["idea"] | {"known": known[:1]}})
+    assert "Already asked for" not in nothing and "$" not in nothing
 
 
 def test_a_deep_thought_gets_more_memories_and_a_longer_answer():

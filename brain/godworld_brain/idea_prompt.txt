@@ -6,7 +6,7 @@ A good idea:
 
 - is a thing that could be built or made in a medieval village, not a rule or a wish
 - helps with a problem below, or makes a hard part of these people's lives easier
-- isn't in the list of what the village already has, knows or asked for, and isn't the same thing by another name
+- isn't something the village already has or asked for, also not by another name
 
 ## Scholar
 
@@ -24,7 +24,7 @@ A good idea:
 
 $problems
 
-## What the village already has, knows or asked for
+## What the village already has or knows
 
 $known
-$people
+$people$asked
