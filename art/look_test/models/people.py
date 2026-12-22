@@ -1113,6 +1113,7 @@ def from_afar(person: kit.Building, parts: list) -> None:
 BUDGETS = {"body": (2300, 530, 130), "hair": (860, 180, 60), "hat": (650, 150, 60), "garment": (850, 260, 70)}
 SMALL = (680, 132, 40)
 OWN_BUDGETS = {
+    "hair_braids": (860, 250, 60),
     "linen_cap": (460, 140, 60),
     "flour": (130, 60, 20),
     "loaves": (380, 130, 40),
