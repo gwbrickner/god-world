@@ -2,6 +2,7 @@ extends Node3D
 ## Everybody on the island: who they are, where they are between two snapshots, what they turn
 ## to and who they're with. Each one is a Person, or a capsule while the kit isn't there.
 
+const Gate := preload("res://client/gate.gd")
 const Looks := preload("res://client/looks.gd")
 const ModelLibrary := preload("res://client/model_library.gd")
 const Names := preload("res://client/names.gd")
@@ -15,10 +16,12 @@ const FAMILY_COLORS: Array[Color] = [
 ]
 const BODY_RADIUS := 0.35
 
-## How long somebody takes for the steps from where the sim has them to their work, and the
-## slowest they go.
-const STEP_SECONDS := 1.2
+## Steps of their own that are longer than this are taken briskly, in metres.
+const FAR_STEPS := 5.0
 const SLOWEST_STEP := 0.5
+## Without the kit, in metres a second. And how fast they get up on a floor.
+const OWN_PACE := 0.8
+const STEP_UP := 0.6
 ## The next snapshot may be a little late, and nobody stops for that.
 const STOPS_AFTER := 0.15
 const TURNS_PER_SECOND := 9.0
@@ -35,6 +38,7 @@ const RUN := "B"
 const SLIDE := "C"
 const CHILDREN: Array[String] = ["small_child", "child"]
 const GETS_WET: Array[String] = ["rain", "storm"]
+const NAME := "name"
 const TALK := "talk"
 const MOURN := "mourn"
 const PROPOSE := "propose"
@@ -54,10 +58,12 @@ class Pose:
 	extends RefCounted
 	var trail := Trail.new()
 	var was_put := true  # at once, instead of walking there
-	var aside := Vector2.ZERO  # from the trail to where they're drawn, at their work
+	var steps: Array[Vector2] = []  # their own, that the sim knows nothing of
+	var gate: Gate  # of the last fence they were behind, or null
+	var was_there := true
+	var strayed_from := Vector2.INF  # where the sim's way goes on after steps of their own
 	var carried := ""  # as in the last snapshot
-	var goal := Vector2.ZERO  # what `aside` is on the way to
-	var step := 0.0  # and how fast
+	var goal := Vector2.INF  # where the steps lead
 	var up := 0.0  # on a floor above the ground
 	var facing := 0.0
 	var stand: Workplaces.Stand  # at their work, or null
@@ -124,13 +130,14 @@ func _meet_everyone() -> void:
 		var is_same: bool = (
 			known != null
 			and (known as Person == null or (known as Person).who == who)
-			and (known.get_child(0) as Label3D).text == villager.name
+			and known.get_meta(NAME) == villager.name
 		)
 		if not is_same:
 			_remove([id])
 			bodies[id] = (
 				_capsule(family) if kit == null else Person.new(id, who, kit, _library.wardrobe())
 			)
+			bodies[id].set_meta(NAME, villager.name)  # the label writes it with a big letter
 			_add_label(bodies[id], villager.name)
 			add_child(bodies[id])
 		if id not in _poses:
@@ -186,32 +193,29 @@ func _at_a_grave(from: Vector2, graves: Array, away: float) -> Workplaces.Stand:
 func _move(id: String, delta: float) -> void:
 	var pose := _poses[id]
 	var villager := _model.villagers[id]
-	var before := pose.trail.at + pose.aside
-	pose.trail.go(
-		delta, _top_speed(id), _model.seconds_left(), _model.tick, _model.seconds_per_tick()
-	)
-	var goal := Vector2.ZERO
-	var goal_up := 0.0
-	# Only the last steps lead to their work: until then they go where the sim says.
-	if pose.pair != null and pose.trail.is_there():
-		var place: Vector3 = pose.pair.places[id][0]
-		goal = Vector2(place.x, place.z) - villager.to
-	elif pose.stand != null and pose.trail.is_there():
-		goal = pose.stand.at - villager.to
-		var level := pose.stand.level
-		if not is_nan(level):
-			goal_up = level - _model.hills.height_at(pose.stand.at.x, pose.stand.at.y)
+	var trail := pose.trail
+	var goal := _goal_of(id)
 	if pose.was_put:
 		pose.was_put = false
-		pose.aside = goal
-		pose.up = goal_up
-		before = pose.trail.at + goal
-	if pose.goal != goal:
+		trail.at = goal
+		pose.steps.clear()
+		pose.gate = pose.stand.gate if goal != trail.last and pose.stand != null else null
+	var before := trail.at
+	var top := _top_speed(id)
+	if pose.goal != goal or pose.was_there != trail.is_there():
 		pose.goal = goal
-		pose.step = maxf(pose.aside.distance_to(goal) / STEP_SECONDS, SLOWEST_STEP)
-	pose.aside = pose.aside.move_toward(goal, pose.step * delta)
-	pose.up = move_toward(pose.up, goal_up, pose.step * delta)
-	var moved := pose.trail.at + pose.aside - before
+		pose.was_there = trail.is_there()
+		_plan_steps(pose, goal)
+	if pose.steps.is_empty():
+		trail.go(delta, top, _model.seconds_left(), _model.tick, _model.seconds_per_tick())
+	else:
+		_take_steps(pose, _step_speed(id, top, pose) * delta)
+	var level := NAN
+	if pose.steps.is_empty() and pose.stand != null and trail.at == pose.stand.at:
+		level = pose.stand.level
+	var goal_up := 0.0 if is_nan(level) else level - _model.hills.height_at(goal.x, goal.y)
+	pose.up = move_toward(pose.up, goal_up, STEP_UP * delta)
+	var moved := trail.at - before
 	if moved.length() > 0.0005 and delta > 0.0:
 		pose.speed = moved.length() / delta
 		pose.is_still_for = 0.0
@@ -220,14 +224,88 @@ func _move(id: String, delta: float) -> void:
 		pose.is_still_for += delta
 		if pose.is_still_for >= STOPS_AFTER:
 			pose.speed = 0.0
-	villager.behind = pose.trail.at - _model.position_of(id)
-	villager.aside = Vector3(pose.aside.x, pose.up, pose.aside.y)
+	var off := trail.at - _model.position_of(id)
+	villager.aside = Vector3(off.x, pose.up, off.y)
+	# On steps of their own, or at the end of them, or on the way back to the sim's.
+	villager.strays = not pose.steps.is_empty() or trail.is_there() and trail.at != trail.last
+	if villager.strays:
+		pose.strayed_from = trail.next()
+	elif trail.next() == pose.strayed_from and trail.at != trail.next():
+		villager.strays = true
 	# Whoever goes inside is seen until they get there.
-	villager.is_drawn = not villager.is_inside or not pose.trail.is_there()
+	villager.is_drawn = not villager.is_inside or not trail.is_there()
 	bodies[id].visible = villager.is_drawn
 	pose.feet = _model.drawn_at(id)
 	var is_person := bodies[id] is Person
 	bodies[id].position = pose.feet + Vector3.UP * (0.0 if is_person else ViewModel.HEIGHT / 2.0)
+
+
+## Where they want to be in the end: with somebody, at their work, or where the sim has them.
+## While the sim has them on the way it's only that.
+func _goal_of(id: String) -> Vector2:
+	var pose := _poses[id]
+	if pose.trail.is_there() and pose.pair != null:
+		var place: Vector3 = pose.pair.places[id][0]
+		return Vector2(place.x, place.z)
+	if pose.trail.is_there() and pose.stand != null:
+		return pose.stand.at
+	return pose.trail.last
+
+
+## The steps to a new goal: out by the gate of the fence they're behind, around it, and in by
+## the next one. Without a fence it's straight there. While the sim is on the way somewhere, they
+## only lead back to its way.
+func _plan_steps(pose: Pose, goal: Vector2) -> void:
+	pose.steps.clear()
+	var trail := pose.trail
+	var is_there := trail.is_there()
+	var next: Gate = null
+	if is_there and pose.pair == null and pose.stand != null:
+		next = pose.stand.gate
+	var then := next.outside if next != null else goal if is_there else trail.next()
+	var at := trail.at
+	if pose.gate != null and not pose.gate.is_same(next):
+		if pose.gate.encloses(at):
+			pose.steps.append_array(pose.gate.way_out(at))
+			at = pose.gate.outside
+		pose.steps.append_array(pose.gate.around(at, then))
+		if pose.steps.is_empty():
+			pose.gate = null
+	if next != null:
+		if not next.encloses(at):
+			pose.steps.append_array(next.around(at, next.outside))
+			pose.steps.append_array([next.outside, next.inside])
+		pose.gate = next
+	if is_there and trail.at != goal:
+		pose.steps.append(goal)
+
+
+static func _take_steps(pose: Pose, length: float) -> void:
+	while length > 0.0 and not pose.steps.is_empty():
+		var step := pose.trail.at.distance_to(pose.steps[0])
+		pose.trail.at = pose.trail.at.move_toward(pose.steps[0], length)
+		if step > length:
+			return
+		pose.trail.at = pose.steps.pop_front()
+		length -= step
+
+
+## Steps of their own are at their own pace, and a little faster when it's farther. In fast time
+## they have to be there within a tick.
+func _step_speed(id: String, top: float, pose: Pose) -> float:
+	var length := 0.0
+	var at := pose.trail.at
+	for step in pose.steps:
+		length += at.distance_to(step)
+		at = step
+	if top == INF and _model.speed["mode"] == "fast":
+		return maxf(length / _model.seconds_per_tick(), SLOWEST_STEP)
+	var person := bodies[id] as Person
+	if person == null:
+		return OWN_PACE
+	var villager := _model.villagers[id]
+	var most := person.set_gait(villager.doing, pose.trail.carrying(), false)
+	return most if length > FAR_STEPS else most / Person.Moves.FASTEST
 
 
 ## How fast somebody may go before they fall behind the sim, in metres a second.

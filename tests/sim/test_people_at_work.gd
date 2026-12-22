@@ -2,7 +2,10 @@ extends "people_case.gd"
 ## Where the PC app's villagers stand, what they turn to, and what happens when something is a
 ## little off (#382).
 
+const Forest := preload("res://client/forest.gd")
 const Hills := preload("res://client/hills.gd")
+
+var _last_tree := Vector2.ZERO
 
 
 func _bushes() -> Array:
@@ -231,3 +234,113 @@ func test_people_far_away_cost_less() -> void:
 	var before := person._player.current_animation_position
 	person.advance(0.5, INF)
 	assert_eq(person._player.current_animation_position, before, "behind the camera")
+
+
+func _forest() -> Dictionary:
+	return {"id": "forest_1", "label": "", "x": 0, "z": -25, "radius": 6, "provides": []}
+
+
+## How far somebody is from the closest tree that still stands, from bark to belly.
+func _to_a_tree(id: String) -> float:
+	var forest := _view.place_shapes["forest_1"] as Forest
+	var trees := forest.trees()
+	var closest := INF
+	for number in trees:
+		var off := _flat(id).distance_to(trees[number]) - forest.trunk(number)
+		if off < closest:
+			closest = off
+			_last_tree = trees[number]
+	return closest
+
+
+func test_whoever_chops_stands_at_a_tree() -> void:
+	_introduce({}, [_forest()])
+	var at := {"x": 1.0, "z": -18.5, "place": "forest_1", "doing": "chop"}
+	var away: float = _reach("chop")
+	var other := at.merged({"x": 2.0, "z": -18.7}, true)
+	for left: int in [600, 300, 80, 45]:
+		for i in 5:
+			_snapshot(at, other, {"resources": {"forest_1": left}})
+			_wait(4.0)
+		for id: String in ["tom", "ana"]:
+			assert_almost_eq(_to_a_tree(id), away, 0.12, "with %d left" % left)
+			assert_true(_looks_at(id, _last_tree))
+			assert_eq(_person(id).word(), "chop")
+	assert_gt(_flat("tom").distance_to(_flat("ana")), 0.5)
+
+
+func _reach(doing: String) -> float:
+	return _view._library.people().moves.data[doing]["away"]
+
+
+## Everywhere somebody is for so long, 30 times a second.
+func _watch(seconds: float, id := "tom") -> Array[Vector2]:
+	var spots: Array[Vector2] = []
+	for i in ceili(seconds * 30.0):
+		_wait(1.0 / 30.0)
+		spots.append(_flat(id))
+	return spots
+
+
+func test_a_field_is_entered_and_left_by_its_gap() -> void:
+	var field := {"id": "f", "label": "", "x": 0, "z": -20, "radius": 5, "provides": []}
+	field.merge({"building": "field", "w": 8, "d": 6})
+	_introduce({}, [field])
+	_snapshot({"x": 0.0, "z": -30.0})
+	_wait(1.0)
+	_snapshot({"x": 0.0, "z": -25.5, "place": "f", "doing": "plant"})  # behind it
+	var spots := _watch(5.0)
+	for i in 6:
+		_snapshot({"x": 0.0, "z": -25.5, "place": "f", "doing": "plant"})
+		spots.append_array(_watch(5.0))
+	assert_true(Rect2(-4, -23, 8, 6).has_point(_flat()), "at work inside")
+	for i in 7:
+		_snapshot({"x": 0.0, "z": -30.0 - minf(i, 2) * 3.0, "doing": "walk"})
+		spots.append_array(_watch(5.0))
+	assert_almost_eq(_flat(), Vector2(0.0, -36.0), Vector2(0.01, 0.01))
+	var times := 0
+	for i in range(1, spots.size()):
+		var fence := Rect2(-4, -23, 8, 6)
+		if fence.has_point(spots[i]) != fence.has_point(spots[i - 1]):
+			times += 1
+			assert_lt(absf(spots[i].x), 0.75, "through the gap")
+			assert_almost_eq(spots[i].y, -17.0, 0.2)
+	assert_eq(times, 2, "once in and once out")
+
+
+func test_a_pen_has_a_gate_too() -> void:
+	var pen := {"id": "p", "label": "", "x": 0, "z": -20, "radius": 4, "provides": []}
+	pen.merge({"building": "pen", "w": 6, "d": 5})
+	_introduce({}, [pen])
+	var pens := [{"place": "p", "sheep": 2, "chicken": 3, "fence": 0.9}]
+	_snapshot({"x": 4.4, "z": -20.0, "place": "p", "doing": "tend"}, {}, {"pens": pens})
+	_wait(20.0)
+	var model: Node3D = _view.place_shapes["p"]
+	assert_true(model.is_showing("fence") and not model.is_showing("broken"))
+	assert_true(Rect2(-3, -22.5, 6, 5).has_point(_flat()))
+	pens[0]["loose"] = {"field": "f", "sheep": 1, "chicken": 0}
+	_snapshot({}, {}, {"pens": pens})
+	_wait(0.1)
+	assert_true(model.is_showing("broken") and not model.is_showing("fence"))
+
+
+func test_the_last_steps_are_at_their_own_pace() -> void:
+	_introduce({"tom": {"skin": 1, "hair": 1, "body": "adult"}}, _bushes())
+	_snapshot({"x": 0.0, "z": -14.0})
+	_wait(1.0)
+	_snapshot({"x": 0.0, "z": -16.5, "place": "berry_bushes", "doing": "gather"})
+	var spots := _watch(12.0)
+	for i in range(1, spots.size()):
+		assert_lt(spots[i].distance_to(spots[i - 1]) * 30.0, 1.15, "never faster than a walk")
+	assert_eq(_person().word(), "gather")
+
+
+func test_a_small_first_letter_makes_nobody_new() -> void:
+	var who := [{"id": "tom", "name": "tom of the hill", "family": "a"}]
+	_model.apply("world_static", {"island_radius": 60.0, "places": [], "villagers": who}, 0)
+	_snapshot({})
+	_wait(0.1)
+	var before := _person()
+	_snapshot({})
+	_wait(0.1)
+	assert_eq(_person(), before)
