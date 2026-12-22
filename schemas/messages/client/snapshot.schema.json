@@ -87,6 +87,79 @@
                 "$ref": "../common.schema.json#/$defs/tick"
               }
             }
+          },
+          "doing": {
+            "enum": [
+              "walk",
+              "carry",
+              "chop",
+              "dig",
+              "gather",
+              "fish",
+              "plant",
+              "harvest",
+              "build",
+              "craft",
+              "tend",
+              "talk",
+              "think",
+              "eat",
+              "sit",
+              "sleep",
+              "rest_ill",
+              "mourn",
+              "celebrate",
+              "play",
+              "run",
+              "fetch_water",
+              "row",
+              "dance",
+              "feed",
+              "lead_animal",
+              "warm_up",
+              "hold_baby",
+              "teach",
+              "shovel_snow",
+              "comb_beach"
+            ],
+            "description": "#382: what they're doing, for the app to pick a movement. `activity` is for reading only and may change any time. Left out by older sims and when they just stand. A client that doesn't know a word lets them stand."
+          },
+          "gesture": {
+            "enum": [
+              "wave",
+              "nod",
+              "shake_head",
+              "laugh",
+              "shrug",
+              "point",
+              "argue",
+              "hug",
+              "hold_hands",
+              "propose",
+              "kiss",
+              "look_up",
+              "cheer",
+              "duck",
+              "sulk",
+              "shiver",
+              "cough",
+              "wipe_brow",
+              "yawn",
+              "stumble"
+            ],
+            "description": "#382, #444: a short movement on top of `doing`, once. In at least one snapshot, and gone after a few game minutes."
+          },
+          "carrying": {
+            "$ref": "../common.schema.json#/$defs/content_id",
+            "description": "#382: the item they carry. Left out with empty hands."
+          },
+          "inside": {
+            "const": true,
+            "description": "#382: they're inside the building at `place`, so the app doesn't draw them. Left out otherwise."
+          },
+          "trade": {
+            "$ref": "../common.schema.json#/$defs/content_id",
+            "description": "#382: the id of their job (a file in content/jobs/), for clothes and tools. `job` is its label, for reading."
           }
         }
       }
