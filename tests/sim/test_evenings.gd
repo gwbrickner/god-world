@@ -86,7 +86,7 @@ func test_eight_of_ten_days_at_about_the_same_time_make_a_habit() -> void:
 	_do([9], 1230)
 	assert_eq(Habits.texts(_tom, _world), ["goes to the well at dusk"])
 	assert_eq(
-		Messages.villager_detail("m", "tom", {}, _world)["villager"]["habits"],
+		Messages.villager_detail(_world, "m", "tom")["villager"]["habits"],
 		Habits.texts(_tom, _world)
 	)
 
@@ -123,6 +123,7 @@ func test_a_habit_is_done_without_a_plan_and_ends_after_a_week_without() -> void
 func test_a_plan_comes_first() -> void:
 	_do(range(1, 9), 1080, "go_to", "berry_bushes")
 	_world._tick = 9 * DAY + 1070 - _world.calendar.minute_of_day(0)
+	_tom.planned_day = _world.calendar.days_elapsed(_world.tick)
 	_tom.goals = [{"id": "go_to", "target": "nut_trees", "is_reached": false}]
 	assert_false(_tom.goals[0].has("is_habit"))
 	_world.step()
