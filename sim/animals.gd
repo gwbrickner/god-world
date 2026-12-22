@@ -290,12 +290,22 @@ static func _roll(pen: Place, about: String, world: RefCounted) -> float:
 	return Ageing.roll(pen.id, "%s %d" % [about, world.calendar.days_elapsed(world.tick)], world)
 
 
-static func has_work(pen: Place) -> bool:
+static func has_work(pen: Place, world: RefCounted) -> bool:
 	if pen.herd.is_empty():
 		return false
-	if loose_from(pen) > 0 or pen.herd["fence"] < MEND_BELOW:
+	if loose_from(pen) > 0 or _can_mend(pen, world):
 		return true
 	return WORTH_IT.keys().any(func(what: String) -> bool: return pen.herd[what] >= WORTH_IT[what])
+
+
+## Without any wood the fence has to wait, and whoever would mend it can fetch some instead.
+static func _can_mend(pen: Place, world: RefCounted) -> bool:
+	return (
+		pen.herd["fence"] < MEND_BELOW
+		and world.entities_of("place").any(
+			func(place: Place) -> bool: return world.stores.available(place.id, WOOD, world) > 0
+		)
+	)
 
 
 ## For a farmer with nothing to do in the fields. {} if there's nothing at the pens either.
@@ -303,7 +313,8 @@ func task_for(villager: Villager, world: RefCounted) -> Dictionary:
 	if not is_on:
 		return {}
 	var free := pens(world).filter(
-		func(pen: Place) -> bool: return has_work(pen) and not _is_taken(pen, villager, world)
+		func(pen: Place) -> bool:
+			return has_work(pen, world) and not _is_taken(pen, villager, world)
 	)
 	var pen: Place = Place.nearest(free, villager, world)
 	return {} if pen == null else {"id": HERD, "target": pen.id, "until_tick": 0}
@@ -324,11 +335,16 @@ static func _is_taken(pen: Place, villager: Villager, world: RefCounted) -> bool
 ## there's nothing left for them to do.
 func step_work(villager: Villager, task: Dictionary, is_time_up: bool, world: RefCounted) -> bool:
 	var pen: Place = world.entities[task["target"]]
-	if task.get("has_goods", false) or is_time_up or not has_work(pen):
+	var is_mending: bool = (
+		pen.herd["fence"] < MEND_BELOW
+		and (villager.carrying.get(WOOD, 0) > 0 or villager.reserved.get("item") == WOOD)
+	)
+	var is_done := not is_mending and not has_work(pen, world)
+	if task.get("has_goods", false) or is_time_up or is_done:
 		return not villager.carrying.is_empty() and world.stores.put_away(villager, world)
 	if loose_from(pen) > 0:
 		return _drive_back(villager, task, pen, world)
-	if pen.herd["fence"] < MEND_BELOW:
+	if is_mending or _can_mend(pen, world):
 		return _mend(villager, task, pen, world)
 	if villager.place != pen.id:
 		return villager.walk_to(pen.id, world)
