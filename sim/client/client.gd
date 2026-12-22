@@ -76,6 +76,7 @@ func _ready() -> void:
 	var detail := Graphics.picked(OS.get_cmdline_user_args(), _settings_path)
 	Graphics.use(detail)
 	view.thin_plants(Graphics.PLANTS[detail])
+	view.thin_effects(Graphics.EFFECTS[detail])
 	add_child(view)
 	add_child(_build_panels())
 

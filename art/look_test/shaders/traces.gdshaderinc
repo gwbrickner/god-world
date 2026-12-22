@@ -1,6 +1,22 @@
 // What rain leaves on the ground. For the shader of a ground: include it after
 // paint.gdshaderinc, and call it on the finished colour, before weathered().
 
+// How low the ground lies here, and from where on water stands there. Few and wide, with bays,
+// and on flat ground only.
+float puddle_low(vec2 at) {
+	return noise3(vec3(at.x * 0.55, 31.0, at.y * 0.55)) * 0.75 + noise3(vec3(at.x * 1.9, 37.0, at.y * 1.9)) * 0.25;
+}
+
+float puddle_line(float level, float up, float soft) {
+	return mix(0.98, 0.735 - 0.145 * soft, level) + (1.0 - smoothstep(0.965, 0.992, up)) * 0.5;
+}
+
+// 1 where water stands and 0 where it's dry, for whatever isn't the ground itself.
+float in_puddle(vec2 at, float level, float up, float soft) {
+	float line = puddle_line(level, up, soft);
+	return level <= 0.0 ? 0.0 : smoothstep(line, line + 0.018, puddle_low(at));
+}
+
 // Puddles, for a ground with this colour. `level` is 0 when it's dry and 1 after a long rain:
 // they grow out of the lowest spots and shrink back into them. `up` is how level the ground
 // is, `soft` 1 on trodden earth, where more of them stand, and `sky` what they mirror.
@@ -9,9 +25,8 @@ vec3 puddled(vec3 color, vec2 at, float level, float up, float soft, vec3 sky, v
 	if (level <= 0.0) {
 		return color;
 	}
-	// Few and wide, with bays, and flat ground only.
-	float low = noise3(vec3(at.x * 0.55, 31.0, at.y * 0.55)) * 0.75 + noise3(vec3(at.x * 1.9, 37.0, at.y * 1.9)) * 0.25;
-	float line = mix(0.98, 0.735 - 0.145 * soft, level) + (1.0 - smoothstep(0.965, 0.992, up)) * 0.5;
+	float low = puddle_low(at);
+	float line = puddle_line(level, up, soft);
 	float damp = smoothstep(line - 0.10, line, low);
 	float water = smoothstep(line, line + 0.018, low);
 	color *= 1.0 - 0.22 * damp;
