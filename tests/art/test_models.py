@@ -133,6 +133,32 @@ def test_parts(model):
     assert set(known.get("parts", []) + known.get("states", [])) <= parts
 
 
+def test_a_place_with_nothing_left(model):
+    """The game then hides `full`, `half` and `low`, so the rest has to look right by itself."""
+    _, known, made = model
+    if "low" in known.get("states", []):
+        always = set(known["parts"]) - {"water"}
+        assert always, "nothing would be there"
+        assert all(f"{part}_lod{level}" in made.meshes for part in always for level in range(3))
+
+
+def test_the_sea_can_be_hidden():
+    for name in ("fishing_spot", "shell_beach"):
+        assert "water" in KNOWN[name]["parts"]
+
+
+def test_scaffolding_fits_in_a_row():
+    """A bay is 2 metres long, with nothing nearer to the wall than its origin."""
+    made = Model(MODELS / "scaffold.glb")
+    for floor in ("lower", "upper"):
+        for part, side in ((floor, -1), (f"{floor} end", 1)):
+            low, high = made.bounds([f"{part}_lod0"])
+            posts = low[0] if side < 0 else high[0]
+            assert abs(posts - side * 1.0) < 0.25, part
+            assert low[2] >= 0.0, f"{part} is in the wall"
+        assert made.bounds([f"{floor} end_lod0"])[0][0] > 0.9
+
+
 def test_levels_and_budget(model):
     _, known, made = model
     if known["kind"] == "person":

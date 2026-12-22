@@ -112,8 +112,21 @@
     ],
     "parts": [
       "ground",
-      "scaffold",
       "materials"
+    ]
+  },
+  "scaffold": {
+    "kind": "place",
+    "size": [
+      2,
+      3
+    ],
+    "parts": [
+      "lower",
+      "upper",
+      "lower end",
+      "upper end",
+      "ladder"
     ]
   },
   "anvil": {

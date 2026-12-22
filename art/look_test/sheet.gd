@@ -143,7 +143,7 @@ const SHEETS := {
 				14.0,
 				1.5,
 				[
-					["building_site", Vector2.ZERO, 0.0, ["ground", "scaffold", "materials"]],
+					["building_site", Vector2.ZERO, 0.0, ["ground", "materials"]],
 					["house_03", Vector2.ZERO, 0.0, ["foundation", "walls"]],
 				]
 			],
@@ -158,6 +158,7 @@ const FILES: Array[String] = [
 	"res://sheet_places.json",
 	"res://sheet_animals.json",
 	"res://sheet_animal_moves.json",
+	"res://sheet_scaffold.json",
 	"res://sheet_shore.json",
 	"res://sheet_items.json",
 	"res://sheet_moves.json",
@@ -239,9 +240,16 @@ func _show_tile(tile: Array) -> void:
 		var model: Node3D
 		var parts := []
 		if thing is Dictionary:
-			crowd = true
-			var spot := Vector3(thing["at"][0], thing.get("up", 0.0), thing["at"][1])
-			if thing.has("animal"):
+			crowd = not thing.has("scaffold")
+			var at: Array = thing.get("at", [0.0, 0.0])
+			var spot := Vector3(at[0], thing.get("up", 0.0), at[1])
+			if thing.has("scaffold"):
+				# Round a model that already stands there.
+				var about: Node3D = _stage.get_child(-1)
+				model = Scaffolding.put(
+					_models, about, _box_of(thing), thing["scaffold"], thing["upper"]
+				)
+			elif thing.has("animal"):
 				model = _animals.place(_stage, thing["animal"], spot, thing["turn"])
 			else:
 				model = _people.place(_stage, thing["who"], spot, thing["turn"])
@@ -298,3 +306,11 @@ func _take(sheet: String) -> void:
 		)
 	page.save_jpg(ProjectSettings.globalize_path("res://shots/sheet_%s.jpg" % sheet), 0.85)
 	get_tree().quit()
+
+
+## All of a building, also the parts that aren't there yet.
+func _box_of(thing: Dictionary) -> AABB:
+	var whole := _models.place(self, thing["about"], Vector3.ZERO)
+	var box := ModelSet.box(whole)
+	whole.free()
+	return box
