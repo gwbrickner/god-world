@@ -143,7 +143,7 @@ func _tell_of_weather(does: String, world: RefCounted) -> Dictionary:
 			return villager.id in asked or villager.trust >= _rules["believe_from"]
 	)
 	for villager: Villager in them:
-		villager.set_trust(villager.trust + _rules["trust"])
+		_thank(villager, "god_weather", world)
 	world.favor.helped(1.0, "", Vector2.INF, world)
 	var more := {"cause": GOD, "them": them}
 	world.happenings.tell("god_weather", "%s, and some say it was the god" % line, [], world, more)

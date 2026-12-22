@@ -131,3 +131,11 @@ func test_it_counts_as_help_but_not_in_a_drought() -> void:
 func test_a_world_without_weather_says_so() -> void:
 	_weather.is_on = false
 	assert_false(_use("bring_rain")["done"])
+
+
+func test_rain_again_and_again_is_thanked_once_a_day() -> void:
+	var tom: Villager = _world.entities["tom"]
+	tom.trust = 0.7
+	for i in 10:
+		_world.powers.use({"power": "bring_rain"}, _world)
+	assert_almost_eq(tom.trust, 0.72, 0.001)
