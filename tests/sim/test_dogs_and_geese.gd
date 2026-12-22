@@ -143,6 +143,42 @@ func test_nobody_ends_up_with_more_treasures_than_the_contract_allows() -> void:
 	assert_eq(described["treasures"].size(), 5)
 
 
+func test_after_some_thefts_a_farmer_waits_for_them() -> void:
+	var farmer := _tom
+	farmer.job = "farmer"
+	_give("food", 500)
+	_world.geese.is_on = true
+	_hours(24)
+	assert_eq(_world.geese.theft_days.size(), 1)
+	_until_they_come()
+	assert_eq(_world.geese.task_for(farmer, _world), {}, "once can happen")
+	var today: int = _world.calendar.days_elapsed(_world.tick)
+	_world.geese.theft_days.assign([today, today, today])
+	farmer.task = _world.geese.task_for(farmer, _world)
+	assert_eq(farmer.task, {"id": "guard_store", "target": _store.id, "minutes": 0})
+	assert_string_contains(Messages._task_text(farmer, _world), "against the geese")
+	var copy := Geese.new(_config)
+	copy.load_state(JSON.parse_string(JSON.stringify(_world.geese.save_state())))
+	assert_eq(copy.save_state(), _world.geese.save_state())
+	farmer.place = _store.id
+	var food := _count("food")
+	_hours(1)
+	assert_eq(_count("food"), food, "nothing taken")
+	assert_string_contains(_world.chronicle.lines_since(-1, 99).back(), "chased the geese away")
+	assert_false(_world.geese.step_work(farmer, farmer.task, false, _world), "and back to work")
+	_until_they_come()
+	_world.geese.theft_days.assign([today - 10, today - 11, today - 12])
+	assert_eq(_world.geese.task_for(farmer, _world), {}, "long forgotten")
+
+
+func _until_they_come() -> void:
+	for i in 48:
+		if not _world.geese.visiting.is_empty():
+			return
+		_hours(1)
+	fail_test("they never came")
+
+
 func test_a_nest_can_be_found_without_any_store() -> void:
 	_hours(24)
 	_give("tool", 2)
