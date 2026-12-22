@@ -66,7 +66,8 @@
     "drift",
     "favor",
     "food_year",
-    "punishment"
+    "punishment",
+    "terraform"
   ],
   "properties": {
     "id": {
@@ -3738,6 +3739,78 @@
           "minimum": 0,
           "maximum": 1,
           "description": "#330: how often scholars have ideas under a lot of fear, as a share of the usual"
+        }
+      }
+    },
+    "terraform": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "radius",
+        "raise_by",
+        "highest",
+        "lowest",
+        "minutes",
+        "keep_off",
+        "forest_wood",
+        "wade",
+        "stream_helps"
+      ],
+      "description": "phase 7.6 (#331, decision 0048): raising and lowering land, streams and forests",
+      "properties": {
+        "radius": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 60,
+          "description": "#331: how far a hill or a hollow reaches, in metres"
+        },
+        "raise_by": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000,
+          "description": "#331: how much higher or lower the middle gets with each use, in centimetres"
+        },
+        "highest": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 5000,
+          "description": "#331: no land gets higher above the sea than this, in centimetres"
+        },
+        "lowest": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 5000,
+          "description": "#331: and none lower"
+        },
+        "minutes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1440,
+          "description": "#331: how long it takes, in game minutes"
+        },
+        "keep_off": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 20,
+          "description": "#331: so far around buildings, fields, sites, graves and people nothing changes, in metres"
+        },
+        "forest_wood": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000,
+          "description": "#331: the wood in a forest he plants"
+        },
+        "wade": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "#331: how fast people get through a stream, as a share of their usual speed"
+        },
+        "stream_helps": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "#331: how much of what a dry summer costs is left for a field beside a stream"
         }
       }
     }
