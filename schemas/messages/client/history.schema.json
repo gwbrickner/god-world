@@ -38,9 +38,10 @@
               "death",
               "first",
               "made",
-              "tech"
+              "tech",
+              "feud"
             ],
-            "description": "first: the first finished building of a kind; made: a request built through build it; tech: a tech the village learned (#310)"
+            "description": "first: the first finished building of a kind; made: a request built through build it; tech: a tech the village learned (#310); feud: two families began or ended one (#339)"
           },
           "text": {
             "$ref": "../common.schema.json#/$defs/line"
