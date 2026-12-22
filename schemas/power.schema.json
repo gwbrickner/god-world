@@ -37,6 +37,13 @@
       ],
       "description": "what he points at"
     },
+    "on": {
+      "enum": [
+        "field",
+        "site"
+      ],
+      "description": "#509, #510: which places it's for, when `needs` is `place`: fields, or building sites. Left out for any place."
+    },
     "dangerous": {
       "type": "boolean",
       "description": "clients ask once more before it's used"

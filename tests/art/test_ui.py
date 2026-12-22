@@ -35,6 +35,9 @@ def test_icons_are_named_after_something_in_the_game():
     assert set(draw.ICONS["items"]) <= names["items"]
     # The village has a bakery already, and its baker is coming.
     assert set(draw.ICONS["jobs"]) - {"baker"} <= names["jobs"]
+    # These are next: weather, omens and dreams (#328, #329).
+    soon = {"bring_rain", "clear_sky", "calm_storm", "omen", "dream"}
+    assert set(draw.ICONS["powers"]) - soon <= {path.stem for path in (CONTENT / "powers").glob("*.json")}
     assert set(draw.ICONS["seasons"]) == set(world["season_names"])
     assert set(draw.ICONS["weather"]) <= set(re.findall(r'^const [A-Z]+ := "(\w+)"', weather, re.M))
     assert "other" in draw.PARTS

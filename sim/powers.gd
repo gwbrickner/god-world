@@ -79,6 +79,8 @@ func describe() -> Array:
 					about[key] = int(kind[key]) if key == "step" else kind[key]
 			if "asks" in kind:
 				about["asks"] = kind["asks"]
+			if "on" in kind:
+				about["on"] = kind["on"]
 			if "gives" in kind:
 				about["count"] = int(kind["gives"].values()[0])
 			return about
