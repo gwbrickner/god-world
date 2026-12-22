@@ -14,7 +14,9 @@ class RandomLLM(LLM):
     def __init__(self, seed: int = 0) -> None:
         self._random = random.Random(seed)
 
-    async def ask(self, messages: list[dict], schema: dict, max_tokens: int = MAX_TOKENS) -> Reply:
+    async def ask(
+        self, messages: list[dict], schema: dict, max_tokens: int = MAX_TOKENS, can_wait: bool = False
+    ) -> Reply:
         return Reply(self._make(schema))
 
     def _make(self, schema: dict) -> object:

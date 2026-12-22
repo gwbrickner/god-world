@@ -34,7 +34,13 @@ def create_app(config: Config, llm: LLM | None = None) -> FastAPI:
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         stats = Stats()
         thought_log = ThoughtLog(config.thought_log)
-        server = LlamaServer(config.llama_url, on_prompt=stats.add_prompt) if llm is None else None
+        server = (
+            LlamaServer(
+                config.llama_url, config.timeout, on_prompt=stats.add_prompt, patient_seconds=config.patient_timeout
+            )
+            if llm is None
+            else None
+        )
         memories = MemoryStore(config.memory_db, config.memory_rules)
         app.state.memories = memories
 
