@@ -13,7 +13,9 @@
 
 ## The pace in numbers (for tuning)
 
-On the live world a season is about 19.5 real hours, so a game year is about 3¼ real days. 2 real months is about 18 game years.
+**Corrected on 2026-12-22:** this holds only at normal speed. With nobody connected a game year takes about 10 real days, so these times would be three times longer. Graeson decides in #392.
+
+At normal speed a season is about 19.5 real hours, so a game year is about 3¼ real days. 2 real months is about 18 game years.
 
 | Era | Starts after (real time) | Game years |
 | --- | --- | --- |
