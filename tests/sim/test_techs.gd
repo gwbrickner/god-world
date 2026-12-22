@@ -3,6 +3,7 @@ extends GutTest
 
 const Construction := preload("res://construction.gd")
 const Content := preload("res://content.gd")
+const Eras := preload("res://eras.gd")
 const Gathering := preload("res://gathering.gd")
 const Messages := preload("res://client_messages.gd")
 const NewWorld := preload("res://new_world.gd")
@@ -37,6 +38,26 @@ func _chop(minutes: int) -> void:
 
 func _progress(id: String) -> float:
 	return _world.techs.progress.get(id, 0.0)
+
+
+func test_clients_hear_what_a_tech_makes_possible_and_which_are_key() -> void:
+	assert_eq(Techs.unlocks("carpentry").slice(0, 1), ["A builder works faster"])
+	assert_has(Techs.unlocks("plough"), "Bigger harvests")
+	var baking: String = ""
+	for building: Dictionary in Construction.all_kinds():
+		if not building.get("requires_tech", []).is_empty():
+			baking = building["requires_tech"][0]
+			assert_has(Techs.unlocks(baking), "Building: %s" % building["label"])
+	assert_ne(baking, "")
+	for id: String in Techs.all_techs():
+		assert_lt(Techs.unlocks(id).size(), 11, id)
+	_world.techs.known["masonry"] = 5
+	var message := Messages.techs(_world)
+	assert_eq(message["key"], {"known": 1, "all": 8})
+	assert_true(message["known"][0]["key"])
+	for tech: Dictionary in message["learnable"]:
+		assert_ne(tech["line"], "")
+		assert_eq("key" in tech, tech["id"] in Eras.all()["medieval"]["key_techs"])
 
 
 func test_an_hour_of_work_is_a_point_for_what_the_job_can_learn_now() -> void:
@@ -150,9 +171,8 @@ func test_clients_get_what_is_known_and_what_can_be_learned() -> void:
 	assert_eq(body["known"][1]["tick"], 30)
 	var is_kiln := func(t: Dictionary) -> bool: return t["id"] == "kiln"
 	var kiln: Dictionary = body["learnable"].filter(is_kiln)[0]
-	assert_eq(
-		kiln, {"id": "kiln", "label": "Kiln", "progress": 12.5, "cost": Techs.tech("kiln")["cost"]}
-	)
+	assert_eq([kiln["label"], kiln["progress"]], ["Kiln", 12.5])
+	assert_eq(kiln["cost"], Techs.tech("kiln")["cost"])
 	assert_false(body["learnable"].any(func(t: Dictionary) -> bool: return t["id"] == "pottery"))
 
 

@@ -400,9 +400,14 @@ def test_nobody_follows_a_wrong_bone():
 
 
 def test_stands_on_the_ground(model):
-    _, _, made = model
+    """What `hangs` has its origin where it's tied. What stands on slopes says how `deep` it goes."""
+    _, known, made = model
     low, high = made.bounds([name for name in made.meshes if name.endswith("_lod0")])
-    assert -0.4 <= low[1] <= 0.12
+    if known.get("hangs"):
+        assert -0.05 <= high[1] <= 0.12
+        assert low[1] < 0
+        return
+    assert -known.get("deep", 0.4) <= low[1] <= 0.12
     assert high[1] > 0
 
 
