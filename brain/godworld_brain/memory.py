@@ -3,6 +3,7 @@
 All ages are in game ticks, so memories fade as fast as the world runs.
 """
 
+import json
 import logging
 import sqlite3
 from dataclasses import dataclass, replace
@@ -174,6 +175,15 @@ class MemoryStore:
             "SELECT tick, text FROM reflections WHERE world_id = ? AND villager_id = ? ORDER BY tick DESC LIMIT 1",
             (world_id, villager_id),
         ).fetchone()
+
+    def reflections_since(self, world_id: str, tick: int, villager_ids: list[str], count: int) -> list[tuple[str, str]]:
+        """The newest `count` of these villagers from after `tick`, oldest first, each with whose it is."""
+        rows = self._db.execute(
+            "SELECT villager_id, text FROM reflections WHERE world_id = ? AND tick > ?"
+            " AND villager_id IN (SELECT value FROM json_each(?)) ORDER BY tick DESC, rowid DESC LIMIT ?",
+            (world_id, tick, json.dumps(villager_ids), count),
+        ).fetchall()
+        return rows[::-1]
 
     def newest(self, world_id: str, villager_id: str, count: int) -> list[Memory]:
         """Newest first."""

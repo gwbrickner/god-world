@@ -1,0 +1,130 @@
+{
+  "v": 1,
+  "type": "snapshot",
+  "id": "sim-000401",
+  "tick": 1442,
+  "body": {
+    "time_text": "spring day 2, year 1, 06:02",
+    "villagers": [
+      {
+        "id": "mira",
+        "x": -12.5,
+        "z": 4.0,
+        "place": null,
+        "activity": "walking to the food store",
+        "needs": {
+          "hunger": 31,
+          "rest": 88,
+          "warmth": 70,
+          "safety": 80,
+          "social": 64,
+          "purpose": 60
+        },
+        "job": "builder",
+        "health": "starving"
+      },
+      {
+        "id": "tom",
+        "x": -18.0,
+        "z": 6.0,
+        "place": "holt_house",
+        "activity": "sleeping",
+        "needs": {
+          "hunger": 52,
+          "rest": 71,
+          "warmth": 70,
+          "safety": 80,
+          "social": 58,
+          "purpose": 60
+        }
+      }
+    ],
+    "speed": {
+      "mode": "normal",
+      "until_tick": null
+    },
+    "projects": [
+      {
+        "id": "proj-3",
+        "building": "storehouse",
+        "label": "storehouse",
+        "x": -30,
+        "z": 20,
+        "w": 5,
+        "d": 4,
+        "stage": 1,
+        "stage_label": "walls",
+        "progress": 0.45,
+        "missing": {
+          "stone": 4
+        },
+        "builders": [
+          "tom",
+          "ana"
+        ]
+      }
+    ],
+    "resources": {
+      "berry_bushes": 12,
+      "fishing_spot": 80,
+      "clay_pit": 150
+    },
+    "requests": [
+      {
+        "id": "request-3",
+        "kind": "building",
+        "title": "A drying rack",
+        "reason": "The food spoils too quickly; we need a rack to keep things safe",
+        "askers": [
+          {
+            "villager_id": "hanne",
+            "name": "Hanne"
+          },
+          {
+            "villager_id": "tom",
+            "name": "Tom"
+          }
+        ],
+        "status": "open",
+        "building": "drying_rack",
+        "near": "food_store",
+        "near_label": "the food store",
+        "detail": "2 builders, 10 wood, 10 fibre, about half a work day",
+        "can_grant": true
+      },
+      {
+        "id": "request-4",
+        "kind": "idea",
+        "title": "a windmill to grind grain",
+        "reason": "Grinding by hand takes half the day",
+        "askers": [
+          {
+            "villager_id": "mira",
+            "name": "Mira"
+          }
+        ],
+        "status": "open",
+        "can_grant": false,
+        "issue_text": "Mira (scholar) asked: a windmill to grind grain. Why: grinding by hand takes half the day. Village: the first village. Era: medieval."
+      },
+      {
+        "id": "r-help-1",
+        "title": "food for Jory",
+        "reason": "Jory hasn't eaten in days and can't get up.",
+        "askers": [
+          {
+            "villager_id": "hanne",
+            "name": "Hanne"
+          },
+          {
+            "villager_id": "tom",
+            "name": "Tom"
+          }
+        ],
+        "status": "open",
+        "can_grant": false,
+        "kind": "help"
+      }
+    ]
+  }
+}

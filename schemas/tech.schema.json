@@ -1,0 +1,126 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/gwbrickner/god-world/schemas/tech.schema.json",
+  "title": "tech",
+  "description": "phase 8 (decision 0045): one tech in the tree. A building, recipe or action that lists it in `requires_tech` isn't offered until the village knows it.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "label",
+    "era",
+    "requires",
+    "cost",
+    "learned_by",
+    "line"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "label": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40
+    },
+    "era": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "requires": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_]*$"
+      },
+      "uniqueItems": true,
+      "description": "techs that must be known first"
+    },
+    "cost": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 1000000,
+      "description": "progress points to learn it. 1 point = 1 villager-hour of related work (placeholder scale; tuned so the pace in decision 0045 holds)"
+    },
+    "learned_by": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "jobs"
+      ],
+      "description": "what pushes it forward by doing",
+      "properties": {
+        "jobs": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "uniqueItems": true,
+          "description": "job ids whose work counts"
+        },
+        "actions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "uniqueItems": true,
+          "description": "action ids whose work counts"
+        },
+        "needs": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "food",
+              "houses",
+              "spoiling",
+              "far_store",
+              "tools"
+            ]
+          },
+          "description": "village-need kinds that speed it while they're on the needs list (need pressure)"
+        }
+      }
+    },
+    "effects": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "number changes once known",
+      "properties": {
+        "farming_harvest": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 10,
+          "description": "multiplies farming.harvest (decision 0042)"
+        },
+        "work_speed": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 10
+          },
+          "propertyNames": {
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "description": "job id -> speed multiplier"
+        },
+        "spoil_factor": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "description": "multiplies how fast food spoils"
+        }
+      }
+    },
+    "line": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 160,
+      "description": "one line for the news and the AI's prompt, like \"turning the fields in a cycle keeps the soil rich\""
+    }
+  }
+}

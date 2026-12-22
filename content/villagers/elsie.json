@@ -4,6 +4,10 @@
   "family": "holt",
   "house": "holt_house",
   "age": 6,
+  "parents": [
+    "tom",
+    "mira"
+  ],
   "traits": {
     "brave": 0.5,
     "driven": 0.5,

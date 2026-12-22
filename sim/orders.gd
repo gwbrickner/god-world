@@ -4,8 +4,11 @@ extends RefCounted
 ## first (decision 0024, pushback.gd). The routine then sees each one through (see
 ## routine.gd).
 
+const Ageing := preload("res://ageing.gd")
 const Construction := preload("res://construction.gd")
 const Content := preload("res://content.gd")
+const Courting := preload("res://courting.gd")
+const Families := preload("res://families.gd")
 const Gathering := preload("res://gathering.gd")
 const Jobs := preload("res://jobs.gd")
 const Menu := preload("res://menu.gd")
@@ -24,6 +27,9 @@ const ANY_WORK := "any_work"
 ## The orders about someone's job. They cost nothing, so everyone just obeys, and
 ## they don't replace the order someone is carrying out.
 const ABOUT_JOBS := [WORK_AS, ANY_WORK]
+
+## The orders about two villagers. They're nobody's to carry out either.
+const ABOUT_MATCHES := [Courting.FORBID, Courting.ALLOW]
 
 const FOR_ADULTS := [WORK_AS, ANY_WORK, Construction.BUILD]
 
@@ -75,9 +81,12 @@ func hand_out(order: Dictionary, world: RefCounted, report: OrderReport = null) 
 		return problem
 	if order["action"] == Construction.BUILD:
 		return _start_building(order, world, report)
+	if order["action"] in ABOUT_MATCHES:
+		_rule_on_match(order, world)
+		return ""
 	var carried := _as_carried(order)
 	var stuck := PackedStringArray()
-	for villager: Villager in _scope(order, world):
+	for villager: Villager in _who_goes(order, world):
 		if carried["id"] in ABOUT_JOBS:
 			_change_job(carried.duplicate(), villager, world)
 		elif not _tell(carried.duplicate(), villager, world, report):
@@ -87,6 +96,24 @@ func hand_out(order: Dictionary, world: RefCounted, report: OrderReport = null) 
 			if not _is_worker(villager, world):
 				report.non_workers.append(villager.id)
 	return "" if stuck.is_empty() else "%s can't get there" % ", ".join(stuck)
+
+
+## Everyone in the scope, but only one looks after someone who is ill: of the family if there
+## is any, else whoever is nearest, and those without another order first.
+func _who_goes(order: Dictionary, world: RefCounted) -> Array:
+	var able := _scope(order, world)
+	if order["action"] != Ageing.CARE_FOR:
+		return able
+	var ill: Villager = world.entities[order["target"]]
+	if Ageing.carer_of(ill, world) != null and "all" in order["scope"]:
+		return []  # someone is there already
+	var grown_up := able.filter(world.ageing.thinks_freely)
+	var family := Families.adults_of(ill, world)
+	var rank := func(villager: Villager) -> Array:
+		var distance := villager.position.distance_to(ill.position)
+		return [not villager.order.is_empty(), villager not in family, distance, villager.id]
+	grown_up.sort_custom(func(a: Villager, b: Villager) -> bool: return rank.call(a) < rank.call(b))
+	return grown_up.slice(0, 1)
 
 
 ## Puts up a site near where the order says, and has as many as can work there start on
@@ -126,7 +153,7 @@ func resume(world: RefCounted) -> void:
 ## Whether a villager's order is one that could have come from the menu.
 func is_valid(villager: Villager, world: RefCounted) -> bool:
 	var id: String = villager.order.get("id", "")
-	if id not in _kinds or id == CARRY_ON or id in ABOUT_JOBS:
+	if id not in _kinds or id == CARRY_ON or id in ABOUT_JOBS + ABOUT_MATCHES:
 		return false
 	var target: String = villager.order["target"]
 	if id == Construction.BUILD:
@@ -140,6 +167,10 @@ func is_valid(villager: Villager, world: RefCounted) -> bool:
 
 ## Whether an order of this kind can be about this place or villager right now.
 func _is_possible(kind: Dictionary, target: RefCounted, world: RefCounted) -> bool:
+	if kind["id"] == Ageing.CARE_FOR:
+		return target.ill_until > 0
+	if kind["id"] == Courting.ALLOW:
+		return world.courting.has_forbidden_match(target)
 	return kind["id"] != Gathering.GATHER or Gathering.problem_with(target, world).is_empty()
 
 
@@ -174,18 +205,51 @@ func _problem_with_target(id: String, target_id: Variant, world: RefCounted) -> 
 	var is_site: bool = target is Place and not target.is_built()
 	if target == null or target.kind != kind or is_site:
 		return "%s needs a %s to go to" % [id, kind]
+	if id == Ageing.CARE_FOR and target.ill_until == 0:
+		return "%s isn't ill" % target.name
 	return Gathering.problem_with(target as Place, world) if id == Gathering.GATHER else ""
 
 
 func _problem_with_scope(order: Dictionary, world: RefCounted) -> String:
+	if order["action"] in ABOUT_MATCHES:
+		return _problem_with_match(order, world)
 	for villager_id: String in order["scope"].get("villagers", []):
 		if villager_id not in world.entities or world.entities[villager_id].kind != "villager":
 			return "nobody here is called %s" % villager_id
 		if villager_id == order["target"]:
 			return "%s can't go to themselves" % world.entities[villager_id].name
+		if world.ageing.stays_home(world.entities[villager_id]):
+			return _why_at_home(world.entities[villager_id])
 		if order["action"] in FOR_ADULTS and not _is_worker(world.entities[villager_id], world):
 			return "only adults work, and %s isn't one" % world.entities[villager_id].name
 	return ""
+
+
+## It takes one villager in the scope, and the other as the target.
+func _problem_with_match(order: Dictionary, world: RefCounted) -> String:
+	var ids: Array = order["scope"].get("villagers", [])
+	if ids.size() != 1:
+		return "say which one villager it's about"
+	var villager := world.entities.get(ids[0]) as Villager
+	if villager == null:
+		return "nobody here is called %s" % ids[0]
+	if ids[0] == order["target"]:
+		return "it takes two different villagers"
+	var other: Villager = world.entities[order["target"]]
+	return world.courting.problem_with(order["action"], villager, other, world)
+
+
+func _rule_on_match(order: Dictionary, world: RefCounted) -> void:
+	var villager: Villager = world.entities[order["scope"]["villagers"][0]]
+	var other: Villager = world.entities[order["target"]]
+	if order["action"] == Courting.FORBID:
+		world.courting.forbid(villager, other, world)
+	else:
+		world.courting.allow(villager, other, world)
+
+
+func _why_at_home(villager: Villager) -> String:
+	return "%s is too %s for that" % [villager.name, "ill" if villager.is_ill else "small"]
 
 
 func _is_worker(villager: Villager, world: RefCounted) -> bool:
@@ -196,6 +260,8 @@ func _scope(order: Dictionary, world: RefCounted) -> Array:
 	return world.entities_of("villager").filter(
 		func(villager: Villager) -> bool:
 			var is_included: bool = villager.id in order["scope"].get("villagers", [villager.id])
+			if world.ageing.stays_home(villager):
+				return false
 			if order["action"] in FOR_ADULTS and not _is_worker(villager, world):
 				return false
 			return is_included and villager.id != order["target"]
@@ -256,7 +322,7 @@ func _decided(villager_id: String, outcome: String, problem := "") -> void:
 
 
 func _is_costly(order: Dictionary, villager: Villager, world: RefCounted) -> bool:
-	if thoughts == null or order["id"] == CARRY_ON:
+	if thoughts == null or order["id"] == CARRY_ON or not world.ageing.thinks_freely(villager):
 		return false
 	var costs := _costs(order, villager, world)
 	return world.pushback.needs_thought(villager, costs)
@@ -340,7 +406,11 @@ func _on_answer(
 
 
 func _settle_on(order: Dictionary, villager: Villager, world: RefCounted, outcome: String) -> void:
-	if order["until_tick"] > 0 and order["until_tick"] <= world.tick:
+	var is_over: bool = order["until_tick"] > 0 and order["until_tick"] <= world.tick
+	var is_target_gone: bool = (
+		not order["target"].is_empty() and order["target"] not in world.entities
+	)
+	if is_over or is_target_gone or world.ageing.stays_home(villager):
 		_decided(villager.id, "")
 		return
 	if outcome == Pushback.REFUSE:

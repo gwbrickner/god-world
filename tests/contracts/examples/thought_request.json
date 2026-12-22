@@ -35,7 +35,20 @@
       "trust": 0.62,
       "fear": 0.21,
       "place": "Holt house",
-      "activity": "waking up"
+      "activity": "waking up",
+      "kin": [
+        {
+          "villager_id": "v-tom",
+          "name": "Tom Holt",
+          "relation": "partner",
+          "stage": "married"
+        },
+        {
+          "villager_id": "v-elsie",
+          "name": "Elsie Holt",
+          "relation": "child"
+        }
+      ]
     },
     "situation": {
       "time_text": "autumn day 6, year 2, 07:10",

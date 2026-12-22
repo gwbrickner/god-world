@@ -28,7 +28,7 @@ The sim (Godot, headless) owns the world. The brain (Python) owns the thought qu
 | `hello` | sim → brain | First message after connecting: world id, sim version. |
 | `thought_request` | sim → brain | A villager should think (trigger + snapshot + action menu). |
 | `action_response` | brain → sim | The answer to one `thought_request`, or word that it was dropped or failed. |
-| `god_command` | sim → brain | Graeson typed a command in the PC client. The panel (phase 6) posts the same body to the brain directly. |
+| `god_command` | sim → brain | Graeson typed a command in the PC client. The panel sends it the same way, through the sim (decision 0036). |
 | `command_plan` | brain → sim | The interpreter's reading of a command, for Graeson to confirm. The sim relays it to the PC client. |
 | `command_confirm` | sim → brain | Graeson confirmed or cancelled a plan. |
 | `god_orders` | brain → sim | The structured orders of a confirmed plan, for the sim to carry out. |
@@ -42,15 +42,15 @@ The sim (Godot, headless) owns the world. The brain (Python) owns the thought qu
 The sim sends what the brain needs to build one prompt. The brain keeps no world state of its own, apart from memory (phase 4).
 
 - `request_id`
-- `trigger`: `kind` is one of `command`, `emergency`, `event`, `morning_plan`, `meeting`, `evening_reflection`. That is the design's priority order, highest first, and the brain sets the queue priority from it. Phase 6 adds `idea` (a scholar's extra thought, queued after `evening_reflection`, #247), and will add `recap` (queued like a `command`, since Graeson is waiting for it). Each joins the enum together with the brain code that queues it, so the brain never gets a trigger it can't place. `detail` is one line ("the grindstone cracked"). `order` is attached when `kind` is `command`.
-- `villager`: `id`, `name`, `age`, `life_stage`, `traits` (name → 0..1), `needs` (name → 0..100), `skills` (name → number), `trust` and `fear` (0..1), `place` (a named place, not coordinates), `activity`
+- `trigger`: `kind` is one of `command`, `emergency`, `event`, `morning_plan`, `meeting`, `evening_reflection`. That is the design's priority order, highest first, and the brain sets the queue priority from it. Phase 6 adds `recap` (queued like a `command`, since Graeson is waiting for it, #249) and `idea` (a scholar's extra thought, queued after `evening_reflection`, #247). Each joins the enum together with the brain code that queues it, so the brain never gets a trigger it can't place. `detail` is one line ("the grindstone cracked"). `order` is attached when `kind` is `command`.
+- `villager`: `id`, `name`, `age`, `life_stage`, `traits` (name → 0..1), `needs` (name → 0..100), `skills` (name → number), `trust` and `fear` (0..1), `place` (a named place, not coordinates), `activity`, and from Phase 7 `kin`: family and partner, each `villager_id`, `name`, `relation` (`partner`, `parent`, `child`, `sibling`), `stage` for a partner (`courting`, `engaged`, `married`) and `dead` for one who died (decisions 0039, 0040). Prompts say "partner", never husband or wife.
 - `situation`: `time_text` ("autumn day 6, year 2, 07:10"), `weather` (left out while the world has none, so a prompt never mentions weather that didn't happen), `stores` (village totals, item → count; items with none are left out, so it's empty until something is stored, #186)
 - `others` (optional, Phase 4): the other villagers the thought is about, each `id`, `name`, `traits` (scores by name, as for the villager), optional `needs` (as for the villager; a meeting sends them) and `relationship` (-1 to 1, how this villager feels about them); at most 12, the ones felt about most strongly. A `meeting` lists the partner; a `morning_plan` lists the people the villager knows. Left out when there are none.
 - `menu`: the actions this villager can take right now, generated from `content/`. Each entry has `id`, `hint` (the action's `llm_hint`) and optional `targets` (`id` plus `label`).
 
 ### action_response
 
-- `re`: the `request_id` it answers. `villager_id`.
+- `re`: the `request_id` it answers. `villager_id`, except in the answer to a `recap` request, which is about no one villager.
 - `status`: one of
   - `ok`: carries a choice
   - `dropped`: the queue backed up and this thought was dropped
@@ -83,7 +83,7 @@ The sim sends what the brain needs to build one prompt. The brain keeps no world
 
 **Deeper thoughts (Phase 6, decision 0034).** A request may carry `depth: deep` (a scholar's). The brain then puts in more memories and allows a longer answer, by `thinking.deep_factor`.
 
-**While you were away (Phase 6).** A `recap` request carries `recap`: `since_text` and `lines` (talk summaries, reflections and events since then, oldest first, at most 40). The answer has `recap`, a few plain sentences to Graeson (up to 600 characters), and no `action` or `target`. The brain doesn't store it as a villager's thought.
+**While you were away (Phase 6).** A `recap` request has no `villager` and no `menu`. It carries `recap`: `since_tick`, `names` (everyone alive, villager id to name), `since_text`, and `lines` from the sim's chronicle (talk summaries, finished buildings, answered and made requests since then, oldest first, at most 40). The brain adds the reflections it stored since `since_tick` (at most 8), skipping anyone not in `names`. The answer has `recap`, a few plain sentences to Graeson (up to 600 characters), and no `action` or `target`. The brain doesn't store it as a villager's thought.
 
 **From Phase 4** (decision 0020), for each order and villager, the sim runs the **pushback rule check** (no LLM; decision 0024, with its numbers in the `pushback` block of `content/config/world.json`). An easy order is carried out at once. A villager the order costs gets a `thought_request` with trigger `command`, and the LLM's `response` decides comply, grudging or refuse.
 
@@ -107,4 +107,8 @@ Not used. Decision 0036 has the panel read the board from the sim (sim-client: `
 
 - Schemas: `schemas/messages/<type>.schema.json` for each `body`, plus `envelope.schema.json`.
 - Example messages in `tests/contracts/examples/` must pass their schemas (`make test-contracts`). Both the sim and the brain test against the same examples.
-- A breaking change bumps `v` and needs Graeson's approval, like any contract change.
+- A breaking change bumps `v` and is lead's call, like any contract change (decision 0013).
+
+**Death (Phase 7, #288).** `memory_event` gains kind `death` (importance from `memory_importance.death`). A villager who is mourning someone has `mourning`, the names of the dead, in the request's `villager`. It's left out when there's nobody. `kin` names the dead with `dead: true`.
+
+**Courting (Phase 7, decision 0040, #289).** A `morning_plan` request may carry `courtship`. `ask` lists whom they may ask to court, or propose to (`step`). `answer` is who asked them and what. `can_end` is whom they're courting or engaged to. Each part is left out when it doesn't apply. The answer may carry `courtship` (`choice`: `court`, `propose`, `accept`, `decline` or `end`, and `villager_id`). It isn't a goal and takes no free time. `memory_event` gains kinds `courtship` and `wedding`. The god forbids or allows a match with the orders `forbid_match` and `allow_match` (content), which target a villager.

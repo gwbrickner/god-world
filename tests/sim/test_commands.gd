@@ -156,7 +156,8 @@ func test_a_command_goes_to_the_brain_with_what_it_needs() -> void:
 	for entry: Dictionary in body["menu"]:
 		menu[entry["id"]] = entry.get("targets", [])
 	assert_eq(
-		menu.keys(), ["any_work", "build", "carry_on", "gather", "go_home", "go_to", "work_as"]
+		menu.keys(),
+		["any_work", "build", "carry_on", "forbid_match", "gather", "go_home", "go_to", "work_as"]
 	)
 	assert_has(menu["work_as"], {"id": "builder", "label": "builder"})
 	assert_eq(menu["go_home"], [])

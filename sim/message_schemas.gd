@@ -30,6 +30,8 @@ const CHECKED := [
 	"minItems",
 	"maxItems",
 	"uniqueItems",
+	"minProperties",
+	"maxProperties",
 	"required",
 	"properties",
 	"additionalProperties",
@@ -197,6 +199,10 @@ static func _follows_simple_rule(keyword: String, value: Variant, rule: Variant)
 		is_ok = _is_list_ok(keyword, value, rule)
 	elif value is Dictionary and keyword == "required":
 		is_ok = value.has_all(rule)
+	elif value is Dictionary and keyword == "minProperties":
+		is_ok = value.size() >= rule
+	elif value is Dictionary and keyword == "maxProperties":
+		is_ok = value.size() <= rule
 	return is_ok
 
 

@@ -37,6 +37,7 @@ const Memories := preload("res://memories.gd")
 const Minds := preload("res://minds.gd")
 const NewWorld := preload("res://new_world.gd")
 const Plans := preload("res://plans.gd")
+const Recaps := preload("res://recaps.gd")
 const Reflections := preload("res://reflections.gd")
 const SaveStore := preload("res://save_store.gd")
 const Speed := preload("res://speed.gd")
@@ -78,6 +79,7 @@ var _thoughts: Thoughts
 var _plans: Plans
 var _meetings: Meetings
 var _reflections: Reflections
+var _recaps: Recaps
 var _ideas: Ideas
 var _minds: Minds
 var _fulfilments: Array[Dictionary] = []  # until the requests they're for are closed
@@ -168,6 +170,7 @@ func _start_server(save_dir: String) -> void:
 	_plans = Plans.new(_world, _thoughts)
 	_meetings = Meetings.new(_world, _thoughts, _memories)
 	_reflections = Reflections.new(_world, _thoughts)
+	_recaps = Recaps.new(_client_server, _thoughts)
 	_ideas = Ideas.new(_world, _thoughts, _config)
 	_minds = Minds.new(_brain)
 	_client_server.minds = _minds

@@ -75,6 +75,11 @@ func next_season(tick: int) -> int:
 	return tick + _until_next(MINUTES_PER_SEASON, _start_minutes + tick)
 
 
+## Whole seasons since midnight on day 1 of year 1.
+func seasons_elapsed(tick: int) -> int:
+	return days_elapsed(tick) / DAYS_PER_SEASON
+
+
 ## Whole days since midnight on day 1 of year 1.
 func days_elapsed(tick: int) -> int:
 	return (_start_minutes + tick) / MINUTES_PER_DAY

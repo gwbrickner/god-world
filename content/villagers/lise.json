@@ -4,6 +4,7 @@
   "family": "fenn",
   "house": "fenn_house",
   "age": 35,
+  "partner": "oskar",
   "traits": {
     "brave": 0.4,
     "driven": 0.7,

@@ -7,7 +7,7 @@ import time
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 
-from godworld_brain import thoughts
+from godworld_brain import recaps, thoughts
 from godworld_brain.config import DEFAULT_QUEUE_LIMIT
 from godworld_brain.llm import LLM
 from godworld_brain.minds import NO_MINDS, Minds
@@ -18,6 +18,9 @@ log = logging.getLogger(__name__)
 
 # Trigger kinds, the most important first (docs/contracts/sim-brain.md).
 PRIORITY = ("command", "emergency", "event", "morning_plan", "meeting", "evening_reflection", "idea")
+
+# Someone is waiting for these too.
+AS_IMPORTANT_AS = {"recap": "command"}
 
 
 @dataclass(frozen=True)
@@ -71,7 +74,7 @@ class ThoughtQueue:
         `think` calls the model once and returns "ok" or "failed". When there's one
         job too many, the least important, oldest first, gets its `drop` called instead.
         """
-        self._waiting.append(_Job(PRIORITY.index(kind), next(self._numbers), think, drop))
+        self._waiting.append(_Job(PRIORITY.index(AS_IMPORTANT_AS.get(kind, kind)), next(self._numbers), think, drop))
         self._has_work.set()
         if len(self._waiting) > self._limit:
             least = min(self._waiting, key=lambda job: (-job.rank, job.number))
@@ -101,7 +104,8 @@ class ThoughtQueue:
 
     async def _think(self, request: dict, minds: Minds) -> str:
         try:
-            response = await thoughts.think(request, self._llm, self._thought_log, minds)
+            think = recaps.think if request["trigger"]["kind"] == "recap" else thoughts.think
+            response = await think(request, self._llm, self._thought_log, minds)
         except Exception:
             # One bad thought mustn't stop all the others.
             log.exception("bug: couldn't think about %s", request["request_id"])

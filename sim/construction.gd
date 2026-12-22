@@ -86,7 +86,7 @@ static func find_site(id: String, near: Place, world: RefCounted) -> Vector2:
 		for i in SEARCH_DIRECTIONS:
 			var turn := TAU * i / SEARCH_DIRECTIONS
 			var site := center + Vector2.from_angle(towards + turn) * distance
-			if _fits(site, radius, world):
+			if _fits(site, radius, world) and not world.deaths.has_grave(site, radius + 1.0):
 				return site
 		distance += SEARCH_STEP
 	return Vector2.INF
@@ -246,6 +246,7 @@ static func _build(villager: Villager, site: Place, world: RefCounted) -> bool:
 	if site.project["minutes"] < _minutes(site):
 		return true
 	site.finish(kind(site.building)["place"])
+	world.chronicle.add(world.tick, "The %s was finished" % site.label)
 	print("world: the %s is finished" % site.label)
 	return false
 

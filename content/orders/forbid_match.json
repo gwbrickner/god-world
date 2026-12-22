@@ -1,0 +1,11 @@
+{
+  "id": "forbid_match",
+  "label": "Forbid a match",
+  "hint": "Forbid one villager to court or marry someone (\"Jory shouldn't court Mira\"). Name one of the two and target the other. Nobody can be made to court.",
+  "target": "villager",
+  "can_wait": false,
+  "readback": {
+    "many": "may not court {target}",
+    "one": "may not court {target}"
+  }
+}

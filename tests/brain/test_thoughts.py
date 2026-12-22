@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -13,7 +14,7 @@ from godworld_brain.fake_llm import FakeLLM
 from godworld_brain.llm import LLM, MAX_TOKENS, Failure, Reply, check_answer
 from godworld_brain.minds import Minds
 from godworld_brain.stats import Stats
-from godworld_brain.thought_queue import PRIORITY, ThoughtQueue
+from godworld_brain.thought_queue import AS_IMPORTANT_AS, PRIORITY, ThoughtQueue
 from godworld_brain.thoughts import TEMPLATE, TO_THE_GOD, answer_schema, build_prompt, think
 
 TOM = {"id": "tom", "name": "Tom Holt", "traits": {"kind": 0.9}, "needs": {"rest": 12}, "relationship": -0.25}
@@ -184,6 +185,21 @@ def test_every_prompt_starts_with_the_same_text():
     prompts.append(build_prompt(request("b") | {"villager": oskar}))
     assert len(set(prompts)) == len(prompts)
     assert {p[:shared] for p in prompts} == {TEMPLATE.template[:shared]}
+
+
+def test_the_prompt_names_the_family_without_husband_or_wife():
+    assert "- Family: Tom Holt (partner, married), Elsie Holt (child)\n" in build_prompt(REQUEST["body"])
+    late = {"villager_id": "v-tom", "name": "Tom Holt", "relation": "partner", "stage": "married", "dead": True}
+    widowed = REQUEST["body"]["villager"] | {"kin": [late]}
+    assert "- Family: Tom Holt (partner, married, dead)\n" in build_prompt(REQUEST["body"] | {"villager": widowed})
+    alone = {field: value for field, value in REQUEST["body"]["villager"].items() if field != "kin"}
+    assert "Family" not in build_prompt(REQUEST["body"] | {"villager": alone})
+
+
+def test_the_prompt_says_who_they_mourn():
+    assert "Grieving" not in build_prompt(REQUEST["body"])
+    sad = REQUEST["body"]["villager"] | {"mourning": ["Hanne Fenn", "Ana Reed"]}
+    assert "- Grieving for Hanne Fenn and Ana Reed, who died" in build_prompt(REQUEST["body"] | {"villager": sad})
 
 
 def test_without_weather_the_prompt_does_not_mention_it():
@@ -483,7 +499,9 @@ def run_queue(scenario, llm, limit=20):
 
 def test_priority_follows_the_contract():
     kinds = json.loads((messages.SCHEMAS / "thought_request.schema.json").read_text())
-    assert list(PRIORITY) == kinds["properties"]["trigger"]["properties"]["kind"]["enum"]
+    kinds = kinds["properties"]["trigger"]["properties"]["kind"]["enum"]
+    assert list(PRIORITY) == [kind for kind in kinds if kind not in AS_IMPORTANT_AS]
+    assert AS_IMPORTANT_AS == {"recap": "command"}
 
 
 def test_most_important_first_then_oldest():
@@ -605,3 +623,78 @@ def test_a_sim_that_leaves_takes_its_waiting_thoughts_along():
         assert queue.stats.report()["1"]["dropped"] == 1
 
     assert run_queue(scenario, FakeLLM([])) == []
+
+
+COURTSHIP = json.loads((EXAMPLES / "thought_request_courtship.json").read_text())["body"]
+ACCEPT = {"choice": "accept", "villager_id": "v-col"}
+
+
+def test_a_plan_says_what_they_do_about_courting():
+    for choice in ACCEPT, ACCEPT | {"choice": "decline"}, {"choice": "court", "villager_id": "v-wren"}:
+        assert answer_to(COURTSHIP, WELL | {"then": [], "courtship": choice})["courtship"] == choice
+    for bad in ({"choice": "court", "villager_id": "v-col"}, {"choice": "end", "villager_id": "v-col"}, {}):
+        assert answer_to(COURTSHIP, WELL | {"then": [], "courtship": bad})["status"] == "failed"
+    nothing = answer_to(COURTSHIP, WELL | {"then": [], "courtship": None})
+    assert nothing["status"] == "ok" and "courtship" not in nothing
+
+
+def test_staying_together_is_a_choice_that_changes_nothing():
+    couple = COURTSHIP | {"courtship": {"can_end": {"id": "v-col", "name": "Col Marsh"}}}
+    prompt = build_prompt(couple)
+    assert prompt.index('{"choice": "stay", "villager_id": "v-col"} to stay together') < prompt.index('"choice": "end"')
+    stay = answer_to(couple, WELL | {"then": [], "courtship": {"choice": "stay", "villager_id": "v-col"}})
+    assert stay["status"] == "ok" and "courtship" not in stay
+    end = {"choice": "end", "villager_id": "v-col"}
+    assert answer_to(couple, WELL | {"then": [], "courtship": end})["courtship"] == end
+    single = answer_to(COURTSHIP, WELL | {"then": [], "courtship": {"choice": "stay", "villager_id": "v-col"}})
+    assert single["status"] == "failed", "only couples can stay together"
+
+
+def first_choice(courtship, feeling=0.0, brave=0.5):
+    """The first choice about courting, which the model nearly always takes."""
+    other = {"id": "v-col", "name": "Col Marsh", "relationship": feeling, "traits": {}}
+    villager = COURTSHIP["villager"] | {"traits": COURTSHIP["villager"]["traits"] | {"brave": brave}}
+    request = COURTSHIP | {"courtship": courtship, "others": [other], "villager": villager}
+    return re.search(r'"choice": "(\w+)"', build_prompt(request))[1]
+
+
+def test_what_fits_their_feelings_comes_first():
+    col, wren = {"id": "v-col", "name": "Col Marsh"}, {"id": "v-wren", "name": "Wren Ashby"}
+    couple = {"can_end": col, "ask": [col | {"step": "propose"}]}
+    assert first_choice(couple, 0.7) == "propose"
+    assert first_choice(couple, 0.6) == "stay"
+    assert first_choice(couple, 0.6, brave=1.0) == "propose", "the brave dare sooner"
+    assert first_choice({"can_end": col}, 0.9) == "stay", "it's too early to ask"
+    assert first_choice({"answer": col | {"step": "court"}}) == "accept"
+    assert first_choice({"answer": wren | {"step": "court"}, "can_end": col}, 0.7) == "decline", "they have Col"
+    assert first_choice({"answer": col | {"step": "propose"}, "can_end": col}, 0.7) == "accept"
+
+
+def test_a_courtship_choice_survives_a_goal_off_the_menu():
+    plan = WELL | {"then": [goal("fly")], "courtship": ACCEPT}
+    assert answer_to(COURTSHIP, plan)["courtship"] == ACCEPT
+
+
+def test_courting_is_always_answered_and_only_when_asked():
+    for option in answer_schema(COURTSHIP)["anyOf"]:
+        assert option["required"][-2:] == ["then", "courtship"]
+    for option in answer_schema(COURTSHIP | {"proposals": PROPOSALS["proposals"]})["anyOf"]:
+        assert option["required"][-3:] == ["then", "courtship", "propose"]
+    for option in answer_schema(REQUEST["body"])["anyOf"]:
+        assert "courtship" not in option["properties"]
+
+
+def test_the_prompt_explains_the_choices_about_courting():
+    prompt = build_prompt(COURTSHIP)
+    assert "Col Marsh asked them to court, and is waiting for an answer." in prompt
+    assert '{"choice": "accept", "villager_id": "v-col"} to become a couple with Col Marsh' in prompt
+    assert '{"choice": "court", "villager_id": "v-wren"} to ask Wren Ashby to court' in prompt
+    later = {
+        "ask": [{"id": "v-col", "name": "Col Marsh", "step": "propose"}],
+        "can_end": {"id": "v-col", "name": "Col Marsh"},
+    }
+    prompt = build_prompt(COURTSHIP | {"courtship": later})
+    assert "waiting for an answer" not in prompt
+    assert "to ask Col Marsh, whom they're courting, to marry them" in prompt
+    assert '{"choice": "end", "villager_id": "v-col"} to break up with Col Marsh' in prompt
+    assert "love life" not in build_prompt(REQUEST["body"])
