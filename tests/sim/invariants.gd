@@ -169,6 +169,7 @@ func _check_save_and_load(world: World) -> PackedStringArray:
 		loaded.chronicle.save_rows() != world.chronicle.save_rows()
 		or loaded.chronicle.history != world.chronicle.history
 		or loaded.chronicle.news != world.chronicle.news
+		or loaded.techs.save_rows() != world.techs.save_rows()
 	):
 		problems.append("save and load changed the chronicle")
 	if loaded.entities.keys() != world.entities.keys():

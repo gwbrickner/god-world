@@ -203,7 +203,7 @@ func _work(minutes: int) -> void:
 
 func _midnights(season: int, count: int) -> void:
 	for i in count:
-		_world.farming._grow(_field.crop, season)
+		_world.farming._grow(_field.crop, season, _world.techs.farming_harvest())
 
 
 func _go_to_season(season: int) -> void:
@@ -214,3 +214,10 @@ func _go_to_season(season: int) -> void:
 func _run(minutes: int) -> void:
 	for i in minutes:
 		_world.step()
+
+
+func test_known_techs_make_a_bigger_harvest() -> void:
+	_world.techs.known["crop_rotation"] = 1
+	_field.crop = {"state": "growing", "minutes": 0.0, "tended": 10, "left": 0}
+	_midnights(3, 1)
+	assert_eq(_field.crop["left"], 288, "240 and a fifth")

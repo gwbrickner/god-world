@@ -226,7 +226,7 @@ func _write_chronicle(db: Object, world: RefCounted) -> bool:
 	return (
 		_write_json(db, "history", world.chronicle.history)
 		and _write_json(db, "news", world.chronicle.news)
-		and _write_json(db, "techs", world.techs.rows())
+		and _write_json(db, "techs", world.techs.save_rows())
 	)
 
 

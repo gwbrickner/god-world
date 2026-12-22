@@ -20,9 +20,9 @@ func before_each() -> void:
 	_oskar = _world.entities["oskar"]
 
 
-## Oskar gathers wood for this many minutes, through the end of an hour.
-func _chop(minutes: int) -> void:
-	_oskar.job = "woodcutter"
+## Someone works at this job for this many minutes, through the end of an hour.
+func _work(job: String, minutes: int) -> void:
+	_oskar.job = job
 	_oskar.activity = "work"
 	_oskar.task = {"id": Gathering.GATHER}
 	_world._tick = 60 - minutes
@@ -31,21 +31,24 @@ func _chop(minutes: int) -> void:
 		_world.techs.step(_world)
 
 
+func _chop(minutes: int) -> void:
+	_work("woodcutter", minutes)
+
+
 func _progress(id: String) -> float:
 	return _world.techs.progress.get(id, 0.0)
 
 
 func test_an_hour_of_work_is_a_point_for_what_the_job_can_learn_now() -> void:
-	_chop(60)
-	# Carpentry and charcoal list woodcutters; timber framing needs carpentry first.
-	assert_eq(_progress("charcoal"), 1.0)
-	assert_true(_progress("carpentry") >= 1.0)
-	assert_eq(_progress("timber_framing"), 0.0)
+	_work("gatherer", 60)
+	# Weaving and tanning list gatherers and no need; markets need the wheel and counting first.
+	assert_eq([_progress("weaving"), _progress("tanning")], [1.0, 1.0])
+	assert_eq(_progress("markets"), 0.0)
 	assert_eq(_progress("pottery"), 0.0, "no stonecutter worked")
 
 
 func test_part_of_an_hour_counts_its_part_and_nothing_is_added_before_the_hour() -> void:
-	_oskar.job = "woodcutter"
+	_oskar.job = "gatherer"
 	_oskar.activity = "work"
 	_oskar.task = {"id": Gathering.GATHER}
 	_world._tick = 0
@@ -56,17 +59,16 @@ func test_part_of_an_hour_counts_its_part_and_nothing_is_added_before_the_hour()
 	_oskar.activity = "idle"
 	_world._tick += 1
 	_world.techs.step(_world)
-	assert_eq(_progress("charcoal"), snappedf(59.0 / 60.0, Techs.STEP))
+	assert_eq(_progress("weaving"), snappedf(59.0 / 60.0, Techs.STEP))
 
 
 func test_a_need_the_village_has_counts_more() -> void:
-	# Married, and living apart: the village needs a house.
+	# A new village lacks a home for its married couples once Tom lives apart, among other things.
 	_world.entities["tom"].house = "fenn_house"
 	assert_has(Techs.pressing_needs(_world), "houses")
-	assert_does_not_have(Techs.pressing_needs(_world), "tools")
-	_chop(60)
-	assert_eq(_progress("carpentry"), 1.5, "carpentry is for houses")
-	assert_eq(_progress("charcoal"), 1.0, "charcoal is for tools")
+	_work("gatherer", 60)
+	assert_eq(_progress("thatching"), 1.5, "thatching is for houses")
+	assert_eq(_progress("weaving"), 1.0, "weaving is for no need")
 
 
 func test_at_its_cost_it_is_known_with_a_line_and_a_history_entry() -> void:
@@ -146,5 +148,21 @@ func test_clients_get_what_is_known_and_what_can_be_learned() -> void:
 	assert_eq(body["known"][1]["tick"], 30)
 	var is_kiln := func(t: Dictionary) -> bool: return t["id"] == "kiln"
 	var kiln: Dictionary = body["learnable"].filter(is_kiln)[0]
-	assert_eq(kiln, {"id": "kiln", "label": "Kiln", "progress": 12.5, "cost": 600})
+	assert_eq(kiln, {"id": "kiln", "label": "Kiln", "progress": 12.5, "cost": 600.0})
 	assert_false(body["learnable"].any(func(t: Dictionary) -> bool: return t["id"] == "pottery"))
+
+
+func test_a_save_in_the_middle_of_an_hour_keeps_its_work() -> void:
+	_world.techs.progress["kiln"] = 12.5
+	_work("gatherer", 60)
+	for i in 30:
+		_world._tick += 1
+		_world.techs.step(_world)
+	var rows: Array = JSON.parse_string(JSON.stringify(_world.techs.save_rows(), "", true, true))
+	var loaded := Techs.new(Content.load_object("config", "world"))
+	loaded.load_rows(rows)
+	assert_eq(loaded.save_rows(), _world.techs.save_rows())
+	_oskar.activity = "idle"
+	_world._tick += 30
+	loaded.step(_world)
+	assert_eq(loaded.progress["weaving"], 1.5)

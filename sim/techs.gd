@@ -91,9 +91,9 @@ static func _job_at_work(villager: Villager) -> String:
 	return ""
 
 
-func _count(id: String, family: String) -> void:
-	var families: Dictionary = _minutes.get_or_add(id, {})
-	families[family] = families.get(family, 0) + 1
+func _count(doing: String, family: String, minutes := 1) -> void:
+	var families: Dictionary = _minutes.get_or_add(doing, {})
+	families[family] = families.get(family, 0) + minutes
 
 
 ## Turns this hour's work into points, and learns what's done.
@@ -148,7 +148,10 @@ func _learn(id: String, world: RefCounted) -> void:
 	progress.erase(id)
 	var who := _who_learned(id)
 	var text: String = tech(id)["label"].to_lower()
-	var line := "%s worked out %s" % ["The village" if who.is_empty() else "The %ss" % who, text]
+	var line := (
+		"%s worked out %s"
+		% ["The village" if who.is_empty() else "The %ss" % who.capitalize(), text]
+	)
 	world.chronicle.keep(world.tick, Chronicle.TECH, line, [])
 
 
@@ -199,23 +202,31 @@ func _product(effect: String) -> float:
 	return factor
 
 
-## For the save: one row per tech that's known or has progress.
-func rows() -> Array:
-	var all := []
+## For the save: a row for each tech that's known or has progress, and one with this hour's
+## work so far, which isn't points yet.
+func save_rows() -> Array:
+	var rows := []
 	for id: String in known:
-		all.append({"id": id, "progress": tech(id)["cost"], "known_tick": known[id]})
+		rows.append({"id": id, "progress": tech(id)["cost"], "known_tick": known[id]})
 	for id: String in progress:
-		all.append({"id": id, "progress": progress[id], "known_tick": null})
-	return all
+		rows.append({"id": id, "progress": progress[id], "known_tick": null})
+	if not _minutes.is_empty():
+		rows.append({"this_hour": _minutes.duplicate(true)})
+	return rows
 
 
 func load_rows(rows: Array) -> void:
 	known.clear()
 	progress.clear()
+	_minutes.clear()
 	for row: Dictionary in rows:
-		if row["id"] not in all_techs():
+		if "this_hour" in row:
+			for doing: String in row["this_hour"]:
+				for family: String in row["this_hour"][doing]:
+					_count(doing, family, int(row["this_hour"][doing][family]))
+		elif row["id"] not in all_techs():
 			continue  # a tech that's gone from content/
-		if row["known_tick"] != null:
+		elif row["known_tick"] != null:
 			known[row["id"]] = int(row["known_tick"])
 		else:
 			progress[row["id"]] = float(row["progress"])

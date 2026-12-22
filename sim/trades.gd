@@ -115,7 +115,7 @@ func speed_of(villager: Villager) -> float:
 
 ## Whether what they do right now is work of their own trade.
 static func is_at_it(villager: Villager) -> bool:
-	return villager.job == villager.trade and is_working_at(villager, villager.trade)
+	return is_working_at(villager, villager.trade)
 
 
 ## Whether what they do right now is work of this job, as their job or as a healer's care.
