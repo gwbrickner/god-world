@@ -12,7 +12,8 @@ const FEET := {
 	"wall_lit": ["wall_shaded", 0.0, 1.2, 0.2],
 	"timber": ["dark_wood", 0.0, 2.2, 0.35],
 	"roof": ["roof_edge", 1.4, 3.4, 0.35],
-	"grass": ["leaves", 0.0, 0.13, 0.75],
+	# Its own colour, because leaves are orange in autumn.
+	"grass": ["grass-deep", 0.0, 0.13, 0.45],
 }
 const CLAY := Color(0.72, 0.71, 0.70)
 

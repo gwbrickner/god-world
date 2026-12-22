@@ -42,6 +42,10 @@ BUDGETS = {
 WEATHER_CLOTHES = (7000, 1750, 335)
 # Roofs and flower boxes may stick out this far over the footprint.
 OVERHANG = 0.6
+# The game draws hundreds of each of these, so each is a single mesh with one material.
+MEADOW = ["grass", "grass_02", "grass_03", "ground_tuft", "fern", "fern_02", "roots", "roots_02", "moss", "moss_02"]
+FLOWERS = ["daisy", "poppy", "buttercup", "daisies", "poppies", "buttercups", "cornflowers", "yarrow"]
+LITTER = ["leaf_drift", "fallen_branch", "toadstools"]
 # How many columns a UV counts in, whatever the palette has by now: COLUMNS in kit.py.
 COLUMNS = 180
 
@@ -114,6 +118,20 @@ def model(request) -> tuple[str, dict, Model]:
     name = request.param.stem
     assert base_name(name) in KNOWN, f"{name} isn't in models.json"
     return name, KNOWN[base_name(name)], Model(request.param)
+
+
+@pytest.mark.parametrize("name", MEADOW + FLOWERS + LITTER)
+def test_what_grows_is_drawn_in_one_go(name):
+    made = Model(MODELS / f"{name}.glb")
+    assert [len(made.primitives(mesh)) for mesh in made.meshes] == [1]
+
+
+@pytest.mark.parametrize("name", [*FLOWERS, "grass", "grass_02", "grass_03", "ground_tuft"])
+def test_meadow_keeps_its_colours(name):
+    """The trees' leaves turn orange in autumn, and lamplight is dark where no lamp is lit."""
+    order = json.loads(PALETTE.read_text(encoding="utf-8"))["order"]
+    used = {order[int(column) // 6] for column in Model(MODELS / f"{name}.glb").columns()}
+    assert not used & {"leaves", "second_leaf", "lamplight"}
 
 
 def test_every_known_model_exists():
