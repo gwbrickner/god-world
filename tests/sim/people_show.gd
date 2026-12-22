@@ -151,7 +151,7 @@ func _process(delta: float) -> bool:
 		_begin(_order[(_order.find(_scene) + 1) % _order.size()])
 	_was_space = is_space
 	# Software drawing is slow, so for pictures the time goes on evenly.
-	var step := 0.2 if not _folder.is_empty() else delta
+	var step := 0.35 if not _folder.is_empty() else delta
 	_seconds += step
 	_frames += 1
 	_until_snapshot -= step

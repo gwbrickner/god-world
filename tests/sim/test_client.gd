@@ -211,7 +211,7 @@ func test_a_building_site_is_drawn_and_then_the_building() -> void:
 		return
 	var shape: MeshInstance3D = _client.view.project_shapes[site.id]
 	assert_eq(shape.mesh.size, Vector3(5.0, 1.5, 4.0))
-	assert_eq((shape.get_child(0) as Label3D).text, "storehouse: walls, 50%")
+	assert_eq((shape.get_child(0) as Label3D).text, "Storehouse: walls, 50%")
 	assert_does_not_have(_client.view.place_shapes, site.id)
 	site.finish(Construction.kind("storehouse")["place"])
 	_world.step()
