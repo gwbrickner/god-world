@@ -54,7 +54,9 @@
     "taboos",
     "mistakes",
     "tide",
-    "animals"
+    "animals",
+    "pets",
+    "geese"
   ],
   "properties": {
     "id": {
@@ -2854,6 +2856,161 @@
           "minimum": 0,
           "maximum": 1,
           "description": "against the family that keeps the pen, for a field that was eaten"
+        }
+      }
+    },
+    "pets": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "on",
+        "dog_chance",
+        "houses_per_dog",
+        "bark_chance",
+        "bark_wakes",
+        "cat_chance",
+        "most_cats",
+        "cat_factor",
+        "dog_names"
+      ],
+      "description": "phase 7.5 (#347, decision 0046): dogs that belong to a household, and cats that keep rats down. Placeholders.",
+      "properties": {
+        "on": {
+          "type": "boolean"
+        },
+        "dog_chance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "that a dog comes to a household, each day"
+        },
+        "houses_per_dog": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "description": "at most one dog for so many houses"
+        },
+        "bark_chance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "that a dog barks at something in a night"
+        },
+        "bark_wakes": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "who sleeps this near wakes up, in metres"
+        },
+        "cat_chance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "that a cat comes to a store with rats, each day"
+        },
+        "most_cats": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 20,
+          "description": "at one store"
+        },
+        "cat_factor": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "how fast rats grow with one there, as a share"
+        },
+        "dog_names": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 200,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 20
+          }
+        }
+      }
+    },
+    "geese": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "on",
+        "flock",
+        "things_a_day",
+        "most_a_day",
+        "bolder_after_days",
+        "food_from_days",
+        "treasure_chance",
+        "told_chance",
+        "found_within",
+        "calm_days"
+      ],
+      "description": "phase 7.5 (#347, his idea of a goose mafia): one wild flock that takes small things to a hidden nest, and gets bolder until someone finds it. Never the last food. Placeholders.",
+      "properties": {
+        "on": {
+          "type": "boolean"
+        },
+        "flock": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50
+          },
+          "description": "how many geese, from and to"
+        },
+        "things_a_day": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 20,
+          "description": "what they take at first"
+        },
+        "most_a_day": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 20,
+          "description": "and at most"
+        },
+        "bolder_after_days": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 400,
+          "description": "without anyone finding the nest, one thing more"
+        },
+        "food_from_days": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 40,
+          "description": "no food is taken with less than this many days of it"
+        },
+        "treasure_chance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "that it's somebody's treasure (#343)"
+        },
+        "told_chance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "that a theft gets a line"
+        },
+        "found_within": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "who comes this near finds the nest, in metres"
+        },
+        "calm_days": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 400,
+          "description": "the flock stays away after that"
         }
       }
     }
