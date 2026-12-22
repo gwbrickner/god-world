@@ -70,6 +70,13 @@ const SCENES := [
 		Vector3(3.2, 1.6, 11),
 		Vector3(3.2, 0.7, 8)
 	],
+	[
+		"At the trees, and into a field by its gap",
+		30.0,
+		3.0,
+		Vector3(-24, 6, 33),
+		Vector3(-34, 0, 18)
+	],
 ]
 const WALK_FROM := Vector3(-8, 5, 33)
 const WALK_TO := Vector3(-9, 0, 25)
@@ -92,6 +99,14 @@ const WORKERS := [
 	["workshop_1", "craft"],
 	["well", "tend"],
 	["house_1", "tend"],
+]
+const AT_THE_TREES := [
+	["forest_1", "chop"],
+	["forest_1", "chop"],
+	["field_1", "harvest"],
+	["field_1", "plant"],
+	["forest_1", "chop"],
+	["forest_1", "chop"],
 ]
 const AT_THE_SHORE := [
 	["fishing_spot", "fish"],
@@ -214,7 +229,7 @@ func _take(scene: int) -> void:
 
 func _island() -> Dictionary:
 	var places := []
-	for id: String in ["well", "berry_bushes", "fishing_spot"]:
+	for id: String in ["well", "berry_bushes", "fishing_spot", "forest_1"]:
 		var place: Dictionary = Content.load_object("places", id)
 		var known := {}
 		for field: String in ["id", "label", "x", "z", "radius", "provides"]:
@@ -290,7 +305,13 @@ func _snapshot() -> Dictionary:
 		"progress": 0.5
 	}
 	var speed := SPEED.merged({"mode": "fast" if _scene == FAST else "normal"}, true)
-	return {"time_text": "", "speed": speed, "villagers": villagers, "projects": [site]}
+	return {
+		"time_text": "",
+		"speed": speed,
+		"villagers": villagers,
+		"projects": [site],
+		"resources": {"forest_1": 300}
+	}
 
 
 ## Who's there in this scene, right now.
@@ -309,6 +330,7 @@ func _people() -> Array:
 		_on_a_walk.bind(20, 12.0, false),
 		_two_and_two,
 		_strangers,
+		_at_work.bind(AT_THE_TREES),
 	]
 	return scenes[_scene].call()
 
