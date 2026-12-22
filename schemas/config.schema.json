@@ -3401,7 +3401,11 @@
         "harvest",
         "build_pace",
         "build_hours",
-        "fetch_within"
+        "fetch_within",
+        "rain_hours",
+        "clear_hours",
+        "weather_minutes",
+        "believe_from"
       ],
       "description": "phase 7.6 (#326, decision 0048): what powers do, and who sees them. Placeholders.",
       "properties": {
@@ -3446,6 +3450,30 @@
           "minimum": 0,
           "maximum": 200,
           "description": "who is free and this near carries a gift to a store, in metres"
+        },
+        "rain_hours": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 240,
+          "description": "#328: how long the rain he brings lasts"
+        },
+        "clear_hours": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 240,
+          "description": "#328: and a clear sky"
+        },
+        "weather_minutes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1440,
+          "description": "#328: until it's there"
+        },
+        "believe_from": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "#328: who trusts him this much believes that it was him"
         }
       }
     },
