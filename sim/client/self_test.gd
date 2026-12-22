@@ -218,6 +218,7 @@ func fit_problem() -> String:
 	window.size = SMALL_WINDOW
 	add_child(window)
 	var inspector := Client.Inspector.new()
+	inspector.theme = Client.Cozy.theme()
 	window.add_child(inspector)
 	var model := longest_model()
 	for i in LAYOUT_FRAMES:

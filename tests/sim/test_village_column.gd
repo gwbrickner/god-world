@@ -1,6 +1,7 @@
 extends GutTest
 ## The village panel and the requests in a real window size, with little and a lot.
 
+const Cozy := preload("res://client/cozy.gd")
 const ViewModel := preload("res://client/view_model.gd")
 const VillageColumn := preload("res://client/village_column.gd")
 
@@ -17,6 +18,7 @@ func before_each() -> void:
 	var top := VBoxContainer.new()
 	top.position = Vector2(16.0, TOP)
 	_column = VillageColumn.new()
+	_column.theme = Cozy.theme()
 	top.add_child(_column)
 	_window.add_child(top)
 

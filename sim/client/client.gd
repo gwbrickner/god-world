@@ -27,6 +27,9 @@ const SETTINGS_PATH := "user://client.cfg"
 ## From every window to the edge of the app's.
 const EDGE := 14.0
 
+## How much larger all text gets with each press on the "Aa" button.
+const TEXT_SIZES: Array[float] = [1.0, 1.2, 1.4]
+
 const HELP := (
 	"WASD fly · Q/E down, up · Shift faster · right-drag look · wheel zoom\n"
 	+ "click a villager or a grave · Enter to give a command · C for the chronicle"
@@ -48,7 +51,8 @@ var portraits := Portraits.new(view)
 var open_page: Callable = OS.shell_open
 
 var _settings_path: String
-var _theme := Cozy.theme()
+var _windows: Array[Control] = []  # everything that wears the theme
+var _bigger := 1.0
 var _status := Label.new()
 var _address := LineEdit.new()
 var _address_row := HBoxContainer.new()
@@ -273,9 +277,28 @@ func _build_panels() -> CanvasLayer:
 	for panel: Control in [
 		top, middle, inspector, command_box, _build_help(), chronicle, recap_box
 	]:
-		panel.theme = _theme
+		_windows.append(panel)
 		layer.add_child(panel)
+	var settings := ConfigFile.new()
+	settings.load(_settings_path)
+	show_text_bigger(settings.get_value("text", "bigger", TEXT_SIZES[0]))
 	return layer
+
+
+## Makes all text that much larger, until somebody changes it again.
+func show_text_bigger(bigger: float) -> void:
+	_bigger = bigger if bigger in TEXT_SIZES else TEXT_SIZES[0]
+	var theme := Cozy.theme(_bigger)
+	for window in _windows:
+		window.theme = theme
+
+
+func _on_text_size_pressed() -> void:
+	show_text_bigger(TEXT_SIZES[(TEXT_SIZES.find(_bigger) + 1) % TEXT_SIZES.size()])
+	var settings := ConfigFile.new()
+	settings.load(_settings_path)
+	settings.set_value("text", "bigger", _bigger)
+	settings.save(_settings_path)
 
 
 ## The keys, behind a small button in the corner.
@@ -294,8 +317,15 @@ func _build_help() -> Control:
 	button.text = "?"
 	button.tooltip_text = "Keys"
 	button.focus_mode = Control.FOCUS_NONE
-	button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	button.pressed.connect(func() -> void: paper.visible = not paper.visible)
+	var text_size := Button.new()
+	text_size.text = "Aa"
+	text_size.tooltip_text = "Bigger text"
+	text_size.focus_mode = Control.FOCUS_NONE
+	text_size.pressed.connect(_on_text_size_pressed)
+	var buttons := HBoxContainer.new()
+	buttons.add_child(button)
+	buttons.add_child(text_size)
 	rows.add_child(paper)
-	rows.add_child(button)
+	rows.add_child(buttons)
 	return rows
