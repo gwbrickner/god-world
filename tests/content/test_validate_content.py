@@ -191,3 +191,62 @@ def test_a_gather_job_needs_items(repo):
     content, schemas = repo
     write(content / "jobs/idler.json", {"id": "idler", "label": "idler", "kind": "gather"})
     assert validate(content, schemas) != []
+
+
+def tech(content: Path, tid: str, requires: list[str], era: str = "medieval", jobs: list[str] | None = None) -> None:
+    write(
+        content / f"techs/{tid}.json",
+        {
+            "id": tid,
+            "label": tid,
+            "era": era,
+            "requires": requires,
+            "cost": 100,
+            "learned_by": {"jobs": jobs or []},
+            "line": "a test tech",
+        },
+    )
+
+
+def test_a_small_tech_tree_is_valid(repo):
+    content, schemas = repo
+    tech(content, "milling", [])
+    tech(content, "writing", ["milling"], jobs=["gatherer"])
+    errors = validate(content, schemas)
+    assert not any(e.startswith("content/techs/") for e in errors), errors
+
+
+def test_tech_requires_must_exist(repo):
+    content, schemas = repo
+    tech(content, "milling", [])
+    tech(content, "writing", ["paper"])
+    assert any("requires 'paper'" in e for e in validate(content, schemas))
+
+
+def test_tech_requires_cannot_loop(repo):
+    content, schemas = repo
+    tech(content, "milling", ["writing"])
+    tech(content, "writing", ["milling"])
+    assert any("in a circle" in e for e in validate(content, schemas))
+
+
+def test_tech_era_and_jobs_must_exist(repo):
+    content, schemas = repo
+    tech(content, "milling", [], era="stone_age", jobs=["wizard"])
+    errors = validate(content, schemas)
+    assert any("era 'stone_age'" in e for e in errors)
+    assert any("job 'wizard'" in e for e in errors)
+
+
+def test_requires_tech_must_be_a_tech_once_techs_exist(repo):
+    content, schemas = repo
+    tech(content, "writing", [])
+    assert any("requires_tech 'milling'" in e for e in validate(content, schemas))
+
+
+def test_era_next_must_exist(repo):
+    content, schemas = repo
+    era = json.loads((content / "eras/renaissance.json").read_text(encoding="utf-8"))
+    era["next"] = "industrial"
+    write(content / "eras/renaissance.json", era)
+    assert any("next 'industrial'" in e for e in validate(content, schemas))
