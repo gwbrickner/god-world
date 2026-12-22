@@ -19,6 +19,8 @@ def log(people=(15, 17), seed="ada", years=10, **more) -> str:
         "deaths": {"old_age": 4},
         "lowest_food": [6.1, 3.2],
         "happened": {"storm": 30, "wedding": 2},
+        "wealth": [1.5, 2.1],
+        "born_into_debt": 0,
         "animals": 9,
         "ms_per_tick": 0.41,
     }
@@ -31,6 +33,7 @@ def test_a_good_run_passes_and_is_in_the_report():
     text = check.report(runs, found)
     assert found == []
     assert "| 15 | ada | 10 | 17 | 4 old_age | 6.1, 3.2 | 9 | 0.41 |" in text
+    assert "- 15 ada: 1.5, 2.1; 0" in text
     assert "| storms | 30 |" in text
     assert "**All parts passed.**" in text
 

@@ -17,6 +17,8 @@ var _events: Dictionary[String, int] = {}
 var _outbreaks := 0
 var _land: Dictionary[String, int] = {}
 var _last_tick := -1
+var _wealth := []  # at the end of each year: the richest home as so many times the middle one
+var _born_into_debt := 0
 var _happened: Dictionary[String, int] = {}  # kind of happening -> how often
 
 
@@ -44,6 +46,10 @@ func _initialize() -> void:
 		func(_w: RefCounted, one: Dictionary, _s: String, _h: Dictionary) -> void:
 			_add(_happened, one["kind"])
 	)
+	world.child_born.connect(
+		func(w: RefCounted, child: RefCounted) -> void:
+			_born_into_debt += int(_has_work_debt(child.house, w))
+	)
 	var society: RefCounted = load(here.path_join("society.gd")).new(world)
 	var food := []
 	var was_outbreak := false
@@ -59,6 +65,8 @@ func _initialize() -> void:
 		if world.calendar.minute_of_day(world.tick) != 0:
 			continue
 		village.hold_ages()
+		if world.calendar.days_elapsed(world.tick) % DAYS_PER_YEAR == 0:
+			_wealth.append(_most_wealth(world))
 		society.count(world, world.chronicle.lines_since(_last_tick, 100))
 		for line: String in world.chronicle.lines_since(_last_tick, 100):
 			if "Too much" in line or "recovered" in line or "seed" in line:
@@ -123,12 +131,29 @@ func _initialize() -> void:
 		"people": [_at_first, world.entities_of("villager").size()],
 		"deaths": _deaths,
 		"lowest_food": years_low,
+		"wealth": _wealth,
+		"born_into_debt": _born_into_debt,
 		"happened": _happened,
 		"animals": _animals(world),
 		"ms_per_tick": snappedf(stepping / 1000.0 / world.tick, 0.001),
 	}
 	print("DATA %s" % JSON.stringify(data))
 	quit()
+
+
+static func _most_wealth(world: RefCounted) -> float:
+	var found: Array = world.wealth.all(world)  # the poorest first
+	var middle: float = world.wealth.middle(found)
+	return snappedf(found[-1][0] / middle, 0.1) if middle > 0.0 else 0.0
+
+
+## Whether anyone in a house has work to do for someone else.
+static func _has_work_debt(house: String, world: RefCounted) -> bool:
+	return world.debts.loans.any(
+		func(loan: Dictionary) -> bool:
+			var debtor: RefCounted = world.entities.get(loan["debtor"])
+			return debtor != null and debtor.house == house and loan["days"] > 0
+	)
 
 
 static func _animals(world: RefCounted) -> int:

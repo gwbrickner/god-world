@@ -114,6 +114,11 @@ def report(runs: list[Run], found: list[str]) -> str:
             f"| {data['people'][0]} | {data['seed']} | {data['years']:g} | {data['people'][1]} | {deaths} "
             f"| {food} | {data['animals']} | {data['ms_per_tick']:g} |"
         )
+    out += ["", "The richest home at the end of each year, as so many times the middle one, and children born into"]
+    out += ["a home with days of work to pay back:", ""]
+    for data in done:
+        wealth = ", ".join(f"{times:g}" for times in data["wealth"])
+        out.append(f"- {data['people'][0]} {data['seed']}: {wealth}; {data['born_into_debt']}")
     names = [f"{d['people'][0]} {d['seed']}" for d in done]
     out += ["", "How often each feature showed up:", "", f"| Feature | {' | '.join(names)} |"]
     out.append(f"| --- |{' --- |' * len(done)}")
