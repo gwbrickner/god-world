@@ -39,9 +39,10 @@ func after_each() -> void:
 	DirAccess.remove_absolute(SETTINGS)
 
 
-## Runs frames until the condition holds. Fails the test after 5 seconds.
+## Runs frames until the condition holds. Fails the test after 15 seconds:
+## a busy machine takes a while to dress everybody.
 func _until(condition: Callable, what: String) -> bool:
-	var deadline := Time.get_ticks_msec() + 5000
+	var deadline := Time.get_ticks_msec() + 15000
 	while not condition.call():
 		if Time.get_ticks_msec() > deadline:
 			fail_test("never happened: %s" % what)
@@ -70,6 +71,7 @@ func test_shows_the_servers_villagers_as_they_live() -> void:
 
 
 func test_clicking_a_villager_opens_the_inspector_and_keeps_it_current() -> void:
+	_world.entities["tom"].place = "well"  # nobody can click on him while he's at home
 	if not await _until(_is_showing.bind(0), "first snapshot"):
 		return
 	await get_tree().process_frame

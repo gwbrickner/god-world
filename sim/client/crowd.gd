@@ -251,7 +251,9 @@ func _act(id: String, delta: float, camera: Camera3D) -> void:
 	var villager := _model.villagers[id]
 	var feet := pose.feet
 	var label: Label3D = body.get_child(0)
-	label.modulate = Color.YELLOW if id == _model.selected else Color.WHITE
+	var color := Color.YELLOW if id == _model.selected else Color.WHITE
+	if label.modulate != color:  # setting it draws the text again
+		label.modulate = color
 	var person := body as Person
 	if person == null or not body.visible:
 		return

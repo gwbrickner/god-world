@@ -124,6 +124,28 @@ func someone(random: RandomNumberGenerator) -> Dictionary:
 	return who
 
 
+## The same person, dressed for the season and the weather by the table in people.json: first
+## the season's clothes, then what the weather adds. Snow is rain in winter, and needs nothing
+## more than winter does.
+func dressed(who: Dictionary, season: String, weather := "clear") -> Dictionary:
+	var trade: Dictionary = data["trades"].get(who.get("trade", ""), {})
+	var found := who.duplicate()
+	var hat: String = who.get("hat", trade.get("hat", ""))
+	var wears: Array = who.get("wears", trade.get("wears", [])).duplicate()
+	for when: String in [season, "" if season == "winter" else weather]:
+		if not data["weather"].has(when):
+			continue
+		var clothes: Dictionary = data["weather"][when]
+		hat = clothes["hats"].get(hat, clothes["hats"].get("*", hat))
+		wears = wears.filter(func(part: String) -> bool: return part not in clothes["without"])
+		wears.append_array(
+			clothes["wears"].filter(func(part: String) -> bool: return part not in wears)
+		)
+	found["hat"] = hat
+	found["wears"] = wears
+	return found
+
+
 ## The parts somebody shows, from their trade and their own looks.
 func parts(who: Dictionary) -> Array[String]:
 	var trade: Dictionary = data["trades"].get(who.get("trade", ""), {})
