@@ -285,7 +285,7 @@ func had_storm_yesterday() -> bool:
 
 
 ## What the day that just ended did for a field in summer, as a share of the harvest.
-func field_effect() -> float:
+func field_effect(drought_left := 1.0) -> float:
 	if not is_on:
 		return 0.0
 	var effect := 0.0
@@ -294,7 +294,7 @@ func field_effect() -> float:
 	if _yesterday.get(STORM, 0) > 0:
 		effect += _rules["field_storm"]
 	if _was_drought_yesterday:
-		effect += _rules["field_drought"]
+		effect += _rules["field_drought"] * drought_left
 	return effect
 
 

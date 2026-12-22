@@ -30,6 +30,7 @@ const WEATHER := {
 }
 
 const PLANT_FOREST := "plant_forest"
+const CARVE_STREAM := "carve_stream"
 
 ## Raising and lowering land: up or down, what people tell, and why it couldn't be done.
 const WAYS := {"raise_land": 1, "lower_land": -1}
@@ -140,6 +141,13 @@ func _change_land(does: String, at: Vector2, world: RefCounted) -> Dictionary:
 		var planted := "The god planted a forest by %s" % where
 		_tell("god_land", planted, at, [], [], forest, world)
 		return _yes("%s." % planted)
+	if does == CARVE_STREAM:
+		var why_not: String = world.terraform.carve(at, world)
+		if not why_not.is_empty():
+			return _no(why_not)
+		var carved := "The god made a stream spring up by %s" % where
+		_tell("god_land", carved, at, [], [], near, world)
+		return _yes("%s. It runs down to the sea." % carved)
 	if not world.terraform.shape(at, WAYS[does], world):
 		return _no(NOTHING_TO_CHANGE[does])
 	var line: String = LAND_LINES[does] % where

@@ -445,7 +445,10 @@ static func _radius(building: Dictionary) -> float:
 
 
 static func _fits(site: Vector2, radius: float, world: RefCounted) -> bool:
-	if site.length() + radius + GAP > world.island_radius:
+	if (
+		site.length() + radius + GAP > world.island_radius
+		or world.terraform.has_stream(site, radius, world)
+	):
 		return false
 	return world.entities_of("place").all(
 		func(place: Place) -> bool:
