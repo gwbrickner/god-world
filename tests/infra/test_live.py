@@ -291,3 +291,10 @@ def test_world_ping_says_what_is_wrong():
     )
     assert done.returncode == 1
     assert "nobody answers" in done.stderr
+
+
+def test_the_real_world_never_idles():
+    """Decision 0054: it runs at normal speed, watched or not."""
+    unit = (Path(__file__).resolve().parents[2] / "infra/systemd/godworld-live-world.service").read_text()
+    start = next(line for line in unit.splitlines() if line.startswith("ExecStart="))
+    assert "--never-idle" in start.split()
