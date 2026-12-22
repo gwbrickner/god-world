@@ -4,6 +4,10 @@
   "family": "fenn",
   "house": "fenn_house",
   "age": 35,
+  "looks": {
+    "skin": 2,
+    "hair": 4
+  },
   "partner": "oskar",
   "traits": {
     "brave": 0.4,

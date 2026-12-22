@@ -76,6 +76,7 @@ const Evenings := preload("res://evenings.gd")
 const Feuds := preload("res://feuds.gd")
 const Floods := preload("res://floods.gd")
 const Ground := preload("res://ground.gd")
+const Looks := preload("res://looks.gd")
 const Guilds := preload("res://guilds.gd")
 const Light := preload("res://light.gd")
 const Happenings := preload("res://happenings.gd")
@@ -311,6 +312,7 @@ func spawn(kind: String, id: String) -> Entity:
 	entity.id = id
 	entities[id] = entity
 	if entity is Place:
+		entity.look = Place.look_from("%s %s" % [world_id, id])
 		_new_places.append(entity)
 	return entity
 
@@ -432,7 +434,13 @@ func restore(saved: Dictionary) -> String:
 	self_build.stopped.clear()
 	for building: String in saved.get("self_build_stopped", {}):
 		self_build.stopped[building] = int(saved["self_build_stopped"][building])
+	if saved["entities"].any(_knows_no_looks):  # new in #382
+		Looks.give_all(self)
 	return ""
+
+
+static func _knows_no_looks(row: Dictionary) -> bool:
+	return row["kind"] == "villager" and "looks" not in row["state"]
 
 
 ## The spots with nobody else on them or on their way there.

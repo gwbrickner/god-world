@@ -1,0 +1,184 @@
+extends RefCounted
+## What the app needs to draw someone (#382): the word for what they do, a short gesture on
+## top, what they carry, whether they're indoors, and their colours. Fixed words, unlike the
+## activity text, which is only for reading. Nothing in the world depends on any of this.
+
+const Construction := preload("res://construction.gd")
+const Crafting := preload("res://crafting.gd")
+const Families := preload("res://families.gd")
+const Farming := preload("res://farming.gd")
+const Gathering := preload("res://gathering.gd")
+const Jobs := preload("res://jobs.gd")
+const Place := preload("res://place.gd")
+const Villager := preload("res://villager.gd")
+
+const CARE := "care_for"
+const SLEEP := "sleep"
+
+const SKINS := 5
+const HAIRS := 4
+
+## A child younger than this has the smallest body.
+const SMALL_BELOW := 6.0
+
+## Every activity that isn't work, while they stand still.
+const BY_ACTIVITY := {
+	"eat": "eat",
+	"sleep": "sleep",
+	"talk": "talk",
+	"funeral": "mourn",
+	"wedding": "celebrate",
+	CARE: "tend",
+}
+
+## What they gather -> how. By where the food is from first, then by the item.
+const BY_GOODS := {"fish": "fish", "wood": "chop", "stone": "dig", "ore": "dig", "clay": "dig"}
+
+const BY_TASK := {
+	Construction.BUILD: "build", Crafting.CRAFT: "craft", Jobs.THINK: "think", CARE: "tend"
+}
+
+const BY_FIELD := {Farming.EMPTY: "plant", Farming.GROWING: "tend", Farming.RIPE: "harvest"}
+
+## Some of these come up while two people talk. The others are for two who don't get along.
+const TALKING := ["nod", "laugh", "shrug", "point", "nod", "shake_head"]
+const ARGUING := ["argue", "shake_head", "shrug"]
+const DISLIKE := -0.2
+
+const TIRED := 0.8
+
+## Someone makes a gesture for the first few minutes of every so many.
+const GESTURE_EVERY := 8
+const GESTURE_FOR := 2
+
+
+## Everything of it that's in a snapshot. What isn't so is left out.
+static func now(villager: Villager, world: RefCounted) -> Dictionary:
+	var state := {}
+	var is_indoors := is_inside(villager, world)
+	if is_indoors:
+		state["inside"] = true
+	var word := doing(villager, world)
+	if not word.is_empty():
+		state["doing"] = word
+	var move := "" if is_indoors else gesture(villager, world)
+	if not move.is_empty():
+		state["gesture"] = move
+	if not villager.carrying.is_empty():
+		state["carrying"] = villager.carrying.keys()[0]
+	if not villager.job.is_empty():
+		state["trade"] = villager.job
+	return state
+
+
+## At home, or looking after someone in their house.
+static func is_inside(villager: Villager, world: RefCounted) -> bool:
+	if villager.is_walking():
+		return false
+	var place := world.entities.get(villager.place) as Place
+	var is_caring: bool = villager.order.get("id") == CARE or villager.activity == CARE
+	return place != null and (place.id == villager.house or is_caring and SLEEP in place.provides)
+
+
+## "" for just standing around.
+static func doing(villager: Villager, world: RefCounted) -> String:
+	if villager.is_walking():
+		return "walk" if villager.carrying.is_empty() else "carry"
+	if villager.is_unwell and villager.activity != "eat":
+		return "rest_ill"
+	if villager.activity == "forage":
+		return gathering(world.entities.get(villager.place) as Place)
+	if world.eras.is_celebrating(villager, world):
+		return "celebrate"
+	return BY_ACTIVITY.get(villager.activity, _busy_with(villager, world))
+
+
+static func _busy_with(villager: Villager, world: RefCounted) -> String:
+	var task := villager.order if not villager.order.is_empty() else _task_of(villager)
+	if not task.is_empty():
+		return _task_word(villager, task, world)
+	var is_free: bool = villager.activity in ["wander", "idle"]
+	return "play" if is_free and world.ageing.stage_of(villager) == "child" else ""
+
+
+## What they work on, or gather because they planned to.
+static func _task_of(villager: Villager) -> Dictionary:
+	if villager.activity == "work":
+		return villager.task
+	if villager.activity == "wander" and not villager.goals.is_empty():
+		return villager.goals[0]
+	return {}
+
+
+static func _task_word(villager: Villager, task: Dictionary, world: RefCounted) -> String:
+	var place := world.entities.get(task.get("target", "")) as Place
+	if place != null and villager.place != place.id:
+		return ""  # at a store, say, to fetch or bring something
+	var id: String = task.get("id", "")
+	if place != null and id == Gathering.GATHER:
+		return gathering(place)
+	if place != null and id == Farming.FARM:
+		return BY_FIELD.get(place.crop["state"], "tend")
+	return BY_TASK.get(id, "")
+
+
+static func gathering(place: Place) -> String:
+	var resource := {} if place == null else place.resource
+	var by_item: String = BY_GOODS.get(resource.get("item", ""), "gather")
+	return BY_GOODS.get(resource.get("food_source", ""), by_item)
+
+
+## A short movement on top, now and then. Follows from who it is and the time, so nothing has to
+## be saved and every client shows the same one.
+static func gesture(villager: Villager, world: RefCounted) -> String:
+	var turn: int = world.tick + absi(villager.id.hash() % 1009)
+	if villager.is_walking() or turn % GESTURE_EVERY >= GESTURE_FOR:
+		return ""
+	var which := turn / GESTURE_EVERY
+	var partner := world.entities.get(villager.talk_partner) as Villager
+	if partner != null:
+		var moves := ARGUING if _dislike(villager, partner, world) else TALKING
+		return moves[which % moves.size()]
+	if villager.sick_until > 0:
+		return "cough"
+	if villager.tiredness >= TIRED:
+		return "yawn"
+	return ""
+
+
+static func _dislike(a: Villager, b: Villager, world: RefCounted) -> bool:
+	return world.relationships.score(a, b) <= DISLIKE
+
+
+static func body(villager: Villager, world: RefCounted) -> String:
+	if villager.age < SMALL_BELOW:
+		return "small_child"
+	return world.ageing.stage_of(villager)
+
+
+## Colours for everyone who has none yet, such as in an older save: parents before children.
+static func give_all(world: RefCounted) -> void:
+	var without: Array = world.entities_of("villager").filter(
+		func(villager: Villager) -> bool: return villager.looks.is_empty()
+	)
+	without.sort_custom(func(a: Villager, b: Villager) -> bool: return a.age > b.age)
+	for villager: Villager in without:
+		give(villager, world)
+
+
+## Skin and hair, each from one of their parents. Someone without parents here gets the skin
+## most of their family has, or else any.
+static func give(villager: Villager, world: RefCounted) -> void:
+	var from: Array = Families.parents_of(villager, world).filter(
+		func(parent: Villager) -> bool: return not parent.looks.is_empty()
+	)
+	if from.is_empty():
+		villager.looks = {
+			"skin": 1 + absi(villager.family.hash() % SKINS),
+			"hair": 1 + absi(villager.id.hash() % HAIRS),
+		}
+		return
+	var pick := func(what: String) -> int:
+		var number := absi(("%s %s" % [villager.id, what]).hash())
+		return from[number % from.size()].looks[what]
+	villager.looks = {"skin": pick.call("skin"), "hair": pick.call("hair")}
