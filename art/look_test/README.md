@@ -51,7 +51,7 @@ godot --path art/look_test res://sheet.tscn -- --sheet=buildings   # shots/sheet
 
 The sheets are `buildings`, `houses`, `land`, `places`, `gather`, `dig`, `memory`, `people`,
 `people_any`, `people_at_work`, `moves`, `more_moves`, `walks`, `gestures`, `pairs`, `animals`,
-`animal_moves`, `scaffold`, `fire`, `shore` and `items`.
+`animal_moves`, `scaffold`, `fire`, `weather`, `weather_trades`, `shore` and `items`.
 
 Keys: 1 to 7 change the view, S the season, W the weather, T the time of day, and Space
 steps through all of them. More arguments: `--look=winter,storm,night`,
@@ -163,6 +163,18 @@ _people.place(self, {"trade": "farmer", "cut": "dress", "hair": "hair_bun", "ski
 Skin, hair, clothes and the family's colour are set for each person, so everybody shares the same
 meshes and the same material. What a trade wears and how a pose bends the bones is in
 `people.json`: a new trade or pose needs no code.
+
+`People.dressed` puts the same person in clothes for the season and the weather:
+
+```gdscript
+_people.place(self, _people.dressed(who, "autumn", "rain"), Vector3.ZERO)
+```
+
+What changes is the `weather` table in `people.json`. In the rain everyone has a hood and a short
+cape in the family's colour. In winter they have a scarf, mittens, long sleeves and a sheepskin,
+and whoever had a straw hat or nothing on their head gets a woolly hat. Straw hats come out in
+spring and summer only. Trades keep their own hat, apron and tools. In the look test people change
+when you press S or W, and `shots/small_village_people_rain.jpg` and `_winter.jpg` show it.
 
 Anyone can hold anything from `items.py`, whatever their trade, or wear a wreath:
 

@@ -4,6 +4,10 @@
   "family": "reed",
   "house": "reed_house",
   "age": 44,
+  "looks": {
+    "skin": 3,
+    "hair": 1
+  },
   "traits": {
     "brave": 0.5,
     "driven": 0.9,

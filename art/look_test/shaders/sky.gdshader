@@ -54,11 +54,17 @@ void sky() {
 		vec3 color = mix(sky_color, top_color, smoothstep(0.0, top_height, up));
 		float toward_sun = max(dot(EYEDIR, sun_direction), 0.0);
 		color = mix(color, glow_color, 0.55 * pow(toward_sun, 5.0) * (1.0 - overcast) * (1.0 - 0.75 * stars));
-		// A few big stars, and a round moon.
-		vec3 cell = EYEDIR * 42.0;
-		float star = hash31(floor(cell));
-		float spark = 1.0 - smoothstep(0.05, 0.05 + 0.13 * fract(star * 91.0), length(fract(cell) - 0.5));
-		color += vec3(0.85, 0.90, 1.0) * spark * step(0.93, star) * stars * smoothstep(0.02, 0.15, up);
+		// A few big stars, many small ones behind them, and a round moon.
+		for (int layer = 0; layer < 2; layer++) {
+			vec3 cell = EYEDIR * (layer == 0 ? 42.0 : 78.0);
+			float star = hash31(floor(cell));
+			float size = (layer == 0 ? 0.13 : 0.10) * fract(star * 91.0);
+			// Off the middle of its square, or they stand in rows.
+			vec3 at = 0.5 + 0.5 * (fract(star * vec3(37.0, 173.0, 419.0)) - 0.5);
+			float spark = 1.0 - smoothstep(0.05, 0.05 + size, length(fract(cell) - at));
+			spark *= layer == 0 ? step(0.82, star) : 0.62 * step(0.50, star);
+			color += vec3(0.85, 0.90, 1.0) * spark * stars * smoothstep(0.01, 0.10, up);
+		}
 		color = mix(color, vec3(0.96, 0.95, 0.86), smoothstep(0.9988, 0.9991, toward_sun) * stars);
 		// The lid: long soft folds, darker underneath.
 		vec2 flat_sky = EYEDIR.xz / (0.18 + up);

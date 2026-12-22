@@ -4,6 +4,10 @@
   "family": "reed",
   "house": "reed_house",
   "age": 19,
+  "looks": {
+    "skin": 3,
+    "hair": 2
+  },
   "parents": [
     "ana"
   ],
