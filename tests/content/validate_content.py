@@ -147,6 +147,46 @@ def check_references(content_dir: Path) -> list[str]:
     for jid, job in load_folder(content_dir, "jobs").items():
         need_items(f"content/jobs/{jid}.json", "items", job.get("items", []))
         need_recipes(f"content/jobs/{jid}.json", job.get("recipes", []))
+    techs = load_folder(content_dir, "techs")
+    eras = load_folder(content_dir, "eras")
+    for tid, tech in techs.items():
+        for req in tech.get("requires", []):
+            if req not in techs:
+                errors.append(f"content/techs/{tid}.json: requires {req!r}, which is not in content/techs/")
+        if eras and tech.get("era") not in eras:
+            errors.append(f"content/techs/{tid}.json: era {tech.get('era')!r} is not in content/eras/")
+        for jid in tech.get("learned_by", {}).get("jobs", []):
+            if jid not in load_folder(content_dir, "jobs"):
+                errors.append(f"content/techs/{tid}.json: job {jid!r} is not in content/jobs/")
+    for eid, era in eras.items():
+        if era.get("next") is not None and era["next"] not in eras:
+            errors.append(f"content/eras/{eid}.json: next {era['next']!r} is not in content/eras/")
+        if techs:
+            for key in era.get("key_techs", []):
+                if key not in techs:
+                    errors.append(f"content/eras/{eid}.json: key tech {key!r} is not in content/techs/")
+    if techs:
+        seen: dict[str, int] = {}
+
+        def visit(tid: str) -> bool:
+            if seen.get(tid) == 1:
+                return False
+            if seen.get(tid) == 2:
+                return True
+            seen[tid] = 1
+            ok = all(visit(r) for r in techs[tid].get("requires", []) if r in techs)
+            seen[tid] = 2
+            return ok
+
+        for tid in techs:
+            if not visit(tid):
+                errors.append(f"content/techs/{tid}.json: its requires go round in a circle")
+                break
+        for folder in ("buildings", "recipes", "actions"):
+            for cid, item in load_folder(content_dir, folder).items():
+                for req in item.get("requires_tech", []):
+                    if req not in techs:
+                        errors.append(f"content/{folder}/{cid}.json: requires_tech {req!r} is not in content/techs/")
     config = load_folder(content_dir, "config").get("world", {})
     need_items("content/config/world.json", "economy.stock_targets", config.get("economy", {}).get("stock_targets", {}))
     return errors
