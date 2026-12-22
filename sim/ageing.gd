@@ -19,6 +19,9 @@ const PRECISION := 0.001
 ## Children who think make a plan once in this many days.
 const DAYS_PER_CHILD_PLAN := 2
 
+## How often an elder gets well again after the god eased their illness. A placeholder.
+const EASED_CHANCE := 0.75
+
 var _rules: Dictionary
 var _stages: Dictionary
 
@@ -126,16 +129,25 @@ static func carer_of(villager: Villager, world: RefCounted) -> Villager:
 	return null
 
 
+## The god can't save an elder every time, or nobody would ever die (decision 0041). He can do
+## more than the best care, though.
+static func ease_illness(villager: Villager) -> void:
+	villager.is_eased = true
+
+
 func _end_illness(villager: Villager, world: RefCounted) -> void:
 	var carer := carer_of(villager, world)
 	var luck := roll(villager.id, "recovers %d" % villager.ill_until, world)
 	var chance: float = _rules["recover_chance"]
 	if carer != null and world.routine != null:
 		chance += world.routine.work.trades.healer_bonus(carer)
-	if carer == null or luck >= chance:
+	if villager.is_eased:
+		chance = maxf(chance, EASED_CHANCE)
+	if (carer == null and not villager.is_eased) or luck >= chance:
 		villager.is_dying = true
 		return
 	villager.ill_until = 0
+	villager.is_eased = false
 	world.requests.close_help(villager.id, world.requests.CARE)
 	world.recovered.emit(world, villager, carer)
 
@@ -166,6 +178,7 @@ func _grow_older(villager: Villager, world: RefCounted) -> void:
 ## They don't get up again.
 func _fall_ill(villager: Villager, world: RefCounted) -> void:
 	take_to_bed(villager, world)
+	villager.is_eased = false
 	villager.ill_until = world.tick + int(_rules["ill_minutes"])
 	world.requests.ask_for_help(villager, world.requests.CARE, world)
 	print("world: %s fell ill at %d" % [villager.name, floori(villager.age)])
