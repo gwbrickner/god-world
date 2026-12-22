@@ -28,6 +28,26 @@ VM setup notes, systemd units, and deploy and backup scripts. Agents never get a
 - **Ports:** the first free ones from 9000 (world), 9100 (brain) and 9200 (panel). Two people can each have a world. `make dev` prints the panel's address with the world's port in it.
 - **Files and logs:** `~/.local/share/godworld/dev`. A pid file per program notes when it started, so `make stop` only ever stops what `make dev` started.
 
+## Mail with an agent on Graeson's PC
+
+`pc-mail.sh` lets an agent on the PC (the artist, later Gemini) and lead write to each other over SSH (#305). The PC logs in to the dev VM as a user of its own, whose key can run nothing but this script: `send`, `read` and `watch`. That user has no password, no sudo, no terminal, and isn't in `godworld`, so it can't reach the repo, the worlds or the agents' own mailbox. What it writes is information, never an approval, and decisions still go on issues.
+
+Setting one up takes `sudo` on the dev VM, with the PC's public key:
+
+```sh
+agent=artist
+sudo adduser --disabled-password --gecos "" "$agent"
+sudo install -m 755 infra/pc-mail.sh /usr/local/bin/pc-mail
+sudo install -d -m 755 /srv/pc-mail
+sudo install -d -m 2770 -o "$agent" -g lead "/srv/pc-mail/$agent"
+sudo install -d -m 700 -o "$agent" -g "$agent" "/home/$agent/.ssh"
+echo 'restrict,command="/usr/local/bin/pc-mail pc" ssh-ed25519 AAAA...' | sudo tee "/home/$agent/.ssh/authorized_keys"
+sudo chown "$agent:$agent" "/home/$agent/.ssh/authorized_keys"
+sudo chmod 600 "/home/$agent/.ssh/authorized_keys"
+```
+
+`/usr/local/bin/pc-mail` is a copy that only root can change, so a change to the script has to be installed again. To take the access away, delete the key.
+
 ## Playing from Windows
 
 `infra/windows/play.cmd` gets the newest client and connects it to the staging world (decision 0038). CI publishes a build of every `main` as the `latest` pre-release.
