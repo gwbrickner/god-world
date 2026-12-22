@@ -85,6 +85,17 @@
                 }
               }
             }
+          },
+          "amount": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "#382: how much a gathering place holds when it's full, to show how much is left of it. Left out for others and by older sims."
+          },
+          "look": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 999,
+            "description": "#382: which of its kind's models it gets: this number modulo how many there are. Chosen once and saved, so that new models don't change old houses. Left out by older sims: then by the id."
           }
         }
       }
@@ -108,6 +119,38 @@
           },
           "family": {
             "$ref": "../common.schema.json#/$defs/content_id"
+          },
+          "looks": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "skin",
+              "hair",
+              "body"
+            ],
+            "description": "#382: what they look like. Sent again when someone's body changes. Left out by older sims.",
+            "properties": {
+              "skin": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 5,
+                "description": "a colour of the palette, 1 is the lightest"
+              },
+              "hair": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 4,
+                "description": "a colour of the palette. An elder's is grey whatever it says"
+              },
+              "body": {
+                "enum": [
+                  "small_child",
+                  "child",
+                  "adult",
+                  "elder"
+                ]
+              }
+            }
           }
         }
       }
