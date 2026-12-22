@@ -35,7 +35,8 @@ func after_each() -> void:
 
 
 func _new_world(walk_speed := 0.0) -> World:
-	var config := Content.load_object("config", "world")
+	var config := Content.load_object("config", "world").duplicate(true)
+	config["cold"]["on"] = false  # fires would burn the wood counted here
 	config["starting_stock"] = {}
 	if walk_speed > 0.0:
 		config["walk_speed"] = walk_speed
