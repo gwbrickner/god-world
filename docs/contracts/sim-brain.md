@@ -28,7 +28,7 @@ The sim (Godot, headless) owns the world. The brain (Python) owns the thought qu
 | `hello` | sim → brain | First message after connecting: world id, sim version. |
 | `thought_request` | sim → brain | A villager should think (trigger + snapshot + action menu). |
 | `action_response` | brain → sim | The answer to one `thought_request`, or word that it was dropped or failed. |
-| `god_command` | sim → brain | Graeson typed a command in the PC client. The panel (phase 6) posts the same body to the brain directly. |
+| `god_command` | sim → brain | Graeson typed a command in the PC client. The panel sends it the same way, through the sim (decision 0036). |
 | `command_plan` | brain → sim | The interpreter's reading of a command, for Graeson to confirm. The sim relays it to the PC client. |
 | `command_confirm` | sim → brain | Graeson confirmed or cancelled a plan. |
 | `god_orders` | brain → sim | The structured orders of a confirmed plan, for the sim to carry out. |
@@ -107,7 +107,7 @@ Not used. Decision 0036 has the panel read the board from the sim (sim-client: `
 
 - Schemas: `schemas/messages/<type>.schema.json` for each `body`, plus `envelope.schema.json`.
 - Example messages in `tests/contracts/examples/` must pass their schemas (`make test-contracts`). Both the sim and the brain test against the same examples.
-- A breaking change bumps `v` and needs Graeson's approval, like any contract change.
+- A breaking change bumps `v` and is lead's call, like any contract change (decision 0013).
 
 **Death (Phase 7, #288).** `memory_event` gains kind `death` (importance from `memory_importance.death`). A villager who is mourning someone has `mourning`, the names of the dead, in the request's `villager`. It's left out when there's nobody. `kin` names the dead with `dead: true`.
 

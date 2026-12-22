@@ -143,6 +143,7 @@ func step(world: RefCounted) -> void:
 			_may_flare_up(world)
 	if world.routine.is_waking_time(world):
 		_fade()
+		_forget_the_gone(world)
 		_start_and_end(world)
 
 
@@ -189,6 +190,14 @@ func _fade() -> void:
 	for grudges: Dictionary in [people, families]:
 		for key: String in grudges.keys():
 			_change(grudges, key, -grudges[key] * _rules["fade_per_day"])
+
+
+## A family with nobody left has no feuds and no grudges. Nobody made peace, so there's no line.
+func _forget_the_gone(world: RefCounted) -> void:
+	for pair: String in families.keys() + feuding:
+		if not _are_both_here(pair, world):
+			families.erase(pair)
+			feuding.erase(pair)
 
 
 func _start_and_end(world: RefCounted) -> void:

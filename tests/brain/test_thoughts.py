@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -648,6 +649,26 @@ def test_staying_together_is_a_choice_that_changes_nothing():
     assert answer_to(couple, WELL | {"then": [], "courtship": end})["courtship"] == end
     single = answer_to(COURTSHIP, WELL | {"then": [], "courtship": {"choice": "stay", "villager_id": "v-col"}})
     assert single["status"] == "failed", "only couples can stay together"
+
+
+def first_choice(courtship, feeling=0.0, brave=0.5):
+    """The first choice about courting, which the model nearly always takes."""
+    other = {"id": "v-col", "name": "Col Marsh", "relationship": feeling, "traits": {}}
+    villager = COURTSHIP["villager"] | {"traits": COURTSHIP["villager"]["traits"] | {"brave": brave}}
+    request = COURTSHIP | {"courtship": courtship, "others": [other], "villager": villager}
+    return re.search(r'"choice": "(\w+)"', build_prompt(request))[1]
+
+
+def test_what_fits_their_feelings_comes_first():
+    col, wren = {"id": "v-col", "name": "Col Marsh"}, {"id": "v-wren", "name": "Wren Ashby"}
+    couple = {"can_end": col, "ask": [col | {"step": "propose"}]}
+    assert first_choice(couple, 0.7) == "propose"
+    assert first_choice(couple, 0.6) == "stay"
+    assert first_choice(couple, 0.6, brave=1.0) == "propose", "the brave dare sooner"
+    assert first_choice({"can_end": col}, 0.9) == "stay", "it's too early to ask"
+    assert first_choice({"answer": col | {"step": "court"}}) == "accept"
+    assert first_choice({"answer": wren | {"step": "court"}, "can_end": col}, 0.7) == "decline", "they have Col"
+    assert first_choice({"answer": col | {"step": "propose"}, "can_end": col}, 0.7) == "accept"
 
 
 def test_a_courtship_choice_survives_a_goal_off_the_menu():
