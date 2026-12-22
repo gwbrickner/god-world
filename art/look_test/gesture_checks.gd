@@ -46,7 +46,10 @@ func run(parent: Node3D, bodies: Array[String]) -> void:
 			var model := _place(parent, body)
 			_people.moves.play(model, doing, body, 0.3)
 			for word: String in _people.gestures.data:
-				low = minf(low, _once(model, word, body, doing))
+				if _is_for(word, [body]):
+					low = minf(low, _once(model, word, body, doing))
+				else:
+					_check_refused(model, word, body)
 			model.free()
 		print(
 			(
@@ -63,6 +66,20 @@ func run(parent: Node3D, bodies: Array[String]) -> void:
 			push_error("%s: a foot is %.3f under the ground" % [body, -low])
 	for pair: Array in PAIRS:
 		_check_pair(parent, pair)
+
+
+## Some gestures are only for adults and elders.
+func _is_for(word: String, bodies: Array) -> bool:
+	var has_child := bodies.any(func(body: String) -> bool: return "child" in body)
+	return not (has_child and _people.gestures.data[word].get("grown", false))
+
+
+func _check_refused(model: Node3D, word: String, body: String, other: Node3D = null) -> void:
+	_people.gestures.stop(model)
+	_people.gestures.play(model, word, body, other)
+	var layer := People.skeleton(model).get_node_or_null(GestureLayer.NAME) as GestureLayer
+	if layer != null and layer.active:
+		push_error("%s: %s isn't for children" % [body, word])
 
 
 ## The most a bone turns in one step when somebody only goes from one movement to another.
@@ -138,6 +155,8 @@ func _check_slope(parent: Node3D, body: String) -> void:
 	for word: String in _people.gestures.data:
 		if not _people.gestures.data[word].get("whole", false):
 			continue
+		if not _is_for(word, [body]):
+			continue
 		var model := _place(parent, body)
 		var feet: Feet = People.skeleton(model).get_node(Feet.NAME)
 		feet.checks = true
@@ -163,6 +182,14 @@ func _check_slope(parent: Node3D, body: String) -> void:
 func _check_pair(parent: Node3D, pair: Array) -> void:
 	for word: String in _people.gestures.data:
 		if not _people.gestures.data[word].has("pair"):
+			continue
+		if not _is_for(word, pair):
+			var grown := _place(parent, pair[0])
+			var child := _place(parent, pair[1])
+			_check_refused(grown, word, pair[0], child)
+			_check_refused(child, word, pair[1], grown)
+			grown.free()
+			child.free()
 			continue
 		var two: Array[Node3D] = [_place(parent, pair[0]), _place(parent, pair[1])]
 		two[1].position.z = 1.0

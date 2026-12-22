@@ -1327,6 +1327,7 @@
     }
   },
   "propose": {
+    "grown": true,
     "seconds": 4.0,
     "hands": 2,
     "whole": true,
@@ -1421,6 +1422,7 @@
     }
   },
   "kiss": {
+    "grown": true,
     "seconds": 2.2,
     "hands": 2,
     "pair": "face",

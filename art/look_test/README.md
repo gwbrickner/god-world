@@ -213,14 +213,15 @@ _people.gestures.play(tom, "hug", "elder", ann)
 - `propose`, `cheer`, `duck`, `sulk` and `stumble` use the legs, but only of somebody who stands still.
 - It may be cut off at any moment: by another gesture, by `gestures.stop` or by another movement.
 - `hug`, `kiss`, `propose` and `hold_hands` are for two, and `argue` is better with two. The game has to
-  move them to their `places` first. It works for any two sizes: a child is hugged lower down. When
+  move them to their `places` first. A child is hugged lower down. **`kiss` and `propose` are only for
+  adults and elders with each other**: with a child, `play` does nothing. When
   one of them leaves, the other lets go. Whoever is proposed to can `nod` or `shake_head`.
 - An unknown word does nothing, and the log says so once.
 - It goes at the pace of the movement's player only when that's paused: then it waits.
 
 `gestures.json` is written like `moves.json`. `hands` says how many it needs, `whole` that it uses the
 legs, `pair` that two people stand face to `face` or `side` by side, `apart` how far, and `starts` how
-long the arms take to get there. The same command as for the movements checks every gesture on every
+long the arms take to get there. `grown` keeps one from children. The same command as for the movements checks every gesture on every
 body: nothing jumps, feet stay on the ground, and heads aren't in each other.
 
 ## Let the animals move

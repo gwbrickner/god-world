@@ -8,6 +8,7 @@ extends RefCounted
 ## and is mirrored when that one is full. A hand that holds something stays where it is.
 ## `whole` ones use the legs too, but only for somebody who stands still. With a `pair` two
 ## people do it together, "face" to face or side by "side", and stand `apart` that far.
+## `grown` ones are only for adults and elders with each other: never by or with a child.
 
 const FILE := "res://gestures.json"
 const EVERY := 1.0 / 20.0
@@ -31,6 +32,8 @@ const IN_RIGHT: Array[String] = [
 ]
 ## What somebody can do lying ill in bed. Asleep, nothing.
 const IN_BED: Array[String] = ["cough", "shiver", "yawn"]
+## Next to an adult, everybody smaller than this is a child.
+const GROWN_FROM := 0.8
 const WALKS: Array[String] = ["walk", "carry"]
 const UPPER: Array[String] = ["spine", "neck", "arm", "fore", "wrist"]
 
@@ -54,6 +57,11 @@ func play(model: Node3D, word: String, body: String, other: Node3D = null, at :=
 		if not _unknown.has(word):
 			_unknown[word] = true
 			push_warning("There's no gesture for '%s'" % word)
+		return
+	if (
+		data[word].get("grown", false)
+		and not (is_grown(model) and (other == null or is_grown(other)))
+	):
 		return
 	var doing := _doing(model)
 	var move: Dictionary = _moves.data.get(doing, {})
@@ -86,6 +94,10 @@ func play(model: Node3D, word: String, body: String, other: Node3D = null, at :=
 		layer.hold(at)
 	elif still and data[word].get("whole", false) and bones.has_node(Feet.NAME):
 		(bones.get_node(Feet.NAME) as Feet).bridge(data[word]["seconds"])
+
+
+static func is_grown(model: Node3D) -> bool:
+	return Poser.size_of(People.skeleton(model)) >= GROWN_FROM
 
 
 ## Ends a gesture early. The arms go back to what they were doing.

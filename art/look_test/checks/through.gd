@@ -29,6 +29,8 @@ func _init() -> void:
 					Poser.put(bones, people.moves.moment(way, float(i) / MOMENTS), always)
 					moves[way].append(_places(bones, bones.get_bone_pose))
 		for word: String in people.gestures.data:
+			if people.gestures.data[word].get("grown", false) and "child" in body:
+				continue
 			for holds: String in ["none", "right", "left"]:
 				var mirrored: bool = people.gestures.data[word]["hands"] == 1 and holds == "right"
 				var way := {

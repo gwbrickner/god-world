@@ -259,11 +259,24 @@ def test_every_gesture_is_there():
     assert list(GESTURES) == GESTURE_WORDS
 
 
+def test_kiss_and_propose_are_not_for_children():
+    """gesture_checks.gd tries that they're refused, by a child and with one."""
+    assert {word for word, gesture in GESTURES.items() if gesture.get("grown")} == {"kiss", "propose"}
+
+
+def test_no_picture_shows_them_with_a_child():
+    for path in (REPO_ROOT / "art" / "look_test").glob("sheet_*.json"):
+        for _, tiles in json.loads(path.read_text(encoding="utf-8")).values():
+            for thing in (thing for tile in tiles for thing in tile[3] if isinstance(thing, dict)):
+                if GESTURES.get(thing.get("gesture"), {}).get("grown"):
+                    assert all("child" not in who.get("size", "adult") for who in thing["pair"]), path.name
+
+
 @pytest.mark.parametrize("word", GESTURE_WORDS)
 def test_gestures(word):
     gesture = GESTURES[word]
     legs = {"up", "down", "turn", "leg_left", "leg_right"}
-    known = {"seconds", "starts", "hands", "whole", "pair", "apart", "eyes_shut", "moments"}
+    known = {"seconds", "starts", "hands", "whole", "pair", "apart", "eyes_shut", "grown", "moments"}
     assert set(gesture) <= known
     assert 1.0 <= gesture["seconds"] <= 4.0
     assert gesture["hands"] in {0, 1, 2}
