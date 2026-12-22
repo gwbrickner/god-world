@@ -148,6 +148,9 @@ static func _known_text(details: Dictionary) -> String:
 	if "trade" in details:
 		var practice := _practice_text(details.get("practice", 0.0))
 		lines.append("Trade: %s, %s" % [details["trade"], practice])
+	if "guild" in details:
+		var guild: String = details["guild"]
+		lines.append(guild.left(1).to_upper() + guild.substr(1))
 	if "reputation" in details:
 		lines.append("One of %s" % details["reputation"])
 	if "feuds" in details:

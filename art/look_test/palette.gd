@@ -3,6 +3,8 @@ extends RefCounted
 ## Every colour in the look test, read from palette.json: the ones in
 ## docs/art-bible.md, and the light's own.
 
+## Old straw goes grey, which is no shade of new straw: how much timber there is in the stone.
+const WEATHERED := {"roof-deep": 0.46, "roof-warm": 0.30}
 const PATH := "res://palette.json"
 
 ## Every colour by name, in the order the palette texture has them.
@@ -52,18 +54,20 @@ func hour_color(hour: String, key: String) -> Color:
 ## a name can ask for that: "stone-dark", "roof-light". "-deep" is two steps down, for
 ## iron and gaps, "-warm" is a blush, and "-straw" is sun-bleached.
 func color(key: String) -> Color:
+	if key in WEATHERED:
+		return color("stone").lerp(color("timber"), WEATHERED[key])
 	var parts := key.split("-")
 	var name := parts[0]
 	var found: Color = _season[name] if _season.has(name) else Color(String(_constant[name]))
 	match parts[1] if parts.size() > 1 else "":
 		"dark":
-			return found.darkened(0.22)
+			found = found.darkened(0.22)
 		"deep":
-			return found.darkened(0.55)
+			found = found.darkened(0.55)
 		"light":
-			return found.lightened(0.22)
+			found = found.lightened(0.22)
 		"straw":
-			return found.lerp(Color(String(_constant["lamplight"])), 0.34)
+			found = found.lerp(Color(String(_constant["lamplight"])), 0.34)
 		"warm":
-			return found.lerp(Color(String(_constant["clothes_warm"])), 0.28)
+			found = found.lerp(Color(String(_constant["clothes_warm"])), 0.25)
 	return found

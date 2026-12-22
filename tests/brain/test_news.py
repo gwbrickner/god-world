@@ -4,10 +4,11 @@ import asyncio
 import json
 from pathlib import Path
 
+import pytest
 from godworld_brain import messages
 from godworld_brain.fake_llm import FakeLLM
 from godworld_brain.llm import Failure
-from godworld_brain.news import think
+from godworld_brain.news import build_prompt, headline, think, what_is_made_up
 from godworld_brain.thought_queue import ThoughtQueue
 
 EXAMPLES = Path(__file__).resolve().parents[1] / "contracts/examples"
@@ -26,10 +27,10 @@ def answer_to(reply: dict | Failure) -> dict:
 
 
 def test_the_answer_is_nobodys_thought():
-    assert answer_to({"news": " Mira and Tom\ngot married. "}) == {
+    assert answer_to({"news": " Wren and Col\ngot married. "}) == {
         "re": REQUEST["request_id"],
         "status": "ok",
-        "news": "Mira and Tom got married.",
+        "news": "Wren and Col got married.",
     }
 
 
@@ -47,6 +48,43 @@ def test_the_prompt_has_the_day_and_what_happened():
     prompt = llm.asked[0].messages[0]["content"]
     assert "spring day 4, year 2" in prompt
     assert "- Mira and Tom got married\n- Ana and Jory talked: the $rain" in prompt
+
+
+QUIET = ["Ana and Lise talked: Ana told Lise about her worry from the fishing spot"]
+BUSY = ["The Holts started a field", "Jory Reed and Mira Holt got married", "The god said yes to the storehouse"]
+
+
+@pytest.mark.parametrize(
+    ("text", "lines", "made_up"),
+    [
+        # The first is what the real model wrote.
+        ("Little Thomas has arrived! The god blessed our efforts today.", QUIET, "arrived"),
+        ("Ana told Lise about her worry, and the god smiled.", QUIET, "god"),
+        ("Ana told Lise what worries her, and Thomas listened.", QUIET, "Thomas"),
+        ("Everyone came to the funeral.", QUIET, "funeral"),
+        ("Ana told Lise what worries her at the fishing spot.", QUIET, ""),
+        ("Jory and Mira are wed! The Holts started a field.", BUSY, ""),
+        ("Jory and Mira are married, and the god wants a storehouse.", BUSY, ""),
+        ("Jory and Mira are married, and the god blessed them.", BUSY, "blessed"),
+    ],
+)
+def test_the_news_has_only_what_the_lines_say(text, lines, made_up):
+    assert what_is_made_up(text, lines) == made_up
+
+
+def test_made_up_news_is_replaced_by_the_days_headline():
+    request = REQUEST | {"news": {"date_text": "winter day 6, year 2", "lines": QUIET}}
+    response = asyncio.run(think(request, FakeLLM([{"news": "Little Thomas has arrived!"}])))
+    assert response["news"] == f"{QUIET[0]}."
+
+
+def test_a_rule_says_what_matters_most_and_whether_the_god_did_anything():
+    assert headline(BUSY) == "Jory Reed and Mira Holt got married"
+    assert headline(QUIET) == QUIET[0]
+    for lines, says in ((BUSY, 'Say "the god" for the god.'), (QUIET, "don't mention the god")):
+        prompt = build_prompt(REQUEST | {"news": {"date_text": "spring day 1, year 1", "lines": lines}})
+        assert f'Start with this: "{headline(lines)}"' in prompt
+        assert says in prompt
 
 
 def test_it_waits_its_turn_like_a_reflection():
