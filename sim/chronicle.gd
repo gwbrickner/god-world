@@ -23,6 +23,7 @@ const FIRST := "first"
 const MADE := "made"
 const TECH := "tech"
 const FEUD := "feud"
+const GUILD := "guild"
 
 ## {tick, kind, text, villager_ids}, oldest first.
 var history: Array[Dictionary] = []

@@ -216,6 +216,9 @@ static func villager_detail(
 	var against: Array = world.feuds.texts(villager)
 	if not against.is_empty():
 		details["feuds"] = against
+	var guild: String = world.guilds.text(villager, world) if world.routine != null else ""
+	if not guild.is_empty():
+		details["guild"] = guild
 	var known_for: String = world.reputation.text(villager, world)
 	if not known_for.is_empty():
 		details["reputation"] = known_for

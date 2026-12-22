@@ -41,6 +41,10 @@ static func label(id: String) -> String:
 	return _jobs()[id]["label"]
 
 
+static func plural(id: String) -> String:
+	return "%ss" % label(id)
+
+
 ## Every job there is, as targets on a menu.
 static func choices() -> Array:
 	return _jobs().keys().map(func(id: String) -> Dictionary: return {"id": id, "label": label(id)})

@@ -40,7 +40,8 @@
     "evenings",
     "habits",
     "reputation",
-    "feuds"
+    "feuds",
+    "guilds"
   ],
   "properties": {
     "id": {
@@ -1560,6 +1561,75 @@
           "minimum": 0,
           "maximum": 2,
           "description": "how much more they have to like each other to court"
+        }
+      }
+    },
+    "guilds": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "on",
+        "starts_at",
+        "ends_below",
+        "near_speed",
+        "teach_every_days",
+        "plenty_below",
+        "plenty_penalty",
+        "short_bonus",
+        "member_child_bonus"
+      ],
+      "description": "phase 7.5 (#340, decision 0046): people who keep the same trade form a guild with a master. It shifts who picks the trade, never blocks one the village badly needs, and the god's job order still wins. Placeholders.",
+      "properties": {
+        "on": {
+          "type": "boolean"
+        },
+        "starts_at": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 50,
+          "description": "working adults with the same trade who form a guild"
+        },
+        "ends_below": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50,
+          "description": "with fewer members than this it ends"
+        },
+        "near_speed": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 2,
+          "description": "how fast members work when another member works at the same place"
+        },
+        "teach_every_days": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 30,
+          "description": "every so many days, a member less practised than the master gets an extra day of practice"
+        },
+        "plenty_below": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "the village has plenty of the trade while it's short of less than this share of what it wants"
+        },
+        "plenty_penalty": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "off the trade's score for a newcomer while there's plenty"
+        },
+        "short_bonus": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "on the trade's score for a newcomer otherwise"
+        },
+        "member_child_bonus": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "on the trade's score for a member's child"
         }
       }
     }
