@@ -76,7 +76,7 @@ func step(world: RefCounted) -> void:
 static func _make_something_of_it(villager: Villager, world: RefCounted) -> void:
 	var reading := reading_of(villager)
 	if reading == SIGN:
-		villager.set_trust(villager.trust + world.powers.trust_for_seeing())
+		world.powers.thank(villager, "omen", world)
 	var line: String = WORDS[reading] % villager.name.get_slice(" ", 0)
 	world.happenings.tell("omen_seen", line, [villager.id], world, {"cause": GOD})
 

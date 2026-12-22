@@ -141,11 +141,6 @@ func _show_omen(hour: int, world: RefCounted) -> Dictionary:
 	return _yes("Lights will move across the sky at %02d:00." % hour)
 
 
-## How much more someone trusts the god who saw him do something good.
-func trust_for_seeing() -> float:
-	return _rules["trust"]
-
-
 func _on_place(kind: Dictionary, wish: Dictionary, world: RefCounted) -> Dictionary:
 	var place := world.entities.get(wish.get("target", "")) as Place
 	if place == null:
@@ -194,7 +189,7 @@ func _tell_of_weather(does: String, world: RefCounted) -> Dictionary:
 			return villager.id in asked or villager.trust >= _rules["believe_from"]
 	)
 	for villager: Villager in them:
-		_thank(villager, "god_weather", world)
+		thank(villager, "god_weather", world)
 	world.favor.helped(1.0, "", Vector2.INF, world)
 	var more := {"cause": GOD, "them": them}
 	world.happenings.tell("god_weather", "%s, and some say it was the god" % line, [], world, more)
@@ -296,7 +291,7 @@ func _tell(
 	)
 	for villager: Villager in world.entities_of("villager"):
 		if (villager in them or villager in seen_by) and not world.ageing.is_small(villager):
-			_thank(villager, kind, world)
+			thank(villager, kind, world)
 	var ids := them.map(func(villager: Villager) -> String: return villager.id)
 	var more := {"cause": GOD, "them": them, "near": seen_by}
 	if where != null:
@@ -305,7 +300,7 @@ func _tell(
 
 
 ## Once a day for each kind of help, or fifty small gifts would be worth more than a big one.
-func _thank(villager: Villager, kind: String, world: RefCounted) -> void:
+func thank(villager: Villager, kind: String, world: RefCounted) -> void:
 	var today: int = world.calendar.days_elapsed(world.tick)
 	if today != _thanked_day:
 		_thanked_day = today
