@@ -44,6 +44,19 @@ func ask(
 	others: Array,
 	extra := {}
 ) -> bool:
+	var body := {"villager": _describe(villager, world), "menu": menu}
+	body.merge(extra)
+	if not others.is_empty():
+		var listed := _most_important(others, villager, world)
+		var with_needs: bool = trigger["kind"] == "meeting"
+		body["others"] = listed.map(_describe_other.bind(villager, world, with_needs))
+	return ask_about_village(world, trigger, on_answer, body)
+
+
+## As ask(), for a thought that's nobody's in particular.
+func ask_about_village(
+	world: World, trigger: Dictionary, on_answer: Callable, extra: Dictionary
+) -> bool:
 	if not _brain.is_open():
 		return false
 	_requests_sent += 1
@@ -52,15 +65,9 @@ func ask(
 	var body := {
 		"request_id": id,
 		"trigger": trigger,
-		"villager": _describe(villager, world),
 		"situation": {"time_text": world.time_text(), "stores": _stores(world)},
-		"menu": menu,
 	}
 	body.merge(extra)
-	if not others.is_empty():
-		var listed := _most_important(others, villager, world)
-		var with_needs: bool = trigger["kind"] == "meeting"
-		body["others"] = listed.map(_describe_other.bind(villager, world, with_needs))
 	_brain.send("thought_request", body, world.tick)
 	return true
 

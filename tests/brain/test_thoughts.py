@@ -13,7 +13,7 @@ from godworld_brain.fake_llm import FakeLLM
 from godworld_brain.llm import LLM, MAX_TOKENS, Failure, Reply, check_answer
 from godworld_brain.minds import Minds
 from godworld_brain.stats import Stats
-from godworld_brain.thought_queue import PRIORITY, ThoughtQueue
+from godworld_brain.thought_queue import AS_IMPORTANT_AS, PRIORITY, ThoughtQueue
 from godworld_brain.thoughts import TEMPLATE, answer_schema, build_prompt, think
 
 TOM = {"id": "tom", "name": "Tom Holt", "traits": {"kind": 0.9}, "needs": {"rest": 12}, "relationship": -0.25}
@@ -473,7 +473,9 @@ def run_queue(scenario, llm, limit=20):
 
 def test_priority_follows_the_contract():
     kinds = json.loads((messages.SCHEMAS / "thought_request.schema.json").read_text())
-    assert list(PRIORITY) == kinds["properties"]["trigger"]["properties"]["kind"]["enum"]
+    kinds = kinds["properties"]["trigger"]["properties"]["kind"]["enum"]
+    assert list(PRIORITY) == [kind for kind in kinds if kind not in AS_IMPORTANT_AS]
+    assert AS_IMPORTANT_AS == {"recap": "command"}
 
 
 def test_most_important_first_then_oldest():

@@ -1,0 +1,34 @@
+{
+  "v": 1,
+  "type": "thought_request",
+  "id": "sim-000123",
+  "tick": 18240,
+  "body": {
+    "request_id": "tr-000045",
+    "trigger": {
+      "kind": "recap"
+    },
+    "situation": {
+      "time_text": "autumn day 6, year 2, 07:10",
+      "weather": "light rain, cold north wind",
+      "stores": {
+        "grain": 64,
+        "flour": 3,
+        "bread": 0
+      }
+    },
+    "recap": {
+      "since_text": "since spring day 5, 18:00",
+      "lines": [
+        "Ana and Tom talked about the berry bushes running low",
+        "Mira reflected that the workshop would make work easier",
+        "The storehouse near the forest was finished"
+      ],
+      "since_tick": 6000,
+      "names": {
+        "v-mira": "Mira Holt",
+        "v-tobin": "Tobin Reed"
+      }
+    }
+  }
+}
