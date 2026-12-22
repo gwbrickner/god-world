@@ -408,7 +408,7 @@ func _has_company(villager: Villager, villagers: Array, world: RefCounted) -> bo
 
 ## Has nothing to do, and wants to talk more than they want to eat.
 func _wants_company(villager: Villager, world: RefCounted) -> bool:
-	if villager.activity not in [IDLE, WANDER] or villager.is_unwell:
+	if villager.activity not in [IDLE, WANDER] or world.ageing.stays_home(villager):
 		return false
 	return _score(villager, TALK, world) > maxf(FREE_TIME_SCORE, _score(villager, EAT, world))
 

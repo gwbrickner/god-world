@@ -77,6 +77,7 @@ func _soak(save_dir: String) -> bool:
 	var invariants_script: GDScript = load(here.path_join("invariants.gd"))
 	var config := Content.load_object("config", "world")
 	var world := NewWorld.create(config)
+	world.world_id = "soak"  # the same luck every time
 	var island_problem := NewWorld.populate(world)
 	if not island_problem.is_empty():
 		printerr("SOAK FAIL: can't make the island: %s" % island_problem)
