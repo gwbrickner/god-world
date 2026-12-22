@@ -99,16 +99,14 @@ func _set_seed_aside(world: RefCounted) -> void:
 		_bad_years = 0
 	elif _bad_years >= _seed_rules["max_bad_years"]:
 		_bad_years = 0
-		world.chronicle.add(world.tick, "The harvest was poor again, but they found wild seed")
+		_tell("The harvest was poor again, but they found wild seed", world)
 	else:
 		_bad_years += 1
 		fields_with_seed = clampi(ceili(_ripe * share / poor), 1, _ripe)
 		var fields_text := "%d field%s" % [fields_with_seed, "" if fields_with_seed == 1 else "s"]
-		world.chronicle.add(
-			world.tick, "The harvest was poor, and left seed for only %s" % fields_text
-		)
+		_tell("The harvest was poor, and left seed for only %s" % fields_text, world)
 	if had_little and fields_with_seed == ENOUGH and _bad_years == 0 and share >= poor:
-		world.chronicle.add(world.tick, "The harvest was good, and there's seed enough again")
+		_tell("The harvest was good, and there's seed enough again", world)
 	_ripe = 0
 	_normal = 0
 	_harvested = 0
@@ -196,6 +194,10 @@ func farmers_needed(world: RefCounted) -> int:
 
 
 ## How long the food in the stores lasts everyone.
+static func _tell(line: String, world: RefCounted) -> void:
+	world.happenings.tell("harvest", line, [], world, {"cause": "nature"})
+
+
 static func days_of_food(world: RefCounted) -> float:
 	var stock: Dictionary = world.stores.totals(world)
 	var food := 0.0

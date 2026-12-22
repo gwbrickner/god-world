@@ -8,6 +8,7 @@ const Families := preload("res://families.gd")
 const Households := preload("res://households.gd")
 const Relationships := preload("res://relationships.gd")
 const Villager := preload("res://villager.gd")
+const Wording := preload("res://wording.gd")
 
 ## What someone can ask.
 const COURT := "court"
@@ -330,6 +331,8 @@ func _wed(a: Villager, b: Villager, world: RefCounted) -> void:
 		func(one: Villager) -> bool: return one.activity == WEDDING and one not in [a, b]
 	)
 	world.wedding.emit(world, a, b, guests)
+	var line := "%s and %s got married" % [Wording.name_of(a, world), Wording.name_of(b, world)]
+	world.happenings.tell("wedding", line, [a.id, b.id], world, {"where": a.place, "near": guests})
 	world.feuds.on_wedding(a, b, world)
 	Households.move_in(a, b, true, world)
 

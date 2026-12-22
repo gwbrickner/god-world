@@ -43,6 +43,10 @@ signal day_ended(world: RefCounted, villager: Villager)
 ## A new day starts, at 0:00.
 signal midnight(world: RefCounted)
 
+## Something was told (happenings.gd). `memory` is the kind the brain gets, and `heard` says how
+## strongly who remembers it.
+signal happened(world: RefCounted, one: Dictionary, memory: String, heard: Dictionary)
+
 ## A tick is over, and everything in it has happened.
 signal minute_passed(world: RefCounted)
 ## A scholar gets a thought for a new idea. A few times each working day.
@@ -69,6 +73,7 @@ const Evenings := preload("res://evenings.gd")
 const Feuds := preload("res://feuds.gd")
 const Guilds := preload("res://guilds.gd")
 const Light := preload("res://light.gd")
+const Happenings := preload("res://happenings.gd")
 const Habits := preload("res://habits.gd")
 const Reputation := preload("res://reputation.gd")
 const Rats := preload("res://rats.gd")
@@ -126,6 +131,7 @@ var feuds: Feuds
 var guilds: Guilds
 var light: Light
 var talks: Talks
+var happenings: Happenings
 var tiredness: Tiredness
 var accidents: Accidents
 var diet: Diet
@@ -185,6 +191,7 @@ func _init(config: Dictionary) -> void:
 	guilds = Guilds.new(config)
 	light = Light.new(config)
 	talks = Talks.new(config)
+	happenings = Happenings.new(config)
 	tiredness = Tiredness.new(config)
 	accidents = Accidents.new(config)
 	diet = Diet.new(config)

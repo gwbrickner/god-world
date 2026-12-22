@@ -112,7 +112,7 @@ func test_children_only_plan_every_other_day() -> void:
 func test_the_adult_thinks_about_a_talk_with_a_child() -> void:
 	var brain := PretendBrain.new()
 	var thoughts := Thoughts.new(brain, _config)
-	var memories := Memories.new(_world, brain, _config["memory_importance"])
+	var memories := Memories.new(_world, brain)
 	var meetings := Meetings.new(_world, thoughts, memories)
 	assert_not_null(meetings)
 	var tom: Villager = _world.entities["tom"]

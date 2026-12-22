@@ -1,0 +1,10 @@
+{
+  "id": "birth",
+  "keep": true,
+  "push": true,
+  "memory": "birth",
+  "hears": {
+    "family": 0.9,
+    "everyone": 0.4
+  }
+}

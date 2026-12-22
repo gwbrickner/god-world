@@ -1,0 +1,7 @@
+{
+  "id": "talk",
+  "memory": "talk",
+  "hears": {
+    "them": 0.4
+  }
+}

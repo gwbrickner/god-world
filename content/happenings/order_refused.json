@@ -1,0 +1,8 @@
+{
+  "id": "order_refused",
+  "quiet": true,
+  "memory": "order",
+  "hears": {
+    "them": 0.7
+  }
+}

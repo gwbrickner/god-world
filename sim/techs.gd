@@ -8,7 +8,6 @@ extends RefCounted
 ## Known techs unlock buildings with `requires_tech`, and their `effects` change numbers:
 ## `farming_harvest`, `work_speed` by job and `spoil_factor`, multiplied when there are several.
 
-const Chronicle := preload("res://chronicle.gd")
 const Construction := preload("res://construction.gd")
 const Content := preload("res://content.gd")
 const Jobs := preload("res://jobs.gd")
@@ -152,7 +151,7 @@ func _learn(id: String, world: RefCounted) -> void:
 		"%s worked out %s"
 		% ["The village" if who.is_empty() else "The %ss" % who.capitalize(), text]
 	)
-	world.chronicle.keep(world.tick, Chronicle.TECH, line, [])
+	world.happenings.tell("tech", line, [], world)
 
 
 ## The family that did the most of its work this hour, or "".

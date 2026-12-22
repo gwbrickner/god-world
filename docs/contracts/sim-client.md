@@ -159,4 +159,6 @@ Adding an optional field isn't a breaking change. Removing or renaming a field, 
 
 #340, decision 0046. `villager_detail` can carry `guild`, one short line about their guild and whether they're its master, and `history` has the kind `guild` for when one forms, gets a new master or ends.
 
+#380, decision 0053. `happenings` tells a client what just happened, with its `kind` (a file in `content/happenings/`), `text`, who it's about, where, and the `cause`: `god`, `nature`, `unknown` or a villager's id. It comes with the next snapshot, is never repeated, and may be ignored. `history` comes in parts of at most 500 entries, the newest part first and each part oldest first. A part with `older` goes in front of what the client has, and `more` says that another follows.
+
 #341, decision 0046. Each of a snapshot's `houses` can say whether its `hearth` and its `lamp` are lit. The client draws chimney smoke and lit windows from them.

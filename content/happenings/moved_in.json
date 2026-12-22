@@ -1,0 +1,8 @@
+{
+  "id": "moved_in",
+  "quiet": true,
+  "memory": "did",
+  "hears": {
+    "them": 0.2
+  }
+}

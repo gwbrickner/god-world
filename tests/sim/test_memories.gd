@@ -57,7 +57,7 @@ func _new_world() -> World:
 ## What talks were about is tested in test_meetings.gd. Here nobody asks.
 func _watch(world: World, brain: BrainLink) -> Memories:
 	var config := Content.load_object("config", "world")
-	var memories := Memories.new(world, brain, config["memory_importance"])
+	var memories := Memories.new(world, brain)
 	var nobody := PretendBrain.new()
 	nobody.is_there = false
 	_meetings.append(Meetings.new(world, Thoughts.new(nobody, config), memories))

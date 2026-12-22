@@ -44,7 +44,8 @@
     "guilds",
     "light",
     "hearth",
-    "talks"
+    "talks",
+    "happenings"
   ],
   "properties": {
     "id": {
@@ -1791,6 +1792,22 @@
           "minimum": -1,
           "maximum": 1,
           "description": "up to this score"
+        }
+      }
+    },
+    "happenings": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "near"
+      ],
+      "description": "#380, decision 0053: one way to say that something happened. The kinds are files in content/happenings/.",
+      "properties": {
+        "near": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 100,
+          "description": "how close someone has to be to notice it, in metres"
         }
       }
     }

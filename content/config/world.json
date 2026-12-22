@@ -330,5 +330,8 @@
     "bad_day": 0.15,
     "used_to_step": 0.03,
     "used_to_most": 0.3
+  },
+  "happenings": {
+    "near": 15
   }
 }

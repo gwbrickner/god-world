@@ -88,7 +88,7 @@ func _add_brain(world: World) -> PretendBrain:
 	var brain := PretendBrain.new()
 	var config := Content.load_object("config", "world")
 	_listeners.append(Plans.new(world, Thoughts.new(brain, config)))
-	_listeners.append(Memories.new(world, brain, config["memory_importance"]))
+	_listeners.append(Memories.new(world, brain))
 	return brain
 
 

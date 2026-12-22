@@ -40,7 +40,7 @@ func step(world: RefCounted) -> void:
 		_go_round(world)
 	if is_outbreak and _sick(world).is_empty():
 		is_outbreak = false
-		world.chronicle.add(world.tick, "The sickness is over")
+		world.happenings.tell("sickness", "The sickness is over", [], world)
 
 
 ## Everyone's chances for today, worked out before anyone falls sick of it.
@@ -95,7 +95,7 @@ func fall_sick(villager: Villager, world: RefCounted) -> void:
 	villager.sick_until = world.tick + roundi(_rules["days"] * MINUTES_PER_DAY)
 	if not is_outbreak and _sick(world).size() > 1:
 		is_outbreak = true
-		world.chronicle.add(world.tick, "A sickness is going around the village")
+		world.happenings.tell("sickness", "A sickness is going around the village", [], world)
 
 
 ## A minute goes by, or more with a healer there.

@@ -13,6 +13,7 @@ const Households := preload("res://households.gd")
 const Place := preload("res://place.gd")
 const Traits := preload("res://traits.gd")
 const Villager := preload("res://villager.gd")
+const Wording := preload("res://wording.gd")
 
 const MINUTES_PER_DAY := 1440
 
@@ -116,6 +117,9 @@ func _maybe_start(a: Villager, b: Villager, world: RefCounted) -> void:
 		)
 	)
 	world.child_expected.emit(world, a, b)
+	var names := [Wording.name_of(a, world), Wording.name_of(b, world)]
+	var line := "%s and %s are expecting a child" % names
+	world.happenings.tell("expecting", line, [a.id, b.id], world)
 
 
 func _can_start(a: Villager, b: Villager, world: RefCounted) -> bool:
@@ -187,3 +191,12 @@ func _be_born(child: Dictionary, world: RefCounted) -> void:
 	newborn.place = newborn.house
 	newborn.position = world.free_spot_at(newborn.house, Vector2.ZERO, newborn)
 	world.child_born.emit(world, newborn)
+	var names := Families.parents_of(newborn, world).map(
+		func(parent: Villager) -> String: return Wording.name_of(parent, world)
+	)
+	names.sort()
+	var line := "%s was born" % newborn.name
+	if not names.is_empty():
+		line += " to %s" % " and ".join(names)
+	var more := {"where": newborn.house, "cause": "nature"}
+	world.happenings.tell("birth", line, [newborn.id], world, more)

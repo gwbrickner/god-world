@@ -162,7 +162,7 @@ func _start(building: String, near: Place, world: RefCounted) -> bool:
 	var where := "" if near == null else " by %s" % Messages.place_text(near.id, world)
 	var what: String = Construction.kind(building)["label"]
 	var line := "%s started a %s%s" % [_who(world), what, where]
-	world.chronicle.add(world.tick, line)
+	world.happenings.tell("started", line, [], world, {"where": site.id})
 	print("world: %s" % line)
 	return true
 

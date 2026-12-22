@@ -1,0 +1,8 @@
+{
+  "id": "match_ruled",
+  "quiet": true,
+  "memory": "god",
+  "hears": {
+    "them": 0.8
+  }
+}

@@ -100,6 +100,8 @@ def check_references(content_dir: Path) -> list[str]:
     places = load_folder(content_dir, "places")
     needs = load_folder(content_dir, "needs")
     villagers = load_folder(content_dir, "villagers")
+    for vid in set(villagers) & {"god", "nature", "unknown"}:
+        errors.append(f"content/villagers/{vid}.json: {vid!r} is what a happening's cause can be, not a villager's id")
     for vid, villager in villagers.items():
         for need in villager.get("start_needs", {}):
             if need not in needs:

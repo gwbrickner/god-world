@@ -1,0 +1,8 @@
+{
+  "id": "birthday",
+  "quiet": true,
+  "memory": "did",
+  "hears": {
+    "them": 0.2
+  }
+}
