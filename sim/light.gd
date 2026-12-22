@@ -105,16 +105,7 @@ func is_hearth_lit(house: Place, world: RefCounted) -> bool:
 	var is_mealtime: bool = _hearth["meals"].any(
 		func(meal: Array) -> bool: return minute >= _minute(meal[0]) and minute < _minute(meal[1])
 	)
-	if world.cold.is_on:  # then it takes wood
-		return is_mealtime or world.cold.has_fire(house, world)
-	return is_mealtime or _is_cold_season(world)
-
-
-func _is_cold_season(world: RefCounted) -> bool:
-	return (
-		world.calendar.season(world.tick)
-		in _hearth["cold_seasons"].map(func(season: float) -> int: return int(season))
-	)
+	return is_mealtime or world.cold.has_fire(house, world)  # in the cold it takes wood
 
 
 ## "21:30" as minutes since midnight.
