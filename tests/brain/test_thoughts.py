@@ -10,7 +10,7 @@ from godworld_brain import content, messages
 from godworld_brain.app import create_app
 from godworld_brain.config import Config
 from godworld_brain.fake_llm import FakeLLM
-from godworld_brain.llm import LLM, Failure, Reply, check_answer
+from godworld_brain.llm import LLM, MAX_TOKENS, Failure, Reply, check_answer
 from godworld_brain.minds import Minds
 from godworld_brain.stats import Stats
 from godworld_brain.thought_queue import AS_IMPORTANT_AS, PRIORITY, ThoughtQueue
@@ -32,7 +32,7 @@ class SomeMinds(Minds):
         self._memories = memories
         self._reflection = reflection
 
-    def memories(self, villager_id, kind):
+    def memories(self, villager_id, kind, factor=1):
         self.asked.append((villager_id, kind))
         return self._memories[villager_id]
 
@@ -180,7 +180,7 @@ def test_every_prompt_starts_with_the_same_text():
     shared = TEMPLATE.template.index("$")
     assert shared > 400
     oskar = REQUEST["body"]["villager"] | {"id": "oskar", "name": "Oskar Fenn", "age": 61}
-    prompts = [build_prompt(request("a", kind)) for kind in PRIORITY]
+    prompts = [build_prompt(request("a", kind)) for kind in PRIORITY if kind != "idea"]  # that one has its own
     prompts.append(build_prompt(request("b") | {"villager": oskar}))
     assert len(set(prompts)) == len(prompts)
     assert {p[:shared] for p in prompts} == {TEMPLATE.template[:shared]}
@@ -309,10 +309,60 @@ def test_a_plan_with_nothing_usable_fails():
     assert answer_to(REQUEST["body"], WELL | {"target": "moon", "then": [goal("fly")]})["status"] == "failed"
 
     class Broken(LLM):
-        async def ask(self, messages, schema):
+        async def ask(self, messages, schema, max_tokens=MAX_TOKENS):
             return Reply(check_answer('{"action": "go_to", "tar', schema), '{"action": "go_to", "tar')
 
     assert asyncio.run(think(REQUEST["body"], Broken()))["status"] == "failed"
+
+
+IDEA = json.loads((EXAMPLES / "thought_request_idea.json").read_text())["body"]
+WINDMILL = {"title": "a windmill to grind grain", "reason": "The wind could do it for us."}
+
+
+def test_a_scholar_can_have_an_idea_or_none():
+    answer = answer_to(IDEA, {"reason": "The wind never stops.", "idea": WINDMILL})
+    assert answer["status"] == "ok" and answer["idea"] == WINDMILL and "action" not in answer
+    assert answer_to(IDEA, {"reason": "All is well.", "idea": None})["idea"] is None
+    for bad in [{"idea": WINDMILL | {"title": "x" * 61}}, {"idea": WINDMILL | {"reason": ""}}, IDLE]:
+        assert answer_to(IDEA, {"reason": "Hm."} | bad)["status"] == "failed"
+    assert answer_to(IDEA, {"reason": "It has to say so when there's none."})["status"] == "failed"
+
+
+def test_an_idea_prompt_has_the_problems_and_what_is_known():
+    prompt = build_prompt(IDEA, {IDEA["villager"]["id"]: ["The god said no to a windmill"]})
+    known = [line for line in IDEA["idea"]["known"] if not line.startswith("on the board: ")]
+    for line in [*IDEA["idea"]["problems"], *known, "The god said no to a windmill"]:
+        assert f"- {line}\n" in prompt
+    assert "menu" not in prompt and "$" not in prompt
+    none = IDEA | {"idea": IDEA["idea"] | {"problems": []}}
+    assert "struggles with\n\nNothing in particular\n" in build_prompt(none)
+
+
+def test_an_idea_prompt_ends_with_what_was_already_asked_for():
+    known = ["items: wood, stone", "on the board: Clay cart, A bell", "on the board: Windmill"]
+    prompt = build_prompt(IDEA | {"idea": IDEA["idea"] | {"known": known}})
+    asked = prompt.split("## Already asked for\n\n")[1]
+    assert asked.startswith("- Clay cart\n- A bell\n- Windmill\n\nThe god knows about these.")
+    assert "on the board" not in prompt and "- items: wood, stone\n" in prompt
+    nothing = build_prompt(IDEA | {"idea": IDEA["idea"] | {"known": known[:1]}})
+    assert "Already asked for" not in nothing and "$" not in nothing
+
+
+def test_a_deep_thought_gets_more_memories_and_a_longer_answer():
+    factor = content.load_deep_factor()
+    assert factor > 1
+    asked = []
+
+    class Counted(Minds):
+        def memories(self, villager_id, kind, factor=1):
+            asked.append(factor)
+            return []
+
+    llm = FakeLLM([{"reason": "Hm.", "idea": None}] * 2)
+    for depth in ("deep", "normal"):
+        asyncio.run(think(IDEA | {"depth": depth}, llm, minds=Counted()))
+    assert asked == [factor, 1]
+    assert [a.max_tokens for a in llm.asked] == [factor * MAX_TOKENS, MAX_TOKENS]
 
 
 def test_a_plan_prompt_has_memories_and_relationships():

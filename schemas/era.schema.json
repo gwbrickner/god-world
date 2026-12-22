@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/gwbrickner/god-world/schemas/era.schema.json",
+  "title": "era",
+  "description": "phase 8 (decision 0045): one era. When every one of its `key_techs` is known, the world moves to `next`, with a festival.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "label",
+    "order",
+    "key_techs",
+    "next",
+    "prompt",
+    "festival_minutes"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "label": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40
+    },
+    "order": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100,
+      "description": "0 for the first era"
+    },
+    "key_techs": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_]*$"
+      },
+      "uniqueItems": true,
+      "description": "all of these known moves the world on. Empty for the last era there is."
+    },
+    "next": {
+      "oneOf": [
+        {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "the era after this one, or null"
+    },
+    "prompt": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 400,
+      "description": "how people of this era see the world, put in every thought's prompt (era-aware AI)"
+    },
+    "festival_minutes": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10080,
+      "description": "how long the era festival lasts when the world enters this era"
+    }
+  }
+}

@@ -29,7 +29,8 @@
             "morning_plan",
             "meeting",
             "evening_reflection",
-            "recap"
+            "recap",
+            "idea"
           ]
         },
         "detail": {
