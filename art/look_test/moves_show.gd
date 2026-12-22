@@ -16,7 +16,7 @@ const APART := Vector2(2.3, 2.9)
 ## What stands by them: model, place, turn and the parts to show. It's as far ahead as the
 ## movement says, and what's here comes on top.
 const THINGS := {
-	"chop": [["chopping_block", Vector2(0.0, 0.0), 0.0, []]],
+	"chop": [["chopping_block", Vector2(0.0, -0.18), 0.0, []]],
 	"dig": [["rock", Vector2(0.1, 0.0), 30.0, []]],
 	"gather": [["bush", Vector2(-0.35, 0.0), 0.0, []]],
 	"craft": [["anvil", Vector2(0.0, 0.0), 90.0, []]],
