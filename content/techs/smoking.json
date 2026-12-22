@@ -3,7 +3,7 @@
   "label": "Smoking",
   "era": "medieval",
   "requires": [],
-  "cost": 300,
+  "cost": 1200,
   "learned_by": {
     "jobs": [
       "gatherer",

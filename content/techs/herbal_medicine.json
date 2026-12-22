@@ -3,7 +3,7 @@
   "label": "Herbal medicine",
   "era": "medieval",
   "requires": [],
-  "cost": 600,
+  "cost": 2400,
   "learned_by": {
     "jobs": [
       "healer",
