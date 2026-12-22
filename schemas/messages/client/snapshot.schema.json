@@ -347,6 +347,14 @@
             "items": {
               "$ref": "../common.schema.json#/$defs/id"
             }
+          },
+          "hearth": {
+            "type": "boolean",
+            "description": "phase 7.5 (#341): the fire is lit, so the chimney smokes. Left out by older sims."
+          },
+          "lamp": {
+            "type": "boolean",
+            "description": "phase 7.5 (#341): a lamp is lit, so the windows glow. Left out by older sims."
           }
         }
       }
