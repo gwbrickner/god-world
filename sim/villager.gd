@@ -32,6 +32,15 @@ var immune_until := 0
 ## Who they talked to since this morning, in ids.
 var met: Array = []
 
+## What they did in their free time lately, and what became a habit. See habits.gd.
+var pastimes: Array = []
+var habits: Array = []
+
+## The last evening they made up their mind about, and whether they're out at the well. See
+## evenings.gd.
+var evening_day := -1
+var is_out := false
+
 ## What they ate lately: [day, source, baskets], oldest first. See diet.gd.
 var diet: Array = []
 
@@ -338,6 +347,10 @@ func save_state() -> Dictionary:
 		"sick_until": sick_until,
 		"immune_until": immune_until,
 		"met": met,
+		"pastimes": pastimes,
+		"habits": habits,
+		"evening_day": evening_day,
+		"is_out": is_out,
 		"diet": diet,
 		"food_from": food_from,
 		"accident_at": accident_at,
@@ -394,6 +407,12 @@ func load_state(state: Dictionary) -> void:
 	sick_until = int(state.get("sick_until", 0))  # these five: new in #317
 	immune_until = int(state.get("immune_until", 0))
 	met = state.get("met", []).duplicate()
+	pastimes = state.get("pastimes", []).map(  # these four: new in #320
+		func(row: Array) -> Array: return [row[0], row[1], int(row[2]), int(row[3])]
+	)
+	habits = state.get("habits", []).map(_with_whole_numbers)
+	evening_day = int(state.get("evening_day", -1))
+	is_out = state.get("is_out", false)
 	diet = state.get("diet", []).map(
 		func(row: Array) -> Array: return [int(row[0]), row[1], int(row[2])]
 	)
@@ -520,3 +539,11 @@ func _arrive() -> void:
 ## In meters a tick.
 func _speed(world: RefCounted) -> float:
 	return world.walk_speed * pace * world.ageing.walk_factor(self)
+
+
+## A save has every number as a float.
+static func _with_whole_numbers(saved: Dictionary) -> Dictionary:
+	var loaded := {}
+	for field: String in saved:
+		loaded[field] = int(saved[field]) if saved[field] is float else saved[field]
+	return loaded

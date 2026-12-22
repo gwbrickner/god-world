@@ -426,6 +426,13 @@ func _seek_company(villager: Villager, villagers: Array, world: RefCounted) -> v
 func _spend_free_time(villager: Villager, world: RefCounted) -> void:
 	if villager.goals.is_empty() and _keeps_company(villager, world):
 		return
+	if villager.goals.is_empty():
+		if world.evenings.spend(villager, world):
+			return
+		if world.habits.begin(villager, world):
+			villager.linger_until = 0
+			_move_on(villager, world)
+			return
 	if world.tick < villager.linger_until:
 		return
 	var goal: Dictionary = {} if villager.goals.is_empty() else villager.goals[0]
@@ -436,7 +443,7 @@ func _spend_free_time(villager: Villager, world: RefCounted) -> void:
 	if is_going and _is_at_goal(goal, villager, world):
 		goal["is_reached"] = true
 		villager.linger_until = world.tick + _wander_linger_minutes
-		world.goal_reached.emit(world, villager, goal)
+		_reached(goal, villager, world)
 	elif villager.linger_until == 0 and not is_going:
 		villager.linger_until = world.tick + _wander_linger_minutes
 	else:
@@ -454,9 +461,16 @@ func _gather_as_planned(goal: Dictionary, villager: Villager, world: RefCounted)
 	if Gathering.step(villager, goal, false, false, world):
 		return
 	if had_some and item not in villager.carrying:
-		world.goal_reached.emit(world, villager, goal)
+		_reached(goal, villager, world)
 	villager.goals.pop_front()
 	_move_on(villager, world)
+
+
+## Something they planned is worth remembering, and a habit isn't.
+func _reached(goal: Dictionary, villager: Villager, world: RefCounted) -> void:
+	world.habits.note(villager, goal["id"], goal["target"], world)
+	if not goal.get("is_habit", false):
+		world.goal_reached.emit(world, villager, goal)
 
 
 ## Sets off for the next goal of their plan, or strolls if there's none left. One
