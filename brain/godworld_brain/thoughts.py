@@ -104,7 +104,8 @@ $choices"""
 COURTSHIP_CHOICES = {
     "court": "ask {name} to court",
     "propose": "ask {name}, whom they're courting, to marry them",
-    "end": "break up with {name}",
+    "stay": "stay together with {name}, as now",
+    "end": "break up with {name} for good, because they don't want them as a partner anymore",
 }
 COURTSHIP_ANSWERS = {
     "court": ("asked them to court", "become a couple with {name}", "turn {name} down"),
@@ -187,6 +188,8 @@ async def think(request: dict, llm: LLM, thought_log: ThoughtLog | None = None, 
         minds.keep_reflection(request["villager"]["id"], text)
         answer = {name: value for name, value in answer.items() if name != "reflection"}
     if kind == "morning_plan":
+        if (answer.get("courtship") or {}).get("choice") == "stay":
+            answer["courtship"] = None  # nothing changes, and the sim doesn't have to know
         answer = {
             name: value
             for name, value in answer.items()
@@ -387,6 +390,8 @@ def _courtship_options(request: dict) -> list[tuple[str, str, str]]:
     options += [(o["step"], o["id"], COURTSHIP_CHOICES[o["step"]].format(**o)) for o in offer.get("ask", [])]
     if "can_end" in offer:
         one = offer["can_end"]
+        # Staying is a choice of its own, and comes first. With only "end" on the list, happy couples broke up.
+        options = [("stay", one["id"], COURTSHIP_CHOICES["stay"].format(**one)), *options]
         options.append(("end", one["id"], COURTSHIP_CHOICES["end"].format(**one)))
     return options
 
