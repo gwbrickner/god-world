@@ -8,21 +8,33 @@ const Palette := preload("res://client/look/palette.gd")
 ## The sim's clock doesn't choose the season's colours yet (#384).
 const SEASON := "summer"
 const PUFFS := 14
+
+## How strong each effect is: 1 is as designed, 0.5 is half of it, and 0 is none.
+const EFFECTS := "res://client/look/effects.json"
+
+## The wind on a calm day. Every shader reads the same one, the global `wind`.
+const CALM_WIND := 0.25
 const LAMP_FADES_AT := 60.0
 
 var palette := Palette.new(SEASON)
 var paints := Paints.new(palette)
 
+var _effects: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(EFFECTS))
 var _growing: ShaderMaterial
 var _smoke: ShaderMaterial
 var _puff := SphereMesh.new()
 
 
 func _init() -> void:
-	_puff.radius = 0.2
-	_puff.height = 0.36
+	RenderingServer.global_shader_parameter_set("wind", CALM_WIND * strength("wind"))
+	_puff.radius = 0.2 * strength("smoke")
+	_puff.height = 0.36 * strength("smoke")
 	_puff.radial_segments = 16
 	_puff.rings = 8
+
+
+func strength(effect: String) -> float:
+	return _effects.get(effect, 1.0)
 
 
 ## For a mesh's surface, by the name its material has in the model.
@@ -65,7 +77,7 @@ func smoke(start: float) -> MultiMeshInstance3D:
 func lamplight(is_first: bool) -> OmniLight3D:
 	var lamp := OmniLight3D.new()
 	lamp.omni_range = 7.0 if is_first else 5.0
-	lamp.light_energy = 1.5 if is_first else 1.0
+	lamp.light_energy = (1.5 if is_first else 1.0) * strength("lamplight")
 	lamp.omni_attenuation = 1.2
 	lamp.light_color = palette.color("lamplight").lerp(palette.color("dusk"), 0.25)
 	lamp.distance_fade_enabled = true
