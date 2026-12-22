@@ -13,7 +13,9 @@ from jsonschema import Draft202012Validator, SchemaError
 
 log = logging.getLogger(__name__)
 
+# For what somebody waits for, and for the rest: on a busy day, reading a long prompt alone takes 40 seconds (#471).
 DEFAULT_TIMEOUT_SECONDS = 60.0
+DEFAULT_PATIENT_SECONDS = 120.0
 
 # Placeholders until real prompts exist. The benchmark's thoughts took about 47 tokens.
 MAX_TOKENS = 320
@@ -41,8 +43,11 @@ class LLM(ABC):
         return (await self.ask(messages, schema)).answer
 
     @abstractmethod
-    async def ask(self, messages: list[dict], schema: dict, max_tokens: int = MAX_TOKENS) -> Reply:
-        """Answers chat messages with an object that matches the schema, of at most `max_tokens`.
+    async def ask(
+        self, messages: list[dict], schema: dict, max_tokens: int = MAX_TOKENS, can_wait: bool = False
+    ) -> Reply:
+        """Answers chat messages with an object that matches the schema, of at most `max_tokens`. It gets more time when
+        it `can_wait`, because nobody is waiting for it.
 
         The model never sees the schema, which only limits what it can write, so
         the messages have to describe the answer too.
@@ -58,9 +63,11 @@ class LlamaServer(LLM):
         timeout_seconds: float = DEFAULT_TIMEOUT_SECONDS,
         transport: httpx2.AsyncBaseTransport | None = None,
         on_prompt: Callable[[int, int], None] | None = None,
+        patient_seconds: float = DEFAULT_PATIENT_SECONDS,
     ) -> None:
         """`on_prompt` hears how many prompt tokens each call reused from the one before, and read."""
         self._timeout_seconds = timeout_seconds
+        self._patient_seconds = max(patient_seconds, timeout_seconds)
         # No timeout of its own: that one is per read, and ours covers the whole call.
         self._client = httpx2.AsyncClient(base_url=url, timeout=None, transport=transport)
         self._turn = asyncio.Lock()
@@ -69,16 +76,19 @@ class LlamaServer(LLM):
     async def close(self) -> None:
         await self._client.aclose()
 
-    async def ask(self, messages: list[dict], schema: dict, max_tokens: int = MAX_TOKENS) -> Reply:
+    async def ask(
+        self, messages: list[dict], schema: dict, max_tokens: int = MAX_TOKENS, can_wait: bool = False
+    ) -> Reply:
         async with self._turn:
             started = time.monotonic()
-            reply = await self._ask(messages, schema, max_tokens)
+            seconds = self._patient_seconds if can_wait else self._timeout_seconds
+            reply = await self._ask(messages, schema, max_tokens, seconds)
             reply = replace(reply, seconds=time.monotonic() - started)
         if isinstance(reply.answer, Failure):
             log.warning("no answer from the model: %s", reply.answer.reason)
         return reply
 
-    async def _ask(self, messages: list[dict], schema: dict, max_tokens: int) -> Reply:
+    async def _ask(self, messages: list[dict], schema: dict, max_tokens: int, seconds: float) -> Reply:
         body = {
             "messages": messages,
             "temperature": TEMPERATURE,
@@ -87,10 +97,10 @@ class LlamaServer(LLM):
             "chat_template_kwargs": {"enable_thinking": False},
         }
         try:
-            async with asyncio.timeout(self._timeout_seconds):
+            async with asyncio.timeout(seconds):
                 response = await self._client.post("/v1/chat/completions", json=body)
         except TimeoutError:
-            return Reply(Failure(f"no answer within {self._timeout_seconds:g} s"))
+            return Reply(Failure(f"no answer within {seconds:g} s"))
         except httpx2.HTTPError as e:
             return Reply(Failure(f"can't reach the model server: {e or type(e).__name__}"))
         if response.status_code != 200:

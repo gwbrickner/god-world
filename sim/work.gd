@@ -66,6 +66,7 @@ func hand_out_jobs(world: RefCounted) -> void:
 			villager.job = ""  # too old by now, or a child: see below
 			villager.has_fixed_job = false
 	trades.pick(workers, world)
+	world.debts.start_day(workers, world)
 	_jobs.hand_out(workers, world)
 	for villager: Villager in world.entities_of("villager"):
 		if _ageing.is_helper(villager):
@@ -154,7 +155,7 @@ func hours_text() -> String:
 ## on. Gives them something to do if they have nothing yet.
 func has_work(villager: Villager, world: RefCounted) -> bool:
 	var has_job := _ageing.is_helper(villager) and not villager.job.is_empty()
-	if not has_job and not is_worker(villager):
+	if not has_job and not is_worker(villager) or world.debts.has_day_off(villager, world):
 		return false
 	if villager.task.is_empty() and is_time(world):
 		villager.task = _next_task(villager, world)

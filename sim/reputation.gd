@@ -9,6 +9,9 @@ const Ageing := preload("res://ageing.gd")
 const Farming := preload("res://farming.gd")
 const Villager := preload("res://villager.gd")
 
+## A gift counts like this many baskets brought in.
+const GIFT := 10
+
 const GENEROUS := "generous"
 const HARD_WORKING := "hard-working"
 const PEACEFUL := "peaceful"
@@ -85,6 +88,11 @@ func _note_care(villager: Villager, world: RefCounted) -> void:
 
 func brought_food(villager: Villager, count: int, world: RefCounted) -> void:
 	_count(villager, "brought", count, world)
+
+
+## They gave something of their own to people who have less.
+func gave(villager: Villager, world: RefCounted) -> void:
+	_count(villager, "brought", GIFT, world)
 
 
 ## Only what those eat who could work for it: children, the old and the sick don't make a family
