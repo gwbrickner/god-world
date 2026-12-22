@@ -133,13 +133,24 @@ func _can_start(a: Villager, b: Villager, world: RefCounted) -> bool:
 		return false
 	if world.entities_of("villager").size() + on_the_way.size() >= int(_rules["max_villagers"]):
 		return false
-	if _free_beds(world.entities[a.house], world) < 1:
+	if free_beds(world.entities[a.house], world) < 1:
 		return false
 	return world.farming.days_of_food(world) >= _rules["min_food_days"]
 
 
 ## Without those that a child on the way will need.
-func _free_beds(house: Place, world: RefCounted) -> int:
+## The most villagers the village grows to.
+func most_villagers() -> int:
+	return int(_rules["max_villagers"])
+
+
+## A first name that nobody alive has.
+func unused_name(about: String, world: RefCounted) -> String:
+	return (_free_names({"parents": [], "due_tick": world.tick, "name": about}, world) + _names)[0]
+
+
+## How many more people a house has room for, with the children on the way.
+func free_beds(house: Place, world: RefCounted) -> int:
 	var taken := Households.residents(house, world).size()
 	for child in on_the_way:
 		taken += int(child["house"] == house.id)

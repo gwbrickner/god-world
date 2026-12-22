@@ -500,6 +500,41 @@
     "master_chance": 0.01,
     "gives_above": 3
   },
+  "newcomers": {
+    "on": true,
+    "base_chance": 0.05,
+    "need_factor": 0.6,
+    "min_days": 20,
+    "min_food_days": 5,
+    "ages": [
+      18,
+      30
+    ],
+    "most": 2,
+    "looked_at_by": 6,
+    "surnames": [
+      "Marsh",
+      "Ashby",
+      "Croft",
+      "Lark",
+      "Winter",
+      "Thorne",
+      "Hale",
+      "Finch",
+      "Moor",
+      "Pike",
+      "Rowe",
+      "Sedge",
+      "Vane",
+      "Wold",
+      "Birch",
+      "Drake",
+      "Heron",
+      "Lowe",
+      "Quill",
+      "Stroud"
+    ]
+  },
   "light": {
     "on": true,
     "dark_from": "21:30",
