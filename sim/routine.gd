@@ -290,6 +290,7 @@ func _choose(villager: Villager, villagers: Array, world: RefCounted) -> void:
 
 ## By the lamp at night, or while there's a storm.
 func _stay_in(villager: Villager, world: RefCounted) -> void:
+	villager.task = {}
 	if villager.activity != IDLE:
 		villager.settle(world)
 		villager.leave_talk(world)
