@@ -77,8 +77,21 @@ func play(
 	elif before and not still:
 		feet.bridge(blend)
 	player.seek(start * player.current_animation_length, true)
+	_shut_eyes(model, data[doing])
 	if still:
 		player.pause()
+
+
+## Asleep, ill and mourning their eyes are shut. A gesture ends when they lie down.
+func _shut_eyes(model: Node3D, move: Dictionary) -> void:
+	var shut: bool = move.get("eyes_shut", false)
+	for lids: MeshInstance3D in model.find_children("lids_lod*", "MeshInstance3D", true, false):
+		lids.visible = shut
+	var layer := People.skeleton(model).get_node_or_null(GestureLayer.NAME) as GestureLayer
+	if layer != null:
+		layer.eyes_shut = shut
+		if move.has("lies"):
+			layer.stop()
 
 
 ## The movement for a word. If there's none, they stand there quietly, and the log says so once.

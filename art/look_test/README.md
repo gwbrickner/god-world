@@ -13,8 +13,9 @@ people who are all busy with something.
 ## Everyone at work
 
 Double-click `moves.cmd` to see everything villagers do, at once, and some of them walking
-round the others, with the animals in front. A goes closer to the animals, and Esc ends it.
-`shots/sheet_moves.jpg` and `shots/sheet_animal_moves.jpg` have a few moments of each.
+round the others, with the animals in front. A goes closer to the animals, G shows the gestures, and
+Esc ends it. `shots/sheet_moves.jpg`, `shots/sheet_gestures.jpg` and `shots/sheet_animal_moves.jpg`
+have a few moments of each.
 
 ## The slide show
 
@@ -48,7 +49,8 @@ godot --path art/look_test res://sheet.tscn -- --sheet=buildings   # shots/sheet
 ```
 
 The sheets are `buildings`, `houses`, `land`, `places`, `gather`, `dig`, `memory`, `people`,
-`people_any`, `people_at_work`, `animals`, `animal_moves`, `shore` and `items`.
+`people_any`, `people_at_work`, `gestures`, `pairs`, `animals`,
+`animal_moves`, `scaffold`, `shore` and `items`.
 
 Keys: 1 to 7 change the view, S the season, W the weather, T the time of day, and Space
 steps through all of them. More arguments: `--look=winter,storm,night`,
@@ -90,6 +92,9 @@ With 30 different houses, an earlier version of this village took the same time.
 | `sheet.gd`, `sheet_*.json` | The contact sheets |
 | `first_day.gd`, `first_day.json` | The first day: the beach, the sea, the wreck, the first families and their footprints |
 | `moves.gd`, `moves.json` | What villagers do, as movements that repeat |
+| `gestures.gd`, `gestures.json` | Gestures: short, once, on top of any movement |
+| `gesture_layer.gd` | Lays a gesture over the movement, and takes it away again |
+| `gesture_checks.gd`, `gesture_show.gd` | The check of the gestures, and all of them at once |
 | `animal_moves.gd`, `animal_moves.json` | What animals do: a list for all with two legs, one for all with four, and what's special about each kind |
 | `poser.gd` | Bends the bones, for poses and for movements |
 | `feet.gd` | Keeps feet on the ground, between two movements and on a slope |
@@ -101,10 +106,11 @@ With 30 different houses, an earlier version of this village took the same time.
 | `ground_map.gd` | Worn trails and the shade beside walls, in one small texture for the ground |
 | `mood.gd` | Season, weather and time of day: numbers and colours that blend |
 | `paints.gd` | The two materials everything shares, and the palette texture they read |
+| `scaffolding.gd` | Puts scaffolding along the sides of a building |
 | `weather_fall.gd` | Rain, snow, petals and falling leaves |
 | `scatter.gd` | Where the grass, flowers, bushes and stones go |
 | `shapes.gd` | The ground's shape |
-| `models/` | The models: a `.py` script makes each `.glb`, from the parts in `kit.py`. `shell.py` has walls, roofs, doors and windows for every building. `house.py`, `works.py` (store, workshop, bakery, rack), `land.py` (field, pen, building site) and `places.py` (well, graves, monument) use them. `nature.py` makes the places where people gather, `shore.py` the wreck, the boat and crates, `animals.py` the animals, and `items.py` small things. `people.py` makes the villagers |
+| `models/` | The models: a `.py` script makes each `.glb`, from the parts in `kit.py`. `shell.py` has walls, roofs, doors and windows for every building. `house.py`, `works.py` (store, workshop, bakery, rack), `land.py` (field, pen, building site, scaffolding) and `places.py` (well, graves, monument) use them. `nature.py` makes the places where people gather, `shore.py` the wreck, the boat and crates, `animals.py` the animals, and `items.py` small things. `people.py` makes the villagers |
 | `models/models.json` | What each model is, for the check |
 | `shaders/` | The painted feel (`paint.gdshaderinc`), shared by the models and the ground, the sky, and the beach and the sea |
 | `shots/` | The latest pictures |
@@ -121,9 +127,24 @@ one at a time.
 
 Berries, nuts, mushrooms, fish, shells, reeds, clay, stone and ore each have a model with the
 parts `full`, `half` and `low`. Show one of them and hide the other two. The rest of the model,
-like the bushes themselves, always shows. Places by the water have a part `water` for where the
+like the bushes themselves, always shows. So when nothing is left, hide all three: then the
+bushes have no berries. Places by the water have a part `water` for where the
 game has none of its own. Hide it where it does. Its far side is straight, so it meets the sea.
 `shore.glb` is a long beach for pictures only.
+
+## Show a building going up
+
+Show the parts of the stages that are done, with `building_site.glb` round them. Scaffolding fits
+every building: `scaffold.glb` is one bay, 2 metres long, and `scaffolding.gd` shows how it goes
+along a side. It takes the size of the whole model with its roof, puts as many bays in a row as
+fit best, and stretches them a little to fill the side.
+
+- In `scaffold.glb` the wall is on the back (-z), and the bay stands in front of it.
+- `lower` always shows. `upper` comes with the roof.
+- Each bay has the posts at its left. The last one in a row also shows `lower end` (and
+  `upper end`), the posts at its right.
+- One bay for each building shows the `ladder`.
+- Leave the front free for the door. Two sides are enough: a long one and the back.
 
 ## Make a villager
 
@@ -185,6 +206,39 @@ needs no code. `godot --headless --path art/look_test res://moves.tscn --quit-af
 one on every body: no feet in the ground, no jump at the end, and hands that get where they should.
 It also cuts every movement off and goes on with every other one, and tries slopes and steps. What
 goes through what is for `checks/through.py`, which says at its top how to run it.
+
+## Gestures
+
+A gesture is short, plays once on top of what somebody is doing, and then they go on. The words are
+the game's (issue 382): wave, nod, shake_head, laugh, shrug, point, argue, hug, hold_hands, propose,
+kiss, look_up, cheer, duck, sulk, shiver, cough, wipe_brow, yawn and stumble.
+
+```gdscript
+_people.gestures.play(ann, "wave", "adult")
+
+# Two people: where they stand and which way they face, and then each makes it with the other.
+var places := _people.gestures.places("hug", ann, tom)   # [[place, turn], [place, turn]]
+_people.gestures.play(ann, "hug", "adult", tom)
+_people.gestures.play(tom, "hug", "elder", ann)
+```
+
+- It works while they stand, walk, sit, carry or work. A full hand stays where it is: with a tool in
+  the right hand they wave with the left, and with both hands full only the head and the back move.
+  Someone working with a tool stops for as long as it takes. Lying ill they can `cough`, `shiver`
+  and `yawn`. Asleep, nothing happens.
+- `propose`, `cheer`, `duck`, `sulk` and `stumble` use the legs, but only of somebody who stands still.
+- It may be cut off at any moment: by another gesture, by `gestures.stop` or by another movement.
+- `hug`, `kiss`, `propose` and `hold_hands` are for two, and `argue` is better with two. The game has to
+  move them to their `places` first. A child is hugged lower down. **`kiss` and `propose` are only for
+  adults and elders with each other**: with a child, `play` does nothing. When
+  one of them leaves, the other lets go. Whoever is proposed to can `nod` or `shake_head`.
+- An unknown word does nothing, and the log says so once.
+- It goes at the pace of the movement's player only when that's paused: then it waits.
+
+`gestures.json` is written like `moves.json`. `hands` says how many it needs, `whole` that it uses the
+legs, `pair` that two people stand face to `face` or `side` by side, `apart` how far, and `starts` how
+long the arms take to get there. `grown` keeps one from children. The same command as for the movements checks every gesture on every
+body: nothing jumps, feet stay on the ground, and heads aren't in each other.
 
 ## Let the animals move
 
