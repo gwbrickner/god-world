@@ -127,6 +127,9 @@ static func snapshot(world: RefCounted, speed: Speed) -> Dictionary:
 	var says: Array = world.favor.texts(world)
 	if not says.is_empty():
 		body["village_says"] = says
+	var dreaming: Array = world.omens.dreaming(world)
+	if not dreaming.is_empty():
+		body["dreaming"] = dreaming
 	if world.omens.is_there(world):
 		body["omen"] = {"until_tick": world.omens.until_tick}
 	if not world.powers.gifts.is_empty():
