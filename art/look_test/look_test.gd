@@ -428,7 +428,7 @@ func _add_house(name_of_model: String, at: Vector2, turn := 0.0) -> Node3D:
 		_add_smoke(spot.global_position)
 	var lights := ModelSet.spots(house, "light")
 	for i in lights.size():
-		_add_lamp(lights[i].global_position, 6.5 if i == 0 else 4.5, 1.9 if i == 0 else 1.2)
+		_add_lamp(lights[i].global_position, 7.0 if i == 0 else 5.0, 1.5 if i == 0 else 1.0)
 	return house
 
 
@@ -501,7 +501,11 @@ func _add_small_village() -> void:
 					mesh.set_instance_shader_parameter("catches_snow", 0.0)
 	for at: Vector2 in SmallVillage.LANTERNS if _evening else []:
 		var lantern := _place("lantern", at, at.x * 40.0)
-		_add_lamp(ModelSet.spots(lantern, "light")[0].global_position, 5.0, 1.1)
+		for mesh: MeshInstance3D in ModelSet.meshes(lantern):
+			mesh.set_instance_shader_parameter("catches_snow", 0.0)
+		# The light itself hangs higher, so it reaches faces and fades out softly.
+		var light := ModelSet.spots(lantern, "light")[0].global_position
+		_add_lamp(light + Vector3(0.0, 1.1, 0.0), 8.5, 0.62)
 	for person: Array in SmallVillage.evening() if _evening else SmallVillage.PEOPLE:
 		_add_person(person[0], person[1], person[2], person[3])
 	for spot: Array in _far_trees():
