@@ -14,7 +14,7 @@ from godworld_brain.llm import LLM, MAX_TOKENS, Failure, Reply, check_answer
 from godworld_brain.minds import Minds
 from godworld_brain.stats import Stats
 from godworld_brain.thought_queue import PRIORITY, ThoughtQueue
-from godworld_brain.thoughts import TEMPLATE, answer_schema, build_prompt, think
+from godworld_brain.thoughts import TEMPLATE, TO_THE_GOD, answer_schema, build_prompt, think
 
 TOM = {"id": "tom", "name": "Tom Holt", "traits": {"kind": 0.9}, "needs": {"rest": 12}, "relationship": -0.25}
 TALK = {"action": "talk_to", "target": "tom", "reason": "I like Tom.", "summary": "Mira asked Tom about lunch"}
@@ -336,6 +336,15 @@ def test_an_idea_prompt_has_the_problems_and_what_is_known():
     assert "menu" not in prompt and "$" not in prompt
     none = IDEA | {"idea": IDEA["idea"] | {"problems": []}}
     assert "struggles with\n\nNothing in particular\n" in build_prompt(none)
+
+
+def test_every_prompt_says_how_villagers_talk_to_the_god_before_anything_that_changes():
+    kinds = ["morning_plan", "meeting", "event", "evening_reflection", "command"]
+    prompts = [build_prompt(request("a", kind)) for kind in kinds] + [build_prompt(IDEA)]
+    for prompt in prompts:
+        assert prompt.split("\n\n")[1] == TO_THE_GOD
+        assert "$to_the_god" not in prompt
+    assert "grant us" in TO_THE_GOD and "\n" not in TO_THE_GOD
 
 
 def test_an_idea_prompt_ends_with_what_was_already_asked_for():

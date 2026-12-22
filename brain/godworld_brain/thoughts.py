@@ -19,6 +19,10 @@ TEMPLATE = Template((Path(__file__).parent / "thought_prompt.txt").read_text())
 # A scholar has nothing to pick from a menu, so an idea has a prompt of its own.
 IDEA_TEMPLATE = Template((Path(__file__).parent / "idea_prompt.txt").read_text())
 
+# How villagers talk to the god. In every prompt where their words can reach him, near the top, so that
+# llama.cpp can reuse it.
+TO_THE_GOD = (Path(__file__).parent / "to_the_god.txt").read_text().strip()
+
 TRIGGERS = {
     "command": "the god gave you an order",
     "emergency": "an emergency",
@@ -232,6 +236,7 @@ def build_prompt(request: dict, memories: Mapping[str, list[str]] | None = None,
     if request["trigger"]["kind"] == "idea":
         return _idea_prompt(request, memories or {})
     return TEMPLATE.substitute(
+        to_the_god=TO_THE_GOD,
         extra_rules=_extra_rules(request),
         name=villager["name"],
         age=villager["age"],
@@ -255,6 +260,7 @@ def build_prompt(request: dict, memories: Mapping[str, list[str]] | None = None,
 def _idea_prompt(request: dict, memories: Mapping[str, list[str]]) -> str:
     villager, about = request["villager"], request["idea"]
     return IDEA_TEMPLATE.substitute(
+        to_the_god=TO_THE_GOD,
         name=villager["name"],
         age=villager["age"],
         life_stage=villager["life_stage"],
