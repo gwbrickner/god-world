@@ -193,6 +193,6 @@ Adding an optional field isn't a breaking change. Removing or renaming a field, 
 
 #329. A power in `world_static` can have `asks`: `text`, `hour` or both, which the client asks for and sends in `use_power`. While an omen is in the sky, a snapshot has `omen` with its `until_tick`.
 
-#330, decision 0058. A power with a `step` (1 to 5) is a punishment. `villager_detail` has `punished` for whoever had one lately: the highest `step`, and `until_tick`, when it's forgotten. Clients offer step 5 only for somebody who's at 4, and the sim checks it either way. `struck` is the cause of death of the last step.
+#330, decision 0058. A power with a `step` (1 to 5) is a punishment. `villager_detail` has `punished` for whoever had one lately: the highest `step`, and `until_tick`, when it's forgotten. A villager in a snapshot has the step alone, as `punished`. Clients offer step 5 only for somebody who's at 4, and the sim checks it either way. `struck` is the cause of death of the last step.
 
 #341, decision 0046. Each of a snapshot's `houses` can say whether its `hearth` and its `lamp` are lit. The client draws chimney smoke and lit windows from them.
