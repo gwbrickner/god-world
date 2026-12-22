@@ -153,6 +153,12 @@ func materials() -> Materials:
 	return _materials
 
 
+## Puts models in the scene that aren't in models.json, like what stands in a yard.
+func model_set() -> ModelSet:
+	_use_materials()
+	return _model_set
+
+
 func _use_materials() -> void:
 	if _materials == null:
 		_materials = Materials.new()

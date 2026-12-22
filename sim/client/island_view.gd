@@ -12,7 +12,9 @@ const ModelLibrary := preload("res://client/model_library.gd")
 const Names := preload("res://client/names.gd")
 const People := preload("res://client/people.gd")
 const PlacedModel := preload("res://client/placed_model.gd")
+const Plants := preload("res://client/plants.gd")
 const SiteWorks := preload("res://client/site_works.gd")
+const Yard := preload("res://client/yard.gd")
 const ViewModel := preload("res://client/view_model.gd")
 
 const SEA := Color("3b7ea1")
@@ -34,6 +36,14 @@ const SAND := "sand"
 ## Whoever stands behind a place is hidden. Its box reaches out as far as the roof, but at the
 ## wall one can still be seen.
 const EAVES := 0.7
+## Nothing grows this close to a building site, in front of a door, on a grave, or where the
+## ground is more worn than this.
+const SITE_ROOM := 0.6
+const DOOR_ROOM := Vector2(1.5, 1.6)
+const FLOWER_BOX := "flowers"
+const FLOWERS_FROM := 0.06
+const GRAVE_ROOM := Vector2(1.3, 2.2)
+const WORN_MOST := 0.26
 const HEAD := 0.9
 const HILL_STEPS := 16
 
@@ -50,6 +60,9 @@ var bodies: Dictionary[String, Node3D]:
 
 var _crowd: Crowd
 var _daylight: Daylight
+var _plants: Plants
+var _planted := []  # what the plants were told last
+var _planted_world := []
 var _model: ViewModel
 var _camera := FlyCamera.new()
 var _library := ModelLibrary.new()
@@ -69,6 +82,7 @@ func _init(model: ViewModel) -> void:
 	_daylight = Daylight.new(model)
 	_daylight.use_materials(_library.materials())
 	_daylight.changed.connect(_on_light_changed)
+	_plants = Plants.new(model.hills)
 
 
 func _ready() -> void:
@@ -80,7 +94,7 @@ func _ready() -> void:
 	sea.cap_bottom = false
 	sea.radial_segments = 128
 	var sea_level := Vector3(0.0, Hills.SEA_LEVEL - SEA_DEPTH / 2.0, 0.0)
-	for node: Node in [_daylight, _camera, _crowd, _shape(sea, SEA, sea_level)]:
+	for node: Node in [_daylight, _plants, _camera, _crowd, _shape(sea, SEA, sea_level)]:
 		add_child(node)
 
 
@@ -110,6 +124,8 @@ func _process(delta: float) -> void:
 	if _drawn_snapshot_version != _model.snapshot_version or has_new_places:
 		_drawn_snapshot_version = _model.snapshot_version
 		_show_states()
+		_show_flower_boxes()
+	_plant()
 	var under_camera := _model.hills.height_at(_camera.position.x, _camera.position.z)
 	_camera.position.y = maxf(_camera.position.y, under_camera + FlyCamera.MIN_HEIGHT)
 	_crowd.draw(delta, _camera, place_shapes.merged(project_shapes), _model.graves)
@@ -124,6 +140,7 @@ func use_models(library: ModelLibrary) -> void:
 	_crowd.use_models(library)
 	_daylight.use_materials(library.materials())
 	_drawn_hills_version = -1  # the ground has the paint of the old one
+	_planted_world = []
 	for shapes: Dictionary in [place_shapes, project_shapes, grave_shapes]:
 		_remove(shapes, shapes.keys())
 	_drawn_places.clear()
@@ -259,8 +276,7 @@ func _mark_ground() -> void:
 	for shape: Node3D in place_shapes.values():
 		var model := shape as PlacedModel
 		if model != null and model.has_spot("door"):
-			var box := box_of(model).grow(-EAVES)
-			walls.append(Rect2(box.position.x, box.position.z, box.size.x, box.size.z))
+			walls.append(_ground_of(model.transform * model.walls()))
 	_model.worn.set_buildings(walls)
 	_drawn_worn_version = _model.worn.version
 	var ground := _library.materials().ground()
@@ -341,6 +357,9 @@ func _show_states() -> void:
 		if model == null:
 			continue
 		var home: Dictionary = _model.homes.get(id, {})
+		if model.has_spot("door"):
+			var things := Yard.things_for(id, _model, _model.date()["season"])
+			Yard.set_out(model, id, things, _library.model_set())
 		model.show_hearth(home.get("hearth", false))
 		model.show_lamp(home.get("lamp", false))
 		if id in _model.fields:
@@ -356,9 +375,62 @@ func _show_states() -> void:
 
 ## Lamplight is only as strong as it's dark.
 func _on_light_changed(look: Dictionary) -> void:
+	_plants.show_season(look)
+	_show_flower_boxes()
 	for shape: Node3D in place_shapes.values():
 		if shape is PlacedModel:
 			(shape as PlacedModel).grow_dark(look["lamps"])
+
+
+## Empty in winter, like the meadows.
+func _show_flower_boxes() -> void:
+	var has_flowers: bool = _daylight.look.get("flowers", 1.0) > FLOWERS_FROM
+	for shape: Node3D in place_shapes.values():
+		if shape is PlacedModel:
+			(shape as PlacedModel).show_part(FLOWER_BOX, has_flowers)
+
+
+## Tells the plants what's in their way, when that has changed.
+func _plant() -> void:
+	var world := [_model.world_id, _model.island_radius, _library]
+	if _planted_world != world:
+		_planted_world = world
+		_planted = []
+		_plants.start(_library, _model.world_id, _model.island_radius)
+	var now := [
+		_model.static_version,
+		_model.hills.version,
+		_model.worn.version,
+		project_shapes.keys(),
+		grave_shapes.keys()
+	]
+	if _planted == now:
+		return
+	_planted = now
+	var walls := {}
+	var busy := _model.worn.cells_above(WORN_MOST)
+	for id in place_shapes:
+		var model := place_shapes[id] as PlacedModel
+		if model == null:
+			continue
+		var door := model.door()
+		if door == null:
+			busy.append(_ground_of(box_of(model)))
+			continue
+		walls[id] = _ground_of(model.transform * model.walls())
+		var step := model.transform * (door.position + Vector3(0.0, 0.0, DOOR_ROOM.y / 2.0))
+		busy.append(Rect2(Vector2(step.x, step.z) - DOOR_ROOM / 2.0, DOOR_ROOM))
+	for shape: Node3D in project_shapes.values():
+		busy.append(_ground_of(box_of(shape)).grow(SITE_ROOM))
+	for shape: Node3D in grave_shapes.values():
+		busy.append(
+			Rect2(Vector2(shape.position.x, shape.position.z) - GRAVE_ROOM / 2.0, GRAVE_ROOM)
+		)
+	_plants.grow(walls, busy)
+
+
+static func _ground_of(box: AABB) -> Rect2:
+	return Rect2(box.position.x, box.position.z, box.size.x, box.size.z)
 
 
 ## Houses are boxes and everything else is round. Both stay inside the circle

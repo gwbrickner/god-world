@@ -59,6 +59,17 @@ func worn_at(x: float, z: float) -> float:
 	return worn
 
 
+## Every cell of the sim's that's more worn than this.
+func cells_above(most: float) -> Array[Rect2]:
+	var found: Array[Rect2] = []
+	var least := most / MOST * 255.0
+	for i in _trodden.size():
+		if _trodden[i] > least:
+			var corner := Vector2(i % _size - _size / 2.0, i / _size - _size / 2.0) * _cell
+			found.append(Rect2(corner, Vector2(_cell, _cell)))
+	return found
+
+
 ## How wide the texture reaches, in metres.
 func reach() -> float:
 	return _size * _cell if _size > 0 else 120.0

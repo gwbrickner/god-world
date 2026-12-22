@@ -15,7 +15,7 @@ const WIDE := 256
 const CELL := 0.5
 
 ## How many of each there could be. Open land is calm, and the edges of the island are fuller.
-const CLUMPS := 900
+const CLUMPS := 1500
 const DRIFTS := 70
 const FLOWERS := 130
 const CLOVER := 90
@@ -32,8 +32,6 @@ const TREE_FILES: Array[String] = ["tree", "tree_02", "tree_03"]
 const FLOWER_KINDS: Array[String] = ["daisy", "poppy", "buttercup", "daisy"]
 const ROCK_KINDS: Array[String] = ["rock", "rock_02"]
 const FLAT_THINGS: Array[String] = ["grass", "clover", "fallen_leaf"]
-## More worn than this, nothing grows.
-const WORN_MOST := 0.26
 ## Never closer to the water's level than this.
 const ABOVE_SEA := 0.35
 
@@ -57,7 +55,11 @@ var _trees: Array[Plant] = []
 var _beside: Dictionary[String, Array] = {}  # place id -> the plants along its walls
 var _taken := PackedByteArray()
 var _drawn: Dictionary[Vector2i, Array] = {}  # square -> its MultiMeshInstance3Ds
-var _drawn_trees: Array[Node3D] = []
+var _drawn_trees: Dictionary[Plant, Node3D] = {}
+var _kept: Dictionary[Vector2i, Array] = {}  # square -> the plants that are drawn there
+var _beside_walls := {}  # place id -> the footprint that its plants were put along
+var _low := PackedByteArray()  # where there's sea or beach
+var _hills_version := -1
 var _look := {}
 var _meshes := {}
 
@@ -68,6 +70,7 @@ func _init(hills: Hills) -> void:
 
 ## Forgets everything: another world, or another library.
 func start(library: ModelLibrary, world: String, radius: float) -> void:
+	_clear()
 	_library = library
 	_seed = world
 	_radius = radius
@@ -79,20 +82,19 @@ func start(library: ModelLibrary, world: String, radius: float) -> void:
 		_think_of_plants()
 
 
-## `walls` are the footprints of buildings by place id, `busy` every other spot where nothing
-## grows, and `worn_at` how worn the ground is there.
-func grow(walls: Dictionary, busy: Array[Rect2], worn_at: Callable) -> void:
+## `walls` are the footprints of buildings by place id, and `busy` every other spot where nothing
+## grows. Only the squares where something is different are drawn again.
+func grow(walls: Dictionary, busy: Array[Rect2]) -> void:
 	if _all.is_empty():
-		_clear()
 		return
 	for id: String in _beside.keys():
-		if id not in walls:
+		if id not in walls or _beside_walls[id] != walls[id]:
 			_beside.erase(id)
 	for id: String in walls:
 		if id not in _beside:
 			_beside[id] = _along_walls(id, walls[id])
-	_mark_taken(walls, busy, worn_at)
-	_clear()
+			_beside_walls[id] = walls[id]
+	_mark_taken(walls, busy)
 	var by_square: Dictionary[Vector2i, Array] = {}
 	for square: Vector2i in _all:
 		by_square[square] = _all[square].filter(_can_grow)
@@ -100,11 +102,18 @@ func grow(walls: Dictionary, busy: Array[Rect2], worn_at: Callable) -> void:
 		for plant: Plant in plants:
 			if _can_grow(plant):
 				by_square.get_or_add(_square_of(plant.at), []).append(plant)
-	for square: Vector2i in by_square:
-		_draw_square(square, by_square[square])
+	for square: Vector2i in _kept.keys() + by_square.keys():
+		if _kept.get(square, []) != by_square.get(square, []):
+			_clear_square(square)
+			_draw_square(square, by_square.get(square, []))
+	_kept = by_square
 	for tree in _trees:
-		if _can_grow(tree):
+		var can_grow := _can_grow(tree)
+		if can_grow and tree not in _drawn_trees:
 			_draw_tree(tree)
+		elif not can_grow and tree in _drawn_trees:
+			_drawn_trees[tree].queue_free()
+			_drawn_trees.erase(tree)
 	if not _look.is_empty():
 		show_season(_look)
 
@@ -246,20 +255,28 @@ static func _mix(plants: Array, random: RandomNumberGenerator) -> void:
 		plants[j] = kept
 
 
-func _mark_taken(walls: Dictionary, busy: Array[Rect2], worn_at: Callable) -> void:
-	_taken.resize(WIDE * WIDE)
-	for i in _taken.size():
-		var at := (Vector2(i % WIDE, i / WIDE) + Vector2(0.5, 0.5)) * CELL - _half()
-		var is_low := _hills.height_at(at.x, at.y) < Hills.SEA_LEVEL + ABOVE_SEA
-		_taken[i] = int(is_low or at.length() > _radius or worn_at.call(at.x, at.y) > WORN_MOST)
-	for area: Rect2 in walls.values() + busy:
-		var low := _cell_of(area.position)
-		var high := _cell_of(area.end)
+func _mark_taken(walls: Dictionary, busy: Array[Rect2]) -> void:
+	if _hills_version != _hills.version:
+		_hills_version = _hills.version
+		_clear()  # every plant stands at another height
+		_find_low_ground()
+	_taken = _low.duplicate()
+	# The map is coarse, and grass comes right up to a wall.
+	var inner := walls.values().map(func(area: Rect2) -> Rect2: return area.grow(-CELL * 0.6))
+	for area: Rect2 in inner + busy:
+		var low := _cell_of(area.position + Vector2(CELL, CELL) / 2.0)
+		var high := _cell_of(area.end - Vector2(CELL, CELL) / 2.0)
 		for row in range(maxi(low.y, 0), mini(high.y + 1, WIDE)):
 			for column in range(maxi(low.x, 0), mini(high.x + 1, WIDE)):
-				var at := (Vector2(column, row) + Vector2(0.5, 0.5)) * CELL - _half()
-				if area.has_point(at):
-					_taken[row * WIDE + column] = 1
+				_taken[row * WIDE + column] = 1
+
+
+func _find_low_ground() -> void:
+	_low.resize(WIDE * WIDE)
+	for i in _low.size():
+		var at := (Vector2(i % WIDE, i / WIDE) + Vector2(0.5, 0.5)) * CELL - _half()
+		var is_out := at.length() > _radius
+		_low[i] = int(is_out or _hills.height_at(at.x, at.y) < Hills.SEA_LEVEL + ABOVE_SEA)
 
 
 static func _half() -> Vector2:
@@ -327,16 +344,21 @@ func _mesh_of(kind: String) -> Mesh:
 
 
 func _draw_tree(tree: Plant) -> void:
-	var at := _place_of(tree)
+	var at := _place_of(tree).origin
 	var turn := rad_to_deg(tree.turn)
-	_drawn_trees.append(_library.model_set().place(self, tree.kind, at.origin, turn, tree.size))
+	_drawn_trees[tree] = _library.model_set().place(self, tree.kind, at, turn, tree.size)
+
+
+func _clear_square(square: Vector2i) -> void:
+	for many: Node3D in _drawn.get(square, []):
+		many.queue_free()
+	_drawn.erase(square)
 
 
 func _clear() -> void:
-	for square: Vector2i in _drawn:
-		for many: Node3D in _drawn[square]:
-			many.queue_free()
-	_drawn.clear()
-	for tree in _drawn_trees:
+	for square: Vector2i in _drawn.keys():
+		_clear_square(square)
+	_kept.clear()
+	for tree: Node3D in _drawn_trees.values():
 		tree.queue_free()
 	_drawn_trees.clear()
