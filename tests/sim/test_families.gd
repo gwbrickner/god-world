@@ -41,7 +41,7 @@ func test_the_dead_come_last_with_when_and_why() -> void:
 	_world.relationships.set_stage("oskar", "lise", _world.relationships.MARRIED)
 	for i in 30:
 		_world.step()
-	_world.deaths._die(_world.entities["oskar"], "old_age", _world)
+	_world.deaths.die(_world.entities["oskar"], "old_age", _world)
 	var people: Array = Messages.families(_world)["people"]
 	var oskar: Dictionary = people[-1]
 	assert_eq(oskar["id"], "oskar")

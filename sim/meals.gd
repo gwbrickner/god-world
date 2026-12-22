@@ -3,6 +3,7 @@ extends RefCounted
 ## in their hands, a unit at a time. With nothing in any store, hungry villagers
 ## forage: they gather food themselves and eat it on the spot.
 
+const Diet := preload("res://diet.gd")
 const Gathering := preload("res://gathering.gd")
 const Items := preload("res://items.gd")
 const Place := preload("res://place.gd")
@@ -76,6 +77,8 @@ static func bite(villager: Villager, most: float, world: RefCounted) -> float:
 		var item := _held(villager)
 		if item.is_empty():
 			return 0.0
+		var source := Diet.next_source(villager.food_from, villager.carrying[item])
+		world.diet.ate(villager, source, world)
 		world.stores.use(villager, item, 1)
 		_set_meal(villager, Items.food(item))
 	var eaten := minf(most, villager.meal)

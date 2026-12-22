@@ -67,7 +67,8 @@ static func work_a_minute(
 	if world.tick >= task.get("work_until", world.tick + 1):
 		task.erase("work_until")
 		if spot.take_one():
-			world.stores.make(villager, spot.resource["item"], 1)
+			var source: String = spot.resource.get("food_source", "")
+			world.stores.make(villager, spot.resource["item"], 1, source)
 			world.tools.wear(villager, 1.0, world)
 	if "work_until" not in task:
 		var speed: float = pace * world.tools.speed_of(villager)

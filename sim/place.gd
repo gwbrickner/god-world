@@ -39,6 +39,9 @@ var is_store := false
 ## Item id -> how many are here. Change it through stores.gd only.
 var stock: Dictionary[String, int] = {}
 
+## How many of the baskets of food in stock are of each source. See diet.gd.
+var food_from: Dictionary[String, int] = {}
+
 ## What villagers can gather here, as in content/places/. {} if nothing.
 var resource := {}
 
@@ -128,6 +131,7 @@ func save_state() -> Dictionary:
 		"provides": provides,
 		"stores": is_store,
 		"stock": stock,
+		"food_from": food_from,
 		"resource": resource,
 		"left": left,
 		"building": building,
@@ -148,6 +152,9 @@ func load_state(state: Dictionary) -> void:
 	stock.clear()
 	for item: String in state.get("stock", {}):  # new in #186
 		stock[item] = int(state["stock"][item])
+	food_from.clear()
+	for source: String in state.get("food_from", {}):  # new in #317
+		food_from[source] = int(state["food_from"][source])
 	_set_left(state.get("left", left))  # new in #190
 	for item: String in state.get("spoiling", {}):  # new in #202
 		set_spoiling(item, state["spoiling"][item])

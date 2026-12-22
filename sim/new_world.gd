@@ -82,8 +82,8 @@ static func _married_in_content(content_dir: String) -> Array:
 
 ## Adds the places that a loaded world doesn't have yet. What it has stays as it is, also if
 ## content/ says otherwise by now: the world is permanent. Only whose job it is to gather
-## somewhere always comes from content/. Returns an error message if a new place would break
-## the island.
+## somewhere, and what kind of food is there, always come from content/. Returns an error
+## message if a new place would break the island.
 static func add_new_places(world: World, content_dir := Content.default_dir()) -> String:
 	var added := PackedStringArray()
 	for data in Content.load_all("places", content_dir):
@@ -95,6 +95,8 @@ static func add_new_places(world: World, content_dir := Content.default_dir()) -
 			return "the new place %s has the same id as a %s" % [id, world.entities[id].kind]
 		elif "job" in data.get("resource", {}) and Gathering.is_spot(world.entities[id]):
 			world.entities[id].resource["job"] = data["resource"]["job"]  # new in #303
+		if "food_source" in data.get("resource", {}) and Gathering.is_spot(world.entities[id]):
+			world.entities[id].resource["food_source"] = data["resource"]["food_source"]  # and #317
 	if added.is_empty():
 		world.stores.add_starting_stock(world)
 		return ""

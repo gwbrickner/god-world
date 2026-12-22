@@ -139,7 +139,7 @@ func test_relatives_cant_court() -> void:
 	assert_true(related.call("d", "e"), "cousin")
 	assert_false(related.call("f", "g"), "second cousin")
 	assert_false(related.call("tom", "mira"))
-	_world.deaths._die(_world.entities["a"], "old_age", _world)
+	_world.deaths.die(_world.entities["a"], "old_age", _world)
 	assert_true(related.call("d", "e"), "also when what they share is a dead grandparent")
 
 
@@ -254,7 +254,7 @@ func test_a_wedding_waits_for_both() -> void:
 func test_when_one_dies_the_other_can_court_again() -> void:
 	_court()
 	_like("ana", "tom", 0.8)
-	_world.deaths._die(_mira, "old_age", _world)
+	_world.deaths.die(_mira, "old_age", _world)
 	assert_eq(_world.courting.save_rows(), [])
 	assert_eq(_asks(_tom), ["ana"])
 	_run(2)

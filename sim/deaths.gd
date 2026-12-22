@@ -17,7 +17,8 @@ const OLD_AGE := "old_age"
 const HUNGER := "hunger"
 
 ## How each cause reads in "Hanne died of ...".
-const CAUSE_WORDS := {OLD_AGE: "old age", HUNGER: "hunger"}
+const SICKNESS := "sickness"
+const CAUSE_WORDS := {OLD_AGE: "old age", HUNGER: "hunger", SICKNESS: "sickness"}
 
 ## Where the village comes together, and buries its dead.
 const MEETING_PLACE := "well"
@@ -55,9 +56,9 @@ func step(world: RefCounted) -> void:
 				villager.mourning.erase(name)
 	for villager: Villager in world.entities_of("villager"):
 		if villager.is_dying:
-			_die(villager, OLD_AGE, world)
+			die(villager, OLD_AGE, world)
 		elif villager.is_starving and _hungry_for(villager, world) >= _days("sick_days", true):
-			_die(villager, HUNGER, world)
+			die(villager, HUNGER, world)
 	for one in dead:
 		if "x" not in one and world.tick >= one["funeral_tick"] + int(_rules["funeral_minutes"]):
 			_bury(one, world)
@@ -126,7 +127,8 @@ func _days(rule: String, is_after_starving := false) -> int:
 	return roundi(days * MINUTES_PER_DAY)
 
 
-func _die(villager: Villager, cause: String, world: RefCounted) -> void:
+## `cause` is one of CAUSE_WORDS.
+func die(villager: Villager, cause: String, world: RefCounted) -> void:
 	Ageing.take_to_bed(villager, world)
 	var minute: int = world.calendar.minute_of_day(world.tick)
 	var wait := posmod(_funeral_minute - minute - 1, MINUTES_PER_DAY) + 1

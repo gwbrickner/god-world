@@ -110,6 +110,11 @@ func _check_goods(world: World) -> PackedStringArray:
 	var holders := world.entities_of("place") + world.entities_of("villager")
 	for holder: Entity in holders:
 		var counts: Dictionary = holder.stock if holder is Place else holder.carrying
+		var sources := 0
+		for source: String in holder.food_from:
+			sources += holder.food_from[source]
+		if sources > counts.get("food", 0) or holder.food_from.values().any(_is_below_1):
+			problems.append("%s has food from %s of %s" % [holder.id, holder.food_from, counts])
 		for item: String in counts:
 			found[item] = found.get(item, 0) + counts[item]
 			if counts[item] < 0:
@@ -181,3 +186,7 @@ func _check_save_and_load(world: World) -> PackedStringArray:
 		if before.kind != after.kind or before.save_state() != after.save_state():
 			problems.append("save and load changed %s" % id)
 	return problems
+
+
+static func _is_below_1(count: int) -> bool:
+	return count < 1

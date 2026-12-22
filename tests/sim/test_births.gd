@@ -153,7 +153,7 @@ func test_a_child_comes_also_if_the_parents_die() -> void:
 	var child: Dictionary = _world.births.expected_by(_tom)
 	child["name"] = "Wren"
 	for one: Villager in [_tom, _mira]:
-		_world.deaths._die(one, "old_age", _world)
+		_world.deaths.die(one, "old_age", _world)
 	_run(3 * DAY)
 	var wren: Villager = _world.entities["wren"]
 	assert_eq(wren.name, "Wren Holt")

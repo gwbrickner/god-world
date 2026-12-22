@@ -83,8 +83,7 @@ func hurt(villager: Villager, world: RefCounted) -> void:
 
 ## A minute goes by, or more with a healer there.
 func _mend(villager: Villager, world: RefCounted) -> void:
-	var carer := Ageing.carer_of(villager, world)
-	if carer != null and world.routine.work.trades.healer_bonus(carer) > 0.0:
+	if world.routine.work.trades.has_healer(villager, world):
 		villager.injured_until -= int(_rules["healer_factor"]) - 1
 	if world.tick >= villager.injured_until:
 		villager.injured_until = 0

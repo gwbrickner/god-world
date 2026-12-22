@@ -325,7 +325,7 @@ func test_mourning_and_hunger_are_saved() -> void:
 
 
 func _die(villager: Villager) -> void:
-	_world.deaths._die(villager, Deaths.OLD_AGE, _world)
+	_world.deaths.die(villager, Deaths.OLD_AGE, _world)
 
 
 func _run(ticks: int) -> void:
