@@ -34,4 +34,6 @@ run "first day" res://first_day.tscn --quit-after 5
 grep -q 'first-day: scene ready' "$LOG" || fail "ready marker missing in the first day"
 run "slide show" res://slideshow.tscn --quit-after 5
 grep -q 'slideshow: ready' "$LOG" || fail "ready marker missing in the slide show"
+run "movements" res://moves.tscn --quit-after 5
+grep -q 'moves: ready' "$LOG" || fail "ready marker missing in the movements"
 echo "LOOK TEST OK"

@@ -17,6 +17,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 MODELS = REPO_ROOT / "art" / "look_test" / "models"
 PALETTE = REPO_ROOT / "art" / "look_test" / "palette.json"
 PEOPLE = json.loads((REPO_ROOT / "art" / "look_test" / "people.json").read_text(encoding="utf-8"))
+MOVES = json.loads((REPO_ROOT / "art" / "look_test" / "moves.json").read_text(encoding="utf-8"))
 KNOWN = json.loads((MODELS / "models.json").read_text(encoding="utf-8"))
 FILES = sorted(MODELS.glob("*.glb"))
 
@@ -69,6 +70,25 @@ class Model:
         low = [min(span["min"][axis] for span in spans) for axis in range(3)]
         high = [max(span["max"][axis] for span in spans) for axis in range(3)]
         return low, high
+
+    def numbers(self, part: dict, kind: str) -> list[tuple]:
+        """One of the things a mesh says about each of its points."""
+        accessor = self.gltf["accessors"][part["attributes"][kind]]
+        view = self.gltf["bufferViews"][accessor["bufferView"]]
+        size = {5121: "B", 5123: "H", 5126: "f"}[accessor["componentType"]]
+        count = int(accessor["type"].removeprefix("VEC"))
+        step = view.get("byteStride", struct.calcsize(f"<{count}{size}"))
+        start = view.get("byteOffset", 0) + accessor.get("byteOffset", 0)
+        return [struct.unpack_from(f"<{count}{size}", self.blob, start + step * i) for i in range(accessor["count"])]
+
+    def joints(self, name: str) -> set[int]:
+        """The bones that move a part."""
+        found = set()
+        for part in self.primitives(name):
+            shares = self.numbers(part, "WEIGHTS_0")
+            for which, much in zip(self.numbers(part, "JOINTS_0"), shares, strict=True):
+                found |= {bone for bone, share in zip(which, much, strict=True) if share > 0}
+        return found
 
     def columns(self) -> set[int]:
         """Which columns of the palette texture its faces use."""
@@ -164,6 +184,54 @@ def test_every_trade_has_its_parts():
     bones = {name for name in Model(MODELS / "adult.glb").spots}
     for pose in PEOPLE["poses"].values():
         assert set(pose) - {"down", "left_hand", "right_hand", "left_on_tool"} <= bones
+
+
+# What a villager can be doing: the words in issue 382, and no others.
+DOING = """walk carry chop dig gather fish plant harvest build craft tend talk think eat sit sleep
+rest_ill mourn celebrate play""".split()
+
+
+def test_every_doing_has_a_movement():
+    assert list(MOVES) == DOING
+
+
+@pytest.mark.parametrize("doing", MOVES)
+def test_movement(doing):
+    move = MOVES[doing]
+    assert set(move) <= {
+        "seconds",
+        "based",
+        "with",
+        "stands",
+        "bareheaded",
+        "eyes_shut",
+        "misses",
+        "moments",
+    }
+    assert 0.5 <= move["seconds"] <= 8.0
+    assert move["based"] in PEOPLE["poses"]
+    adult = Model(MODELS / "adult.glb")
+    child = Model(MODELS / "child.glb")
+    parts = {re.sub(r"_lod\d$", "", name) for made in (adult, child) for name in made.meshes}
+    assert move.get("with", "none") in parts | {"none", "tool", "load"}
+    whole = {"down", "up", "ahead", "turn", "left_hand", "right_hand", "left_on_tool"}
+    assert set(move["moments"]) <= whole | set(adult.spots)
+    for moments in move["moments"].values():
+        when = [moment[0] for moment in moments]
+        assert when == sorted(set(when)) and when[0] >= 0 and when[-1] <= 1
+        assert len({len(how) if isinstance(how, list) else 0 for _, how, *_ in moments}) == 1
+        assert all(len(moment) == 2 or moment[2] in {"even", "fast", "slow"} for moment in moments)
+
+
+def test_nobody_follows_a_wrong_bone():
+    """A skirt goes with the legs and the back, and never with an arm."""
+    for size in ("adult", "elder", "child", "small_child"):
+        made = Model(MODELS / f"{size}.glb")
+        skin = made.gltf["skins"][0]
+        names = [made.gltf["nodes"][joint]["name"] for joint in skin["joints"]]
+        for part in ("tunic_lod0", "tunic_lod1", "dress_lod0", "dress_lod1"):
+            followed = {names[joint] for joint in made.joints(part)}
+            assert followed <= {"hips", "spine", "leg_left", "leg_right"}, f"{size} {part}"
 
 
 def test_stands_on_the_ground(model):
