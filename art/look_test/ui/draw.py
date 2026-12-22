@@ -103,7 +103,9 @@ def hammer() -> str:
 
 def axe() -> str:
     blade = "M28 11H36C42 13 48 10 53 6C58 15 58 26 53 35C48 30 42 27 36 28H28Z"
-    return handle(58, 8) + shape(blade, "stone", flat("M48 11 53 7C57 15 57 26 53 34L48 29C51 23 51 17 48 11Z", "stone-light"))
+    return handle(58, 8) + shape(
+        blade, "stone", flat("M48 11 53 7C57 15 57 26 53 34L48 29C51 23 51 17 48 11Z", "stone-light")
+    )
 
 
 def pick() -> str:
@@ -120,7 +122,8 @@ def cloud(paint: str, shaded: str, low: float) -> str:
     y = low - 40
     d = f"M17 {40 + y}C6 {40 + y} 5 {26 + y} 16 {25 + y}C17 {13 + y} 33 {10 + y} 38 {20 + y}"
     d += f"C49 {15 + y} 59 {25 + y} 54 {33 + y}C53 {38 + y} 50 {40 + y} 46 {40 + y}Z"
-    shade = f"M17 {39 + y}C10 {39 + y} 8 {35 + y} 9 {31 + y}C20 {36 + y} 42 {36 + y} 54 {32 + y}C53 {37 + y} 50 {39 + y} 46 {39 + y}Z"
+    shade = f"M17 {39 + y}C10 {39 + y} 8 {35 + y} 9 {31 + y}C20 {36 + y} 42 {36 + y} 54 {32 + y}"
+    shade += f"C53 {37 + y} 50 {39 + y} 46 {39 + y}Z"
     return shape(d, paint, flat(shade, shaded))
 
 
@@ -160,14 +163,19 @@ def apple(x: float, y: float, r: float) -> str:
 
 
 def play(x: float, paint: str) -> str:
-    return shape(f"M{x} 14C{x} 11 {x + 3} 10 {x + 5} 12L{x + 26} 29C{x + 29} 31 {x + 29} 33 {x + 26} 35L{x + 5} 52C{x + 3} 54 {x} 53 {x} 50Z", paint)
+    d = f"M{x} 14C{x} 11 {x + 3} 10 {x + 5} 12L{x + 26} 29C{x + 29} 31 {x + 29} 33 {x + 26} 35"
+    return shape(d + f"L{x + 5} 52C{x + 3} 54 {x} 53 {x} 50Z", paint)
 
 
 # --- The icons -----------------------------------------------------------------------------------
 
 
 def log_end(x: float, y: float) -> str:
-    return shape(disc(x, y, 12.5), "timber") + shape(disc(x, y, 7.5), "path") + ink(f"M{x - 2.5} {y}a2.500 2.500 0 1 1 2.500 2.500")
+    return (
+        shape(disc(x, y, 12.5), "timber")
+        + shape(disc(x, y, 7.5), "path")
+        + ink(f"M{x - 2.5} {y}a2.500 2.500 0 1 1 2.500 2.500")
+    )
 
 
 def stone_shape() -> str:
@@ -181,15 +189,23 @@ def fibre() -> str:
     stalks = ""
     for i, paint in enumerate(("sage", "grass", "path", "grass", "sage")):
         lean = (i - 2) * 11
-        stalks += band(f"M{32 - lean * 0.75:g} 57C{32 - lean * 0.2:g} 40 {32 + lean * 0.2:g} 30 {32 + lean:g} 8", paint, 4)
+        stalks += band(
+            f"M{32 - lean * 0.75:g} 57C{32 - lean * 0.2:g} 40 {32 + lean * 0.2:g} 30 {32 + lean:g} 8", paint, 4
+        )
     return stalks + band("M22 36C28 39 36 39 42 36", "timber", 5)
 
 
 def oil() -> str:
     jar = "M22 18C22 24 10 28 10 41C10 52 18 57 32 57C46 57 54 52 54 41C54 28 42 24 42 18Z"
     neck = shape("M20 9H44V17H20Z", "clay")
-    drop = shape("M32 29C38 37 41 40 41 44A9 9 0 0 1 23 44C23 40 26 37 32 29Z", "lamplight", flat(disc(29, 45, 2.4), "snow"))
-    return shape(jar, "clay", flat("M45 27C52 32 54 37 53 43C52 51 46 55 38 56C48 48 49 38 45 27Z", "clay-dark")) + neck + drop
+    drop = shape(
+        "M32 29C38 37 41 40 41 44A9 9 0 0 1 23 44C23 40 26 37 32 29Z", "lamplight", flat(disc(29, 45, 2.4), "snow")
+    )
+    return (
+        shape(jar, "clay", flat("M45 27C52 32 54 37 53 43C52 51 46 55 38 56C48 48 49 38 45 27Z", "clay-dark"))
+        + neck
+        + drop
+    )
 
 
 def wheat() -> str:
@@ -208,26 +224,44 @@ def fish() -> str:
     body = "M5 33C12 17 34 14 47 32C34 50 12 48 5 33Z"
     belly = flat("M6 35C16 40 34 40 46 33C34 49 12 47 6 35Z", "clothes_cool-light")
     eye = f'<circle cx="16" cy="30" r="2.600" fill="{C["ink"]}"/>'
-    return tail + shape("M22 20C27 12 34 12 38 16L36 23Z", "clothes_cool-dark") + shape(body, "clothes_cool", belly) + ink("M24 24C28 29 28 36 24 41") + eye
+    return (
+        tail
+        + shape("M22 20C27 12 34 12 38 16L36 23Z", "clothes_cool-dark")
+        + shape(body, "clothes_cool", belly)
+        + ink("M24 24C28 29 28 36 24 41")
+        + eye
+    )
 
 
 def basket() -> str:
     berries = apple(21, 26, 7) + apple(43, 26, 7) + shape(disc(32, 23, 7), "leaf")
     body = "M8 30H56L49 55H15Z"
     weave = ink("M11 38.500H53M13 47H51M22 30 25 55M32 30V55M42 30 39 55")
-    return band("M12 30C12 2 52 2 52 30", "roof_edge", 3) + berries + shape(body, "path", flat("M50 30H56L49 55H43Z", "path-dark")) + weave
+    return (
+        band("M12 30C12 2 52 2 52 30", "roof_edge", 3)
+        + berries
+        + shape(body, "path", flat("M50 30H56L49 55H43Z", "path-dark"))
+        + weave
+    )
 
 
 def heart() -> str:
     d = "M32 56C10 42 5 31 7 21C10 9 26 8 32 20C38 8 54 9 57 21C59 31 54 42 32 56Z"
-    return shape(d, "clothes_warm", flat("M13 24C14 17 19 15 23 16C18 18 16 22 16 27Z", "clothes_warm-light")) + leaf(32, 49, 0, 0.68)
+    return shape(d, "clothes_warm", flat("M13 24C14 17 19 15 23 16C18 18 16 22 16 27Z", "clothes_warm-light")) + leaf(
+        32, 49, 0, 0.68
+    )
 
 
 def book() -> str:
     cover = shape("M4 16H60V54H4Z", "brick")
     left = shape("M32 18C25 11 14 11 8 13V48C14 46 25 46 32 52Z", "paper")
     right = shape("M32 18C39 11 50 11 56 13V48C50 46 39 46 32 52Z", "paper-light")
-    return cover + left + right + ink("M14 22C19 21 23 22 26 24M14 31C19 30 23 31 26 33M38 24C41 22 45 21 50 22M38 33C41 31 45 30 50 31")
+    return (
+        cover
+        + left
+        + right
+        + ink("M14 22C19 21 23 22 26 24M14 31C19 30 23 31 26 33M38 24C41 22 45 21 50 22M38 33C41 31 45 30 50 31")
+    )
 
 
 def anvil() -> str:
@@ -238,7 +272,12 @@ def anvil() -> str:
 
 def sprout() -> str:
     ground = shape("M8 56C14 46 50 46 56 56Z", "timber")
-    return band("M32 50C32 42 32 36 32 30", "leaf", 3) + leaf(32, 34, -58, 0.86, "grass") + leaf(32, 30, 44, 0.86, "grass") + ground
+    return (
+        band("M32 50C32 42 32 36 32 30", "leaf", 3)
+        + leaf(32, 34, -58, 0.86, "grass")
+        + leaf(32, 30, 44, 0.86, "grass")
+        + ground
+    )
 
 
 def sunflower() -> str:
@@ -254,7 +293,11 @@ def maple() -> str:
     half = [(32, 6), (37, 17), (45, 12), (44, 24), (57, 22), (52, 31), (59, 36), (46, 41), (47, 48), (34, 45)]
     d = poly(*half, *[(64 - x, y) for x, y in reversed(half[1:])])
     side = flat(poly(*half, (32, 45)), "autumn-dark")
-    return band("M32 44C32 51 34 55 37 59", "timber", 2) + shape(d, "autumn", side) + ink("M32 45V20M32 38 44 30M32 38 20 30")
+    return (
+        band("M32 44C32 51 34 55 37 59", "timber", 2)
+        + shape(d, "autumn", side)
+        + ink("M32 45V20M32 38 44 30M32 38 20 30")
+    )
 
 
 def bolt() -> str:
@@ -262,7 +305,13 @@ def bolt() -> str:
 
 
 def drops(*places: tuple[float, float]) -> str:
-    return "".join(shape(f"M{x} {y}C{x + 7} {y + 9} {x + 4} {y + 14} {x} {y + 14}C{x - 4} {y + 14} {x - 7} {y + 9} {x} {y}Z", "clothes_cool-light") for x, y in places)
+    return "".join(
+        shape(
+            f"M{x} {y}C{x + 7} {y + 9} {x + 4} {y + 14} {x} {y + 14}C{x - 4} {y + 14} {x - 7} {y + 9} {x} {y}Z",
+            "clothes_cool-light",
+        )
+        for x, y in places
+    )
 
 
 def dry() -> str:
@@ -271,12 +320,12 @@ def dry() -> str:
 
 
 def morning() -> str:
-    half = "M16 44A16 16 0 0 1 48 44Z"
-    beams = "".join(
-        f"M{32 + 22 * math.cos(a):.1f} {44 - 22 * math.sin(a):.1f}L{32 + 29 * math.cos(a):.1f} {44 - 29 * math.sin(a):.1f}"
-        for a in (0.35, 0.96, math.pi / 2, math.pi - 0.96, math.pi - 0.35)
-    )
-    return band(beams, "lamplight", 2.4) + shape(half, "lamplight") + shape("M4 44H60V54C44 58 20 58 4 54Z", "grass")
+    beams = ""
+    for a in (0.35, 0.96, math.pi / 2, math.pi - 0.96, math.pi - 0.35):
+        near, far = ((32 + r * math.cos(a), 44 - r * math.sin(a)) for r in (22, 29))
+        beams += f"M{near[0]:.1f} {near[1]:.1f}L{far[0]:.1f} {far[1]:.1f}"
+    half = shape("M16 44A16 16 0 0 1 48 44Z", "lamplight")
+    return band(beams, "lamplight", 2.4) + half + shape("M4 44H60V54C44 58 20 58 4 54Z", "grass")
 
 
 def next_season() -> str:
@@ -295,8 +344,16 @@ def days() -> str:
 
 
 def clay() -> str:
-    big = shape("M8 45C6 32 18 20 31 20C46 20 58 32 56 45C54 55 11 55 8 45Z", "clay", flat("M44 25C54 31 58 41 55 47C52 53 40 53 32 53C44 46 48 36 44 25Z", "clay-dark"))
-    return big + ink("M19 34C23 29 28 28 33 29M17 42C20 39 23 38 27 38") + shape("M36 13C36 7 50 7 51 14C52 21 38 22 36 13Z", "clay-light")
+    big = shape(
+        "M8 45C6 32 18 20 31 20C46 20 58 32 56 45C54 55 11 55 8 45Z",
+        "clay",
+        flat("M44 25C54 31 58 41 55 47C52 53 40 53 32 53C44 46 48 36 44 25Z", "clay-dark"),
+    )
+    return (
+        big
+        + ink("M19 34C23 29 28 28 33 29M17 42C20 39 23 38 27 38")
+        + shape("M36 13C36 7 50 7 51 14C52 21 38 22 36 13Z", "clay-light")
+    )
 
 
 ICONS = {
@@ -307,7 +364,12 @@ ICONS = {
         "tool": lambda: smaller(turned(-42, hammer()) + turned(42, axe())),
         "clay": clay,
         "fibre": fibre,
-        "ore": lambda: stone_shape() + shape(disc(23, 38, 5.5), "orange") + shape(disc(38, 42, 4.5), "orange") + shape(disc(35, 26, 4), "orange"),
+        "ore": lambda: (
+            stone_shape()
+            + shape(disc(23, 38, 5.5), "orange")
+            + shape(disc(38, 42, 4.5), "orange")
+            + shape(disc(35, 26, 4), "orange")
+        ),
         "lamp_oil": oil,
     },
     "jobs": {
@@ -320,12 +382,14 @@ ICONS = {
         "stonecutter": lambda: turned(35, pick()),
         "toolmaker": anvil,
         "woodcutter": lambda: smaller(turned(35, axe()), 0.94),
-        "baker": lambda: loaf(2, 15, 1.0) + ink("M20 24C16 18 24 14 20 7M32 22C28 16 36 12 32 5M44 24C40 18 48 14 44 7"),
+        "baker": lambda: (
+            loaf(2, 15, 1.0) + ink("M20 24C16 18 24 14 20 7M32 22C28 16 36 12 32 5M44 24C40 18 48 14 44 7")
+        ),
     },
     "seasons": {"spring": sprout, "summer": sunflower, "autumn": maple, "winter": lambda: flake(32, 32, 25, 4)},
     "weather": {
         "clear": lambda: sun(32, 32, 13),
-        "cloudy": lambda: sun(43, 24, 8) + cloud("snow", "sky", 52),
+        "cloudy": lambda: sun(40, 24, 8) + cloud("snow", "sky", 52),
         "rain": lambda: cloud("rain-light", "rain", 38) + drops((19, 43), (33, 47), (46, 43)),
         "storm": lambda: cloud("rain", "rain-dark", 38) + bolt() + drops((49, 43)),
         "snow": lambda: cloud("snow", "sky", 36) + flake(18, 49, 7, 2) + flake(34, 53, 7, 2) + flake(49, 48, 7, 2),
@@ -358,7 +422,10 @@ def rough(wide: float, high: float, inset: float, round_: float, wave: float, se
     draw = random.Random(seed)
     points = []
     for corner, (x, y) in enumerate(((1, 0), (1, 1), (0, 1), (0, 0))):
-        middle = (inset + round_ if not x else wide - inset - round_, inset + round_ if not y else high - inset - round_)
+        middle = (
+            inset + round_ if not x else wide - inset - round_,
+            inset + round_ if not y else high - inset - round_,
+        )
         for step in range(5):
             a = math.pi / 2 * (corner - 1 + step / 4)
             r = round_ + draw.uniform(-wave, wave) * (0 < step < 4)
@@ -381,7 +448,8 @@ def shadow(d: str, down: float = 4) -> str:
     """Soft, by a few wide and very thin lines on top of each other."""
     layers = "".join(f'<path d="{d}" stroke-width="{w}"/>' for w in (2, 5, 8, 11))
     dark = C["dark_wood"]
-    return f'<g transform="translate(0 {down})" fill="{dark}" fill-opacity="0.10" stroke="{dark}" stroke-opacity="0.09">{layers}</g>'
+    look = f'fill="{dark}" fill-opacity="0.10" stroke="{dark}" stroke-opacity="0.09"'
+    return f'<g transform="translate(0 {down})" {look}>{layers}</g>'
 
 
 def paper() -> str:
@@ -395,14 +463,14 @@ def paper() -> str:
 def note() -> str:
     """A slip of paper with one corner turned up."""
     d = "M10 8H86V72L70 88H10Z"
-    fold = shape("M86 72H73C71 72 70 73 70 75V88Z", "path").replace(f'stroke-width="{LINE}"', 'stroke-width="2" stroke-opacity="0.550"')
+    fold = shape("M86 72H73C71 72 70 73 70 75V88Z", "path").replace(
+        f'stroke-width="{LINE}"', 'stroke-width="2" stroke-opacity="0.550"'
+    )
     edge = f'<path d="{d}" fill="none" stroke="{C["ink"]}" stroke-width="2" stroke-opacity="0.55"/>'
     return shadow(d) + flat(d, "paper") + edge + fold
 
 
-def grain(
-    x: float, y: float, wide: float, count: int, step: float, seed: int, paint: str, strong: float = 0.7
-) -> str:
+def grain(x: float, y: float, wide: float, count: int, step: float, seed: int, paint: str, strong: float = 0.7) -> str:
     draw = random.Random(seed)
     lines = ""
     for i in range(count):
@@ -411,8 +479,14 @@ def grain(
     return f'<path d="{lines}" fill="none" stroke="{C[paint]}" stroke-width="1.5" stroke-opacity="{strong}"/>'
 
 
+def gleam(d: str, paint: str, wide: float = 2, strong: float = 1.0) -> str:
+    """Light along an edge."""
+    look = f'stroke="{C[paint]}" stroke-width="{wide}" stroke-opacity="{strong}"'
+    return f'<path d="{d}" fill="none" {look}/>'
+
+
 def nail(x: float, y: float) -> str:
-    return f'<circle cx="{x}" cy="{y}" r="3.200" fill="{C["dark_wood"]}"/><circle cx="{x - 0.8}" cy="{y - 0.8}" r="1.100" fill="{C["stone-light"]}"/>'
+    return flat(disc(x, y, 3.2), "dark_wood") + flat(disc(x - 0.8, y - 0.8, 1.1), "stone-light")
 
 
 def board() -> str:
@@ -426,7 +500,9 @@ def board() -> str:
     shine = f'<path d="M14 12.500H114" stroke="{C["plank"]}" stroke-width="2" stroke-opacity="0.7"/>'
     dark = f'<path d="M26 28H102" stroke="{C["dark_wood"]}" stroke-width="4" stroke-opacity="0.350"/>'
     line = f'<path d="{d}{box(26, 26, 76, 76, 3)}" fill="none" stroke="{C["ink"]}" stroke-width="2"/>'
-    return shadow(d) + planks + dark + beams + shine + line + nail(17, 17) + nail(111, 17) + nail(17, 111) + nail(111, 111)
+    return (
+        shadow(d) + planks + dark + beams + shine + line + nail(17, 17) + nail(111, 17) + nail(17, 111) + nail(111, 111)
+    )
 
 
 def sign() -> str:
@@ -444,10 +520,13 @@ def button(paint: str, state: str) -> str:
         side, top, dark = "stone-dark", "stone", 0.5
     else:
         side, top, dark = f"{paint}-dark", paint if state != "over" else f"{paint}-warm", 1.0
-    foot = flat(box(5, 9, 54, 42, 10), side) + f'<path d="{box(5, 9, 54, 42, 10)}" fill="none" stroke="{C["ink"]}" stroke-width="2"/>'
+    foot = (
+        flat(box(5, 9, 54, 42, 10), side)
+        + f'<path d="{box(5, 9, 54, 42, 10)}" fill="none" stroke="{C["ink"]}" stroke-width="2"/>'
+    )
     face = box(5, 5 + low, 54, 40, 10)
     line = f'<path d="{face}" fill="none" stroke="{C["ink"]}" stroke-width="2"/>'
-    shine = f'<path d="M14 {8.5 + low}H50" stroke="{C[top + "-light"] if top + "-light" in C else C["snow"]}" stroke-width="2"/>'
+    shine = gleam(f"M14 {8.5 + low}H50", f"{paint}-light" if state != "off" else "stone-light")
     return f'<g opacity="{dark}">{foot}{flat(face, top)}{shine}{line}</g>'
 
 
@@ -457,7 +536,9 @@ def ribbon() -> str:
     tails = shape("M4 18H34V50H4L13 34Z", dark) + shape("M156 18H126V50H156L147 34Z", dark)
     folds = shape("M22 42H34V50Z", "brick-dark") + shape("M138 42H126V50Z", "brick-dark")
     middle = "M22 8H138V42H22Z"
-    line = f'<path d="M22 13H138M22 37H138" stroke="{C["clothes_warm-light"]}" stroke-width="1.5" stroke-opacity="0.8"/>'
+    line = (
+        f'<path d="M22 13H138M22 37H138" stroke="{C["clothes_warm-light"]}" stroke-width="1.5" stroke-opacity="0.8"/>'
+    )
     return (tails + folds + shape(middle, red, line)).replace(f'stroke-width="{LINE}"', 'stroke-width="2"')
 
 
@@ -477,8 +558,10 @@ def seal() -> str:
     ring = f'<path d="{disc(48, 48, 27)}" fill="{C["clothes_warm-dark"]}"/>'
     stamp = f'<path d="{rays(48, 48, 14, 21, 8)}" stroke="{C["clothes_warm-light"]}" stroke-width="4"/>'
     stamp += flat(disc(48, 48, 9.5), "clothes_warm-light")
-    shine = f'<path d="M19 38C22 28 28 22 37 18" fill="none" stroke="{C["clothes_warm-light"]}" stroke-width="3" stroke-opacity="0.8"/>'
-    return shadow(d, 2) + shape(d, "clothes_warm", ring, stamp, shine).replace(f'stroke-width="{LINE}"', 'stroke-width="2"')
+    shine = gleam("M19 38C22 28 28 22 37 18", "clothes_warm-light", 3, 0.8)
+    return shadow(d, 2) + shape(d, "clothes_warm", ring, stamp, shine).replace(
+        f'stroke-width="{LINE}"', 'stroke-width="2"'
+    )
 
 
 def ring() -> str:
@@ -486,7 +569,7 @@ def ring() -> str:
     hole = disc(80, 80, 60)
     outer = disc(80, 80, 73)
     wood = flat(outer + hole, "timber", 'fill-rule="evenodd"')
-    shine = f'<path d="M24 52A62 62 0 0 1 80 11.500" transform="translate(0 0)" fill="none" stroke="{C["plank"]}" stroke-width="3"/>'
+    shine = gleam("M24 52A62 62 0 0 1 80 11.5", "plank", 3)
     line = f'<path d="{outer}{hole}" fill="none" stroke="{C["ink"]}" stroke-width="2"/>'
     leaves = "".join(leaf(80 + side * 4, 151, side * turn, 0.62) for side in (-1, 1) for turn in (100, 64))
     return wood + shine + line + leaves + apple(80, 147, 6.5)
@@ -513,15 +596,33 @@ def rule() -> str:
     return ends + f'<path d="M6 6H58" stroke="{C["ink"]}" stroke-width="2"/>'
 
 
+def other() -> str:
+    """For whatever has no icon of its own yet: a plain sack."""
+    bag = "M24 22C10 32 6 46 12 54C18 59 46 59 52 54C58 46 54 32 40 22Z"
+    top = shape("M22 8C27 12 37 12 42 8L39 21H25Z", "wall_shaded")
+    return shape(
+        bag, "wall_shaded", flat("M42 25C52 34 56 46 51 53C48 57 40 57 34 57C46 50 48 38 42 25Z", "path-dark")
+    ) + (top + band("M24 22H40", "timber", 2.4))
+
+
 def pin() -> str:
     shine = flat(disc(12.5, 10.5, 2.2), "clothes_warm-light")
     under = flat(disc(18, 19, 7), "ink", 'fill-opacity="0.250"')
     return (under + shape(disc(15, 14, 8), "clothes_warm", shine)).replace(f'stroke-width="{LINE}"', 'stroke-width="2"')
 
 
-C |= {"plank": mix("path", "timber", 0.52), "wood": mix("path", "timber", 0.25), "yes": mix("leaf", "sage", 0.25), "no": mix("clothes_warm", "brick", 0.5)}
+C |= {
+    "plank": mix("path", "timber", 0.52),
+    "wood": mix("path", "timber", 0.25),
+    "yes": mix("leaf", "sage", 0.25),
+    "no": mix("clothes_warm", "brick", 0.5),
+}
 for name in ("wood", "yes", "no"):
-    C |= {f"{name}-dark": mix(name, "ink", 0.35), f"{name}-light": mix(name, "snow", 0.4), f"{name}-warm": mix(name, "lamplight", 0.3)}
+    C |= {
+        f"{name}-dark": mix(name, "ink", 0.35),
+        f"{name}-light": mix(name, "snow", 0.4),
+        f"{name}-warm": mix(name, "lamplight", 0.3),
+    }
 
 # How it's drawn, how big, and what stays as it is when it stretches: left, top, right, bottom.
 # Then how far away from the edge the things in it begin.
@@ -529,8 +630,8 @@ FRAMES = {
     "paper": (paper, (112, 112), (26, 26, 26, 26), (28, 26, 28, 28)),
     "note": (note, (96, 96), (18, 16, 30, 30), (20, 18, 20, 22)),
     "board": (board, (128, 128), (30, 32, 30, 32), (38, 38, 38, 38)),
-    "sign": (sign, (128, 64), (28, 20, 28, 20), (34, 14, 34, 16)),
-    "ribbon": (ribbon, (160, 56), (40, 0, 40, 0), (46, 10, 46, 16)),
+    "sign": (sign, (128, 64), (28, 20, 28, 20), (34, 13, 34, 11)),
+    "ribbon": (ribbon, (160, 56), (40, 0, 40, 0), (46, 10, 46, 13)),
     "field": (field, (64, 48), (12, 12, 12, 12), (14, 8, 14, 8)),
     "rule": (rule, (64, 12), (12, 0, 12, 0), (0, 0, 0, 0)),
 }
@@ -544,7 +645,13 @@ for kind, paint in (("button", "wood"), ("button_yes", "yes"), ("button_no", "no
             inside,
         )
 # These don't stretch.
-PARTS = {"seal": (seal, (96, 96)), "pin": (pin, (30, 30)), "ring": (ring, (160, 164)), "behind": (behind, (128, 128))}
+PARTS = {
+    "other": (other, (64, 64)),
+    "seal": (seal, (96, 96)),
+    "pin": (pin, (30, 30)),
+    "ring": (ring, (160, 164)),
+    "behind": (behind, (128, 128)),
+}
 
 
 def picture(drawn: str, wide: int, high: int) -> str:

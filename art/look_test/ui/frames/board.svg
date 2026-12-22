@@ -12,12 +12,12 @@
 <path d="M16 8H112q8 0 8 8V112q0 8 -8 8H16q-8 0 -8 -8V16q0 -8 8 -8ZM29 26H99q3 0 3 3V99q0 3 -3 3H29q-3 0 -3 -3V29q0 -3 3 -3Z" fill="#6E4527" fill-rule="evenodd"/>
 <path d="M14 12.500H114" stroke="#A98457" stroke-width="2" stroke-opacity="0.7"/>
 <path d="M16 8H112q8 0 8 8V112q0 8 -8 8H16q-8 0 -8 -8V16q0 -8 8 -8ZM29 26H99q3 0 3 3V99q0 3 -3 3H29q-3 0 -3 -3V29q0 -3 3 -3Z" fill="none" stroke="#3B2F25" stroke-width="2"/>
-<circle cx="17" cy="17" r="3.200" fill="#5B3820"/>
-<circle cx="16.2" cy="16.2" r="1.100" fill="#CBCBCB"/>
-<circle cx="111" cy="17" r="3.200" fill="#5B3820"/>
-<circle cx="110.2" cy="16.2" r="1.100" fill="#CBCBCB"/>
-<circle cx="17" cy="111" r="3.200" fill="#5B3820"/>
-<circle cx="16.2" cy="110.2" r="1.100" fill="#CBCBCB"/>
-<circle cx="111" cy="111" r="3.200" fill="#5B3820"/>
-<circle cx="110.2" cy="110.2" r="1.100" fill="#CBCBCB"/>
+<path d="M13.8 17a3.2 3.2 0 1 0 6.4 0a3.2 3.2 0 1 0 -6.4 0Z" fill="#5B3820" />
+<path d="M15.1 16.2a1.1 1.1 0 1 0 2.2 0a1.1 1.1 0 1 0 -2.2 0Z" fill="#CBCBCB" />
+<path d="M107.8 17a3.2 3.2 0 1 0 6.4 0a3.2 3.2 0 1 0 -6.4 0Z" fill="#5B3820" />
+<path d="M109.1 16.2a1.1 1.1 0 1 0 2.2 0a1.1 1.1 0 1 0 -2.2 0Z" fill="#CBCBCB" />
+<path d="M13.8 111a3.2 3.2 0 1 0 6.4 0a3.2 3.2 0 1 0 -6.4 0Z" fill="#5B3820" />
+<path d="M15.1 110.2a1.1 1.1 0 1 0 2.2 0a1.1 1.1 0 1 0 -2.2 0Z" fill="#CBCBCB" />
+<path d="M107.8 111a3.2 3.2 0 1 0 6.4 0a3.2 3.2 0 1 0 -6.4 0Z" fill="#5B3820" />
+<path d="M109.1 110.2a1.1 1.1 0 1 0 2.2 0a1.1 1.1 0 1 0 -2.2 0Z" fill="#CBCBCB" />
 </svg>

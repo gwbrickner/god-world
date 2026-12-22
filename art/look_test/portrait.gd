@@ -13,10 +13,10 @@ const SIZE := 256
 ## The middle of the picture above the ground and how much of the villager is on it, in metres,
 ## for each body.
 const LOOKS := {
-	"adult": [0.93, 0.86],
-	"elder": [0.88, 0.86],
-	"child": [0.68, 0.70],
-	"small_child": [0.52, 0.62],
+	"adult": [0.96, 0.75],
+	"elder": [0.88, 0.75],
+	"child": [0.66, 0.62],
+	"small_child": [0.49, 0.54],
 }
 const LENS := 22.0
 ## From a little to the side and a little above.

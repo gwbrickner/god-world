@@ -2,7 +2,7 @@
 <g opacity="1.0"><path d="M15 9H49q10 0 10 10V41q0 10 -10 10H15q-10 0 -10 -10V19q0 -10 10 -10Z" fill="#567445" />
 <path d="M15 9H49q10 0 10 10V41q0 10 -10 10H15q-10 0 -10 -10V19q0 -10 10 -10Z" fill="none" stroke="#3B2F25" stroke-width="2"/>
 <path d="M15 8H49q10 0 10 10V38q0 10 -10 10H15q-10 0 -10 -10V18q0 -10 10 -10Z" fill="#649956" />
-<path d="M14 11.5H50" stroke="#A0C199" stroke-width="2"/>
+<path d="M14 11.5H50" fill="none" stroke="#A0C199" stroke-width="2" stroke-opacity="1.0"/>
 <path d="M15 8H49q10 0 10 10V38q0 10 -10 10H15q-10 0 -10 -10V18q0 -10 10 -10Z" fill="none" stroke="#3B2F25" stroke-width="2"/>
 </g>
 </svg>
