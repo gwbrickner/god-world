@@ -11,8 +11,9 @@ const MAXIMIZED := "maximized"
 const SMALLEST := Vector2i(960, 540)
 ## A window that was never set by hand takes this much of the screen.
 const SHARE := 0.75
-## Everything is drawn for a screen this high. On a higher one it's all larger, in these steps.
-const MADE_FOR := 1080.0
+## The windows are made for this height, and larger on a higher screen, in these steps. At 1080
+## that's about as large as in the artist's picture (art/look_test/shots/windows.jpg).
+const MADE_FOR := 864.0
 const SCALE_STEP := 0.25
 ## Whoever starts it with one of these wants that and not what's remembered.
 const ARGUMENTS: Array[String] = ["--resolution", "--windowed", "-w", "--fullscreen", "-f"]

@@ -7,12 +7,14 @@ extends VBoxContainer
 signal answered(request: Dictionary, reply: String)
 
 const Cozy := preload("res://client/cozy.gd")
+const Frames := preload("res://client/look/frames.gd")
 const Names := preload("res://client/names.gd")
 const Portraits := preload("res://client/portraits.gd")
 const ViewModel := preload("res://client/view_model.gd")
 
 const WIDTH := 330.0
 const FACE := 76.0
+const PIN := 20.0
 
 ## Where a new issue goes. The same as in panel/requests.mjs.
 const REPO_URL := "https://github.com/gwbrickner/god-world"
@@ -132,7 +134,13 @@ func _note(id: String) -> Control:
 	var note := PanelContainer.new()
 	note.theme_type_variation = Cozy.NOTE
 	note.add_child(rows)
+	note.draw.connect(_draw_pin.bind(note))
 	return note
+
+
+static func _draw_pin(note: Control) -> void:
+	var at := Vector2((note.size.x - PIN) / 2.0, -PIN / 3.0)
+	note.draw_texture_rect(Frames.part("pin"), Rect2(at, Vector2.ONE * PIN), false)
 
 
 static func _label(kind: String) -> Label:

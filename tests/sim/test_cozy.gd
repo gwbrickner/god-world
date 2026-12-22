@@ -115,9 +115,9 @@ func test_a_size_on_the_command_line_wins() -> void:
 
 func test_everything_is_larger_on_a_higher_screen() -> void:
 	assert_eq(Screen.scale_for(720), 1.0)
-	assert_eq(Screen.scale_for(1080), 1.0)
-	assert_eq(Screen.scale_for(1440), 1.25)
-	assert_eq(Screen.scale_for(2160), 2.0)
+	assert_eq(Screen.scale_for(1080), 1.25)
+	assert_eq(Screen.scale_for(1440), 1.75)
+	assert_eq(Screen.scale_for(2160), 2.5)
 
 
 func test_the_graphics_button_switches_and_is_remembered() -> void:

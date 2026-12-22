@@ -15,6 +15,7 @@ const Commands := preload("res://commands.gd")
 const Construction := preload("res://construction.gd")
 const Content := preload("res://content.gd")
 const NewWorld := preload("res://new_world.gd")
+const Screen := preload("res://client/screen.gd")
 const Speed := preload("res://speed.gd")
 const World := preload("res://world.gd")
 
@@ -48,6 +49,7 @@ func _init() -> void:
 	DirAccess.remove_absolute(SETTINGS)
 	_client = Client.new("127.0.0.1:%d" % _server.port(), SETTINGS)
 	root.add_child(_client)
+	root.content_scale_factor = Screen.scale_for(root.size.y)
 	var arguments := OS.get_cmdline_user_args()
 	if "--shots" in arguments:
 		_take(arguments[arguments.find("--shots") + 1])
