@@ -1,7 +1,7 @@
 // Draws the map as SVG, and turns fingers into zooming, moving and taps.
 
 import { cardFor, dotRadius, dots, hit, moved, shapes, span, targetAt, toWorld, viewBox, WHOLE, zoomed } from "./map.mjs";
-import { aimed } from "./powers.mjs";
+import { aimed, targets } from "./powers.mjs";
 import { FAMILY_COLORS, write } from "./view.mjs";
 
 /** Fingers wobble: less than this many pixels is a tap. */
@@ -125,7 +125,7 @@ function aimAt(at) {
     return true;
   }
   const target = targetAt(world, view, at, needs);
-  if (target !== null) tellAim({ target });
+  if (target !== null && targets(world).some(({ list }) => list.some((one) => one.id === target))) tellAim({ target });
   return true;
 }
 

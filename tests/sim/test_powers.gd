@@ -163,5 +163,7 @@ func test_it_is_saved_and_shown() -> void:
 	assert_eq(Messages.snapshot(_world, speed)["gifts"][0]["item"], "tool")
 	var menu: Array = Messages.world_static(_world)["powers"]
 	assert_eq(menu.size(), 7)
+	var fields_only := menu.filter(func(one: Dictionary) -> bool: return one.get("on") == "field")
+	assert_eq(fields_only.size(), 1)
 	for power: Dictionary in menu:
 		assert_eq("count" in power, power["id"].begins_with("gift_"), power["id"])

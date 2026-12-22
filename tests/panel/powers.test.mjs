@@ -86,6 +86,18 @@ test("what it can be used on", () => {
   assert.equal(powerBody(withAim(withPower(village(), "heal"), { target: "gone" })), null);
 });
 
+test("a power for fields or building sites only offers those", () => {
+  const world = village();
+  const labels = (on) => {
+    const powers = [{ ...POWERS[2], on }];
+    return targets(withPower({ ...world, powers }, "bless_field")).map((group) => group.label);
+  };
+  assert.deepEqual(labels("field"), ["Fields"]);
+  assert.ok(!labels("site").includes("Fields") && !labels("site").includes("Other places"));
+  const bare = { ...world, powers: [{ ...POWERS[2], on: "field" }], fields: [] };
+  assert.equal(aimHint(withPower(bare, "bless_field")), "There are no fields yet.");
+});
+
 test("the same name twice gets a number", () => {
   const world = village();
   world.places = [...world.places, { ...world.places.at(-1), id: "field_2" }];
