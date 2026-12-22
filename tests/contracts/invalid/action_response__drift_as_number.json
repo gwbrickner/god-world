@@ -1,0 +1,23 @@
+{
+  "v": 1,
+  "type": "action_response",
+  "id": "brain-000077",
+  "tick": 18262,
+  "body": {
+    "re": "t-drift-1",
+    "villager_id": "v-mira",
+    "status": "ok",
+    "action": "go_to",
+    "target": "mill",
+    "reason": "Maybe the grindstone can be saved if I look at it in daylight.",
+    "drift": {
+      "changes": [
+        {
+          "trait": "brave",
+          "change": 0.05
+        }
+      ],
+      "reason": "I stood up to the wolf at the edge of the forest, and I'd do it again."
+    }
+  }
+}

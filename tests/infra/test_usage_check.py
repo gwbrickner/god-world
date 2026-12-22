@@ -1,4 +1,4 @@
-"""infra/usage-check.sh: Graeson's 80%-of-the-week stop (decision 0029)."""
+"""infra/usage-check.sh: Graeson's stop at 95% of the week (decisions 0029 and 0055)."""
 
 import json
 import os
@@ -16,7 +16,12 @@ def check(tmp_path: Path, week: dict | None, age: float = 0, **env: str) -> subp
         os.utime(file, (time.time() - age, time.time() - age))
     return subprocess.run(
         [ROOT / "infra/usage-check.sh"],
-        env={**os.environ, "GODWORLD_USAGE_FILE": str(file), **env},
+        env={
+            **os.environ,
+            "GODWORLD_USAGE_FILE": str(file),
+            "GODWORLD_USAGE_LIMIT_FILE": str(tmp_path / "limit"),
+            **env,
+        },
         capture_output=True,
         text=True,
     )
@@ -33,15 +38,15 @@ def test_under_the_limit(tmp_path):
 
 
 def test_at_the_limit(tmp_path):
-    assert check(tmp_path, {"used_percentage": 80, "resets_at": soon()}).returncode == 3
+    assert check(tmp_path, {"used_percentage": 95, "resets_at": soon()}).returncode == 3
 
 
 def test_over_the_limit_stays_over_even_when_old(tmp_path):
-    assert check(tmp_path, {"used_percentage": 91, "resets_at": soon()}, age=86400).returncode == 3
+    assert check(tmp_path, {"used_percentage": 97, "resets_at": soon()}, age=86400).returncode == 3
 
 
 def test_over_the_limit_ends_when_the_week_resets(tmp_path):
-    assert check(tmp_path, {"used_percentage": 91, "resets_at": time.time() - 1}).returncode == 4
+    assert check(tmp_path, {"used_percentage": 97, "resets_at": time.time() - 1}).returncode == 4
 
 
 def test_an_old_reading_under_the_limit_is_unknown(tmp_path):
@@ -57,6 +62,12 @@ def test_no_snapshot_or_no_weekly_figure_is_unknown(tmp_path):
 def test_the_limit_can_be_changed(tmp_path):
     week = {"used_percentage": 50, "resets_at": soon()}
     assert check(tmp_path, week, GODWORLD_USAGE_LIMIT="40").returncode == 3
+
+
+def test_one_account_can_have_its_own_limit(tmp_path):
+    (tmp_path / "limit").write_text("60\n")
+    assert check(tmp_path, {"used_percentage": 59, "resets_at": soon()}).returncode == 0
+    assert check(tmp_path, {"used_percentage": 60, "resets_at": soon()}).returncode == 3
 
 
 def test_the_snapshot_saves_its_input_and_prints_the_week(tmp_path):

@@ -23,6 +23,8 @@ const CLICK_RADIUS := 0.9
 const HEIGHT := 1.7
 const GRAVE_HEIGHT := 0.9
 
+const Hills := preload("res://client/hills.gd")
+
 
 class Villager:
 	extends RefCounted
@@ -40,6 +42,8 @@ var places: Array = []  # as in world_static
 var stores := {}  # place id -> item -> count, as in a snapshot
 var resources := {}  # place id -> how many are left there, as in a snapshot
 var projects: Array = []  # buildings going up, as in a snapshot
+var fields := {}  # place id -> its state, like "ripe"
+var homes := {}  # place id -> its entry in a snapshot's `houses`
 var requests: Array = []  # what villagers ask for, as in a snapshot
 
 ## Ids of the requests this client answered.
@@ -47,6 +51,9 @@ var answered_requests: Array[String] = []
 
 ## Goes up when the places or the villagers' names change.
 var static_version := 0
+
+## Goes up with every snapshot.
+var snapshot_version := 0
 
 var tick := -1
 var villagers: Dictionary[String, Villager] = {}
@@ -74,6 +81,7 @@ var answered_commands: Array[String] = []
 var people := {}
 var people_version := 0
 
+var hills := Hills.new()
 var graves: Array = []  # as in the `graves` message
 var history: Array = []  # what the village keeps for good, oldest first
 var news: Array = []  # the daily news of the last days, oldest first
@@ -103,6 +111,7 @@ func apply(type: String, body: Dictionary, message_tick: int) -> void:
 			tick = -1  # the first snapshot places everyone without sliding
 			people = {}  # an older server sends none of these
 			people_version += 1
+			hills.clear()
 			graves = []
 			history = []
 			news = []
@@ -120,6 +129,8 @@ func apply(type: String, body: Dictionary, message_tick: int) -> void:
 			for person: Dictionary in body["people"]:
 				people[person["id"]] = person
 			people_version += 1
+		"ground":
+			hills.apply(body, island_radius)
 		"graves":
 			graves = body["graves"]
 		"history":
@@ -134,6 +145,11 @@ func apply(type: String, body: Dictionary, message_tick: int) -> void:
 func position_of(id: String) -> Vector2:
 	var villager := villagers[id]
 	return villager.from.lerp(villager.to, minf(_since_snapshot / _slide_seconds, 1.0))
+
+
+## The same spot in the 3D world, on top of the hills.
+func on_ground(spot: Vector2) -> Vector3:
+	return Vector3(spot.x, hills.height_at(spot.x, spot.y), spot.y)
 
 
 func request_speed(body: Dictionary) -> void:
@@ -182,7 +198,7 @@ func villager_on_line(from: Vector3, direction: Vector3, length := 1000.0) -> St
 	var hit := ""
 	var hit_distance := INF
 	for id in villagers:
-		var feet := Vector3(position_of(id).x, 0.0, position_of(id).y)
+		var feet := on_ground(position_of(id))
 		var points := Geometry3D.get_closest_points_between_segments(
 			from, from + direction * length, feet, feet + Vector3.UP * HEIGHT
 		)
@@ -198,7 +214,7 @@ func grave_on_line(from: Vector3, direction: Vector3, length := 1000.0) -> Dicti
 	var hit := {}
 	var hit_distance := INF
 	for grave: Dictionary in graves:
-		var foot := Vector3(grave["x"], 0.0, grave["z"])
+		var foot := on_ground(Vector2(grave["x"], grave["z"]))
 		var points := Geometry3D.get_closest_points_between_segments(
 			from, from + direction * length, foot, foot + Vector3.UP * GRAVE_HEIGHT
 		)
@@ -255,6 +271,13 @@ func _apply_snapshot(body: Dictionary, message_tick: int) -> void:
 	stores = body.get("stores", {})
 	resources = body.get("resources", {})
 	projects = body.get("projects", [])
+	fields = {}
+	for field: Dictionary in body.get("fields", []):
+		fields[field["place"]] = field["state"]
+	homes = {}
+	for home: Dictionary in body.get("houses", []):
+		homes[home["place"]] = home
+	snapshot_version += 1
 	requests = body.get("requests", [])
 	time_text = body["time_text"]
 	_apply_speed(body["speed"])

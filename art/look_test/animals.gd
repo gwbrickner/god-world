@@ -1,11 +1,26 @@
 class_name Animals
 extends RefCounted
-## Puts animals in a scene: their coat, their pose, and whether it's a hen or a rooster.
+## Puts animals in a scene: their coat, what they're doing, and whether it's a hen or a
+## rooster. The words for `doing` are in animal_moves.json.
 
 const FILE := "res://animals.json"
+## How far the feet are from the middle, ahead and behind.
+const LONG := {
+	"sheep": 0.20,
+	"dog": 0.16,
+	"cat": 0.11,
+	"rat": 0.045,
+	"goose": 0.09,
+	"chicken": 0.05,
+	"chick": 0.02,
+}
+## The most an animal leans, in degrees.
+const STEEPEST := 25.0
 
-## Each kind's coats and poses.
+## Each kind's coats.
 var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(FILE))
+
+var moves := AnimalMoves.new()
 
 var _models: ModelSet
 var _order: Array
@@ -16,7 +31,8 @@ func _init(models: ModelSet, palette: Palette) -> void:
 	_order = palette.order
 
 
-## `which` has the animal's kind, and may have its coat (a number), pose, part and scale.
+## `which` has the animal's kind, and may have its coat (a number), `doing`, part and scale.
+## `start` and `still` are like a villager's.
 func place(parent: Node3D, which: Dictionary, at: Vector3, turn := 0.0) -> Node3D:
 	var kind: String = which["kind"]
 	var model := _models.place(parent, kind, at, turn, which.get("scale", 1.0))
@@ -32,24 +48,33 @@ func place(parent: Node3D, which: Dictionary, at: Vector3, turn := 0.0) -> Node3
 		mesh.set_instance_shader_parameter("person", 1.0)
 		mesh.set_instance_shader_parameter("own", Vector4i(-1, _order.find(coat[0]), -1, -1))
 		mesh.set_instance_shader_parameter("own_accent", _order.find(coat[1]))
-	pose(model, data[kind]["poses"][which.get("pose", "stand")])
+	for lids: MeshInstance3D in model.find_children("lids_lod*", "MeshInstance3D", true, false):
+		lids.visible = false
+	var start: float = which.get("start", fposmod(at.x * 0.37 + at.z * 0.61, 1.0))
+	moves.play(model, kind, which.get("doing", "stand"), start, which.get("still", false))
 	return model
 
 
-## Turns each bone by an angle forward, or by three: forward, sideways and tilted.
-func pose(model: Node3D, wanted: Dictionary) -> void:
-	var bones: Skeleton3D = model.find_children("*", "Skeleton3D", true, false)[0]
-	for name: String in wanted:
-		if name == "down":
-			continue
-		var bone := bones.find_bone(name)
-		var turns: Array = wanted[name] if wanted[name] is Array else [wanted[name], 0.0, 0.0]
-		var bent := Basis.from_euler(
-			Vector3(deg_to_rad(turns[0]), deg_to_rad(turns[1]), deg_to_rad(turns[2]))
-		)
-		var own := bones.get_bone_global_rest(bone).basis.orthonormalized()
-		var before := own * bones.get_bone_rest(bone).basis.orthonormalized().inverse()
-		bones.set_bone_pose_rotation(
-			bone, (before.inverse() * bent * own).get_rotation_quaternion()
-		)
-	model.position.y -= float(wanted.get("down", 0.0)) * model.scale.y
+## Puts an animal on the ground there. `ground` gives the height at x and z. The animal leans with
+## the slope, so all its feet stand on it.
+func stand_on(model: Node3D, kind: String, ground: Callable, turn: float) -> void:
+	var size := model.scale
+	var at := model.position
+	var ahead := Basis(Vector3.UP, deg_to_rad(turn))
+	var long := _tilt(ground, at, ahead.z * LONG[kind])
+	var wide := _tilt(ground, at, ahead.x * LONG[kind] * 0.5)
+	ahead = Basis(wide, long.cross(wide).normalized(), long).orthonormalized()
+	var way: Vector3 = ahead.z * LONG[kind]
+	at.y = (_height(ground, at + way) + _height(ground, at - way)) * 0.5
+	model.transform = Transform3D(ahead.scaled_local(size), at)
+
+
+## Which way the ground goes there, from a little behind to a little ahead.
+func _tilt(ground: Callable, at: Vector3, way: Vector3) -> Vector3:
+	var most := tan(deg_to_rad(STEEPEST)) * way.length()
+	var rise := (_height(ground, at + way) - _height(ground, at - way)) * 0.5
+	return (way + Vector3.UP * clampf(rise, -most, most)).normalized()
+
+
+func _height(ground: Callable, at: Vector3) -> float:
+	return ground.call(at.x, at.z)

@@ -71,6 +71,10 @@
           "description": "the whole village"
         }
       }
+    },
+    "push_at_night": {
+      "type": "boolean",
+      "description": "#312: with `push`: also in the hours when the watcher is otherwise quiet. Only for what's very rare."
     }
   },
   "dependentRequired": {
@@ -79,6 +83,9 @@
     ],
     "memory": [
       "hears"
+    ],
+    "push_at_night": [
+      "push"
     ]
   },
   "allOf": [

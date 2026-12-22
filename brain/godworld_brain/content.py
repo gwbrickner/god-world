@@ -44,6 +44,13 @@ def load_deep_factor() -> int:
     return int(json.loads((CONTENT / "config/world.json").read_text())["thinking"]["deep_factor"])
 
 
+@functools.cache
+def load_eras() -> dict[str, tuple[str, str]]:
+    """What each era is called in a sentence, and how its people see the world, by id."""
+    eras = [json.loads(path.read_text()) for path in sorted((CONTENT / "eras").glob("*.json"))]
+    return {era["id"]: (era["label"].lower(), era["prompt"]) for era in eras}
+
+
 def load_orders() -> dict[str, Order]:
     """The things villagers can be ordered to do, by id."""
     orders = [json.loads(path.read_text()) for path in sorted((CONTENT / "orders").glob("*.json"))]

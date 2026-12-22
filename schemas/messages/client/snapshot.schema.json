@@ -556,6 +556,36 @@
         "maximum": 20
       },
       "description": "phase 7.5 (#347): place id of a store -> how many cats live there. Left out without any."
+    },
+    "era": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "label"
+      ],
+      "description": "phase 8 (#312): the village's era. Left out by older sims.",
+      "properties": {
+        "id": {
+          "$ref": "../common.schema.json#/$defs/content_id"
+        },
+        "label": {
+          "$ref": "../common.schema.json#/$defs/line"
+        }
+      }
+    },
+    "festival": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "until_tick"
+      ],
+      "description": "phase 8 (#312): only while the village celebrates a new era.",
+      "properties": {
+        "until_tick": {
+          "$ref": "../common.schema.json#/$defs/tick"
+        }
+      }
     }
   }
 }
