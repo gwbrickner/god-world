@@ -169,6 +169,15 @@ func use_models(library: ModelLibrary) -> void:
 	_drawn_graves = []
 
 
+## For portraits: the kit that people are made from, or null, and the colours.
+func kit() -> ModelLibrary.People:
+	return _library.people()
+
+
+func palette() -> ModelLibrary.Materials.Palette:
+	return _library.materials().palette
+
+
 ## The villager drawn at a point on the screen, or "".
 func villager_at(screen_position: Vector2) -> String:
 	return _model.villager_on_line(

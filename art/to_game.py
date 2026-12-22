@@ -81,6 +81,7 @@ CLASSES = {
     "GestureLayer": "gesture_layer",
     "Poser": "poser",
     "Feet": "feet",
+    "Frames": "frames",
     "Lead": "lead",
     "Mood": "mood",
     "Scaffolding": "scaffolding",

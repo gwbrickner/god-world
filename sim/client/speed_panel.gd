@@ -5,6 +5,7 @@ extends VBoxContainer
 ## A `set_speed` body to send.
 signal chosen(body: Dictionary)
 
+const Cozy := preload("res://client/cozy.gd")
 const ViewModel := preload("res://client/view_model.gd")
 
 const MAX_DAYS := 40
@@ -21,12 +22,11 @@ var _is_fast_toggled := false
 
 
 func _init() -> void:
-	normal.text = "Normal"
-	fast.text = "Fast-forward"
-	fast.tooltip_text = "Stays on until you turn it off"
-	morning.text = "Until morning"
-	season.text = "Until next season"
-	for_days.text = "Days"
+	Cozy.give_icon(normal, "speeds", "normal", "Normal speed")
+	Cozy.give_icon(fast, "speeds", "fast", "Fast-forward, until you turn it off")
+	Cozy.give_icon(morning, "speeds", "until_morning", "Fast-forward until morning")
+	Cozy.give_icon(season, "speeds", "until_season", "Fast-forward until the next season")
+	Cozy.give_icon(for_days, "speeds", "days", "Fast-forward for so many days")
 	days.min_value = 1
 	days.max_value = MAX_DAYS
 	days.value = 1
@@ -38,14 +38,17 @@ func _init() -> void:
 	season.pressed.connect(_choose_until.bind({"next": "season"}))
 	for_days.pressed.connect(_on_days_pressed)
 	var buttons := HBoxContainer.new()
+	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
 	for control: Control in [normal, fast, morning, season, days, for_days]:
 		if control is Button:
 			control.focus_mode = Control.FOCUS_NONE
 		buttons.add_child(control)
-	_label.add_theme_color_override("font_outline_color", Color.BLACK)
+	_label.theme_type_variation = Cozy.ON_WOOD
+	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_label.add_theme_color_override("font_outline_color", Cozy.INK)
 	_label.add_theme_constant_override("outline_size", 6)
-	add_child(_label)
 	add_child(buttons)
+	add_child(_label)
 
 
 func show_speed(model: ViewModel) -> void:
@@ -53,6 +56,8 @@ func show_speed(model: ViewModel) -> void:
 	normal.set_pressed_no_signal(model.speed["mode"] == "normal")
 	fast.set_pressed_no_signal(_is_fast_toggled)
 	_label.text = text_for(model)
+	# At normal speed the buttons say enough.
+	_label.visible = model.speed["mode"] != "normal" or not model.requested_speed.is_empty()
 
 
 ## For example "Fast-forward until spring day 2, year 1, 06:00".

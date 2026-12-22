@@ -3,11 +3,14 @@ extends Node
 ## Click a villager to inspect them, click elsewhere to close the inspector.
 
 const ChronicleWindow := preload("res://client/chronicle_window.gd")
+const ClockSign := preload("res://client/clock_sign.gd")
 const CommandBox := preload("res://client/command_box.gd")
+const Cozy := preload("res://client/cozy.gd")
 const Connection := preload("res://client/connection.gd")
 const Inspector := preload("res://client/inspector.gd")
 const IslandView := preload("res://client/island_view.gd")
 const People := preload("res://client/people.gd")
+const Portraits := preload("res://client/portraits.gd")
 const RecapBox := preload("res://client/recap_box.gd")
 const RequestPanel := preload("res://client/request_panel.gd")
 const SpeedPanel := preload("res://client/speed_panel.gd")
@@ -21,6 +24,9 @@ const SAVE_SECONDS := 30.0
 const DEFAULT_ADDRESS := "godworld-dev:8770"
 const SETTINGS_PATH := "user://client.cfg"
 
+## From every window to the edge of the app's.
+const EDGE := 14.0
+
 const HELP := (
 	"WASD fly · Q/E down, up · Shift faster · right-drag look · wheel zoom\n"
 	+ "click a villager or a grave · Enter to give a command · C for the chronicle"
@@ -29,17 +35,20 @@ const HELP := (
 var model := ViewModel.new()
 var connection := Connection.new()
 var inspector := Inspector.new()
+var clock := ClockSign.new()
 var speed_panel := SpeedPanel.new()
 var command_box := CommandBox.new()
 var village_column := VillageColumn.new()
 var chronicle := ChronicleWindow.new()
 var recap_box := RecapBox.new()
 var view := IslandView.new(model)
+var portraits := Portraits.new(view)
 
 ## Opens a web page. A test puts its own here.
 var open_page: Callable = OS.shell_open
 
 var _settings_path: String
+var _theme := Cozy.theme()
 var _status := Label.new()
 var _address := LineEdit.new()
 var _address_row := HBoxContainer.new()
@@ -73,6 +82,8 @@ func _init(address := "", settings_path := SETTINGS_PATH) -> void:
 
 func _ready() -> void:
 	add_child(view)
+	add_child(portraits)
+	village_column.requests.portraits = portraits
 	add_child(_build_panels())
 
 
@@ -86,13 +97,16 @@ func _process(delta: float) -> void:
 	inspector.show_villager(model)
 	chronicle.show_chronicle(model)
 	recap_box.show_recap(model)
+	clock.show_time(model)
 	speed_panel.show_speed(model)
-	speed_panel.visible = connection.is_open()
+	for part: Control in [clock, speed_panel]:
+		part.visible = connection.is_open()
 	village_column.visible = connection.is_open()
 	village_column.show_village(model)
 	command_box.show_commands(model)
 	command_box.visible = connection.is_open()
 	_address_row.visible = not connection.is_open()
+	_status.visible = not connection.is_open()  # the sign has the time
 	if not connection.address.is_empty():
 		_status.text = status_text()
 
@@ -228,8 +242,10 @@ func _ask_for_details() -> void:
 func _build_panels() -> CanvasLayer:
 	var layer := CanvasLayer.new()
 	var top := VBoxContainer.new()
-	top.position = Vector2(16.0, 12.0)
-	_status.add_theme_font_size_override("font_size", 20)
+	top.position = Vector2(EDGE, EDGE)
+	_status.theme_type_variation = Cozy.TITLE_ON_WOOD
+	_status.add_theme_color_override("font_outline_color", Cozy.INK)
+	_status.add_theme_constant_override("outline_size", 6)
 	_address.custom_minimum_size.x = 260.0
 	_address.text_submitted.connect(use_address)
 	var button := Button.new()
@@ -238,28 +254,47 @@ func _build_panels() -> CanvasLayer:
 	button.pressed.connect(func() -> void: use_address(_address.text))
 	_address_row.add_child(_address)
 	_address_row.add_child(button)
-	top.add_child(_status)
-	top.add_child(_address_row)
-	top.add_child(speed_panel)
-	top.add_child(village_column)
+	for part: Control in [_status, _address_row, village_column]:
+		top.add_child(part)
 
-	var help := Label.new()
-	help.text = HELP
-	help.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
-	help.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	help.offset_left = 16.0
-	help.offset_bottom = -12.0
+	var middle := VBoxContainer.new()
+	middle.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	middle.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	middle.offset_top = EDGE
+	clock.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	middle.add_child(clock)
+	middle.add_child(speed_panel)
+
 	command_box.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	command_box.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	command_box.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	command_box.offset_left = -CommandBox.WIDTH / 2.0
-	command_box.offset_right = CommandBox.WIDTH / 2.0
-	command_box.offset_top = -76.0
-	command_box.offset_bottom = -76.0  # above the help, which it could overlap
-
-	for text: Label in [_status, help]:
-		text.add_theme_color_override("font_outline_color", Color.BLACK)
-		text.add_theme_constant_override("outline_size", 6)
-	for panel: Control in [top, inspector, command_box, help, chronicle, recap_box]:
+	command_box.offset_bottom = -EDGE
+	for panel: Control in [
+		top, middle, inspector, command_box, _build_help(), chronicle, recap_box
+	]:
+		panel.theme = _theme
 		layer.add_child(panel)
 	return layer
+
+
+## The keys, behind a small button in the corner.
+func _build_help() -> Control:
+	var rows := VBoxContainer.new()
+	rows.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	rows.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	rows.offset_left = EDGE
+	rows.offset_bottom = -EDGE
+	var paper := PanelContainer.new()
+	paper.visible = false
+	var help := Label.new()
+	help.text = HELP
+	paper.add_child(help)
+	var button := Button.new()
+	button.text = "?"
+	button.tooltip_text = "Keys"
+	button.focus_mode = Control.FOCUS_NONE
+	button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	button.pressed.connect(func() -> void: paper.visible = not paper.visible)
+	rows.add_child(paper)
+	rows.add_child(button)
+	return rows

@@ -1,0 +1,87 @@
+extends SceneTree
+## The whole PC app with all its windows, on a small world of its own in the same program, with
+## something in every window. For looking at the windows on a real screen.
+##
+##   godot --path sim -s "$PWD/tests/sim/windows_show.gd"
+##   godot --path sim -s "$PWD/tests/sim/windows_show.gd" -- --shots <folder>
+##
+## The second one takes pictures of the app as it opens and with its windows open, and quits.
+## Add `--resolution 1920x1080` before the `-s` for another size.
+
+const BrainLink := preload("res://brain_link.gd")
+const Client := preload("res://client/client.gd")
+const ClientServer := preload("res://client_server.gd")
+const Commands := preload("res://commands.gd")
+const Construction := preload("res://construction.gd")
+const Content := preload("res://content.gd")
+const NewWorld := preload("res://new_world.gd")
+const Speed := preload("res://speed.gd")
+const World := preload("res://world.gd")
+
+const SETTINGS := "user://windows_show.cfg"
+const RECAP := "Mira and Tom finished the storehouse, and Elsie learned to fish. It rained a lot."
+
+var _world: World
+var _server: ClientServer
+var _commands: Commands
+var _client: Client
+var _until_step := 0.0
+
+
+func _init() -> void:
+	_world = NewWorld.create(Content.load_object("config", "world"))
+	NewWorld.populate(_world)
+	for i in 180:
+		_world.step()
+	var site := Construction.begin(
+		"storehouse", Construction.find_site("storehouse", null, _world), _world
+	)
+	site.project["minutes"] = 480.0
+	var asked := {"building": "house", "near": null, "reason": "We sleep on top of each other."}
+	_world.requests.ask_for(_world.entities["mira"], asked, _world)
+	_world.requests.post_idea(_world.entities["ana"], "a windmill", "My arms hurt.", _world)
+	_world.chronicle.keep(1, "wedding", "Mira and Tom got married", ["mira", "tom"])
+	_world.chronicle.add_news(1, "A wedding by the well, and everybody danced.")
+	_server = ClientServer.new(4.0, Speed.new({"idle": 15, "normal": 5, "fast": 0.8}))
+	_server.listen(0)
+	_commands = Commands.new(_server, BrainLink.new())
+	DirAccess.remove_absolute(SETTINGS)
+	_client = Client.new("127.0.0.1:%d" % _server.port(), SETTINGS)
+	root.add_child(_client)
+	var arguments := OS.get_cmdline_user_args()
+	if "--shots" in arguments:
+		_take(arguments[arguments.find("--shots") + 1])
+
+
+func _process(delta: float) -> bool:
+	_until_step -= delta
+	if _until_step <= 0.0:
+		_until_step = 5.0
+		_world.step()
+	_server.poll(_world)
+	return false
+
+
+func _take(folder: String) -> void:
+	while _client.model.tick < 0:
+		await process_frame
+	await _shot(folder, "opening")
+	_client.village_column.village.more.button_pressed = true
+	_client.village_column.ask.button_pressed = true
+	_client.select("mira")
+	await _shot(folder, "village")
+	_client.village_column.village.more.button_pressed = false
+	_client.village_column.ask.button_pressed = false
+	_client.chronicle.toggle()
+	_client.model.recap = RECAP
+	_client.command_box.open()
+	await _shot(folder, "chronicle")
+	quit()
+
+
+func _shot(folder: String, name: String) -> void:
+	await create_timer(1.0).timeout
+	for i in 6:
+		await process_frame
+	root.get_texture().get_image().save_png(folder.path_join("%s.png" % name))
+	print("saved ", name)
