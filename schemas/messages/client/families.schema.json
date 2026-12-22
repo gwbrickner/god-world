@@ -95,7 +95,8 @@
               "cause": {
                 "enum": [
                   "old_age",
-                  "hunger"
+                  "hunger",
+                  "sickness"
                 ]
               }
             }

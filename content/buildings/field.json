@@ -19,6 +19,7 @@
   ],
   "place": {
     "provides": [],
-    "grows": "food"
+    "grows": "food",
+    "food_source": "crops"
   }
 }

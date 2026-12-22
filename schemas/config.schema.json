@@ -31,7 +31,9 @@
     "trades",
     "techs",
     "tiredness",
-    "accidents"
+    "accidents",
+    "sickness",
+    "diet"
   ],
   "properties": {
     "id": {
@@ -1045,6 +1047,126 @@
           "minimum": 1,
           "maximum": 100,
           "description": "how many times as fast they mend with a healer there"
+        }
+      }
+    },
+    "sickness": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "on",
+        "start_chance_per_day",
+        "winter_factor",
+        "poor_diet_factor",
+        "varied_diet_factor",
+        "house_chance",
+        "talk_chance",
+        "days",
+        "healer_factor",
+        "immune_days",
+        "weak_death_chance"
+      ],
+      "description": "phase 7.5 (#317, decision 0046): ordinary sickness. Chances are per villager per day, checked once at waking time. Placeholders.",
+      "properties": {
+        "on": {
+          "type": "boolean"
+        },
+        "start_chance_per_day": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "winter_factor": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "poor_diet_factor": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "varied_diet_factor": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "house_chance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "from each sick person in the same house"
+        },
+        "talk_chance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "from each sick person they talked to that day"
+        },
+        "days": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "how long it lasts"
+        },
+        "healer_factor": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 100,
+          "description": "how many times as fast they mend with a healer there"
+        },
+        "immune_days": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000
+        },
+        "weak_death_chance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "per day, only for someone sick who is also starving or in their last illness"
+        }
+      }
+    },
+    "diet": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "days",
+        "poor_share",
+        "varied_sources",
+        "varied_share",
+        "min_baskets"
+      ],
+      "description": "phase 7.5 (#317, decision 0046): how varied the last days' food was, by food_source. Placeholders.",
+      "properties": {
+        "days": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "poor_share": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "at least this share from one source is a poor diet"
+        },
+        "varied_sources": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "varied_share": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "each of varied_sources needs at least this share"
+        },
+        "min_baskets": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000,
+          "description": "under this many known ones the diet counts neither way"
         }
       }
     }
