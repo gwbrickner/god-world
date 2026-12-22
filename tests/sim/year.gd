@@ -3,7 +3,7 @@ extends SceneTree
 ## decision 0046). Not a test: it takes minutes. Run it with the hazard on and off.
 ##
 ##   godot --headless --path sim -s <this file> -- <game years> '<changes to the config>'
-##       [<any word, for other luck> [<villagers, 15 without it>]]
+##       [<any word, for other luck> [<villagers, 15 without it> [<days of food to start with>]]]
 ##
 ## The changes are JSON, like '{"accidents": {"on": false}}'.
 
@@ -31,6 +31,8 @@ func _initialize() -> void:
 	)
 	var world: RefCounted = village.world
 	_at_first = world.entities_of("villager").size()
+	if args.size() > 4:
+		_stock_up(args[4].to_float(), world)
 	world.died.connect(
 		func(_w: RefCounted, one: Dictionary, _m: Array) -> void: _add(_deaths, one["cause"])
 	)
@@ -106,6 +108,18 @@ func _initialize() -> void:
 	)
 	society.report(world)
 	quit()
+
+
+## As if they had been here for a while.
+static func _stock_up(days: float, world: RefCounted) -> void:
+	var more := roundi(maxf(days - world.farming.days_of_food(world), 0.0) * _eaten_a_day(world))
+	for counts: Dictionary in [world.entities["food_store"].stock, world.stores.made]:
+		counts["food"] = counts.get("food", 0) + more
+
+
+static func _eaten_a_day(world: RefCounted) -> float:
+	var there: int = world.stores.totals(world).get("food", 0)
+	return there / maxf(world.farming.days_of_food(world), 0.01)
 
 
 static func _add(to: Dictionary, what: String) -> void:
