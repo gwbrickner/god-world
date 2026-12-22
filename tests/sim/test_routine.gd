@@ -32,6 +32,7 @@ func _world(start_minute: int) -> World:
 	config["walk_speed"] = 60
 	config["talk_radius"] = 3
 	config["talk_minutes"] = 20
+	config["light"]["on"] = false  # early nights are in test_light.gd
 	config["thinking"]["villagers_per_scholar"] = 1000  # nobody here is off to work
 	var world := World.new(config)
 	var needs: Array[Dictionary] = [

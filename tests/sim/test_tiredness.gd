@@ -42,7 +42,7 @@ func test_the_day_is_counted_and_added_up_once_in_the_morning() -> void:
 	for i in DAY - 1:
 		_world.step()
 	assert_between(_tom.minutes_worked, 6 * 60, 9 * 60)
-	assert_between(_tom.minutes_slept, 6 * 60, 8 * 60)
+	assert_between(_tom.minutes_slept, 6 * 60, 9 * 60)  # without lamp oil, bed is at 21:30
 
 
 func test_long_days_add_up_and_sleep_pays_back() -> void:
