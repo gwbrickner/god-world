@@ -1,0 +1,193 @@
+{
+  "medieval": {
+    "bakery": {
+      "files": [
+        "bakery"
+      ],
+      "stages": [
+        "foundation",
+        "walls",
+        "oven",
+        "roof"
+      ]
+    },
+    "berry_bushes": {
+      "files": [
+        "berry_bushes"
+      ],
+      "states": [
+        "full",
+        "half",
+        "low"
+      ],
+      "amount": 60
+    },
+    "building_site": {
+      "files": [
+        "building_site"
+      ]
+    },
+    "clay_pit": {
+      "files": [
+        "clay_pit"
+      ],
+      "states": [
+        "full",
+        "half",
+        "low"
+      ],
+      "amount": 150
+    },
+    "drying_rack": {
+      "files": [
+        "drying_rack"
+      ],
+      "stages": [
+        "frame",
+        "racks"
+      ]
+    },
+    "field": {
+      "files": [
+        "field"
+      ],
+      "stages": [
+        "cleared ground",
+        "fence",
+        "turned soil"
+      ],
+      "states": [
+        "cleared ground",
+        "planted",
+        "growing",
+        "ripe"
+      ]
+    },
+    "fishing_spot": {
+      "files": [
+        "fishing_spot"
+      ],
+      "states": [
+        "full",
+        "half",
+        "low"
+      ],
+      "amount": 80
+    },
+    "grave": {
+      "files": [
+        "grave",
+        "grave_02",
+        "grave_03"
+      ]
+    },
+    "house": {
+      "files": [
+        "house",
+        "house_02",
+        "house_03",
+        "house_04",
+        "house_05",
+        "house_06",
+        "house_07",
+        "house_08"
+      ],
+      "stages": [
+        "foundation",
+        "walls",
+        "roof"
+      ]
+    },
+    "mushroom_glade": {
+      "files": [
+        "mushroom_glade"
+      ],
+      "states": [
+        "full",
+        "half",
+        "low"
+      ],
+      "amount": 60
+    },
+    "nut_trees": {
+      "files": [
+        "nut_trees"
+      ],
+      "states": [
+        "full",
+        "half",
+        "low"
+      ],
+      "amount": 60
+    },
+    "ore_outcrop": {
+      "files": [
+        "ore_outcrop"
+      ],
+      "states": [
+        "full",
+        "half",
+        "low"
+      ],
+      "amount": 80
+    },
+    "quarry_1": {
+      "files": [
+        "quarry_1"
+      ],
+      "states": [
+        "full",
+        "half",
+        "low"
+      ],
+      "amount": 400
+    },
+    "reed_bed": {
+      "files": [
+        "reed_bed"
+      ],
+      "states": [
+        "full",
+        "half",
+        "low"
+      ],
+      "amount": 120
+    },
+    "shell_beach": {
+      "files": [
+        "shell_beach"
+      ],
+      "states": [
+        "full",
+        "half",
+        "low"
+      ],
+      "amount": 70
+    },
+    "storehouse": {
+      "files": [
+        "storehouse"
+      ],
+      "stages": [
+        "foundation",
+        "walls",
+        "roof"
+      ]
+    },
+    "well": {
+      "files": [
+        "well"
+      ]
+    },
+    "workshop": {
+      "files": [
+        "workshop"
+      ],
+      "stages": [
+        "foundation",
+        "walls",
+        "roof"
+      ]
+    }
+  }
+}

@@ -1,0 +1,121 @@
+{
+  "constant": {
+    "wall_lit": "#FCEBC4",
+    "wall_shaded": "#DDB87E",
+    "timber": "#6E4527",
+    "dark_wood": "#5B3820",
+    "roof": "#E07B39",
+    "roof_edge": "#B04F22",
+    "stone": "#A9A7A6",
+    "path": "#E8C98A",
+    "clothes_warm": "#BF3A2B",
+    "clothes_cool": "#2F7F93",
+    "lamplight": "#FFD267",
+    "snow": "#FBFDFE"
+  },
+  "people": {
+    "skin_1": "#F6D3B0",
+    "skin_2": "#E8B888",
+    "skin_3": "#CC9060",
+    "skin_4": "#9E673F",
+    "skin_5": "#7D5136",
+    "hair_1": "#D8A74E",
+    "hair_2": "#AE5529",
+    "hair_3": "#6E4527",
+    "hair_4": "#3B2B24",
+    "hair_elder": "#B8B1A8",
+    "eyes": "#2E1F1A"
+  },
+  "weather": {
+    "rain": "#6F8794",
+    "dusk": "#F28A3C"
+  },
+  "hours": {
+    "noon": {
+      "sun": "#FFF1E0",
+      "above": "#BFC0DE",
+      "below": "#EACB9E",
+      "sky": "#C6E8E4",
+      "tint": "#C6E8E4"
+    },
+    "dusk": {
+      "sun": "#FFA35C",
+      "above": "#B196C4",
+      "below": "#E0A070",
+      "sky": "#F9A766",
+      "tint": "#F28A3C"
+    },
+    "night": {
+      "sun": "#9DB6EE",
+      "above": "#4E66AE",
+      "below": "#39497E",
+      "sky": "#1F2F5E",
+      "tint": "#3A55A5"
+    }
+  },
+  "seasons": {
+    "spring": {
+      "sky": "#DDF0EA",
+      "far_hills": "#D3E3A6",
+      "near_hills": "#AFD07A",
+      "grass": "#93C15C",
+      "leaves": "#64A54B",
+      "second_leaf": "#F59DA8"
+    },
+    "summer": {
+      "sky": "#C6E8E4",
+      "far_hills": "#BBD88C",
+      "near_hills": "#93C160",
+      "grass": "#6FAE4B",
+      "leaves": "#3F7F3C",
+      "second_leaf": "#4F9145"
+    },
+    "autumn": {
+      "sky": "#D2E4EA",
+      "far_hills": "#D8C386",
+      "near_hills": "#DDB34C",
+      "grass": "#99AB50",
+      "leaves": "#DB642C",
+      "second_leaf": "#B9362C"
+    },
+    "winter": {
+      "sky": "#CFE3EF",
+      "far_hills": "#B9D1E1",
+      "near_hills": "#D6E5EE",
+      "grass": "#F1F6F9",
+      "leaves": "#3E6B55"
+    }
+  },
+  "order": [
+    "wall_lit",
+    "wall_shaded",
+    "timber",
+    "dark_wood",
+    "roof",
+    "roof_edge",
+    "stone",
+    "path",
+    "clothes_warm",
+    "clothes_cool",
+    "lamplight",
+    "snow",
+    "skin_1",
+    "skin_2",
+    "skin_3",
+    "skin_4",
+    "skin_5",
+    "hair_1",
+    "hair_2",
+    "hair_3",
+    "hair_4",
+    "hair_elder",
+    "eyes",
+    "sky",
+    "far_hills",
+    "near_hills",
+    "grass",
+    "leaves",
+    "second_leaf",
+    "green"
+  ]
+}
