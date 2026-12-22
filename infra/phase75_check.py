@@ -67,6 +67,10 @@ FEATURES = {
 }
 
 
+# These need a model, or a village that may grow, so the usual runs can't show them. Staging can.
+NOT_IN_THESE_RUNS = ("weddings", "births", "newcomers")
+
+
 @dataclass
 class Run:
     name: str
@@ -81,6 +85,11 @@ def read_run(name: str, log: str) -> Run:
     return run
 
 
+def turned_off(changes: dict) -> bool:
+    """Whether a run had something switched off, so that it isn't the whole Living world."""
+    return any(turned_off(value) if isinstance(value, dict) else value is False for value in changes.values())
+
+
 def problems(runs: list[Run], people: Iterable[int], seeds: Iterable[str], years: float) -> list[str]:
     """What makes the check fail."""
     found = []
@@ -91,7 +100,11 @@ def problems(runs: list[Run], people: Iterable[int], seeds: Iterable[str], years
             found.append(f"{run.name}: the village died out")
         if run.errors:
             found.append(f"{run.name}: {len(run.errors)} script errors, the first: `{run.errors[0][:200]}`")
-    done = {(run.data["people"][0], run.data["seed"]) for run in runs if run.data and run.data["years"] >= years}
+    done = {
+        (run.data["people"][0], run.data["seed"])
+        for run in runs
+        if run.data and run.data["years"] >= years and not turned_off(run.data["changes"])
+    }
     for count in people:
         for seed in seeds:
             if (count, seed) not in done:
@@ -104,15 +117,17 @@ def report(runs: list[Run], found: list[str]) -> str:
     out = [
         "## Phase 7.5 check, the Living world (no model)",
         "",
-        "| People | Seed | Years | At the end | Deaths | Lowest food in days, each year | Animals | ms per tick |",
-        "| --- | --- | --- | --- | --- | --- | --- | --- |",
+        "| People | Seed | Years | At the end | Deaths | Lowest food in days, each year | Animals | ms per tick "
+        "| Changed |",
+        "| --- | --- | --- | --- | --- | --- | --- | --- | --- |",
     ]
     for data in done:
         deaths = ", ".join(f"{n} {cause}" for cause, n in sorted(data["deaths"].items())) or "none"
         food = ", ".join(f"{days:g}" for days in data["lowest_food"])
         out.append(
             f"| {data['people'][0]} | {data['seed']} | {data['years']:g} | {data['people'][1]} | {deaths} "
-            f"| {food} | {data['animals']} | {data['ms_per_tick']:g} |"
+            f"| {food} | {data['animals']} | {data['ms_per_tick']:g} "
+            f"| {json.dumps(data['changes']) if data['changes'] else 'nothing'} |"
         )
     out += ["", "The richest home at the end of each year, as so many times the middle one, and children born into"]
     out += ["a home with days of work to pay back:", ""]
@@ -126,9 +141,11 @@ def report(runs: list[Run], found: list[str]) -> str:
     for feature, kinds in FEATURES.items():
         counts = [sum(Counter(d["happened"])[kind] for kind in kinds) for d in done]
         out.append(f"| {feature} | {' | '.join(map(str, counts))} |")
-        if not any(counts):
+        if not any(counts) and feature not in NOT_IN_THESE_RUNS:
             never.append(feature)
     out += ["", f"⚠️ Never seen: {', '.join(never)}." if never else "Every feature showed up at least once.", ""]
+    missing = ", ".join(NOT_IN_THESE_RUNS)
+    out += [f"These runs can't show {missing}: they need the model, or a village that grows.", ""]
     out += [f"- ❌ {line}" for line in found]
     out.append("\n**Some parts failed.**" if found else "**All parts passed.**")
     return "\n".join(out)
