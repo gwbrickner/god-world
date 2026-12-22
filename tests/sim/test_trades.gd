@@ -88,17 +88,17 @@ func test_practice_makes_them_faster() -> void:
 	_tom.job = "woodcutter"
 	_tom.activity = "work"
 	_tom.task = {"id": "gather", "target": "forest_1", "until_tick": 0}
-	assert_eq(_world.routine.work_pace(_tom), 1.0)
+	assert_eq(_world.routine.work_pace(_tom, _world), 1.0)
 	_tom.practice_days = 20
-	assert_eq(_world.routine.work_pace(_tom), 1.25)
+	assert_eq(_world.routine.work_pace(_tom, _world), 1.25)
 	_tom.practice_days = 90
-	assert_eq(_world.routine.work_pace(_tom), 1.5)
+	assert_eq(_world.routine.work_pace(_tom, _world), 1.5)
 	assert_eq(trades.practice_of(_tom), 1.0)
 	_tom.job = "stonecutter"
-	assert_eq(_world.routine.work_pace(_tom), 1.0, "only at their own trade")
+	assert_eq(_world.routine.work_pace(_tom, _world), 1.0, "only at their own trade")
 	_tom.job = "woodcutter"
 	_tom.task["id"] = "build"
-	assert_eq(_world.routine.work_pace(_tom), 1.0)
+	assert_eq(_world.routine.work_pace(_tom, _world), 1.0)
 
 
 func test_a_day_at_the_trade_counts_once() -> void:

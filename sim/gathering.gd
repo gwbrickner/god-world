@@ -51,7 +51,7 @@ static func step(
 		return not is_time_up and spot.has_some() and _go(villager, task, spot, world)
 
 	if here == spot:
-		var pace: float = 1.0 if world.routine == null else world.routine.work_pace(villager)
+		var pace: float = 1.0 if world.routine == null else world.routine.work_pace(villager, world)
 		work_a_minute(villager, task, spot, pace, world)
 	if is_time_up or not spot.has_some() or not _has_room(villager, item):
 		return not villager.carrying.is_empty() and _go_to_store(villager, task, world)

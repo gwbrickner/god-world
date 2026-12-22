@@ -59,6 +59,7 @@ const Relationships := preload("res://relationships.gd")
 const Routine := preload("res://routine.gd")
 const Tools := preload("res://tools.gd")
 const SelfBuild := preload("res://self_build.gd")
+const Techs := preload("res://techs.gd")
 const Stores := preload("res://stores.gd")
 const Villager := preload("res://villager.gd")
 
@@ -93,6 +94,7 @@ var courting: Courting
 var births: Births
 var farming: Farming
 var self_build: SelfBuild
+var techs: Techs
 
 var tools: Tools
 
@@ -138,6 +140,7 @@ func _init(config: Dictionary) -> void:
 	births = Births.new(config)
 	farming = Farming.new(config)
 	self_build = SelfBuild.new(config)
+	techs = Techs.new(config)
 	tools = Tools.new(config["economy"])
 	pushback = Pushback.new(config["pushback"])
 	# Not `Place.new` itself: that doesn't compile in an exported release (#98).
@@ -171,6 +174,7 @@ func step() -> void:
 	requests.step(self)
 	if routine != null:
 		routine.step(self)
+	techs.step(self)
 	if calendar.minute_of_day(_tick) == 0:
 		midnight.emit(self)
 
@@ -307,6 +311,7 @@ func restore(saved: Dictionary) -> String:
 	chronicle.load_rows(saved.get("chronicle", []))
 	chronicle.load_history(saved.get("history", []))
 	chronicle.load_news(saved.get("news", []))
+	techs.load_rows(saved.get("techs", []))
 	self_build.is_on = saved.get("self_build_on", self_build.is_on)  # new in #302
 	return ""
 

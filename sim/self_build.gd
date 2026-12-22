@@ -72,7 +72,7 @@ func _start_one(world: RefCounted) -> void:
 	if own.size() >= _max_projects:
 		return
 	var coming := going_up.map(func(site: Place) -> String: return site.building)
-	for need: Dictionary in VillageNeeds.find(Construction.known(), world):
+	for need: Dictionary in VillageNeeds.find(Construction.known(world), world):
 		if need["building"] in coming or not is_theirs(need["building"], world):
 			continue
 		if _start(need["building"], need["near"], world):
