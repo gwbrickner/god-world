@@ -101,11 +101,14 @@ func test_butterflies_are_over_flowers_and_not_too_many() -> void:
 			if plant.kind in _view._plants.BLOOMS:
 				flowers.append(plant.at)
 	for spots: Array in places[0]:
-		assert_has(flowers, spots[0])
+		assert_true(Vector2(spots[0].x, spots[0].z) in flowers)
 		for other: Array in places[0]:
 			if other != spots:
 				assert_gt(spots[0].distance_to(other[0]), 15.9)
 	assert_between(places[1].size(), 3, 9)
+	assert_between(places[2].size(), 3, 5, "fish")
+	for at: Vector3 in places[2]:
+		assert_lt(_model.hills.height_at(at.x, at.z), at.y - 0.3)
 	var nodes := _view._alive._nodes.duplicate()
 	_view._alive.settle(_view._plants)
 	assert_eq(_view._alive._nodes, nodes, "nothing starts again for no reason")
@@ -232,3 +235,55 @@ func test_prints_end_where_a_puddle_begins() -> void:
 
 func _body(more := {}) -> Dictionary:
 	return {"time_text": SUMMER, "speed": SPEED, "villagers": []}.merged(more, true)
+
+
+func _raise(cells: Array, height: int) -> void:
+	var changed := cells.map(func(cell: int) -> Array: return [cell, height, 0, false])
+	_model.apply("ground", {"changed": changed}, _model.tick)
+
+
+func test_a_hill_grows_without_making_anything_anew() -> void:
+	var house := {"id": "home", "label": "", "x": 1.0, "z": 1.0, "radius": 4, "building": "house"}
+	house = house.merged({"provides": ["sleep"], "w": 6, "d": 5})
+	var body := {"island_radius": 60.0, "places": [house], "villagers": []}
+	_model.apply("world_static", body, 0)
+	_meadow({"gifts": [{"id": "g", "x": 2.0, "z": 2.0, "item": "wood", "count": 3}]})
+	var ground: Node = _view._ground
+	var squares := _view._plants._drawn.duplicate(true)
+	var land: ImageTexture = _view._land
+	var before: float = _view.place_shapes["home"].position.y
+	_raise([1829, 1830, 1831, 1889, 1890, 1891], 120)
+	for i in 30:
+		_view._process(0.1)
+		if i == 24:
+			var half: float = _view.place_shapes["home"].position.y
+			assert_between(half, before + 0.3, before + 0.7, "on its way")
+	for i in 40:
+		_view._process(0.1)
+	assert_almost_eq(_view.place_shapes["home"].position.y, 1.2, 0.02)
+	assert_almost_eq(_view.gifts.shapes["g"].position.y, 1.2, 0.05)
+	assert_eq(_view._ground, ground)
+	assert_eq(_view._land, land, "the same picture, with other heights")
+	_view._plants.finish()
+	assert_eq(_view._plants._drawn, squares, "plants go along in their shader")
+
+
+func test_a_hill_is_there_at_once_in_fast_speed() -> void:
+	_meadow({"speed": {"mode": "fast", "until_tick": null, "until_text": null}})
+	_raise([1830], 150)
+	assert_almost_eq(_model.hills.height_at(1.0, 1.0), 1.5, 0.001)
+
+
+func test_only_a_new_forest_shoots_up() -> void:
+	var there := func(places: Array) -> void:
+		var body := {"island_radius": 60.0, "places": places, "villagers": []}
+		_model.apply("world_static", body, _model.tick)
+		_snapshot()
+	there.call([_forest("forest_1", 20.0)])
+	assert_eq(_view._growing(), 0, "it was there before")
+	there.call([_forest("forest_1", 20.0), _forest("forest_2", -20.0)])
+	assert_eq(_view._growing(), 1)
+
+
+func _forest(id: String, x: float) -> Dictionary:
+	return {"id": id, "label": "", "x": x, "z": 0.0, "radius": 6, "provides": []}
