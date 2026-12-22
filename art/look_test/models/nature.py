@@ -242,7 +242,7 @@ def mushroom_glade(folder: str) -> None:
 
     def grow(i: int) -> None:
         own = place.random
-        paint = ("roof_edge", "hair_3-light", "lamplight-dark")[i % 3]
+        paint = ("clay", "hair_3-light", "lamplight-dark")[i % 3]
         if i % 5 == 0:
             at = Vector((-1.5 + (i / 5) * 0.29, 1.28 - own.uniform(0, 0.1), 0.42))
         else:
@@ -294,7 +294,7 @@ def fishing_spot(folder: str) -> None:
         line = [net((i + 0.5) / 12, k / 4) for k in range(5)]
         place.add(kit.tube(line, [0.010] * 5, 4), "path", lods=(0,))
     for i in range(5):
-        place.add(kit.blob(0.05, 0.8, 0.0, 1), "roof_edge", Matrix.Translation(net((i + 0.5) / 5, 0.0)), lods=(0, 1))
+        place.add(kit.blob(0.05, 0.8, 0.0, 1), "clay", Matrix.Translation(net((i + 0.5) / 5, 0.0)), lods=(0, 1))
     # A rod that waits for a bite.
     rod = [Vector((-0.3, 1.0, 0.42)), Vector((-0.62, 1.75, 1.25)), Vector((-0.85, 2.25, 1.62))]
     place.add(kit.tube(rod, [0.026, 0.018, 0.008], 6), "path-dark", lods=(0, 1))
@@ -346,7 +346,7 @@ def shell_beach(folder: str) -> None:
         x = -2.5 + 5.0 * ((i * 0.7549 + 0.3) % 1.0)
         y = -1.9 + 2.9 * ((i * 0.5698 + 0.1) % 1.0)
         at = put(x, y, 0.045, own.uniform(0, 360)) @ Matrix.Scale(own.uniform(0.85, 1.35), 4)
-        paint = ("roof_edge-light", "wall_lit", "skin_1-warm", "wall_shaded")[i % 4]
+        paint = ("clay-light", "wall_lit", "skin_1-warm", "wall_shaded")[i % 4]
         if i % 3 == 0:
             # A pointed one, lying on its side.
             cone = [(0.012, 0.0), (0.05, 0.04), (0.042, 0.07), (0.075, 0.10), (0.062, 0.14), (0.09, 0.19), (0.05, 0.25)]
@@ -453,7 +453,7 @@ def clay_pit(folder: str) -> None:
         at = Matrix.Translation((far * math.cos(angle), 0.15 + far * 0.98 * math.sin(angle), tier * 0.42))
         at = at @ Matrix.Rotation(angle - math.pi / 2 + own.uniform(-0.1, 0.1), 4, "Z")
         size = (own.uniform(0.80, 0.98), 1.10 - tier * 0.16, own.uniform(0.44, 0.54))
-        place.box(own.choice(["skin_4", "skin_4-light", "roof_edge-light"]), size, at, 0.10, 0.93)
+        place.box(own.choice(["skin_4", "skin_4-light", "clay-light"]), size, at, 0.10, 0.93)
 
     for state, most in (("full", 3), ("half", 2), ("low", 1)):
         kept = place.random
@@ -582,7 +582,7 @@ def ore_outcrop(folder: str) -> None:
             off = Vector((own.uniform(-0.10, 0.10), own.uniform(-0.05, 0.05), own.uniform(-0.09, 0.09)))
             size = own.uniform(0.11, 0.18)
             turn = Matrix.Rotation(own.uniform(0, 3), 4, Vector((1, own.random(), 1)).normalized())
-            paint = ("roof_edge", "roof", "lamplight-dark")[k]
+            paint = ("clay", "orange", "lamplight-dark")[k]
             place.box(paint, (size, size, size * 0.8), Matrix.Translation(at + off) @ turn, 0.03)
 
     left_over(place, 30, ore)
@@ -635,7 +635,7 @@ def stumps(folder: str) -> None:
             kit.blob(old.random.uniform(0.07, 0.13), 0.6, 0.25, 1, i), old.random.choice(["green", "near_hills"]), at
         )
     for x, y, z, size in ((0.38, -0.22, 0.02, 0.9), (0.50, -0.10, 0.0, 0.6), (-0.12, 0.08, 0.46, 0.7)):
-        mushroom(old, Vector((x, y, z)), size, "roof_edge")
+        mushroom(old, Vector((x, y, z)), size, "clay")
     old.finish(folder)
 
 

@@ -19,3 +19,50 @@ config/features=PackedStringArray("4.7")
 
 window/size/viewport_width=1280
 window/size/viewport_height=720
+
+[shader_globals]
+
+snow_cover={
+"type": "float",
+"value": 0.0
+}
+weather_fade={
+"type": "float",
+"value": 0.0
+}
+wet={
+"type": "float",
+"value": 0.0
+}
+lamps={
+"type": "float",
+"value": 1.0
+}
+moonlit={
+"type": "float",
+"value": 0.0
+}
+turning={
+"type": "float",
+"value": 0.0
+}
+wind={
+"type": "float",
+"value": 0.25
+}
+bare={
+"type": "float",
+"value": 0.0
+}
+snow_color={
+"type": "color",
+"value": Color(1, 1, 1, 1)
+}
+weather_color={
+"type": "color",
+"value": Color(1, 1, 1, 1)
+}
+day_light={
+"type": "color",
+"value": Color(1, 1, 1, 1)
+}
