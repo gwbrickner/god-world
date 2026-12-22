@@ -96,11 +96,11 @@ func test_nothing_jumps() -> void:
 
 func test_days_that_flash_by_stay_noon() -> void:
 	var noon := _at("summer day 5, year 1", "12:00")
-	for i in 3:
-		_tick += 1
+	for i in 6:
+		_tick += 50
 		var body := {"time_text": "summer day 5, year 1, 23:00", "speed": SPEED, "villagers": []}
 		_model.apply("snapshot", body, _tick)
-		_model.advance(0.005)
+		_model.advance(0.25)
 	assert_eq(_view._daylight.wanted(), noon)
 
 
