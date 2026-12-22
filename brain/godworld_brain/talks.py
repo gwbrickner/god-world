@@ -43,21 +43,24 @@ def topic(request: dict, told: Mapping[str, list[Memory]], minds: Minds) -> str:
     today = _day(request["situation"]["time_text"])
     own = [m for memories in told.values() for m in memories if m.kind != "talk" and minds.is_from_today(m)]
     if own:
-        return f"today, {max(own, key=lambda m: m.tick).text}"
+        return f"something from today: {as_told(max(own, key=lambda m: m.tick).text)}"
     seed = f"{request['request_id']} {request['villager']['id']} {today}"
     pick = int(hashlib.md5(seed.encode()).hexdigest(), 16) % len(SMALL_TALK)
     return SMALL_TALK[pick].format(season=today.split(" ")[0])
 
 
 def needs_for_talk(needs: Mapping[str, float]) -> dict[str, float]:
-    """Villagers talk when they want company, so that need is never news, unless it's urgent.
+    """Only the urgent ones: villagers talk when they want company, and are tired most evenings, so that isn't news.
 
-    Otherwise nearly every talk is about who looked lonely, and the next one about that talk.
+    With all of them, nearly every talk was about who looked lonely, and the next one about that talk.
     """
     limits = content.load_need_limits(content.CONTENT)
-    return {
-        need: value for need, value in needs.items() if need != "social" or limits.describe(need, value) == "urgent"
-    }
+    return {need: value for need, value in needs.items() if limits.describe(need, value) == "urgent"}
+
+
+def as_told(text: str) -> str:
+    """How they'd say it: nobody tells a neighbor that it went as planned."""
+    return text.removesuffix(", as planned")
 
 
 def _pair(request: dict) -> tuple[str, str] | None:

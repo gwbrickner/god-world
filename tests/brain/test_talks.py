@@ -72,8 +72,8 @@ def test_the_topic_is_from_today_or_else_small_talk(store):
     remember(store, ["ana"], "e1", "Ana finished the storehouse", NOW - 30)
     remember(store, ["tom"], "e2", "Tom chopped wood", NOW - 90)
     request = meeting()
-    assert (
-        talks.topic(request, talks.to_tell(request, minds(store)), minds(store)) == "today, Ana finished the storehouse"
+    assert talks.topic(request, talks.to_tell(request, minds(store)), minds(store)) == (
+        "something from today: Ana finished the storehouse"
     )
     later = minds(store, NOW + 5 * DAY)
     topics = {talks.topic(request | {"request_id": f"tr-{i}"}, talks.to_tell(request, later), later) for i in range(60)}
@@ -83,7 +83,7 @@ def test_the_topic_is_from_today_or_else_small_talk(store):
 
 def test_loneliness_is_only_mentioned_when_it_is_urgent():
     calm = build_prompt(meeting(social=45.0))
-    assert "social" not in calm and "lonely" not in calm and "rest a problem" in calm
+    assert "social" not in calm and "lonely" not in calm and "rest a problem" not in calm and "all fine" in calm
     assert build_prompt(meeting(social=3.0)).count("social urgent") == 2
 
 
@@ -93,9 +93,17 @@ def test_a_talk_has_its_topic_and_is_remembered_as_told(store):
     llm = FakeLLM([answer, answer])
     assert asyncio.run(think(meeting(), llm, minds=minds(store)))["status"] == "ok"
     first = llm.asked[0].messages[0]["content"]
-    assert "What's on their minds: today, Tom saw a fox." in first and "- Tom saw a fox\n" in first
+    assert "They got talking about something from today: Tom saw a fox." in first and "- Tom saw a fox\n" in first
     asyncio.run(think(meeting(), llm, minds=minds(store)))
     assert "fox" not in llm.asked[1].messages[0]["content"]
+
+
+def test_nobody_says_that_it_went_as_planned(store):
+    remember(store, ["tom"], "e1", "Tom went to the forest, as planned")
+    llm = FakeLLM([{"action": "talk_to", "target": "ana", "reason": "Hm.", "summary": "Tom left.", "tone": "warm"}])
+    asyncio.run(think(meeting(), llm, minds=minds(store)))
+    prompt = llm.asked[0].messages[0]["content"]
+    assert "Tom went to the forest" in prompt and "as planned" not in prompt
 
 
 def test_a_failed_talk_told_nobody_anything(store):

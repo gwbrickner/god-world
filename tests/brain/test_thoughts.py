@@ -423,7 +423,7 @@ def test_a_talk_prompt_is_about_both_of_them():
     assert "## What Mira Holt remembers, newest first\n\n- Both saw a gull\n- Mira ate\n" in prompt
     assert "## What Tom Holt remembers, newest first\n\n- Tom slept\n" in prompt
     assert prompt.count("- Both saw a gull\n") == 1
-    assert "What's on their minds: today, " in prompt
+    assert "They got talking about something from today: " in prompt
     assert "$" not in prompt
     assert "remembers" not in build_prompt(meeting()), "nothing to remember yet"
 

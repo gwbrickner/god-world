@@ -52,10 +52,10 @@ $name $trust, and $name $fear.
 MEETING_RULES = """
 ## Extra fields
 
-- "summary": "<what one of them told or asked the other, as gossip in the past tense, at most 100 characters>".
-  Name one concrete thing. What's on their minds: $topic. Or something else from below.
-  Only an urgent need is worth mentioning. Start with a first name. Don't say that they talked or where, and
-  don't make up events.
+- "summary": "<what one of them told, asked or suggested to the other, past tense, at most 100 characters>".
+  It's how a neighbor would retell it, such as "Ana asked Tom to help mend her roof" or "Tom grumbled that the
+  forest is too far". They got talking about $topic. Start with a first name, make up no events, and don't say
+  that they talked or where.
 - "tone": "<warm, neutral or tense>", which is how $name and $partner got along this time.
   Friends are mostly warm. Rivals are mostly tense: they complain, blame or mock.
 """
@@ -153,7 +153,7 @@ async def think(request: dict, llm: LLM, thought_log: ThoughtLog | None = None, 
     memories = {villager["id"]: minds.memories(villager["id"], kind, factor) for villager in everyone}
     to_tell = talks.to_tell(request, minds) if kind == "meeting" else {}
     if kind == "meeting":
-        memories = {villager_id: [m.text for m in told] for villager_id, told in to_tell.items()}
+        memories = {villager_id: [talks.as_told(m.text) for m in told] for villager_id, told in to_tell.items()}
         # A replay of the log has its topic already.
         request = {"topic": talks.topic(request, to_tell, minds)} | request
     reflection = minds.reflection(request["villager"]["id"])
@@ -256,7 +256,8 @@ def build_prompt(request: dict, memories: Mapping[str, list[str]] | None = None,
         skills=_numbers(villager["skills"]),
         trust=f"{villager['trust']:.2f}",
         fear=f"{villager['fear']:.2f}",
-        needs=_needs_in_words(talks.needs_for_talk(villager["needs"]) if kind == "meeting" else villager["needs"]),
+        needs=_needs_in_words(talks.needs_for_talk(villager["needs"]) if kind == "meeting" else villager["needs"])
+        or "all fine",
         time_text=situation["time_text"],
         weather=f"- Weather: {situation['weather']}\n" if "weather" in situation else "",
         place=villager["place"],
@@ -394,11 +395,15 @@ def _people(request: dict, memories: Mapping[str, list[str]]) -> str:
     for other in request.get("others", []):
         text += f"\n## {other['name']}\n\n- Traits: {_numbers(other['traits'])}\n"
         if "needs" in other:
-            text += f"- Needs: {_needs_in_words(talks.needs_for_talk(other['needs']))}\n"
+            text += _needs_line(talks.needs_for_talk(other["needs"]))
         text += f"- {villager['name']} and {other['name']} {_feeling(other['relationship'])}.\n"
         shared = memories.get(villager["id"], [])
         text += _memory_section(other["name"], [m for m in memories.get(other["id"], []) if m not in shared])
     return text
+
+
+def _needs_line(needs: Mapping[str, float]) -> str:
+    return f"- Needs: {_needs_in_words(needs)}\n" if needs else ""
 
 
 def _needs_in_words(needs: Mapping[str, float]) -> str:
