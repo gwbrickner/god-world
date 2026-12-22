@@ -35,6 +35,10 @@ func _init(paints: Paints) -> void:
 	_paints = paints
 
 
+func has_model(name: String) -> bool:
+	return ResourceLoader.exists("res://models/%s.glb" % name)
+
+
 func place(parent: Node3D, name: String, at: Vector3, turn := 0.0, size := 1.0) -> Node3D:
 	if not _scenes.has(name):
 		_scenes[name] = load("res://models/%s.glb" % name)
