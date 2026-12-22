@@ -4,8 +4,10 @@
     "wall_shaded": "#DDB87E",
     "timber": "#6E4527",
     "dark_wood": "#5B3820",
-    "roof": "#E07B39",
-    "roof_edge": "#B04F22",
+    "roof": "#DDA94A",
+    "roof_edge": "#A9742C",
+    "clay": "#B04F22",
+    "orange": "#E07B39",
     "stone": "#A9A7A6",
     "path": "#E8C98A",
     "clothes_warm": "#BF3A2B",
@@ -92,7 +94,7 @@
     "timber",
     "dark_wood",
     "roof",
-    "roof_edge",
+    "clay",
     "stone",
     "path",
     "clothes_warm",
@@ -116,6 +118,7 @@
     "grass",
     "leaves",
     "second_leaf",
-    "green"
+    "green",
+    "orange"
   ]
 }

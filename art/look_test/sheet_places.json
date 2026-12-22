@@ -679,7 +679,7 @@
         20.0
       ],
       [
-        "monument (1)",
+        "monument",
         7.4,
         0.9,
         [
@@ -695,17 +695,17 @@
         ]
       ],
       [
-        "monument_02 (2)",
+        "monument, the other side",
         7.4,
         0.9,
         [
           [
-            "monument_02",
+            "monument",
             [
               0,
               0
             ],
-            0.0,
+            150.0,
             []
           ]
         ]

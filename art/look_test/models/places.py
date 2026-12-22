@@ -205,77 +205,9 @@ def graves(folder: str) -> None:
     cairn.finish(folder)
 
 
-def wheel(place: kit.Building, at: Matrix) -> None:
-    """A cart wheel that lost a piece and two spokes."""
-    rim = [Vector((0.55 * math.cos(a), 0, 0.55 * math.sin(a))) for a in [0.75 + 5.1 * i / 18 for i in range(19)]]
-    place.add(kit.tube(rim, [0.060] * 19, 6), "timber", at.copy(), lods=(0, 1, 2))
-    place.add(
-        kit.turned([(0.11, -0.10), (0.12, 0.0), (0.11, 0.10)], 9),
-        "timber-dark",
-        at @ Matrix.Rotation(math.pi / 2, 4, "X"),
-    )
-    for i in range(8):
-        if i in (0, 5):
-            continue
-        angle = math.tau * i / 8
-        end = Vector((math.cos(angle), 0, math.sin(angle)))
-        spoke = kit.tube([end * 0.08, end * (0.54 if i != 1 else 0.30)], [0.035, 0.030], 5)
-        place.add(spoke, "timber-light", at.copy(), lods=(0, 1))
-
-
-def monuments(folder: str) -> None:
-    """The monument to mistakes, in two ways. One is a pile of what went wrong, the other a
-    stone that leaned and had to be propped up."""
-    pile = kit.Building("monument", seed=121)
-    draw = pile.random
-    for tier, (wide, tall) in enumerate(((2.5, 0.24), (1.85, 0.26), (1.25, 0.30))):
-        for i in range(4):
-            half = wide / 4
-            at = ((i % 2 * 2 - 1) * half, (i // 2 * 2 - 1) * half, tier * 0.23 - 0.05)
-            size = (wide / 2 - 0.015, wide / 2 - 0.015, tall)
-            pile.block(
-                draw.choice(["stone", "stone-light", "stone-dark"]), size, at, (0, 0, draw.uniform(-2, 2)), 0.055
-            )
-    top = 0.70
-    pile.block("timber", (0.62, 0.62, 0.50), (0.12, 0.14, top - 0.02), (0, -5, 14), 0.03)
-    pile.block("timber-dark", (0.66, 0.10, 0.10), (0.12, -0.20, top + 0.38), (0, -5, 14), 0.02)
-    wheel(pile, put(-0.18, -0.30, top + 0.46, 8) @ Matrix.Rotation(-0.22, 4, "X"))
-    # A cracked jar on top, and a spade that hit a rock.
-    jar = [(0.13, 0.0), (0.22, 0.12), (0.24, 0.26), (0.15, 0.40), (0.12, 0.44), (0.17, 0.50)]
-    pile.add(
-        kit.turned(jar, 12), "roof_edge", put(0.24, 0.20, top + 0.46) @ Matrix.Rotation(0.2, 4, "Y"), lods=(0, 1, 2)
-    )
-    crack = [
-        Vector((0.30, -0.02, 1.30)),
-        Vector((0.26, -0.04, 1.40)),
-        Vector((0.33, -0.03, 1.48)),
-        Vector((0.30, 0.02, 1.56)),
-    ]
-    pile.add(kit.tube(crack, [0.008, 0.012, 0.012, 0.006], 4), "dark_wood-deep", lods=(0,))
-    shaft = [
-        Vector((0.72, -0.35, 0.62)),
-        Vector((0.68, -0.18, 1.15)),
-        Vector((0.52, 0.02, 1.58)),
-        Vector((0.28, 0.10, 1.86)),
-    ]
-    pile.add(kit.tube(shaft, [0.032] * 4, 6), "timber-light", lods=(0, 1))
-    pile.block("stone-dark", (0.27, 0.05, 0.34), (0.17, 0.13, 1.84), (0, -58, 0), 0.02, lods=(0, 1))
-    for i in range(3):
-        # One board for each mistake, nailed on as they came.
-        pile.block(
-            "path-dark", (0.66, 0.06, 0.17), (-0.02 + 0.05 * i, -1.0, 0.06 + 0.20 * i), (0, (-3, 4, -2)[i], 0), 0.018
-        )
-        for k in range(3):
-            pile.block(
-                "dark_wood", (0.11, 0.012, 0.022), (-0.20 + 0.17 * k, -1.036, 0.14 + 0.20 * i), bevel=0.0, lods=(0,)
-            )
-    pile.part("flowers")
-    posy(pile, Vector((-0.75, -0.72, 0.19)))
-    pile.part("body")
-    pile.spot("seat", (0.0, -1.55, 0.0), 180)
-    pile.finish(folder, budget=(12000, 3000, 900))
-
-    stone = kit.Building("monument_02", seed=127)
+def monument(folder: str) -> None:
+    """The monument to mistakes: a stone that leaned and had to be propped up (decision 0054)."""
+    stone = kit.Building("monument", seed=127)
     draw = stone.random
     for i in range(13):
         angle = 360 * i / 13
@@ -313,6 +245,6 @@ def monuments(folder: str) -> None:
 if __name__ == "__main__":
     into = kit.start()
     chosen = sys.argv[sys.argv.index("--") + 2 :]
-    for make in (well, graves, monuments):
+    for make in (well, graves, monument):
         if not chosen or make.__name__ in chosen:
             make(into)
