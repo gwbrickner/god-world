@@ -33,6 +33,10 @@ LOOK = [
 ]
 # Models that stand in the world without a content file of their own.
 OTHERS = ["building_site", "grave"]
+# What a place where people cut wood is drawn with: single trees, and what's left of them.
+WOODS = {"trees": ["tree", "old_oak"], "stumps": ["stump"], "bushes": ["bush"]}
+# In front of these lies the sea: in the model's own metres, how far along z it begins.
+SHORES = {"fishing_spot": 0.85, "shell_beach": -1.25}
 # What has no era is there from the first one on.
 FIRST_ERA = "medieval"
 
@@ -63,6 +67,10 @@ def index() -> dict[str, dict[str, dict]]:
     eras: dict[str, dict[str, dict]] = {}
     for name, content in sorted(things.items()):
         files = variants(name)
+        resource = content.get("resource", {})
+        if not files and resource.get("item") == "wood":
+            woods = {kind: [file for tree in names for file in variants(tree)] for kind, names in WOODS.items()}
+            eras.setdefault(FIRST_ERA, {})[name] = {**woods, "amount": resource["amount"]}
         if not files:
             continue
         made = about.get(name) or about[re.sub(r"_\d+$", "", name)]
@@ -71,10 +79,17 @@ def index() -> dict[str, dict[str, dict]]:
             entry["stages"] = content["stages"]
         if "states" in made:
             entry["states"] = made["states"]
-        if "amount" in content.get("resource", {}):
-            entry["amount"] = content["resource"]["amount"]
+        if "amount" in resource:
+            entry["amount"] = resource["amount"]
+        if name in SHORES:
+            entry["shore"] = SHORES[name]
         eras.setdefault(content.get("era", FIRST_ERA), {})[name] = entry
     return eras
+
+
+def files_of(entry: dict) -> list[str]:
+    """Every model that a thing in the game is drawn with."""
+    return entry.get("files") or [file for kind in WOODS for file in entry[kind]]
 
 
 def wanted() -> dict[Path, bytes]:
@@ -87,7 +102,7 @@ def wanted() -> dict[Path, bytes]:
     files[SIM / "models" / "models.json"] = (json.dumps(models, indent=2) + "\n").encode()
     for era, things in models.items():
         for entry in things.values():
-            for name in entry["files"]:
+            for name in files_of(entry):
                 files[SIM / "models" / era / f"{name}.glb"] = (LOOK_TEST / "models" / f"{name}.glb").read_bytes()
     return files
 

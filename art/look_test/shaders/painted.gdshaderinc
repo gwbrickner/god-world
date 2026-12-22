@@ -17,6 +17,8 @@ global uniform float turning;
 uniform sampler2D palette : filter_nearest, repeat_disable;
 
 const float WEAR = 0.13;
+// How bright a window or lamp still is when nobody has it lit.
+const float UNLIT = 0.42;
 // How many shades each paint has in a row: Paints.SUFFIXES.
 const int SUFFIXES = 6;
 // The UV's own count of columns, which stays when the palette grows: COLUMNS in kit.py.
@@ -85,12 +87,15 @@ void fragment() {
 	if (column >= leaf_columns.x && column < leaf_columns.y) {
 		base.rgb = mix(base.rgb, still_green, late * turning);
 	}
+	vec4 more = texelFetch(palette, ivec2(column, 3), 0);
+	if (more.w > 0.0) {
+		base.rgb *= mix(UNLIT, 1.0, lit);
+	}
 	vec3 foot_color = texelFetch(palette, ivec2(column, 1), 0).rgb;
 	vec4 brush = texelFetch(palette, ivec2(column, 2), 0);
 	if (brush.z > brush.x * 4.0 && turned > 0.5) {
 		brush.xz = brush.zx;
 	}
-	vec4 more = texelFetch(palette, ivec2(column, 3), 0);
 	// In the shape's own space, so the paint moves with whatever it's on.
 	stroke = strokes(local + origin * 0.37, brush.xyz, -VERTEX.z);
 	float height = clamp((local.y - more.x) / max(more.y - more.x, 0.001), 0.0, 1.0);
