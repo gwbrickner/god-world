@@ -51,10 +51,10 @@ These four are the look test's (#323) and may still move a little.
 
 | | Spring | Summer | Autumn | Winter |
 | --- | --- | --- | --- | --- |
-| Sky | `#FCEFC8` | `#C6E8E4` | `#FBD594` | `#CFE3EF` |
-| Far hills | `#D3E3A6` | `#BBD88C` | `#E8B763` | `#B9D1E1` |
-| Near hills | `#AFD07A` | `#93C160` | `#D79C45` | `#D6E5EE` |
-| Grass | `#93C15C` | `#6FAE4B` | `#C2A548` | `#F1F6F9` |
+| Sky | `#DDF0EA` | `#C6E8E4` | `#D2E4EA` | `#CFE3EF` |
+| Far hills | `#D3E3A6` | `#BBD88C` | `#D8C386` | `#B9D1E1` |
+| Near hills | `#AFD07A` | `#93C160` | `#DDB34C` | `#D6E5EE` |
+| Grass | `#93C15C` | `#6FAE4B` | `#99AB50` | `#F1F6F9` |
 | Leaves | `#64A54B` | `#3F7F3C` | `#DB642C` | `#3E6B55` |
 | Second leaf | `#F59DA8` (blossom) | `#4F9145` | `#B9362C` | bare branches |
 

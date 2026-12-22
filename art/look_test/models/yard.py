@@ -24,10 +24,10 @@ def log(thing: kit.Building, place: Matrix, radius: float, length: float) -> Non
     """A log lying along x, with bark and pale cut ends."""
     along = place @ Matrix.Rotation(QUARTER, 4, "Y")
     half = length / 2
-    thing.add(kit.turned([(radius, -half), (radius * 1.05, 0), (radius, half)], 10), "timber", along)
-    thing.add(kit.turned([(radius * 0.84, -half - 0.012), (radius * 0.84, half + 0.012)], 10), "path", along)
+    thing.add(kit.turned([(radius, -half), (radius * 1.05, 0), (radius, half)], 7), "timber", along)
+    thing.add(kit.turned([(radius * 0.84, -half - 0.012), (radius * 0.84, half + 0.012)], 7), "path", along)
     heart = [(radius * 0.4, -half - 0.018), (radius * 0.4, half + 0.018)]
-    thing.add(kit.turned(heart, 8), "wall_shaded", along)
+    thing.add(kit.turned(heart, 6), "wall_shaded", along)
 
 
 def woodpile(folder: str) -> None:
@@ -43,7 +43,8 @@ def woodpile(folder: str) -> None:
             y = (i - (count - 1) / 2) * 0.205 + draw.uniform(-0.012, 0.012)
             place = put(draw.uniform(-0.05, 0.05), y, 0.185 + row * 0.172)
             log(pile, place @ Matrix.Rotation(draw.uniform(-0.04, 0.04), 4, "Z"), draw.uniform(0.084, 0.103), 0.86)
-    pile.finish(folder)
+    # From afar it's one stack.
+    pile.finish(folder, budget=(3500, 900, 250))
 
 
 def chopping_block(folder: str) -> None:
@@ -61,7 +62,7 @@ def chopping_block(folder: str) -> None:
         angle = i * 1.1 + 0.4
         far = draw.uniform(0.40, 0.66)
         turn = Matrix.Rotation(draw.uniform(0, 3), 4, "Z")
-        half_log = kit.extruded([(-0.075, 0.0), (0.075, 0.0), (0.05, 0.06), (0.0, 0.082), (-0.05, 0.06)], 0.36, 0.012)
+        half_log = kit.extruded([(-0.075, 0.0), (0.075, 0.0), (0.05, 0.06), (0.0, 0.082), (-0.05, 0.06)], 0.36, 0.0)
         block.add(
             half_log, draw.choice(["path", "timber"]), put(far * math.cos(angle), far * math.sin(angle), -0.01) @ turn
         )
@@ -69,6 +70,18 @@ def chopping_block(folder: str) -> None:
         spot = put(draw.gauss(0, 0.34), draw.gauss(0, 0.34), 0.006) @ Matrix.Rotation(draw.uniform(0, 3), 4, "Z")
         block.add(kit.rounded((0.06, 0.025, 0.012), 0.004, 1.0), "path", spot)
     block.finish(folder)
+
+
+def bench(folder: str) -> None:
+    """Half a log on two stones, with a cushion somebody left out. It faces the front."""
+    seat = kit.Building("bench", seed=5)
+    for side in (-1, 1):
+        seat.block("stone", (0.28, 0.36, 0.34), (side * 0.5, 0, -0.04), (3 * side, 2, 8 * side), 0.08)
+    seat.block("timber-light", (1.55, 0.42, 0.13), (0, 0, 0.29), (1, 1.2, 0), 0.05)
+    seat.block("clothes_warm", (0.36, 0.32, 0.10), (0.42, 0, 0.42), (0, 0, 8), 0.045)
+    seat.spot("seat", (-0.40, -0.06, 0.42))
+    seat.spot("seat", (0.40, -0.06, 0.42))
+    seat.finish(folder)
 
 
 def barrel(folder: str) -> None:
@@ -113,7 +126,7 @@ def fence(folder: str) -> None:
         tall = draw.uniform(0.64, 0.80)
         shape = [(-0.062, 0.03), (0.062, 0.03), (0.062, tall - 0.07), (0.0, tall), (-0.062, tall - 0.07)]
         lean = Matrix.Rotation(math.radians(draw.uniform(-5, 5)), 4, "Y")
-        part.add(kit.extruded(shape, 0.036, 0.012), "timber-light", put(x, -0.085, 0) @ lean)
+        part.add(kit.extruded(shape, 0.036, 0.0), "timber-light", put(x, -0.085, 0) @ lean)
         for z in (0.28, 0.56):
             part.add(kit.blob(0.013, 1.0, 0.0, 1), "stone-deep", put(x, -0.107, z))
     part.finish(folder)
@@ -123,10 +136,10 @@ def cabbage(bed: kit.Building, at: Matrix, size: float) -> None:
     for ring, (count, far, tilt) in enumerate(((7, 0.115, 0.55), (6, 0.075, 0.95), (4, 0.035, 1.25))):
         for i in range(count):
             turn = Matrix.Rotation(math.tau * i / count + ring * 0.5, 4, "Z")
-            petal = kit.blob(0.092 * size, 0.22, 0.12, 2, i + ring * 5.0)
+            petal = kit.blob(0.092 * size, 0.22, 0.12, 1, i + ring * 5.0)
             lean = Matrix.Translation((far * size, 0, 0.05 * size + ring * 0.03)) @ Matrix.Rotation(-tilt, 4, "Y")
             bed.add(petal, ["green-dark", "green", "green-light"][ring], at @ turn @ lean)
-    bed.add(kit.blob(0.075 * size, 0.95, 0.08, 2, 3), "green-light", at @ put(0, 0, 0.10 * size))
+    bed.add(kit.blob(0.075 * size, 0.95, 0.08, 1, 3), "green-light", at @ put(0, 0, 0.10 * size))
 
 
 def vegetables(folder: str) -> None:
@@ -136,7 +149,7 @@ def vegetables(folder: str) -> None:
     for row in range(3):
         y = (row - 1) * 0.74
         for i in range(9):
-            clod = kit.blob(draw.uniform(0.22, 0.27), 0.42, 0.22, 2, i + row * 11)
+            clod = kit.blob(draw.uniform(0.22, 0.27), 0.42, 0.22, 1, i + row * 11)
             bed.add(clod, "dark_wood", put(-1.12 + i * 0.28, y + draw.uniform(-0.02, 0.02), 0.0))
     for i in range(5):
         cabbage(bed, put(-1.0 + i * 0.5, -0.74, 0.08), draw.uniform(0.95, 1.2))
@@ -170,14 +183,14 @@ def vegetables(folder: str) -> None:
         ]
         bed.add(kit.tube(stalk, [0.028, 0.018, 0.022], 7), "green-dark")
         for k in range(5):
-            leaf = kit.blob(0.10, 0.16, 0.2, 2, k + i * 5)
+            leaf = kit.blob(0.10, 0.16, 0.2, 1, k + i * 5)
             angle = k * 1.3 + i
             bed.add(
                 leaf,
                 "green-dark",
                 put(x + 0.30 * math.cos(angle), 0.76 + 0.24 * math.sin(angle), 0.13) @ Matrix.Rotation(0.3, 4, "X"),
             )
-    bed.finish(folder)
+    bed.finish(folder, budget=(6000, 1500, 400), drop=(0.05, 0.10))
 
 
 def cloth(width: float, tall: float, sway: float, sag: float) -> bmesh.types.BMesh:
@@ -254,5 +267,5 @@ def washing(folder: str) -> None:
 
 if __name__ == "__main__":
     into = kit.start()
-    for make in (woodpile, chopping_block, barrel, fence, vegetables, washing):
+    for make in (woodpile, chopping_block, bench, barrel, fence, vegetables, washing):
         make(into)

@@ -37,7 +37,37 @@ def grass(folder: str) -> None:
         blade(
             tuft, way * draw.uniform(0.0, 0.06), way, draw.uniform(0.09, 0.19), 0.010, "grass", draw.uniform(0.4, 0.75)
         )
-    tuft.finish(folder)
+    tuft.finish(folder, levels=1)
+
+
+def tall_grass(folder: str) -> None:
+    """Meadow grass with seed heads, for drifts that you can see from above."""
+    clump = kit.Building("tall_grass", seed=4)
+    draw = clump.random
+    for i in range(9):
+        angle = i * 2.4
+        way = Vector((math.cos(angle), math.sin(angle), 0))
+        tall = draw.uniform(0.30, 0.52)
+        blade(clump, way * draw.uniform(0.02, 0.12), way, tall, 0.013, "near_hills", draw.uniform(0.4, 0.8))
+        if i % 3 == 0:
+            head = kit.blob(0.020, 2.6, 0.0, 0)
+            tip = way * (0.07 + tall * 0.42) + Vector((0, 0, tall * 1.0))
+            clump.add(head, "path", Matrix.Translation(tip))
+    clump.finish(folder, levels=1)
+
+
+def rock(folder: str) -> None:
+    """A few boulders half sunk in the grass."""
+    for number, stones_ in enumerate(
+        ([(0, 0, 0.42), (0.46, 0.12, 0.22)], [(0, 0, 0.30), (-0.30, 0.2, 0.24), (0.2, 0.3, 0.16)])
+    ):
+        heap = kit.Building("rock" if number == 0 else "rock_02", seed=number + 3)
+        for i, (x, y, r) in enumerate(stones_):
+            stone = kit.blob(r, 0.66, 0.22, 2, i * 3.0 + number * 7)
+            heap.add(stone, ["stone", "stone-dark", "stone-light"][i], Matrix.Translation((x, y, r * 0.24)))
+            moss = kit.blob(r * 0.45, 0.35, 0.3, 1, i)
+            heap.add(moss, "green", Matrix.Translation((x - r * 0.25, y, r * 0.78)))
+        heap.finish(folder, budget=(1200, 400, 120))
 
 
 def flowers(folder: str) -> None:
@@ -73,7 +103,7 @@ def flowers(folder: str) -> None:
             angle = i * 1.3
             way = Vector((math.cos(angle), math.sin(angle), 0))
             blade(flower, way * 0.02, way, draw.uniform(0.07, 0.12), 0.013, "leaves", 0.5)
-        flower.finish(folder)
+        flower.finish(folder, budget=(260,), levels=1, soft_from=(0,))
 
 
 def clover(folder: str) -> None:
@@ -87,7 +117,7 @@ def clover(folder: str) -> None:
             patch.add(
                 kit.blob(0.021, 0.3, 0.0, 1), "second_leaf", Matrix.Translation(spot), tone=draw.uniform(0.3, 1.0)
             )
-    patch.finish(folder)
+    patch.finish(folder, budget=(240,), levels=1, soft_from=(0,))
 
 
 def stones(folder: str) -> None:
@@ -100,7 +130,7 @@ def stones(folder: str) -> None:
             draw.choice(["stone", "stone-light"]),
             Matrix.Translation(at),
         )
-    pebble.finish(folder)
+    pebble.finish(folder, levels=1)
     flag = kit.Building("path_stone", seed=6)
     outline = kit.ragged(draw, 0.27, 0.23, 12, 0.10)
     # Laid flat: a skirt of dark earth, then a thick stone with a rounded edge.
@@ -109,7 +139,7 @@ def stones(folder: str) -> None:
     flag.add(kit.layered(outline, earth, False), "path-dark", down.copy(), tone=0.3, closed=False)
     stone = [(1.0, -0.02), (1.0, 0.030), (0.95, 0.052), (0.84, 0.062)]
     flag.add(kit.layered(outline, stone, True), "stone", down.copy(), tone=0.75, closed=False)
-    flag.finish(folder)
+    flag.finish(folder, levels=1)
 
 
 def fallen_leaf(folder: str) -> None:
@@ -119,7 +149,7 @@ def fallen_leaf(folder: str) -> None:
     flat = Matrix.Rotation(-math.pi / 2, 4, "X")
     curl = [(1.0, 0.024), (0.55, 0.010)]
     leaf.add(kit.layered(outline, curl, True), "leaves", flat, tone=0.6, closed=False)
-    leaf.finish(folder)
+    leaf.finish(folder, levels=1)
 
 
 def bush(folder: str) -> None:
@@ -141,10 +171,10 @@ def bush(folder: str) -> None:
         if i % 3 == 0:
             out = at + (at - middle).normalized() * 0.15
             shrub.add(kit.blob(0.028, 1.0, 0.0, 1), "clothes_warm", Matrix.Translation(out))
-    shrub.finish(folder)
+    shrub.finish(folder, drop=(0.10, 0.22))
 
 
 if __name__ == "__main__":
     into = kit.start()
-    for make in (grass, flowers, clover, stones, fallen_leaf, bush):
+    for make in (grass, tall_grass, rock, flowers, clover, stones, fallen_leaf, bush):
         make(into)

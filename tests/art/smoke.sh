@@ -24,4 +24,6 @@ run() { # <what> <godot arguments...>
 run "import" --import
 run "scene" --quit-after 5
 grep -q 'look-test: scene ready' "$LOG" || fail "ready marker missing"
+run "village" --quit-after 5 -- --village
+grep -q 'look-test: scene ready' "$LOG" || fail "ready marker missing in the village"
 echo "LOOK TEST OK"

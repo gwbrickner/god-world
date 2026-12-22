@@ -55,7 +55,7 @@
   },
   "seasons": {
     "spring": {
-      "sky": "#FCEFC8",
+      "sky": "#DDF0EA",
       "far_hills": "#D3E3A6",
       "near_hills": "#AFD07A",
       "grass": "#93C15C",
@@ -71,10 +71,10 @@
       "second_leaf": "#4F9145"
     },
     "autumn": {
-      "sky": "#FBD594",
-      "far_hills": "#E8B763",
-      "near_hills": "#D79C45",
-      "grass": "#C2A548",
+      "sky": "#D2E4EA",
+      "far_hills": "#D8C386",
+      "near_hills": "#DDB34C",
+      "grass": "#99AB50",
       "leaves": "#DB642C",
       "second_leaf": "#B9362C"
     },
@@ -85,5 +85,37 @@
       "grass": "#F1F6F9",
       "leaves": "#3E6B55"
     }
-  }
+  },
+  "order": [
+    "wall_lit",
+    "wall_shaded",
+    "timber",
+    "dark_wood",
+    "roof",
+    "roof_edge",
+    "stone",
+    "path",
+    "clothes_warm",
+    "clothes_cool",
+    "lamplight",
+    "snow",
+    "skin_1",
+    "skin_2",
+    "skin_3",
+    "skin_4",
+    "skin_5",
+    "hair_1",
+    "hair_2",
+    "hair_3",
+    "hair_4",
+    "hair_elder",
+    "eyes",
+    "sky",
+    "far_hills",
+    "near_hills",
+    "grass",
+    "leaves",
+    "second_leaf",
+    "green"
+  ]
 }

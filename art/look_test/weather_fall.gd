@@ -5,7 +5,7 @@ extends Node3D
 const BOX := Vector3(26.0, 14.0, 26.0)
 ## How many of each, how fast they fall, how much they sway and spin, and how solid.
 const KINDS := {
-	"rain": {"count": 2600, "fall": 13.0, "wind": 5.0, "sway": 0.0, "spin": 0.0, "alpha": 0.42},
+	"rain": {"count": 5200, "fall": 13.0, "wind": 6.5, "sway": 0.0, "spin": 0.0, "alpha": 0.42},
 	"snowfall": {"count": 2600, "fall": 1.1, "wind": 1.8, "sway": 0.35, "spin": 0.0, "alpha": 0.95},
 	"petals": {"count": 160, "fall": 0.7, "wind": 2.0, "sway": 0.6, "spin": 2.2, "alpha": 1.0},
 }
@@ -37,6 +37,7 @@ func _add(kind: String) -> void:
 	for key: String in ["sway", "spin", "alpha", "count"]:
 		paint.set_shader_parameter(key, float(KINDS[kind][key]))
 	paint.set_shader_parameter("box", BOX)
+	paint.set_shader_parameter("streak", 1.0 if kind == "rain" else 0.0)
 	_paints[kind] = paint
 	var many := MultiMesh.new()
 	many.transform_format = MultiMesh.TRANSFORM_3D
@@ -60,7 +61,7 @@ func _add(kind: String) -> void:
 func _shape(kind: String) -> Mesh:
 	if kind == "rain":
 		var streak := BoxMesh.new()
-		streak.size = Vector3(0.010, 0.42, 0.010)
+		streak.size = Vector3(0.0055, 0.42, 0.0055)
 		return streak
 	if kind == "snowfall":
 		var flake := SphereMesh.new()

@@ -12,6 +12,7 @@ uniform vec3 box = vec3(26.0, 14.0, 26.0);
 uniform vec3 speed = vec3(-1.0, -9.0, 0.0);
 uniform float sway = 0.0;
 uniform float spin = 0.0;
+uniform float streak = 0.0;
 uniform float count = 1000.0;
 // The share of them that falls, 0 to 1.
 uniform float amount = 1.0;
@@ -27,6 +28,10 @@ void vertex() {
 		float a = t * spin * (0.6 + own);
 		shape.xy = mat2(vec2(cos(a), sin(a)), vec2(-sin(a), cos(a))) * shape.xy;
 		shape.yz = mat2(vec2(cos(a * 0.7), sin(a * 0.7)), vec2(-sin(a * 0.7), cos(a * 0.7))) * shape.yz;
+	}
+	if (streak > 0.0) {
+		// Rain leans the way it falls.
+		shape += normalize(speed) * -shape.y * streak - vec3(0.0, shape.y, 0.0);
 	}
 	vec3 at = home + speed * t * (0.8 + 0.4 * own);
 	at.x += sin(t * 1.3 + own * 30.0) * sway;

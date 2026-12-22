@@ -13,10 +13,12 @@ uniform vec3 grass : source_color;
 uniform vec3 near_hills : source_color;
 uniform vec3 far_hills : source_color;
 uniform vec3 path_color : source_color;
+// Longer grass in patches, a little greener in every season.
+uniform vec3 meadow : source_color;
 uniform vec2 path_points[PATH_POINTS];
 uniform float path_width = 0.62;
 // Half the house's width and depth, and how far its contact shade reaches.
-uniform vec2 house_half = vec2(2.1, 2.6);
+uniform vec2 house_half = vec2(2.3, 2.1);
 uniform float house_reach = 1.5;
 // Where round things stand: x, z and radius.
 uniform vec3 footprints[FOOTPRINTS];
@@ -51,6 +53,20 @@ float contact(vec2 p) {
 	return pow(dark, 1.4);
 }
 
+// Drops landing: small rings that open and fade, a new place every time.
+float ripples(vec2 p) {
+	float all = 0.0;
+	for (int i = 0; i < 2; i++) {
+		vec2 cell = floor(p * 3.2 + float(i) * 0.5);
+		float t = TIME * 1.5 + hash31(vec3(cell, float(i))) * 7.0;
+		vec2 middle = vec2(hash31(vec3(cell, floor(t))), hash31(vec3(cell, floor(t) + 9.0))) * 0.6 + 0.2;
+		float d = length(fract(p * 3.2 + float(i) * 0.5) - middle);
+		float ring = fract(t) * 0.2;
+		all += (1.0 - smoothstep(0.0, 0.035, abs(d - ring))) * (1.0 - fract(t));
+	}
+	return all;
+}
+
 void fragment() {
 	vec2 at = world.xz;
 	float r = length(at);
@@ -61,6 +77,12 @@ void fragment() {
 	stroke = strokes(vec3(at.x, 0.0, at.y), vec3(1.9, 1.0, 1.5), away);
 
 	vec3 color = mix(grass, near_hills, smoothstep(0.30, 0.80, drift) * 0.30);
+	// Meadow and drier spots, in big uneven shapes with a painted edge.
+	float field = patches(vec3(at.x * 0.085, 3.0, at.y * 0.11)) + (stroke - 0.5) * 0.05;
+	float dry = patches(vec3(at.x * 0.13 + 40.0, 8.0, at.y * 0.10)) + (stroke - 0.5) * 0.05;
+	float open_grass = 1.0 - snow_cover;
+	color = mix(color, meadow, smoothstep(0.52, 0.57, field) * 0.75 * open_grass);
+	color = mix(color, mix(near_hills, path_color, 0.22), smoothstep(0.60, 0.65, dry) * 0.55 * open_grass);
 	color = mix(color, near_hills, smoothstep(24.0, 66.0, r + (drift - 0.5) * 20.0));
 	color = mix(color, far_hills, smoothstep(95.0, 170.0, r + (drift - 0.5) * 30.0));
 	color = brushed(color, stroke, 0.085);
@@ -68,6 +90,10 @@ void fragment() {
 	float wobble = patches(vec3(at.x, 0.0, at.y) * 1.7 + 11.0) - 0.5;
 	float d = path_distance(at) + wobble * 0.26 + (stroke - 0.5) * 0.10;
 	float on_path = 1.0 - smoothstep(path_width - 0.04, path_width + 0.04, d);
+	// Earth trodden bare round the house.
+	vec2 q = abs(at) - house_half;
+	float yard = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) + wobble * 1.5;
+	color = mix(color, path_color * 0.90, (1.0 - smoothstep(0.15, 0.75, yard)) * 0.70 * (1.0 - snow_cover * 0.75));
 	float worn = 1.0 - smoothstep(path_width + 0.06, path_width + 0.18, d);
 	color = mix(color, mix(color, path_color, 0.20), worn);
 	// Feet keep the path half clear of snow, and rain turns it to mud.
@@ -75,6 +101,7 @@ void fragment() {
 	trodden = mix(trodden, snow_color.rgb, snow_cover * (0.35 + 0.5 * smoothstep(0.35, 0.65, wobble + 0.5)));
 	color = mix(color, brushed(trodden, stroke, 0.09), on_path);
 	color *= 1.0 - 0.14 * wet;
+	color += ripples(at) * wet * (1.0 - smoothstep(8.0, 26.0, away)) * 0.16;
 
 	color *= mix(vec3(1.0), vec3(0.42, 0.53, 0.64), contact(at));
 

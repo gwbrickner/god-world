@@ -5,6 +5,9 @@ extends RefCounted
 
 const PATH := "res://palette.json"
 
+## Every colour by name, in the order the palette texture has them.
+var order: PackedStringArray
+
 var _constant: Dictionary
 var _hours: Dictionary
 var _season := {}
@@ -13,6 +16,7 @@ var _season := {}
 func _init(season: String) -> void:
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(PATH))
 	_constant = data["constant"].merged(data["people"]).merged(data["weather"])
+	order = PackedStringArray(data["order"])
 	_hours = data["hours"]
 	# Vegetables, moss and window boxes stay green all year.
 	_constant["green"] = data["seasons"]["summer"]["second_leaf"]
@@ -25,6 +29,12 @@ func _init(season: String) -> void:
 
 func season_colors() -> Dictionary:
 	return _season.duplicate()
+
+
+## The roof in golden straw instead of orange, to compare the two.
+func use_golden_roof() -> void:
+	_constant["roof"] = "#DDA94A"
+	_constant["roof_edge"] = "#A9742C"
 
 
 ## Take the season's colours from a blend of two seasons.

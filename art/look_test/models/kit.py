@@ -1,13 +1,15 @@
 """Shared parts for god-world's buildings, made in Blender by script.
 
-A building is a list of parts, each painted with one palette colour. Parts are made
+A building is a list of parts, each painted with one palette colour. Pieces are made
 straight, and then one function bends the whole building. So the same kit makes the
 crooked early homes and the neat later ones.
 """
 
+import json
 import math
 import random
 import sys
+from pathlib import Path
 
 import bmesh
 import bpy
@@ -19,30 +21,68 @@ def smoothstep(low: float, high: float, value: float) -> float:
     return t * t * (3.0 - 2.0 * t)
 
 
-class Building:
-    """Collects parts, then joins, bends and exports them as one mesh."""
+PALETTE = json.loads((Path(__file__).parent.parent / "palette.json").read_text(encoding="utf-8"))
+SUFFIXES = ("", "dark", "light", "deep", "warm", "straw")
+PAINT_COUNT = len(PALETTE["order"]) * len(SUFFIXES)
+LODS = 3
+# Up close, a rounded piece with fewer triangles than this is never thinned out.
+SOFT = (80, 20)
 
-    def __init__(self, name: str, seed: int = 1):
+
+def paint_index(paint: str) -> int:
+    """Where a paint sits in the palette texture. The order in palette.json only ever grows."""
+    name, _, suffix = paint.partition("-")
+    return PALETTE["order"].index(name) * len(SUFFIXES) + SUFFIXES.index(suffix)
+
+
+class Building:
+    """Collects pieces in named parts, then bends and exports them, with levels of detail.
+
+    The file holds one empty root with the model's name. Under it is a mesh for each part
+    and level, like `walls_lod0`, and an empty node for each marked spot, like `door`.
+    """
+
+    def __init__(self, name: str, seed: int = 1, part: str = "body"):
         self.name = name
         self.random = random.Random(seed)
         # One building to a file.
         for old in list(bpy.data.objects):
             bpy.data.objects.remove(old)
-        self.mesh = bmesh.new()
-        self.paints: list[str] = []
-        self.tone = self.mesh.verts.layers.float.new("tone")
-        self.puff = self.mesh.verts.layers.float_vector.new("puff")
-        self.boxy = self.mesh.verts.layers.float.new("boxy")
+        self.now = part
+        self.pieces = []
+        self.spots = []
 
-    def add(self, part, paint: str, place: Matrix | None = None, puff=None, tone=None, closed=True) -> None:
-        """Adds a part. It gets a tone of its own, unless its vertices already have one.
+    def part(self, name: str) -> None:
+        """What's added from here on belongs to this stage or state."""
+        self.now = name
 
-        `puff` is the middle of a leafy crown: its leaves are lit as one soft ball. A part
-        that isn't `closed` must already face the right way.
+    def spot(self, name: str, at, turn: float = 0.0) -> None:
+        """Marks a place: a door, smoke, a light, a seat. Its front is -y, turned by `turn` degrees.
+
+        A second spot of the same kind gets a number: `light`, `light_2`.
         """
-        if paint not in self.paints:
-            self.paints.append(paint)
-        slot = self.paints.index(paint)
+        same = sum(1 for spot in self.spots if spot[0].split("_")[0] == name.split("_")[0] and name in spot[0])
+        self.spots.append((f"{name}_{same + 1}" if same else name, Vector(at), turn))
+
+    def add(
+        self,
+        part,
+        paint: str,
+        place: Matrix | None = None,
+        puff=None,
+        tone=None,
+        closed=True,
+        lods=None,
+        within=(0, 1, 2),
+    ) -> None:
+        """Adds a piece. It gets a tone of its own, unless its vertices already have one.
+
+        `puff` is the middle of a leafy crown: its leaves are lit as one soft ball. A piece
+        that isn't `closed` must already face the right way. `lods` are the levels it's in.
+        Without them, small pieces are left out of the far levels, and
+        `within` says which levels it may be in at all.
+        """
+        paint_index(paint)
         if place is not None:
             part.transform(place)
         if closed:
@@ -50,19 +90,20 @@ class Building:
             if part.calc_volume(signed=True) < 0:
                 bmesh.ops.reverse_faces(part, faces=part.faces)
         tones = part.verts.layers.float.get("tone")
-        boxy = part.verts.layers.float.get("boxy")
         own = self.random.random() if tone is None else tone
-        copies = {}
-        for vert in part.verts:
-            copies[vert] = self.mesh.verts.new(vert.co)
-            copies[vert][self.tone] = vert[tones] if tones else own
-            copies[vert][self.boxy] = 1.0 if boxy else 0.0
-            if puff:
-                copies[vert][self.puff] = puff
-        for face in part.faces:
-            copy = self.mesh.faces.new([copies[vert] for vert in face.verts])
-            copy.material_index = slot
-            copy.smooth = True
+        part.verts.index_update()
+        self.pieces.append(
+            {
+                "part": self.now,
+                "paint": paint,
+                "verts": [(vert.co.copy(), vert[tones] if tones else own) for vert in part.verts],
+                "faces": [[vert.index for vert in face.verts] for face in part.faces],
+                "boxy": 1.0 if part.verts.layers.float.get("boxy") else 0.0,
+                "puff": puff or Vector(),
+                "lods": lods,
+                "within": within,
+            }
+        )
         part.free()
 
     def block(
@@ -73,12 +114,12 @@ class Building:
         turn: tuple[float, float, float] = (0.0, 0.0, 0.0),
         bevel: float = 0.05,
         taper: float = 1.0,
+        lods=None,
     ) -> None:
         """A rounded block. `at` is the middle of its foot, `turn` is in degrees."""
-        part = rounded(size, bevel, taper)
         x, y, z = (math.radians(angle) for angle in turn)
         spin = Matrix.Rotation(z, 4, "Z") @ Matrix.Rotation(y, 4, "Y") @ Matrix.Rotation(x, 4, "X")
-        self.add(part, paint, Matrix.Translation(at) @ spin)
+        self.box(paint, size, Matrix.Translation(at) @ spin, bevel, taper, lods)
 
     def beam(
         self,
@@ -87,28 +128,81 @@ class Building:
         end: tuple[float, float, float],
         thick: float,
         bevel: float = 0.045,
+        lods=None,
     ) -> None:
         """A square timber from one point to another."""
         a, b = Vector(start), Vector(end)
-        part = rounded((thick, thick, (b - a).length), bevel, 1.0)
-        self.add(part, paint, Matrix.Translation(a) @ (b - a).to_track_quat("Z", "Y").to_matrix().to_4x4())
+        turn = (b - a).to_track_quat("Z", "Y").to_matrix().to_4x4()
+        self.box(paint, (thick, thick, (b - a).length), Matrix.Translation(a) @ turn, bevel, 1.0, lods)
 
-    def finish(self, folder: str, bend=None) -> None:
-        """Exports the .glb. `bend` moves every point first."""
-        if bend:
-            for vert in self.mesh.verts:
-                vert.co = bend(vert.co.copy())
-        self.mesh.normal_update()
-        data = bpy.data.meshes.new(self.name)
-        self.mesh.to_mesh(data)
-        self.mesh.free()
-        for paint in self.paints:
-            data.materials.append(bpy.data.materials.get(paint) or bpy.data.materials.new(paint))
-        mark_bevels(data)
-        data.normals_split_custom_set_from_vertices(soft_normals(data))
-        thing = bpy.data.objects.new(self.name, data)
-        bpy.context.scene.collection.objects.link(thing)
-        bpy.context.view_layer.objects.active = thing
+    def box(self, paint: str, size, place: Matrix, bevel: float = 0.05, taper: float = 1.0, lods=None) -> None:
+        """A rounded block up close, and a plain one of the same size from afar."""
+        tone = self.random.random()
+        far = tuple(level for level in (lods or (0, 1, 2)) if level > 0)
+        if lods is None or 0 in lods:
+            self.add(
+                rounded(size, bevel, taper), paint, place.copy(), tone=tone, lods=(0,) if lods else None, within=(0,)
+            )
+        if far:
+            plain = rounded(size, 0.0, taper)
+            self.add(plain, paint, place.copy(), tone=tone, lods=far if lods else None, within=far)
+
+    def near_only(self) -> None:
+        """Keeps what's made so far out of the far level, for a model with a simple shape there."""
+        for piece in self.pieces:
+            piece["within"] = tuple(level for level in piece["within"] if level < 2)
+            if piece["lods"]:
+                piece["lods"] = tuple(level for level in piece["lods"] if level < 2) or (0,)
+
+    def finish(
+        self, folder: str, bend=None, budget=(3000, 900, 250), drop=(0.03, 0.10), levels=LODS, soft_from=SOFT
+    ) -> None:
+        """Exports the .glb. `bend` moves every point first. `budget` is the most triangles at
+        each level, and `drop` how small a piece may be there, as a share of the whole model.
+        Rounded pieces with fewer triangles than `soft_from` are never thinned out up close."""
+        bend = bend or (lambda at: at)
+        for piece in self.pieces:
+            piece["verts"] = [(bend(at), tone) for at, tone in piece["verts"]]
+            piece["size"] = spread(at for at, _ in piece["verts"])
+        whole = spread(at for piece in self.pieces for at, _ in piece["verts"])
+        root = bpy.data.objects.new(self.name, None)
+        bpy.context.scene.collection.objects.link(root)
+        counts = []
+        for level in range(levels):
+            least = 0.0 if level == 0 else drop[level - 1] * whole
+            chosen = [
+                piece
+                for piece in self.pieces
+                if (level in piece["lods"] if piece["lods"] else level in piece["within"] and piece["size"] >= least)
+            ]
+            # Only soft shapes can be thinned out. A block or a plank would lose its corners,
+            # and that shows until it's far away.
+            weights = [sum(len(face) - 2 for face in piece["faces"]) for piece in chosen]
+            smallest = 0 if level == 2 else soft_from[min(level, len(soft_from) - 1)]
+            while True:
+                for piece, weight in zip(chosen, weights, strict=True):
+                    piece["soft"] = level == 2 or (weight >= smallest and not piece["boxy"])
+                soft = sum(w for piece, w in zip(chosen, weights, strict=True) if piece["soft"])
+                hard = sum(weights) - soft
+                # A very full model has to thin out smaller pieces too.
+                if hard + 0.25 * soft <= budget[level] * 0.98 or smallest < 20:
+                    break
+                smallest *= 0.8
+            if hard + soft > budget[level]:
+                print(f"NOTE {self.name} level {level}: {hard} in blocks and {soft} soft, for {budget[level]}")
+            share = min(1.0, max((budget[level] * 0.98 - hard) / max(soft, 1), 0.08))
+            count = 0
+            for part in dict.fromkeys(piece["part"] for piece in self.pieces):
+                own = [piece for piece in chosen if piece["part"] == part]
+                if own:
+                    count += self.level(root, f"{part}_lod{level}", own, share)
+            counts.append(count)
+        for name, at, turn in self.spots:
+            mark = bpy.data.objects.new(name, None)
+            mark.location = bend(at)
+            mark.rotation_euler = (0.0, 0.0, math.radians(turn))
+            mark.parent = root
+            bpy.context.scene.collection.objects.link(mark)
         bpy.ops.export_scene.gltf(
             filepath=f"{folder}/{self.name}.glb",
             export_format="GLB",
@@ -116,26 +210,138 @@ class Building:
             export_vertex_color="ACTIVE",
             export_animations=False,
         )
+        print(f"MADE {self.name}: {counts} triangles, {[spot[0] for spot in self.spots]}")
+
+    def level(self, root, name: str, pieces: list, share: float) -> int:
+        """One part at one level of detail, its soft pieces thinned to a share of their triangles."""
+        soft = [piece for piece in pieces if piece["soft"] and share < 1.0]
+        data = self.mesh(name, [piece for piece in pieces if piece not in soft])
+        if soft:
+            round_ones = bpy.data.objects.new("soft", self.mesh("soft", soft))
+            bpy.context.scene.collection.objects.link(round_ones)
+            thin = round_ones.modifiers.new("thin", "DECIMATE")
+            thin.ratio = share
+            bpy.context.view_layer.objects.active = round_ones
+            bpy.ops.object.modifier_apply(modifier=thin.name)
+            both = bmesh.new()
+            both.from_mesh(data)
+            both.from_mesh(round_ones.data)
+            both.to_mesh(data)
+            both.free()
+            bpy.data.objects.remove(round_ones)
+        paint_faces(data)
+        mark_bevels(data)
+        data.normals_split_custom_set(soft_normals(data))
+        thing = bpy.data.objects.new(name, data)
+        bpy.context.scene.collection.objects.link(thing)
+        thing.parent = root
         data.calc_loop_triangles()
-        print(f"MADE {self.name}: {len(data.loop_triangles)} triangles, {len(self.paints)} colours")
+        return len(data.loop_triangles)
+
+    def mesh(self, name: str, pieces: list) -> bpy.types.Mesh:
+        """The pieces as one mesh, each face numbered with its paint."""
+        mesh = bmesh.new()
+        layers = mesh.verts.layers
+        tone, boxy = layers.float.new("tone"), layers.float.new("boxy")
+        puff = layers.float_vector.new("puff")
+        for piece in pieces:
+            verts = []
+            for at, shade in piece["verts"]:
+                vert = mesh.verts.new(at)
+                vert[tone], vert[boxy], vert[puff] = shade, piece["boxy"], piece["puff"]
+                verts.append(vert)
+            for face in piece["faces"]:
+                copy = mesh.faces.new([verts[i] for i in face])
+                copy.material_index = paint_index(piece["paint"])
+                copy.smooth = True
+        data = bpy.data.meshes.new(name)
+        mesh.to_mesh(data)
+        mesh.free()
+        # So that no face loses the paint it's numbered with.
+        for _ in range(PAINT_COUNT):
+            data.materials.append(None)
+        return data
+
+
+def spread(points) -> float:
+    """The longest way across a cloud of points, corner to corner."""
+    points = list(points)
+    low = Vector([min(point[axis] for point in points) for axis in range(3)])
+    high = Vector([max(point[axis] for point in points) for axis in range(3)])
+    return (high - low).length
+
+
+def paint_faces(data: bpy.types.Mesh) -> None:
+    """Writes each face's paint into its UV, as a place in the palette texture. Everything
+    then shares one material, but for the leaves that can drop."""
+    uv = data.uv_layers.new(name="paint")
+    falls = {paint_index(f"{leaf}-{end}".strip("-")) for leaf in ("second_leaf", "near_hills") for end in SUFFIXES}
+    leafy = False
+    for face in data.polygons:
+        index = face.material_index
+        for loop in face.loop_indices:
+            uv.data[loop].uv = ((index + 0.5) / PAINT_COUNT, 0.5)
+        leafy = leafy or index in falls
+        face.material_index = 1 if index in falls else 0
+    kinds = [face.material_index for face in data.polygons]
+    data.materials.clear()
+    for name in ("paint", "leaf") if leafy else ("paint",):
+        data.materials.append(bpy.data.materials.get(name) or bpy.data.materials.new(name))
+    data.polygons.foreach_set("material_index", kinds)
 
 
 def soft_normals(data: bpy.types.Mesh) -> list[Vector]:
-    """Leaves face away from the middle of their crown. On blocks the big faces win, so
-    they stay flat and a bevel of one or two steps still looks round."""
+    """One for each corner of each face. Leaves face away from the middle of their crown. On
+    blocks the big faces win, so they stay flat and a bevel of one or two steps still looks
+    round, but a square corner stays sharp."""
     middles = [Vector(item.vector) for item in data.attributes["puff"].data]
     boxy = [item.value > 0.5 for item in data.attributes["boxy"].data]
-    heavy = [Vector() for _ in data.vertices]
+    areas = flat_areas(data)
+    around = [[] for _ in data.vertices]
     for face in data.polygons:
         for index in face.vertices:
-            heavy[index] += face.normal * face.area
+            around[index].append(face.index)
     normals = []
-    for vert, middle, box in zip(data.vertices, middles, boxy, strict=True):
-        normal = heavy[vert.index].normalized() if box else vert.normal.copy()
-        if middle.length_squared > 0:
-            normal = normal.lerp((vert.co - middle).normalized(), 0.62).normalized()
-        normals.append(normal)
+    for face in data.polygons:
+        for index in face.vertices:
+            vert = data.vertices[index]
+            normal = vert.normal.copy()
+            if boxy[index]:
+                normal = Vector()
+                for other in around[index]:
+                    if data.polygons[other].normal.dot(face.normal) > 0.5:
+                        normal += data.polygons[other].normal * areas[other]
+                normal.normalize()
+            if middles[index].length_squared > 0:
+                normal = normal.lerp((vert.co - middles[index]).normalized(), 0.62).normalized()
+            normals.append(normal)
     return normals
+
+
+def flat_areas(data: bpy.types.Mesh) -> list[float]:
+    """For each face, the area of the whole flat surface it's part of. A wall is cut into
+    pieces so it can bend, and a sliver of it must count as much as the wall does."""
+    beside = {}
+    for face in data.polygons:
+        for edge in face.edge_keys:
+            beside.setdefault(edge, []).append(face.index)
+    areas = [0.0] * len(data.polygons)
+    for start_face in data.polygons:
+        if areas[start_face.index]:
+            continue
+        surface, todo = {start_face.index}, [start_face]
+        while todo:
+            face = todo.pop()
+            for edge in face.edge_keys:
+                for index in beside[edge]:
+                    other = data.polygons[index]
+                    if index not in surface and other.normal.dot(face.normal) > 0.985:
+                        surface.add(index)
+                        todo.append(other)
+        whole = sum(data.polygons[index].area for index in surface)
+        for index in surface:
+            areas[index] = max(whole, 1e-9)
+    return areas
 
 
 def rounded(size: tuple[float, float, float], bevel: float, taper: float) -> bmesh.types.BMesh:
@@ -146,11 +352,12 @@ def rounded(size: tuple[float, float, float], bevel: float, taper: float) -> bme
         shrink = taper if vert.co.z > 0 else 1.0
         vert.co = Vector((vert.co.x * size[0] * shrink, vert.co.y * size[1] * shrink, (vert.co.z + 0.5) * size[2]))
     bevel = min(bevel, min(size) * 0.45)
-    steps = 2 if min(size) >= 0.2 and bevel >= 0.04 else 1
-    bmesh.ops.bevel(
-        part, geom=part.edges[:], offset=bevel, segments=steps, profile=0.5, affect="EDGES", clamp_overlap=True
-    )
-    slice_up(part, 0.6)
+    if bevel > 0:
+        steps = 2 if min(size) >= 0.2 and max(size) > 0.9 and bevel >= 0.04 else 1
+        bmesh.ops.bevel(
+            part, geom=part.edges[:], offset=bevel, segments=steps, profile=0.5, affect="EDGES", clamp_overlap=True
+        )
+    slice_up(part, 0.75 if bevel > 0 else 1.3)
     part.verts.layers.float.new("boxy")
     return part
 
@@ -168,8 +375,9 @@ def slice_up(part: bmesh.types.BMesh, step: float) -> None:
             bmesh.ops.bisect_plane(part, geom=geometry, plane_co=point, plane_no=normal)
 
 
-def extruded(outline: list[tuple[float, float]], depth: float, bevel: float) -> bmesh.types.BMesh:
-    """An outline in x and z, pulled along y and rounded. Its middle is at y = 0."""
+def extruded(outline: list[tuple[float, float]], depth: float, bevel: float, step=0.5) -> bmesh.types.BMesh:
+    """An outline in x and z, pulled along y and rounded. Its middle is at y = 0. `step` is
+    how long its pieces are, for bending."""
     part = bmesh.new()
     front = [part.verts.new((x, -depth / 2, z)) for x, z in outline]
     back = [part.verts.new((x, depth / 2, z)) for x, z in outline]
@@ -178,10 +386,12 @@ def extruded(outline: list[tuple[float, float]], depth: float, bevel: float) -> 
     for i in range(len(outline)):
         j = (i + 1) % len(outline)
         part.faces.new((front[j], front[i], back[i], back[j]))
+    part.normal_update()
     sharp = [edge for edge in part.edges if edge.calc_face_angle(0.0) > 0.5]
-    steps = 2 if bevel >= 0.04 else 1
-    bmesh.ops.bevel(part, geom=sharp, offset=bevel, segments=steps, profile=0.5, affect="EDGES", clamp_overlap=True)
-    slice_up(part, 0.5)
+    if bevel > 0:
+        steps = 2 if bevel >= 0.08 else 1
+        bmesh.ops.bevel(part, geom=sharp, offset=bevel, segments=steps, profile=0.5, affect="EDGES", clamp_overlap=True)
+    slice_up(part, step)
     part.verts.layers.float.new("boxy")
     return part
 
@@ -296,9 +506,9 @@ class Straw:
             part.faces.new((rows[0][0], rows[1][0], rows[1][3], rows[0][3]))
             part.faces.new((rows[1][0], rows[3][0], rows[3][3], rows[1][3]))
 
-    def add_to(self, building: Building) -> None:
+    def add_to(self, building: Building, lods=None) -> None:
         for paint, part in self.parts.items():
-            building.add(part, paint, closed=False)
+            building.add(part, paint, closed=False, lods=lods)
 
 
 def ragged(draw: random.Random, wide: float, tall: float, count: int, rough: float) -> list[tuple[float, float]]:

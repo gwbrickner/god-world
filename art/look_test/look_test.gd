@@ -6,17 +6,32 @@ extends Node3D
 ## prints the frame times, then quits. `--shots=people,winter` makes only those.
 
 const SHOTS_ARG := "--shots"
+## Measures one view in each of these looks, without saving pictures: `--times=village`.
+const TIMES_ARG := "--times="
+const TIMED_LOOKS: Array[String] = [
+	"summer,clear,noon",
+	"summer,storm,noon",
+	"summer,clear,night",
+	"autumn,storm,night",
+	"winter,clear,noon",
+	"winter,storm,night",
+]
 ## The season, weather and time of day to start with, like `--look=winter,storm,night`.
 const LOOK_ARG := "--look="
-## Which cottage in models/ to show.
-const COTTAGE_ARG := "--cottage="
+## Which house in models/ to show.
+const HOUSE_ARG := "--house="
+## Adds the rest of a village, to measure how fast it draws.
+const VILLAGE_ARG := "--village"
+## The roof in golden straw, to compare.
+const GOLD_ARG := "--gold"
 ## Everything in one grey, to judge the shapes alone.
 const CLAY_ARG := "--clay"
 const SHOT_SIZE := Vector2i(1920, 1080)
 const PATH_POINTS := 24
 const FOOTPRINTS := 32
-const SMOKE_PUFFS := 18
-const CHIMNEY := Vector3(1.75, 5.62, -1.2)
+const SMOKE_PUFFS := 14
+## Ground cover is drawn in squares this wide.
+const COVER_SQUARE := 14.0
 const TIMED_FRAMES := 400
 
 ## Where the camera stands, what it looks at, and how wide it sees.
@@ -25,9 +40,9 @@ const VIEWS := {
 	"above": [Vector3(-15.0, 25.0, 38.0), Vector3(0.0, 0.0, -1.0), 34.0],
 	"low": [Vector3(3.9, 0.5, 10.4), Vector3(-0.3, 2.1, 0.0), 47.0],
 	"people": [Vector3(1.5, 1.25, 10.6), Vector3(0.05, 0.95, 3.5), 34.0],
+	"village": [Vector3(-26.0, 46.0, 46.0), Vector3(0.0, 0.0, -17.0), 46.0],
 }
 
-const PEOPLE: Array[String] = ["grower", "woodcutter"]
 const GROWER := Vector2(2.35, 4.5)
 const WOODCUTTER := Vector2(-2.35, 4.35)
 ## The old tree that shades the front of the roof.
@@ -94,7 +109,8 @@ const YARD := [
 	["woodcutter", WOODCUTTER, 30.0, 1.0],
 	["woodpile", Vector2(-3.25, 2.55), 62.0, 1.0],
 	["chopping_block", Vector2(-3.55, 4.75), 20.0, 1.0],
-	["barrel", Vector2(2.78, 2.95), 0.0, 1.0],
+	["barrel", Vector2(2.95, 2.55), 0.0, 1.0],
+	["bench", Vector2(2.95, -1.0), 90.0, 1.0],
 	["vegetables", Vector2(6.35, 0.45), 90.0, 1.25],
 	["washing", Vector2(5.9, -4.3), 14.0, 1.0],
 	["bush", Vector2(-2.75, 3.5), 0.0, 1.0],
@@ -115,11 +131,20 @@ const FENCES := [
 ]
 const BEDS: Array[Rect2] = [Rect2(4.9, -1.1, 2.9, 3.2)]
 
-## Where the lamps are, how far they reach, and how bright.
-const LAMPS := [
-	[Vector3(0.95, 1.45, 3.15), 6.5, 1.9],
-	[Vector3(2.75, 1.05, 1.15), 4.5, 1.4],
-	[Vector3(2.75, 1.3, -1.05), 3.5, 0.7],
+## Six houses are in git. The village uses every one that has been built, up to this many.
+const MOST_HOUSES := 30
+const TREES: Array[String] = ["tree", "tree_02", "tree_03"]
+## Small woods: the middle, how wide, how many trees, and the kind most of them are.
+const WOODS := [
+	[Vector2(-15.0, -13.0), 3.6, 6, "tree"],
+	[Vector2(15.0, -20.0), 4.2, 7, "tree_03"],
+	[Vector2(25.0, -2.0), 2.4, 3, "tree_02"],
+	[Vector2(-28.0, 6.0), 4.0, 6, "tree_02"],
+	[Vector2(2.0, -38.0), 6.0, 8, "tree_03"],
+	[Vector2(-36.0, -28.0), 6.0, 8, "tree"],
+	[Vector2(38.0, -32.0), 6.0, 8, "tree"],
+	[Vector2(-9.0, 12.5), 1.2, 2, "tree_02"],
+	[Vector2(20.0, 13.0), 3.0, 4, "tree"],
 ]
 
 var _palette := Palette.new("summer")
@@ -131,7 +156,10 @@ var _ground := ShaderMaterial.new()
 var _cover := {}
 var _lamps: Array[OmniLight3D] = []
 var _sign := Label.new()
-var _smoke: Array[MeshInstance3D] = []
+var _smoke: ShaderMaterial
+var _puff := SphereMesh.new()
+var _models := ModelSet.new(_paints)
+var _placed: Array[Array] = []
 var _camera := Camera3D.new()
 var _noise := FastNoiseLite.new()
 
@@ -140,20 +168,22 @@ func _ready() -> void:
 	_noise.seed = 7
 	_noise.frequency = 0.012
 	_noise.fractal_octaves = 2
+	if GOLD_ARG in OS.get_cmdline_user_args():
+		_palette.use_golden_roof()
 	_paints.clay = CLAY_ARG in OS.get_cmdline_user_args()
 	_add_ground()
-	_add_house()
+	_add_house(_argument(HOUSE_ARG, "house"), Vector2.ZERO)
 	for tree in NEAR_TREES:
-		_add_tree(tree, 1.5 if tree == BIG_TREE else 1.0, 40.0)
+		_place("old_oak" if tree == BIG_TREE else "tree", tree, 40.0)
 	for spot: Array in _far_trees():
-		_add_tree(spot[0], spot[1], spot[2])
+		_place(spot[0], spot[1], spot[3], spot[2])
 	for thing: Array in YARD:
-		_add_model("res://models/%s.glb" % thing[0], thing[1], thing[2], thing[3])
+		_place(thing[0], thing[1], thing[2], thing[3])
 	for fence: Array in FENCES:
-		_add_model("res://models/fence.glb", fence[0], fence[1])
+		_place("fence", fence[0], fence[1])
 	_add_cover()
-	_add_smoke()
-	_add_lamps()
+	if VILLAGE_ARG in OS.get_cmdline_user_args():
+		_add_village()
 	add_child(_fall)
 	add_child(_mood)
 	_mood.changed.connect(_on_mood_changed)
@@ -167,11 +197,19 @@ func _ready() -> void:
 	add_child(_sign)
 	_show_view("close")
 	print("look-test: scene ready")
+	var wanted := PackedStringArray()
+	var asked := false
 	for argument in OS.get_cmdline_user_args():
 		if argument.begins_with(SHOTS_ARG):
-			_take_shots(
-				_argument(SHOTS_ARG + "=", ",".join(VIEWS.keys() + SHEETS.keys())).split(",")
-			)
+			# The village is a picture of its own: its houses stand in the other views' way.
+			var all := "village"
+			if VILLAGE_ARG not in OS.get_cmdline_user_args():
+				all = ",".join(VIEWS.keys() + SHEETS.keys()).replace("village,", "")
+			wanted = _argument(SHOTS_ARG + "=", all).split(",")
+			asked = true
+		asked = asked or argument.begins_with(TIMES_ARG)
+	if asked:
+		_take_shots(wanted)
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
@@ -212,11 +250,14 @@ func _on_mood_changed(now: Dictionary) -> void:
 	_paints.recolor()
 	for key: String in ["grass", "near_hills", "far_hills"]:
 		_ground.set_shader_parameter(key, _palette.color(key))
+	var meadow := _palette.color("grass").lerp(_palette.color("green"), 0.42)
+	_ground.set_shader_parameter("meadow", meadow)
 	for kind: String in _cover:
-		var share: float = {"grass": now["tufts"], "fallen_leaf": now["litter"]}.get(
-			kind, now["flowers"]
+		var share: float = (
+			{"grass": now["tufts"], "tall_grass": now["tufts"], "fallen_leaf": now["litter"]}
+			. get(kind, now["flowers"])
 		)
-		if kind in ["pebbles", "path_stone"]:
+		if kind in ["pebbles", "path_stone", "rock", "rock_02"]:
 			share = 1.0
 		for many: MultiMesh in _cover[kind]:
 			many.visible_instance_count = roundi(many.instance_count * share)
@@ -247,6 +288,7 @@ func _height_at(at: Vector2) -> float:
 
 func _add_ground() -> void:
 	_ground.shader = load("res://shaders/ground.gdshader")
+	_ground.set_shader_parameter("house_half", Vector2(2.3, 2.1))
 	_ground.set_shader_parameter("path_color", _palette.color("path"))
 	_ground.set_shader_parameter("path_points", _path())
 	_ground.set_shader_parameter("footprints", _footprints())
@@ -262,9 +304,6 @@ func _footprints() -> PackedVector3Array:
 			prints.append(Vector3(at.x, at.y, 0.55 * float(thing[3])))
 	for at in NEAR_TREES:
 		prints.append(Vector3(at.x, at.y, 1.3))
-	for spot: Array in _far_trees():
-		var at: Vector2 = spot[0]
-		prints.append(Vector3(at.x, at.y, 1.3 * float(spot[1])))
 	prints.resize(FOOTPRINTS)
 	return prints
 
@@ -285,26 +324,20 @@ func _path() -> PackedVector2Array:
 	return points
 
 
-func _add_house() -> void:
-	_add_model("res://models/%s.glb" % _argument(COTTAGE_ARG, "cottage"))
+func _place(name_of_model: String, at: Vector2, turn := 0.0, size := 1.0) -> Node3D:
+	var spot := Vector3(at.x, _height_at(at), at.y)
+	_placed.append([name_of_model, spot])
+	return _models.place(self, name_of_model, spot, turn, size)
 
 
-## A model from Blender. Each of its materials is named after a palette colour, and
-## gets the painted look here.
-func _add_model(path: String, at := Vector2.ZERO, turn := 0.0, size := 1.0) -> Node3D:
-	var model: Node3D = (load(path) as PackedScene).instantiate()
-	model.position = Vector3(at.x, _height_at(at), at.y)
-	model.rotation_degrees.y = turn
-	model.scale = Vector3.ONE * size
-	add_child(model)
-	for node in model.find_children("*", "MeshInstance3D"):
-		var part := node as MeshInstance3D
-		if path.get_file().get_basename() in PEOPLE:
-			part.set_instance_shader_parameter("person", 1.0)
-		for surface in part.mesh.get_surface_count():
-			var key := part.mesh.surface_get_material(surface).resource_name
-			part.set_surface_override_material(surface, _paints.paint(key))
-	return model
+## A house with smoke from its chimney and light from its lamps and windows.
+func _add_house(name_of_model: String, at: Vector2, turn := 0.0) -> void:
+	var house := _place(name_of_model, at, turn)
+	for spot in ModelSet.spots(house, "smoke"):
+		_add_smoke(spot.global_position)
+	var lights := ModelSet.spots(house, "light")
+	for i in lights.size():
+		_add_lamp(lights[i].global_position, 6.5 if i == 0 else 4.5, 1.9 if i == 0 else 1.2)
 
 
 ## The value of a `--name=value` argument.
@@ -315,11 +348,8 @@ func _argument(name_part: String, fallback: String) -> String:
 	return fallback
 
 
-func _add_tree(at: Vector2, size: float, turn: float) -> void:
-	_add_model("res://models/tree.glb", at, rad_to_deg(turn), size)
-
-
-## Grass, flowers and stones: thousands of small things, drawn a kind at a time.
+## Grass, flowers and stones: thousands of small things, drawn a kind and a square of
+## ground at a time, so what's far away or behind the camera costs nothing.
 func _add_cover() -> void:
 	var fences: Array[Vector2] = []
 	for fence: Array in FENCES:
@@ -327,87 +357,140 @@ func _add_cover() -> void:
 	var scatter := Scatter.new(_path(), _height_at, BEDS)
 	scatter.fill(NEAR_TREES, fences)
 	for kind: String in scatter.spots:
-		var places: Array = scatter.spots[kind]
-		var scene: Node = (load("res://models/%s.glb" % kind) as PackedScene).instantiate()
-		var part := scene.find_children("*", "MeshInstance3D")[0] as MeshInstance3D
-		var mesh := part.mesh.duplicate() as Mesh
-		scene.free()
-		for surface in mesh.get_surface_count():
-			var key := mesh.surface_get_material(surface).resource_name
-			mesh.surface_set_material(surface, _paints.paint(key))
-		var many := MultiMesh.new()
-		many.transform_format = MultiMesh.TRANSFORM_3D
-		many.mesh = mesh
-		many.instance_count = places.size()
-		for i in places.size():
-			many.set_instance_transform(i, places[i])
-		var instance := MultiMeshInstance3D.new()
-		instance.multimesh = many
-		if kind == "grass" or kind == "clover":
-			instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		instance.set_instance_shader_parameter("catches_snow", 0.5 if kind == "path_stone" else 1.0)
-		add_child(instance)
-		_cover[kind] = [many]
+		var mesh := _models.shared_mesh(kind)
+		var squares := {}
+		for spot: Transform3D in scatter.spots[kind]:
+			var square := Vector2i(
+				(spot.origin / COVER_SQUARE).floor().x, (spot.origin / COVER_SQUARE).floor().z
+			)
+			squares.get_or_add(square, []).append(spot)
+		_cover[kind] = []
+		for square: Vector2i in squares:
+			_cover[kind].append(_add_many(kind, mesh, squares[square]))
 
 
-## Warm light from the lantern by the door and from the windows.
-func _add_lamps() -> void:
-	for spot: Array in LAMPS:
-		var lamp := OmniLight3D.new()
-		lamp.position = spot[0]
-		lamp.omni_range = spot[1]
-		lamp.omni_attenuation = 1.2
-		lamp.light_color = _palette.color("lamplight").lerp(_palette.color("dusk"), 0.25)
-		lamp.set_meta("bright", spot[2])
-		add_child(lamp)
-		_lamps.append(lamp)
+func _add_many(kind: String, mesh: Mesh, places: Array) -> MultiMesh:
+	var many := MultiMesh.new()
+	many.transform_format = MultiMesh.TRANSFORM_3D
+	many.mesh = mesh
+	many.instance_count = places.size()
+	for i in places.size():
+		many.set_instance_transform(i, places[i])
+	var instance := MultiMeshInstance3D.new()
+	instance.multimesh = many
+	if kind in ["grass", "clover", "fallen_leaf"]:
+		instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		instance.visibility_range_end = 70.0
+	instance.set_instance_shader_parameter("catches_snow", 0.5 if kind == "path_stone" else 1.0)
+	instance.set_instance_shader_parameter("sways", ModelSet.sway(kind))
+	instance.set_instance_shader_parameter("late", 0.55 if kind == "bush" else 0.0)
+	add_child(instance)
+	return many
 
 
-## Soft puffs that rise from the chimney, grow, drift and thin out.
-func _add_smoke() -> void:
-	var smoke := ShaderMaterial.new()
-	smoke.shader = load("res://shaders/smoke.gdshader")
-	smoke.set_shader_parameter(
-		"smoke_color", _palette.color("snow").lerp(_palette.color("wall_shaded"), 0.24)
-	)
+func _add_lamp(at: Vector3, reach: float, bright: float) -> void:
+	var lamp := OmniLight3D.new()
+	lamp.position = at
+	lamp.omni_range = reach
+	lamp.omni_attenuation = 1.2
+	lamp.light_color = _palette.color("lamplight").lerp(_palette.color("dusk"), 0.25)
+	lamp.distance_fade_enabled = true
+	lamp.distance_fade_begin = 60.0
+	lamp.set_meta("bright", bright)
+	add_child(lamp)
+	_lamps.append(lamp)
+
+
+## Soft puffs that rise from a chimney. The shader moves them.
+func _add_smoke(at: Vector3) -> void:
+	if _smoke == null:
+		_smoke = ShaderMaterial.new()
+		_smoke.shader = load("res://shaders/smoke.gdshader")
+		var grey := _palette.color("snow").lerp(_palette.color("wall_shaded"), 0.24)
+		_smoke.set_shader_parameter("smoke_color", grey)
+		_puff.radius = 0.2
+		_puff.height = 0.36
+		_puff.radial_segments = 16
+		_puff.rings = 8
+	var many := MultiMesh.new()
+	many.transform_format = MultiMesh.TRANSFORM_3D
+	many.mesh = _puff
+	many.instance_count = SMOKE_PUFFS
 	for i in SMOKE_PUFFS:
-		var ball := SphereMesh.new()
-		ball.radius = 0.2
-		ball.height = 0.36
-		_smoke.append(_add(self, ball, smoke, CHIMNEY))
-		_smoke[i].cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_move_smoke(0.0)
+		many.set_instance_transform(i, Transform3D.IDENTITY)
+	var instance := MultiMeshInstance3D.new()
+	instance.multimesh = many
+	instance.material_override = _smoke
+	instance.position = at
+	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	instance.custom_aabb = AABB(Vector3(-7.0, -1.0, -3.0), Vector3(9.0, 6.0, 5.0))
+	instance.set_instance_shader_parameter("start", fposmod(at.x * 0.37 + at.z * 0.21, 1.0))
+	add_child(instance)
 
 
-func _process(_delta: float) -> void:
-	_move_smoke(Time.get_ticks_msec() / 1000.0)
+## A village for measuring: thirty homes round a green, thirty people and two hundred trees.
+func _add_village() -> void:
+	var houses: Array[String] = ["house"]
+	for number in range(2, MOST_HOUSES + 1):
+		if ResourceLoader.exists("res://models/house_%02d.glb" % number):
+			houses.append("house_%02d" % number)
+	print("village: %d different houses" % houses.size())
+	var random := RandomNumberGenerator.new()
+	random.seed = 4
+	var homes: Array[Vector2] = [Vector2.ZERO]
+	for ring: Array in [[11.0, 5], [21.0, 10], [31.0, 18]]:
+		for i in int(ring[1]):
+			var angle := (
+				TAU * (i + random.randf_range(-0.12, 0.12)) / float(ring[1]) + float(ring[0])
+			)
+			var home := Vector2(0.0, -18.0) + Vector2.from_angle(angle) * float(ring[0])
+			if home.length() > 10.0 and homes.size() < MOST_HOUSES:
+				homes.append(home)
+	for i in range(1, homes.size()):
+		var at := homes[i]
+		var middle := Vector2(0.0, -18.0) - at
+		_add_house(
+			houses[i % houses.size()],
+			at,
+			rad_to_deg(atan2(middle.x, middle.y)) + random.randf_range(-14, 14)
+		)
+		var beside := at + Vector2.from_angle(random.randf() * TAU) * 4.4
+		_place("grower" if i % 2 else "woodcutter", beside, random.randf() * 360.0)
+		_place(
+			["barrel", "woodpile", "bench"][i % 3],
+			at + Vector2.from_angle(random.randf() * TAU) * 3.9
+		)
+	var planted := 0
+	while planted < 230:
+		var at := Vector2(random.randf_range(-62.0, 62.0), random.randf_range(-95.0, 14.0))
+		var clear := true
+		for home in homes:
+			clear = clear and at.distance_to(home) > 6.0
+		if clear and absf(at.x) + absf(at.y - 8.0) > 14.0:
+			_place(
+				TREES[random.randi() % TREES.size()],
+				at,
+				random.randf() * 360.0,
+				random.randf_range(0.7, 1.15)
+			)
+			planted += 1
 
 
-func _move_smoke(seconds: float) -> void:
-	for i in _smoke.size():
-		var age := fposmod(seconds * 0.09 + float(i) / _smoke.size(), 1.0)
-		var drift := Vector3(-age * age * 2.6 + 0.10 * sin(age * 9.0 + i), age * 3.0, -age * 0.6)
-		_smoke[i].position = CHIMNEY + drift
-		_smoke[i].scale = (Vector3.ONE * (0.6 + age * 3.0 + 0.2 * sin(i * 2.4)))
-		var thickness := 0.62 * pow(1.0 - age, 1.3) * smoothstep(0.0, 0.05, age)
-		_smoke[i].set_instance_shader_parameter("thickness", thickness)
-
-
+## Small woods and single trees, in different shapes, sizes and turns: model, place, size.
 func _far_trees() -> Array:
-	return [
-		[Vector2(-15.0, -12.0), 1.05, 1.0],
-		[Vector2(-18.5, -9.5), 0.85, 2.0],
-		[Vector2(-13.0, -17.0), 0.9, 3.1],
-		[Vector2(13.0, -20.0), 1.1, 4.0],
-		[Vector2(17.0, -17.0), 0.8, 5.0],
-		[Vector2(24.0, -3.0), 0.95, 0.3],
-		[Vector2(-27.0, 8.0), 1.0, 1.7],
-		[Vector2(-30.0, 3.0), 0.8, 2.6],
-		[Vector2(4.0, -38.0), 1.1, 3.6],
-		[Vector2(-34.0, -30.0), 1.1, 4.4],
-		[Vector2(36.0, -34.0), 1.0, 5.5],
-		[Vector2(41.0, -30.0), 0.85, 0.9],
-	]
+	var random := RandomNumberGenerator.new()
+	random.seed = 12
+	var found := []
+	for wood: Array in WOODS:
+		for i in int(wood[2]):
+			var off := Vector2(random.randfn(), random.randfn()) * float(wood[1])
+			var kind: String = (
+				wood[3] if random.randf() < 0.6 else TREES[random.randi() % TREES.size()]
+			)
+			found.append(
+				[kind, wood[0] + off, random.randf_range(0.65, 1.15), random.randf() * 360.0]
+			)
+	return found
 
 
 func _add(parent: Node3D, mesh: Mesh, material: Material, at: Vector3) -> MeshInstance3D:
@@ -431,10 +514,16 @@ func _take_shots(wanted: PackedStringArray) -> void:
 	get_viewport().disable_3d = true
 	RenderingServer.viewport_set_measure_render_time(viewport.get_viewport_rid(), true)
 	_camera.make_current()
+	var timed := _argument(TIMES_ARG, "")
+	if timed:
+		for look in TIMED_LOOKS:
+			await _shoot(timed, look)
+			await _time(viewport, "%s, %s" % [timed, look])
+		_count_in_view()
 	for view: String in VIEWS:
 		if view not in wanted:
 			continue
-		await _shoot(view, "summer,clear,noon")
+		await _shoot(view, _argument(LOOK_ARG, "summer,clear,noon"))
 		_save(viewport.get_texture().get_image(), view)
 		await _time(viewport, view)
 	for sheet: String in SHEETS:
@@ -462,6 +551,22 @@ func _shoot(view: String, look: String) -> void:
 	_show_view(view)
 	for i in 14:
 		await RenderingServer.frame_post_draw
+
+
+## How many houses, people and trees the camera really sees, by where they stand.
+func _count_in_view() -> void:
+	var seen := {"houses": 0, "people": 0, "trees": 0}
+	for thing in _placed:
+		if not _camera.is_position_in_frustum(thing[1]):
+			continue
+		var kind: String = thing[0]
+		if kind.begins_with("house"):
+			seen["houses"] += 1
+		elif kind in ModelSet.PEOPLE:
+			seen["people"] += 1
+		elif kind.begins_with("tree") or kind == "old_oak":
+			seen["trees"] += 1
+	print("in view: %s" % seen)
 
 
 func _save(picture: Image, name_of_file: String) -> void:

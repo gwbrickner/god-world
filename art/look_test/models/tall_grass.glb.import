@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://b1ea7b6ijt3kr"
-path="res://.godot/imported/cottage.glb-32fa0c0ca524e666eeaa9bb3e4fe2c93.scn"
+uid="uid://cdle3wh5wccgo"
+path="res://.godot/imported/tall_grass.glb-3bfb3531eee5ddb468d7e046f003c2e6.scn"
 
 [deps]
 
-source_file="res://models/cottage.glb"
-dest_files=["res://.godot/imported/cottage.glb-32fa0c0ca524e666eeaa9bb3e4fe2c93.scn"]
+source_file="res://models/tall_grass.glb"
+dest_files=["res://.godot/imported/tall_grass.glb-3bfb3531eee5ddb468d7e046f003c2e6.scn"]
 
 [params]
 

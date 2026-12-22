@@ -148,7 +148,7 @@ def arm(person: kit.Building, side: int, points: list, sleeve: str, skin: str) -
 
 def head(person: kit.Building, skin: str) -> None:
     person.add(kit.turned([(0.055, 0.63), (0.055, 0.72)], 12), skin, tone=0.5)
-    ball = kit.blob(1.0, 1.0, 0.0, 4)
+    ball = kit.blob(1.0, 1.0, 0.0, 3)
     for vert in ball.verts:
         # Fuller cheeks than forehead.
         cheek = 1.0 + 0.05 * math.exp(-(((vert.co.z + 0.35) / 0.4) ** 2))
@@ -164,9 +164,9 @@ def head(person: kit.Building, skin: str) -> None:
             Matrix.Translation(HEAD + Vector((side * 0.216, -0.004, -0.022))),
         )
         eye = Matrix.Translation(HEAD + Vector((side * 0.070, -0.170, -0.008))) @ Matrix.Diagonal((0.9, 0.5, 1.25, 1))
-        person.add(kit.blob(0.022, 1.0, 0.0, 2), "eyes", eye, tone=0.5)
+        person.add(kit.blob(0.022, 1.0, 0.0, 1), "eyes", eye, tone=0.5, lods=(0, 1))
         glint = HEAD + Vector((side * 0.070 + 0.007, -0.1815, 0.005))
-        person.add(kit.blob(0.0058, 1.0, 0.0, 1), "snow", Matrix.Translation(glint), tone=1.0)
+        person.add(kit.blob(0.0058, 1.0, 0.0, 1), "snow", Matrix.Translation(glint), tone=1.0, lods=(0,))
         cheek = Matrix.Translation(HEAD + Vector((side * 0.110, -0.143, -0.061)))
         cheek = cheek @ Matrix.Rotation(side * 0.62, 4, "Z") @ Matrix.Diagonal((1.15, 0.17, 0.8, 1))
         person.add(kit.blob(0.032, 1.0, 0.0, 2), skin + "-warm", cheek, tone=0.6)
@@ -301,6 +301,28 @@ def hoe(person: kit.Building, at: Vector) -> None:
     person.block("stone-dark", (0.13, 0.02, 0.10), tuple(top + Vector((0, -0.115, -0.085))), (8, 0, 0), 0.007)
 
 
+def far_figure(who: kit.Building, skin: str, hair_paint: str, top: str, trousers: str, extra: str) -> None:
+    """The same villager in a few big shapes, for when they're small on the screen."""
+    who.near_only()
+    far = {"lods": (2,), "tone": 0.55}
+    for side in (-1, 1):
+        who.add(kit.turned([(0.085, 0.0), (0.072, 0.30)], 4), trousers, Matrix.Translation((side * 0.082, 0, 0)), **far)
+        sleeve = [Vector((side * 0.14, 0, 0.61)), Vector((side * 0.25, 0, 0.49)), Vector((side * 0.20, -0.14, 0.45))]
+        who.add(kit.tube(sleeve, [0.060, 0.055, 0.045], 4), top, **far)
+    body = kit.turned([(0.215, 0.25), (0.170, 0.44), (0.150, 0.62), (0.07, 0.68)], 7)
+    who.add(body, top, **far)
+    if extra == "grower":
+        who.block("wall_lit", (0.22, 0.03, 0.30), (0, -0.185, 0.28), lods=(2,))
+    ball = kit.blob(0.190, 0.95, 0.0, 1)
+    who.add(ball, skin, Matrix.Translation(HEAD), **far)
+    if extra == "grower":
+        who.add(kit.turned([(0.205, 0.78), (0.215, 0.95)], 7), hair_paint, Matrix.Translation((0, 0.045, 0)), **far)
+        who.add(kit.turned([(0.355, 0.94), (0.215, 0.98), (0.07, 1.11)], 8), "hair_1", **far)
+    else:
+        who.add(kit.turned([(0.205, 0.80), (0.215, 0.95)], 7), hair_paint, Matrix.Translation((0, 0.045, 0)), **far)
+        who.add(kit.turned([(0.245, 0.94), (0.225, 1.03), (0.08, 1.11)], 8), "clothes_warm", **far)
+
+
 def person(folder: str, name: str, skin: str, hair_paint: str, style: str, top: str, trousers: str, extra: str) -> None:
     who = kit.Building(name, seed=len(name) * 7)
     legs(who, trousers)
@@ -338,7 +360,8 @@ def person(folder: str, name: str, skin: str, hair_paint: str, style: str, top: 
             )
             who.add(kit.turned([(0.040, -0.17), (0.042, 0.0), (0.040, 0.17)], 9), "timber", log)
             who.add(kit.turned([(0.031, -0.176), (0.031, 0.176)], 9), "path", log)
-    who.finish(folder)
+    far_figure(who, skin, hair_paint, top, trousers, extra)
+    who.finish(folder, budget=(6000, 1500, 300), drop=(0.05, 0.16))
 
 
 if __name__ == "__main__":

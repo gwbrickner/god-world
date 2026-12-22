@@ -184,7 +184,11 @@ static func look(of_season: String, of_weather: String, of_time: String) -> Dict
 	# Clouds soften shadows until there are hardly any.
 	found["shadow"] = float(hour["shadow"]) * (1.0 - 0.75 * float(sky["overcast"]))
 	found["sky_tint"] = hour["sky_tint"]
-	found["tint"] = hour["tint"]
+	# Snow under the moon is pale, not blue paint: less tint, and a little darker.
+	var moon_snow := float(hour["stars"]) * float(found["snow"])
+	found["tint"] = float(hour["tint"]) * (1.0 - 0.55 * moon_snow)
+	found["shade"] = float(found["shade"]) * (1.0 - 0.40 * moon_snow)
+	found["sun"] = float(found["sun"]) * (1.0 - 0.22 * moon_snow)
 	found["stars"] = float(hour["stars"]) * (1.0 - float(sky["overcast"]))
 	found["lamps"] = maxf(float(hour["lamps"]), float(sky["lamps"]))
 	found["moonlit"] = float(hour["moonlit"]) + 0.05 * float(sky["gloom"])
@@ -193,13 +197,19 @@ static func look(of_season: String, of_weather: String, of_time: String) -> Dict
 	found["overcast"] = sky["overcast"]
 	found["haze"] = sky["haze"]
 	found["wind"] = sky["wind"]
+	# In autumn some trees turn later than others.
+	found["turning"] = 1.0 if of_season == "autumn" else 0.0
 	# In winter it snows instead.
 	var cold := float(found["snow"])
 	found["rain"] = float(sky["rain"]) * (1.0 - cold)
 	found["snowfall"] = float(sky["rain"]) * cold + 0.16 * cold
 	found["petals"] = float(found["drift"]) * (1.0 - cold) * (1.0 + float(sky["wind"]))
 	for key: String in ["sun", "above", "below", "sky", "tint"]:
-		found["light_" + key] = palette.hour_color(of_time, key)
+		var color := palette.hour_color(of_time, key)
+		var grey := color.get_luminance()
+		if key != "sky":
+			color = color.lerp(Color(grey, grey, grey), 0.45 * moon_snow)
+		found["light_" + key] = color
 	return found
 
 
@@ -267,4 +277,6 @@ func _show(now: Dictionary) -> void:
 	RenderingServer.global_shader_parameter_set("lamps", now["lamps"])
 	RenderingServer.global_shader_parameter_set("moonlit", now["moonlit"])
 	RenderingServer.global_shader_parameter_set("bare", now["bare"])
+	RenderingServer.global_shader_parameter_set("turning", now["turning"])
+	RenderingServer.global_shader_parameter_set("wind", now["wind"])
 	changed.emit(now)
