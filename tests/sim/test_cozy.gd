@@ -162,3 +162,13 @@ func test_the_command_box_is_only_a_button_until_it_is_opened() -> void:
 	assert_lt(box.size.y, 60.0)
 	assert_lt(box.size.x, 320.0)
 	assert_gt(box.position.y, 1000.0, "at the bottom")
+
+
+func test_a_small_window_has_small_windows_in_it() -> void:
+	var window: Window = autofree(Window.new())
+	window.size = Vector2i(1440, 780)
+	Screen.fit(window)
+	assert_eq(window.content_scale_factor, 1.0)
+	window.size = Vector2i(1920, 1080)
+	Screen.fit(window)
+	assert_eq(window.content_scale_factor, 1.25)

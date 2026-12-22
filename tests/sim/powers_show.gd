@@ -50,7 +50,8 @@ func _init() -> void:
 	DirAccess.remove_absolute(SETTINGS)
 	_client = Client.new("127.0.0.1:%d" % _server.port(), SETTINGS)
 	root.add_child(_client)
-	root.content_scale_factor = Screen.scale_for(root.size.y)
+	root.size_changed.connect(Screen.fit.bind(root))
+	Screen.fit.call_deferred(root)
 	var arguments := OS.get_cmdline_user_args()
 	if "--shots" in arguments:
 		_take(arguments[arguments.find("--shots") + 1])

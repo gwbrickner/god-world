@@ -8,10 +8,11 @@ const SCREEN := "screen"
 const RECT := "rect"
 const MAXIMIZED := "maximized"
 
-const SMALLEST := Vector2i(960, 540)
+## All windows fit in this, also with the biggest text.
+const SMALLEST := Vector2i(1280, 720)
 ## A window that was never set by hand takes this much of the screen.
 const SHARE := 0.75
-## The windows are made for this height, and larger on a higher screen, in these steps. At 1080
+## The windows in it are made for this height, and larger in a higher one, in these steps. At 1080
 ## that's about as large as in the artist's picture (art/look_test/shots/windows.jpg).
 const MADE_FOR := 864.0
 const SCALE_STEP := 0.25
@@ -46,6 +47,11 @@ static func scale_for(height: int) -> float:
 	return maxf(snappedf(height / MADE_FOR, SCALE_STEP), 1.0)
 
 
+## In a window as high as a screen everything is as large as on it, and smaller in a small one.
+static func fit(window: Window) -> void:
+	window.content_scale_factor = scale_for(window.size.y)
+
+
 ## Opens the window the way it was left.
 static func open(window: Window, settings_path: String) -> void:
 	var screens: Array[Rect2i] = []
@@ -54,7 +60,10 @@ static func open(window: Window, settings_path: String) -> void:
 	var how := plan(_read(settings_path), screens)
 	window.min_size = SMALLEST
 	window.current_screen = how[SCREEN]
+	if not window.size_changed.is_connected(fit.bind(window)):
+		window.size_changed.connect(fit.bind(window))
 	_put(window, how)
+	fit(window)
 
 
 ## F11: from the whole screen to a window, or back.
@@ -90,7 +99,6 @@ static func _put(window: Window, how: Dictionary) -> void:
 		window.size = how[RECT].size
 		if how[MAXIMIZED]:
 			window.mode = Window.MODE_MAXIMIZED
-	window.content_scale_factor = scale_for(DisplayServer.screen_get_size(how[SCREEN]).y)
 
 
 static func _read(settings_path: String) -> ConfigFile:
