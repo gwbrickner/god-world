@@ -1,0 +1,9 @@
+{
+  "id": "plant_forest",
+  "label": "Plant a forest",
+  "line": "A new forest to cut wood in. It needs a wide free spot.",
+  "needs": "spot",
+  "dangerous": false,
+  "does": "plant_forest",
+  "reach": 6
+}

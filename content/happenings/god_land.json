@@ -1,0 +1,7 @@
+{
+  "id": "god_land",
+  "memory": "god",
+  "hears": {
+    "near": 0.7
+  }
+}

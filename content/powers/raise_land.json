@@ -1,0 +1,9 @@
+{
+  "id": "raise_land",
+  "label": "Raise the land",
+  "line": "A soft hill grows there. Nothing under a building or a person moves.",
+  "needs": "spot",
+  "dangerous": false,
+  "does": "raise_land",
+  "reach": 8
+}
