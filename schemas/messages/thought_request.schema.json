@@ -181,6 +181,10 @@
         "stores": {
           "$ref": "common.schema.json#/$defs/count_map",
           "description": "village totals, item -> count, leaving out items with none (#186), so a prompt never lists empty stock"
+        },
+        "era": {
+          "$ref": "common.schema.json#/$defs/content_id",
+          "description": "phase 8 (#312): the village's era, a file in content/eras/. The brain puts that era's `prompt` line where all thoughts share it. Left out by older sims: medieval."
         }
       }
     },
