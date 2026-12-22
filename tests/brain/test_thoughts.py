@@ -348,10 +348,23 @@ def test_a_plan_with_nothing_usable_fails():
     assert answer_to(REQUEST["body"], WELL | {"target": "moon", "then": [goal("fly")]})["status"] == "failed"
 
     class Broken(LLM):
-        async def ask(self, messages, schema, max_tokens=MAX_TOKENS):
+        async def ask(self, messages, schema, max_tokens=MAX_TOKENS, can_wait=False):
             return Reply(check_answer('{"action": "go_to", "tar', schema), '{"action": "go_to", "tar')
 
     assert asyncio.run(think(REQUEST["body"], Broken()))["status"] == "failed"
+
+
+def test_only_what_nobody_waits_for_may_take_long():
+    waited = {}
+
+    class Asked(LLM):
+        async def ask(self, messages, schema, max_tokens=MAX_TOKENS, can_wait=False):
+            waited[kind] = can_wait
+            return Reply(Failure("x"))
+
+    for kind in ("morning_plan", "evening_reflection", "meeting", "command", "event"):
+        asyncio.run(think(request("a", kind), Asked()))
+    assert [kind for kind, may in waited.items() if may] == ["morning_plan", "evening_reflection"]
 
 
 IDEA = json.loads((EXAMPLES / "thought_request_idea.json").read_text())["body"]
