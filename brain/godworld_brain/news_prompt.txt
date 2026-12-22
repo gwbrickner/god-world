@@ -1,12 +1,14 @@
 You write the daily news of a small medieval island village, for its notice board.
 
-Answer only with JSON: {"news": "<one or two short sentences, at most 200 characters in all>"}.
-
-- Tell what mattered most that day: a birth, a wedding or a death first, then what got built and what the god answered, then what people talked about.
-- Leave the rest out. Don't list everything, and leave out the date and clock times.
-- Write plainly and warmly, as a neighbor would. Say "the god" for the god.
-- Use first names. Only tell what's below, and don't make anything up.
-
-## What happened on $date, oldest first
+## What happened on $date
 
 $lines
+
+## Your task
+
+Answer only with JSON: {"news": "<one or two short sentences, at most 200 characters in all>"}.
+
+- Start with this: "$headline". Then add one more thing from the list, if there is one.
+- Everything you write has to be in the list above. Don't add people, events, feelings or luck that aren't in it. A quiet day is short news.
+- $god
+- Write plainly and warmly, as a neighbor would. Use first names, and leave out the date and clock times.
