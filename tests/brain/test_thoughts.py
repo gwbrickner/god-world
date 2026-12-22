@@ -554,10 +554,10 @@ def test_stats_over_a_driven_clock():
         later = queue.stats.report()
         clock.now += 60 * 60
         thinking.cancel()
-        return first, later, queue.stats.report(), len(queue)
+        return first, later, queue.stats.report(), len(queue), queue.stats.dropped_by_kind
 
     llm = FakeLLM(script)
-    first, later, much_later, waiting = asyncio.run(run())
+    first, later, much_later, waiting, dropped = asyncio.run(run())
     counts = {"done": 2, "dropped": 1, "failed": 1}
     no_prompts = {"average_prompt_tokens_reused": None, "average_prompt_tokens_processed": None}
     assert first["1"] == counts | {"thoughts_per_minute": 2.0, "average_llm_seconds": 15.0} | no_prompts
@@ -574,6 +574,7 @@ def test_stats_over_a_driven_clock():
     )
     assert much_later["60"] == nothing
     assert waiting == 0
+    assert dropped == {request("a")["trigger"]["kind"]: 1}, "kept since the start, by kind"
 
 
 def test_prompt_tokens_are_averaged_per_window():
@@ -603,6 +604,7 @@ def test_over_the_socket_and_in_the_stats():
             stats = client.get("/v1/stats").json()
     assert stats["queue_length"] == 0
     assert set(stats["last_minutes"]) == {"1", "10", "60"}
+    assert stats["dropped_since_start"] == {}
     assert (stats["last_minutes"]["1"]["done"], stats["last_minutes"]["1"]["failed"]) == (1, 1)
 
 

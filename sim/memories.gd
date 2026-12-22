@@ -224,6 +224,8 @@ func _who_can_remember(world: World) -> Array:
 func _on_birthday(world: World, villager: Villager) -> void:
 	var line := "%s turned %d" % [Wording.name_of(villager, world), floori(villager.age)]
 	_send(world, "did", [villager], line)
+	if world.ageing.has_come_of_age(villager):
+		world.chronicle.add(world.tick, "%s came of age" % Wording.name_of(villager, world))
 
 
 func _on_goal_reached(world: World, villager: Villager, goal: Dictionary) -> void:

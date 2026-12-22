@@ -32,6 +32,7 @@ class _Job:
     number: int  # goes up with each job
     think: Callable[[], Awaitable[str]]
     drop: Callable[[], Awaitable[object]]
+    kind: str = ""  # the trigger kind
 
 
 class ThoughtQueue:
@@ -77,18 +78,19 @@ class ThoughtQueue:
         `think` calls the model once and returns "ok" or "failed". When there's one
         job too many, the least important, oldest first, gets its `drop` called instead.
         """
-        self._waiting.append(_Job(PRIORITY.index(AS_IMPORTANT_AS.get(kind, kind)), next(self._numbers), think, drop))
+        rank = PRIORITY.index(AS_IMPORTANT_AS.get(kind, kind))
+        self._waiting.append(_Job(rank, next(self._numbers), think, drop, kind))
         self._has_work.set()
         if len(self._waiting) > self._limit:
             least = min(self._waiting, key=lambda job: (-job.rank, job.number))
             self._waiting.remove(least)
-            self.stats.add("dropped")
+            self.stats.add("dropped", kind=least.kind)
             await least.drop()
 
     def clear(self) -> None:
         """Drops everything that's waiting, with nobody left to tell."""
-        for _ in self._waiting:
-            self.stats.add("dropped")
+        for job in self._waiting:
+            self.stats.add("dropped", kind=job.kind)
         if self._waiting:
             log.info("dropped %d waiting thoughts", len(self._waiting))
         self._waiting.clear()

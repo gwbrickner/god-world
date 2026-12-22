@@ -65,6 +65,7 @@ func step(world: RefCounted) -> void:
 	for one in _waiting.duplicate():
 		if world.tick >= one["funeral_tick"] + int(_rules["funeral_minutes"]):
 			_bury(one, world)
+			world.chronicle.add(world.tick, "The village buried %s" % one["name"])
 			_waiting.erase(one)
 
 

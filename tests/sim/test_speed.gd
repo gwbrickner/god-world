@@ -215,3 +215,12 @@ func test_a_day_ends_in_the_same_world_at_every_speed() -> void:
 		results.append(states)
 	assert_eq_deep(results[1], results[0])
 	assert_eq_deep(results[2], results[0])
+
+
+func test_a_check_can_make_fast_quicker_and_nothing_else() -> void:
+	var speed := Speed.new({"idle": 15.0, "normal": 5.0, "fast": 0.8})
+	speed.set_fast(0.005)
+	speed.go_fast()
+	assert_eq(speed.seconds_per_tick(), 0.005)
+	speed.go_normal()
+	assert_eq(speed.seconds_per_tick(), 5.0)
