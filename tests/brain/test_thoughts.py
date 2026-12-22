@@ -131,7 +131,7 @@ def test_a_command_says_how_they_feel_about_the_god(trust, fear, words):
 
 
 def test_the_prompt_holds_the_whole_request():
-    prompt = build_prompt(REQUEST["body"])
+    prompt = build_prompt(request("a", "event"))
     for text in [
         "Mira Holt",
         "27 (adult)",
@@ -144,9 +144,9 @@ def test_the_prompt_holds_the_whole_request():
         "Holt house",
         "waking up",
         "grain 64, flour 3, bread 0",
-        "you are planning your day: A new day begins",
+        "something big happened",
         "- bake_bread: Bake bread at a bakery",
-        "  - target mill: the mill",
+        "go_to: Walk somewhere",
     ]:
         assert text in prompt, text
     assert '"response"' not in prompt
@@ -168,9 +168,9 @@ def test_need_words_change_where_the_sim_acts(tmp_path, monkeypatch):
             (folder / name).write_text(json.dumps(text))
         monkeypatch.setattr(content, "CONTENT", folder)
         prompt = build_prompt(REQUEST["body"] | {"villager": REQUEST["body"]["villager"] | {"needs": {"hunger": 40}}})
-        return prompt.split("is fine)\n\n")[1].splitlines()[0]
+        return prompt.split("is fine): ")[1].splitlines()[0]
 
-    assert words(40, 15) == "hunger fine", "acts below it, not at it"
+    assert words(40, 15) == "all fine", "acts below it, not at it"
     assert words(41, 15) == "hunger a problem"
     assert words(41, 40) == "hunger a problem"
     assert words(50, 41) == "hunger urgent"
@@ -227,7 +227,7 @@ def test_the_prompt_says_who_they_mourn():
 
 def test_without_weather_the_prompt_does_not_mention_it():
     situation = {k: v for k, v in REQUEST["body"]["situation"].items() if k != "weather"}
-    prompt = build_prompt(REQUEST["body"] | {"situation": situation})
+    prompt = build_prompt(request("a", "event") | {"situation": situation})
     assert "eather" not in prompt
     assert "07:10\n- Place: " in prompt
 
@@ -466,7 +466,7 @@ def test_a_talk_prompt_is_about_both_of_them():
     asyncio.run(think(meeting(), llm, minds=SomeMinds(memories)))
     prompt = llm.asked[0].messages[0]["content"]
     for text in [
-        "how Mira Holt and Tom Holt got along",
+        "how the two of them got along",
         "## Tom Holt\n\n- Traits: kind 0.9",
         "- Needs: rest urgent\n",
         "Mira Holt and Tom Holt don't like each other.",
@@ -798,8 +798,48 @@ def test_a_plan_can_name_the_child_they_expect():
 
 def test_what_a_family_is_known_for_is_one_line():
     known = REQUEST["body"]["villager"] | {"reputation": "the generous Holts"}
-    assert "- Family: one of the generous Holts, as others say\n" in build_prompt(REQUEST["body"] | {"villager": known})
-    assert "as others say" not in build_prompt(REQUEST["body"])
+    event = request("a", "event")
+    assert "- Family: one of the generous Holts, as others say\n" in build_prompt(event | {"villager": known})
+    assert "as others say" not in build_prompt(event)
+    assert "as others say" not in build_prompt(REQUEST["body"] | {"villager": known}), "no matter for a plan"
+
+
+def shared(one: str, other: str) -> int:
+    return next((i for i, (a, b) in enumerate(zip(one, other, strict=False)) if a != b), min(len(one), len(other)))
+
+
+@pytest.mark.parametrize(
+    ("kind", "at_least"),
+    [("morning_plan", 1350), ("meeting", 1280), ("evening_reflection", 1150), ("command", 1380), ("event", 860)],
+)
+def test_two_people_share_most_of_what_does_not_change(kind, at_least):
+    """llama.cpp only reads what comes after the shared beginning (#471). A new line near the top would cost seconds."""
+    oskar = REQUEST["body"]["villager"] | {"id": "oskar", "name": "Oskar Fenn", "age": 61, "traits": {"kind": 0.1}}
+    late = REQUEST["body"]["situation"] | {"time_text": "winter day 9, year 4, 20:00", "weather": "snow"}
+    one = request("a", kind)
+    other = request("b", kind) | {"villager": oskar, "situation": late}
+    if kind == "meeting":
+        other = other | {"mood": "tense"}
+        one = one | {"mood": "warm"}
+    assert shared(build_prompt(one), build_prompt(other)) >= at_least
+
+
+def test_who_may_ask_for_something_shares_the_menu_with_those_who_may_not():
+    plain = {name: value for name, value in PROPOSALS.items() if name != "proposals"}
+    both = shared(build_prompt(PROPOSALS), build_prompt(plain))
+    assert "## Action menu" in build_prompt(PROPOSALS)[:both]
+
+
+def test_a_plan_leaves_out_what_does_not_help_it():
+    others = [
+        {"id": "tom", "name": "Tom Holt", "relationship": 0.0},
+        {"id": "ana", "name": "Ana Reed", "relationship": 0.7},
+    ]
+    villager = REQUEST["body"]["villager"] | {"skills": {}, "treasures": ["a blue bead"]}
+    prompt = build_prompt(REQUEST["body"] | {"others": others, "villager": villager})
+    assert "Ana Reed: they are close friends" in prompt
+    for gone in ("no strong feelings", "Skills", "blue bead", "Doing:", "Village stores"):
+        assert gone not in prompt, gone
 
 
 def test_a_talk_across_a_feud_says_so():

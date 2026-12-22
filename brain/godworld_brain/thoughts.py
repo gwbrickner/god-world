@@ -4,6 +4,7 @@ Everything comes from the thought_request. The brain keeps no world state.
 """
 
 import hashlib
+import re
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 from string import Template
@@ -46,21 +47,29 @@ COMMAND_RULES = """
   - comply: the order is reasonable, or they trust the god deeply.
   - comply_grudgingly: it costs them something, and they only do it because they fear the god or trust it enough.
   - refuse: it's unfair or asks too much, and they don't fear the god much. Villagers do say no to their god.
+"""
 
+# Right before the answer, because everything above is the same for each command.
+COMMAND_NOW = """
 $name $trust, and $name $fear.
 """
 
 MEETING_RULES = """
 ## Extra fields
 
-- "summary": "<what was said, retold by a neighbor in the past tense, at most 100 characters>". This time $way
-  $topic. Say what exactly they said, such as "Ana asked Tom to help mend her roof before the rain" or "Tom grumbled
-  that the forest is too far for his old boots". Start with a first name. A small detail may be made up, but no
-  events. Don't say that they talked, met or where.
-$tone"""
+- "summary": "<what was said, retold by a neighbor in the past tense, at most 100 characters>". Say what exactly they
+  said, such as "Ana asked Tom to help mend her roof before the rain" or "Tom grumbled that the forest is too far for
+  his old boots". Start with a first name. A small detail may be made up, but no events. Don't say that they talked, met
+  or where. What it's about stands at the end.
+"""
+
+MEETING_NOW = """
+## This talk
+
+This time $way $topic. $mood"""
 
 TONE_RULES = """\
-- "tone": "<warm, neutral or tense>", which is how $name and $partner got along this time.
+- "tone": "<warm, neutral or tense>", which is how the two of them got along this time.
   Friends are mostly warm. Rivals are mostly tense: they complain, blame or mock.
 """
 
@@ -75,28 +84,24 @@ PLAN_RULES = """
 ## Extra fields
 
 - "then": [{"action": "<action id>", "target": <target id or null>}, ...], up to two more things to do today after the
-  first one, each from the menu and all different. Leave it out if one is enough.
+  first one, each from the menu and all different. Empty ([]) if one is enough.
 
 This is a plan for the villager's free time. Work, meals and sleep happen anyway. Think of who they like or avoid, and
 what they remember.
 """
-
-LEAVE_OUT_THEN = "Leave it out if one is enough."
-EMPTY_THEN = "Empty ([]) if one is enough."
 
 # Follows PLAN_RULES when the villager may ask for a building, or back a request that's on the board (decisions 0031 and
 # 0036). Both extra fields are always there then,
 # empty or null if need be: a field that may be left out is one the model never adds (#229).
 PROPOSE_RULES = """
 Villagers can't put up a building by themselves, but they can ask the god for one. Nothing is built unless the god
-says yes, and asking takes none of their time.
-$needs
-Always add this as the last field. It's their request if one of these matters to them, and null if none does:
+says yes, and asking takes none of their time. Always add this as the last field. It's their request if something the
+village lacks matters to them, and null if nothing does:
 
-$forms$offered"""
+$forms$needs$offered"""
 
 ASK_FORM = """\
-- "propose": {"building": "<building id>", "near": <a place id from below, or null>, "reason": "<one short sentence to
+- "propose": {"building": "<building id>", "near": <a place id, or null>, "reason": "<one short sentence to
   the god in the villager's own voice: why the village needs it>"}
 """
 
@@ -104,8 +109,7 @@ ASK_OFFER = """
 What can be asked for:
 
 $buildings
-- near one of: $near
-"""
+$near"""
 
 # One field for both, so there's one choice to make. The answer to the sim has `back` instead.
 BACK_FORM = """\
@@ -162,6 +166,19 @@ REFLECTION_RULES = """
 
 MAX_REFLECTION = 600
 
+GO_TO = "go_to"
+TALK_TO = "talk_to"
+
+# What else about someone is worth a line, by what they think about. The rest would only have to be read.
+MATTERS_FOR = {
+    "command": ("reputation", "guild"),
+    "event": ("reputation", "guild"),
+    "emergency": (),
+    "morning_plan": ("habits", "guild"),
+    "meeting": ("reputation", "guild", "treasures"),
+    "evening_reflection": ("habits", "treasures"),
+}
+
 FIRST_ERA = "medieval"
 
 # Nobody waits for these: people plan and look back while they sleep, and a scholar thinks as long as it takes.
@@ -187,11 +204,13 @@ MAX_IDEA_TITLE = 60
 # How the sim lists what's on the request board, in an idea's `known`.
 ON_THE_BOARD = "on the board: "
 
+NO_FEELINGS = "have no strong feelings about each other"
+
 # From this score up (-1 to 1), the best first.
 FEELINGS = (
     (0.6, "are close friends"),
     (0.2, "like each other"),
-    (-0.2, "have no strong feelings about each other"),
+    (-0.2, NO_FEELINGS),
     (-0.6, "don't like each other"),
 )
 
@@ -311,10 +330,11 @@ def answer_schema(request: dict) -> dict:
         elif request["trigger"]["kind"] == "morning_plan":
             goal = {"anyOf": [_object(other) for other in choices]}
             then = {"type": "array", "maxItems": MAX_THEN, "items": goal}
-            if _plan_choices(request):
-                options.append(_object(fields | {"then": then} | _plan_choices(request)))
+            choices_too = _plan_choices(request)
+            if choices_too:
+                options.append(_object(fields | {"then": then} | choices_too))
             else:
-                options.append(_object(fields, {"then": then | {"minItems": 1}}))
+                options.append(_object(fields, {"then": then}))
         else:
             options.append(_object(fields))
     return {"anyOf": options}
@@ -336,34 +356,59 @@ def build_prompt(
     situation = request["situation"]
     if request["trigger"]["kind"] == "idea":
         return _idea_prompt(request, memories or {})
+    is_plan = kind == "morning_plan"
+    matters = MATTERS_FOR.get(kind, ())
     return TEMPLATE.substitute(
         **_era(request),
-        extra_rules=_extra_rules(request),
+        rules=_rules(request),
+        # What fewer people share comes later: not everyone may ask for something tonight.
+        village=_menu_section(_shared_menu(request)) + _propose_rules(request) if is_plan else "",
         name=villager["name"],
         age=villager["age"],
         life_stage=villager["life_stage"],
         family=_family_line(villager.get("kin", []))
         + _mourning_line(villager.get("mourning", []))
-        + _habits_line(villager.get("habits", []))
-        + _reputation_line(villager)
-        + (f"- Guild: {villager['guild']}\n" if "guild" in villager else "")
-        + (f"- Treasures they found: {', '.join(villager['treasures'])}\n" if villager.get("treasures") else ""),
+        + (_habits_line(villager.get("habits", [])) if "habits" in matters else "")
+        + (_reputation_line(villager) if "reputation" in matters else "")
+        + (f"- Guild: {villager['guild']}\n" if "guild" in villager and "guild" in matters else "")
+        + (_treasures_line(villager) if "treasures" in matters else ""),
         traits=_numbers(villager["traits"]),
-        skills=_numbers(villager["skills"]),
+        skills=f"- Skills: {_numbers(villager['skills'])}\n" if villager["skills"] else "",
         trust=f"{villager['trust']:.2f}",
         fear=f"{villager['fear']:.2f}",
-        needs=_needs_in_words(talks.needs_for_talk(villager["needs"]) if kind == "meeting" else villager["needs"])
-        or "all fine",
+        needs=_needs_in_words(talks.needs_for_talk(villager["needs"]) if kind == "meeting" else villager["needs"]),
         time_text=situation["time_text"],
         weather=(f"- Weather: {situation['weather']}\n" if "weather" in situation else "")
         + (f"- What people avoid: {'; '.join(situation['taboos'])}\n" if situation.get("taboos") else ""),
-        place=villager["place"],
-        activity=villager["activity"],
-        stores=_numbers(situation["stores"]),
+        # Whoever plans is asleep at home.
+        where=""
+        if is_plan
+        else f"- Place: {villager['place']}\n- Doing: {villager['activity']}\n"
+        f"- Village stores: {_numbers(situation['stores'])}\n",
         trigger=_trigger_text(request["trigger"]),
         people=_past_section(request, reflection, week) + _people(request, memories or {}),
-        menu="\n".join(_menu_lines(request["menu"])),
+        menu=_menu_section(_own_menu(request), "Also on the menu" if is_plan else "Action menu"),
+        now=_now(request),
     )
+
+
+def _shared_menu(request: dict) -> list[dict]:
+    """The part of a plan's menu that's the same for everyone that night: all but whom they could go and see."""
+    return [entry for entry in request["menu"] if entry["id"] != TALK_TO]
+
+
+def _own_menu(request: dict) -> list[dict]:
+    if request["trigger"]["kind"] != "morning_plan":
+        return request["menu"]
+    return [entry for entry in request["menu"] if entry["id"] == TALK_TO]
+
+
+def _menu_section(menu: list[dict], title: str = "Action menu") -> str:
+    return f"\n## {title}\n\n" + "\n".join(_menu_lines(menu)) + "\n" if menu else ""
+
+
+def _treasures_line(villager: dict) -> str:
+    return f"- Treasures they found: {', '.join(villager['treasures'])}\n" if villager.get("treasures") else ""
 
 
 def _family_line(kin: list[dict]) -> str:
@@ -517,19 +562,12 @@ def _object(fields: dict, optional: dict | None = None) -> dict:
     return {"type": "object", "additionalProperties": False, "required": list(fields), "properties": properties}
 
 
-def _extra_rules(request: dict) -> str:
+def _rules(request: dict) -> str:
+    """The same for all thoughts of a kind, so without any names."""
     kind = request["trigger"]["kind"]
     if kind == "command":
-        villager = request["villager"]
-        return Template(COMMAND_RULES).substitute(
-            name=villager["name"],
-            trust=_in_words(villager["trust"], TRUST, NO_TRUST),
-            fear=_in_words(villager["fear"], FEAR, NO_FEAR),
-        )
+        return COMMAND_RULES
     if kind == "morning_plan":
-        if _plan_choices(request):
-            rules = PLAN_RULES.replace(LEAVE_OUT_THEN, EMPTY_THEN)
-            return rules + _courtship_rules(request) + _name_rules(request) + _propose_rules(request)
         return PLAN_RULES
     if kind == "evening_reflection":
         if "drift" not in request:
@@ -537,15 +575,27 @@ def _extra_rules(request: dict) -> str:
         traits = ", ".join(sorted(request["villager"]["traits"]))
         return REFLECTION_RULES + DRIFT_RULES.replace("$traits", traits)
     if kind == "meeting":
-        partners = " and ".join(other["name"] for other in request.get("others", [])) or "the other"
-        name = request["villager"]["name"]
-        rules = "\n" + MOODS[request["mood"]] if "mood" in request else TONE_RULES
-        return Template(MEETING_RULES).substitute(
-            name=name,
-            partner=partners,
-            tone=Template(rules).substitute(name=name, partner=partners),
+        return MEETING_RULES if "mood" in request else MEETING_RULES + TONE_RULES
+    return ""
+
+
+def _now(request: dict) -> str:
+    """What's only about this one thought, right before the answer."""
+    kind = request["trigger"]["kind"]
+    villager = request["villager"]
+    if kind == "command":
+        return Template(COMMAND_NOW).substitute(
+            name=villager["name"],
+            trust=_in_words(villager["trust"], TRUST, NO_TRUST),
+            fear=_in_words(villager["fear"], FEAR, NO_FEAR),
+        )
+    if kind == "morning_plan":
+        return _courtship_rules(request) + _name_rules(request)
+    if kind == "meeting":
+        return Template(MEETING_NOW).substitute(
             topic=request.get("topic", "their day"),
             way=talks.way_of_talking(request),
+            mood=MOODS[request["mood"]] if "mood" in request else "\n",
         )
     return ""
 
@@ -584,13 +634,22 @@ def _propose_rules(request: dict) -> str:
         forms += ASK_FORM
         offered = Template(ASK_OFFER).substitute(
             buildings="\n".join(f"- building {b['id']}: {b['label']} ({b['detail']})" for b in offer["buildings"]),
-            near=", ".join(place["id"] for place in offer["near"]),
+            near=_near_line(request),
         )
     if offer.get("open"):
         forms += BACK_FORM
         asked = "".join(f"- request {r['id']}: {r['title']} ({r['backers']} want it)\n" for r in offer["open"])
         needs += f"\nWhat others already asked the god for:\n\n{asked}"
     return Template(PROPOSE_RULES).substitute(needs=needs, forms=forms, offered=offered)
+
+
+def _near_line(request: dict) -> str:
+    """Only when it isn't what the menu has under go_to anyway."""
+    near = [place["id"] for place in request["proposals"]["near"]]
+    can_go = {target for entry in request["menu"] if entry["id"] == GO_TO for target in _target_ids(entry)}
+    if set(near) <= can_go:
+        return "- near any place that go_to lists\n"
+    return f"- near one of: {', '.join(near)}\n"
 
 
 def _past_section(request: dict, reflection: str | None, week: Sequence[str]) -> str:
@@ -613,7 +672,11 @@ def _people(request: dict, memories: Mapping[str, list[str]]) -> str:
         return ""
     text = _memory_section(villager["name"], memories.get(villager["id"], []))
     if kind == "morning_plan":
-        others = [f"- {o['name']}: they {_feeling(o['relationship'])}\n" for o in request.get("others", [])]
+        others = [
+            f"- {o['name']}: they {_feeling(o['relationship'])}\n"
+            for o in request.get("others", [])
+            if _feeling(o["relationship"]) != NO_FEELINGS
+        ]
         return text + (f"\n## How {villager['name']} gets along with others\n\n" + "".join(others) if others else "")
     for other in request.get("others", []):
         text += f"\n## {other['name']}\n\n- Traits: {_numbers(other['traits'])}\n"
@@ -633,9 +696,13 @@ def _needs_line(needs: Mapping[str, float]) -> str:
 
 
 def _needs_in_words(needs: Mapping[str, float]) -> str:
-    """For example "hunger fine, rest a problem". As a number, the model took a hunger of 100 for very hungry."""
+    """For example "rest a problem, the others fine". As a number, the model took a hunger of 100 for very hungry."""
     limits = content.load_need_limits(content.CONTENT)
-    return ", ".join(f"{name} {limits.describe(name, value)}" for name, value in needs.items())
+    words = {name: limits.describe(name, value) for name, value in needs.items()}
+    wrong = [f"{name} {word}" for name, word in words.items() if word != "fine"]
+    if not wrong:
+        return "all fine"
+    return ", ".join(wrong) + (", the others fine" if len(wrong) < len(words) else "")
 
 
 def _feeling(score: float) -> str:
@@ -664,11 +731,18 @@ def _trigger_text(trigger: dict) -> str:
 
 
 def _menu_lines(menu: list[dict]) -> list[str]:
+    """One line for each action. A target's label only when its id doesn't say the same already."""
     lines = []
     for entry in menu:
-        lines.append(f"- {entry['id']}: {entry['hint']}")
-        lines += [f"  - target {target['id']}: {target['label']}" for target in entry.get("targets", [])]
+        targets = "; ".join(_target_text(target) for target in entry.get("targets", []))
+        lines.append(f"- {entry['id']}: {entry['hint']}" + (f" Targets: {targets}" if targets else ""))
     return lines
+
+
+def _target_text(target: dict) -> str:
+    label = target["label"].lower().removeprefix("the ")
+    is_clear = re.sub(r"[_\d]+", " ", target["id"]).strip() == label
+    return target["id"] if is_clear else f"{target['id']} ({target['label']})"
 
 
 def _numbers(values: Mapping[str, float]) -> str:
