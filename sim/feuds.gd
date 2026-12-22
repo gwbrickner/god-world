@@ -7,6 +7,7 @@ extends RefCounted
 ## gets hurt. The numbers are `feuds` in the config, and `on` turns it off.
 
 const Ageing := preload("res://ageing.gd")
+const Families := preload("res://families.gd")
 const Villager := preload("res://villager.gd")
 
 ## A tense talk is a quarrel for two who feel like this about each other, or worse.
@@ -232,7 +233,7 @@ static func _are_both_here(pair: String, world: RefCounted) -> bool:
 
 static func _names(pair: String) -> String:
 	var sides := pair.split(" ")
-	return "The %ss and the %ss" % [sides[0].capitalize(), sides[1].capitalize()]
+	return "The %s and the %s" % [Families.plural(sides[0]), Families.plural(sides[1])]
 
 
 ## A wedding between two families ends what was between them.
@@ -258,7 +259,7 @@ func texts(villager: Villager) -> Array:
 		var sides := Array(pair.split(" "))
 		if villager.family in sides:
 			sides.erase(villager.family)
-			found.append("the %ss" % sides[0].capitalize())
+			found.append("the %s" % Families.plural(sides[0]))
 	return found
 
 

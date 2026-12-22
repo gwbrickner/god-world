@@ -10,6 +10,7 @@ extends RefCounted
 
 const Construction := preload("res://construction.gd")
 const Content := preload("res://content.gd")
+const Families := preload("res://families.gd")
 const Jobs := preload("res://jobs.gd")
 const Trades := preload("res://trades.gd")
 const VillageNeeds := preload("res://village_needs.gd")
@@ -180,7 +181,7 @@ func _learn(id: String, world: RefCounted) -> void:
 	var text: String = tech(id)["label"].to_lower()
 	var line := (
 		"%s worked out %s"
-		% ["The village" if who.is_empty() else "The %ss" % who.capitalize(), text]
+		% ["The village" if who.is_empty() else "The %s" % Families.plural(who), text]
 	)
 	world.happenings.tell("tech", line, [], world)
 

@@ -4,6 +4,7 @@ extends RefCounted
 ## Help in an emergency never counts. When one family gets far more than the others, the others
 ## mind. Only rules. The numbers are `favor` in the config.
 
+const Families := preload("res://families.gd")
 const Farming := preload("res://farming.gd")
 const Place := preload("res://place.gd")
 const Villager := preload("res://villager.gd")
@@ -164,13 +165,9 @@ func _tell(world: RefCounted) -> void:
 	var now := favorite(world)
 	if now != _favorite:
 		if not now.is_empty():
-			var line := "People talk about how much the %s get from the god" % _name(now)
+			var line := "People talk about how much the %s get from the god" % Families.plural(now)
 			world.happenings.tell("favorite", line, [], world, more)
 		_favorite = now
-
-
-static func _name(family: String) -> String:
-	return family.capitalize() + "s"
 
 
 ## For the panel and the app, in plain words.
@@ -182,7 +179,9 @@ func texts(world: RefCounted) -> Array:
 		lines.append("People have started waiting for your gifts")
 	var now := favorite(world)
 	if not now.is_empty():
-		lines.append("The %s get more from you than the others, and people notice" % _name(now))
+		lines.append(
+			"The %s get more from you than the others, and people notice" % Families.plural(now)
+		)
 	return lines
 
 
