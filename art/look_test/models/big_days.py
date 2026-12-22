@@ -17,9 +17,9 @@ import kit
 from places import put
 
 # The paint `lamplight` glows in the dark, so only flames and lanterns have it.
-PETALS = ("snow", "clothes_warm-light", "roof")
+PETALS = ("snow", "clothes_warm-light", "hair_1")
 # The colours that cloth comes in, each a part of its own.
-CLOTHS = {"red": "clothes_warm", "blue": "clothes_cool", "yellow": "roof", "green": "green"}
+CLOTHS = {"red": "clothes_warm", "blue": "clothes_cool", "yellow": "hair_1", "green": "green"}
 
 
 def flower(thing: kit.Building, at: Vector, out: Vector, size: float, paint: str) -> None:
@@ -30,7 +30,7 @@ def flower(thing: kit.Building, at: Vector, out: Vector, size: float, paint: str
         thing.add(
             kit.blob(size * 0.52, 0.45, 0.0, 1), paint, petal @ Matrix.Rotation(-0.35, 4, "Y"), tone=0.5, lods=(0,)
         )
-    heart = "roof" if paint != "roof" else "orange"
+    heart = "hair_1" if paint != "hair_1" else "orange"
     thing.add(kit.blob(size * 0.36, 0.8, 0.0, 1), heart, turn @ Matrix.Translation((0, 0, size * 0.16)), lods=(0,))
     thing.add(kit.blob(size * 0.92, 0.6, 0.0, 1), paint, turn, lods=(1,))
 
@@ -152,7 +152,7 @@ def banner(folder: str) -> None:
     pole = kit.Building("banner", seed=727)
     pole.add(kit.turned([(0.062, -0.70), (0.058, 1.2), (0.044, 3.05)], 9), "timber", lods=(0, 1, 2))
     pole.beam("timber-light", (-0.47, -0.055, 2.80), (0.47, -0.055, 2.84), 0.062, 0.016, lods=(0, 1, 2))
-    pole.add(kit.blob(0.095, 1.0, 0.0, 2), "roof", Matrix.Translation((0, 0, 3.12)), lods=(0, 1, 2))
+    pole.add(kit.blob(0.095, 1.0, 0.0, 2), "hair_1", Matrix.Translation((0, 0, 3.12)), lods=(0, 1, 2))
     pole.add(kit.turned([(0.066, 2.98), (0.075, 3.01), (0.066, 3.05)], 9), "roof-dark", lods=(0,))
     rope = [Vector((0.085 * math.cos(a), 0.075 * math.sin(a) - 0.025, 2.82 + 0.03 * math.sin(a * 2))) for a in range(7)]
     pole.add(kit.tube(rope, [0.014] * 7, 5), "path", lods=(0,))
@@ -171,7 +171,7 @@ def banner_cloth(folder: str) -> None:
     flag = kit.Building("banner_cloth", seed=733, part="red")
     for name, paint in CLOTHS.items():
         flag.part(name)
-        light = "roof" if name != "yellow" else "clothes_warm"
+        light = "hair_1" if name != "yellow" else "clothes_warm"
         shape = [(-0.36, 0.0), (-0.34, -1.52), (0.0, -1.22), (0.34, -1.52), (0.36, 0.0)]
         flag.add(cloth(shape, 0.022, 0.045), paint, lods=(0, 1, 2), tone=0.5)
         hem = [(-0.37, -0.09), (-0.37, -0.17), (0.37, -0.17), (0.37, -0.09)]
