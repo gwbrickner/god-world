@@ -1,6 +1,7 @@
 extends GutTest
 ## What the god can do himself (#326).
 
+const BrainLink := preload("res://brain_link.gd")
 const Construction := preload("res://construction.gd")
 const Content := preload("res://content.gd")
 const Messages := preload("res://client_messages.gd")
@@ -8,6 +9,7 @@ const NewWorld := preload("res://new_world.gd")
 const Place := preload("res://place.gd")
 const Powers := preload("res://powers.gd")
 const Speed := preload("res://speed.gd")
+const Thoughts := preload("res://thoughts.gd")
 const Villager := preload("res://villager.gd")
 const World := preload("res://world.gd")
 
@@ -118,6 +120,37 @@ func test_who_is_near_remembers_it_and_trusts_the_god_more() -> void:
 	assert_eq(told[0][2].values(), [[tom]])
 
 
+func test_clients_and_the_brain_know_who_fetches_a_gift() -> void:
+	_use("gift_wood", {"at": {"x": 20, "z": 20}, "count": 5})
+	var speed := Speed.new(_config["seconds_per_tick"])
+	var thoughts := Thoughts.new(BrainLink.new(), _config)
+	var said := {}
+	for i in DAY:
+		_world.step()
+		for villager: Dictionary in Messages.snapshot(_world, speed)["villagers"]:
+			said[villager["activity"]] = true
+		for villager: Villager in _world.entities_of("villager"):
+			if villager.is_walking() and villager.destination.is_empty():
+				assert_eq(thoughts._describe(villager, _world)["place"], "on the way to a gift")
+		if _powers.gifts.is_empty():
+			break
+	assert_has(said, "fetching a gift")
+
+
+func test_clients_see_a_blessing_as_long_as_it_lasts() -> void:
+	var speed := Speed.new(_config["seconds_per_tick"])
+	var field := _field("growing")
+	var site := Construction.begin("house", Vector2(-20, 20), _world)
+	assert_does_not_have(Messages.snapshot(_world, speed)["fields"][0], "blessed")
+	_use("bless_field", {"target": field.id})
+	_use("bless_building", {"target": site.id})
+	var snapshot := Messages.snapshot(_world, speed)
+	assert_true(snapshot["fields"][0]["blessed"])
+	assert_true(snapshot["projects"][0]["blessed"])
+	_world._tick += DAY
+	assert_does_not_have(Messages.snapshot(_world, speed)["projects"][0], "blessed")
+
+
 func test_healing_sickness_a_wound_and_the_last_illness() -> void:
 	var tom: Villager = _world.entities["tom"]
 	for kind: String in ["sick_until", "injured_until", "ill_until"]:
@@ -159,7 +192,7 @@ func test_it_is_saved_and_shown() -> void:
 	var speed := Speed.new(_config["seconds_per_tick"])
 	assert_eq(Messages.snapshot(_world, speed)["gifts"][0]["item"], "tool")
 	var menu: Array = Messages.world_static(_world)["powers"]
-	assert_eq(menu.size(), 7)
+	assert_eq(menu.size(), Content.load_all("powers").size())
 	var fields_only := menu.filter(func(one: Dictionary) -> bool: return one.get("on") == "field")
 	assert_eq(fields_only.size(), 1)
 	for power: Dictionary in menu:
