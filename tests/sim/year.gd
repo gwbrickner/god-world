@@ -5,6 +5,7 @@ extends SceneTree
 ##   godot --headless --path sim -s <this file> -- <game years> '<changes to the config>'
 ##       [<any word, for other luck> [<villagers, 15 without it> [<days of food to start with>]]]
 ##
+## The last line starts with DATA and has the result as JSON, for infra/phase75_check.py.
 ## The changes are JSON, like '{"accidents": {"on": false}}'.
 
 const DAY := 1440
@@ -16,6 +17,7 @@ var _events: Dictionary[String, int] = {}
 var _outbreaks := 0
 var _land: Dictionary[String, int] = {}
 var _last_tick := -1
+var _happened: Dictionary[String, int] = {}  # kind of happening -> how often
 
 
 func _initialize() -> void:
@@ -38,6 +40,10 @@ func _initialize() -> void:
 	)
 	if world.has_signal("was_hurt"):
 		world.was_hurt.connect(func(_w: RefCounted, _v: RefCounted) -> void: _add(_events, "hurt"))
+	world.happened.connect(
+		func(_w: RefCounted, one: Dictionary, _s: String, _h: Dictionary) -> void:
+			_add(_happened, one["kind"])
+	)
 	var society: RefCounted = load(here.path_join("society.gd")).new(world)
 	var food := []
 	var was_outbreak := false
@@ -45,8 +51,11 @@ func _initialize() -> void:
 	var away := 0
 	var sick := {}
 	var diets := {}
+	var stepping := 0  # microseconds in ticks, without the counting here
 	while world.tick < years * DAYS_PER_YEAR * DAY:
+		var before := Time.get_ticks_usec()
 		world.step()
+		stepping += Time.get_ticks_usec() - before
 		if world.calendar.minute_of_day(world.tick) != 0:
 			continue
 		village.hold_ages()
@@ -107,7 +116,23 @@ func _initialize() -> void:
 		)
 	)
 	society.report(world)
+	var data := {
+		"seed": world.world_id,
+		"years": years,
+		"changes": changes,
+		"people": [_at_first, world.entities_of("villager").size()],
+		"deaths": _deaths,
+		"lowest_food": years_low,
+		"happened": _happened,
+		"animals": _animals(world),
+		"ms_per_tick": snappedf(stepping / 1000.0 / world.tick, 0.001),
+	}
+	print("DATA %s" % JSON.stringify(data))
 	quit()
+
+
+static func _animals(world: RefCounted) -> int:
+	return world.animals.count_all(world) + world.entities_of("animal").size()
 
 
 ## As if they had been here for a while.
