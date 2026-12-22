@@ -10,6 +10,7 @@ extends RefCounted
 const Content := preload("res://content.gd")
 const Families := preload("res://families.gd")
 const Households := preload("res://households.gd")
+const Looks := preload("res://looks.gd")
 const Place := preload("res://place.gd")
 const Traits := preload("res://traits.gd")
 const Villager := preload("res://villager.gd")
@@ -185,6 +186,7 @@ func _be_born(child: Dictionary, world: RefCounted) -> void:
 	newborn.parents.assign(child["parents"])
 	newborn.traits = child["traits"].duplicate()
 	newborn.birth_tick = world.tick
+	Looks.give(newborn, world)
 	newborn.house = child["house"]
 	var here := Families.parents_of(newborn, world)
 	newborn.house = Families.home_for(newborn, world) if here.is_empty() else here[0].house
