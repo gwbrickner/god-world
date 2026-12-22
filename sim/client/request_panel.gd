@@ -28,6 +28,8 @@ var buttons: Dictionary[String, Dictionary] = {}
 ## Takes the pictures. Without one, notes have none.
 var portraits: Portraits
 
+var _pin := Frames.part("pin")  # kept, because what's drawn doesn't keep it
+
 var _labels: Dictionary[String, Label] = {}  # what each asks for and why
 var _titles: Dictionary[String, Label] = {}
 var _more: Dictionary[String, Label] = {}  # who's behind it, and what it takes
@@ -138,9 +140,9 @@ func _note(id: String) -> Control:
 	return note
 
 
-static func _draw_pin(note: Control) -> void:
+func _draw_pin(note: Control) -> void:
 	var at := Vector2((note.size.x - PIN) / 2.0, -PIN / 3.0)
-	note.draw_texture_rect(Frames.part("pin"), Rect2(at, Vector2.ONE * PIN), false)
+	note.draw_texture_rect(_pin, Rect2(at, Vector2.ONE * PIN), false)
 
 
 static func _label(kind: String) -> Label:
