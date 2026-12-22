@@ -66,6 +66,7 @@ func test_a_boat_brings_one_or_two_strangers_who_stay() -> void:
 		assert_eq(villager.needs.size(), _world.entities["tom"].needs.size())
 		assert_true(villager.house in _world.entities)
 		assert_ne(villager.trade, "")
+		assert_between(villager.looks["skin"], 1, 5)
 		assert_eq(villager.place, Newcomers.BEACH)
 		assert_eq(_world.relationships.score(villager, _world.entities["tom"]), 0.0)
 	assert_eq(_world.chronicle.history[-1]["kind"], "arrival")
