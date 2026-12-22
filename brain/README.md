@@ -31,7 +31,7 @@ A `recap` (`recaps.py`, `recap_prompt.txt`) is the brain telling the god what ha
 
 `--fake-llm` makes the brain answer at random, without a model, for a developer's own world (`make dev`).
 
-The prompts are in `godworld_brain/thought_prompt.txt`, `idea_prompt.txt` and `command_prompt.txt`. Each starts with everything that never changes, because llama.cpp can skip the beginning a prompt shares with the one before. On the dev model server that only happened once the shared beginning was over about 500 tokens (measured in #132), and `thought_prompt.txt` is still well short of that.
+The prompts are in `godworld_brain/thought_prompt.txt`, `idea_prompt.txt` and `command_prompt.txt`. How villagers talk to the god is one line for all of them, `to_the_god.txt`: plainly, and never as a prayer. Each starts with everything that never changes, because llama.cpp can skip the beginning a prompt shares with the one before. On the dev model server that only happened once the shared beginning was over about 500 tokens (measured in #132), and `thought_prompt.txt` is still well short of that.
 
 A command's plan is read back in a line the brain writes from the orders, never the model. The wording for each order is its `readback` in `content/orders/`; an order without any is read back by its label. The brain reads `content/orders/` (wording, and which orders can have an end time), when the sim starts to care about each need, and the world's start time from `content/`. A plan has to be confirmed within 10 real minutes.
 

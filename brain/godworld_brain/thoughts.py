@@ -15,10 +15,19 @@ from godworld_brain.thought_log import ThoughtLog
 
 MAX_LINE = 160
 
-TEMPLATE = Template((Path(__file__).parent / "thought_prompt.txt").read_text())
+# How villagers talk to the god, in every prompt where their words can reach him. Never as a prayer.
+TO_THE_GOD = (Path(__file__).parent / "to_the_god.txt").read_text().strip()
+
+
+def _template(name: str) -> Template:
+    """That line goes in right away, so that all prompts of a kind still start with the same text."""
+    return Template((Path(__file__).parent / name).read_text().replace("$to_the_god", TO_THE_GOD))
+
+
+TEMPLATE = _template("thought_prompt.txt")
 
 # A scholar has nothing to pick from a menu, so an idea has a prompt of its own.
-IDEA_TEMPLATE = Template((Path(__file__).parent / "idea_prompt.txt").read_text())
+IDEA_TEMPLATE = _template("idea_prompt.txt")
 
 TRIGGERS = {
     "command": "the god gave you an order",
