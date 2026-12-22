@@ -1,0 +1,9 @@
+{
+  "id": "sign",
+  "label": "A sign of anger",
+  "line": "Lightning strikes right next to them. Nobody is hurt.",
+  "needs": "villager",
+  "dangerous": false,
+  "does": "sign",
+  "step": 4
+}

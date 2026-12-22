@@ -21,6 +21,7 @@ const Meals := preload("res://meals.gd")
 const Mistakes := preload("res://mistakes.gd")
 const Place := preload("res://place.gd")
 const Speed := preload("res://speed.gd")
+const Punishments := preload("res://punishments.gd")
 const Rats := preload("res://rats.gd")
 const Thinking := preload("res://thinking.gd")
 const Tools := preload("res://tools.gd")
@@ -297,6 +298,9 @@ static func villager_detail(
 			details["relationships"].append({"villager_id": other.id, "score": score})
 	details["trust"] = villager.trust
 	details["fear"] = villager.fear
+	var punished := Punishments.describe(villager, world)
+	if not punished.is_empty():
+		details["punished"] = punished
 	if not villager.trade.is_empty():
 		details["trade"] = Jobs.label(villager.trade)
 		if world.routine != null:
@@ -591,6 +595,9 @@ static func _current_state(villager: Villager, world: RefCounted) -> Dictionary:
 		state["job"] = Jobs.label(villager.job)
 	if villager.is_unwell:
 		state["health"] = _health(villager)
+	var punished := Punishments.describe(villager, world)
+	if not punished.is_empty():
+		state["punished"] = punished["step"]
 	var expecting: Dictionary = world.births.describe(villager)
 	if not expecting.is_empty():
 		state["expecting"] = expecting

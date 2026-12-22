@@ -5,7 +5,9 @@ extends RefCounted
 const ViewModel := preload("res://client/view_model.gd")
 
 const STAGES := {"courting": "Courting", "engaged": "Engaged to", "married": "Married to"}
-const CAUSES := {"old_age": "old age", "hunger": "hunger", "sickness": "sickness"}
+const CAUSES := {
+	"old_age": "old age", "hunger": "hunger", "sickness": "sickness", "struck": "lightning"
+}
 const HEALTH := {
 	"ill": "Gravely ill",
 	"starving": "Sick from hunger",

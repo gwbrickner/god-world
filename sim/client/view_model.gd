@@ -44,6 +44,7 @@ class Villager:
 	var carrying := ""  # an item id
 	var trade := ""  # their job's id
 	var health := ""  # what's wrong with them, or "" while they're well
+	var punished := 0  # the highest step of the ladder used on them (#330)
 	var is_inside := false
 	var looks := {}  # as in world_static
 
@@ -372,6 +373,7 @@ func _apply_snapshot(body: Dictionary, message_tick: int) -> void:
 		villager.carrying = _word(entry, "carrying")
 		villager.trade = _word(entry, "trade")
 		villager.health = _word(entry, "health")
+		villager.punished = int(entry.get("punished", 0))
 		villager.is_inside = entry.get("inside", false)
 		villager.needs = entry["needs"]
 	for id: String in villagers.keys():

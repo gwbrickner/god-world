@@ -9,6 +9,7 @@ const Construction := preload("res://construction.gd")
 const Farming := preload("res://farming.gd")
 const Items := preload("res://items.gd")
 const Place := preload("res://place.gd")
+const Punishments := preload("res://punishments.gd")
 const Villager := preload("res://villager.gd")
 const Wording := preload("res://wording.gd")
 
@@ -31,8 +32,8 @@ const WEATHER := {
 const OMEN := "omen"
 const DREAM := "dream"
 
-## A dream has at most as many characters.
-const LONGEST_DREAM := 200
+## What he writes has at most as many characters, so that a line with it is never cut.
+const LONGEST_DREAM := 120
 
 const GOD := "god"
 const MINUTES_PER_HOUR := 60
@@ -73,8 +74,9 @@ func describe() -> Array:
 	return _kinds.values().map(
 		func(kind: Dictionary) -> Dictionary:
 			var about := {}
-			for key: String in ["id", "label", "line", "needs", "dangerous"]:
-				about[key] = kind[key]
+			for key: String in ["id", "label", "line", "needs", "dangerous", "step"]:
+				if key in kind:
+					about[key] = int(kind[key]) if key == "step" else kind[key]
 			if "asks" in kind:
 				about["asks"] = kind["asks"]
 			if "on" in kind:
@@ -113,19 +115,27 @@ func _on_villager(kind: Dictionary, wish: Dictionary, world: RefCounted) -> Dict
 	var villager := world.entities.get(wish.get("target", "")) as Villager
 	if villager == null:
 		return _no("It needs a villager.")
+	if "step" in kind:
+		return world.punishments.use(kind, villager, _one_line(wish), world)
 	if kind["does"] == DREAM:
-		return _send_dream(villager, str(wish.get("text", "")), world)
+		return _send_dream(villager, _one_line(wish), world)
 	return _heal(villager, world)
 
 
+## What he wrote, on one line.
+static func _one_line(wish: Dictionary) -> String:
+	return " ".join(str(wish.get("text", "")).strip_edges().split("\n", false)).left(
+		LONGEST_DREAM + 1
+	)
+
+
 ## They have it the next time they sleep.
-static func _send_dream(villager: Villager, text: String, world: RefCounted) -> Dictionary:
+static func _send_dream(villager: Villager, dream: String, world: RefCounted) -> Dictionary:
 	var name := villager.name.get_slice(" ", 0)
-	var dream := " ".join(text.strip_edges().split("\n", false))
 	if dream.is_empty():
 		return _no("What should %s dream of?" % name)
 	if dream.length() > LONGEST_DREAM:
-		return _no("A dream has at most %d characters." % LONGEST_DREAM)
+		return _no("That's too long. It has at most %d characters." % LONGEST_DREAM)
 	if world.ageing.is_small(villager):
 		return _no("%s is too small to remember a dream." % name)
 	if not villager.dream.is_empty():
@@ -303,6 +313,8 @@ func _tell(
 
 ## Once a day for each kind of help, or fifty small gifts would be worth more than a big one.
 func thank(villager: Villager, kind: String, world: RefCounted) -> void:
+	if Punishments.is_withheld(villager, world):
+		return  # it isn't for them
 	var today: int = world.calendar.days_elapsed(world.tick)
 	if today != _thanked_day:
 		_thanked_day = today

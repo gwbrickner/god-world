@@ -115,7 +115,8 @@ func test_never_in_fast_speed_or_in_the_rain() -> void:
 	_meadow()
 	var shares := func() -> Dictionary: return _view._alive.life.shares
 	_live(5.0)
-	assert_eq(shares.call(), {"butterflies": 1.0, "birds": 1.0, "fireflies": 0.0})
+	var day := {"butterflies": 1.0, "bees": 0.0, "birds": 1.0, "fish": 0.0, "fireflies": 0.0}
+	assert_eq(shares.call(), day)
 	_snapshot({"speed": {"mode": "fast", "until_tick": null, "until_text": null}})
 	_live(5.0)
 	assert_eq(shares.call().values().max(), 0.0)
@@ -124,7 +125,8 @@ func test_never_in_fast_speed_or_in_the_rain() -> void:
 	assert_eq(shares.call().values().max(), 0.0)
 	_snapshot({"time_text": "summer day 5, year 1, 23:30"})
 	_live(5.0)
-	assert_eq(shares.call(), {"butterflies": 0.0, "birds": 0.0, "fireflies": 1.0})
+	var night := {"butterflies": 0.0, "bees": 0.0, "birds": 0.0, "fish": 0.0, "fireflies": 1.0}
+	assert_eq(shares.call(), night)
 	_snapshot({"weather": {"kind": "drought", "temperature": 30}})
 	_live(5.0)
 	assert_eq(shares.call()["butterflies"], 1.0, "a drought is a clear sky")

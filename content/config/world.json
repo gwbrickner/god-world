@@ -722,5 +722,19 @@
     "spare": 1.1,
     "ahead": 3,
     "average_summer": 0.8
+  },
+  "punishment": {
+    "withhold_days": 10,
+    "remembered_days": 40,
+    "fair_days": 10,
+    "see_within": 40,
+    "trust_fair": 0.02,
+    "trust_unfair": 0.08,
+    "trust_seen_unfair": 0.04,
+    "fear": 0.05,
+    "fear_seen": 0.02,
+    "fear_fades": 0.01,
+    "crop_loss": 0.5,
+    "idea_factor": 0.5
   }
 }

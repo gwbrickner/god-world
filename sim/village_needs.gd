@@ -21,8 +21,9 @@ const FAR := 40.0
 ## The kind of need for each rank, as techs name them in `learned_by.needs`.
 const KINDS := ["food", "houses", "spoiling", "far_store", "tools"]
 
-## Nobody asks for another field while there's one for so many villagers. A placeholder too.
-const VILLAGERS_PER_FIELD := 2
+## Until the food books are a year old (food_year.gd), nobody asks for another field while there's
+## one for so many villagers. Measured in villages that grew by themselves (#351).
+const VILLAGERS_PER_FIELD := 1.1
 
 
 ## The ones that these buildings, by id, are for.
