@@ -415,6 +415,45 @@
     "hungry_days": 4,
     "grudge": 0.1
   },
+  "pets": {
+    "on": true,
+    "dog_chance": 0.03,
+    "houses_per_dog": 2,
+    "bark_chance": 0.05,
+    "bark_wakes": 15,
+    "cat_chance": 0.1,
+    "most_cats": 2,
+    "cat_factor": 0.5,
+    "dog_names": [
+      "Rex",
+      "Bramble",
+      "Moss",
+      "Tansy",
+      "Bark",
+      "Sorrel",
+      "Biscuit",
+      "Fern",
+      "Nettle",
+      "Barley",
+      "Smoke",
+      "Patch"
+    ]
+  },
+  "geese": {
+    "on": true,
+    "flock": [
+      5,
+      7
+    ],
+    "things_a_day": 1,
+    "most_a_day": 3,
+    "bolder_after_days": 10,
+    "food_from_days": 4,
+    "treasure_chance": 0.15,
+    "told_chance": 0.35,
+    "found_within": 8,
+    "calm_days": 10
+  },
   "light": {
     "on": true,
     "dark_from": "21:30",
