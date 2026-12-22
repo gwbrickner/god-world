@@ -10,7 +10,7 @@ from godworld_brain import messages
 from godworld_brain.app import create_app
 from godworld_brain.config import Config
 from godworld_brain.fake_llm import FakeLLM
-from godworld_brain.llm import LLM
+from godworld_brain.llm import LLM, MAX_TOKENS
 from godworld_brain.memory import TABLES, MemoryStore
 from godworld_brain.minds import describe_mind
 
@@ -84,7 +84,7 @@ def test_an_unknown_villager_has_an_empty_mind():
 
 def test_it_does_not_wait_for_the_model():
     class Stuck(LLM):
-        async def ask(self, messages, schema):
+        async def ask(self, messages, schema, max_tokens=MAX_TOKENS):
             await asyncio.Event().wait()
 
     with TestClient(create_app(Config(), Stuck())) as client, client.websocket_connect("/v1/sim") as sim:

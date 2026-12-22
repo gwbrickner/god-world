@@ -26,6 +26,9 @@ signal day_started(world: RefCounted, villager: Villager)
 ## A villager goes to bed. Once per villager and day.
 signal day_ended(world: RefCounted, villager: Villager)
 
+## A scholar gets a thought for a new idea. A few times each working day.
+signal idea_due(world: RefCounted, villager: Villager)
+
 const Ageing := preload("res://ageing.gd")
 const Calendar := preload("res://calendar.gd")
 const Chronicle := preload("res://chronicle.gd")
