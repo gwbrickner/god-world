@@ -7,6 +7,7 @@ extends VBoxContainer
 signal answered(request: Dictionary, reply: String)
 
 const Cozy := preload("res://client/cozy.gd")
+const Names := preload("res://client/names.gd")
 const Portraits := preload("res://client/portraits.gd")
 const ViewModel := preload("res://client/view_model.gd")
 
@@ -78,9 +79,10 @@ static func issue_url(request: Dictionary) -> String:
 
 
 static func _title_of(request: Dictionary) -> String:
+	var title := Names.capital(request["title"])
 	if "near_label" in request:
-		return "%s, near %s" % [request["title"], request["near_label"]]
-	return request["title"]
+		return "%s, near %s" % [title, request["near_label"]]
+	return title
 
 
 static func _rest_of(request: Dictionary, is_answered: bool) -> String:

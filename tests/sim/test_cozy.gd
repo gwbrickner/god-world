@@ -141,3 +141,24 @@ func test_the_corner_has_the_keys_and_the_card_can_be_closed() -> void:
 	client.model.selected = "mira"
 	client.inspector.close.pressed.emit()
 	assert_eq(client.model.selected, "")
+
+
+func test_the_command_box_is_only_a_button_until_it_is_opened() -> void:
+	var window: SubViewport = add_child_autofree(SubViewport.new())
+	window.size = Vector2i(1920, 1080)
+	var client := Client.new("127.0.0.1:1", SETTINGS)
+	window.add_child(client)
+	client.set_process(false)
+	var model := SelfTest.longest_model()
+	var box := client.command_box
+	for is_open: bool in [true, false]:
+		if is_open:
+			box.open()
+		else:
+			box.close_input()
+		for i in 5:
+			box.show_commands(model)
+			await get_tree().process_frame
+	assert_lt(box.size.y, 60.0)
+	assert_lt(box.size.x, 320.0)
+	assert_gt(box.position.y, 1000.0, "at the bottom")

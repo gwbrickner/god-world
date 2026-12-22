@@ -99,6 +99,10 @@ func show_commands(model: ViewModel) -> void:
 		add_theme_stylebox_override("panel", _nothing)
 	else:
 		remove_theme_stylebox_override("panel")
+	# As small as what it shows: a box in the middle keeps the size it once had.
+	offset_left = 0.0
+	offset_right = 0.0
+	offset_top = offset_bottom
 
 
 ## What's in the box, for tests.

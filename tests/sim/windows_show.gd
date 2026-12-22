@@ -71,16 +71,20 @@ func _take(folder: String) -> void:
 		one.peer.heartbeat_interval = 0.0
 	_client.view._plants.finish()
 	await _shot(folder, "opening")
-	_client.village_column.village.more.button_pressed = true
 	_client.village_column.ask.button_pressed = true
 	_client.select("mira")
-	await _shot(folder, "village")
-	_client.village_column.village.more.button_pressed = false
+	await _shot(folder, "note_and_card")
 	_client.village_column.ask.button_pressed = false
+	_client.village_column.village.more.button_pressed = true
+	_client.select("")
 	_client.chronicle.toggle()
+	await _shot(folder, "chronicle")
+	_client.village_column.village.more.button_pressed = false
+	_client.chronicle.toggle()
+	_client.chronicle.tabs.current_tab = 1
 	_client.model.recap = RECAP
 	_client.command_box.open()
-	await _shot(folder, "chronicle")
+	await _shot(folder, "recap_and_command")
 	quit()
 
 
