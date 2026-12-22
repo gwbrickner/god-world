@@ -225,7 +225,7 @@ func _task_for(items: Array, villager: Villager, world: RefCounted, can_go: Call
 func _nearest_spot(item: String, villager: Villager, world: RefCounted, can_go: Callable) -> Place:
 	var has_it := func(place: Place) -> bool:
 		return place.has_some() and place.resource["item"] == item and can_go.call(place)
-	var spots: Array = world.overuse.leave_alone(world.entities_of("place").filter(has_it))
+	var spots: Array = world.overuse.leave_alone(world.entities_of("place").filter(has_it), world)
 	return Place.nearest(spots, villager, world)
 
 

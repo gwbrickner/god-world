@@ -1,11 +1,13 @@
 extends RefCounted
 ## Fishing spots, forests and the like grow back slower the emptier they are (decision 0046,
-## #318). Gatherers leave nearly empty ones alone while there's another. The village notices when
-## a place is overused, and when it has recovered. The numbers are `overuse` in the config, and
-## with `on` false everything grows back at the same rate.
+## #318). Gatherers leave places that are running low alone, unless the village goes hungry
+## otherwise. It notices when a place is overused, and when it has recovered. The numbers are
+## `overuse` in the config, and with `on` false everything grows back at the same rate.
 ##
 ## The items are listed, because stone, clay and ore don't grow: theirs stays as it is.
 
+const Farming := preload("res://farming.gd")
+const Items := preload("res://items.gd")
 const Place := preload("res://place.gd")
 
 var is_on := true
@@ -35,13 +37,20 @@ func regrowth(place: Place) -> float:
 	return lerpf(_rules["slowest"], 1.0, clampf(_share(place) / _rules["full_rate_from"], 0.0, 1.0))
 
 
-## These places without the nearly empty ones, unless that's all there is.
-func leave_alone(places: Array) -> Array:
+## These places without the ones that need to grow back. If that's all there are, food waits
+## until the village would go hungry without it, and for anything else they take it anyway.
+func leave_alone(places: Array, world: RefCounted) -> Array:
 	var others := places.filter(
 		func(place: Place) -> bool:
 			return not _applies(place) or _share(place) >= _rules["avoid_below"]
 	)
-	return places if others.is_empty() else others
+	if not others.is_empty() or places.is_empty():
+		return others
+	var is_food: bool = places[0].resource["item"] in Items.foods()
+	var is_hungry: bool = (
+		world.routine == null or Farming.days_of_food(world) < _rules["hungry_days"]
+	)
+	return places if is_hungry or not is_food else []
 
 
 ## Once a game day, at midnight, before anything grows back.

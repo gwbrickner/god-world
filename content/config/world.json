@@ -220,7 +220,8 @@
     ],
     "full_rate_from": 0.5,
     "slowest": 0.15,
-    "avoid_below": 0.2,
+    "avoid_below": 0.5,
+    "hungry_days": 2,
     "overused_below": 0.05,
     "recovered_from": 0.5
   },
