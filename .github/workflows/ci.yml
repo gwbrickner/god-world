@@ -37,10 +37,6 @@ jobs:
       - name: Format and lint (pre-commit, all files)
         run: make lint
 
-      # Decision 0012: engine and brain PRs wait for lead's risk review. On a new
-      # engine/brain PR (or one just labeled so), add `hold` and fail in this same
-      # run, so auto-merge can't race it. Lead removes `hold` after the review;
-      # that re-runs ci. Any `hold` blocks the merge.
       - name: PR title and template sections
         if: github.event_name == 'pull_request'
         env:
@@ -90,6 +86,9 @@ jobs:
         run: |
           ~/godot/godot --headless --version
           make test-sim GODOT="$HOME/godot/godot"
+
+      - name: Art checks
+        run: make test-art GODOT="$HOME/godot/godot"
 
       # Decision 0023: Windows is tested automatically. Build the client here,
       # where Godot already is, and hand it to the Windows job.
@@ -166,27 +165,31 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      # Here, after the tests, so a held PR still shows whether its tests pass.
+      # Decision 0012: engine and brain PRs wait for lead's risk review. The first time one gets
+      # here it's put on `hold`, which blocks the merge. Lead removes it after the review, and
+      # that re-runs ci. It's never put on twice, so it can't come back after lead's review.
+      # Here, after the tests, so a held PR still shows whether its tests pass. It asks for the
+      # labels as they are now: this run may have started before the review.
       - name: Review gate (hold)
         if: github.event_name == 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
-          PR: ${{ github.event.pull_request.number }}
-          ACTION: ${{ github.event.action }}
-          ADDED: ${{ github.event.label.name }}
-          LABELS: ${{ join(github.event.pull_request.labels.*.name, ' ') }}
+          ISSUE: repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}
         run: |
-          needs_review=false
-          for l in $LABELS; do case "$l" in engine|brain) needs_review=true ;; esac; done
-          if $needs_review && { [ "$ACTION" = opened ] || [ "$ACTION" = reopened ] || \
-               { [ "$ACTION" = labeled ] && { [ "$ADDED" = engine ] || [ "$ADDED" = brain ]; }; }; }; then
-            gh api "repos/$GITHUB_REPOSITORY/issues/$PR/labels" -f "labels[]=hold" > /dev/null
-            echo "Waiting for lead's risk review: added 'hold'. Lead removes it after reviewing."
+          labels="$(gh api "$ISSUE/labels" --paginate --jq '.[].name')"
+          if grep -qx hold <<< "$labels"; then
+            echo "PR is on 'hold' (risk review pending or a problem found)."
             exit 1
           fi
-          for l in $LABELS; do
-            if [ "$l" = hold ]; then echo "PR is on 'hold' (risk review pending or a problem found)."; exit 1; fi
-          done
+          if grep -qxE 'engine|brain' <<< "$labels"; then
+            holds='.[] | select(.event == "labeled" and .label.name == "hold") | .id'
+            was_held="$(gh api "$ISSUE/events" --paginate --jq "$holds")"
+            if [ -z "$was_held" ]; then
+              gh api "$ISSUE/labels" -f "labels[]=hold" > /dev/null
+              echo "Waiting for lead's risk review: added 'hold'. Lead removes it after reviewing."
+              exit 1
+            fi
+          fi
           echo "No hold."
 
       - name: Linux and Windows both passed

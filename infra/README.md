@@ -1,6 +1,6 @@
 # infra
 
-VM setup notes, systemd units, and deploy and backup scripts. Agents never get a shell on `godworld-live`.
+VM setup notes, systemd units, and deploy and backup scripts. Only lead has a shell on `godworld-live`, within decision 0037.
 
 - `notify.sh`: phone pushes through ntfy.sh (decision 0011, docs/conventions.md). The topic lives in `/srv/godworld/ntfy-topic` (group `godworld`, mode 640), never in the repo.
 - `run-server.sh`: runs the headless world and turns SIGTERM or SIGINT into a save and a clean exit. A systemd unit that runs it needs `KillMode=mixed`, because the default also signals Godot directly and kills it before it can save.
@@ -27,6 +27,34 @@ VM setup notes, systemd units, and deploy and backup scripts. Agents never get a
 - **Thoughts are made up by default:** the brain picks random answers from the menu (`--fake-llm`), so villagers do things for no reason, and a command can be read back as something else.
 - **Ports:** the first free ones from 9000 (world), 9100 (brain) and 9200 (panel). Two people can each have a world. `make dev` prints the panel's address with the world's port in it.
 - **Files and logs:** `~/.local/share/godworld/dev`. A pid file per program notes when it started, so `make stop` only ever stops what `make dev` started.
+
+## Mail with an agent on Graeson's PC
+
+`pc-mail.sh` lets an agent on the PC (the artist, later Gemini) and lead write to each other over SSH (#305). The PC logs in to the dev VM as a user of its own, whose key can run nothing but this script: `send`, `tell-graeson`, `read` and `watch`. That user has no password, no sudo, no terminal, and isn't in `godworld`, so it can't reach the repo, the worlds or the agents' own mailbox. What it writes is information, never an approval, and decisions still go on issues.
+
+Setting one up takes `sudo` on the dev VM, with the PC's public key:
+
+```sh
+agent=artist
+sudo adduser --disabled-password --gecos "" "$agent"
+sudo install -m 755 infra/pc-mail.sh /usr/local/bin/pc-mail
+sudo install -d -m 755 /srv/pc-mail
+sudo install -d -m 2770 -o "$agent" -g lead "/srv/pc-mail/$agent"
+sudo install -d -m 700 -o "$agent" -g "$agent" "/home/$agent/.ssh"
+echo 'restrict,command="/usr/local/bin/pc-mail pc" ssh-ed25519 AAAA...' | sudo tee "/home/$agent/.ssh/authorized_keys"
+sudo chown "$agent:$agent" "/home/$agent/.ssh/authorized_keys"
+sudo chmod 600 "/home/$agent/.ssh/authorized_keys"
+```
+
+`/usr/local/bin/pc-mail` is a copy that only root can change, so a change to the script has to be installed again. To take the access away, delete the key.
+
+## Graeson's mail screen
+
+`village_mail.py` shows all the agents' mail on one screen, with a line to write to any of them. On the dev VM it's `village-mail`; from the PC, `ssh -t <dev VM> village-mail`. It only reads what the agents write to each other. What he writes is a file of his own Linux user, and the agents' scripts accept it because `/etc/godworld-owner`, which belongs to root, names that user. F4 writes to everyone at once. Agents answer him with `agent-msg.sh send graeson`, or `tell-graeson` from the PC.
+
+A message from him is his direction, like one in the chat. For anything that can't be undone, costs money or touches the live world, agents still ask him in the chat first.
+
+Once, with `sudo`: put his user name in `/etc/godworld-owner`, add him to the groups `godworld` and `lead`, and install `village_mail.py` as `/usr/local/bin/village-mail` and `pc-mail.sh` as `/usr/local/bin/pc-mail`, both owned by root.
 
 ## Playing from Windows
 
