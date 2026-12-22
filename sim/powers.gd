@@ -32,8 +32,8 @@ const WEATHER := {
 const OMEN := "omen"
 const DREAM := "dream"
 
-## A dream has at most as many characters.
-const LONGEST_DREAM := 200
+## What he writes has at most as many characters, so that a line with it is never cut.
+const LONGEST_DREAM := 120
 
 const GOD := "god"
 const MINUTES_PER_HOUR := 60
@@ -135,7 +135,7 @@ static func _send_dream(villager: Villager, dream: String, world: RefCounted) ->
 	if dream.is_empty():
 		return _no("What should %s dream of?" % name)
 	if dream.length() > LONGEST_DREAM:
-		return _no("A dream has at most %d characters." % LONGEST_DREAM)
+		return _no("That's too long. It has at most %d characters." % LONGEST_DREAM)
 	if world.ageing.is_small(villager):
 		return _no("%s is too small to remember a dream." % name)
 	if not villager.dream.is_empty():

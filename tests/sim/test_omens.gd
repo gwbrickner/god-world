@@ -95,7 +95,7 @@ func test_a_dream_waits_for_the_night_and_is_a_memory_in_the_morning() -> void:
 	var tom: Villager = _world.entities["tom"]
 	assert_false(_use("dream", {"target": "tom"})["done"])
 	assert_false(_use("dream", {"target": "tom", "text": " \n "})["done"])
-	assert_false(_use("dream", {"target": "tom", "text": "a".repeat(201)})["done"])
+	assert_false(_use("dream", {"target": "tom", "text": "a".repeat(121)})["done"])
 	var text := "A bridge of light\nled over the sea"
 	assert_true(_use("dream", {"target": "tom", "text": text})["done"])
 	assert_false(_use("dream", {"target": "tom", "text": "More"})["done"], "one at a time")

@@ -33,7 +33,8 @@ const TURN_AT_SUNSET := 58.0
 ## A season turns into the next one from the last day of it to the end of the first new one.
 const DAYS_PER_SEASON := 10
 
-## The sim's weather in the words of the look test, and how much of it. A drought is for later.
+## The sim's weather in the words of the look test, and how much of it. A drought is a clear sky
+## over yellow grass.
 const WEATHERS := {
 	"clear": ["clear", 0.0],
 	"cloudy": ["rain", 0.45],
@@ -42,6 +43,19 @@ const WEATHERS := {
 	"snow": ["rain", 0.8],
 	"drought": ["clear", 0.0],
 }
+## What the weather leaves behind: how many game minutes of rain fill the puddles and how many
+## they take to dry, and the same for grass in a drought.
+const FILLS_IN := 45.0
+const DRIES_IN := 420.0
+const PARCHES_IN := 1440.0
+const GREENS_IN := 960.0
+## A storm breaks branches, and so long they lie about.
+const BREAKS_IN := 60.0
+const CLEARED_IN := 4320.0
+## How far the clouds in the sky go in a second, in degrees, and how dark their shadows are.
+const CLOUDS_GO := 0.10
+const CLOUD_SHADE := 0.45
+
 const DRY := ["cloudy", "clear", "drought"]
 
 ## How long the light takes for most of the way to a new look, and how often it's worked out,
@@ -56,6 +70,12 @@ const FASTEST := 60.0
 ## What's shown right now, as in Mood.look().
 var look := {}
 
+## Water on the paths and yellow grass, from 0 to 1.
+var puddles := 0.0
+var parched := 0.0
+## How many of the branches that a storm can break lie on the ground.
+var branches := 0.0
+
 var _model: ViewModel
 var _mood := Mood.new()
 var _sun: DirectionalLight3D
@@ -63,6 +83,8 @@ var _fall := WeatherFall.new()
 var _materials: Materials
 var _looks := {}  # season, weather and hour -> their look
 var _wait := 0.0
+var _tick := -1
+var _cloud_turn := 0.0
 
 
 func _init(model: ViewModel) -> void:
@@ -80,6 +102,9 @@ func use_materials(materials: Materials) -> void:
 
 
 func _process(delta: float) -> void:
+	_cloud_turn = fmod(_cloud_turn + delta * CLOUDS_GO * _strength("clouds"), 360.0)
+	RenderingServer.global_shader_parameter_set("cloud_turn", _cloud_turn)
+	_leave_behind()
 	_wait += delta
 	if _wait < EVERY and not look.is_empty():
 		return
@@ -102,6 +127,7 @@ func sun() -> DirectionalLight3D:
 ## Goes to the look of right now at once, as when the app starts.
 func skip() -> void:
 	look = {}
+	_tick = -1
 	_process(0.0)
 
 
@@ -119,6 +145,8 @@ func wanted() -> Dictionary:
 		now = _mixed(_at(seasons[at - 1], hour), now, 0.5 + into / 2.0)
 	elif into > DAYS_PER_SEASON - 1:
 		now = _mixed(now, _at(seasons[(at + 1) % 4], hour), (into - DAYS_PER_SEASON + 1) / 2.0)
+	now["parched"] = parched
+	now["branches"] = branches
 	return now
 
 
@@ -134,6 +162,25 @@ func _at(season: String, hour: float) -> Dictionary:
 		var gone := (hour - SUNRISE) / (SUNSET - SUNRISE)
 		now["sun_turn"] = lerpf(TURN_AT_SUNRISE, TURN_AT_SUNSET, gone)
 	return now
+
+
+## Rain fills puddles that dry up, and a drought turns the grass. When the app starts, nobody
+## knows how long it has rained, so it's all there at once.
+func _leave_behind() -> void:
+	if _model.tick == _tick:
+		return
+	var kind: String = _model.weather.get("kind", "clear")
+	var minutes := INF if _tick < 0 or _model.tick < _tick else float(_model.tick - _tick)
+	_tick = _model.tick
+	var is_wet: bool = kind in ["rain", "storm"] and _model.date()["season"] != "winter"
+	puddles = move_toward(puddles, float(is_wet), minutes / (FILLS_IN if is_wet else DRIES_IN))
+	var is_dry := kind == "drought"
+	parched = move_toward(parched, float(is_dry), minutes / (PARCHES_IN if is_dry else GREENS_IN))
+	var is_storm := kind == "storm"
+	var broken := minutes / (BREAKS_IN if is_storm else CLEARED_IN)
+	branches = move_toward(branches, float(is_storm), broken)
+	if _materials != null:
+		_materials.leave_behind(puddles, parched)
 
 
 func _weather_look(season: String, time: String) -> Dictionary:
@@ -159,6 +206,9 @@ func _weather_look(season: String, time: String) -> Dictionary:
 
 func _show() -> void:
 	_mood.show_only(look)
+	var clear: float = (1.0 - look["overcast"]) * (1.0 - look["stars"]) * (1.0 - look["snow"] * 0.5)
+	var shade := CLOUD_SHADE * clear * _strength("clouds")
+	RenderingServer.global_shader_parameter_set("cloud_shade", shade)
 	if _materials != null:
 		_materials.palette.use_season(look)
 		_materials.paints.recolor()

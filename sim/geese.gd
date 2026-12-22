@@ -43,6 +43,7 @@ var calm_until := 0  # they stay away until this day
 var visiting := ""  # the store that they're at right now
 var theft_days: Array[int] = []
 
+var _told_season := -1  # when the village last heard that they were chased away
 var _rules: Dictionary
 
 
@@ -210,8 +211,11 @@ func _is_chased_off(world: RefCounted) -> bool:
 	var guard := _guard(world)
 	if guard == null or guard.place != visiting or guard.is_walking():
 		return false
-	var line := "%s chased the geese away from the store" % guard.name.get_slice(" ", 0)
-	world.happenings.tell("geese_chased", line, [guard.id], world)
+	var season: int = world.calendar.seasons_elapsed(world.tick)
+	if season != _told_season:  # it happens every few days, and that isn't news
+		_told_season = season
+		var line := "%s chased the geese away from the store" % guard.name.get_slice(" ", 0)
+		world.happenings.tell("geese_chased", line, [guard.id], world)
 	return true
 
 
@@ -274,6 +278,7 @@ func save_state() -> Dictionary:
 		"calm_until": calm_until,
 		"visiting": visiting,
 		"theft_days": theft_days.duplicate(),
+		"told_season": _told_season,
 	}
 
 
@@ -286,5 +291,6 @@ func load_state(saved: Dictionary) -> void:
 	treasures = saved.get("treasures", []).duplicate(true)
 	since_day = int(saved.get("since_day", 0))
 	calm_until = int(saved.get("calm_until", 0))
+	_told_season = int(saved.get("told_season", -1))  # new in #494
 	visiting = saved.get("visiting", "")  # these two: new in #351
 	theft_days.assign(saved.get("theft_days", []).map(func(day: float) -> int: return int(day)))

@@ -79,6 +79,10 @@ func test_a_warning_has_his_words() -> void:
 	assert_false(_use("warn")["done"], "what should he hear?")
 	var result := _use("warn", "tom", {"text": "Leave the geese\nalone."})
 	assert_eq(result["text"], 'The god warned Tom: "Leave the geese alone."')
+	assert_false(_use("warn", "tom", {"text": "a".repeat(121)})["done"])
+	var long := _use("warn", "tom", {"text": "b".repeat(120)})
+	assert_true(long["done"])
+	assert_lte(long["text"].length(), _world.chronicle.MAX_LINE, "nothing is cut")
 
 
 func test_turning_away_from_a_home() -> void:
@@ -125,6 +129,8 @@ func test_death_only_after_everything_else_and_it_is_in_the_history() -> void:
 		_use(power)
 	assert_string_contains(_use("strike")["text"], "hardship")
 	_use("hardship")
+	assert_string_contains(_use("strike")["text"], "a day after the sign")
+	_world._tick += DAY
 	var at_home: Villager = _world.entities["mira"]
 	var trust := at_home.trust
 	assert_true(_use("strike")["done"])

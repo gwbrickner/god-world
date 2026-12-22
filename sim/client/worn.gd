@@ -81,6 +81,14 @@ func cells_above(most: float) -> Array[Rect2]:
 	return found
 
 
+## How worn it is there, from 0 to 1.
+func at(spot: Vector2) -> float:
+	var cell := Vector2i((spot / _cell + Vector2.ONE * _size / 2.0).floor())
+	if not Rect2i(0, 0, _size, _size).has_point(cell):
+		return 0.0
+	return _trodden[cell.y * _size + cell.x] / 255.0 * MOST
+
+
 ## How wide the texture reaches, in metres.
 func reach() -> float:
 	return _size * _cell if _size > 0 else 120.0
