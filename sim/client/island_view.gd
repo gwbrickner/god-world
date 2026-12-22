@@ -90,6 +90,7 @@ func _init(model: ViewModel) -> void:
 	_daylight.use_materials(_library.materials())
 	_daylight.changed.connect(_on_light_changed)
 	_plants = Plants.new(model.hills)
+	_plants.trees_changed.connect(func() -> void: _drawn_worn_version = -1)
 
 
 func _ready() -> void:
@@ -133,6 +134,7 @@ func _process(delta: float) -> void:
 		_show_states()
 		_show_flower_boxes()
 	_plant()
+	_plants.follow(_camera.position)
 	fit_shadows(_daylight.sun(), _camera.position.y)
 	var under_camera := _model.hills.height_at(_camera.position.x, _camera.position.z)
 	_camera.position.y = maxf(_camera.position.y, under_camera + FlyCamera.MIN_HEIGHT)
@@ -290,6 +292,11 @@ func _build_ground() -> void:
 	add_child(_ground)
 
 
+## From 0 to 1, for weaker graphics cards.
+func thin_plants(share: float) -> void:
+	_plants.thickness = share
+
+
 ## Paths where people walk, and shade beside the walls.
 func _mark_ground() -> void:
 	var walls: Array[Rect2] = []
@@ -297,11 +304,14 @@ func _mark_ground() -> void:
 		var model := shape as PlacedModel
 		if model != null and WALLS in model.parts():
 			walls.append(_ground_of(model.transform * model.walls()))
+	var trees := _plants.trees_at()
+	for shape: Node3D in place_shapes.values():
+		if shape is Forest:
+			trees.append_array((shape as Forest).trees().values())
 	_model.worn.set_buildings(walls)
+	_model.worn.set_trees(trees)
 	_drawn_worn_version = _model.worn.version
-	var ground := _library.materials().ground()
-	ground.set_shader_parameter("marks_map", _model.worn.texture())
-	ground.set_shader_parameter("marks_area", Vector3(0.0, 0.0, _model.worn.reach()))
+	_library.materials().mark_ground(_model.worn.texture(), _model.worn.reach())
 
 
 ## Every shape is made for flat ground, and then lifted.
@@ -430,6 +440,7 @@ func _plant() -> void:
 		return
 	_planted = now
 	var walls := {}
+	var fences := {}
 	var busy := _model.worn.cells_above(WORN_MOST)
 	for id in place_shapes:
 		var model := place_shapes[id] as PlacedModel
@@ -438,8 +449,12 @@ func _plant() -> void:
 		var door := model.door()
 		if door == null:
 			busy.append(_ground_of(box_of(model)))
+			if id in _model.fields:
+				fences[id] = busy[-1]
 			continue
 		walls[id] = _ground_of(model.transform * model.walls())
+		if _drawn_places[id].get("building") == PEN:
+			fences[id] = walls[id]
 		var step := model.transform * (door.position + Vector3(0.0, 0.0, DOOR_ROOM.y / 2.0))
 		busy.append(Rect2(Vector2(step.x, step.z) - DOOR_ROOM / 2.0, DOOR_ROOM))
 	for shape: Node3D in project_shapes.values():
@@ -448,7 +463,7 @@ func _plant() -> void:
 		busy.append(
 			Rect2(Vector2(shape.position.x, shape.position.z) - GRAVE_ROOM / 2.0, GRAVE_ROOM)
 		)
-	_plants.grow(walls, busy)
+	_plants.grow(walls, busy, fences)
 
 
 static func _ground_of(box: AABB) -> Rect2:

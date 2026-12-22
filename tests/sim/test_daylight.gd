@@ -121,7 +121,9 @@ func test_lamps_are_as_bright_as_it_is_dark() -> void:
 	_at("summer day 5, year 1", "12:00", homes)
 	_view._daylight.skip()
 	_view._process(0.1)
-	var lamp: OmniLight3D = (_view.place_shapes["h"] as PlacedModel)._lamps[0]
+	var home := _view.place_shapes["h"] as PlacedModel
+	home._fade.custom_step(PlacedModel.LAMP_FADES)  # it goes on slowly
+	var lamp: OmniLight3D = home._lamps[0]
 	assert_eq(lamp.light_energy, 0.0, "at noon")
 	_at("summer day 5, year 1", "22:00", homes)
 	_view._daylight.skip()

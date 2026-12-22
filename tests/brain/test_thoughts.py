@@ -466,7 +466,7 @@ def test_a_talk_prompt_is_about_both_of_them():
     asyncio.run(think(meeting(), llm, minds=SomeMinds(memories)))
     prompt = llm.asked[0].messages[0]["content"]
     for text in [
-        "how Mira Holt and Tom Holt got along",
+        "how the two of them got along",
         "## Tom Holt\n\n- Traits: kind 0.9",
         "- Needs: rest urgent\n",
         "Mira Holt and Tom Holt don't like each other.",
@@ -478,6 +478,25 @@ def test_a_talk_prompt_is_about_both_of_them():
     assert "this from today: " in prompt
     assert "$" not in prompt
     assert "remembers" not in build_prompt(meeting()), "nothing to remember yet"
+
+
+def shared(one: str, other: str) -> int:
+    return next((i for i, (a, b) in enumerate(zip(one, other, strict=False)) if a != b), min(len(one), len(other)))
+
+
+@pytest.mark.parametrize(("kind", "at_least"), [("meeting", 1100), ("evening_reflection", 1150)])
+def test_two_people_share_most_of_what_does_not_change(kind, at_least):
+    """llama.cpp only reads what comes after the shared beginning (#471). A new line near the top would cost seconds."""
+    oskar = REQUEST["body"]["villager"] | {"id": "oskar", "name": "Oskar Fenn", "age": 61, "traits": {"kind": 0.1}}
+    late = REQUEST["body"]["situation"] | {"time_text": "winter day 9, year 4, 20:00", "weather": "snow"}
+    one = request("a", kind) | {"mood": "warm"}
+    other = request("b", kind) | {"villager": oskar, "situation": late, "mood": "tense"}
+    assert shared(build_prompt(one), build_prompt(other)) >= at_least
+
+
+def test_what_a_talk_is_about_comes_last():
+    prompt = build_prompt(meeting() | {"topic": "the leaking roof"})
+    assert prompt.index("## Action menu") < prompt.index("the leaking roof")
 
 
 def test_a_reflection_is_kept_and_not_sent():
