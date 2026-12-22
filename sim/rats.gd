@@ -43,6 +43,7 @@ func _come_and_go(store: Place, world: RefCounted) -> void:
 	var food := _food_in(store)
 	if food > plenty:
 		var pull := minf(food / plenty - 1.0, 1.0)
+		pull *= world.pets.rat_factor(store)
 		store.rats += _rules["up_per_day"] * pull * _held_back(store, world)
 	elif food < plenty / 2.0:
 		store.rats -= _rules["down_per_day"]

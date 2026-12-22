@@ -1,0 +1,7 @@
+{
+  "id": "dog_came",
+  "memory": "did",
+  "hears": {
+    "them": 0.6
+  }
+}

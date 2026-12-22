@@ -53,6 +53,7 @@ signal minute_passed(world: RefCounted)
 signal idea_due(world: RefCounted, villager: Villager)
 
 const Ageing := preload("res://ageing.gd")
+const Animal := preload("res://animal.gd")
 const Animals := preload("res://animals.gd")
 const Births := preload("res://births.gd")
 const Calendar := preload("res://calendar.gd")
@@ -64,6 +65,7 @@ const Farming := preload("res://farming.gd")
 const Households := preload("res://households.gd")
 const PathFinder := preload("res://path_finder.gd")
 const Mistakes := preload("res://mistakes.gd")
+const Pets := preload("res://pets.gd")
 const Place := preload("res://place.gd")
 const Deaths := preload("res://deaths.gd")
 const Pushback := preload("res://pushback.gd")
@@ -75,6 +77,7 @@ const SelfBuild := preload("res://self_build.gd")
 const Evenings := preload("res://evenings.gd")
 const Feuds := preload("res://feuds.gd")
 const Floods := preload("res://floods.gd")
+const Geese := preload("res://geese.gd")
 const Ground := preload("res://ground.gd")
 const Looks := preload("res://looks.gd")
 const Guilds := preload("res://guilds.gd")
@@ -151,6 +154,8 @@ var taboos: Taboos
 var mistakes: Mistakes
 var tide: Tide
 var animals: Animals
+var pets: Pets
+var geese: Geese
 var tiredness: Tiredness
 var accidents: Accidents
 var diet: Diet
@@ -219,6 +224,8 @@ func _init(config: Dictionary) -> void:
 	mistakes = Mistakes.new(config)
 	tide = Tide.new(config)
 	animals = Animals.new(config)
+	pets = Pets.new(config)
+	geese = Geese.new(config)
 	tiredness = Tiredness.new(config)
 	accidents = Accidents.new(config)
 	diet = Diet.new(config)
@@ -227,6 +234,7 @@ func _init(config: Dictionary) -> void:
 	pushback = Pushback.new(config["pushback"])
 	# Not `Place.new` itself: that doesn't compile in an exported release (#98).
 	register_kind("place", func() -> Entity: return Place.new())
+	register_kind("animal", func() -> Entity: return Animal.new())
 	register_kind("villager", _new_villager.bind(config["pushback"]))
 	world_id = fixed_id
 	if world_id.is_empty():
@@ -260,6 +268,8 @@ func step() -> void:
 	rats.step(self)
 	farming.step(self)
 	animals.step(self)
+	pets.step(self)
+	geese.step(self)
 	overuse.step(self)
 	self_build.step(self)
 	requests.step(self)
@@ -426,6 +436,8 @@ func restore(saved: Dictionary) -> String:
 	taboos.load_state(saved.get("taboos", {}))  # these two: new in #342
 	mistakes.load_rows(saved.get("mistakes", []))
 	tide.load_rows(saved.get("finds", []))  # new in #343
+	geese.load_state(saved.get("geese", {}))  # these two: new in #347
+	pets.last_bark_day = saved.get("last_bark_day", -99)
 	if not ground.is_made():
 		ground.make(self)
 	guilds.masters = saved.get("guilds", {}).duplicate()  # new in #340

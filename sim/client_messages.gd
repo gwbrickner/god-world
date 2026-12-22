@@ -2,6 +2,7 @@ extends RefCounted
 ## Message bodies of the sim-client contract (docs/contracts/sim-client.md).
 ## Only reads the world.
 
+const Animal := preload("res://animal.gd")
 const Animals := preload("res://animals.gd")
 const Construction := preload("res://construction.gd")
 const Crafting := preload("res://crafting.gd")
@@ -123,6 +124,15 @@ static func snapshot(world: RefCounted, speed: Speed) -> Dictionary:
 	var fields := Farming.describe(world)
 	if not fields.is_empty():
 		body["fields"] = fields
+	var walking: Array = world.entities_of("animal").map(_describe_animal)
+	if not walking.is_empty():
+		body["animals"] = walking
+	var cats := {}
+	for place: Place in world.entities_of("place"):
+		if place.cats > 0:
+			cats[place.id] = place.cats
+	if not cats.is_empty():
+		body["cats"] = cats
 	var pens := Animals.describe(world)
 	if not pens.is_empty():
 		body["pens"] = pens
@@ -474,6 +484,14 @@ static func _farming_text(villager: Villager, world: RefCounted) -> String:
 	if villager.carrying.is_empty():
 		return "going to %s" % where
 	return "carrying %s to %s" % [_goods_text(villager), where]
+
+
+static func _describe_animal(animal: Animal) -> Dictionary:
+	var known := {"id": animal.id, "kind": animal.species}
+	known.merge({"x": animal.position.x, "z": animal.position.y})
+	if animal.species == Animal.DOG:
+		known.merge({"name": animal.name, "owner": animal.owner})
+	return known
 
 
 static func _herding_text(villager: Villager, world: RefCounted) -> String:
