@@ -612,6 +612,9 @@
   "wreath": {
     "kind": "prop"
   },
+  "lead": {
+    "kind": "prop"
+  },
   "dune_grass": {
     "kind": "cover"
   },
