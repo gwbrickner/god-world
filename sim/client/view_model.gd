@@ -43,6 +43,7 @@ class Villager:
 	var gesture := ""
 	var carrying := ""  # an item id
 	var trade := ""  # their job's id
+	var health := ""  # what's wrong with them, or "" while they're well
 	var is_inside := false
 	var looks := {}  # as in world_static
 
@@ -61,6 +62,9 @@ var time_text := ""
 var world_id := ""  # the same world has the same plants
 var island_radius := 0.0
 var places: Array = []  # as in world_static
+var powers: Array = []  # what the god can do, as in world_static. Older sims have none.
+var gifts: Array = []  # of his that still lie about, as in a snapshot
+var visit := 0  # goes up with every welcome
 var stores := {}  # place id -> item -> count, as in a snapshot
 var resources := {}  # place id -> how many are left there, as in a snapshot
 var weather := {}  # as in a snapshot, or {} from an older sim
@@ -141,6 +145,8 @@ func apply(type: String, body: Dictionary, message_tick: int) -> void:
 			commands.clear()  # the sim sends the open ones again
 			answered_commands.clear()
 			answered_requests.clear()
+			visit += 1
+			gifts = []
 			tick = -1  # the first snapshot places everyone without sliding
 			people = {}  # an older server sends none of these
 			people_version += 1
@@ -325,6 +331,7 @@ func _apply_command_status(body: Dictionary) -> void:
 func _apply_static(body: Dictionary) -> void:
 	island_radius = body["island_radius"]
 	places = body["places"]
+	powers = body.get("powers", [])
 	era = body.get("era", {}).get("id", "")
 	_who.clear()
 	for entry: Dictionary in body["villagers"]:
@@ -356,6 +363,7 @@ func _apply_snapshot(body: Dictionary, message_tick: int) -> void:
 		villager.gesture = _word(entry, "gesture")
 		villager.carrying = _word(entry, "carrying")
 		villager.trade = _word(entry, "trade")
+		villager.health = _word(entry, "health")
 		villager.is_inside = entry.get("inside", false)
 		villager.needs = entry["needs"]
 	for id: String in villagers.keys():
@@ -364,6 +372,7 @@ func _apply_snapshot(body: Dictionary, message_tick: int) -> void:
 	stores = body.get("stores", {})
 	resources = body.get("resources", {})
 	projects = body.get("projects", [])
+	gifts = body.get("gifts", [])
 	era = body.get("era", {}).get("id", era)
 	fields = {}
 	for field: Dictionary in body.get("fields", []):
