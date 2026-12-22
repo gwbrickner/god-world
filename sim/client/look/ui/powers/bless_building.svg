@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" stroke-linecap="round" stroke-linejoin="round" fill="none">
+<path d="M46.8 9.6L52.1 11.2M41.1 17.5L44.4 22.0M32.0 20.5L32.0 26.0M22.9 17.5L19.6 22.0M17.2 9.6L11.9 11.2" fill="none" stroke="#3B2F25" stroke-width="8.4"/>
+<path d="M46.8 9.6L52.1 11.2M41.1 17.5L44.4 22.0M32.0 20.5L32.0 26.0M22.9 17.5L19.6 22.0M17.2 9.6L11.9 11.2" fill="none" stroke="#FFD267" stroke-width="2.4"/>
+<path d="M21 4A11 11 0 0 0 43 4Z" fill="#FFD267" />
+<path d="M21 4A11 11 0 0 0 43 4Z" fill="none" stroke="#3B2F25" stroke-width="3.0" />
+<path d="M16 57V41M48 57V41M32 57V34" fill="none" stroke="#3B2F25" stroke-width="9.4"/>
+<path d="M16 57V41M48 57V41M32 57V34" fill="none" stroke="#E8C98A" stroke-width="3.4"/>
+<path d="M16 47H48" fill="none" stroke="#3B2F25" stroke-width="9.4"/>
+<path d="M16 47H48" fill="none" stroke="#E8C98A" stroke-width="3.4"/>
+<path d="M9 45 32 29 55 45" fill="none" stroke="#3B2F25" stroke-width="10.0"/>
+<path d="M9 45 32 29 55 45" fill="none" stroke="#E8C98A" stroke-width="4"/>
+<path d="M7 56H57V61H7Z" fill="#A9A7A6" />
+<path d="M7 56H57V61H7Z" fill="none" stroke="#3B2F25" stroke-width="3.0" />
+</svg>

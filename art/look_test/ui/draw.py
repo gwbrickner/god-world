@@ -20,6 +20,7 @@ C |= {**PALETTE["constant"], **PALETTE["people"], **PALETTE["weather"]}
 C |= {"grass": PALETTE["seasons"]["summer"]["grass"], "leaf": PALETTE["seasons"]["summer"]["second_leaf"]}
 C |= {"sky": PALETTE["seasons"]["winter"]["far_hills"], "blossom": PALETTE["seasons"]["spring"]["second_leaf"]}
 C |= {"autumn": PALETTE["seasons"]["autumn"]["leaves"]}
+C |= {"night": PALETTE["hours"]["night"]["above"]}
 
 LINE = 3.0
 
@@ -356,7 +357,101 @@ def clay() -> str:
     )
 
 
+# --- What the god does ---------------------------------------------------------------------------
+
+
+def gift(*inside: str) -> str:
+    """Something that looks out of the crate that the god sends, with its red ribbon."""
+    crate = shape("M8 35H56V59H8Z", "path", flat("M9.500 48H54.500V57.500H9.500Z", "path-dark"))
+    rim = shape("M4 31H60V40H4Z", "path-light")
+    ribbon = shape("M27 31H37V59H27Z", "clothes_warm", flat("M33 32.500H35.500V57.500H33Z", "clothes_warm-dark"))
+    return "".join(inside) + crate + rim + ribbon
+
+
+def from_above(*under: str) -> str:
+    """The sun stands over whatever is blessed."""
+    beams = ""
+    for a in (0.30, 0.94, math.pi / 2, math.pi - 0.94, math.pi - 0.30):
+        near, far = ((32 + r * math.cos(a), 5 + r * math.sin(a)) for r in (15.5, 21))
+        beams += f"M{near[0]:.1f} {near[1]:.1f}L{far[0]:.1f} {far[1]:.1f}"
+    return band(beams, "lamplight", 2.4) + shape("M21 4A11 11 0 0 0 43 4Z", "lamplight") + "".join(under)
+
+
+def spark(x: float, y: float, r: float) -> str:
+    """A small light with four points."""
+    n = r * 0.36
+    d = f"M{x:g} {y - r:g}L{x + n:g} {y - n:g}L{x + r:g} {y:g}L{x + n:g} {y + n:g}L{x:g} {y + r:g}"
+    return shape(d + f"L{x - n:g} {y + n:g}L{x - r:g} {y:g}L{x - n:g} {y - n:g}Z", "lamplight")
+
+
+def ears() -> str:
+    """Three ears of wheat on their field."""
+    stalks = ""
+    for x, top, turn in ((14, 30, -14), (50, 30, 14), (32, 32, 0)):
+        d = "M0 22C-9 16 -9 3 0 -6C9 3 9 16 0 22Z"
+        ear = shape(d, "hair_1", flat("M0 22C9 16 9 3 0 -6Z", "roof_edge")) + ink("M-5 9 0 14 5 9")
+        stem = band("M0 27V22", "leaf", 2)
+        stalks += f'<g transform="translate({x} {top}) rotate({turn} 0 24)">{stem}{ear}</g>'
+    return stalks + shape("M4 61C10 53 54 53 60 61Z", "timber")
+
+
+def frame() -> str:
+    """A house that's only beams yet."""
+    behind = band("M16 57V41M48 57V41M32 57V34", "path", 3.4)
+    roof = band("M9 45 32 29 55 45", "path", 4)
+    return behind + band("M16 47H48", "path", 3.4) + roof + shape("M7 56H57V61H7Z", "stone")
+
+
+def healed() -> str:
+    d = "M32 60C15 49 11 41 13 33C15 25 27 24 32 33C37 24 49 25 51 33C53 41 49 49 32 60Z"
+    shine = flat("M17 36C17 31 21 29 24 30C21 31 19.500 34 19.500 38Z", "clothes_warm-light")
+    return shape(d, "clothes_warm", shine)
+
+
+def bow() -> str:
+    """The sky's lights over the hills: an omen."""
+    curtains = ""
+    for x, low, paint in ((11, 41, "lamplight"), (26, 44, "clothes_warm-light"), (41, 41, "clothes_cool-light")):
+        d = f"M{x} {low}C{x + 5} 32 {x - 4} 25 {x + 2} 15L{x + 11} 15C{x + 6} 25 {x + 14} 32 {x + 9} {low}Z"
+        curtains += flat(d, paint)
+    hills = flat(
+        "M6.500 43C16 36 25 39 32 44C41 36 50 37 57.500 43C53 54 43 59.500 32 59.500C21 59.500 11 54 6.500 43Z",
+        "leaf-dark",
+    )
+    edge = ink("M6.500 43C16 36 25 39 32 44C41 36 50 37 57.500 43") + ink(disc(32, 32, 28))
+    return flat(disc(32, 32, 28), "night") + curtains + hills + edge
+
+
+def dreaming() -> str:
+    moon = "M36 6C25 9 21 20 26 28C31 36 43 37 49 29C39 31 31 20 36 6Z"
+    return shape(moon, "lamplight") + spark(53, 13, 8) + cloud("snow", "sky", 60)
+
+
 ICONS = {
+    # Named after the files in content/powers.
+    "powers": {
+        "gift_food": lambda: gift(loaf(3, 4, 0.72), apple(46, 22, 10)),
+        "gift_wood": lambda: gift(
+            moved(2, 8, 0.94, log_end(18, 20)), moved(2, 8, 0.94, log_end(45, 20)), log_end(32, 15)
+        ),
+        "gift_stone": lambda: gift(moved(10, -2, 0.72, stone_shape())),
+        "gift_tools": lambda: gift(moved(-3, 3, 0.74, turned(-22, hammer())), moved(16, 3, 0.74, turned(20, axe()))),
+        "bless_field": lambda: from_above(ears()),
+        "bless_building": lambda: from_above(frame()),
+        "heal": lambda: from_above(healed(), spark(9, 24, 7.5), spark(56, 22, 6.5)),
+        "bring_rain": lambda: sun(43, 22, 6) + cloud("rain-light", "rain", 43) + drops((17, 46), (32, 49), (46, 46)),
+        "clear_sky": lambda: moved(8, 1, 0.9, sun(32, 26, 11)) + moved(0, 22, 0.62, cloud("snow", "sky", 60)),
+        "calm_storm": lambda: (
+            cloud("rain", "rain-dark", 38)
+            + band(
+                "M8 48C14 43 20 43 26 48C32 53 38 53 44 48C49 44 53 44 57 47M16 58C21 54 26 54 31 58C36 61 41 61 46 57",
+                "clothes_cool-light",
+                3,
+            )
+        ),
+        "omen": bow,
+        "dream": dreaming,
+    },
     "items": {
         "food": lambda: loaf(2, 12, 0.82) + apple(43, 41, 12.5) + leaf(45, 27, 62, 0.42),
         "wood": lambda: log_end(18, 43) + log_end(46, 43) + log_end(32, 20),

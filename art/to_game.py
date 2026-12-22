@@ -63,6 +63,12 @@ LOOK = [
     "fire.gd",
     "blessing.gd",
     "landing.gd",
+    "ray.gd",
+    "healing.gd",
+    "glimmer.gd",
+    "shaders/ray.gdshader",
+    "shaders/healing.gdshader",
+    "shaders/glimmer.gdshader",
     "big_days.json",
     "frames.gd",
     "portrait.gd",
@@ -106,6 +112,7 @@ CLASSES = {
     "Flock": "flock",
     "Footprints": "footprints",
     "Water": "water",
+    "Ray": "ray",
 }
 # What the god sends down.
 OTHERS += ["gift_crate", "gift_sack", "gift_bundle"]
