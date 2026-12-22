@@ -110,6 +110,71 @@
         "type": "integer",
         "minimum": 0
       }
+    },
+    "kin": {
+      "type": "array",
+      "maxItems": 40,
+      "description": "phase 7 (decisions 0039, 0040): family and partner. `stage` is only for a partner. `dead` marks someone who has died, such as a widow's late partner.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "villager_id",
+          "name",
+          "relation"
+        ],
+        "properties": {
+          "villager_id": {
+            "$ref": "#/$defs/id"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "relation": {
+            "enum": [
+              "partner",
+              "parent",
+              "child",
+              "sibling"
+            ]
+          },
+          "stage": {
+            "enum": [
+              "courting",
+              "engaged",
+              "married"
+            ]
+          },
+          "dead": {
+            "type": "boolean"
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "relation": {
+                  "const": "partner"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "stage"
+              ]
+            },
+            "else": {
+              "not": {
+                "required": [
+                  "stage"
+                ]
+              }
+            }
+          }
+        ]
+      }
     }
   }
 }

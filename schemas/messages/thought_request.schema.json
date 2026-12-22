@@ -8,9 +8,7 @@
   "required": [
     "request_id",
     "trigger",
-    "villager",
-    "situation",
-    "menu"
+    "situation"
   ],
   "properties": {
     "request_id": {
@@ -31,6 +29,7 @@
             "morning_plan",
             "meeting",
             "evening_reflection",
+            "recap",
             "idea"
           ]
         },
@@ -124,6 +123,20 @@
         },
         "activity": {
           "$ref": "common.schema.json#/$defs/line"
+        },
+        "kin": {
+          "$ref": "common.schema.json#/$defs/kin"
+        },
+        "mourning": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 30,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "description": "phase 7 (#288): names of the dead they're mourning. Left out when there's nobody."
         }
       }
     },
@@ -352,22 +365,39 @@
       "type": "object",
       "additionalProperties": false,
       "required": [
+        "since_tick",
         "since_text",
-        "lines"
+        "lines",
+        "names"
       ],
-      "description": "`recap` triggers only: what happened since Graeson last looked, for the while-you-were-away recap (decision 0026, 0036)",
+      "description": "`recap` triggers only: what happened since Graeson last looked (decisions 0026, 0036). A recap request has no `villager` and no `menu`.",
       "properties": {
         "since_text": {
           "$ref": "common.schema.json#/$defs/line"
         },
         "lines": {
           "type": "array",
-          "minItems": 1,
+          "minItems": 0,
           "maxItems": 40,
           "items": {
             "$ref": "common.schema.json#/$defs/line"
           },
-          "description": "talk summaries, reflections and events since then, oldest first"
+          "description": "from the sim's chronicle since then (talk summaries, finished buildings, answered and made requests), oldest first"
+        },
+        "since_tick": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "the viewer's last_seen_tick; the brain adds the reflections stored since then (at most 8)"
+        },
+        "names": {
+          "type": "object",
+          "description": "everyone alive, villager id -> name, so the brain can say whose reflection it is; it skips reflections of ids not in here",
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "maxProperties": 200
         }
       }
     },
@@ -377,6 +407,131 @@
         "deep"
       ],
       "description": "deep: a scholar's thought, with more memories and room for a longer answer (decision 0034). Left out means normal."
+    },
+    "courtship": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "description": "phase 7 (decision 0040, #289): morning_plan only. `ask`: whom they may ask to court, or propose to. `answer`: who asked them, and what. `can_end`: whom they're courting or engaged to. Each part is left out when it doesn't apply, and the whole field for everyone else.",
+      "properties": {
+        "ask": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 10,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "name",
+              "step"
+            ],
+            "properties": {
+              "id": {
+                "$ref": "common.schema.json#/$defs/id"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60
+              },
+              "step": {
+                "enum": [
+                  "court",
+                  "propose"
+                ]
+              }
+            }
+          }
+        },
+        "answer": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "name",
+            "step"
+          ],
+          "properties": {
+            "id": {
+              "$ref": "common.schema.json#/$defs/id"
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60
+            },
+            "step": {
+              "enum": [
+                "court",
+                "propose"
+              ]
+            }
+          }
+        },
+        "can_end": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "name"
+          ],
+          "properties": {
+            "id": {
+              "$ref": "common.schema.json#/$defs/id"
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60
+            }
+          }
+        }
+      }
     }
-  }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "trigger": {
+            "properties": {
+              "kind": {
+                "const": "recap"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "recap"
+        ]
+      },
+      "else": {
+        "required": [
+          "villager",
+          "menu"
+        ]
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "courtship"
+        ]
+      },
+      "then": {
+        "properties": {
+          "trigger": {
+            "properties": {
+              "kind": {
+                "const": "morning_plan"
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
 }

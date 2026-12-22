@@ -8,7 +8,7 @@ $extra_rules
 
 - Name: $name
 - Age: $age ($life_stage)
-- Traits (0 = opposite, 1 = strong): $traits
+$family- Traits (0 = opposite, 1 = strong): $traits
 - Skills: $skills
 - Trust in the god (0 to 1): $trust. Fear of the god (0 to 1): $fear.
 

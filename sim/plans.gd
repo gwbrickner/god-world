@@ -2,7 +2,7 @@ extends RefCounted
 ## Asks for each villager's morning plan, and gives them its goals (decision
 ## 0022). Without a brain, or with no usable answer, they have no goals and wander.
 ## A plan can come with a building they ask their god for, or a request of someone else
-## that they back (decisions 0031 and 0036).
+## that they back (decisions 0031 and 0036), and with what they do about courting (0040).
 
 const Goals := preload("res://goals.gd")
 const Thoughts := preload("res://thoughts.gd")
@@ -18,6 +18,8 @@ func _init(world: World, thoughts: Thoughts) -> void:
 
 
 func _on_day_started(world: World, villager: Villager) -> void:
+	if not world.ageing.plans_today(villager):
+		return
 	var on_answer := _on_answer.bind(villager.id, villager.planned_day)
 	var menu := Goals.menu(villager, world)
 	var others := world.entities_of("villager")
@@ -27,6 +29,9 @@ func _on_day_started(world: World, villager: Villager) -> void:
 		trigger["detail"] = world.routine.work.hours_text()
 	var offer := world.requests.offer(villager, world)
 	var extra := {} if offer.is_empty() else {"proposals": offer}
+	var courtship := world.courting.offer(villager, world)
+	if not courtship.is_empty():
+		extra["courtship"] = courtship
 	_thoughts.ask(world, villager, trigger, menu, on_answer, others, extra)
 
 
@@ -34,12 +39,16 @@ func _on_answer(world: World, body: Dictionary, villager_id: String, day: int) -
 	var villager := world.entities.get(villager_id) as Villager
 	if villager == null or body["status"] != "ok":
 		return
-	if villager.planned_day != day or world.is_bedtime():
+	if villager.planned_day != day or world.is_bedtime() or world.ageing.stays_home(villager):
 		return  # too late
 	if "propose" in body and not world.requests.ask_for(villager, body["propose"], world):
 		print("plan: %s can't ask for %s" % [villager.id, body["propose"]["building"]])
 	if "back" in body and not world.requests.back(villager, body["back"]["request_id"]):
 		print("plan: %s can't back %s" % [villager.id, body["back"]["request_id"]])
+	if "courtship" in body:
+		var chosen: Dictionary = body["courtship"]
+		if not world.courting.choose(villager, chosen["choice"], chosen["villager_id"], world):
+			print("plan: %s can't %s %s" % [villager.id, chosen["choice"], chosen["villager_id"]])
 	var choices: Array = [{"action": body["action"], "target": body["target"]}]
 	choices.append_array(body.get("then", []))
 	villager.goals = Goals.from_choices(choices, villager, world)

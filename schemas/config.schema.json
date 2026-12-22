@@ -21,7 +21,10 @@
     "wander_radius",
     "wander_linger_minutes",
     "urgent_need_below",
-    "thinking"
+    "thinking",
+    "ageing",
+    "death",
+    "courting"
   ],
   "properties": {
     "id": {
@@ -131,7 +134,11 @@
         "saw",
         "did",
         "need",
-        "god"
+        "god",
+        "death",
+        "wedding",
+        "courtship",
+        "wedding_guest"
       ],
       "properties": {
         "talk": {
@@ -160,6 +167,26 @@
           "maximum": 1
         },
         "god": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "death": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "wedding": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "courtship": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "wedding_guest": {
           "type": "number",
           "minimum": 0,
           "maximum": 1
@@ -554,6 +581,176 @@
           "type": "number",
           "minimum": 1,
           "description": "how much bigger a deep thought's prompt and answer are"
+        }
+      }
+    },
+    "ageing": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "years_per_season",
+        "thinks_from",
+        "helps_from",
+        "help_factor",
+        "elder_walk_factor",
+        "death_chance_from",
+        "death_chance_per_year",
+        "ill_minutes",
+        "recover_chance"
+      ],
+      "description": "phase 7 (decision 0039): years of age a villager gains at the start of every season. A placeholder Graeson tunes; changing it later only changes how fast they age from then on.",
+      "properties": {
+        "years_per_season": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 10
+        },
+        "thinks_from": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 16,
+          "description": "age from which a child gets thoughts (decision 0040)"
+        },
+        "helps_from": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 16,
+          "description": "age from which a child helps at a parent's job"
+        },
+        "help_factor": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "description": "how fast a helping child works, as a share of an adult"
+        },
+        "elder_walk_factor": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "description": "elders' walking speed, as a share of an adult's"
+        },
+        "death_chance_from": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200,
+          "description": "age from which a birthday can bring death of old age"
+        },
+        "death_chance_per_year": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "description": "chance at death_chance_from, growing by this much each year after"
+        },
+        "ill_minutes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100000,
+          "description": "game minutes an elder is ill before dying of old age"
+        },
+        "recover_chance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "decision 0041: the chance an ill elder recovers if someone cares for them (`care_for`) when the ill time ends"
+        }
+      }
+    },
+    "death": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "starving_days",
+        "sick_days",
+        "mourning_days",
+        "funeral_minutes"
+      ],
+      "description": "phase 7 (decisions 0039, 0040, #288). Placeholders.",
+      "properties": {
+        "starving_days": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 30,
+          "description": "game days at hunger 0 before falling sick"
+        },
+        "sick_days": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 30,
+          "description": "game days sick from hunger before dying, unless they eat"
+        },
+        "mourning_days": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 30
+        },
+        "funeral_minutes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 600
+        }
+      }
+    },
+    "courting": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "retry_days",
+        "min_days",
+        "engaged_days",
+        "wedding_minutes",
+        "courting_from",
+        "ends_below",
+        "max_age_gap",
+        "courting_age"
+      ],
+      "description": "phase 7 (decision 0040, #289). Placeholders.",
+      "properties": {
+        "retry_days": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 60,
+          "description": "after a decline, game days before asking the same one again"
+        },
+        "min_days": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 60,
+          "description": "game days of courting before a proposal"
+        },
+        "engaged_days": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 60,
+          "description": "game days from the proposal to the wedding"
+        },
+        "wedding_minutes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 600
+        },
+        "courting_from": {
+          "type": "number",
+          "minimum": -1,
+          "maximum": 1,
+          "description": "relationship score needed to ask (close friends)"
+        },
+        "ends_below": {
+          "type": "number",
+          "minimum": -1,
+          "maximum": 1,
+          "description": "a courtship ends when the score falls below this"
+        },
+        "max_age_gap": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "the most years apart two villagers can be to court (a placeholder)"
+        },
+        "courting_age": {
+          "type": "number",
+          "minimum": 16,
+          "maximum": 100,
+          "description": "the age from which a villager can court"
         }
       }
     }

@@ -81,6 +81,25 @@ The server dials the brain service (`brain/README.md`) at `ws://localhost:8765/v
 
 What villagers want from you waits on the board (`sim/requests.gd`, decision 0036): buildings that they ask for in their morning plan, and ideas for things the game doesn't have. The ideas come from the scholar, the most curious adult, who thinks by the well instead of gathering and gets `thinking.scholar_extra_thoughts` extra thoughts a day (decision 0034). There's one for every `thinking.villagers_per_scholar` villagers. Others can back a request. You can say yes to a building, no to anything, or "build it" to an idea, which then stays up as being made until its content is in the game (`content/fulfilments/`). Everyone who asked or backed it remembers your answer. Unanswered buildings close after `proposals.expire_days`, and at most `proposals.max_open` requests can wait at once (`content/config/world.json`). Clients get the board in every snapshot. Both the PC client and the phone panel show it. "Build it" also opens a filled-in GitHub issue for you to submit.
 
+### Ages and families
+
+Everyone gets `ageing.years_per_season` older as a season begins (`content/config/world.json`, decision 0039), and remembers a birthday (`sim/ageing.gd`). Changing that number only changes how fast they age from then on. Villagers keep who their parents are, and a pair is `courting`, `engaged` or `married` (`sim/relationships.gd`). What someone can do depends on their age (`ageing` and `life_stages` in the config):
+
+- **Small children** stay at home and think nothing. Food comes to them from the nearest store.
+- **Children from 6** plan every other day and otherwise go where a parent goes. They obey you without a thought. From 12 they help with a parent's work at half speed, but never with building.
+- **Adults from 16** get a job at the next hand-out.
+- **Elders from 60** stop working and walk slower. From 70, each birthday has a growing chance that they fall ill. They stay in bed for a day, and their family asks you for help on the board. If you have someone look after them ("look after Hanne"), they get better about half the time (`recover_chance`). Otherwise they die.
+
+Hunger kills too (`sim/deaths.gd`, the numbers are `death` in the config). After 3 days at 0 a villager is sick, stays in bed and has a request on the board. Any food in a store is brought to them, and eating ends it. With empty stores they still get up to look for food, at half speed. Otherwise they die a day later. The dead leave the map and are kept in the save. Everyone comes to the well for the funeral the next morning, and the grave stays near it, where nothing gets built. Family and close friends mourn for 3 days, which their thoughts know about. A child with no parents left moves in with a relative, or where there's most room. If everyone dies, the world goes on empty.
+
+Couples form step by step (`sim/courting.gd`, the numbers are `courting` in the config). In a morning plan, someone can ask a close friend to court. The other one answers in one of their next two plans. While they court, they spend their free time together, sit together at meals and talk sooner. After 3 days one can propose, and 2 days later, when work ends, everyone comes to the well for the wedding. It ends early if one of them wants out, if they stop getting along, or if you forbid it ("Jory shouldn't court Mira"). You can't make anyone court. Nobody under 18 courts, and neither do relatives as close as cousins or villagers more than 15 years apart.
+
+For now nothing changes families: the first families come from `content/villagers/`, and a world saved before that gets them when it loads. The brain and the inspector's details get everyone's family as `kin` (`sim/families.gd`).
+
+### While you were away
+
+The world keeps a chronicle (`sim/chronicle.gd`): one line for each talk with a known subject, finished building, and request that you answered or that got made, up to the newest 200. When a client says in its `hello` that it last saw a tick more than 6 game hours back, the sim asks the brain for a recap of what's in there since then (`sim/recaps.gd`), and sends the few sentences to that client only. Only one is written at a time. Without a brain there's no recap. The panel will show it with #254.
+
 ### Saves
 
 The server saves every game hour (`autosave_every_ticks` in `content/config/world.json`) and when it stops, and picks up the save when it starts again. Saves are SQLite files named `<world_id>.sqlite` in Godot's `user://saves/`, or in the folder given by `--save-dir PATH`. `--run-ticks` only loads and saves when it's given `--save-dir`.

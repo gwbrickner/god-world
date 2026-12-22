@@ -4,6 +4,7 @@
   "family": "holt",
   "house": "holt_house",
   "age": 27,
+  "partner": "tom",
   "traits": {
     "brave": 0.4,
     "driven": 0.7,

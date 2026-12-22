@@ -6,6 +6,8 @@ extends RefCounted
 const BrainLink := preload("res://brain_link.gd")
 const Construction := preload("res://construction.gd")
 const Content := preload("res://content.gd")
+const Courting := preload("res://courting.gd")
+const Deaths := preload("res://deaths.gd")
 const Goals := preload("res://goals.gd")
 const Pushback := preload("res://pushback.gd")
 const Villager := preload("res://villager.gd")
@@ -24,6 +26,18 @@ const REPLIES := {
 	"build_it": "The god will make %s",
 }
 
+## How a couple remembers what happened between them. The first name is who asked or ended it.
+const COURTSHIPS := {
+	Courting.STARTED: "%s asked %s to court, and they're a couple now",
+	Courting.GOT_ENGAGED: "%s proposed to %s, and they're engaged now",
+	Courting.TURNED_DOWN: "%s asked %s to court and was turned down",
+	Courting.PROPOSAL_DECLINED: "%s proposed to %s and was turned down",
+	Courting.ENDED: "%s broke up with %s",
+	Courting.FADED: "%s and %s broke up because they didn't get along anymore",
+	Courting.FORBIDDEN: "The god forbade %s and %s to court",
+	Courting.ALLOWED: "The god allowed %s and %s to court again",
+}
+
 var _brain: BrainLink
 var _importance: Dictionary
 var _orders: Dictionary[String, Dictionary] = {}  # order id -> its content
@@ -40,6 +54,11 @@ func _init(world: World, brain: BrainLink, importance: Dictionary) -> void:
 	for order in Content.load_all("orders"):
 		_orders[order["id"]] = order
 	world.need_got_urgent.connect(_on_need_got_urgent)
+	world.birthday.connect(_on_birthday)
+	world.died.connect(_on_died)
+	world.recovered.connect(_on_recovered)
+	world.courtship.connect(_on_courtship)
+	world.wedding.connect(_on_wedding)
 	world.order_answered.connect(_on_order_answered)
 	world.goal_reached.connect(_on_goal_reached)
 	world.request_answered.connect(_on_request_answered)
@@ -62,6 +81,7 @@ func remember_talk(world: World, talk: Dictionary, summary: String) -> void:
 	var line: String = talk["line"]
 	if not summary.is_empty():
 		line += ": %s" % summary
+		world.chronicle.add(talk["tick"], line)
 	_send(world, "talk", talk["who"], line, talk["related"], talk["tick"])
 
 
@@ -103,12 +123,49 @@ func _on_request_made(world: World, request: Dictionary, line: String) -> void:
 
 
 func _tell_askers(world: World, request: Dictionary, line: String) -> void:
+	world.chronicle.add(world.tick, line)
 	var askers := []
 	for asker: Dictionary in request["askers"]:
 		if asker["villager_id"] in world.entities:
 			askers.append(world.entities[asker["villager_id"]])
 	if not askers.is_empty():
 		_send(world, "god", askers, line)
+
+
+func _on_recovered(world: World, villager: Villager, carer: Villager) -> void:
+	var names := [Wording.name_of(carer, world), Wording.name_of(villager, world)]
+	var line := "%s cared for %s, who was very ill and got better" % names
+	world.chronicle.add(world.tick, line)
+	_send(world, "did", [carer, villager], line, [], world.tick, _importance["death"])
+
+
+func _on_died(world: World, one: Dictionary, mourners: Array) -> void:
+	var cause: String = Deaths.CAUSE_WORDS[one["cause"]]
+	var line := "%s died of %s at %d" % [one["name"], cause, one["age"]]
+	world.chronicle.add(world.tick, line)
+	if not mourners.is_empty():
+		_send(world, "death", mourners, line)
+
+
+func _on_courtship(world: World, a: Villager, b: Villager, event: String) -> void:
+	var line: String = COURTSHIPS[event] % [Wording.name_of(a, world), Wording.name_of(b, world)]
+	var is_from_god := event in [Courting.FORBIDDEN, Courting.ALLOWED]
+	_send(world, "god" if is_from_god else "courtship", [a, b], line)
+
+
+func _on_wedding(world: World, a: Villager, b: Villager, guests: Array) -> void:
+	var line := "%s and %s got married" % [Wording.name_of(a, world), Wording.name_of(b, world)]
+	world.chronicle.add(world.tick, line)
+	_send(world, "wedding", [a, b], line)
+	if not guests.is_empty():
+		_send(
+			world, "wedding", guests, line, [a.id, b.id], world.tick, _importance["wedding_guest"]
+		)
+
+
+func _on_birthday(world: World, villager: Villager) -> void:
+	var line := "%s turned %d" % [Wording.name_of(villager, world), floori(villager.age)]
+	_send(world, "did", [villager], line)
 
 
 func _on_goal_reached(world: World, villager: Villager, goal: Dictionary) -> void:

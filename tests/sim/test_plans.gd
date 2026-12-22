@@ -121,8 +121,8 @@ func test_everyone_asks_for_one_plan_a_day() -> void:
 	_run(DAY + 10)
 	var schemas := MessageSchemas.new()
 	var asked := _brain.of_type("thought_request")
-	assert_eq(asked.size(), 16, "8 villagers, 2 days")
-	for i in 16:
+	assert_eq(asked.size(), 15, "7 villagers on 2 days, and a child on one of them")
+	for i in 15:
 		assert_eq(schemas.check(JSON.parse_string(JSON.stringify(asked[i]))), "")
 		var trigger: Dictionary = asked[i]["body"]["trigger"]
 		assert_eq(trigger["kind"], "morning_plan")
@@ -130,17 +130,17 @@ func test_everyone_asks_for_one_plan_a_day() -> void:
 		assert_eq(trigger.has("detail"), is_adult, "only adults have work to plan around")
 		if is_adult:
 			assert_string_contains(trigger["detail"], "from 08:00 to 16:00, with a meal at 12:00")
-		assert_eq(asked[i]["tick"], 1 if i < 8 else DAY, "06:01 on the first day, then 06:00")
+		assert_eq(asked[i]["tick"], 1 if i < 7 else DAY, "06:01 on the first day, then 06:00")
 
 
 func test_a_request_says_what_is_in_the_stores() -> void:
 	_world.entities["food_store"].stock.assign({"wood": 4})
 	_world.step()
-	assert_eq(_brain.request_of("elsie")["situation"]["stores"], {"food": 0, "wood": 4})
+	assert_eq(_brain.request_of("tom")["situation"]["stores"], {"food": 0, "wood": 4})
 
 
 func test_what_a_request_says() -> void:
-	_world.step()
+	_run(DAY)  # when Elsie makes a plan
 	var request := _brain.request_of("elsie")
 	var elsie: Dictionary = request["villager"]
 	assert_eq([elsie["name"], elsie["age"], elsie["life_stage"]], ["Elsie Holt", 6, "child"])
@@ -151,7 +151,8 @@ func test_what_a_request_says() -> void:
 	assert_almost_eq(elsie["fear"], 0.2, 0.0001)
 	assert_eq(elsie["place"], "the holt house")
 	assert_eq(
-		request["situation"], {"time_text": "spring day 1, year 1, 06:01", "stores": {"food": 90}}
+		request["situation"],
+		{"time_text": "spring day 2, year 1, 06:00", "stores": _world.stores.totals(_world)}
 	)
 	var menu := {}
 	for entry: Dictionary in request["menu"]:
@@ -355,6 +356,8 @@ func test_a_planned_day_is_the_same_at_both_detail_levels() -> void:
 		for w in 2:
 			if i == 7:
 				for n in 8:
+					if brains[w].request_of(others[n]).is_empty():
+						continue  # a child, on the other day
 					var visit := {"action": "talk_to", "target": others[(n + 3) % 8]}
 					brains[w].answer(worlds[w], others[n], [WELL, visit, STORE])
 			worlds[w].step()

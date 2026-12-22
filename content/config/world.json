@@ -29,7 +29,11 @@
     "saw": 0.3,
     "did": 0.2,
     "need": 0.3,
-    "god": 0.8
+    "god": 0.8,
+    "death": 0.9,
+    "wedding": 0.9,
+    "courtship": 0.6,
+    "wedding_guest": 0.4
   },
   "relationships": {
     "start_family": 0.5,
@@ -110,5 +114,32 @@
     "scholar_extra_thoughts": 2,
     "villagers_per_scholar": 8,
     "deep_factor": 2
+  },
+  "ageing": {
+    "years_per_season": 1,
+    "thinks_from": 6,
+    "helps_from": 12,
+    "help_factor": 0.5,
+    "elder_walk_factor": 0.7,
+    "death_chance_from": 70,
+    "death_chance_per_year": 0.1,
+    "ill_minutes": 1440,
+    "recover_chance": 0.5
+  },
+  "death": {
+    "starving_days": 3,
+    "sick_days": 1,
+    "mourning_days": 3,
+    "funeral_minutes": 60
+  },
+  "courting": {
+    "retry_days": 5,
+    "min_days": 3,
+    "engaged_days": 2,
+    "wedding_minutes": 60,
+    "courting_from": 0.6,
+    "ends_below": 0.2,
+    "max_age_gap": 15,
+    "courting_age": 18
   }
 }

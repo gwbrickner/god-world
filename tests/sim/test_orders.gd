@@ -83,15 +83,15 @@ func test_the_menu_lists_every_order_with_its_targets() -> void:
 	var menu := _orders.menu(_world)
 	assert_eq(
 		menu.map(func(e: Dictionary) -> String: return e["id"]),
-		["any_work", "build", "carry_on", "gather", "go_home", "go_to", "work_as"]
+		["any_work", "build", "carry_on", "forbid_match", "gather", "go_home", "go_to", "work_as"]
 	)
-	var spots: Array = menu[3]["targets"].map(func(t: Dictionary) -> String: return t["id"])
+	var spots: Array = menu[4]["targets"].map(func(t: Dictionary) -> String: return t["id"])
 	assert_has(spots, "forest_1")
 	assert_has(spots, "quarry_1")
 	assert_does_not_have(spots, "well")
-	assert_false("targets" in menu[4])
-	assert_eq(menu[5]["targets"].size(), _world.entities_of("place").size())
-	assert_has(menu[6]["targets"], {"id": "toolmaker", "label": "toolmaker"})
+	assert_false("targets" in menu[5])
+	assert_eq(menu[6]["targets"].size(), _world.entities_of("place").size())
+	assert_has(menu[7]["targets"], {"id": "toolmaker", "label": "toolmaker"})
 
 
 func test_everyone_goes_to_the_well() -> void:

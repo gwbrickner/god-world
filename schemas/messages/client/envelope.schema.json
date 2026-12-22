@@ -29,7 +29,8 @@
         "command_status",
         "command_confirm",
         "request_answer",
-        "recap"
+        "recap",
+        "graves"
       ]
     },
     "id": {

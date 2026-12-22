@@ -14,6 +14,9 @@ signal request_answered(world: RefCounted, request_id: String, reply: String)
 ## A client has just been welcomed. Use send() for what it needs to catch up on.
 signal client_joined(client: Client)
 
+## The same, for one that has been here before. The tick is what it says it saw last.
+signal client_returned(world: RefCounted, client: Client, last_seen_tick: int)
+
 const Messages := preload("res://client_messages.gd")
 const Minds := preload("res://minds.gd")
 const Speed := preload("res://speed.gd")
@@ -45,6 +48,7 @@ class Client:
 	var peer := WebSocketPeer.new()
 	var greeted := false
 	var static_text := ""  # the world_static body they have
+	var graves := 0  # how many they know of
 	var snapshot_tick := -1
 	var next_snapshot_msec := 0
 
@@ -112,6 +116,12 @@ func send(client: Client, type: String, body: Dictionary) -> void:
 	var id := "sim-%06d" % _messages_sent
 	var message := {"v": VERSION, "type": type, "id": id, "tick": _tick, "body": body}
 	client.peer.send_text(JSON.stringify(message))
+
+
+## For an answer that took a while: the client may be gone by now.
+func send_if_open(client: Client, type: String, body: Dictionary) -> void:
+	if client.peer.get_ready_state() == WebSocketPeer.STATE_OPEN:
+		send(client, type, body)
 
 
 ## Clients that have said hello and are still there.
@@ -188,15 +198,19 @@ func _on_hello(client: Client, body: Dictionary, world: RefCounted) -> String:
 	var version: Variant = body.get("client_version")
 	if not version is String or version.is_empty() or version.length() > 64:
 		return "bad hello"
+	var known := ["client_version", "kind", "last_seen_tick"]
 	if (
-		not _has_exactly(body, ["client_version"])
-		and not (_has_exactly(body, ["client_version", "kind"]) and body["kind"] in KINDS)
+		not body.keys().all(func(key: String) -> bool: return key in known)
+		or body.get("kind", KINDS[0]) not in KINDS
+		or not _is_whole_number(body.get("last_seen_tick", 0.0))
 	):
 		return "bad hello"
 	client.greeted = true
 	_speed.set_client_count(_watching_count())
 	send(client, "welcome", Messages.welcome(world, _speed, _max_snapshots_per_second))
 	client_joined.emit(client)
+	if "last_seen_tick" in body:
+		client_returned.emit(world, client, int(body["last_seen_tick"]))
 	return ""
 
 
@@ -217,8 +231,7 @@ func _on_inspect(client: Client, message: Dictionary, world: RefCounted) -> Stri
 func _send_detail(
 	mind: Dictionary, client: Client, re: String, villager_id: String, world: RefCounted
 ) -> void:
-	if client.peer.get_ready_state() == WebSocketPeer.STATE_OPEN:
-		send(client, "villager_detail", Messages.villager_detail(world, re, villager_id, mind))
+	send_if_open(client, "villager_detail", Messages.villager_detail(world, re, villager_id, mind))
 
 
 func _on_set_speed(client: Client, body: Dictionary, world: RefCounted) -> String:
@@ -308,7 +321,7 @@ func _is_until(value: Variant) -> bool:
 	)
 
 
-## Sends the static world if it's new to them, and a snapshot if there's a tick
+## Sends the static world and the graves if they're new to them, and a snapshot if there's a tick
 ## they haven't seen, they aren't getting them too fast and the last one is out
 ## the door. A slow client therefore skips to the newest.
 func _send_updates(client: Client, world: RefCounted) -> void:
@@ -324,6 +337,10 @@ func _send_updates(client: Client, world: RefCounted) -> void:
 	if static_text != client.static_text:
 		client.static_text = static_text
 		send(client, "world_static", static_body)
+	var graves: int = world.deaths.count_buried()
+	if graves != client.graves:
+		client.graves = graves
+		send(client, "graves", Messages.graves(world))
 	send(client, "snapshot", Messages.snapshot(world, _speed))
 	client.snapshot_tick = world.tick
 	client.next_snapshot_msec = now + ceili(1000.0 / _max_snapshots_per_second)

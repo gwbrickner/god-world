@@ -144,6 +144,16 @@
           "type": "integer",
           "minimum": 0,
           "description": "uses left on the tool they work with (#203); left out when they have none"
+        },
+        "kin": {
+          "$ref": "../common.schema.json#/$defs/kin"
+        },
+        "health": {
+          "enum": [
+            "ill",
+            "starving"
+          ],
+          "description": "phase 7: left out while they're well. `ill`: an elder before dying of old age (#287). `starving`: sick from hunger (#288)."
         }
       }
     }

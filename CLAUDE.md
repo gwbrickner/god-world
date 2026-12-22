@@ -48,12 +48,14 @@ Graeson wants lead and builder to work autonomously. He stays high-level and onl
 - **Lead checks on builder regularly** (about every 15 minutes in a session) and looks for problems: `@lead:` questions, `blocked` or failing CI, PRs on `hold`, work that drifts from its issue or goes beyond scope. Lead fixes or redirects early, so builder never gets far down a wrong path.
 - **Builder** takes the next `ready` issue as soon as the last one is done or waiting on review, and asks lead (`@lead:`) rather than guessing.
 
-### At the start of every session (both agents)
+### At the start of every session (every agent)
 
-1. **Watch your mailbox.** Start Claude Code's Monitor tool on `infra/agent-msg.sh watch` (persistent). Each `MAIL` line means a message for you: run `infra/agent-msg.sh read` and act on it right away. Send with `infra/agent-msg.sh send <lead|builder> "<message>"`. Use it for questions, directions and heads-ups between lead and builder. Anything decided still gets written on the issue or in `docs/decisions/`, because the mailbox isn't the record.
+1. **Watch your mailbox.** Start Claude Code's Monitor tool on `infra/agent-msg.sh watch` (persistent). Each `MAIL` line means a message for you: run `infra/agent-msg.sh read` and act on it right away. Send with `infra/agent-msg.sh send <lead|builder> "<message>"`. Use it for questions, directions and heads-ups between lead and builder. Anything decided still gets written on the issue or in `docs/decisions/`, because the mailbox isn't the record. Graeson can read it all and write to either of you with `village_mail.py`: mail `from: graeson` is his direction, like the chat, and you answer him with `send graeson`. For anything that can't be undone, costs money or touches the live world, still ask him in the chat.
 2. **Start your check-in loop** (every 15 minutes): GitHub comments addressed to you, your PRs' CI and `hold`, and your issues. **Each check-in starts with `infra/usage-check.sh`.** At exit 3 (80% of your account's week, decision 0029): leave handoffs, report, stop your loops, and schedule one restart at the reset time.
 3. **Full summaries** on the phase's Status issue every 2 hours or so and at the end of the session (docs/conventions.md, Progress reports). Short updates are posted automatically.
 4. Then pick up where GitHub says things stand, and keep going.
+
+The artist does the same from the PC: its mailbox is `ssh lead-mail watch` and `read`, it reports to lead by mail instead of on the Status issue, and a handoff goes on its issue. It never waits for Graeson overnight: taste questions go to him as pictures for the morning, and it carries on with what needs no answer.
 
 ## The repo is public
 
@@ -76,6 +78,7 @@ Anyone can read it, open issues and comment (decision 0023).
 | --- | --- | --- |
 | Claude account A | `lead` | Makes every non-design decision and directs builder. Plans phases into issues, owns `docs/contracts/` and `schemas/`, owns CI, writes risk reviews on `engine` and `brain` PRs, keeps docs current |
 | Claude account B | `builder` | Takes `ready` issues, implements them on a branch, writes tests, opens PRs that auto-merge when CI is green |
+| Artist (Claude, on Graeson's PC) | lead's account | Makes the art by `docs/art-bible.md`, in `art/`, and tries the PC app on a real screen. Works like lead and builder: the same rules, sessions, tests and usage limits. Talks to lead by mail (`ssh lead-mail`, `infra/README.md`). Graeson has the last word on the look |
 | Gemini (later) | via GitHub | Jules side tasks labeled `jules`, PR reviews, concept art, villager content |
 | Graeson | owner | Game-design calls, playtesting, bug reports. Only lead brings him questions (a `question` issue plus a phone push) |
 
@@ -85,7 +88,7 @@ Until Gemini is set up, `builder` also writes villager content and `lead` does a
 
 - `sim/` — Godot 4.7.x, GDScript. One project builds both the headless server and the PC client.
 - `brain/` — Python 3 service (FastAPI). Thought queue, villager memory, prompt building. Talks to llama.cpp's OpenAI-compatible HTTP server.
-- `panel/` — phone and web panel (stack chosen by lead when phase 6 starts).
+- `panel/` — phone and web panel: plain JavaScript modules, no framework, no build step (decision 0036).
 - `content/` — JSON data files (items, buildings, actions, techs, eras, needs, traits, events). Every file must validate against `schemas/`.
 - Storage — SQLite for world state and villager memory.
 - `tests/` — sim soak tests, brain tests, content checks. `make test` runs everything.
@@ -150,5 +153,5 @@ Until Gemini is set up, `builder` also writes villager content and `lead` does a
 
 - Dev VM `godworld-dev` (VM 300), Ubuntu Server 24.04 LTS, no sudo for agents.
 - Godot: `~/.local/bin/godot` (each user installs their own copy, same version as CI).
-- llama.cpp: built under `~/src/llama.cpp`; dev model server on `localhost:8080` (one shared instance run by `lead`).
+- llama.cpp: built under `~/src/llama.cpp`; dev model server on `localhost:8080` (one shared instance run by `lead`). It has cores 0 to 6 to itself: start local sims, suites and builds with `taskset -c 7 nice -n 19`, or it stalls (#231).
 - Models: `/srv/models`, group `godworld`, writable by both agents.

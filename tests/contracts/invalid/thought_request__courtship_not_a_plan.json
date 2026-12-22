@@ -1,0 +1,100 @@
+{
+  "v": 1,
+  "type": "thought_request",
+  "id": "sim-000123",
+  "tick": 18240,
+  "body": {
+    "request_id": "t-court-1",
+    "trigger": {
+      "kind": "evening_reflection"
+    },
+    "villager": {
+      "id": "v-mira",
+      "name": "Mira Holt",
+      "age": 27,
+      "life_stage": "adult",
+      "traits": {
+        "curious": 0.8,
+        "brave": 0.4,
+        "driven": 0.7,
+        "kind": 0.6
+      },
+      "needs": {
+        "hunger": 41,
+        "rest": 72,
+        "warmth": 55,
+        "safety": 80,
+        "social": 38,
+        "purpose": 47
+      },
+      "skills": {
+        "cooking": 34,
+        "crafting": 41
+      },
+      "trust": 0.62,
+      "fear": 0.21,
+      "place": "Holt house",
+      "activity": "waking up",
+      "kin": [
+        {
+          "villager_id": "v-tom",
+          "name": "Tom Holt",
+          "relation": "partner",
+          "stage": "married"
+        },
+        {
+          "villager_id": "v-elsie",
+          "name": "Elsie Holt",
+          "relation": "child"
+        }
+      ]
+    },
+    "situation": {
+      "time_text": "autumn day 6, year 2, 07:10",
+      "weather": "light rain, cold north wind",
+      "stores": {
+        "grain": 64,
+        "flour": 3,
+        "bread": 0
+      }
+    },
+    "menu": [
+      {
+        "id": "bake_bread",
+        "hint": "Bake bread at a bakery"
+      },
+      {
+        "id": "go_to",
+        "hint": "Walk somewhere",
+        "targets": [
+          {
+            "id": "well",
+            "label": "the well"
+          },
+          {
+            "id": "mill",
+            "label": "the mill"
+          }
+        ]
+      },
+      {
+        "id": "idle",
+        "hint": "Do nothing in particular"
+      }
+    ],
+    "courtship": {
+      "ask": [
+        {
+          "id": "v-wren",
+          "name": "Wren Ashby",
+          "step": "court"
+        }
+      ],
+      "answer": {
+        "id": "v-col",
+        "name": "Col Marsh",
+        "step": "court"
+      }
+    }
+  }
+}

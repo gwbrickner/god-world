@@ -4,6 +4,7 @@ extends RefCounted
 
 const Construction := preload("res://construction.gd")
 const Crafting := preload("res://crafting.gd")
+const Families := preload("res://families.gd")
 const Gathering := preload("res://gathering.gd")
 const Goals := preload("res://goals.gd")
 const Items := preload("res://items.gd")
@@ -80,7 +81,21 @@ static func snapshot(world: RefCounted, speed: Speed) -> Dictionary:
 	var requests: Array = world.requests.describe(world)
 	if not requests.is_empty():
 		body["requests"] = requests
+	if villagers.is_empty():
+		body["village_empty"] = true
 	return body
+
+
+## Everyone who is buried. Sent once and when there's a new one, because it only grows.
+static func graves(world: RefCounted) -> Dictionary:
+	return {"graves": world.deaths.buried().map(_describe_grave)}
+
+
+static func _describe_grave(one: Dictionary) -> Dictionary:
+	var grave := {}
+	for field: String in ["id", "name", "age", "tick", "cause", "x", "z"]:
+		grave[field] = one[field]
+	return grave
 
 
 ## The answer to the `inspect` message with id `re`. `mind` is from minds.gd.
@@ -94,7 +109,8 @@ static func villager_detail(
 	details["name"] = villager.name
 	details["family"] = villager.family
 	details["house"] = villager.house
-	details["age"] = villager.age
+	details["age"] = floori(villager.age)
+	details["kin"] = Families.kin(villager, world)
 	details["traits"] = villager.traits
 	details["relationships"] = []
 	for other: Villager in world.entities_of("villager"):
@@ -118,10 +134,48 @@ static func villager_detail(
 static func activity_text(villager: Villager, world: RefCounted) -> String:
 	if not villager.order.is_empty() or villager.activity in [Work.WORK, Meals.FORAGE]:
 		return _duty_text(villager, world)
+	if villager.is_ill or villager.activity in ["funeral", "wedding"]:
+		return _special_text(villager, world)
 	if villager.activity == "wander" and not villager.goals.is_empty():
 		return _goal_text(villager, world)
+	if villager.activity == "wander" and _company_of(villager, world) != null:
+		return _following_text(villager, world)
 	if villager.is_walking():
 		return _walking_text(villager, world)
+	return _standing_text(villager, world)
+
+
+## For who's in bed, and for who's at a funeral or a wedding.
+static func _special_text(villager: Villager, world: RefCounted) -> String:
+	if villager.activity == "funeral":
+		return _funeral_text(villager, world)
+	if villager.activity == "wedding":
+		return _wedding_text(villager, world)
+	if villager.is_walking() or villager.activity == "eat":
+		return _walking_text(villager, world) if villager.is_walking() else "eating"
+	return "sick from hunger" if villager.is_starving else "ill in bed"
+
+
+static func _funeral_text(villager: Villager, world: RefCounted) -> String:
+	var names: Array = world.deaths.funeral_of(world).map(
+		func(one: Dictionary) -> String: return one["name"]
+	)
+	var whose := " and ".join(names)
+	return "%s the funeral of %s" % ["going to" if villager.is_walking() else "at", whose]
+
+
+static func _wedding_text(villager: Villager, world: RefCounted) -> String:
+	var whose := []
+	for pair: Array in world.courting.weddings(world):
+		if villager in pair:
+			var other: Villager = pair[1] if pair[0] == villager else pair[0]
+			return "%s marry %s" % ["going to" if villager.is_walking() else "about to", other.name]
+		whose.append("%s and %s" % [pair[0].name, pair[1].name])
+	var where := "going to" if villager.is_walking() else "at"
+	return "%s the wedding of %s" % [where, ", and of ".join(whose)]
+
+
+static func _standing_text(villager: Villager, world: RefCounted) -> String:
 	if villager.activity == "wander" and not villager.place.is_empty():
 		return (
 			"at home"
@@ -131,6 +185,23 @@ static func activity_text(villager: Villager, world: RefCounted) -> String:
 	if villager.talk_partner in world.entities:
 		return "talking to %s" % world.entities[villager.talk_partner].name
 	return DOING_TEXT.get(villager.activity, villager.activity)
+
+
+## Who they go along with: a parent, or the one they're courting. Null for nobody.
+static func _company_of(villager: Villager, world: RefCounted) -> Villager:
+	var guide := Families.guide_of(villager, world)
+	return world.courting.date_of(villager, world) if guide == null else guide
+
+
+## A child with nothing else to do goes where a parent goes, and a couple goes together.
+static func _following_text(villager: Villager, world: RefCounted) -> String:
+	var guide := _company_of(villager, world)
+	if villager.is_walking():
+		return "following %s" % guide.name
+	if villager.place.is_empty() or villager.place != guide.place:
+		return "looking for %s" % guide.name
+	var where := "home" if villager.place == villager.house else place_text(villager.place, world)
+	return "at %s with %s" % [where, guide.name]
 
 
 static func _walking_text(villager: Villager, world: RefCounted) -> String:
@@ -170,6 +241,8 @@ static func _duty_text(villager: Villager, world: RefCounted) -> String:
 
 static func _order_text(villager: Villager, world: RefCounted) -> String:
 	var target: String = villager.order["target"]
+	if villager.order["id"] == "care_for" and not villager.is_walking():
+		return "looking after %s" % world.entities[target].name
 	if villager.order["id"] == Gathering.GATHER:
 		return _gathering_text(villager, villager.order, world)
 	if villager.order["id"] == Construction.BUILD:
@@ -250,4 +323,6 @@ static func _current_state(villager: Villager, world: RefCounted) -> Dictionary:
 	}
 	if Jobs.exists(villager.job):
 		state["job"] = Jobs.label(villager.job)
+	if villager.is_ill:
+		state["health"] = "starving" if villager.is_starving else "ill"
 	return state

@@ -12,6 +12,8 @@ See `docs/decisions/0004-content-layout.md`. The files here now are design-doc *
 | `places/` | Well, food store, 3 family houses, a forest and a quarry (Phase 5) | Positions in meters from the island center |
 | `villagers/` | The 8 starting villagers in 3 families | `house` must be a place that provides `sleep` |
 | `schedules/` | Daily schedule (`default`) | Minutes from midnight |
+| `eras/` | Medieval and Renaissance (decision 0045) | When all of an era's `key_techs` are known, the world moves to `next` |
+| `techs/` | The tech tree (phase 8) | `requires` can't loop; a `requires_tech` elsewhere must name a tech here |
 | `config/` | `world.json`: island size, walk speed, talk rules, start time, season names, autosave | |
 
 Every number and name here is a **tunable placeholder** (decision 0009). Graeson tunes them by playtesting.

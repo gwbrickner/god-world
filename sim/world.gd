@@ -6,6 +6,17 @@ extends RefCounted
 ## both detail levels.
 signal talk_started(world: RefCounted, a: Villager, b: Villager)
 signal talk_ended(world: RefCounted, a: Villager, b: Villager)
+## A new season made them a year older, or more (see ageing.gd).
+signal birthday(world: RefCounted, villager: Villager)
+## Someone was ill of old age, and `carer` pulled them through.
+signal recovered(world: RefCounted, villager: Villager, carer: Villager)
+## Something changed between two villagers who court or did (see courting.gd). `event` is one
+## of its events, and `a` is who asked or ended it.
+signal courtship(world: RefCounted, a: Villager, b: Villager, event: String)
+## Two villagers got married, and `guests` were there.
+signal wedding(world: RefCounted, a: Villager, b: Villager, guests: Array)
+## Someone died (see deaths.gd). `one` is what's kept of them, and `mourners` who was close.
+signal died(world: RefCounted, one: Dictionary, mourners: Array)
 signal need_got_urgent(world: RefCounted, villager: Villager, need: Dictionary)
 
 ## The god answered a request on the board (see requests.gd): "yes", "no" or "build_it".
@@ -27,10 +38,14 @@ signal day_ended(world: RefCounted, villager: Villager)
 ## A scholar gets a thought for a new idea. A few times each working day.
 signal idea_due(world: RefCounted, villager: Villager)
 
+const Ageing := preload("res://ageing.gd")
 const Calendar := preload("res://calendar.gd")
+const Chronicle := preload("res://chronicle.gd")
+const Courting := preload("res://courting.gd")
 const Entity := preload("res://entity.gd")
 const PathFinder := preload("res://path_finder.gd")
 const Place := preload("res://place.gd")
+const Deaths := preload("res://deaths.gd")
 const Pushback := preload("res://pushback.gd")
 const Requests := preload("res://requests.gd")
 const Relationships := preload("res://relationships.gd")
@@ -63,6 +78,10 @@ var pushback: Pushback
 var stores: Stores
 
 var requests: Requests
+var chronicle := Chronicle.new()
+var ageing: Ageing
+var deaths: Deaths
+var courting: Courting
 
 var tools: Tools
 
@@ -102,6 +121,9 @@ func _init(config: Dictionary) -> void:
 	relationships = Relationships.new(config["relationships"])
 	stores = Stores.new(config)
 	requests = Requests.new(config)
+	ageing = Ageing.new(config)
+	deaths = Deaths.new(config)
+	courting = Courting.new(config)
 	tools = Tools.new(config["economy"])
 	pushback = Pushback.new(config["pushback"])
 	# Not `Place.new` itself: that doesn't compile in an exported release (#98).
@@ -124,6 +146,9 @@ func step() -> void:
 	_tick += 1
 	for id in entities:
 		entities[id].step(self)
+	ageing.step(self)
+	deaths.step(self)
+	courting.step(self)
 	stores.step(self)
 	requests.step(self)
 	if routine != null:
@@ -239,12 +264,19 @@ func restore(saved: Dictionary) -> String:
 	_path_finder = null
 	_new_places.clear()
 	for row: Dictionary in saved["entities"]:
-		spawn(row["kind"], row["id"]).load_state(row["state"])
+		var entity := spawn(row["kind"], row["id"])
+		entity.load_state(row["state"])
+		if entity is Villager and "birth_tick" not in row["state"]:
+			ageing.set_birth_tick(entity, self)
 	relationships.load_rows(saved.get("relationships", []))
+	relationships.load_stage_rows(saved.get("stages", []))
+	deaths.load_rows(saved.get("dead", []))
+	courting.load_rows(saved.get("courting", []))
 	stores.load_rows(saved.get("goods", []))
 	stores.has_starting_stock = saved.get("has_starting_stock", false)
 	var rows: Array = saved.get("requests", [])
 	requests.load_rows(rows, saved.get("requests_made", rows.size()))
+	chronicle.load_rows(saved.get("chronicle", []))
 	return ""
 
 

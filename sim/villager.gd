@@ -6,7 +6,30 @@ const Entity := preload("res://entity.gd")
 var name := ""
 var family := ""
 var house := ""  # id of the place they live in
-var age := 0
+
+## In years, with the part of the next one when they age by less than one a season. It and
+## birth_tick change through ageing.gd.
+var age := 0.0
+
+## When they were born, only to show it. Below 0 if that was before the world began.
+var birth_tick := 0
+
+## The tick their illness ends, and them with it (see ageing.gd). 0 while they're well.
+var ill_until := 0
+var is_ill: bool:
+	get:
+		return ill_until > 0 or is_starving
+var is_dying := false
+
+## The tick their hunger got to 0, or -1, and whether that has made them sick (see
+## deaths.gd).
+var starving_since := -1
+var is_starving := false
+
+## The names of the dead they mourn -> the tick that ends.
+var mourning: Dictionary[String, int] = {}
+
+var parents: Array[String] = []  # ids; whoever isn't known isn't in it
 var traits := {}  # trait id -> 0 to 1
 
 ## Need id -> 0 (desperate) to 100 (fully met). Change it with set_need() only.
@@ -102,7 +125,8 @@ func setup(content: Dictionary, starting_needs: Dictionary) -> void:
 	name = content["name"]
 	family = content["family"]
 	house = content["house"]
-	age = int(content["age"])
+	age = float(content["age"])
+	parents.assign(content.get("parents", []))
 	traits = content["traits"].duplicate()
 	needs = {}
 	for id: String in starting_needs:
@@ -120,7 +144,7 @@ func step(world: RefCounted) -> void:
 	if not reserved.is_empty() and world.tick >= reserved["until_tick"]:
 		reserved = {}
 	if arrival_tick == 0:
-		_walk(world.walk_speed * pace)
+		_walk(_speed(world))
 	elif world.tick >= arrival_tick:
 		position = _path[-1]
 		_path.clear()
@@ -134,11 +158,11 @@ func settle(world: RefCounted) -> void:
 	if arrival_tick != 0:
 		arrival_tick = 0
 		for i in world.tick - _position_tick:
-			_walk(world.walk_speed * pace)
+			_walk(_speed(world))
 		_position_tick = 0
 	if world.is_light and is_walking():
 		# Counting ends in _arrive(), which clears both, so set them after it.
-		var ticks := _ticks_to_walk(world.walk_speed * pace)
+		var ticks := _ticks_to_walk(_speed(world))
 		_position_tick = world.tick
 		arrival_tick = world.tick + ticks
 
@@ -258,6 +282,13 @@ func save_state() -> Dictionary:
 		"family": family,
 		"house": house,
 		"age": age,
+		"birth_tick": birth_tick,
+		"parents": parents,
+		"ill_until": ill_until,
+		"is_dying": is_dying,
+		"starving_since": starving_since,
+		"is_starving": is_starving,
+		"mourning": mourning,
 		"traits": traits,
 		"needs": needs,
 		"position": [position.x, position.y],
@@ -292,6 +323,14 @@ func save_state() -> Dictionary:
 
 func load_state(state: Dictionary) -> void:
 	setup(state, state["needs"])
+	birth_tick = int(state.get("birth_tick", 0))  # new in #286: see world.gd
+	ill_until = int(state.get("ill_until", 0))  # these two: new in #287
+	is_dying = state.get("is_dying", false)
+	starving_since = int(state.get("starving_since", -1))  # these three: new in #288
+	is_starving = state.get("is_starving", false)
+	mourning.clear()
+	for name_of_dead: String in state.get("mourning", {}):
+		mourning[name_of_dead] = int(state["mourning"][name_of_dead])
 	position = Vector2(state["position"][0], state["position"][1])
 	place = state["place"]
 	destination = state["destination"]
@@ -394,3 +433,8 @@ func _arrive() -> void:
 	place = destination
 	destination = ""
 	pace = 1.0
+
+
+## In meters a tick.
+func _speed(world: RefCounted) -> float:
+	return world.walk_speed * pace * world.ageing.walk_factor(self)
