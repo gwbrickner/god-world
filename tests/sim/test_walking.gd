@@ -137,3 +137,15 @@ func test_the_corners_of_a_way_are_kept() -> void:
 	assert_eq(trail.carrying(), "wood")
 	trail.go(1.0, 5.0, 0.0, 3, 5.0)
 	assert_true(trail.is_there())
+
+
+func test_rounding_keeps_nobody_on_the_way() -> void:
+	for i in 200:
+		var trail := Trail.new()
+		trail.put(Vector2(i * 0.37, -i * 0.11))
+		trail.add(Vector2(-i * 0.73, 7.3 + i * 0.19), 1, "")
+		var left := 3.0
+		for frame in 11:
+			trail.go(0.35, INF, left, 1, 3.0)
+			left = maxf(left - 0.35, 0.0)
+		assert_true(trail.is_there(), "way %d" % i)

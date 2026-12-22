@@ -5,6 +5,8 @@ extends RefCounted
 
 ## In game minutes. Whoever would fall behind farther goes as fast as it takes.
 const MOST_BEHIND := 6
+## In metres. Closer than this they're there, or rounding could keep them on the way for good.
+const CLOSE := 0.001
 
 ## Where they are, on the island.
 var at := Vector2.INF
@@ -57,7 +59,7 @@ func go(delta: float, top: float, seconds_left: float, now: int, per_tick: float
 	var left := speed * delta
 	while not is_there() and left > 0.0:
 		var step := at.distance_to(_points[0])
-		if step > left:
+		if step > left + CLOSE:
 			at = at.move_toward(_points[0], left)
 			return
 		left -= step

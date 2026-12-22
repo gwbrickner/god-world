@@ -176,6 +176,9 @@ func _process(delta: float) -> bool:
 		_count += 1
 		_model.apply("snapshot", _snapshot(), _tick)
 	_model.advance(step)
+	if not _folder.is_empty():
+		_view.set_process(false)  # it would get the real time
+		_view._process(step)
 	return false
 
 
