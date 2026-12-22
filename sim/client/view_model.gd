@@ -120,6 +120,8 @@ var _request_snapshots := 0
 var _who := {}  # villager id -> their entry in world_static
 var _slide_ticks := 1
 var _minutes_per_second := 0.0
+var _minutes_measured := 0.0
+var _seconds_measured := 0.0
 var _slide_seconds := MIN_SLIDE_SECONDS
 var _since_snapshot := 0.0
 
@@ -373,12 +375,22 @@ func _apply_snapshot(body: Dictionary, message_tick: int) -> void:
 	minute_of_day = int(body.get("minute_of_day", -1))
 	_apply_speed(body["speed"])
 	# The first one after connecting says nothing about it.
-	var minutes := maxf(message_tick - tick, 0.0) if tick >= 0 else 0.0
-	_minutes_per_second = minutes / maxf(_since_snapshot, 0.001)
+	if tick >= 0:
+		_measure_speed(message_tick - tick)
 	_slide_ticks = message_tick - tick if slides else 1
 	tick = message_tick
 	_slide_seconds = clampf(_since_snapshot, MIN_SLIDE_SECONDS, MAX_SLIDE_SECONDS)
 	_since_snapshot = 0.0
+
+
+## Over a second or more: now and then two snapshots come at once, and that isn't fast.
+func _measure_speed(minutes: int) -> void:
+	_minutes_measured += maxi(minutes, 0)
+	_seconds_measured += _since_snapshot
+	if _seconds_measured >= 1.0:
+		_minutes_per_second = _minutes_measured / _seconds_measured
+		_minutes_measured = 0.0
+		_seconds_measured = 0.0
 
 
 func _apply_speed(new_speed: Dictionary) -> void:

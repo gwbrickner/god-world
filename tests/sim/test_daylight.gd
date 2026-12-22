@@ -149,3 +149,13 @@ func test_paths_and_walls_mark_the_ground() -> void:
 	assert_gt(_model.worn.worn_at(-39.0, 1.0), 0.8)
 	_model.apply("ground", {"changed": [[30 * 60 + 10, 255, 0, false]]}, 1)
 	assert_eq(_model.worn.worn_at(-39.0, 1.0), 0.0, "it grows over")
+
+
+func test_two_snapshots_at_once_are_not_fast_speed() -> void:
+	var night := {"time_text": "summer day 5, year 1, 23:00", "speed": SPEED, "villagers": []}
+	for tick in 5:
+		_model.apply("snapshot", night, tick)
+		if tick != 2:
+			_model.advance(1.0)
+	assert_lt(_model.minutes_per_second(), 3.0)
+	assert_eq(_view._daylight.wanted()["lamps"], 1.0, "still night")
