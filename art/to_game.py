@@ -32,7 +32,7 @@ LOOK = [
     "shaders/smoke.gdshader",
 ]
 # Models that stand in the world without a content file of their own.
-OTHERS = ["building_site", "grave"]
+OTHERS = ["building_site", "grave", "scaffold"]
 # What has no era is there from the first one on.
 FIRST_ERA = "medieval"
 
@@ -95,12 +95,12 @@ def wanted() -> dict[Path, bytes]:
 def problems() -> list[str]:
     files = wanted()
     found = [
-        f"{path.relative_to(REPO_ROOT)} isn't the same as in art/look_test"
+        f"{path.relative_to(REPO_ROOT).as_posix()} isn't the same as in art/look_test"
         for path, data in files.items()
         if not path.exists() or path.read_bytes().replace(b"\r\n", b"\n") != data.replace(b"\r\n", b"\n")
     ]
     extra = set((SIM / "models").glob("*/*.glb")) - set(files)
-    return found + [f"{path.relative_to(REPO_ROOT)} is no model of anything" for path in sorted(extra)]
+    return found + [f"{path.relative_to(REPO_ROOT).as_posix()} is no model of anything" for path in sorted(extra)]
 
 
 def main() -> int:
