@@ -2,19 +2,12 @@ extends RefCounted
 ## What the village lives on (#351): the food of the last year by where it came from, and what was
 ## lost of it. A store is always full after a harvest, so the days of food in it say little about
 ## how many people the island can feed. A year's food does. So a child, or a boat with newcomers,
-## waits until it would feed them too, and fields go up by what's needed.
+## waits until it would feed them too, and fields go up by what's needed. The numbers are
+## `food_year` in the config.
 
 const Items := preload("res://items.gd")
 
 const DAYS := 40
-
-## What the year has to have more than everyone eats, and for how many more people fields are
-## planned ahead, because a field feeds nobody before its first harvest. Placeholders.
-const SPARE := 1.1
-const AHEAD := 3
-
-## What a field gives in an average year, as a share of a perfect one: some summers are bad.
-const AVERAGE_SUMMER := 0.8
 
 const CROPS := "crops"
 const WILD := "wild"
@@ -24,6 +17,12 @@ const LOST := "lost"
 var days: Array[Dictionary] = []
 
 var _told_season := -1  # when the village last said that it waits
+var _rules: Dictionary
+
+
+## Takes the parsed content/config/world.json.
+func _init(config: Dictionary) -> void:
+	_rules = config["food_year"]
 
 
 ## Once a day, at midnight: takes over what the stores counted since the last one.
@@ -55,7 +54,7 @@ static func _eaten(world: RefCounted) -> float:
 
 ## How many people last year's food would have fed.
 func feeds(world: RefCounted) -> int:
-	return floori((_sum(CROPS) + _sum(WILD) - _sum(LOST)) / (_eaten(world) * SPARE))
+	return floori((_sum(CROPS) + _sum(WILD) - _sum(LOST)) / (_eaten(world) * _rules["spare"]))
 
 
 ## Everyone, and the children on the way.
@@ -83,13 +82,13 @@ func has_room_for(more: int, world: RefCounted) -> bool:
 ## How many fields the village needs: for what the wild doesn't give, after losses, in an average
 ## summer, and for a few more people.
 func fields_needed(world: RefCounted) -> int:
-	var people: int = _mouths(world) + AHEAD
+	var people: int = _mouths(world) + int(_rules["ahead"])
 	var made := _sum(CROPS) + _sum(WILD)
 	var lost_share: float = minf(_sum(LOST) / made, 0.5) if made > 0.0 else 0.0
-	var wanted := people * _eaten(world) * SPARE / (1.0 - lost_share) - _sum(WILD)
+	var wanted: float = people * _eaten(world) * _rules["spare"] / (1.0 - lost_share) - _sum(WILD)
 	var crop: float = Items.food(Items.foods()[0])
 	var harvest: float = world.farming.usual_harvest() * world.techs.farming_harvest()
-	return maxi(ceili(wanted / (harvest * AVERAGE_SUMMER * crop)), 0)
+	return maxi(ceili(wanted / (harvest * _rules["average_summer"] * crop)), 0)
 
 
 func save_state(world: RefCounted) -> Dictionary:

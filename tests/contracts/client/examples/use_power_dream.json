@@ -1,0 +1,11 @@
+{
+  "v": 1,
+  "type": "use_power",
+  "id": "pc-8",
+  "tick": 0,
+  "body": {
+    "power": "dream",
+    "target": "v-wren",
+    "text": "a boat full of flowers on the beach"
+  }
+}

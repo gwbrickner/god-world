@@ -59,7 +59,8 @@ func _on_minute_passed(world: World) -> void:
 		_ask(world, next)
 
 
-## Who still needs a plan for today and hasn't asked. Null if there's nobody.
+## Who still needs a plan for today and hasn't asked, whoever has a dream first. Null if there's
+## nobody.
 func _next(world: World) -> Villager:
 	var today: int = world.calendar.days_elapsed(world.tick)
 	var best: Villager = null
@@ -71,7 +72,8 @@ func _next(world: World) -> Villager:
 			continue
 		if not world.ageing.plans_on(villager, today):
 			continue
-		var rank := [villager.last_plan_day, Ageing.roll(villager.id, "plans %d" % today, world)]
+		var turn := Ageing.roll(villager.id, "plans %d" % today, world)
+		var rank := [int(villager.dream.is_empty()), villager.last_plan_day, turn]
 		if best == null or rank < best_rank:
 			best = villager
 			best_rank = rank
@@ -126,6 +128,8 @@ func _ask(world: World, villager: Villager) -> void:
 	var is_night: bool = villager.planned_day != today
 	if is_night:
 		extra["time_text"] = world.calendar.time_text(world.calendar.next_morning(world.tick))
+		if not villager.dream.is_empty():
+			extra["dream"] = villager.dream
 	if _thoughts.ask(world, villager, trigger, menu, on_answer, others, extra):
 		_asked[villager.id] = _number
 		_waiting[_number] = true
