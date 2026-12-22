@@ -5,6 +5,7 @@ extends Node
 const ChronicleWindow := preload("res://client/chronicle_window.gd")
 const CommandBox := preload("res://client/command_box.gd")
 const Connection := preload("res://client/connection.gd")
+const Graphics := preload("res://client/graphics.gd")
 const Inspector := preload("res://client/inspector.gd")
 const IslandView := preload("res://client/island_view.gd")
 const People := preload("res://client/people.gd")
@@ -72,6 +73,9 @@ func _init(address := "", settings_path := SETTINGS_PATH) -> void:
 
 
 func _ready() -> void:
+	var detail := Graphics.picked(OS.get_cmdline_user_args(), _settings_path)
+	Graphics.use(detail)
+	view.thin_plants(Graphics.PLANTS[detail])
 	add_child(view)
 	add_child(_build_panels())
 

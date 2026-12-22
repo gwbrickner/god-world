@@ -35,6 +35,8 @@ const CELL := 2.0
 const VILLAGE := [Vector3(1, 6.5, 21), Vector3(-1, 1.2, 4)]
 const CLOSE := [Vector3(-1, 2.4, 21), Vector3(-7, 1, 13)]
 const ABOVE := [Vector3(0, 45, 60), Vector3(0, 0, 4)]
+const MEADOW := [Vector3(30, 1.9, 34), Vector3(20, 0.6, 22)]
+const SHORE := [Vector3(12, 3.0, 44), Vector3(26, 0.4, 56)]
 const LOOKS := {
 	"morning": ["summer", 390, "clear", VILLAGE],
 	"noon": ["summer", 720, "clear", VILLAGE],
@@ -47,6 +49,10 @@ const LOOKS := {
 	"rain": ["summer", 720, "rain", VILLAGE],
 	"storm": ["autumn", 1080, "storm", VILLAGE],
 	"close": ["summer", 1000, "clear", CLOSE],
+	"meadow": ["summer", 900, "clear", MEADOW],
+	"meadow_autumn": ["autumn", 900, "clear", MEADOW],
+	"meadow_winter": ["winter", 720, "snow", MEADOW],
+	"shore": ["summer", 600, "clear", SHORE],
 	"above": ["summer", 720, "clear", ABOVE],
 	"above_autumn": ["autumn", 1020, "clear", ABOVE],
 	"above_night": ["summer", 1380, "clear", ABOVE],
@@ -153,6 +159,7 @@ func _show(look: Array) -> void:
 	_send(look[1])
 	await process_frame
 	_view._daylight.skip()
+	_view._plants.finish()
 	root.get_camera_3d().look_at_from_position(look[3][0], look[3][1])
 
 

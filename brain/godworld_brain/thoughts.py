@@ -4,6 +4,7 @@ Everything comes from the thought_request. The brain keeps no world state.
 """
 
 import hashlib
+import re
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 from string import Template
@@ -25,6 +26,12 @@ def _template(name: str) -> Template:
 
 
 TEMPLATE = _template("thought_prompt.txt")
+
+# For kinds that were compared on real answers and were as good or better with it (#471): fewer words, first what's the
+# same for everyone, and last what the answer should be about. A small model listens most to what it read last. Plans
+# were tried in four ways, and each time nearly everyone went to pick berries, so they stay as they are.
+SHORT_TEMPLATE = _template("short_prompt.txt")
+SHORT_FOR = ("meeting", "evening_reflection")
 
 # A scholar has nothing to pick from a menu, so an idea has a prompt of its own.
 IDEA_TEMPLATE = _template("idea_prompt.txt")
@@ -53,16 +60,22 @@ $name $trust, and $name $fear.
 MEETING_RULES = """
 ## Extra fields
 
-- "summary": "<what was said, retold by a neighbor in the past tense, at most 100 characters>". This time $way
-  $topic. Say what exactly they said, such as "Ana asked Tom to help mend her roof before the rain" or "Tom grumbled
-  that the forest is too far for his old boots". Start with a first name. A small detail may be made up, but no
-  events. Don't say that they talked, met or where.
-$tone"""
+- "summary": "<what was said, retold by a neighbor in the past tense, at most 100 characters>". Start with a first name.
+  A small detail may be made up, but no events. Don't say that they talked, met or where.
+"""
 
 TONE_RULES = """\
-- "tone": "<warm, neutral or tense>", which is how $name and $partner got along this time.
+- "tone": "<warm, neutral or tense>", which is how the two of them got along this time.
   Friends are mostly warm. Rivals are mostly tense: they complain, blame or mock.
 """
+
+# Right before the answer. Further up, the summaries only said "a funny detail" or "a worry" (#471).
+MEETING_LAST = """
+## This talk
+
+This time $way $topic. Say in the summary what exactly they said, such as "Ana asked Tom to help mend her roof before
+the rain" or "Tom grumbled that the forest is too far for his old boots".
+$mood"""
 
 # When the sim has decided how the talk goes (#395), they only have to write it that way.
 MOODS = {
@@ -336,6 +349,8 @@ def build_prompt(
     situation = request["situation"]
     if request["trigger"]["kind"] == "idea":
         return _idea_prompt(request, memories or {})
+    if kind in SHORT_FOR:
+        return _short_prompt(request, memories or {}, reflection, week)
     return TEMPLATE.substitute(
         **_era(request),
         extra_rules=_extra_rules(request),
@@ -352,8 +367,7 @@ def build_prompt(
         skills=_numbers(villager["skills"]),
         trust=f"{villager['trust']:.2f}",
         fear=f"{villager['fear']:.2f}",
-        needs=_needs_in_words(talks.needs_for_talk(villager["needs"]) if kind == "meeting" else villager["needs"])
-        or "all fine",
+        needs=_needs_in_words(villager["needs"]),
         time_text=situation["time_text"],
         weather=(f"- Weather: {situation['weather']}\n" if "weather" in situation else "")
         + (f"- What people avoid: {'; '.join(situation['taboos'])}\n" if situation.get("taboos") else ""),
@@ -363,6 +377,52 @@ def build_prompt(
         trigger=_trigger_text(request["trigger"]),
         people=_past_section(request, reflection, week) + _people(request, memories or {}),
         menu="\n".join(_menu_lines(request["menu"])),
+    )
+
+
+def _short_prompt(request: dict, memories: Mapping[str, list[str]], reflection: str | None, week: Sequence[str]) -> str:
+    is_talk = request["trigger"]["kind"] == "meeting"
+    villager = request["villager"]
+    situation = request["situation"]
+    known_for = _reputation_line(villager) + (f"- Guild: {villager['guild']}\n" if "guild" in villager else "")
+    return SHORT_TEMPLATE.substitute(
+        **_era(request),
+        rules=_talk_rules(request) if is_talk else _extra_rules(request),
+        name=villager["name"],
+        age=villager["age"],
+        life_stage=villager["life_stage"],
+        family=_family_line(villager.get("kin", []))
+        + _mourning_line(villager.get("mourning", []))
+        + (known_for if is_talk else _habits_line(villager.get("habits", [])))
+        + (f"- Treasures they found: {', '.join(villager['treasures'])}\n" if villager.get("treasures") else ""),
+        traits=_numbers(villager["traits"]),
+        skills=f"- Skills: {_numbers(villager['skills'])}\n" if villager["skills"] else "",
+        trust=f"{villager['trust']:.2f}",
+        fear=f"{villager['fear']:.2f}",
+        people=_past_section(request, reflection, week) + _people(request, memories),
+        needs=_problems_in_words(talks.needs_for_talk(villager["needs"]) if is_talk else villager["needs"]),
+        time_text=situation["time_text"],
+        weather=(f"- Weather: {situation['weather']}\n" if "weather" in situation else "")
+        + (f"- What people avoid: {'; '.join(situation['taboos'])}\n" if situation.get("taboos") else ""),
+        place=villager["place"],
+        activity=villager["activity"],
+        stores=_numbers(situation["stores"]),
+        trigger=_trigger_text(request["trigger"]),
+        menu="\n".join(_short_menu_lines(request["menu"])),
+        last=_about_this_talk(request) if is_talk else "",
+    )
+
+
+def _talk_rules(request: dict) -> str:
+    """The same for every talk, so without names or topics."""
+    return MEETING_RULES if "mood" in request else MEETING_RULES + TONE_RULES
+
+
+def _about_this_talk(request: dict) -> str:
+    return Template(MEETING_LAST).substitute(
+        topic=request.get("topic", "their day"),
+        way=talks.way_of_talking(request),
+        mood=MOODS[request["mood"]] if "mood" in request else "\n",
     )
 
 
@@ -536,17 +596,6 @@ def _extra_rules(request: dict) -> str:
             return REFLECTION_RULES
         traits = ", ".join(sorted(request["villager"]["traits"]))
         return REFLECTION_RULES + DRIFT_RULES.replace("$traits", traits)
-    if kind == "meeting":
-        partners = " and ".join(other["name"] for other in request.get("others", [])) or "the other"
-        name = request["villager"]["name"]
-        rules = "\n" + MOODS[request["mood"]] if "mood" in request else TONE_RULES
-        return Template(MEETING_RULES).substitute(
-            name=name,
-            partner=partners,
-            tone=Template(rules).substitute(name=name, partner=partners),
-            topic=request.get("topic", "their day"),
-            way=talks.way_of_talking(request),
-        )
     return ""
 
 
@@ -629,7 +678,17 @@ def _people(request: dict, memories: Mapping[str, list[str]]) -> str:
 
 
 def _needs_line(needs: Mapping[str, float]) -> str:
-    return f"- Needs: {_needs_in_words(needs)}\n" if needs else ""
+    return f"- Needs: {_problems_in_words(needs)}\n" if needs else ""
+
+
+def _problems_in_words(needs: Mapping[str, float]) -> str:
+    """For example "rest a problem, the others fine"."""
+    limits = content.load_need_limits(content.CONTENT)
+    words = {name: limits.describe(name, value) for name, value in needs.items()}
+    wrong = [f"{name} {word}" for name, word in words.items() if word != "fine"]
+    if not wrong:
+        return "all fine"
+    return ", ".join(wrong) + (", the others fine" if len(wrong) < len(words) else "")
 
 
 def _needs_in_words(needs: Mapping[str, float]) -> str:
@@ -669,6 +728,21 @@ def _menu_lines(menu: list[dict]) -> list[str]:
         lines.append(f"- {entry['id']}: {entry['hint']}")
         lines += [f"  - target {target['id']}: {target['label']}" for target in entry.get("targets", [])]
     return lines
+
+
+def _short_menu_lines(menu: list[dict]) -> list[str]:
+    """One line for each action. A target's label only when its id doesn't say the same already."""
+    lines = []
+    for entry in menu:
+        targets = "; ".join(_target_text(target) for target in entry.get("targets", []))
+        lines.append(f"- {entry['id']}: {entry['hint']}" + (f" Targets: {targets}" if targets else ""))
+    return lines
+
+
+def _target_text(target: dict) -> str:
+    label = target["label"].lower().removeprefix("the ")
+    is_clear = re.sub(r"[_\d]+", " ", target["id"]).strip() == label
+    return target["id"] if is_clear else f"{target['id']} ({target['label']})"
 
 
 def _numbers(values: Mapping[str, float]) -> str:

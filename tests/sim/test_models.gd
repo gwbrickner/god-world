@@ -192,6 +192,8 @@ func test_smoke_and_lamplight_follow_the_hearth_and_the_lamp() -> void:
 		var home := {"place": "fenn_house", "beds": 4, "residents": []}
 		_snapshot({"houses": [home.merged({"hearth": state[0], "lamp": state[1]})]})
 		assert_eq([house.has_smoke(), house.has_lamplight()], state)
+		if house._fade != null:
+			house._fade.custom_step(PlacedModel.LAMP_FADES)
 		var glow: float = house._parts["walls"][0].get_instance_shader_parameter("lit")
 		assert_eq(glow, 1.0 if state[1] else 0.0)
 
