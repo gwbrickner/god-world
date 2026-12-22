@@ -60,6 +60,7 @@ func _init(world: World, brain: BrainLink, importance: Dictionary) -> void:
 	world.birthday.connect(_on_birthday)
 	world.died.connect(_on_died)
 	world.recovered.connect(_on_recovered)
+	world.was_hurt.connect(_on_hurt)
 	world.courtship.connect(_on_courtship)
 	world.wedding.connect(_on_wedding)
 	world.moved_in.connect(_on_moved_in)
@@ -225,6 +226,18 @@ func _on_birthday(world: World, villager: Villager) -> void:
 	_send(world, "did", [villager], line)
 	if world.ageing.has_come_of_age(villager):
 		world.chronicle.add(world.tick, "%s came of age" % Wording.name_of(villager, world))
+
+
+## For them and their family.
+func _on_hurt(world: World, villager: Villager) -> void:
+	var line := "%s got hurt at work" % Wording.name_of(villager, world)
+	world.chronicle.add(world.tick, line)
+	var kin := Families.kin(villager, world).map(
+		func(one: Dictionary) -> String: return one["villager_id"]
+	)
+	var who := [villager]
+	who += _who_can_remember(world).filter(func(v: Villager) -> bool: return v.id in kin)
+	_send(world, "did", who, line, [villager.id], world.tick, _importance["injury"])
 
 
 func _on_goal_reached(world: World, villager: Villager, goal: Dictionary) -> void:

@@ -21,6 +21,31 @@ var is_ill: bool:
 		return ill_until > 0 or is_starving
 var is_dying := false
 
+## The tick someone who got hurt at work is well again, or 0. See accidents.gd.
+var injured_until := 0
+
+## In bed with someone's help welcome: the gravely ill and the hurt.
+var needs_care: bool:
+	get:
+		return ill_until > 0 or injured_until > 0
+
+## Whether they stay in bed for any reason.
+var is_unwell: bool:
+	get:
+		return is_ill or injured_until > 0
+
+## The tick today when they may get hurt at work, or 0.
+var accident_at := 0
+
+## How worn out they are, 0 to 1, and the minutes since this morning that will change it. See
+## tiredness.gd.
+var tiredness := 0.0:
+	set(value):
+		tiredness = PackedFloat32Array([clampf(value, 0.0, 1.0)])[0]  # the same after a load
+var minutes_worked := 0
+var minutes_slept := 0
+var minutes_hungry := 0
+
 ## The tick their hunger got to 0, or -1, and whether that has made them sick (see
 ## deaths.gd).
 var starving_since := -1
@@ -295,6 +320,12 @@ func save_state() -> Dictionary:
 		"parents": parents,
 		"ill_until": ill_until,
 		"is_dying": is_dying,
+		"injured_until": injured_until,
+		"accident_at": accident_at,
+		"tiredness": tiredness,
+		"minutes_worked": minutes_worked,
+		"minutes_slept": minutes_slept,
+		"minutes_hungry": minutes_hungry,
 		"starving_since": starving_since,
 		"is_starving": is_starving,
 		"mourning": mourning,
@@ -339,6 +370,12 @@ func load_state(state: Dictionary) -> void:
 	birth_tick = int(state.get("birth_tick", 0))  # new in #286: see world.gd
 	ill_until = int(state.get("ill_until", 0))  # these two: new in #287
 	is_dying = state.get("is_dying", false)
+	injured_until = int(state.get("injured_until", 0))  # these six: new in #316
+	accident_at = int(state.get("accident_at", 0))
+	tiredness = state.get("tiredness", 0.0)
+	minutes_worked = int(state.get("minutes_worked", 0))
+	minutes_slept = int(state.get("minutes_slept", 0))
+	minutes_hungry = int(state.get("minutes_hungry", 0))
 	starving_since = int(state.get("starving_since", -1))  # these three: new in #288
 	is_starving = state.get("is_starving", false)
 	mourning.clear()

@@ -114,6 +114,10 @@ func day_minutes() -> int:
 	return _end - _start
 
 
+func starts_now(world: RefCounted) -> bool:
+	return world.calendar.minute_of_day(world.tick) == _start
+
+
 ## The minute that everyone at work goes off to eat.
 func is_meal(world: RefCounted) -> bool:
 	return world.calendar.minute_of_day(world.tick) == _meal
