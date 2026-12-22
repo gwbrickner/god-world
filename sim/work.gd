@@ -11,6 +11,7 @@ const Gathering := preload("res://gathering.gd")
 const Items := preload("res://items.gd")
 const Jobs := preload("res://jobs.gd")
 const Place := preload("res://place.gd")
+const Rats := preload("res://rats.gd")
 const Tools := preload("res://tools.gd")
 const Trades := preload("res://trades.gd")
 const Villager := preload("res://villager.gd")
@@ -161,6 +162,8 @@ func _go_on(villager: Villager, world: RefCounted) -> bool:
 		return Crafting.step(villager, task, not is_time(world), world)
 	if task["id"] == Farming.FARM:
 		return world.farming.step_work(villager, task, not is_time(world), world)
+	if task["id"] == Rats.CLEAR:
+		return world.rats.step_work(villager, task, not is_time(world), world)
 	if task["id"] == Tools.FETCH:
 		return world.tools.step(villager, task, world)
 	return Gathering.step(villager, task, not is_time(world), false, world)
@@ -175,9 +178,12 @@ func _next_task(villager: Villager, world: RefCounted) -> Dictionary:
 			var craft := Crafting.task_for(recipe, villager, world)
 			if not craft.is_empty():
 				return craft
-	var fetch: Dictionary = world.tools.task_for(villager, world)
-	if not fetch.is_empty() and is_worker(villager):
-		return fetch
+	if is_worker(villager):
+		var chore: Dictionary = world.rats.task_for(villager, world)
+		if chore.is_empty():
+			chore = world.tools.task_for(villager, world)
+		if not chore.is_empty():
+			return chore
 	if villager.job == Jobs.builder():
 		var site := Construction.task_for(villager, world)
 		if not site.is_empty():

@@ -14,6 +14,7 @@ const Jobs := preload("res://jobs.gd")
 const Meals := preload("res://meals.gd")
 const Place := preload("res://place.gd")
 const Speed := preload("res://speed.gd")
+const Rats := preload("res://rats.gd")
 const Tools := preload("res://tools.gd")
 const Villager := preload("res://villager.gd")
 const Work := preload("res://work.gd")
@@ -327,17 +328,27 @@ static func _goal_text(villager: Villager, world: RefCounted) -> String:
 
 static func _duty_text(villager: Villager, world: RefCounted) -> String:
 	if villager.order.is_empty():
-		if villager.task["id"] == Construction.BUILD:
-			return _building_text(villager, villager.task, world)
-		if villager.task["id"] == Crafting.CRAFT:
-			return _crafting_text(villager, villager.task, world)
-		if villager.task["id"] == Farming.FARM:
-			return _farming_text(villager, world)
-		if villager.task["id"] == Tools.FETCH:
-			return "fetching a tool from %s" % place_text(villager.task["target"], world)
-		return _gathering_text(villager, villager.task, world)
+		return _task_text(villager, world)
 	var by_whom := "" if villager.order.get("is_own", false) else " (ordered)"
 	return _order_text(villager, world) + by_whom
+
+
+static func _task_text(villager: Villager, world: RefCounted) -> String:
+	match villager.task["id"]:
+		Construction.BUILD:
+			return _building_text(villager, villager.task, world)
+		Crafting.CRAFT:
+			return _crafting_text(villager, villager.task, world)
+		Farming.FARM:
+			return _farming_text(villager, world)
+		Rats.CLEAR:
+			var line := (
+				"going to clear rats out of" if villager.is_walking() else "clearing rats out of"
+			)
+			return "%s %s" % [line, place_text(villager.task["target"], world)]
+		Tools.FETCH:
+			return "fetching a tool from %s" % place_text(villager.task["target"], world)
+	return _gathering_text(villager, villager.task, world)
 
 
 static func _order_text(villager: Villager, world: RefCounted) -> String:

@@ -10,6 +10,7 @@ const Households := preload("res://households.gd")
 const Items := preload("res://items.gd")
 const Messages := preload("res://client_messages.gd")
 const Place := preload("res://place.gd")
+const Rats := preload("res://rats.gd")
 
 ## The most lines a request can have.
 const MAX_LINES := 5
@@ -128,7 +129,8 @@ static func _spoiling(id: String, world: RefCounted) -> String:
 	)
 	if is_kept or not has_food:
 		return ""
-	return "Food in the stores spoils, and there's no %s" % Construction.kind(id)["label"]
+	var line := "Food in the stores spoils, and there's no %s" % Construction.kind(id)["label"]
+	return line + (", and rats get at it" if Rats.are_bad(world) else "")
 
 
 ## Only while there are few fields for so many people.
