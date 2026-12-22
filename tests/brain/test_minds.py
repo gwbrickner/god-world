@@ -84,7 +84,7 @@ def test_an_unknown_villager_has_an_empty_mind():
 
 def test_it_does_not_wait_for_the_model():
     class Stuck(LLM):
-        async def ask(self, messages, schema, max_tokens=MAX_TOKENS):
+        async def ask(self, messages, schema, max_tokens=MAX_TOKENS, can_wait=False):
             await asyncio.Event().wait()
 
     with TestClient(create_app(Config(), Stuck())) as client, client.websocket_connect("/v1/sim") as sim:

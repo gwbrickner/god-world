@@ -6,6 +6,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from godworld_brain.llm import DEFAULT_PATIENT_SECONDS, DEFAULT_TIMEOUT_SECONDS
 from godworld_brain.memory import MemoryRules
 
 DEFAULT_HOST = "127.0.0.1"
@@ -33,6 +34,8 @@ class Config:
     port: int = DEFAULT_PORT
     llama_url: str = DEFAULT_LLAMA_URL
     queue_limit: int = DEFAULT_QUEUE_LIMIT
+    timeout: float = DEFAULT_TIMEOUT_SECONDS
+    patient_timeout: float = DEFAULT_PATIENT_SECONDS
     memory_db: Path = field(default_factory=default_memory_db)
     memory_rules: MemoryRules = MemoryRules()
     thought_log: Path = field(default_factory=default_thought_log)
@@ -69,6 +72,18 @@ def load(args: Sequence[str], env: Mapping[str, str]) -> Config:
         help="thoughts that can wait before the least important are dropped (GODWORLD_QUEUE_LIMIT)",
     )
     parser.add_argument(
+        "--timeout",
+        type=_seconds,
+        default=env.get("GODWORLD_LLM_TIMEOUT", str(DEFAULT_TIMEOUT_SECONDS)),
+        help="seconds an answer may take that somebody waits for, such as to a command (GODWORLD_LLM_TIMEOUT)",
+    )
+    parser.add_argument(
+        "--patient-timeout",
+        type=_seconds,
+        default=env.get("GODWORLD_LLM_PATIENT_TIMEOUT", str(DEFAULT_PATIENT_SECONDS)),
+        help="the same for what nobody waits for, such as plans and news (GODWORLD_LLM_PATIENT_TIMEOUT)",
+    )
+    parser.add_argument(
         "--memory-db",
         type=Path,
         default=env.get("GODWORLD_MEMORY_DB") or default_memory_db(),
@@ -89,6 +104,13 @@ def _limit(text: str) -> int:
     if limit < 1:
         raise argparse.ArgumentTypeError("at least 1 thought has to fit")
     return limit
+
+
+def _seconds(text: str) -> float:
+    seconds = float(text)
+    if not 0 < seconds < float("inf"):
+        raise argparse.ArgumentTypeError(f"{text} isn't a time in seconds")
+    return seconds
 
 
 def _port(text: str) -> int:

@@ -1313,7 +1313,9 @@
         "bad_from",
         "gone_below",
         "clear_minutes",
-        "clear_by"
+        "clear_by",
+        "cat_catches",
+        "cat_learns_days"
       ],
       "description": "phase 7.5 (#319, decision 0046): each store has a rat level, 0 to 1, that moves once a day with how much food it holds. Placeholders.",
       "properties": {
@@ -1381,6 +1383,18 @@
           "minimum": 0,
           "maximum": 1,
           "description": "taken off the level"
+        },
+        "cat_catches": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "#494: the share of the rats a cat catches each day, once it has learned"
+        },
+        "cat_learns_days": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 400,
+          "description": "#494: how long that takes"
         }
       }
     },
@@ -2954,7 +2968,8 @@
         "treasure_chance",
         "told_chance",
         "found_within",
-        "calm_days"
+        "calm_days",
+        "guard_after"
       ],
       "description": "phase 7.5 (#347, his idea of a goose mafia): one wild flock that takes small things to a hidden nest, and gets bolder until someone finds it. Never the last food. Placeholders.",
       "properties": {
@@ -3019,6 +3034,12 @@
           "minimum": 0,
           "maximum": 400,
           "description": "the flock stays away after that"
+        },
+        "guard_after": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "description": "#494: after so many thefts in a season somebody stands guard"
         }
       }
     },
