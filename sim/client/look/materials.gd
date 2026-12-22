@@ -20,7 +20,7 @@ var paints := Paints.new(palette)
 
 var _effects: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(EFFECTS))
 var _ground: ShaderMaterial
-var _carpet: ShaderMaterial
+var _carpets: Dictionary[bool, ShaderMaterial] = {}  # high and low grass
 var _water: ShaderMaterial
 var _growing: ShaderMaterial
 var _smoke: ShaderMaterial
@@ -67,12 +67,12 @@ func ground() -> ShaderMaterial:
 
 
 ## The thick grass that stands on it, close to the camera.
-func carpet() -> ShaderMaterial:
-	if _carpet == null:
-		_carpet = ShaderMaterial.new()
-		_carpet.shader = load("res://client/look/shaders/carpet.gdshader")
+func carpet(is_low := false) -> ShaderMaterial:
+	if is_low not in _carpets:
+		_carpets[is_low] = ShaderMaterial.new()
+		_carpets[is_low].shader = load("res://client/look/shaders/carpet.gdshader")
 		color_ground()
-	return _carpet
+	return _carpets[is_low]
 
 
 ## The sea. Its colours are the look test's, and the same in every season.
@@ -95,9 +95,7 @@ func wet_sand() -> Color:
 
 ## The season has changed: the ground and its grass always have the same colours.
 func color_ground() -> void:
-	for paint: ShaderMaterial in [_ground, _carpet]:
-		if paint == null:
-			continue
+	for paint: ShaderMaterial in [ground()] + _carpets.values():
 		for key: String in ["grass", "near_hills"]:
 			paint.set_shader_parameter(key, palette.color(key))
 		paint.set_shader_parameter("path_color", palette.color("path"))
@@ -105,13 +103,23 @@ func color_ground() -> void:
 		paint.set_shader_parameter("stone_color", palette.color("stone"))
 		var meadow := palette.color("grass").lerp(palette.color("green"), 0.42)
 		paint.set_shader_parameter("meadow", meadow)
+		paint.set_shader_parameter(
+			"straw", palette.color("roof").lerp(palette.color("green"), 0.26)
+		)
 
 
 ## Where people walk, and where it's shady (worn.gd).
 func mark_ground(marks: Texture2D, reach: float) -> void:
-	for paint: ShaderMaterial in [ground(), carpet()]:
+	for paint: ShaderMaterial in [ground()] + _carpets.values():
 		paint.set_shader_parameter("marks_map", marks)
 		paint.set_shader_parameter("marks_area", Vector3(0.0, 0.0, reach))
+
+
+## Drifts of flowers, which only the ground shows from far away. The picture has their colours,
+## each as strong as they stand there, and `reach` is how wide it lies in metres.
+func mark_flowers(drifts: Texture2D, reach: float) -> void:
+	ground().set_shader_parameter("flower_map", drifts)
+	ground().set_shader_parameter("flower_area", reach)
 
 
 ## Soft puffs that rise from a chimney. The shader moves them. `start` is from 0 to 1, so that

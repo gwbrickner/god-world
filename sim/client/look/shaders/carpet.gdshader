@@ -23,6 +23,8 @@ uniform float spacing = 0.3;
 uniform float reach = 22.0;
 // How much of it there is in this season, and the strength from effects.json.
 uniform float share = 1.0;
+// 1 for the low, dense grass right in front of the camera. It has no gaps.
+uniform float closed = 0.0;
 
 varying vec3 world;
 varying float tip;
@@ -40,27 +42,31 @@ void vertex() {
 	float taken = min(texture(taken_map, at / taken_area + 0.5).r * 255.0, 1.0);
 	// Clumps of different height, with calmer grass between them.
 	float clump = patches(vec3(at.x * 0.62, 4.0, at.y * 0.62));
-	float shown = step(c, (0.30 + 0.70 * smoothstep(0.34, 0.60, clump)) * share);
+	float shown = step(c, max(closed, 0.30 + 0.70 * smoothstep(0.34, 0.60, clump)) * share);
 	float far = length(vec3(at.x, camera_at.y - 1.0, at.y) - vec3(camera_at.x, 0.0, camera_at.z)) / reach;
 	float size = shown * (1.0 - smoothstep(0.35, 1.0, far + (a - 0.5) * 0.3));
 	size *= 1.0 - smoothstep(0.05, 0.60, taken);
 	size *= 1.0 - smoothstep(0.10, 0.40, marks.r);
-	size *= mix(0.60, 1.55, smoothstep(0.30, 0.72, patches(vec3(at.x * 0.23, 7.0, at.y * 0.23))));
+	size *= mix(0.60, mix(1.55, 1.10, closed), smoothstep(0.30, 0.72, patches(vec3(at.x * 0.23, 7.0, at.y * 0.23))));
 	size *= 0.70 + 0.60 * b;
 	size *= step(0.12, size);
-	float turn = c * 40.0;
-	VERTEX.xz = mat2(vec2(cos(turn), sin(turn)), vec2(-sin(turn), cos(turn))) * VERTEX.xz;
-	NORMAL = normalize(vec3(VERTEX.x * 1.6, 1.0, VERTEX.z * 1.6));
-	tip = UV.y;
-	tone = a;
-	shade = marks.g;
-	blows = gust(at) * min(wind * 4.0, 1.0);
-	vec3 lean = vec3(0.0);
-	lean.xz = WIND_WAY * min(wind * 0.36, 0.26) * leaning(at, blows) * tip * tip;
-	lean.y = -length(lean.xz) * 0.35 * tip;  // it bends, and doesn't get longer
-	float up = texture(height_map, (at / height_area + 0.5) * (height_points - 1.0) / height_points + 0.5 / height_points).r;
-	world = vec3(at.x, up, at.y);
-	VERTEX = world + (VERTEX + lean) * size;
+	if (size == 0.0) {
+		VERTEX = vec3(0.0, -99.0, 0.0);
+	} else {
+		float turn = c * 40.0;
+		VERTEX.xz = mat2(vec2(cos(turn), sin(turn)), vec2(-sin(turn), cos(turn))) * VERTEX.xz;
+		NORMAL = normalize(vec3(VERTEX.x * 1.6, 1.0, VERTEX.z * 1.6));
+		tip = UV.y;
+		tone = a;
+		shade = marks.g;
+		blows = gust(at) * min(wind * 4.0, 1.0);
+		vec3 lean = vec3(0.0);
+		lean.xz = WIND_WAY * min(wind * 0.36, 0.26) * leaning(at, blows) * tip * tip;
+		lean.y = -length(lean.xz) * 0.35 * tip;  // it bends, and doesn't get longer
+		float up = texture(height_map, (at / height_area + 0.5) * (height_points - 1.0) / height_points + 0.5 / height_points).r;
+		world = vec3(at.x, up, at.y);
+		VERTEX = world + (VERTEX + lean) * size;
+	}
 }
 
 void fragment() {

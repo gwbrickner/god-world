@@ -54,7 +54,7 @@ func test_the_carpet_follows_the_camera_and_stays_away_from_buildings() -> void:
 	var carpet := _view._plants._carpet
 	assert_true(carpet.visible)
 	var middle: Vector2 = _paint().get_shader_parameter("middle")
-	assert_lt((middle * carpet.SPACING).distance_to(Vector2(20.0, -7.0)), 0.5)
+	assert_lt((middle * carpet.HIGH["spacing"]).distance_to(Vector2(20.0, -7.0)), 0.5)
 	var taken: Image = (_paint().get_shader_parameter("taken_map") as Texture2D).get_image()
 	if taken != null and not taken.is_empty():
 		var wide: float = _paint().get_shader_parameter("taken_area")
@@ -64,6 +64,29 @@ func test_the_carpet_follows_the_camera_and_stays_away_from_buildings() -> void:
 	_view._camera.position.y = 60.0
 	_view._process(0.1)
 	assert_false(carpet.visible, "nobody sees it from up there")
+
+
+func test_low_grass_closes_the_gaps_close_by() -> void:
+	_show()
+	var low := _view._library.materials().carpet(true)
+	assert_eq(low.get_shader_parameter("closed"), 1.0)
+	assert_eq(_paint().get_shader_parameter("closed"), 0.0)
+	assert_between(low.get_shader_parameter("reach"), 10.0, 14.0)
+	assert_eq(low.get_shader_parameter("share"), _paint().get_shader_parameter("share"))
+
+
+func test_drifts_of_flowers_show_from_far_away() -> void:
+	_show()
+	var bloom := _view._plants._bloom
+	var strong := 0
+	for i in bloom.get_width() * bloom.get_width():
+		strong += int(bloom.get_pixel(i % bloom.get_width(), i / bloom.get_width()).a > 0.5)
+	assert_gt(strong, 200)
+	var ground := _view._library.materials().ground()
+	assert_not_null(ground.get_shader_parameter("flower_map"))
+	assert_gt(ground.get_shader_parameter("in_bloom"), 0.5)
+	_snapshot({"time_text": "winter day 5, year 1, 12:00"})
+	assert_eq(ground.get_shader_parameter("in_bloom"), 0.0)
 
 
 func test_less_grass_in_winter_and_on_weaker_cards() -> void:

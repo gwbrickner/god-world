@@ -23,7 +23,9 @@ const CELL := 0.5
 ## How many of each there could be. Open land is calm, and the edges of the island are fuller.
 const CLUMPS := 2400
 const DRIFTS := 110
-const FLOWERS := 210
+const FLOWERS := 150
+const FLOWER_DRIFTS := 38
+const FLOWER_TRIES := 12
 const PEBBLES := 130
 const SHORE_CLUMPS := 220
 const CLOVER := 90
@@ -37,11 +39,17 @@ const LEAVES_PER_TREE := 60
 const BY_A_WALL := 260
 const BY_A_FENCE := 150
 
+## How green they stay in autumn. Otherwise grass would turn as red as the leaves.
+const LATE := {"bush": 0.55, "grass": 0.7, "tall_grass": 0.45, "dune_grass": 0.45}
 const TREE_FILES: Array[String] = ["tree", "tree_02", "tree_03"]
 const FLOWER_KINDS: Array[String] = ["daisy", "poppy", "buttercup", "daisy"]
 const ROCK_KINDS: Array[String] = ["rock", "rock_02"]
+## The colours of the flowers in the palette.
+const BLOOMS := {"daisy": "snow", "poppy": "clothes_warm", "buttercup": "lamplight"}
 const FLAT_THINGS: Array[String] = ["grass", "clover", "fallen_leaf", "dune_grass", "pebbles"]
 ## Never closer to the water's level than this.
+## The picture of the flower drifts, in pixels to a side.
+const BLOOM_WIDE := 128
 const ABOVE_SEA := 0.35
 const SHORE_FROM := 0.65
 
@@ -59,7 +67,8 @@ class Plant:
 ## Less than 1 on weaker graphics cards.
 var thickness := 1.0
 
-var _carpet := Carpet.new()
+var _carpet := Carpet.new(Carpet.HIGH)
+var _low_carpet := Carpet.new(Carpet.LOW)
 var _library: ModelLibrary
 var _hills: Hills
 var _seed := ""
@@ -82,18 +91,38 @@ var _low := PackedByteArray()  # where there's sea or beach
 var _hills_version := -1
 var _has_other_trees := false
 var _look := {}
+var _bloom: Image  # the drifts of flowers, seen from above
 var _meshes := {}
 
 
 func _init(hills: Hills) -> void:
 	_hills = hills
 	add_child(_carpet)
+	add_child(_low_carpet)
 
 
 ## The grass is thick only around the camera.
 func follow(camera: Vector3) -> void:
-	_carpet.follow(camera, _hills.height_at(camera.x, camera.z))
-	_carpet.visible = _carpet.visible and not _taken.is_empty()
+	for carpet: Carpet in [_carpet, _low_carpet]:
+		carpet.follow(camera, _hills.height_at(camera.x, camera.z))
+		carpet.visible = carpet.visible and not _taken.is_empty()
+
+
+## Whether it's open ground: no building, no path and no water.
+func is_free(at: Vector2) -> bool:
+	return not _taken.is_empty() and not _is_marked(_taken, at)
+
+
+## A flower between so many metres from there, or Vector2.INF.
+func flower_near(from: Vector2, far: Vector2, random: RandomNumberGenerator) -> Vector2:
+	var way := Vector2.from_angle(random.randf() * TAU) * random.randf_range(far.x, far.y)
+	var plants: Array = _kept.get(_square_of(from + way), [])
+	for i in mini(plants.size(), FLOWER_TRIES):
+		var plant: Plant = plants[random.randi() % plants.size()]
+		var off := plant.at.distance_to(from)
+		if plant.kind in BLOOMS and off > far.x and off < far.y:
+			return plant.at
+	return Vector2.INF
 
 
 ## Where the single trees stand.
@@ -125,6 +154,8 @@ func start(library: ModelLibrary, world: String, radius: float) -> void:
 	_to_do.clear()
 	_news = []
 	_carpet.use_materials(library.materials())
+	_low_carpet.use_materials(library.materials())
+	_bloom = Image.create_empty(BLOOM_WIDE, BLOOM_WIDE, false, Image.FORMAT_RGBA8)
 	if library.people() != null:  # the models are there
 		_thinking = WorkerThreadPool.add_task(_think_of_plants)
 
@@ -143,6 +174,7 @@ func grow(walls: Dictionary, busy: Array[Rect2], fences := {}) -> void:
 
 ## Only the squares around what's different are looked at again.
 func _hear_news() -> void:
+	_library.materials().mark_flowers(ImageTexture.create_from_image(_bloom), WIDE * CELL)
 	var walls: Dictionary = _news[0]
 	var busy: Array[Rect2] = _news[1]
 	var fences: Dictionary = _news[2]
@@ -222,7 +254,10 @@ func show_season(look: Dictionary) -> void:
 	var share := thickness
 	if _library != null:
 		share *= _library.materials().strength("plants")
-		_library.materials().carpet().set_shader_parameter("share", look["tufts"] * share)
+		for is_low: bool in [false, true]:
+			var paint := _library.materials().carpet(is_low)
+			paint.set_shader_parameter("share", look["tufts"] * share)
+		_library.materials().ground().set_shader_parameter("in_bloom", look["flowers"] * share)
 	for square: Vector2i in _drawn:
 		for many: MultiMeshInstance3D in _drawn[square]:
 			var shown := _share_of(many.get_meta("kind"), look) * share
@@ -281,6 +316,8 @@ func _think_of_plants() -> void:
 	for i in FLOWERS:
 		var kind := FLOWER_KINDS[random.randi() % FLOWER_KINDS.size()]
 		_clump(kind, _somewhere(random), random.randi_range(7, 18), 0.6, random)
+	for i in FLOWER_DRIFTS:
+		_flower_drift(_somewhere(random, 0.2), random)
 	for i in SHORE_CLUMPS:
 		var kind := "tall_grass" if i % 3 else "dune_grass"
 		_clump(kind, _somewhere(random, 0.86), random.randi_range(5, 12), 0.5, random)
@@ -338,6 +375,39 @@ func _clump(
 		_add(_plant(kind, middle + off, 0.6, 1.35, random))
 
 
+## Many flowers in a long bow, mostly of one kind.
+func _flower_drift(middle: Vector2, random: RandomNumberGenerator) -> void:
+	var most := FLOWER_KINDS[random.randi() % FLOWER_KINDS.size()]
+	var other := FLOWER_KINDS[random.randi() % FLOWER_KINDS.size()]
+	var way := Vector2.from_angle(random.randf() * TAU)
+	var long := random.randf_range(1.6, 3.6)
+	var bend := random.randf_range(-0.12, 0.12)
+	for i in int(long * 42.0):
+		var along := random.randfn(0.0, long)
+		var off := way * along + way.orthogonal() * (random.randfn(0.0, 0.8) + bend * along * along)
+		var kind := other if i % 6 == 0 else most
+		_add(_plant(kind, middle + off, 0.7, 1.4, random))
+		_paint_bloom(middle + off, kind)
+
+
+func _paint_bloom(at: Vector2, kind: String) -> void:
+	var pixel := Vector2i(((at / (WIDE * CELL) + Vector2(0.5, 0.5)) * BLOOM_WIDE).floor())
+	if not Rect2i(0, 0, BLOOM_WIDE, BLOOM_WIDE).has_point(pixel):
+		return
+	var before := _bloom.get_pixelv(pixel)
+	var color := _library.materials().palette.color(BLOOMS[kind])
+	var strong := (1.0 - before.a) * 0.4
+	_bloom.set_pixelv(
+		pixel,
+		Color(
+			before.r + color.r * strong,
+			before.g + color.g * strong,
+			before.b + color.b * strong,
+			before.a + strong
+		)
+	)
+
+
 static func _plant(
 	kind: String, at: Vector2, small: float, large: float, random: RandomNumberGenerator
 ) -> Plant:
@@ -393,6 +463,7 @@ func _mark_taken(walls: Dictionary, busy: Array[Rect2]) -> Dictionary:
 	for area: Rect2 in walls.values():
 		_mark(_taken, area)
 	_carpet.set_land(_hills, _taken, WIDE * CELL)
+	_low_carpet.set_land(_hills, _taken, WIDE * CELL)
 	return squares
 
 
@@ -462,7 +533,7 @@ func _draw_square(square: Vector2i, plants: Array) -> void:
 			drawn.visibility_range_end = FADES_AT
 		drawn.set_instance_shader_parameter("lit", 0.0)
 		drawn.set_instance_shader_parameter("sways", ModelSet.sway(kind))
-		drawn.set_instance_shader_parameter("late", 0.55 if kind == "bush" else 0.0)
+		drawn.set_instance_shader_parameter("late", LATE.get(kind, 0.0))
 		add_child(drawn)
 		_drawn.get_or_add(square, []).append(drawn)
 

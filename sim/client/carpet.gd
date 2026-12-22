@@ -6,21 +6,27 @@ extends MultiMeshInstance3D
 const Hills := preload("res://client/hills.gd")
 const Materials := preload("res://client/look/materials.gd")
 
-## Tufts to a side of the square around the camera, and the metres between them.
-const ACROSS := 160
-const SPACING := 0.27
-const BLADES := 7
+## The high grass, and the low grass that closes the gaps right in front of the camera: tufts to
+## a side of the square around the camera, and the metres between them.
+const HIGH := {
+	"across": 160, "spacing": 0.27, "blades": 7, "height": [0.13, 0.25], "wide": 0.012, "out": 0.07
+}
+const LOW := {
+	"across": 190, "spacing": 0.125, "blades": 5, "height": [0.07, 0.13], "wide": 0.020, "out": 0.10
+}
 ## From higher up than this, nobody sees it.
 const HIGHEST := 24.0
 
+var _kind: Dictionary
 var _paint: ShaderMaterial
 
 
-func _init() -> void:
+func _init(kind: Dictionary) -> void:
+	_kind = kind
 	multimesh = MultiMesh.new()
 	multimesh.transform_format = MultiMesh.TRANSFORM_3D
-	multimesh.mesh = _tuft()
-	multimesh.instance_count = ACROSS * ACROSS
+	multimesh.mesh = _tuft(kind)
+	multimesh.instance_count = kind["across"] * kind["across"]
 	for i in multimesh.instance_count:
 		multimesh.set_instance_transform(i, Transform3D.IDENTITY)
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -29,10 +35,12 @@ func _init() -> void:
 
 
 func use_materials(materials: Materials) -> void:
-	_paint = materials.carpet()
-	_paint.set_shader_parameter("across", ACROSS)
-	_paint.set_shader_parameter("spacing", SPACING)
-	_paint.set_shader_parameter("reach", ACROSS * SPACING / 2.0)
+	var is_low := _kind == LOW
+	_paint = materials.carpet(is_low)
+	_paint.set_shader_parameter("across", _kind["across"])
+	_paint.set_shader_parameter("spacing", _kind["spacing"])
+	_paint.set_shader_parameter("reach", _kind["across"] * _kind["spacing"] / 2.0)
+	_paint.set_shader_parameter("closed", float(is_low))
 	material_override = _paint
 
 
@@ -54,20 +62,26 @@ func follow(camera: Vector3, ground: float) -> void:
 	if visible:
 		var above := Vector3(camera.x, camera.y - ground, camera.z)
 		_paint.set_shader_parameter("camera_at", above)
-		_paint.set_shader_parameter("middle", (Vector2(camera.x, camera.z) / SPACING).floor())
+		_paint.set_shader_parameter(
+			"middle", (Vector2(camera.x, camera.z) / _kind["spacing"]).floor()
+		)
 
 
 ## A few bent blades that lean away from each other. UV.y is how far up a blade it is.
-static func _tuft() -> ArrayMesh:
+static func _tuft(kind: Dictionary) -> ArrayMesh:
+	var wide: float = kind["wide"]
+	var out_most: float = kind["out"]
 	var random := RandomNumberGenerator.new()
 	random.seed = 3
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in BLADES:
-		var out := Vector3.FORWARD.rotated(Vector3.UP, TAU * i / BLADES + random.randf() * 0.6)
-		var side := out.cross(Vector3.UP) * random.randf_range(0.010, 0.015)
-		var foot := out * random.randf_range(0.01, 0.07)
-		var height := random.randf_range(0.13, 0.25)
+	for i: int in kind["blades"]:
+		var out := Vector3.FORWARD.rotated(
+			Vector3.UP, TAU * i / kind["blades"] + random.randf() * 0.6
+		)
+		var side := out.cross(Vector3.UP) * wide * random.randf_range(0.8, 1.25)
+		var foot := out * out_most * random.randf_range(0.15, 1.0)
+		var height: float = random.randf_range(kind["height"][0], kind["height"][1])
 		var bend := random.randf_range(0.03, 0.10)
 		var knee := foot + out * bend * 0.35 + Vector3.UP * height * 0.6
 		var top := foot + out * bend + Vector3.UP * height

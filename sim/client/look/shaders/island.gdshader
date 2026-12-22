@@ -9,6 +9,10 @@ render_mode specular_disabled;
 uniform vec3 stone_color : source_color;
 uniform vec3 wet_sand : source_color;
 uniform float sea_level = -0.6;
+// Drifts of flowers: their colour, as strong as they stand there, and how many bloom now.
+uniform sampler2D flower_map : hint_default_transparent, filter_linear, repeat_disable;
+uniform float flower_area = 1.0;
+uniform float in_bloom = 0.0;
 
 varying vec3 world;
 varying float stroke;
@@ -53,6 +57,11 @@ void fragment() {
 	float blades = noise3(vec3(at.x * 17.0, 1.0, at.y * 11.0)) - 0.5;
 	color *= 1.0 + blades * 0.22 * (1.0 - smoothstep(7.0, 24.0, away)) * (1.0 - snow_cover);
 
+	// Flowers are too small to be seen from far away, so the ground has their colour there.
+	vec4 drift = texture(flower_map, at / flower_area + 0.5);
+	float dabs = smoothstep(0.54, 0.62, noise3(vec3(at.x * 2.7, 31.0, at.y * 2.7)));
+	drift *= dabs * in_bloom * smoothstep(14.0, 38.0, away) * (1.0 - snow_cover) * 0.8;
+	color = color * (1.0 - drift.a) + drift.rgb;
 	// Bent grass shows its light side, so gusts are seen from far away too.
 	float blows = gust(at) * min(wind * 4.0, 1.0);
 	color *= 1.0 + (blows - 0.3) * 0.09 * (1.0 - snow_cover);
