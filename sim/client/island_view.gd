@@ -8,12 +8,14 @@ const Crowd := preload("res://client/crowd.gd")
 const Daylight := preload("res://client/daylight.gd")
 const Forest := preload("res://client/forest.gd")
 const FlyCamera := preload("res://client/fly_camera.gd")
+const Gifts := preload("res://client/gifts.gd")
 const Hills := preload("res://client/hills.gd")
 const ModelLibrary := preload("res://client/model_library.gd")
 const Names := preload("res://client/names.gd")
 const People := preload("res://client/people.gd")
 const PlacedModel := preload("res://client/placed_model.gd")
 const Plants := preload("res://client/plants.gd")
+const PowerAim := preload("res://client/power_aim.gd")
 const SiteWorks := preload("res://client/site_works.gd")
 const Yard := preload("res://client/yard.gd")
 const ViewModel := preload("res://client/view_model.gd")
@@ -27,6 +29,9 @@ const PLACE_HEIGHT := 3.0
 const LOW_PLACE_HEIGHT := 1.0
 const SITE_HEIGHT := 0.2  # with nothing built yet
 const STONE := Color("b8b8b0")
+## How far he can point, and in what steps it's looked for, in metres.
+const POINTS_TO := 500.0
+const POINTS_STEP := 0.6
 const GRAVE := Vector3(0.6, ViewModel.GRAVE_HEIGHT, 0.2)
 
 ## How far away shadows are drawn, in metres, for a camera at these two heights.
@@ -63,6 +68,10 @@ var bodies: Dictionary[String, Node3D]:
 	get:
 		return _crowd.bodies
 
+## For the god's powers: what he points at, and what he gave.
+var aim := PowerAim.new()
+var gifts := Gifts.new()
+
 var _crowd: Crowd
 var _daylight: Daylight
 var _plants: Plants
@@ -96,7 +105,7 @@ func _init(model: ViewModel) -> void:
 
 
 func _ready() -> void:
-	for node: Node in [_daylight, _plants, _camera, _crowd, _alive]:
+	for node: Node in [aim, gifts, _daylight, _plants, _camera, _crowd, _alive]:
 		add_child(node)
 
 
@@ -127,6 +136,7 @@ func _process(delta: float) -> void:
 		_drawn_snapshot_version = _model.snapshot_version
 		_show_states()
 		_show_flower_boxes()
+	gifts.show_gifts(_model, _library)
 	_plant()
 	_plants.follow(_camera.position)
 	fit_shadows(_daylight.sun(), _camera.position.y)
@@ -137,7 +147,9 @@ func _process(delta: float) -> void:
 	_alive.go(delta, _model, _daylight.look, _crowd.seen_at(), _crowd.sizes())
 	if is_inside_tree():
 		var is_on_panel := get_viewport().gui_get_hovered_control() != null
-		show_names(Vector2.INF if is_on_panel else get_viewport().get_mouse_position())
+		var mouse := Vector2.INF if is_on_panel else get_viewport().get_mouse_position()
+		show_names(mouse)
+		gifts.show_names(mouse, _camera)
 
 
 ## Close by, shadows have to reach people's feet, so they're drawn for a small part of the
@@ -206,6 +218,71 @@ func place_at(screen_position: Vector2) -> String:
 			hit = id
 			hit_distance = from.distance_to(at)
 	return hit
+
+
+## The ground drawn at a point on the screen, or Vector3.INF where a gift can't lie: in the
+## sky, in the sea or in a building.
+func ground_at(screen_position: Vector2) -> Vector3:
+	var from := _camera.project_ray_origin(screen_position)
+	var way := _camera.project_ray_normal(screen_position)
+	var at := from
+	for i in int(POINTS_TO / POINTS_STEP):
+		var next := at + way * POINTS_STEP
+		if next.y < _model.hills.height_at(next.x, next.z):
+			for n in 8:  # closer and closer to where it goes in
+				var half := (at + next) / 2.0
+				if half.y < _model.hills.height_at(half.x, half.z):
+					next = half
+				else:
+					at = half
+			return at if _is_free_ground(at) else Vector3.INF
+		at = next
+	return Vector3.INF
+
+
+func _is_free_ground(at: Vector3) -> bool:
+	if Vector2(at.x, at.z).length() > _model.island_radius:
+		return false
+	for shape: Node3D in place_shapes.values():
+		var model := shape as PlacedModel
+		if model != null and WALLS in model.parts():
+			if _ground_of(model.transform * model.walls()).has_point(Vector2(at.x, at.z)):
+				return false
+	return true
+
+
+## Who a power would be for: the villager whose name shows there, or "".
+func villager_near(screen_position: Vector2) -> String:
+	return _closest_to(screen_position)
+
+
+## Where somebody or a place is, and how much room they take, for a light around them. Whoever
+## is indoors is where their house is.
+func room_of(id: String) -> AABB:
+	var shape := _shape_of(id)
+	if shape == null:
+		return AABB()
+	if shape in bodies.values():
+		return AABB(shape.position, Gifts.PERSON)
+	var box := box_of(shape)
+	var middle := box.get_center()
+	return AABB(_model.on_ground(Vector2(middle.x, middle.z)), box.size)
+
+
+## The light of a blessing on somebody or on a place.
+func bless(id: String) -> void:
+	var shape := _shape_of(id)
+	if shape != null:
+		Gifts.bless(shape, room_of(id).size, _library)
+
+
+func _shape_of(id: String) -> Node3D:
+	var place := id
+	if id in bodies:
+		if bodies[id].visible:
+			return bodies[id]
+		place = _model.villagers[id].place
+	return place_shapes.get(place, project_shapes.get(place))
 
 
 ## The room that a drawn shape takes up on the island.

@@ -29,6 +29,8 @@ const SIGN := "Sign"
 const BOARD := "Board"
 const NOTE := "Note"
 const RIBBON := "Ribbon"
+const CARD := "Card"
+const ANSWER := "Answer"
 
 ## The frames are drawn for a big window. This much of their inner room is enough here. Paper
 ## has a line on it that text has to stay clear of.
@@ -50,6 +52,7 @@ static func theme(bigger := 1.0) -> Theme:
 	_add_buttons(made)
 	_add_fields(made)
 	_add_bars(made)
+	_add_cards(made)
 	return made
 
 
@@ -105,9 +108,12 @@ static func _add_labels(made: Theme, bigger: float) -> void:
 
 static func _add_buttons(made: Theme) -> void:
 	for kind: Array in [
-		["Button", "button", INK], [YES, "button_yes", LIGHT], [NO, "button_no", LIGHT]
+		["Button", "button", INK],
+		["OptionButton", "button", INK],
+		[YES, "button_yes", LIGHT],
+		[NO, "button_no", LIGHT]
 	]:
-		if kind[0] != "Button":
+		if kind[0] in [YES, NO]:
 			made.set_type_variation(kind[0], "Button")
 		for look: Array in [
 			["normal", ""],
@@ -123,6 +129,21 @@ static func _add_buttons(made: Theme) -> void:
 		made.set_color("font_disabled_color", kind[0], Color(kind[2], 0.5))
 
 
+## A card is a paper with a button over all of it, which only shows under the mouse.
+static func _add_cards(made: Theme) -> void:
+	made.set_type_variation(CARD, "Button")
+	var over := _flat(Color(1.0, 0.9, 0.6, 0.22), 6)
+	over.set_border_width_all(2)
+	over.border_color = Color(INK, 0.6)
+	for look: String in ["normal", "disabled", "focus"]:
+		made.set_stylebox(look, CARD, StyleBoxEmpty.new())
+	for look: String in ["hover", "pressed"]:
+		made.set_stylebox(look, CARD, over)
+	made.set_type_variation(ANSWER, "Label")
+	made.set_stylebox("normal", ANSWER, _box("paper"))
+	made.set_color("font_color", ANSWER, INK)
+
+
 static func _add_fields(made: Theme) -> void:
 	for look: String in ["normal", "focus", "read_only"]:
 		made.set_stylebox(look, "LineEdit", _box("field"))
@@ -130,6 +151,8 @@ static func _add_fields(made: Theme) -> void:
 	made.set_color("caret_color", "LineEdit", INK)
 	made.set_color("font_placeholder_color", "LineEdit", Color(INK, 0.6))
 	made.set_color("selection_color", "LineEdit", SHADE)
+	made.set_stylebox("panel", "PopupMenu", _box("field"))
+	made.set_color("font_color", "PopupMenu", INK)
 	made.set_stylebox("panel", "TabContainer", StyleBoxEmpty.new())
 	made.set_stylebox("tab_selected", "TabContainer", _box("button_down"))
 	made.set_stylebox("tab_unselected", "TabContainer", _box("button"))
