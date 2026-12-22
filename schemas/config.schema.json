@@ -47,7 +47,8 @@
     "talks",
     "happenings",
     "weather",
-    "ground"
+    "ground",
+    "drift"
   ],
   "properties": {
     "id": {
@@ -2281,6 +2282,27 @@
           "minimum": 0,
           "maximum": 100,
           "description": "how many fields have to fit on ground that high near the middle, or a new world rolls its hills again"
+        }
+      }
+    },
+    "drift": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "every_days",
+        "max_step"
+      ],
+      "description": "phase 7 (decision 0026, #293): how often and how far traits move. Placeholders.",
+      "properties": {
+        "every_days": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 28
+        },
+        "max_step": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 0.5
         }
       }
     }
