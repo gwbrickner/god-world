@@ -3,7 +3,6 @@ extends "board_test.gd"
 
 const Ideas := preload("res://ideas.gd")
 const MessageSchemas := preload("res://message_schemas.gd")
-const Orders := preload("res://orders.gd")
 const Thinking := preload("res://thinking.gd")
 
 const WINDMILL := {"title": "a windmill", "reason": "The wind never stops on the hill."}
