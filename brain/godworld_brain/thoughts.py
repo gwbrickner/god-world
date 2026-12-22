@@ -7,7 +7,7 @@ from collections.abc import Mapping
 from pathlib import Path
 from string import Template
 
-from godworld_brain import content
+from godworld_brain import content, talks
 from godworld_brain.llm import LLM, MAX_TOKENS, Failure, check_answer
 from godworld_brain.minds import NO_MINDS, Minds
 from godworld_brain.thought_log import ThoughtLog
@@ -48,8 +48,9 @@ MEETING_RULES = """
 ## Extra fields
 
 - "summary": "<what one of them told or asked the other, as gossip in the past tense, at most 100 characters>".
-  Name one concrete thing: something they remember, or how hungry, tired or lonely one of them is.
-  Start with a first name. Don't say that they talked or where, and don't make up events.
+  Name one concrete thing. What's on their minds: $topic. Or something that one of them remembers.
+  Only an urgent need is worth mentioning. Start with a first name. Don't say that they talked or where, and
+  don't make up events.
 - "tone": "<warm, neutral or tense>", which is how $name and $partner got along this time.
   Friends are mostly warm. Rivals are mostly tense: they complain, blame or mock.
 """
@@ -141,12 +142,15 @@ async def think(request: dict, llm: LLM, thought_log: ThoughtLog | None = None, 
     """
     kind = request["trigger"]["kind"]
     everyone = []
-    if kind == "meeting":
-        everyone = [request["villager"], *request.get("others", [])]
-    elif kind in ("morning_plan", "evening_reflection", "idea"):
+    if kind in ("morning_plan", "evening_reflection", "idea"):
         everyone = [request["villager"]]
     factor = content.load_deep_factor() if request.get("depth") == "deep" else 1
     memories = {villager["id"]: minds.memories(villager["id"], kind, factor) for villager in everyone}
+    to_tell = talks.to_tell(request, minds) if kind == "meeting" else {}
+    if kind == "meeting":
+        memories = {villager_id: [m.text for m in told] for villager_id, told in to_tell.items()}
+        # A replay of the log has its topic already.
+        request = {"topic": talks.topic(request, to_tell, minds)} | request
     reflection = minds.reflection(request["villager"]["id"])
     messages = [{"role": "user", "content": build_prompt(request, memories, reflection)}]
     reply = await llm.ask(messages, answer_schema(request), MAX_TOKENS * factor)
@@ -167,6 +171,8 @@ async def think(request: dict, llm: LLM, thought_log: ThoughtLog | None = None, 
         answer = {name: value for name, value in answer.items() if value or name not in ("then", "propose")}
         if "request_id" in answer.get("propose", {}):
             answer["back"] = answer.pop("propose")
+    if kind == "meeting":
+        talks.keep_told(request, to_tell, minds)
     minds.keep_thought(request["villager"]["id"], answer["reason"])
     return _response(request, "ok") | answer
 
@@ -231,6 +237,7 @@ def build_prompt(request: dict, memories: Mapping[str, list[str]] | None = None,
 
     `memories` are those of everyone it's about, by villager id. `reflection` is the villager's last one.
     """
+    kind = request["trigger"]["kind"]
     villager = request["villager"]
     situation = request["situation"]
     if request["trigger"]["kind"] == "idea":
@@ -245,7 +252,7 @@ def build_prompt(request: dict, memories: Mapping[str, list[str]] | None = None,
         skills=_numbers(villager["skills"]),
         trust=f"{villager['trust']:.2f}",
         fear=f"{villager['fear']:.2f}",
-        needs=_needs_in_words(villager["needs"]),
+        needs=_needs_in_words(talks.needs_for_talk(villager["needs"]) if kind == "meeting" else villager["needs"]),
         time_text=situation["time_text"],
         weather=f"- Weather: {situation['weather']}\n" if "weather" in situation else "",
         place=villager["place"],
@@ -336,7 +343,9 @@ def _extra_rules(request: dict) -> str:
         return REFLECTION_RULES
     if kind == "meeting":
         partners = " and ".join(other["name"] for other in request.get("others", []))
-        return Template(MEETING_RULES).substitute(name=request["villager"]["name"], partner=partners or "the other")
+        return Template(MEETING_RULES).substitute(
+            name=request["villager"]["name"], partner=partners or "the other", topic=request.get("topic", "their day")
+        )
     return ""
 
 
@@ -382,7 +391,7 @@ def _people(request: dict, memories: Mapping[str, list[str]]) -> str:
     for other in request.get("others", []):
         text += f"\n## {other['name']}\n\n- Traits: {_numbers(other['traits'])}\n"
         if "needs" in other:
-            text += f"- Needs: {_needs_in_words(other['needs'])}\n"
+            text += f"- Needs: {_needs_in_words(talks.needs_for_talk(other['needs']))}\n"
         text += f"- {villager['name']} and {other['name']} {_feeling(other['relationship'])}.\n"
         shared = memories.get(villager["id"], [])
         text += _memory_section(other["name"], [m for m in memories.get(other["id"], []) if m not in shared])
