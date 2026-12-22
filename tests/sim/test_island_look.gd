@@ -195,3 +195,13 @@ func test_night_falls_softly_in_fast_speed() -> void:
 	_model.time_text = "summer day 1, year 1, 23:00"
 	_view._process(0.1)
 	assert_between(_view._darkness, 0.01, 0.2)
+
+
+func test_shadows_are_fine_close_by_and_reach_far_from_above() -> void:
+	var sun: DirectionalLight3D = autofree(DirectionalLight3D.new())
+	IslandView.fit_shadows(sun, 3.0)
+	assert_eq(sun.directional_shadow_max_distance, 80.0)
+	assert_almost_eq(sun.shadow_normal_bias, 1.0, 0.001)
+	assert_almost_eq(sun.shadow_bias, 0.05, 0.001)
+	IslandView.fit_shadows(sun, 45.0)
+	assert_gt(sun.directional_shadow_max_distance, 180.0, "as the app opens")
