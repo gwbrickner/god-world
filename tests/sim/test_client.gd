@@ -23,6 +23,7 @@ var _client: Client
 
 
 func before_each() -> void:
+	DirAccess.remove_absolute(SETTINGS)  # a client writes it when it goes, after after_each()
 	_speed = Speed.new({"idle": 15, "normal": 5, "fast": 0.8})
 	_world = NewWorld.create(Content.load_object("config", "world"))
 	_world.self_build.is_on = false

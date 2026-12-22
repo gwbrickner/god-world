@@ -27,11 +27,6 @@ uniform vec3 sun_direction = vec3(0.0, 1.0, 0.0);
 // 0 is a clear day, 1 one low lid of cloud.
 uniform float overcast = 0.0;
 uniform float stars = 0.0;
-// How high up the sky has its deeper colour.
-uniform float top_height = 0.75;
-// How much of a dark bank of storm clouds stands low over the sea, away from the sun.
-uniform float storm_bank = 0.0;
-uniform vec3 bank_color : source_color;
 
 // How far outside the cloud's edge a point is, and how far up inside it.
 vec2 cloud(vec2 p) {
@@ -51,7 +46,7 @@ void sky() {
 		COLOR = mix(shade_from_below, shade_from_above, smoothstep(-0.6, 0.5, EYEDIR.y));
 	} else {
 		float up = clamp(EYEDIR.y, 0.0, 1.0);
-		vec3 color = mix(sky_color, top_color, smoothstep(0.0, top_height, up));
+		vec3 color = mix(sky_color, top_color, smoothstep(0.0, 0.75, up));
 		float toward_sun = max(dot(EYEDIR, sun_direction), 0.0);
 		color = mix(color, glow_color, 0.55 * pow(toward_sun, 5.0) * (1.0 - overcast) * (1.0 - 0.75 * stars));
 		// A few big stars, and a round moon.
@@ -77,26 +72,6 @@ void sky() {
 				vec3 body = mix(mix(sky_color, cloud_color, 0.42), cloud_color, lit);
 				color = mix(color, body, (1.0 - smoothstep(-0.03, 0.03, shape.x)) * 0.92 * (1.0 - overcast));
 			}
-		}
-		if (storm_bank > 0.0) {
-			float across = look.x + 24.0;
-			// Heaps on heaps, highest in the middle and lower toward the sun.
-			float top = 5.2 * exp(-pow(across / 36.0, 2.0)) - 0.6;
-			top += 2.6 * noise3(vec3(across * 0.13, 1.0, 2.0));
-			top += 1.5 * sqrt(abs(sin(across * 0.31 + 2.0 * noise3(vec3(across * 0.10, 3.0, 2.0)))));
-			top += 0.6 * sqrt(abs(sin(across * 0.93 + 1.7)));
-			float under = top - look.y;
-			// Inside it, softer heaps, each lit a little from above.
-			float folds = patches(vec3(look.x * 0.22, look.y * 0.55, 8.0));
-			vec3 body = mix(bank_color * 0.88, bank_color * 1.32, smoothstep(0.40, 0.66, folds));
-			// The low sun catches the upper edge, in some places more than in others.
-			float caught = smoothstep(0.35, 0.65, noise3(vec3(look.x * 0.30, 2.0, 6.0)));
-			float rim = 1.0 - smoothstep(0.10, 0.30 + 0.9 * caught, under + (folds - 0.5) * 0.9);
-			body = mix(body, mix(bank_color * 1.7, cloud_color, 0.35 + 0.55 * caught), rim);
-			// Rain still falls under it, far out.
-			float veil = 0.5 + 0.5 * noise3(vec3(look.x * 0.55 + look.y * 0.4, 4.0, 1.0));
-			body = mix(body, sky_color, 0.62 * veil * (1.0 - smoothstep(0.2, 2.6, look.y)));
-			color = mix(color, body, smoothstep(-0.03, 0.06, under) * storm_bank);
 		}
 		COLOR = color;
 	}
