@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/gwbrickner/god-world/schemas/messages/client/use_power.schema.json",
+  "title": "use_power (client -> sim)",
+  "description": "phase 7.6 (#326): the god uses a power. The sim answers with power_result.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "power"
+  ],
+  "properties": {
+    "power": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "description": "a file in content/powers/"
+    },
+    "at": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "x",
+        "z"
+      ],
+      "properties": {
+        "x": {
+          "type": "number",
+          "minimum": -1000,
+          "maximum": 1000
+        },
+        "z": {
+          "type": "number",
+          "minimum": -1000,
+          "maximum": 1000
+        }
+      },
+      "description": "for a power that needs a spot, in metres from the island's middle"
+    },
+    "target": {
+      "$ref": "../common.schema.json#/$defs/id",
+      "description": "for one that needs a villager or a place"
+    },
+    "count": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000,
+      "description": "gifts only, instead of the usual number"
+    }
+  },
+  "not": {
+    "required": [
+      "at",
+      "target"
+    ]
+  }
+}

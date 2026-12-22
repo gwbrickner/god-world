@@ -46,6 +46,7 @@ OVERHANG = 0.6
 MEADOW = ["grass", "grass_02", "grass_03", "ground_tuft", "fern", "fern_02", "roots", "roots_02", "moss", "moss_02"]
 FLOWERS = ["daisy", "poppy", "buttercup", "daisies", "poppies", "buttercups", "cornflowers", "yarrow"]
 LITTER = ["leaf_drift", "fallen_branch", "toadstools"]
+ALIVE = ["butterfly", "sparrow"]
 # How many columns a UV counts in, whatever the palette has by now: COLUMNS in kit.py.
 COLUMNS = 180
 
@@ -120,7 +121,7 @@ def model(request) -> tuple[str, dict, Model]:
     return name, KNOWN[base_name(name)], Model(request.param)
 
 
-@pytest.mark.parametrize("name", MEADOW + FLOWERS + LITTER)
+@pytest.mark.parametrize("name", MEADOW + FLOWERS + LITTER + ALIVE)
 def test_what_grows_is_drawn_in_one_go(name):
     made = Model(MODELS / f"{name}.glb")
     assert [len(made.primitives(mesh)) for mesh in made.meshes] == [1]
@@ -342,6 +343,7 @@ def test_movement(doing):
         "eyes_shut",
         "misses",
         "grown",
+        "leans",
         "moments",
     }
     assert 0.5 <= move["seconds"] <= 8.0
@@ -374,6 +376,13 @@ GESTURE_WORDS = (
 
 def test_every_gesture_is_there():
     assert list(GESTURES) == GESTURE_WORDS
+
+
+def test_long_tools_lean_while_walking():
+    """Upright they'd go through a cape. A basket hangs, and is fine as it is."""
+    assert [doing for doing, move in MOVES.items() if move.get("leans")] == ["walk"]
+    tools = {trade["tool"] for trade in PEOPLE["trades"].values()} - {"", "basket"}
+    assert tools <= set(PEOPLE["leans"])
 
 
 def test_kiss_and_propose_are_not_for_children():

@@ -50,9 +50,26 @@ LOOK = [
     "shaders/smoke.gdshader",
     "shaders/flame.gdshader",
     "shaders/motes.gdshader",
+    "shaders/butterfly.gdshader",
+    "shaders/bird.gdshader",
+    "shaders/firefly.gdshader",
+    "shaders/footprint.gdshader",
+    "shaders/water.gdshader",
+    "shaders/ring.gdshader",
+    "shaders/traces.gdshaderinc",
+    "small_life.gd",
+    "flock.gd",
+    "footprints.gd",
+    "water.gd",
     "fire.gd",
     "blessing.gd",
     "landing.gd",
+    "ray.gd",
+    "healing.gd",
+    "glimmer.gd",
+    "shaders/ray.gdshader",
+    "shaders/healing.gdshader",
+    "shaders/glimmer.gdshader",
     "big_days.json",
     "frames.gd",
     "portrait.gd",
@@ -73,6 +90,8 @@ COVER += ["grass_02", "grass_03", "ground_tuft", "fern", "fern_02", "roots", "ro
 COVER += ["daisies", "poppies", "buttercups", "cornflowers", "yarrow"]
 COVER += ["leaf_drift", "fallen_branch", "toadstools"]
 COVER += ["dune_grass", "pebbles"]
+# Small animals, drawn the same way (small_life.gd and flock.gd).
+COVER += ["butterfly", "sparrow"]
 OTHERS += ["long_table", "long_bench", "stage", "candles", "bouquet"]
 # Models have the name of their content file, except for these.
 OTHER_NAMES = {"lamp_oil": "oil", "pen": "animal_pen"}
@@ -91,6 +110,11 @@ CLASSES = {
     "Lead": "lead",
     "Mood": "mood",
     "Scaffolding": "scaffolding",
+    "SmallLife": "small_life",
+    "Flock": "flock",
+    "Footprints": "footprints",
+    "Water": "water",
+    "Ray": "ray",
 }
 # What the god sends down.
 OTHERS += ["gift_crate", "gift_sack", "gift_bundle"]

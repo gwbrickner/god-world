@@ -36,7 +36,9 @@
         "families",
         "techs",
         "happenings",
-        "ground"
+        "ground",
+        "use_power",
+        "power_result"
       ]
     },
     "id": {

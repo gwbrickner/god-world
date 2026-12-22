@@ -120,10 +120,16 @@ With 30 different houses, an earlier version of this village took the same time.
 | `mood.gd` | Season, weather and time of day: numbers and colours that blend |
 | `paints.gd` | The two materials everything shares, and the palette texture they read |
 | `scaffolding.gd` | Puts scaffolding along the sides of a building |
+| `small_life.gd` | Butterflies and fireflies, and which small life is out at what season, hour and weather |
+| `flock.gd` | Small birds that hop, peck, and fly to another place when somebody comes near |
+| `water.gd`, `shaders/water.gdshader` | The sea of the game: waves, foam, glitter, and rings around posts |
+| `footprints.gd` | Prints in snow, mud and sand that fill up again |
+| `shaders/traces.gdshaderinc` | Puddles, for the shader of any ground |
+| `life_show.gd` | All of these in one scene, and their check |
 | `weather_fall.gd` | Rain, snow, petals and falling leaves |
 | `scatter.gd` | Where the grass, flowers, bushes and stones go |
 | `shapes.gd` | The ground's shape |
-| `models/` | The models: a `.py` script makes each `.glb`, from the parts in `kit.py`. `shell.py` has walls, roofs, doors and windows for every building. `house.py`, `works.py` (store, workshop, bakery, rack), `land.py` (field, pen, building site, scaffolding) and `places.py` (well, graves, monument) use them. `age.py` makes what the years do to a house, and `stocks.py` what a store has piled up around it. `nature.py` makes the places where people gather, `shore.py` the wreck, the boat and crates, `animals.py` the animals, and `items.py` small things. `cover.py` and `meadow.py` make what grows and lies on the ground, each one small mesh that the game draws many times. `people.py` makes the villagers |
+| `models/` | The models: a `.py` script makes each `.glb`, from the parts in `kit.py`. `shell.py` has walls, roofs, doors and windows for every building. `house.py`, `works.py` (store, workshop, bakery, rack), `land.py` (field, pen, building site, scaffolding) and `places.py` (well, graves, monument) use them. `age.py` makes what the years do to a house, and `stocks.py` what a store has piled up around it. `nature.py` makes the places where people gather, `shore.py` the wreck, the boat and crates, `animals.py` the animals, and `items.py` small things. `life.py` makes the butterfly and the sparrow, which are drawn many at once too. `cover.py` and `meadow.py` make what grows and lies on the ground, each one small mesh that the game draws many times. `people.py` makes the villagers |
 | `models/models.json` | What each model is, for the check |
 | `shaders/` | The painted feel (`paint.gdshaderinc`), shared by the models and the ground, the sky, and the beach and the sea |
 | `shots/` | The latest pictures |
@@ -249,6 +255,26 @@ one on every body: no feet in the ground, no jump at the end, and hands that get
 It also cuts every movement off and goes on with every other one, and tries slopes and steps. What
 goes through what is for `checks/through.py`, which says at its top how to run it.
 
+## Small life, water and traces
+
+`godot --path art/look_test res://life.tscn` shows all of it: R for rain, N for night, W for winter.
+Without a window (`--headless ... --quit-after 5`) it checks that birds never jump or go into the
+ground, and that there are never more than two kinds at once. How each one is used stands at the top
+of its script. In short:
+
+- **Each kind is one mesh, one material and one draw,** and has no meaning for the game. The graphics
+  card moves butterflies and fireflies by itself. Only birds and prints need a script.
+- **What's out** says `SmallLife.who(season, minute, weather, is_fast)`. Give that to `show()` every
+  frame, and to the flocks as `is_out`. Everything comes and goes over 4 seconds. In fast time
+  and in the rain nothing is out.
+- **Few of them:** 3 or 4 butterflies for a drift of flowers, a flock of 4 or 5 birds with 3 or
+  more places to fly between. Put them on open ground, not inside a house.
+- **Water** finds the shore by itself, from the depth of the picture. It needs `recolor()` when the
+  season changes, and `shine()` for the sun: 1 on a clear day, 0 at night and under clouds.
+- **Puddles** are drawn by the ground's own shader. `level` should rise in the rain and sink slowly
+  afterwards.
+- **Prints** need somebody's place now and then, and how soft it is there: 1 in snow and mud.
+
 ## Gestures
 
 A gesture is short, plays once on top of what somebody is doing, and then they go on. The words are
@@ -324,7 +350,10 @@ is the third seat on the third thing, and `spot` says where that is.
 `-- --day=festival --shots=festival` saves `shots/festival.jpg`, and it's the same with `wedding` and
 `funeral`. `--look=summer,clear,night` changes the hour, and `--rolling` makes the ground roll.
 
-## A gift, or a blessing
+## Gifts, blessings and healing
+
+**Whatever the god does comes with the same soft light from above (`ray.gd`)**, so people learn what it
+means: on a gift, on a blessing, and on somebody who gets well.
 
 ```gdscript
 var gift := _models.place(self, "gift_crate", spot, turn)     # or "gift_sack", or "gift_bundle"
@@ -334,16 +363,27 @@ BigDays.show_only(gift, ["open", "food"])                     # later: or "wood"
 
 var blessing := Blessing.new(_palette, Vector3(0.7, 1.2, 0.7))   # as wide, high and deep as what's blessed
 person.add_child(blessing)                                       # it takes itself away
+
+person.add_child(Healing.new(_palette, 1.1))                     # somebody gets well; 1.1 is how high they are
+
+var glimmer := Glimmer.new(_palette, Vector3(7.0, 0.8, 6.0))     # as long as a field or a site stays blessed
+field.add_child(glimmer)
+glimmer.end()                                                    # it fades and takes itself away
 ```
 
 - **All three gifts** have the same sign, a red ribbon and a small sun, so people know who sent them.
   The sun glows a little in the dark. Every gift can hold every kind of thing.
 - **A landing** takes 2.6 seconds. The gift touches the ground after 0.8, gives a little, blows some
-  dust away, and stands exactly where it was put. People nearby can `look_up` meanwhile.
+  dust away, and stands exactly where it was put. People nearby can `look_up` meanwhile. In winter it blows
+  up snow, and wet ground gives hardly any dust.
 - **A blessing** takes 5 seconds: the light comes, small lights rise, and it goes. Around a person or a
   house the lights rise beside them, over a field everywhere. It never flashes and has no lamp of its
   own. For a field, give its size and a height of 0.9.
-- Both go by real seconds. In fast speed the game can leave them out.
+- **Healing** takes 4.5 seconds: small green-gold lights and a few petals go round somebody from their feet
+  to over their head. It goes with them when they walk.
+- **What stays** (`glimmer.gd`): 5 to 14 small lights come up now and then for as long as the blessing
+  lasts. Quiet enough to forget about, and only drawn within 60 metres.
+- All of them go by real seconds. In fast speed the game can leave them out.
 - `stop_at(seconds)` holds one moment for a picture.
 
 `-- --day=gifts --shots=gifts` saves `shots/gifts.jpg`.
@@ -406,6 +446,9 @@ one of `berries`, `nuts`, `mushrooms`, `fish`, `crops` or `meat`.
 uv run python art/look_test/ui/draw.py
 godot --headless --path art/look_test --import
 ```
+
+Icons in `powers/` are named after the files in `content/powers`: a crate with a red ribbon is a gift, and
+the sun from above is a blessing. `omen` and `dream` wait for their files.
 
 A new icon also needs `svg/scale=2.0` and `mipmaps/generate=true` in its `.import` file, here and in
 the game, so that it's sharp when it's large and calm when it's small.

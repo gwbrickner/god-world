@@ -1,0 +1,10 @@
+{
+  "id": "gift_tools",
+  "label": "Gift of tools",
+  "line": "Leaves tools at a spot, and people bring them to a store.",
+  "needs": "spot",
+  "dangerous": false,
+  "gives": {
+    "tool": 3
+  }
+}

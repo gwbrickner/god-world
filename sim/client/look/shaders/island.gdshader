@@ -5,6 +5,7 @@ render_mode specular_disabled;
 
 #include "meadow.gdshaderinc"
 #include "wind.gdshaderinc"
+#include "traces.gdshaderinc"
 
 uniform vec3 stone_color : source_color;
 uniform vec3 wet_sand : source_color;
@@ -12,9 +13,10 @@ uniform float sea_level = -0.6;
 // Drifts of flowers: their colour, as strong as they stand there, and how many bloom now.
 uniform sampler2D flower_map : hint_default_transparent, filter_linear, repeat_disable;
 uniform float flower_area = 1.0;
-// How much water still stands on the ground from the last rain, and the sky in it.
+// How much rain stands on it: from 0, dry, to 1, after a long rain.
 uniform float puddles = 0.0;
-uniform vec3 puddle_sky : source_color;
+
+global uniform vec4 day_light : source_color;
 uniform float in_bloom = 0.0;
 
 varying vec3 world;
@@ -96,17 +98,14 @@ void fragment() {
 	float edge = smoothstep(0.22, 0.34, trail) * (1.0 - smoothstep(0.62, 0.80, trail));
 	float lies = stone.x * edge * (1.0 - smoothstep(14.0, 30.0, away)) * (1.0 - snow_cover);
 	color = mix(color, mix(stone_color, path_color, 0.45) * stone.y, lies * 0.85);
-	// Puddles, where feet have pressed the ground down. They dry up from the edge.
-	float hollow = patches(vec3(at.x * 0.55, 33.0, at.y * 0.55)) + 0.05 * smoothstep(0.5, 0.9, trail);
-	float rim = mix(0.86, 0.675, puddles);
-	float pool = smoothstep(rim, rim + 0.015, hollow) * smoothstep(0.30, 0.42, trail) * step(0.02, puddles) * (1.0 - snow_cover);
-	float bank = smoothstep(rim - 0.05, rim, hollow) * smoothstep(0.30, 0.42, trail) * step(0.02, puddles);
-	color *= 1.0 - 0.22 * bank * (1.0 - snow_cover);
-	float shine = smoothstep(0.35, 0.65, noise3(vec3(at.x * 0.8, TIME * 0.12, at.y * 2.2)));
-	color = mix(color, mix(puddle_sky * 0.72, puddle_sky, shine), pool * 0.80);
 	color *= 1.0 - 0.14 * wet;
 	color += ripples(at) * wet * (1.0 - smoothstep(8.0, 26.0, away)) * 0.16;
 	color *= mix(vec3(1.0), vec3(0.42, 0.53, 0.64), pow(marks.g, 1.4));
+
+	vec3 look = normalize((INV_VIEW_MATRIX * vec4(VERTEX, 0.0)).xyz);
+	float level = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;
+	vec3 mirrored = day_light.rgb * vec3(0.62, 0.76, 0.88);
+	color = puddled(color, at, puddles * (1.0 - snow_cover) * (1.0 - shore), level, on_path, mirrored, look, wet, TIME, away);
 
 	ALBEDO = clouded(weathered(color, 1.0), at);
 	ROUGHNESS = 1.0;

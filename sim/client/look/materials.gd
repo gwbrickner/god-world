@@ -21,7 +21,6 @@ var paints := Paints.new(palette)
 var _effects: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(EFFECTS))
 var _ground: ShaderMaterial
 var _carpets: Dictionary[String, ShaderMaterial] = {}  # by the name in carpet.gd
-var _water: ShaderMaterial
 var _puddles := 0.0
 var _parched := 0.0
 var _growing: ShaderMaterial
@@ -43,7 +42,6 @@ func strength(effect: String) -> float:
 ## For weaker graphics cards: `shares` says how much of each effect is left.
 func thin(shares: Dictionary) -> void:
 	less = shares
-	water().set_shader_parameter("lively", strength("water"))
 
 
 ## For a mesh's surface, by the name its material has in the model.
@@ -78,20 +76,6 @@ func carpet(kind := "high") -> ShaderMaterial:
 	return _carpets[kind]
 
 
-## The sea. Its colours are the look test's, and the same in every season.
-func water() -> ShaderMaterial:
-	if _water == null:
-		_water = ShaderMaterial.new()
-		_water.shader = load("res://client/look/shaders/water.gdshader")
-		_water.set_shader_parameter("shallow", palette.color("clothes_cool-light"))
-		_water.set_shader_parameter("deep", palette.color("clothes_cool").darkened(0.06))
-		_water.set_shader_parameter("wet_sand", wet_sand())
-		_water.set_shader_parameter("foam", palette.color("snow"))
-		_water.set_shader_parameter("glint", palette.color("lamplight-light"))
-		_water.set_shader_parameter("lively", strength("water"))
-	return _water
-
-
 func wet_sand() -> Color:
 	return palette.color("path").lerp(palette.color("timber"), 0.34)
 
@@ -102,7 +86,6 @@ func color_ground() -> void:
 		for key: String in ["grass", "near_hills"]:
 			paint.set_shader_parameter(key, palette.color(key))
 		paint.set_shader_parameter("path_color", palette.color("path"))
-		paint.set_shader_parameter("puddle_sky", palette.color("sky"))
 		paint.set_shader_parameter("wet_sand", wet_sand())
 		paint.set_shader_parameter("stone_color", palette.color("stone"))
 		var meadow := palette.color("grass").lerp(palette.color("green"), 0.42)
@@ -129,7 +112,7 @@ func leave_behind(puddles: float, parched: float) -> void:
 func _show_what_is_left() -> void:
 	for paint: ShaderMaterial in [ground()] + _carpets.values():
 		paint.set_shader_parameter("parched", _parched)
-	ground().set_shader_parameter("puddles", _puddles)
+		paint.set_shader_parameter("puddles", _puddles)
 
 
 ## Drifts of flowers, which only the ground shows from far away. The picture has their colours,

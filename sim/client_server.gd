@@ -44,6 +44,10 @@ const MAX_FAST_FORWARD_DAYS := 40
 
 const MAX_COMMAND_LENGTH := 500
 
+## The highest number a message can ask for, and the furthest spot. The rules can have less.
+const MAX_COUNT := 1000
+const MAX_METERS := 1000.0
+
 const REPLIES := ["yes", "no", "build_it"]
 
 const UPDATE_REASON := "update your client: this server speaks contract version %d"
@@ -191,6 +195,8 @@ func _handle(client: Client, text: String, world: RefCounted) -> String:
 			problem = _on_command(client, message, world)
 		"command_confirm":
 			problem = _on_command_confirm(client, message["body"])
+		"use_power":
+			problem = _on_use_power(client, message, world)
 		"request_answer":
 			problem = _on_request_answer(client, message["body"], world)
 		_:
@@ -312,6 +318,42 @@ func _on_request_answer(client: Client, body: Dictionary, world: RefCounted) -> 
 		return "bad request_answer"
 	request_answered.emit(world, body["request_id"], body["answer"])
 	return ""
+
+
+func _on_use_power(client: Client, message: Dictionary, world: RefCounted) -> String:
+	if not client.greeted:
+		return "say hello first"
+	var body: Dictionary = message["body"]
+	var known := ["power", "at", "target", "count"]
+	if (
+		not body.keys().all(func(key: String) -> bool: return key in known)
+		or not _is_id(body.get("power"))
+		or "at" in body and ("target" in body or not _is_spot(body["at"]))
+		or "target" in body and not _is_id(body["target"])
+		or "count" in body and not _is_count(body["count"])
+	):
+		return "bad use_power"
+	var result: Dictionary = world.powers.use(body, world)
+	result.merge({"re": message["id"], "power": body["power"]})
+	send(client, "power_result", result)
+	return ""
+
+
+func _is_count(value: Variant) -> bool:
+	return _is_whole_number(value) and value >= 1 and value <= MAX_COUNT
+
+
+func _is_spot(value: Variant) -> bool:
+	return (
+		value is Dictionary
+		and _has_exactly(value, ["x", "z"])
+		and _is_meters(value["x"])
+		and _is_meters(value["z"])
+	)
+
+
+func _is_meters(value: Variant) -> bool:
+	return (value is float or value is int) and absf(value) <= MAX_METERS
 
 
 ## {"all": true} or {"villagers": [at least one id, no id twice]}.

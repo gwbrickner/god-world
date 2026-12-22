@@ -372,6 +372,31 @@ func _check_gifts() -> void:
 	blessing._process(Blessing.SECONDS + 0.1)
 	if not blessing.is_queued_for_deletion():
 		push_error("a blessing has to end")
+	var healing := Healing.new(_palette, 1.1)
+	add_child(healing)
+	var ray: Ray = healing.find_children("*", "MeshInstance3D", true, false)[0]
+	var brightest := 0.0
+	var last := ray.strong
+	while not healing.is_queued_for_deletion():
+		healing._process(0.05)
+		brightest = maxf(brightest, ray.strong)
+		if absf(ray.strong - last) > 0.15:
+			push_error("the light of a healing flashes")
+		last = ray.strong
+	if brightest < 0.9 or last > 0.05:
+		push_error("the light of a healing has to come and to go")
+	# What stays on a blessed field, until the blessing is over.
+	var glimmer := Glimmer.new(_palette, Vector3(7.0, 0.8, 6.0))
+	add_child(glimmer)
+	for i in 100:
+		glimmer._process(0.1)
+	if glimmer.is_queued_for_deletion():
+		push_error("a blessed field has to go on glimmering")
+	glimmer.end()
+	for i in 100:
+		glimmer._process(0.1)
+	if not glimmer.is_queued_for_deletion():
+		push_error("the lights on a field have to go when the blessing is over")
 
 
 ## Somebody is told to do something else, twice in each movement, for every pair there is. Their

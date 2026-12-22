@@ -1,34 +1,48 @@
 shader_type spatial;
-// A small bird. Its wings beat while it flies, in short bursts with a glide between them, and
-// lie on its back when it sits. UV.x is how far out on a wing a point is, 0 on the body.
-render_mode specular_disabled, cull_disabled;
+// Small birds, drawn many at a time. flock.gd says where each one is, and this bends it:
+// INSTANCE_CUSTOM is how far its wings are up, how far they're open, and how low it pecks.
+render_mode specular_disabled;
 
-#include "paint.gdshaderinc"
-#include "world.gdshaderinc"
+const float HINGE = 0.036;
+const float SHOULDER = 0.030;
+const float WING = 0.094;
+// Legs are below this.
+const float LEGS = 0.040;
 
-uniform vec3 back : source_color;
-uniform vec3 belly : source_color;
-// 1 in the air, 0 on the ground.
-instance uniform float flying = 0.0;
-instance uniform float own = 0.0;
-
-void vertex() {
-	float burst = smoothstep(-0.35, 0.1, sin(TIME * 2.3 + own * 40.0));
-	float beat = sin(TIME * 26.0 + own * 20.0) * burst * 0.95 + 0.18;
-	float out_there = abs(VERTEX.x) * UV.x;
-	vec3 open = vec3(VERTEX.x * cos(beat * 0.8), VERTEX.y + out_there * sin(beat), VERTEX.z);
-	// Folded, a wing lies along the body and points back.
-	vec3 folded = vec3(sign(VERTEX.x) * min(abs(VERTEX.x), 0.045), VERTEX.y + 0.01, VERTEX.z + out_there * 0.75);
-	VERTEX = mix(VERTEX, mix(folded, open, flying), step(0.01, UV.x));
+vec3 turn_x(vec3 v, float a) {
+	return vec3(v.x, v.y * cos(a) - v.z * sin(a), v.y * sin(a) + v.z * cos(a));
 }
 
-void fragment() {
-	ALBEDO = weathered(mix(back, belly, COLOR.r), 1.0);
-	ROUGHNESS = 1.0;
-	SPECULAR = 0.0;
-	NORMAL = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz + NORMAL * 0.6);
+// A wing, as if it were always the one at positive x.
+vec3 bent(vec3 v, float fold, float lift) {
+	v = turn_x(v, -fold * 0.95);
+	float back = fold * 1.50;
+	v.xz = vec2(v.x * cos(back) + v.z * sin(back), v.z * cos(back) - v.x * sin(back));
+	return vec3(v.x * cos(lift) - v.y * sin(lift), v.y * cos(lift) + v.x * sin(lift), v.z);
 }
 
-void light() {
-	DIFFUSE_LIGHT += painted_light(dot(NORMAL, LIGHT), ATTENUATION, 0.5) * LIGHT_COLOR / PI;
+void moved(inout vec3 at, inout vec3 normal, vec4 own_numbers, float time) {
+	float open = own_numbers.y;
+	float side = at.x < 0.0 ? -1.0 : 1.0;
+	float far = abs(at.x) - HINGE;
+	bool is_wing = far > 0.0 && abs(at.y - WING) < 0.012;
+	if (is_wing) {
+		vec3 joint = vec3(HINGE, WING, SHOULDER);
+		vec3 from = bent(vec3(far, at.y - WING, at.z - SHOULDER), 1.0 - open, own_numbers.x * open);
+		at = joint + from + vec3(-0.004, 0.012, 0.0) * (1.0 - open);
+		at.x *= side;
+		normal = bent(vec3(normal.x * side, normal.yz), 1.0 - open, own_numbers.x * open);
+		normal.x *= side;
+	}
+	if (at.y > LEGS) {
+		vec3 hip = vec3(0.0, 0.06, 0.0);
+		at = hip + turn_x(at - hip, own_numbers.z);
+		normal = turn_x(normal, own_numbers.z);
+	} else {
+		// In the air the legs are drawn in.
+		at = mix(at, vec3(at.x * 0.6, 0.050, at.z * 0.5 - 0.02), open);
+	}
 }
+
+#define MOVED
+#include "painted.gdshaderinc"

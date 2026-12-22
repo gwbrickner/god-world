@@ -1,0 +1,9 @@
+{
+  "id": "bless_field",
+  "label": "Bless a field",
+  "line": "This year's harvest of a field is half as big again.",
+  "needs": "place",
+  "on": "field",
+  "dangerous": false,
+  "does": "bless_field"
+}

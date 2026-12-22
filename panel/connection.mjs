@@ -58,17 +58,19 @@ export class Connection {
     socket.onclose = (event) => this.#lose(socket, event.reason ?? "");
   }
 
-  /** Returns whether it was sent: nothing is before the world's welcome, or while it's away. */
+  /** Returns the message's id, or null if it wasn't sent: nothing is before the world's welcome,
+   * or while it's away. */
   send(type, body) {
-    if (!this.#isWelcomed) return false;
-    this.#send(this.#socket, type, body);
-    return true;
+    if (!this.#isWelcomed) return null;
+    return this.#send(this.#socket, type, body);
   }
 
   #send(socket, type, body) {
-    if (socket !== this.#socket) return;
+    if (socket !== this.#socket) return null;
     this.#sent += 1;
-    socket.send(JSON.stringify(envelope(type, body, this.#sent, this.#tick)));
+    const message = envelope(type, body, this.#sent, this.#tick);
+    socket.send(JSON.stringify(message));
+    return message.id;
   }
 
   #receive(socket, text) {

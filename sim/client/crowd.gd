@@ -38,6 +38,7 @@ const RUN := "B"
 const SLIDE := "C"
 const CHILDREN: Array[String] = ["small_child", "child"]
 const GETS_WET: Array[String] = ["rain", "storm"]
+const SIZES := {"small_child": 0.6, "child": 0.78}
 const NAME := "name"
 const TALK := "talk"
 const MOURN := "mourn"
@@ -124,6 +125,15 @@ func seen_at() -> Dictionary:
 	for id in bodies:
 		if bodies[id].visible:
 			found[id] = _poses[id].feet
+	return found
+
+
+## How big everybody is next to an adult, for the prints of their feet.
+func sizes() -> Dictionary:
+	var found := {}
+	for id in bodies:
+		var person := bodies[id] as Person
+		found[id] = SIZES.get(person.who["size"], 1.0) if person != null else 1.0
 	return found
 
 
