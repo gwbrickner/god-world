@@ -282,6 +282,20 @@
           "self_started": {
             "const": true,
             "description": "phase 7 (#302): villagers started it themselves. Left out when the god ordered it or granted a request."
+          },
+          "look": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 999,
+            "description": "#382: as in world_static. The finished place keeps it."
+          },
+          "cost": {
+            "$ref": "../common.schema.json#/$defs/count_map",
+            "description": "#382: all the material it takes, item -> count"
+          },
+          "delivered": {
+            "$ref": "../common.schema.json#/$defs/count_map",
+            "description": "#382: how much of it was brought so far, for the piles next to it"
           }
         }
       }

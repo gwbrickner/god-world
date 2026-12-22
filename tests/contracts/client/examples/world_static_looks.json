@@ -12,7 +12,8 @@
         "x": 0,
         "z": 0,
         "radius": 1.5,
-        "provides": []
+        "provides": [],
+        "look": 3
       },
       {
         "id": "holt_house",
