@@ -53,6 +53,14 @@
         "needs": "villager",
         "dangerous": true,
         "step": 5
+      },
+      {
+        "id": "raise_land",
+        "label": "Raise the land",
+        "line": "A soft hill grows here.",
+        "needs": "spot",
+        "reach": 8,
+        "dangerous": false
       }
     ]
   }

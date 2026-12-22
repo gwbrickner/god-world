@@ -190,6 +190,12 @@
               "nothing"
             ]
           },
+          "reach": {
+            "type": "number",
+            "minimum": 0.1,
+            "maximum": 200,
+            "description": "#331: how far around the spot it goes, in metres, for the ring clients show while he points. Only when `needs` is `spot`."
+          },
           "dangerous": {
             "type": "boolean"
           },

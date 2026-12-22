@@ -195,6 +195,6 @@ Adding an optional field isn't a breaking change. Removing or renaming a field, 
 
 #330, decision 0058. A power with a `step` (1 to 5) is a punishment. `villager_detail` has `punished` for whoever had one lately: the highest `step`, and `until_tick`, when it's forgotten. A villager in a snapshot has the step alone, as `punished`. Clients offer step 5 only for somebody who's at 4, and the sim checks it either way. `struck` is the cause of death of the last step.
 
-#331. After a power that changes the land, the sim sends the changed cells as `ground` at once and as they change, and not only at the end of the day. A cell that's water inland is a stream. A forest he planted is a place like the others.
+#331. After a power that changes the land, the sim sends the changed cells as `ground` at once and as they change, and not only at the end of the day. A cell that's water inland is a stream. A forest he planted is a place like the others. A power for a spot can have `reach` in `world_static`: how far around the spot it goes, in metres, so that the ring shows it.
 
 #341, decision 0046. Each of a snapshot's `houses` can say whether its `hearth` and its `lamp` are lit. The client draws chimney smoke and lit windows from them.
