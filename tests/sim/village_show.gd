@@ -260,6 +260,7 @@ func _ground() -> Dictionary:
 		for place: Dictionary in _model.places:
 			if place.get("building") == "house":
 				var home := Vector2(place["x"], place["z"])
+				home -= home.normalized() * 4.0  # to the door
 				var near := Geometry2D.get_closest_point_to_segment(at, Vector2.ZERO, home)
 				worn = maxf(worn, 190.0 * (1.0 - smoothstep(0.4, 1.9, at.distance_to(near))))
 		trodden.append(roundi(worn))

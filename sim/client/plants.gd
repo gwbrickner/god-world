@@ -15,9 +15,9 @@ const WIDE := 256
 const CELL := 0.5
 
 ## How many of each there could be. Open land is calm, and the edges of the island are fuller.
-const CLUMPS := 1500
-const DRIFTS := 70
-const FLOWERS := 130
+const CLUMPS := 2400
+const DRIFTS := 110
+const FLOWERS := 170
 const CLOVER := 90
 const BUSHES := 46
 const ROCKS := 30
@@ -168,7 +168,7 @@ func _think_of_plants() -> void:
 				var off := Vector2.from_angle(random.randf() * TAU) * random.randf_range(0.45, 1.5)
 				_add(_plant("grass", tree.at + off, 0.5, 1.05, random))
 	for i in CLUMPS:
-		_clump("grass", _somewhere(random), random.randi_range(6, 14), 0.34, random)
+		_clump("grass", _somewhere(random), random.randi_range(7, 15), 0.42, random)
 	for i in DRIFTS:
 		var middle := _somewhere(random, 0.4)
 		var way := Vector2.from_angle(random.randf() * TAU)
@@ -210,7 +210,7 @@ func _along_walls(id: String, walls: Rect2) -> Array:
 			3:
 				at = walls.position + Vector2(walls.size.x + out, walls.size.y * along)
 		var kind := "grass" if i % 9 else FLOWER_KINDS[random.randi() % FLOWER_KINDS.size()]
-		found.append(_plant(kind, at, 0.6, 1.0 if i % 7 else 1.6, random))
+		found.append(_plant(kind, at, 0.7, 1.3 if i % 7 else 1.9, random))
 	return found
 
 
@@ -225,7 +225,7 @@ func _clump(
 ) -> void:
 	for i in number:
 		var off := Vector2(random.randfn(0.0, spread), random.randfn(0.0, spread))
-		_add(_plant(kind, middle + off, 0.5, 1.0, random))
+		_add(_plant(kind, middle + off, 0.6, 1.35, random))
 
 
 static func _plant(
