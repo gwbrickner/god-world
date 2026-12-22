@@ -430,6 +430,17 @@
       "light"
     ]
   },
+  "shore": {
+    "kind": "land",
+    "size": [
+      60,
+      60
+    ],
+    "parts": [
+      "sand",
+      "sea"
+    ]
+  },
   "chicken": {
     "kind": "animal",
     "states": [

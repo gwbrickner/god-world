@@ -96,7 +96,8 @@ void fragment() {
 	color = mix(color, brushed(snow_color.rgb * 0.96, stroke, 0.04), snow);
 	color = weathered(color, 1.0 - 0.6 * person);
 	ALBEDO = color;
-	EMISSION = base.rgb * more.w * lamps + color * vec3(0.72, 0.84, 1.0) * moonlit * person;
+	// Lamps glow, but a yellow scarf doesn't.
+	EMISSION = base.rgb * more.w * lamps * (1.0 - person) + color * vec3(0.72, 0.84, 1.0) * moonlit * person;
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
 }

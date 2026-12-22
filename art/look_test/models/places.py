@@ -91,24 +91,22 @@ def well(folder: str) -> None:
     bucket(place, put(0.05, -0.1, 0.58, 20))
     bucket(place, put(-0.52, -0.60, 0.76, 60))
     bucket(place, put(1.32, -0.95, 0.03, -30), full=False)
-    # The roof, two rows of straw a side and a bound ridge.
-    # The same straw as on the houses: wide bundles, cut straight.
-    straw = kit.Straw(draw)
+    # The roof: long straw like on the houses, from the ridge almost to the eaves.
+    straw = kit.Straw(draw, blunt=0.62)
     for side in (-1, 1):
         out = Vector((0, side * 0.64, 0.77))
-        for row, (near, far) in enumerate(((0.24, 0.96), (-0.06, 0.60), (-0.12, 0.26))):
-            count = 19
+        for row, (near, far) in enumerate(((0.10, 1.00), (-0.06, 0.80), (-0.12, 0.42))):
+            count = 27
             for i in range(count):
-                x = -1.30 + 2.60 * (i + 0.5 + draw.uniform(-0.3, 0.3)) / count
-                up = 2.44 + row * 0.045
+                x = -1.31 + 2.62 * (i + 0.5 + draw.uniform(-0.35, 0.35)) / count
+                up = 2.44 + row * 0.040
                 root = Vector((x, side * near, up - near * 0.82))
-                tip = Vector((x + draw.uniform(-0.05, 0.05), 0, 0))
-                reach = far + draw.uniform(-0.08, 0.08)
-                tip.y, tip.z = side * reach, up - reach * 0.82
-                straw.bundle(root, tip, out, draw.uniform(0.17, 0.24), draw.uniform(0.08, 0.12), under=True)
+                reach = far + draw.uniform(-0.11, 0.09)
+                tip = Vector((x + draw.uniform(-0.07, 0.07), side * reach, up - reach * 0.82))
+                straw.bundle(root, tip, out, draw.uniform(0.12, 0.18), draw.uniform(0.05, 0.08), under=True)
         # Loose straws that slipped out.
-        for _ in range(26):
-            x, y = draw.uniform(-1.25, 1.25), draw.choice([0.94, 0.94, 0.58])
+        for _ in range(40):
+            x, y = draw.uniform(-1.25, 1.25), draw.choice([0.97, 0.97, 0.78, 0.40])
             a = Vector((x, side * (y - 0.12), 2.53 - (y - 0.12) * 0.82))
             drop = draw.uniform(0.08, 0.20)
             b = Vector((x + draw.uniform(-0.08, 0.08), side * (y + drop), 2.55 - (y + drop) * 0.86))

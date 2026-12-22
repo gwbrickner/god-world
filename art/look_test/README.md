@@ -49,11 +49,11 @@ under 8 ms.
 | Season, weather, time | ms a frame |
 | --- | --- |
 | summer, clear, noon | 5.19 |
-| summer, storm, noon | 5.33 |
-| summer, clear, night | 5.30 |
-| autumn, storm, night | 5.20 |
-| winter, clear, noon | 4.75 |
-| winter, storm, night | 5.00 |
+| summer, storm, noon | 5.34 |
+| summer, clear, night | 5.37 |
+| autumn, storm, night | 5.27 |
+| winter, clear, noon | 4.85 |
+| winter, storm, night | 4.96 |
 
 With 30 different houses, an earlier version of this village took the same time.
 
@@ -91,7 +91,8 @@ one at a time.
 Berries, nuts, mushrooms, fish, shells, reeds, clay, stone and ore each have a model with the
 parts `full`, `half` and `low`. Show one of them and hide the other two. The rest of the model,
 like the bushes themselves, always shows. Places by the water have a part `water` for where the
-game has none of its own. Hide it where it does.
+game has none of its own. Hide it where it does. Its far side is straight, so it meets the sea.
+`shore.glb` is a long beach for pictures only.
 
 ## Make a villager
 

@@ -28,13 +28,13 @@ def put(x: float, y: float, z: float, turn: float = 0.0) -> Matrix:
     return Matrix.Translation((x, y, z)) @ Matrix.Rotation(math.radians(turn), 4, "Z")
 
 
-def left_over(place: kit.Building, count: int, make) -> None:
+def left_over(place: kit.Building, count: int, make, shares=SHARES) -> None:
     """Calls make(i) for as many of `count` things as each state still has. The same ones
     stay, so nothing jumps when the state changes."""
     order = list(range(count))
     random.Random(count).shuffle(order)
     kept = place.random
-    for state, share in SHARES.items():
+    for state, share in shares.items():
         place.part(state)
         for i in sorted(order[: max(round(count * share), 1)]):
             place.random = random.Random(i * 31 + 5)
@@ -65,6 +65,64 @@ def water(place: kit.Building, half: Vector, at=(0.0, 0.0)) -> None:
         ring = [Vector((x + wide * math.cos(a), y + wide * 0.6 * math.sin(a), 0.028)) for a in (0.3, 1.0, 1.8, 2.6)]
         place.add(kit.tube(ring, [0.004, 0.012, 0.012, 0.004], 4), "snow", lods=(0,))
     place.part(now)
+
+
+def flat(place: kit.Building, edge: list[tuple[float, float]], high: float, paint: str, slope: float = 0.0) -> None:
+    """A flat piece of ground with this outline. `slope` softens its edge."""
+    part = bmesh.new()
+    top = [part.verts.new((x, y, high)) for x, y in edge]
+    part.faces.new(top)
+    if slope:
+        rim = [part.verts.new((x * (1 + slope / 3), y * (1 + slope / 3), -0.03)) for x, y in edge]
+        for i in range(len(edge)):
+            j = (i + 1) % len(edge)
+            part.faces.new((rim[i], rim[j], top[j], top[i]))
+    place.add(part, paint, tone=0.4, lods=(0, 1, 2))
+
+
+def waterline(wide: float, y: float, wave: float, count: int) -> list[tuple[float, float]]:
+    """The edge of the water, from left to right. At both ends it lies at `y`."""
+    line = []
+    for i in range(count + 1):
+        x = -wide + 2 * wide * i / count
+        end = min(i, count - i, 2) / 2
+        line.append((x, y + end * wave * (math.sin(x * 2.1 + 1) + 0.5 * math.sin(x * 4.7))))
+    return line
+
+
+def sea(place: kit.Building, wide: float, y: float, back: float, wave: float = 0.10) -> None:
+    """Water whose far side and ends are straight, so it meets the game's sea. The part
+    `water` can also be hidden."""
+    now = place.now
+    place.part("water")
+    line = waterline(wide, y, wave, 16)
+    flat(place, [*line, (wide, back), (-wide, back)], 0.020, "clothes_cool-light")
+    foam = [Vector((x, at + 0.03, 0.026)) for x, at in line]
+    place.add(kit.tube(foam, [0.012] + [0.034] * (len(foam) - 2) + [0.012], 5), "snow", lods=(0, 1))
+    for i in range(4):
+        x, at = wide * (i * 0.47 - 0.72), y + (back - y) * (0.35 + 0.45 * (i % 2))
+        ring = [Vector((x + 0.24 * math.cos(a), at + 0.10 * math.sin(a), 0.028)) for a in (0.3, 1.0, 1.8, 2.6)]
+        place.add(kit.tube(ring, [0.004, 0.012, 0.012, 0.004], 4), "snow", lods=(0,))
+    place.part(now)
+
+
+def shore(folder: str) -> None:
+    """A long beach and the sea, for pictures. In the game the land itself has them."""
+    place = kit.Building("shore", seed=109, part="sand")
+    line = waterline(20.0, 0.0, 0.35, 60)
+    dunes = [(x, -4.6 - 0.8 * math.sin(x * 0.5) - 0.4 * math.sin(x * 1.3)) for x, _ in line]
+    flat(place, [*dunes, *[(x, y + 0.6) for x, y in reversed(line)]], 0.012, "path-light")
+    place.part("sea")
+    flat(place, [*line, (20.0, 30.0), (-20.0, 30.0)], 0.016, "clothes_cool-light")
+    for off, thick in ((0.04, 0.045), (0.75, 0.022)):
+        foam = [Vector((x, y + off, 0.02)) for x, y in line]
+        place.add(kit.tube(foam, [thick] * len(foam), 5), "snow", lods=(0, 1))
+    draw = place.random
+    for _ in range(70):
+        x, at, wide = draw.uniform(-18, 18), 1.6 + 26 * draw.random() ** 1.6, draw.uniform(0.3, 0.7)
+        ring = [Vector((x + wide * math.cos(a), at + wide * 0.3 * math.sin(a), 0.018)) for a in (0.3, 1.0, 1.8, 2.6)]
+        place.add(kit.tube(ring, [0.004, 0.022, 0.022, 0.004], 4), "snow", lods=(0,))
+    place.finish(folder, budget=(6000, 3000, 900), drop=(0.0, 0.0))
 
 
 def shrub(place: kit.Building, x: float, y: float, size: float) -> None:
@@ -103,7 +161,8 @@ def berry_bushes(folder: str) -> None:
                 kit.blob(0.048, 1.0, 0.0, 1), paint, Matrix.Translation(at + off), lods=(0, 1) if k else (0, 1, 2)
             )
 
-    left_over(place, 66, berries)
+    # From above only a clear difference shows.
+    left_over(place, 96, berries, {"full": 1.0, "half": 0.32, "low": 0.06})
     place.spot("work", (0.0, -1.9, 0.0), 180)
     place.spot("work", (-2.4, -0.5, 0.0), -120)
     place.spot("work", (2.4, -0.5, 0.0), 120)
@@ -203,7 +262,7 @@ def fishing_spot(folder: str) -> None:
     """A crooked jetty with a net to dry. What's left shows as shadows under the water."""
     place = kit.Building("fishing_spot", seed=79, part="jetty")
     draw = place.random
-    water(place, Vector((2.45, 1.85)), (0.0, 0.72))
+    sea(place, 2.6, -0.85, 2.6)
     for i in range(14):
         y = -1.72 + i * 0.245
         size = (1.10 + draw.uniform(-0.07, 0.07), 0.225, 0.07)
@@ -261,12 +320,14 @@ def shell_beach(folder: str) -> None:
     """Pale sand with driftwood, and shells that the sea brought."""
     place = kit.Building("shell_beach", seed=83, part="sand")
     draw = place.random
-    fields.soil(place, Vector((2.95, 2.25)), 0.03, "path-light")
-    water(place, Vector((2.9, 0.62)), (0.0, 1.85))
-    foam = [Vector((-2.75 + i * 0.42, 1.27 + 0.07 * math.sin(i * 1.7), 0.035)) for i in range(14)]
-    place.part("water")
-    place.add(kit.tube(foam, [0.01] + [0.035] * 12 + [0.01], 5), "snow", lods=(0, 1))
-    place.part("sand")
+    line = waterline(3.4, 1.25, 0.12, 16)
+    dry = []
+    for i in range(41):
+        angle = math.pi * i / 40
+        wobble = 0.98 + 0.03 * math.sin(i * 0.55) + 0.012 * math.sin(i * 1.7)
+        dry.append((-3.4 * math.cos(angle) * wobble, 0.6 - 2.95 * math.sin(angle) ** 0.75 * wobble))
+    flat(place, [*dry, *[(x, y + 0.5) for x, y in reversed(line)]], 0.012, "path-light")
+    sea(place, 3.4, 1.25, 2.9, 0.12)
     wood = [Vector((-2.2, -0.2, 0.12)), Vector((-1.4, 0.15, 0.17)), Vector((-0.5, 0.1, 0.12)), Vector((0.2, 0.4, 0.2))]
     place.add(kit.tube(wood, [0.05, 0.125, 0.11, 0.03], 8), "hair_elder", lods=(0, 1, 2))
     place.add(
@@ -581,6 +642,6 @@ if __name__ == "__main__":
     into = kit.start()
     chosen = sys.argv[sys.argv.index("--") + 2 :]
     makers = (berry_bushes, nut_trees, mushroom_glade, fishing_spot, shell_beach, reed_bed, clay_pit, quarry)
-    for make in (*makers, ore_outcrop, stumps):
+    for make in (*makers, ore_outcrop, stumps, shore):
         if not chosen or make.__name__ in chosen:
             make(into)
