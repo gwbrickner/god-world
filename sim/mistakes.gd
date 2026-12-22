@@ -47,7 +47,8 @@ func rats_ate(store: Place, count: int, world: RefCounted) -> void:
 	var before := store.lost_to_rats
 	store.lost_to_rats += count
 	if before < _rules["rats_ate"] and store.lost_to_rats >= _rules["rats_ate"]:
-		add("The rats emptied %s" % store.label.to_lower(), world)
+		var name := store.label.to_lower().trim_prefix("the ")
+		add("The rats ruined the food in the %s" % name, world)
 
 
 ## Whether it's time for the monument, and it isn't there or going up yet.
