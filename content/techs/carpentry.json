@@ -18,5 +18,12 @@
       "builder": 1.1
     }
   },
-  "line": "Sawing and joining wood makes stronger beams and quicker building."
+  "line": "Sawing and joining wood makes stronger beams and quicker building.",
+  "words": [
+    "carpent",
+    "joiner",
+    "sawing",
+    "sawmill",
+    "workbench"
+  ]
 }

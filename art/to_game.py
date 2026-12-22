@@ -68,6 +68,7 @@ LOOK = [
     "fire.gd",
     "blessing.gd",
     "landing.gd",
+    "growing.gd",
     "ray.gd",
     "healing.gd",
     "glimmer.gd",

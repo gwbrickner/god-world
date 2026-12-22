@@ -92,6 +92,7 @@ With 30 different houses, an earlier version of this village took the same time.
 | `small_village.gd` | What stands in the small village, and who lives there |
 | `model_set.gd` | Puts a model in the scene: paint, levels of detail, wind |
 | `big_days.gd`, `big_days.json` | Puts up a wedding, a festival or a funeral, on any ground. `big_day_checks.gd` checks it |
+| `growing.gd` | How a forest from the god shoots out of the ground |
 | `landing.gd`, `gifts.json` | How a gift from the god comes down, and the picture of it by the well |
 | `blessing.gd` | The light of a blessing, on a person, a field or a building |
 | `ui/draw.py`, `ui/` | Draws the parts of the app's windows and all icons, in the palette's colours |
@@ -369,6 +370,7 @@ BigDays.show_only(gift, ["open", "food"])                     # later: or "wood"
 var blessing := Blessing.new(_palette, Vector3(0.7, 1.2, 0.7))   # as wide, high and deep as what's blessed
 person.add_child(blessing)                                       # it takes itself away
 
+forest.add_child(Growing.new(_palette, trees_and_bushes))        # they come out of the ground
 person.add_child(Healing.new(_palette, 1.1))                     # somebody gets well; 1.1 is how high they are
 
 var glimmer := Glimmer.new(_palette, Vector3(7.0, 0.8, 6.0))     # as long as a field or a site stays blessed
@@ -384,6 +386,10 @@ glimmer.end()                                                    # it fades and 
 - **A blessing** takes 5 seconds: the light comes, small lights rise, and it goes. Around a person or a
   house the lights rise beside them, over a field everywhere. It never flashes and has no lamp of its
   own. For a field, give its size and a height of 0.9.
+- **A forest** takes 2.8 seconds. The plants come one after the other, from the middle outward, each with a
+  puff of earth: a thin trunk shoots up, and the crown opens from below. Give it only what can be seen (no
+  stumps), and only for a forest that has just been planted. `Growing` counts up `grown`, an instance
+  parameter of `painted.gdshader` and `leaf.gdshader` that's 1 for everything else.
 - **Healing** takes 4.5 seconds: small green-gold lights and a few petals go round somebody from their feet
   to over their head. It goes with them when they walk.
 - **What stays** (`glimmer.gd`): 5 to 14 small lights come up now and then for as long as the blessing

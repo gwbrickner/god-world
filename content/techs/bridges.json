@@ -12,5 +12,11 @@
       "builder"
     ]
   },
-  "line": "Beams on stone piers carry a path across water."
+  "line": "Beams on stone piers carry a path across water.",
+  "words": [
+    "bridge",
+    "footbridge",
+    "across the stream",
+    "across the river"
+  ]
 }

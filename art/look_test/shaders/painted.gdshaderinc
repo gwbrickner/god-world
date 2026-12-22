@@ -40,6 +40,8 @@ instance uniform float lit = 1.0;
 // How high it's built so far, in the model's own metres. What's above isn't there yet.
 instance uniform float built = 0.0;
 #endif
+// A tree that comes out of the ground: 0 is nothing yet, and 1 all of it. growing.gd counts it up.
+instance uniform float grown = 1.0;
 // Each villager's own colours, as their place in the palette's order: skin, hair, top and
 // legs, and then the family's. -1 leaves the model's.
 instance uniform ivec4 own = ivec4(-1);
@@ -63,6 +65,19 @@ varying float up;
 // 1 where a roof slopes along z, so its strokes have to turn to run down it.
 varying float turned;
 varying flat int column;
+
+// It shoots up thin, a little too high, and opens from below, the crown last. It nods on the way.
+vec3 growing_up(vec3 at) {
+	// What hasn't begun to open is still folded up in the tip.
+	at.y = min(at.y, max(grown - 0.08, 0.0) * 25.0);
+	float high = clamp(at.y / 5.0, 0.0, 1.4);
+	float rise = min(grown / 0.62, 1.0) - 1.0;
+	float tall = 1.0 + 2.4 * rise * rise * rise + 1.4 * rise * rise;
+	float open = clamp((grown - 0.08 - 0.20 * high) / 0.60, 0.0, 1.0) - 1.0;
+	float wide = 1.0 + 2.2 * open * open * open + 1.2 * open * open;
+	float nods = sin(grown * 15.0) * (1.0 - grown) * (1.0 - grown) * high * high;
+	return vec3(at.x * wide + nods * 0.55, at.y * tall, at.z * wide + nods * 0.25);
+}
 
 void vertex() {
 	local = VERTEX;
@@ -92,6 +107,9 @@ void vertex() {
 		column = mine < 0 ? column : mine * SUFFIXES + column % SUFFIXES;
 	}
 #endif
+	if (grown < 1.0) {
+		VERTEX = growing_up(VERTEX);
+	}
 	origin = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
 	vec3 at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	vec3 lean = vec3(0.0);
