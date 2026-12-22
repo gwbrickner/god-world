@@ -9,6 +9,7 @@ const Frames := preload("res://client/look/frames.gd")
 const Landing := preload("res://client/look/landing.gd")
 const Blessing := preload("res://client/look/blessing.gd")
 const NewWorld := preload("res://new_world.gd")
+const PowerAim := preload("res://client/power_aim.gd")
 const PowerMenu := preload("res://client/power_menu.gd")
 const Speed := preload("res://speed.gd")
 const ViewModel := preload("res://client/view_model.gd")
@@ -183,6 +184,57 @@ func test_no_gift_into_the_sea_or_a_house() -> void:
 		_click(at)
 	assert_eq(_used, [])
 	assert_true(_menu.is_holding(), "he can still point somewhere else")
+
+
+func test_no_gift_behind_a_house_that_he_points_at() -> void:
+	var is_home := func(place: Dictionary) -> bool: return "sleep" in place["provides"]
+	var house: Dictionary = _client.model.places.filter(is_home)[0]
+	var ground := _client.model.on_ground(Vector2(house["x"], house["z"]))
+	var camera := get_viewport().get_camera_3d()
+	camera.position = ground + Vector3(0.0, 9.0, 16.0)
+	camera.look_at(ground + Vector3.UP * 3.0)
+	var roof := camera.unproject_position(ground + Vector3.UP * 3.0)
+	assert_eq(_client.view.ground_at(roof), Vector3.INF)
+	var beside := ground + Vector3(7.0, 0.0, 5.0)
+	beside.y = _client.model.hills.height_at(beside.x, beside.z)
+	var seen := _client.view.ground_at(camera.unproject_position(beside))
+	assert_almost_eq(seen, beside, Vector3.ONE * 0.2, "next to it is fine")
+
+
+func test_somebody_at_the_quarry_can_be_clicked_on() -> void:
+	var places := _client.model.places
+	var is_quarry := func(place: Dictionary) -> bool: return place["id"] == "quarry_1"
+	var quarry: Dictionary = places.filter(is_quarry)[0]
+	var view := _client.view
+	var id: String = view.bodies.keys()[0]
+	var villager := _client.model.villagers[id]
+	var spot := Vector2(quarry["x"], quarry["z"])
+	villager.from = spot
+	villager.to = spot
+	villager.is_drawn = true
+	view.set_process(false)
+	view.bodies[id].visible = true
+	view.bodies[id].position = _client.model.drawn_at(id)
+	var ground := _look_at(spot)
+	assert_eq(view.villager_near(ground), id)
+
+
+func test_the_answer_is_at_the_bottom_when_nobody_sees_the_spot() -> void:
+	var window: SubViewport = add_child_autofree(SubViewport.new())
+	window.size = Vector2i(1280, 720)
+	var camera := Camera3D.new()
+	window.add_child(camera)
+	var aim := PowerAim.new()
+	window.add_child(aim)
+	aim.wait_for("near", func() -> Vector3: return Vector3(0.0, 0.0, -20.0))
+	aim.wait_for("behind", func() -> Vector3: return Vector3(0.0, 0.0, 20.0))
+	for id: String in ["near", "behind"]:
+		aim.say(id, "The god made Tom well again.")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var bottom := func(id: String) -> float: return aim._answers[id].paper.get_rect().end.y
+	assert_almost_eq(bottom.call("behind"), 720.0 - PowerAim.EDGE, 2.0)
+	assert_between(bottom.call("near"), 200.0, 380.0)
 
 
 func test_healing_somebody_in_bed_by_name() -> void:

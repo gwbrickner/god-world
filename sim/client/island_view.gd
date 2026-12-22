@@ -32,6 +32,8 @@ const STONE := Color("b8b8b0")
 ## How far he can point, and in what steps it's looked for, in metres.
 const POINTS_TO := 500.0
 const POINTS_STEP := 0.6
+## What's higher than this hides what lies behind it.
+const HIDES_FROM := 1.6
 const GRAVE := Vector3(0.6, ViewModel.GRAVE_HEIGHT, 0.2)
 
 const SEA_RADIUS := 3400.0
@@ -216,10 +218,11 @@ func place_at(screen_position: Vector2) -> String:
 
 
 ## The ground drawn at a point on the screen, or Vector3.INF where a gift can't lie: in the
-## sky, in the sea or in a building.
+## sky, in the sea or in a building, or where a building is in front of it.
 func ground_at(screen_position: Vector2) -> Vector3:
 	var from := _camera.project_ray_origin(screen_position)
 	var way := _camera.project_ray_normal(screen_position)
+	var wall := _wall_at(from, way)
 	var at := from
 	for i in int(POINTS_TO / POINTS_STEP):
 		var next := at + way * POINTS_STEP
@@ -230,9 +233,25 @@ func ground_at(screen_position: Vector2) -> Vector3:
 					next = half
 				else:
 					at = half
-			return at if _is_free_ground(at) else Vector3.INF
+			var is_hidden := from.distance_to(at) > wall
+			return at if _is_free_ground(at) and not is_hidden else Vector3.INF
 		at = next
 	return Vector3.INF
+
+
+## How far away the first building on a line is, walls and roof, or INF.
+func _wall_at(from: Vector3, way: Vector3) -> float:
+	var closest := INF
+	var shapes := place_shapes.merged(project_shapes)
+	for id: String in shapes:
+		var shape: Node3D = shapes[id]
+		if id in _model.resources:
+			continue  # there's no way behind a quarry's box, but plenty of ground in it
+		if shape is PlacedModel and shape.size().size.y > HIDES_FROM:
+			var at: Variant = box_of(shape).intersects_ray(from, way)
+			if at != null:
+				closest = minf(closest, from.distance_to(at))
+	return closest
 
 
 func _is_free_ground(at: Vector3) -> bool:
@@ -246,9 +265,11 @@ func _is_free_ground(at: Vector3) -> bool:
 	return true
 
 
-## Who a power would be for: the villager whose name shows there, or "".
+## Who a power would be for: the villager right there, or else the one whose name shows, or "".
+## A place counts as a whole for whether a name can be seen, and hides everybody who works in it.
 func villager_near(screen_position: Vector2) -> String:
-	return _closest_to(screen_position)
+	var clicked := villager_at(screen_position)
+	return _closest_to(screen_position) if clicked.is_empty() else clicked
 
 
 ## Where somebody or a place is, and how much room they take, for a light around them. Whoever
