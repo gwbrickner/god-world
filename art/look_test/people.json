@@ -1,0 +1,393 @@
+{
+  "colours": {
+    "skin": [
+      "skin_1",
+      "skin_2",
+      "skin_3",
+      "skin_4",
+      "skin_5"
+    ],
+    "hair": [
+      "hair_1",
+      "hair_2",
+      "hair_3",
+      "hair_4",
+      "hair_elder"
+    ],
+    "top": [
+      "clothes_warm",
+      "clothes_cool",
+      "green",
+      "path",
+      "wall_shaded",
+      "roof_edge",
+      "hair_3",
+      "stone",
+      "wall_lit"
+    ],
+    "legs": [
+      "timber",
+      "dark_wood",
+      "stone",
+      "path"
+    ],
+    "family": [
+      "clothes_warm",
+      "clothes_cool",
+      "lamplight",
+      "green",
+      "snow",
+      "roof",
+      "stone"
+    ]
+  },
+  "trades": {
+    "woodcutter": {
+      "hat": "cap",
+      "wears": [
+        "straps"
+      ],
+      "tool": "axe",
+      "load": "logs"
+    },
+    "stonecutter": {
+      "hat": "hood",
+      "wears": [
+        "leather"
+      ],
+      "tool": "pick",
+      "load": "stone"
+    },
+    "gatherer": {
+      "hat": "headscarf",
+      "wears": [],
+      "tool": "basket",
+      "load": "bundle"
+    },
+    "fisher": {
+      "hat": "brim_hat",
+      "wears": [
+        "vest"
+      ],
+      "tool": "rod",
+      "load": ""
+    },
+    "farmer": {
+      "hat": "straw_hat",
+      "wears": [
+        "apron"
+      ],
+      "tool": "hoe",
+      "load": ""
+    },
+    "toolmaker": {
+      "hat": "",
+      "wears": [
+        "leather"
+      ],
+      "tool": "hammer",
+      "load": ""
+    },
+    "builder": {
+      "hat": "flat_cap",
+      "wears": [
+        "straps"
+      ],
+      "tool": "mallet",
+      "load": "plank"
+    },
+    "scholar": {
+      "hat": "scholar_hat",
+      "wears": [],
+      "tool": "",
+      "load": "book"
+    },
+    "healer": {
+      "hat": "headscarf",
+      "wears": [
+        "satchel"
+      ],
+      "tool": "herbs",
+      "load": ""
+    },
+    "baker": {
+      "hat": "baker_hat",
+      "wears": [
+        "apron"
+      ],
+      "tool": "",
+      "load": "loaves"
+    }
+  },
+  "covers_hair": [
+    "hood",
+    "headscarf"
+  ],
+  "bodies": {
+    "elder": {
+      "spine": 15,
+      "neck": -11
+    }
+  },
+  "poses": {
+    "stand": {
+      "arm_left": [
+        0.55,
+        -1,
+        0.05
+      ],
+      "fore_left": [
+        0.1,
+        -1,
+        0.35
+      ],
+      "arm_right": [
+        -0.55,
+        -1,
+        0.05
+      ],
+      "fore_right": [
+        -0.1,
+        -1,
+        0.35
+      ]
+    },
+    "hold": {
+      "arm_left": [
+        0.55,
+        -1,
+        0.05
+      ],
+      "fore_left": [
+        0.1,
+        -1,
+        0.5
+      ],
+      "arm_right": [
+        -0.7,
+        -1,
+        0.1
+      ],
+      "fore_right": [
+        -0.25,
+        -0.35,
+        1
+      ]
+    },
+    "basket": {
+      "arm_left": [
+        0.9,
+        -1,
+        0.1
+      ],
+      "fore_left": [
+        0.1,
+        -0.2,
+        1
+      ],
+      "arm_right": [
+        -0.55,
+        -1,
+        0.05
+      ],
+      "fore_right": [
+        0.1,
+        -0.8,
+        0.7
+      ]
+    },
+    "carry": {
+      "arm_left": [
+        0.75,
+        -1,
+        0.25
+      ],
+      "fore_left": [
+        -0.55,
+        0.0,
+        1
+      ],
+      "arm_right": [
+        -0.75,
+        -1,
+        0.25
+      ],
+      "fore_right": [
+        0.55,
+        0.0,
+        1
+      ],
+      "spine": -4
+    },
+    "shoulder": {
+      "arm_left": [
+        0.55,
+        -1,
+        0.05
+      ],
+      "fore_left": [
+        0.1,
+        -1,
+        0.35
+      ],
+      "arm_right": [
+        -0.8,
+        -0.35,
+        0.65
+      ],
+      "fore_right": [
+        0.35,
+        1,
+        0.15
+      ]
+    },
+    "swing": {
+      "arm_left": [
+        0.1,
+        0.2,
+        1
+      ],
+      "fore_left": [
+        -0.75,
+        0.7,
+        0.3
+      ],
+      "arm_right": [
+        -0.7,
+        0.35,
+        0.8
+      ],
+      "fore_right": [
+        0.35,
+        1,
+        0.1
+      ],
+      "wrist_right": -35,
+      "spine": -6,
+      "leg_left": -14,
+      "leg_right": 12
+    },
+    "bend": {
+      "arm_left": [
+        0.2,
+        -0.75,
+        0.8
+      ],
+      "fore_left": [
+        -0.4,
+        -0.6,
+        0.8
+      ],
+      "arm_right": [
+        -0.35,
+        -0.8,
+        0.7
+      ],
+      "fore_right": [
+        0.1,
+        -0.6,
+        0.8
+      ],
+      "wrist_right": 118,
+      "spine": 24,
+      "neck": -8,
+      "leg_left": -6,
+      "leg_right": 5
+    },
+    "tap": {
+      "arm_left": [
+        0.3,
+        -0.7,
+        0.7
+      ],
+      "fore_left": [
+        -0.5,
+        -0.3,
+        0.8
+      ],
+      "arm_right": [
+        -0.7,
+        -0.5,
+        0.6
+      ],
+      "fore_right": [
+        0.15,
+        0.55,
+        0.8
+      ],
+      "wrist_right": 20,
+      "spine": 9
+    },
+    "talk": {
+      "arm_left": [
+        0.6,
+        -0.9,
+        0.3
+      ],
+      "fore_left": [
+        0.45,
+        0.45,
+        0.9
+      ],
+      "arm_right": [
+        -0.55,
+        -1,
+        0.05
+      ],
+      "fore_right": [
+        0.2,
+        -0.7,
+        0.7
+      ],
+      "neck": -5
+    },
+    "wave": {
+      "arm_left": [
+        0.55,
+        -1,
+        0.05
+      ],
+      "fore_left": [
+        0.1,
+        -1,
+        0.35
+      ],
+      "arm_right": [
+        -1,
+        0.6,
+        0.1
+      ],
+      "fore_right": [
+        -0.15,
+        1,
+        0.1
+      ],
+      "neck": -6
+    },
+    "sit": {
+      "arm_left": [
+        0.45,
+        -0.9,
+        0.45
+      ],
+      "fore_left": [
+        -0.35,
+        -0.3,
+        0.9
+      ],
+      "arm_right": [
+        -0.45,
+        -0.9,
+        0.45
+      ],
+      "fore_right": [
+        0.35,
+        -0.3,
+        0.9
+      ],
+      "leg_left": -64,
+      "leg_right": -64,
+      "down": 0.24
+    }
+  }
+}

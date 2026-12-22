@@ -17,6 +17,10 @@ global uniform float turning;
 uniform sampler2D palette : filter_nearest, repeat_disable;
 
 const float WEAR = 0.13;
+// How many shades each paint has in a row: Paints.SUFFIXES.
+const int SUFFIXES = 6;
+// The UV's own count of columns, which stays when the palette grows: COLUMNS in kit.py.
+const float COLUMNS = 180.0;
 
 // 1 on people, who get a little moonlight so their faces can be found at night.
 instance uniform float person = 0.0;
@@ -25,6 +29,10 @@ instance uniform float catches_snow = 1.0;
 instance uniform float sways = 0.0;
 // How much of a tree is still green in autumn.
 instance uniform float late = 0.0;
+// Each villager's own colours, as their place in the palette's order: skin, hair, top and
+// legs, and then the family's. -1 leaves the model's.
+instance uniform ivec4 own = ivec4(-1);
+instance uniform int own_accent = -1;
 // The columns that hold leaves, and the green they start from.
 uniform ivec2 leaf_columns = ivec2(-1);
 uniform vec3 still_green : source_color;
@@ -33,11 +41,19 @@ varying vec3 local;
 varying flat vec3 origin;
 varying float stroke;
 varying float up;
+// 1 where a roof slopes along z, so its strokes have to turn to run down it.
+varying float turned;
 varying flat int column;
 
 void vertex() {
 	local = VERTEX;
-	column = int(UV.x * float(textureSize(palette, 0).x));
+	turned = step(abs(NORMAL.x) * 1.15, abs(NORMAL.z));
+	column = int(UV.x * COLUMNS);
+	int slot = int(round((UV.y - 0.5) * 16.0));
+	if (slot > 0) {
+		int mine = slot == 1 ? own.x : slot == 2 ? own.y : slot == 3 ? own.z : slot == 4 ? own.w : own_accent;
+		column = mine < 0 ? column : mine * SUFFIXES + column % SUFFIXES;
+	}
 	origin = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
 	vec3 at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	float gust = 0.55 + 0.45 * sin(TIME * (1.4 + wind) + at.x * 0.45 + at.z * 0.3);
@@ -58,6 +74,9 @@ void fragment() {
 	}
 	vec3 foot_color = texelFetch(palette, ivec2(column, 1), 0).rgb;
 	vec4 brush = texelFetch(palette, ivec2(column, 2), 0);
+	if (brush.z > brush.x * 4.0 && turned > 0.5) {
+		brush.xz = brush.zx;
+	}
 	vec4 more = texelFetch(palette, ivec2(column, 3), 0);
 	// In the shape's own space, so the paint moves with whatever it's on.
 	stroke = strokes(local + origin * 0.37, brush.xyz, -VERTEX.z);

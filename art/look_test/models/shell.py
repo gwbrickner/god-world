@@ -7,7 +7,8 @@ the ground. Everything is made straight, and `Shell.bend` makes it old.
 
 import math
 import random
-from dataclasses import dataclass
+from collections.abc import Callable
+from dataclasses import dataclass, replace
 
 import bmesh
 import kit
@@ -25,6 +26,10 @@ class Shell:
     crooked: float = 1.0
     # How old the straw is: fresh, worn or old.
     age: str = "worn"
+    # Says of a point on the roof whether another roof covers it, so no straw goes there.
+    covered: Callable[[Vector], bool] | None = None
+    # The side of the roof that a dormer looks out of: -1, 1, or 0 for none.
+    open_side: int = 0
 
     @property
     def main(self) -> float:
@@ -69,8 +74,10 @@ class Shell:
 AGES = {
     "fresh": (("roof-light", "roof-straw", "roof", "roof-straw"), "roof"),
     "worn": (("roof", "roof", "roof-straw", "roof-dark"), "roof-dark"),
-    "old": (("roof-dark", "timber-light", "roof-dark", "timber-light", "roof-dark", "path-dark"), "timber-light"),
+    "old": (("roof-deep", "roof-deep", "roof-warm"), "roof-deep"),
 }
+# An old roof was mended here and there with new bundles.
+MENDED = ("roof-dark", "roof-deep", "roof-dark", "roof-warm")
 
 
 def walls(house: kit.Building, shell: Shell, paint: str = "wall_lit") -> None:
@@ -113,7 +120,7 @@ def moved(house: kit.Building, how: Matrix, build) -> None:
 
 def dormer(house: kit.Building, shell: Shell, side: int, y: float, shutters: str) -> None:
     """A small window with its own gable, looking out of the roof. Build it with the roof."""
-    small = Shell(left=0.56, right=0.56, depth=1.5, ridge=1.62, crooked=shell.crooked, age=shell.age)
+    small = dormer_shell(shell)
     out = shell.main + 0.02
     at = Matrix.Translation((side * (out - small.depth / 2), y, shell.wall + 0.05))
     at = at @ Matrix.Rotation(side * math.pi / 2, 4, "Z")
@@ -124,6 +131,45 @@ def dormer(house: kit.Building, shell: Shell, side: int, y: float, shutters: str
         roof(house, small, 0, reach=0.22)
 
     moved(house, at, build)
+    # Where the two roofs meet, bundles run down the valley and cover both edges.
+    for level, step, wide in ((0, 0.20, 0.25), (1, 0.42, 0.42)):
+        straw = kit.Straw(random.Random(5), AGES[shell.age][0], blunt=0.86 if level == 0 else 0.5)
+        for way in (-1, 1):
+            down = Vector((side, way, -1)).normalized()
+            up = Vector((side, way, 2)).normalized()
+            across = down.cross(up)
+            top = Vector((side * (shell.main - small.ridge - 0.05), y, shell.wall + 0.05 + small.ridge))
+            far = 1.62
+            while far > 0.15:
+                for k in (-1, 1) if level == 0 else (0,):
+                    tip = top + down * (far + 0.07 * k) + across * (k * wide * 0.42) + up * 0.20
+                    root = tip - down * 0.62 - up * 0.07
+                    straw.bundle(root, tip, up, wide, 0.12, under=True)
+                far -= step
+        straw.add_to(house, lods=(level,))
+
+
+def dormer_shell(shell: Shell) -> Shell:
+    """The dormer's own little house. Its straw stops where the big roof covers it."""
+    small = Shell(left=0.56, right=0.56, depth=1.5, ridge=1.62, crooked=shell.crooked, age=shell.age)
+
+    def under_the_big_roof(at: Vector) -> bool:
+        # `at.y` runs back into the big roof, which climbs as steeply as it goes.
+        return at.z + 0.05 < at.y + small.depth / 2 - 0.02 + 0.16
+
+    return replace(small, covered=under_the_big_roof)
+
+
+def with_dormer(shell: Shell, side: int, y: float) -> Shell:
+    """The big roof, open where the dormer comes through. Give this one to `roof`."""
+    small = dormer_shell(shell)
+
+    def under_the_dormer(at: Vector) -> bool:
+        height = at.z - shell.wall - 0.05
+        beside = abs(at.y - y)
+        return at.x * side > 0 and -0.12 < height < small.ridge + 0.22 - beside and beside < small.left + 0.16
+
+    return replace(shell, covered=under_the_dormer, open_side=side)
 
 
 def boards(house: kit.Building, shell: Shell, paint: str = "timber-light", foot: float = 0.26, sides=True) -> None:
@@ -501,6 +547,22 @@ def _straw(house: kit.Building, shell: Shell, level: int, gap: float, course: fl
     draw = random.Random(house.random.random())
     straw = kit.Straw(draw, AGES[shell.age][0], blunt=0.86 if level == 0 else 0.30)
     length = shell.depth + 0.95
+    spots = []
+    if shell.age == "old" and shell.depth > 2.0:
+        where = random.Random(round(shell.crooked * 1000))
+        spots = [
+            shell.on_roof(side, where.uniform(1.2, 2.6), 0.1, where.uniform(-0.3, 0.3) * length) for side in (-1, 1)
+        ]
+        if shell.open_side:
+            # Not beside a dormer: there the straw is all from the same year.
+            spots = [spot for spot in spots if spot.x * shell.open_side < 0]
+
+    def lay(root: Vector, tip: Vector, *how, **more) -> None:
+        if shell.covered and shell.covered(tip):
+            return
+        near = min(((tip - spot).length for spot in spots), default=9.0)
+        straw.bundle(root, tip, *how, paint=draw.choice(MENDED) if near < 0.6 else "", **more)
+
     count = round(length / gap)
     for side in (-1, 1):
         out = Vector((side * SLOPE, 0.0, SLOPE))
@@ -518,7 +580,7 @@ def _straw(house: kit.Building, shell: Shell, level: int, gap: float, course: fl
                 # The eaves hang over a little, like a fringe.
                 tip = shell.on_roof(side, end + hang, up - (0.10 if fringe else 0.0), y + sway)
                 root = shell.on_roof(side, end - course * 1.65, up - 0.08, y)
-                straw.bundle(root, tip, out, draw.uniform(0.18, 0.26) * fat, thick)
+                lay(root, tip, out, draw.uniform(0.18, 0.26) * fat, thick)
         # The gable ends: bundles that turn outward over the wall.
         ends = round((shell.half(side) / SLOPE + reach) / (gap * 1.08))
         for front in (-1, 1):
@@ -526,21 +588,23 @@ def _straw(house: kit.Building, shell: Shell, level: int, gap: float, course: fl
                 down = 0.12 + i * gap * 1.08 + draw.uniform(-0.05, 0.05)
                 root = shell.on_roof(side, down - 0.62, 0.24, front * (length / 2 - 0.50))
                 tip = shell.on_roof(side, down + 0.26, 0.10, front * (length / 2 + draw.uniform(-0.02, 0.14)))
-                straw.bundle(root, tip, out, draw.uniform(0.16, 0.22) * fat, draw.uniform(0.11, 0.17), under=True)
+                lay(root, tip, out, draw.uniform(0.16, 0.22) * fat, draw.uniform(0.11, 0.17), under=True)
         # The cap over the ridge.
         for i in range(count):
             y = (i + 0.5 + draw.uniform(-0.3, 0.3)) / count * length - length / 2
             tip = shell.on_roof(side, 0.66 + draw.uniform(-0.05, 0.07), 0.33, y + draw.uniform(-0.03, 0.03))
             root = shell.on_roof(side, -0.28, 0.33, y)
             last = i in (0, 1, count - 2, count - 1)
-            straw.bundle(root, tip, out, 0.21 * fat, draw.uniform(0.10, 0.14), under=last)
+            lay(root, tip, out, 0.21 * fat, draw.uniform(0.10, 0.14), under=last)
         # Loose straws that slipped out.
-        for i in range(60 if level == 0 else 0):
+        for i in range(60 if level == 0 and shell.depth > 2.0 else 0):
             end, up = courses[1 + i % (len(courses) - 1)] if i < 30 else courses[0]
             y = draw.uniform(-length / 2 + 0.1, length / 2 - 0.1)
             a = shell.on_roof(side, end - 0.12, up + 0.10, y)
             lift, drift = draw.uniform(-0.04, 0.16), draw.uniform(-0.1, 0.1)
             b = shell.on_roof(side, end + draw.uniform(0.14, 0.30), up + lift, y + drift)
+            if shell.covered and shell.covered(b):
+                continue
             strand = kit.tube([a, b], [0.011, 0.003], 3)
             house.add(strand, draw.choice(AGES[shell.age][0]), lods=(0,))
     straw.add_to(house, lods=(level,))

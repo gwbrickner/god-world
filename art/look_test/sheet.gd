@@ -10,7 +10,8 @@ const WAIT_FRAMES := 16
 
 ## Each picture: its size in tiles (across, down), then its tiles. A tile has a title, where
 ## the camera stands and looks, and its things: model, place, turn, and the parts to show
-## (all of them when it's empty).
+## (all of them when it's empty). Or it's a villager: who, place and turn, as People has it.
+## Last come how steeply the camera looks down, and the level of detail.
 const SHEETS := {
 	"buildings":
 	[
@@ -305,10 +306,34 @@ const SHEETS := {
 	[
 		4,
 		[
-			["field: empty", 15.0, 0.2, [["field", Vector2.ZERO, 0.0, ["empty"]]], 30.0],
-			["field: planted", 15.0, 0.2, [["field", Vector2.ZERO, 0.0, ["planted"]]], 30.0],
-			["field: growing", 15.0, 0.2, [["field", Vector2.ZERO, 0.0, ["growing"]]], 30.0],
-			["field: ripe", 15.0, 0.2, [["field", Vector2.ZERO, 0.0, ["ripe"]]], 30.0],
+			[
+				"field: cleared ground",
+				15.0,
+				0.2,
+				[["field", Vector2.ZERO, 0.0, ["cleared ground"]]],
+				30.0
+			],
+			[
+				"field: planted",
+				15.0,
+				0.2,
+				[["field", Vector2.ZERO, 0.0, ["fence", "turned soil", "planted"]]],
+				30.0
+			],
+			[
+				"field: growing",
+				15.0,
+				0.2,
+				[["field", Vector2.ZERO, 0.0, ["fence", "turned soil", "growing"]]],
+				30.0
+			],
+			[
+				"field: ripe",
+				15.0,
+				0.2,
+				[["field", Vector2.ZERO, 0.0, ["fence", "turned soil", "ripe"]]],
+				30.0
+			],
 			[
 				"house: cleared ground",
 				14.0,
@@ -338,11 +363,731 @@ const SHEETS := {
 			["house: done", 14.0, 1.5, [["house_03", Vector2.ZERO, 0.0, []]]],
 		]
 	],
+	"people":
+	[
+		4,
+		[
+			[
+				"woodcutter",
+				2.75,
+				0.58,
+				[
+					{
+						"who":
+						{
+							"trade": "woodcutter",
+							"pose": "hold",
+							"hair": "hair_short",
+							"beard": true,
+							"skin": 3,
+							"hair_colour": "hair_3",
+							"top": "clothes_warm",
+							"legs": "timber",
+							"family": "clothes_cool"
+						},
+						"at": [0, 0],
+						"turn": 8
+					}
+				]
+			],
+			[
+				"stonecutter",
+				2.75,
+				0.58,
+				[
+					{
+						"who":
+						{
+							"trade": "stonecutter",
+							"pose": "hold",
+							"hair": "hair_short",
+							"skin": 5,
+							"hair_colour": "hair_4",
+							"top": "stone",
+							"legs": "dark_wood",
+							"family": "lamplight"
+						},
+						"at": [0, 0],
+						"turn": 8
+					}
+				]
+			],
+			[
+				"gatherer",
+				2.75,
+				0.58,
+				[
+					{
+						"who":
+						{
+							"trade": "gatherer",
+							"pose": "basket",
+							"hair": "hair_long",
+							"cut": "dress",
+							"skin": 2,
+							"hair_colour": "hair_1",
+							"top": "green",
+							"family": "clothes_warm"
+						},
+						"at": [0, 0],
+						"turn": 8
+					}
+				]
+			],
+			[
+				"fisher",
+				2.75,
+				0.58,
+				[
+					{
+						"who":
+						{
+							"trade": "fisher",
+							"pose": "hold",
+							"hair": "hair_long",
+							"skin": 4,
+							"hair_colour": "hair_4",
+							"top": "clothes_cool",
+							"legs": "stone",
+							"family": "clothes_warm"
+						},
+						"at": [0, 0],
+						"turn": 8
+					}
+				]
+			],
+			[
+				"farmer",
+				2.75,
+				0.58,
+				[
+					{
+						"who":
+						{
+							"trade": "farmer",
+							"pose": "hold",
+							"hair": "hair_bun",
+							"cut": "dress",
+							"skin": 1,
+							"hair_colour": "hair_2",
+							"top": "clothes_cool",
+							"family": "green"
+						},
+						"at": [0, 0],
+						"turn": 8
+					}
+				]
+			],
+			[
+				"toolmaker",
+				2.75,
+				0.58,
+				[
+					{
+						"who":
+						{
+							"trade": "toolmaker",
+							"pose": "hold",
+							"hair": "hair_ring",
+							"beard": true,
+							"skin": 2,
+							"hair_colour": "hair_2",
+							"top": "wall_shaded",
+							"legs": "dark_wood",
+							"family": "clothes_warm"
+						},
+						"at": [0, 0],
+						"turn": 8
+					}
+				]
+			],
+			[
+				"builder",
+				2.75,
+				0.58,
+				[
+					{
+						"who":
+						{
+							"trade": "builder",
+							"pose": "hold",
+							"hair": "hair_short",
+							"skin": 4,
+							"hair_colour": "hair_3",
+							"top": "path",
+							"legs": "timber",
+							"family": "clothes_cool"
+						},
+						"at": [0, 0],
+						"turn": 8
+					}
+				]
+			],
+			[
+				"scholar",
+				2.75,
+				0.58,
+				[
+					{
+						"who":
+						{
+							"trade": "scholar",
+							"pose": "carry",
+							"hair": "hair_long",
+							"cut": "robe",
+							"skin": 3,
+							"hair_colour": "hair_4",
+							"top": "hair_3",
+							"family": "lamplight",
+							"with": "load"
+						},
+						"at": [0, 0],
+						"turn": 8
+					}
+				]
+			],
+			[
+				"healer",
+				2.75,
+				0.58,
+				[
+					{
+						"who":
+						{
+							"trade": "healer",
+							"pose": "hold",
+							"hair": "hair_long",
+							"cut": "robe",
+							"skin": 5,
+							"hair_colour": "hair_4",
+							"top": "wall_lit",
+							"family": "green"
+						},
+						"at": [0, 0],
+						"turn": 8
+					}
+				]
+			],
+			[
+				"baker",
+				2.75,
+				0.58,
+				[
+					{
+						"who":
+						{
+							"trade": "baker",
+							"pose": "carry",
+							"hair": "hair_bun",
+							"cut": "dress",
+							"skin": 2,
+							"hair_colour": "hair_1",
+							"top": "clothes_warm",
+							"family": "clothes_cool",
+							"with": "load"
+						},
+						"at": [0, 0],
+						"turn": 8
+					}
+				]
+			],
+			[
+				"children",
+				2.75,
+				0.42,
+				[
+					{
+						"who":
+						{
+							"hair": "hair_braids",
+							"cut": "dress",
+							"skin": 2,
+							"hair_colour": "hair_3",
+							"top": "clothes_cool",
+							"family": "lamplight",
+							"size": "child",
+							"with": "none"
+						},
+						"at": [-0.62, 0],
+						"turn": 10
+					},
+					{
+						"who":
+						{
+							"hair": "hair_short",
+							"cut": "tunic",
+							"skin": 2,
+							"hair_colour": "hair_3",
+							"top": "path",
+							"family": "lamplight",
+							"size": "child",
+							"hat": "cap",
+							"with": "toy",
+							"pose": "hold"
+						},
+						"at": [0.12, 0.05],
+						"turn": 0
+					},
+					{
+						"who":
+						{
+							"hair": "hair_short",
+							"cut": "dress",
+							"skin": 2,
+							"hair_colour": "hair_3",
+							"top": "wall_shaded",
+							"family": "lamplight",
+							"size": "small_child",
+							"pose": "wave",
+							"with": "none"
+						},
+						"at": [0.72, 0.1],
+						"turn": -5
+					}
+				]
+			],
+			[
+				"elders",
+				2.75,
+				0.5,
+				[
+					{
+						"who":
+						{
+							"size": "elder",
+							"hair": "hair_bun",
+							"cut": "dress",
+							"wears": ["shawl"],
+							"skin": 1,
+							"top": "wall_shaded",
+							"family": "clothes_cool",
+							"with": "stick",
+							"pose": "hold"
+						},
+						"at": [-0.45, 0],
+						"turn": 10
+					},
+					{
+						"who":
+						{
+							"size": "elder",
+							"hair": "hair_ring",
+							"beard": true,
+							"cut": "robe",
+							"skin": 4,
+							"top": "hair_3",
+							"family": "clothes_warm",
+							"with": "stick",
+							"pose": "hold"
+						},
+						"at": [0.45, 0],
+						"turn": -5
+					}
+				]
+			],
+		]
+	],
+	"people_at_work":
+	[
+		4,
+		[
+			[
+				"carrying logs",
+				2.75,
+				0.55,
+				[
+					{
+						"who":
+						{
+							"trade": "woodcutter",
+							"pose": "carry",
+							"hair": "hair_short",
+							"beard": true,
+							"skin": 3,
+							"hair_colour": "hair_3",
+							"top": "clothes_warm",
+							"legs": "timber",
+							"family": "clothes_cool",
+							"with": "load"
+						},
+						"at": [0, 0],
+						"turn": 10
+					}
+				]
+			],
+			[
+				"carrying stone",
+				2.75,
+				0.55,
+				[
+					{
+						"who":
+						{
+							"trade": "stonecutter",
+							"pose": "carry",
+							"hair": "hair_short",
+							"skin": 5,
+							"hair_colour": "hair_4",
+							"top": "stone",
+							"legs": "dark_wood",
+							"family": "lamplight",
+							"with": "load"
+						},
+						"at": [0, 0],
+						"turn": 10
+					}
+				]
+			],
+			[
+				"carrying a plank",
+				2.75,
+				0.55,
+				[
+					{
+						"who":
+						{
+							"trade": "builder",
+							"pose": "shoulder",
+							"hair": "hair_short",
+							"skin": 4,
+							"hair_colour": "hair_3",
+							"top": "path",
+							"legs": "timber",
+							"family": "clothes_cool",
+							"with": "load"
+						},
+						"at": [0, 0],
+						"turn": 40
+					}
+				]
+			],
+			[
+				"carrying reeds",
+				2.75,
+				0.55,
+				[
+					{
+						"who":
+						{
+							"trade": "gatherer",
+							"pose": "stand",
+							"hair": "hair_long",
+							"cut": "dress",
+							"skin": 2,
+							"hair_colour": "hair_1",
+							"top": "green",
+							"family": "clothes_warm",
+							"with": "load"
+						},
+						"at": [0, 0],
+						"turn": 110
+					}
+				]
+			],
+			[
+				"chopping",
+				2.75,
+				0.6,
+				[
+					{
+						"who":
+						{
+							"trade": "woodcutter",
+							"pose": "swing",
+							"hair": "hair_short",
+							"beard": true,
+							"skin": 3,
+							"hair_colour": "hair_3",
+							"top": "clothes_warm",
+							"legs": "timber",
+							"family": "clothes_cool"
+						},
+						"at": [0, 0],
+						"turn": 55
+					}
+				]
+			],
+			[
+				"hoeing",
+				2.75,
+				0.5,
+				[
+					{
+						"who":
+						{
+							"trade": "farmer",
+							"pose": "bend",
+							"hair": "hair_bun",
+							"cut": "dress",
+							"skin": 1,
+							"hair_colour": "hair_2",
+							"top": "clothes_cool",
+							"family": "green"
+						},
+						"at": [0, 0],
+						"turn": 60
+					}
+				]
+			],
+			[
+				"hammering",
+				2.75,
+				0.55,
+				[
+					{
+						"who":
+						{
+							"trade": "toolmaker",
+							"pose": "tap",
+							"hair": "hair_ring",
+							"beard": true,
+							"skin": 2,
+							"hair_colour": "hair_2",
+							"top": "wall_shaded",
+							"legs": "dark_wood",
+							"family": "clothes_warm"
+						},
+						"at": [0, 0],
+						"turn": 50
+					}
+				]
+			],
+			[
+				"talking",
+				2.75,
+				0.55,
+				[
+					{
+						"who":
+						{
+							"trade": "healer",
+							"pose": "talk",
+							"hair": "hair_long",
+							"cut": "robe",
+							"skin": 5,
+							"hair_colour": "hair_4",
+							"top": "wall_lit",
+							"family": "green",
+							"with": "none"
+						},
+						"at": [-0.42, 0],
+						"turn": 75
+					},
+					{
+						"who":
+						{
+							"trade": "fisher",
+							"pose": "wave",
+							"hair": "hair_long",
+							"skin": 4,
+							"hair_colour": "hair_4",
+							"top": "clothes_cool",
+							"legs": "stone",
+							"family": "clothes_warm",
+							"with": "none"
+						},
+						"at": [0.45, 0],
+						"turn": -40
+					}
+				]
+			],
+			[
+				"a family from above",
+				6.0,
+				0.4,
+				[
+					{
+						"who":
+						{
+							"hair": "hair_bun",
+							"cut": "dress",
+							"skin": 2,
+							"hair_colour": "hair_3",
+							"top": "green",
+							"family": "lamplight",
+							"with": "none"
+						},
+						"at": [-0.9, 0],
+						"turn": 10
+					},
+					{
+						"who":
+						{
+							"trade": "fisher",
+							"pose": "hold",
+							"hair": "hair_long",
+							"skin": 4,
+							"hair_colour": "hair_4",
+							"top": "clothes_cool",
+							"legs": "stone",
+							"family": "lamplight"
+						},
+						"at": [-0.2, 0.2],
+						"turn": 0
+					},
+					{
+						"who":
+						{
+							"hair": "hair_braids",
+							"cut": "dress",
+							"skin": 2,
+							"hair_colour": "hair_3",
+							"top": "clothes_cool",
+							"family": "lamplight",
+							"size": "child",
+							"with": "none"
+						},
+						"at": [0.4, 0.4],
+						"turn": 0
+					},
+					{
+						"who":
+						{
+							"hair": "hair_short",
+							"cut": "dress",
+							"skin": 2,
+							"hair_colour": "hair_3",
+							"top": "wall_shaded",
+							"family": "lamplight",
+							"size": "small_child",
+							"pose": "wave",
+							"with": "none"
+						},
+						"at": [0.85, 0.6],
+						"turn": 0
+					},
+					{
+						"who":
+						{
+							"size": "elder",
+							"hair": "hair_bun",
+							"cut": "dress",
+							"wears": ["shawl"],
+							"skin": 1,
+							"top": "wall_shaded",
+							"family": "clothes_cool",
+							"with": "stick",
+							"pose": "hold"
+						},
+						"at": [1.3, 0],
+						"turn": -10
+					}
+				],
+				50.0
+			],
+			[
+				"farther away: level 1",
+				2.75,
+				0.55,
+				[
+					{
+						"who":
+						{
+							"trade": "woodcutter",
+							"pose": "hold",
+							"hair": "hair_short",
+							"beard": true,
+							"skin": 3,
+							"hair_colour": "hair_3",
+							"top": "clothes_warm",
+							"legs": "timber",
+							"family": "clothes_cool"
+						},
+						"at": [-0.5, 0],
+						"turn": 10
+					},
+					{
+						"who":
+						{
+							"trade": "farmer",
+							"pose": "hold",
+							"hair": "hair_bun",
+							"cut": "dress",
+							"skin": 1,
+							"hair_colour": "hair_2",
+							"top": "clothes_cool",
+							"family": "green"
+						},
+						"at": [0.5, 0],
+						"turn": 0
+					}
+				],
+				13.0,
+				1
+			],
+			[
+				"far away: level 2",
+				2.75,
+				0.55,
+				[
+					{
+						"who":
+						{
+							"trade": "woodcutter",
+							"pose": "hold",
+							"hair": "hair_short",
+							"beard": true,
+							"skin": 3,
+							"hair_colour": "hair_3",
+							"top": "clothes_warm",
+							"legs": "timber",
+							"family": "clothes_cool"
+						},
+						"at": [-0.5, 0],
+						"turn": 10
+					},
+					{
+						"who":
+						{
+							"trade": "farmer",
+							"pose": "hold",
+							"hair": "hair_bun",
+							"cut": "dress",
+							"skin": 1,
+							"hair_colour": "hair_2",
+							"top": "clothes_cool",
+							"family": "green"
+						},
+						"at": [0.5, 0],
+						"turn": 0
+					}
+				],
+				13.0,
+				2
+			],
+			[
+				"sitting",
+				2.75,
+				0.4,
+				[
+					["bench", Vector2.ZERO, 0.0, []],
+					{
+						"who":
+						{
+							"size": "elder",
+							"hair": "hair_ring",
+							"beard": true,
+							"cut": "robe",
+							"skin": 4,
+							"top": "hair_3",
+							"family": "clothes_warm",
+							"with": "none",
+							"pose": "sit"
+						},
+						"at": [-0.4, -0.06],
+						"up": 0.42,
+						"turn": 0
+					}
+				]
+			],
+		]
+	],
 }
 
 var _palette := Palette.new("summer")
 var _paints := Paints.new(_palette)
 var _models := ModelSet.new(_paints)
+var _people := People.new(_models, _palette)
 var _mood := Mood.new()
 var _ground := ShaderMaterial.new()
 var _stage := Node3D.new()
@@ -400,18 +1145,28 @@ func _show_tile(tile: Array) -> void:
 	for old in _stage.get_children():
 		_stage.remove_child(old)
 		old.free()
-	for thing: Array in tile[3]:
-		var at: Vector2 = thing[1]
-		var model := _models.place(_stage, thing[0], Vector3(at.x, 0.0, at.y), thing[2])
-		var parts: Array = thing[3]
+	var level := "_lod%d" % (tile[5] if tile.size() > 5 else 0)
+	var crowd := false
+	for thing: Variant in tile[3]:
+		var model: Node3D
+		var parts := []
+		if thing is Dictionary:
+			crowd = true
+			var spot := Vector3(thing["at"][0], thing.get("up", 0.0), thing["at"][1])
+			model = _people.place(_stage, thing["who"], spot, thing["turn"])
+		else:
+			var at: Vector2 = thing[1]
+			model = _models.place(_stage, thing[0], Vector3(at.x, 0.0, at.y), thing[2])
+			parts = thing[3]
 		for mesh: MeshInstance3D in ModelSet.meshes(model):
-			# Close enough for the first level, however far the camera stands.
+			# This one level, however far the camera stands.
 			mesh.visibility_range_begin = 0.0
 			mesh.visibility_range_end = 0.0
 			var part := mesh.name.left(-5)
-			mesh.visible = mesh.name.ends_with("_lod0") and (parts.is_empty() or part in parts)
+			mesh.visible = mesh.name.ends_with(level) and (parts.is_empty() or part in parts)
 	var far: float = tile[1]
-	_models.place(_stage, "grower", Vector3(-far * 0.21, 0.0, far * 0.245), 20.0)
+	if not crowd:
+		_people.place(_stage, {"trade": "farmer"}, Vector3(-far * 0.21, 0.0, far * 0.245), 20.0)
 	var height := deg_to_rad(tile[4] if tile.size() > 4 else 13.0)
 	var middle := Vector3(0.0, tile[2], 0.0)
 	var out := Vector3(sin(0.42) * cos(height), sin(height), cos(0.42) * cos(height))

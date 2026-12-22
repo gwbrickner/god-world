@@ -1,4 +1,4 @@
-"""Worked land: a field in its four states, an animal pen, and a place where someone builds.
+"""Worked land: a field with what grows on it, an animal pen, and a place where someone builds.
 
 blender --background --factory-startup --python models/land.py -- <folder>
 """
@@ -14,7 +14,8 @@ sys.path.insert(0, str(Path(__file__).parent))
 import kit
 import yard
 
-HALF = Vector((4.0, 3.0))
+# The field inside its fence.
+HALF = Vector((3.62, 2.62))
 ROWS = 7
 
 
@@ -43,9 +44,70 @@ def soil(land: kit.Building, half: Vector, high: float, paint: str, lods=(0, 1, 
     land.add(part, paint, tone=0.4, lods=lods)
 
 
+def bed(land: kit.Building, high: float, paint: str) -> None:
+    """The field's earth: a straight-edged bed, dug along a line, that only wavers a little."""
+    draw = land.random
+    corners = [
+        Vector((x, y, 0)) for x, y in ((-HALF.x, -HALF.y), (HALF.x, -HALF.y), (HALF.x, HALF.y), (-HALF.x, HALF.y))
+    ]
+    part = bmesh.new()
+    rim, top = [], []
+    for a, b in zip(corners, corners[1:] + corners[:1], strict=True):
+        for i in range(9):
+            at = a.lerp(b, i / 9)
+            out = Vector(
+                (
+                    draw.uniform(-0.05, 0.02) * (1 if at.x > 0 else -1),
+                    draw.uniform(-0.05, 0.02) * (1 if at.y > 0 else -1),
+                    0,
+                )
+            )
+            at += out
+            rim.append(part.verts.new((at.x, at.y, -0.04)))
+            top.append(part.verts.new((at.x - math.copysign(0.12, at.x), at.y - math.copysign(0.12, at.y), high)))
+    for i in range(len(rim)):
+        j = (i + 1) % len(rim)
+        part.faces.new((rim[i], rim[j], top[j], top[i]))
+    part.faces.new(top)
+    land.add(part, paint, tone=0.4)
+
+
 def row_end(y: float) -> float:
-    """How far a row can reach along x before it leaves the bed."""
-    return HALF.x * (1.0 - (abs(y) / HALF.y) ** 5) ** 0.2 * 0.95 - 0.16
+    """How far a row reaches along x."""
+    return HALF.x - 0.26
+
+
+def low_fence(land: kit.Building) -> None:
+    """Knee-high: posts and one or two rails, with a way in at the front."""
+    draw = land.random
+    x, y = 3.92, 2.92
+    lines = [
+        ((-x, -y), (-0.75, -y), 2),
+        ((0.75, -y), (x, -y), 2),
+        ((x, -y), (x, y), 3),
+        ((x, y), (-x, y), 4),
+        ((-x, y), (-x, -y), 3),
+    ]
+    for (ax, ay), (bx, by), count in lines:
+        a, b = Vector((ax, ay, 0)), Vector((bx, by, 0))
+        posts = [a.lerp(b, i / count) for i in range(count + 1)]
+        for post in posts if (ax, ay) in ((-x, -y), (0.75, -y)) else posts[1:]:
+            size = (0.11, 0.11, draw.uniform(0.52, 0.60))
+            tilt = (draw.uniform(-4, 4), draw.uniform(-4, 4), draw.uniform(0, 40))
+            land.block("timber", size, (post.x, post.y, -0.06), tilt, 0.03, taper=0.86)
+        for i, (p, q) in enumerate(zip(posts, posts[1:], strict=False)):
+            over = (q - p).normalized() * 0.10
+            for z in (0.20, 0.38):
+                lift = draw.uniform(-0.03, 0.03)
+                start_, end = p - over + Vector((0, 0, z + lift)), q + over + Vector((0, 0, z - lift))
+                land.beam(
+                    ("timber-light", "timber")[(i + round(z * 10)) % 2],
+                    tuple(start_),
+                    tuple(end),
+                    0.055,
+                    0.015,
+                    (0, 1) if z < 0.3 else None,
+                )
 
 
 def ridges(land: kit.Building, high: float, paint: str) -> list[float]:
@@ -53,7 +115,7 @@ def ridges(land: kit.Building, high: float, paint: str) -> list[float]:
     draw = land.random
     places = []
     for row in range(ROWS):
-        y = (row - (ROWS - 1) / 2) * 0.80
+        y = (row - (ROWS - 1) / 2) * 0.74
         places.append(y)
         line = []
         for i in range(17):
@@ -107,22 +169,27 @@ def rows_of(land: kit.Building, y: float, high: float, wide: float, paint: str, 
 
 
 def field(folder: str) -> None:
-    """Eight by six metres. The game shows one of the four parts."""
-    land = kit.Building("field", seed=41, part="empty")
+    """Eight by six metres with its fence. The first three parts are the stages it's built in.
+    On the turned soil the game then shows one of the crops."""
+    land = kit.Building("field", seed=41, part="cleared ground")
     draw = land.random
-    # Empty: flat, pale and stony, with weeds coming in.
-    soil(land, HALF, 0.05, "timber-light")
+    # Flat, pale and stony, with weeds coming in.
+    bed(land, 0.03, "timber-light")
     for _ in range(46):
-        spot = put(draw.uniform(-3.5, 3.5), draw.uniform(-2.5, 2.5), 0.05)
+        spot = put(draw.uniform(-3.3, 3.3), draw.uniform(-2.3, 2.3), 0.05)
         land.add(kit.blob(draw.uniform(0.06, 0.15), 0.5, 0.25, 1, draw.random() * 9), "timber", spot, lods=(0,))
     for _ in range(14):
-        spot = put(draw.uniform(-3.5, 3.5), draw.uniform(-2.5, 2.5), 0.05)
+        spot = put(draw.uniform(-3.3, 3.3), draw.uniform(-2.3, 2.3), 0.05)
         land.add(kit.blob(draw.uniform(0.05, 0.10), 0.6, 0.2, 1, draw.random() * 9), "stone", spot, lods=(0, 1))
-        leafy(land, put(draw.uniform(-3.5, 3.5), draw.uniform(-2.5, 2.5), 0.05), draw.uniform(0.9, 1.5), "green")
-    # Planted: dark ridges with a first green tip.
+        leafy(land, put(draw.uniform(-3.3, 3.3), draw.uniform(-2.3, 2.3), 0.05), draw.uniform(0.9, 1.5), "green")
+    land.part("fence")
+    low_fence(land)
+    land.part("turned soil")
+    bed(land, 0.05, "dark_wood")
+    rows = ridges(land, 0.17, "timber-dark")
+    # A first green tip on every ridge.
     land.part("planted")
-    soil(land, HALF, 0.05, "dark_wood")
-    for y in ridges(land, 0.17, "timber-dark"):
+    for y in rows:
         for i in range(17):
             sprout = kit.blob(0.035, 1.3, 0.1, 0)
             land.add(
@@ -132,17 +199,15 @@ def field(folder: str) -> None:
                 lods=(0, 1),
             )
     land.part("growing")
-    soil(land, HALF, 0.05, "dark_wood")
-    for y in ridges(land, 0.17, "timber-dark"):
+    for y in rows:
         for i in range(17):
             spot = put((row_end(y) - 0.15) * (i / 8 - 1.0) + draw.uniform(-0.05, 0.05), y, 0.17, draw.uniform(0, 90))
             leafy(land, spot, draw.uniform(1.5, 2.1), draw.choice(["green", "green-light", "green"]))
         rows_of(land, y, 0.42, 0.20, "green", (1, 2))
     # Ripe: gold, and nearly as tall as a child.
     land.part("ripe")
-    soil(land, HALF, 0.05, "timber-light")
-    for row in range(11):
-        y = (row - 5) * 0.50
+    for row in range(10):
+        y = (row - 4.5) * 0.50
         count = round(row_end(y) * 2 / 0.36)
         for i in range(count):
             x = -row_end(y) + 0.1 + (i + 0.5 * (row % 2)) * 0.36
@@ -150,7 +215,9 @@ def field(folder: str) -> None:
         rows_of(land, y, 0.70, 0.19, draw.choice(["hair_1", "hair_1-dark", "hair_1"]), (1, 2))
     for x in (-1.8, 1.8):
         land.spot("work", (x, 0.0, 0.0))
-    land.finish(folder, budget=(60000, 14000, 3600), drop=(0.004, 0.02))
+    crop = (20000, 3200, 620)
+    budget = {"cleared ground": (3000, 900, 300), "fence": (2900, 900, 460), "turned soil": (1900, 1800, 300)}
+    land.finish(folder, budget=budget | dict.fromkeys(("planted", "growing", "ripe"), crop), drop=(0.004, 0.02))
 
 
 def animal_pen(folder: str) -> None:

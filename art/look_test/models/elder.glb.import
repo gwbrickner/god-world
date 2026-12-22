@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://cbp3yr0rnrlas"
-path="res://.godot/imported/grower.glb-4c7c3bfc5f02b28f70f315d2ea6103e1.scn"
+uid="uid://c5jmcl7cerckg"
+path="res://.godot/imported/elder.glb-e03448630dc566347344cf1ffd345356.scn"
 
 [deps]
 
-source_file="res://models/grower.glb"
-dest_files=["res://.godot/imported/grower.glb-4c7c3bfc5f02b28f70f315d2ea6103e1.scn"]
+source_file="res://models/elder.glb"
+dest_files=["res://.godot/imported/elder.glb-e03448630dc566347344cf1ffd345356.scn"]
 
 [params]
 

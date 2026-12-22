@@ -3,6 +3,8 @@ extends RefCounted
 ## Decides where grass, flowers and stones go: thick along the path, the walls, the
 ## fence and the trees, and only a few tufts on open grass, so the eye can rest.
 
+## No bushes here, in front of the cameras.
+const OPEN := Vector2(1.0, 13.0)
 const HOUSE_HALF := Vector2(2.5, 2.35)
 const PATH_EDGE := 0.72
 
@@ -83,7 +85,8 @@ func fill(trees: Array[Vector2], fences: Array[Vector2], homes: Array[Array]) ->
 			_put("tall_grass", middle + off, 0.7, 1.3)
 	for i in 26:
 		var at := Vector2.from_angle(_random.randf() * TAU) * _random.randf_range(9.0, 42.0)
-		_put("bush", at, 0.8, 1.9)
+		if at.distance_to(OPEN) > 6.0:
+			_put("bush", at, 0.8, 1.9)
 		if i % 2 == 0:
 			_put(["rock", "rock_02"][i / 2 % 2], at + Vector2(1.7, 0.6), 0.7, 1.7)
 	for tree in trees:
