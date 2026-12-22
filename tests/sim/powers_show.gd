@@ -69,6 +69,8 @@ func _take(folder: String) -> void:
 	await process_frame
 	# Without a graphics card a frame can take longer than a heartbeat.
 	_client.connection._dialer._peer.heartbeat_interval = 0.0
+	for one in _server._clients:
+		one.peer.heartbeat_interval = 0.0
 	_client.view._plants.finish()
 	_client.power_menu.cards.show()
 	_look(SPOT)
