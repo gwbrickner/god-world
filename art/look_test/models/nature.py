@@ -305,7 +305,8 @@ def fishing_spot(folder: str) -> None:
 
     def fish(i: int) -> None:
         side = 1 if i % 2 else -1
-        at = put(side * (0.95 + 0.42 * ((i // 2) % 3)), -0.35 + 0.29 * i, 0.034, 40 + i * 77)
+        # Deep enough that the sea draws no foam around it, and out where it's deep.
+        at = put(side * (0.95 + 0.42 * ((i // 2) % 3)), 0.50 + 0.235 * i, -0.19 - 0.03 * (i % 3), 40 + i * 77)
         shape = [(-0.21, 0.0), (-0.08, -0.055), (0.08, -0.05), (0.15, -0.015), (0.24, -0.07), (0.22, 0.0)]
         shape += [(0.24, 0.07), (0.15, 0.015), (0.08, 0.05), (-0.08, 0.055)]
         lying = at @ Matrix.Rotation(math.pi / 2, 4, "X")
