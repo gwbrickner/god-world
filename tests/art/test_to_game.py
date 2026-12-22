@@ -49,6 +49,7 @@ def test_a_change_in_a_copy_is_noticed(tmp_path, monkeypatch):
 
 def test_every_model_is_named_after_something_in_the_game():
     names = {*content("buildings"), *content("places"), *to_game.OTHERS}
+    names |= {name for kind in to_game.WOODS.values() for name in kind}
     assert FILES
     for path in FILES:
         assert path.parent.name in content("eras")
@@ -66,7 +67,7 @@ def test_the_models_that_content_names_exist():
 def test_what_the_app_shows_is_in_every_file():
     for era, things in KNOWN.items():
         for name, about in things.items():
-            for file in about["files"]:
+            for file in to_game.files_of(about):
                 found = nodes(era, file)
                 for part in about.get("stages", []) + about.get("states", []):
                     # Small things like seedlings have no level for far away.

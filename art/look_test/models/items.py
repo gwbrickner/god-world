@@ -425,9 +425,18 @@ def keepsakes(folder: str) -> None:
     wreath.finish(folder, budget=(3000, 900, 120), drop=(0.0, 0.0))
 
 
+def lead(folder: str) -> None:
+    """The rope to an animal somebody leads: a metre of it, hanging through. lead.gd puts it
+    between a hand and a neck."""
+    rope = kit.Building("lead", seed=491)
+    line = [Vector((0, -i / 10, -0.12 * 4 * (i / 10) * (1 - i / 10))) for i in range(11)]
+    rope.add(kit.tube(line, [0.012] * 11, 5), "path-dark", lods=(0, 1, 2))
+    rope.finish(folder, budget=(120, 120, 120), drop=(0.0, 0.0))
+
+
 if __name__ == "__main__":
     into = kit.start()
     chosen = sys.argv[sys.argv.index("--") + 2 :]
-    for make in (lantern, wood, stone, clay, fibre, ore, tool, food, oil, keepsakes):
+    for make in (lantern, wood, stone, clay, fibre, ore, tool, food, oil, keepsakes, lead):
         if not chosen or make.__name__ in chosen:
             make(into)
