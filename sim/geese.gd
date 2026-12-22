@@ -2,14 +2,19 @@ extends RefCounted
 ## The goose mafia (#347): one wild flock that visits the village once a day and takes one small
 ## thing. It all ends up in a nest somewhere quiet. Every season that nobody finds it they get
 ## bolder. Whoever comes by the nest finds everything, and the flock stays away for a while.
-## They never take the last food. The numbers are `geese` in the config.
+## They never take the last food. Once they stole a few times, a farmer waits for them at the
+## store, and they turn back. The numbers are `geese` in the config.
 
 const Ageing := preload("res://ageing.gd")
 const Animal := preload("res://animal.gd")
 const Farming := preload("res://farming.gd")
+const Jobs := preload("res://jobs.gd")
 const Place := preload("res://place.gd")
 const Tide := preload("res://tide.gd")
 const Villager := preload("res://villager.gd")
+
+## A task (see work.gd).
+const GUARD := "guard_store"
 
 const FOOD := "food"
 const TOOL := "tool"
@@ -23,6 +28,9 @@ const VISIT_HOURS := 8
 const NEST_APART := 6.0
 const NEST_TRIES := 60
 
+## Thefts are forgotten after this many days.
+const REMEMBERED := 10
+
 const WORDS := {FOOD: "a basket of food", TOOL: "a tool", OIL: "a jar of lamp oil"}
 
 var is_on := true
@@ -32,6 +40,8 @@ var stash: Dictionary = {}  # item -> how many
 var treasures: Array = []  # [whose, what]
 var since_day := 0  # when they began to use this nest
 var calm_until := 0  # they stay away until this day
+var visiting := ""  # the store that they're at right now
+var theft_days: Array[int] = []
 
 var _rules: Dictionary
 
@@ -64,9 +74,12 @@ func step(world: RefCounted) -> void:
 	if hour == visit:
 		var target := _whom_to_visit(today, world)
 		if target != null:
+			visiting = target.id
 			_all_go(target.position + Vector2(target.radius + 1.5, 0), world)
 	elif hour == visit + 1:
-		_steal(today, world)
+		if not _is_chased_off(world):
+			_steal(today, world)
+		visiting = ""
 		_all_go(nest, world)
 
 
@@ -145,7 +158,7 @@ func things_today(today: int) -> int:
 
 
 func _steal(today: int, world: RefCounted) -> void:
-	var store := _whom_to_visit(today, world)
+	var store := world.entities.get(visiting) as Place
 	var taken := PackedStringArray()
 	for i in things_today(today):
 		var from_someone: bool = (
@@ -160,10 +173,46 @@ func _steal(today: int, world: RefCounted) -> void:
 		world.stores.use(store, item, 1)  # until someone finds the nest
 		stash[item] = stash.get(item, 0) + 1
 		taken.append(WORDS[item])
+	if not taken.is_empty():
+		theft_days.append(today)
 	if taken.is_empty() or _roll("told %d" % today, world) >= _rules["told_chance"]:
 		return
 	var line := "The geese made off with %s" % _list(taken)
 	world.happenings.tell("geese", line, [], world)
+
+
+## For a farmer, once it happened too often: the geese are here, and somebody has to go. {} if not.
+func task_for(villager: Villager, world: RefCounted) -> Dictionary:
+	if visiting.is_empty() or villager.job != Jobs.farmer():
+		return {}
+	var today: int = world.calendar.days_elapsed(world.tick)
+	theft_days = theft_days.filter(func(day: int) -> bool: return today - day < REMEMBERED)
+	if theft_days.size() < int(_rules["guard_after"]) or _guard(world) != null:
+		return {}
+	return {"id": GUARD, "target": visiting, "minutes": 0}
+
+
+## One tick of it. Returns false once the geese are gone, or the day is over.
+func step_work(villager: Villager, task: Dictionary, is_time_up: bool, world: RefCounted) -> bool:
+	if is_time_up or visiting != task["target"]:
+		return false
+	return villager.place == visiting or villager.walk_to(visiting, world)
+
+
+func _guard(world: RefCounted) -> Villager:
+	for villager: Villager in world.entities_of("villager"):
+		if villager.task.get("id") == GUARD:
+			return villager
+	return null
+
+
+func _is_chased_off(world: RefCounted) -> bool:
+	var guard := _guard(world)
+	if guard == null or guard.place != visiting or guard.is_walking():
+		return false
+	var line := "%s chased the geese away from the store" % guard.name.get_slice(" ", 0)
+	world.happenings.tell("geese_chased", line, [guard.id], world)
+	return true
 
 
 func _take_treasure(today: int, taken: PackedStringArray, world: RefCounted) -> bool:
@@ -223,6 +272,8 @@ func save_state() -> Dictionary:
 		"treasures": treasures.duplicate(true),
 		"since_day": since_day,
 		"calm_until": calm_until,
+		"visiting": visiting,
+		"theft_days": theft_days.duplicate(),
 	}
 
 
@@ -235,3 +286,5 @@ func load_state(saved: Dictionary) -> void:
 	treasures = saved.get("treasures", []).duplicate(true)
 	since_day = int(saved.get("since_day", 0))
 	calm_until = int(saved.get("calm_until", 0))
+	visiting = saved.get("visiting", "")  # these two: new in #351
+	theft_days.assign(saved.get("theft_days", []).map(func(day: float) -> int: return int(day)))

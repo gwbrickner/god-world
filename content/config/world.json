@@ -234,7 +234,7 @@
   },
   "rats": {
     "on": true,
-    "plenty": 40,
+    "plenty": 150,
     "up_per_day": 0.1,
     "down_per_day": 0.1,
     "rack_factor": 0.5,

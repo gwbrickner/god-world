@@ -10,6 +10,7 @@ const Entity := preload("res://entity.gd")
 const Families := preload("res://families.gd")
 const Farming := preload("res://farming.gd")
 const Gathering := preload("res://gathering.gd")
+const Geese := preload("res://geese.gd")
 const Goals := preload("res://goals.gd")
 const Households := preload("res://households.gd")
 const Habits := preload("res://habits.gd")
@@ -444,6 +445,9 @@ static func _task_text(villager: Villager, world: RefCounted) -> String:
 			text = _farming_text(villager, world)
 		Animals.HERD:
 			text = _herding_text(villager, world)
+		Geese.GUARD:
+			var guarding := "running to" if villager.is_walking() else "guarding"
+			text = "%s %s against the geese" % [guarding, place_text(task["target"], world)]
 		Rats.CLEAR:
 			var doing := "going to clear" if villager.is_walking() else "clearing"
 			text = "%s rats out of %s" % [doing, place_text(task["target"], world)]
