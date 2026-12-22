@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Run the GUT tests in tests/sim/ headless, in as many runs side by side as there are cores
 # to use, from 2 to 4. UNIT_RUNS sets another number, UNIT_SECONDS how long one may take.
+# UNIT_PART=1/2 runs only every second file, 2/2 the others: ci does both at once.
 set -uo pipefail
 
 GODOT="${GODOT:-godot}"
@@ -11,8 +12,12 @@ trap 'rm -rf "$LOGS"' EXIT
 CORES="$(nproc)"
 RUNS="${UNIT_RUNS:-$((CORES < 2 ? 2 : CORES > 4 ? 4 : CORES))}"
 SECONDS_EACH="${UNIT_SECONDS:-600}"
+PART="${UNIT_PART:-1/1}"
 
 fail() { echo "UNIT FAIL: $*" >&2; exit 1; }
+
+[[ "$PART" =~ ^([1-9])/([1-9])$ ]] && [ "${BASH_REMATCH[1]}" -le "${BASH_REMATCH[2]}" ] || fail "UNIT_PART is like 1/2, not $PART"
+NUMBER="${BASH_REMATCH[1]}" PARTS="${BASH_REMATCH[2]}"
 
 # GUT finds its own classes through the project's class cache, which a fresh
 # checkout doesn't have until the project is imported once.
@@ -26,8 +31,11 @@ import || import || { cat "$LOGS/import"; fail "import failed twice"; }
 parts=()
 for ((i = 0; i < RUNS; i++)); do parts+=(""); done
 count=0
+seen=0
 for file in "$TEST_DIR"/test_*.gd; do
   [ -e "$file" ] || fail "no tests in $TEST_DIR"
+  seen=$((seen + 1))
+  [ $((seen % PARTS)) -eq $((NUMBER % PARTS)) ] || continue
   parts[count % RUNS]+="${parts[count % RUNS]:+,}$file"
   count=$((count + 1))
 done
@@ -59,4 +67,4 @@ for ((i = 0; i < RUNS; i++)); do
   ran=$((ran + $(sed -nE 's/^Scripts +([0-9]+).*/\1/p' "$log" | head -1)))
 done
 [ "$ran" -eq "$count" ] || fail "$ran of $count test files ran"
-echo "UNIT OK: $count files"
+echo "UNIT OK: $count of $seen files"
