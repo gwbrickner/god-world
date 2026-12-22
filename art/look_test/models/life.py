@@ -1,5 +1,5 @@
 """Small animals that are only there to look alive. The game draws many of each at once, and
-shaders/butterfly.gdshader and shaders/bird.gdshader move their wings, so they need no bones.
+shaders/butterfly, bird, bee and fish.gdshader move them, so they need no bones.
 
 blender --background --factory-startup --python models/life.py -- <folder>
 
@@ -10,6 +10,7 @@ import math
 import sys
 from pathlib import Path
 
+import bmesh
 from mathutils import Matrix, Vector
 
 sys.path.insert(0, str(Path(__file__).parent))
@@ -76,7 +77,89 @@ def sparrow(folder: str) -> None:
     it.finish(folder, budget=(1100, 0, 0), levels=1)
 
 
+def bee(folder: str) -> None:
+    """Round and furry, with stripes. Several times as big as a real one, or nobody would see it."""
+    it = kit.Building("bee", seed=613)
+    # Rings of one egg, so the stripes lie in its surface.
+    rows = [
+        (-0.050, 0.004),
+        (-0.040, 0.019),
+        (-0.024, 0.029),
+        (-0.006, 0.032),
+        (0.012, 0.030),
+        (0.027, 0.022),
+        (0.038, 0.012),
+    ]
+    paints = ["roof-straw", "dark_wood", "roof-straw", "dark_wood", "roof-straw", "dark_wood"]
+    for (a, thick), (b, thin), paint in zip(rows, rows[1:], paints, strict=False):
+        it.add(kit.tube([Vector((0, -a, 0)), Vector((0, -b, 0))], [thick, thin], 9), paint, tone=0.5)
+    it.add(kit.blob(0.020, 1.0, 0.0, 1), "dark_wood", Matrix.Translation((0, -0.044, 0.002)), tone=0.5)
+    for side in (1, -1):
+        feeler = [Vector((side * 0.006, -0.056, 0.010)), Vector((side * 0.014, -0.074, 0.022))]
+        it.add(kit.tube(feeler, [0.0020, 0.0026], 3), "dark_wood", tone=0.3)
+    wing(
+        it,
+        [(0.008, -0.012), (0.030, -0.024), (0.064, -0.014), (0.070, 0.006), (0.050, 0.018), (0.010, 0.008)],
+        0.002,
+        0.028,
+        "snow",
+        0.6,
+    )
+    wing(
+        it, [(0.008, 0.008), (0.036, 0.016), (0.044, 0.030), (0.028, 0.038), (0.008, 0.020)], 0.002, 0.026, "snow", 0.6
+    )
+    it.finish(folder, bend=lambda at: at * 0.72, budget=(400, 0, 0), levels=1)
+
+
+def side_of(rows: list, low: float, high: float):
+    """The strips of a long body between two heights, -1 at the belly and 1 at the back. Each row
+    is how far back it is, half its width and half its height."""
+    angles = [math.radians(a) for a in (-90, -55, -20, 6, 50, 90)]
+    made = bmesh.new()
+    for side in (1, -1):
+        for a, b in zip(angles, angles[1:], strict=False):
+            if not low - 0.02 <= (math.sin(a) + math.sin(b)) / 2 <= high + 0.02:
+                continue
+            for one, two in zip(rows, rows[1:], strict=False):
+                corners = [(one, a), (two, a), (two, b), (one, b)]
+                face = [made.verts.new((side * w * math.cos(c), y, h * math.sin(c))) for (y, w, h), c in corners]
+                made.faces.new(face if side > 0 else face[::-1])
+    bmesh.ops.remove_doubles(made, verts=made.verts, dist=0.0004)
+    return made
+
+
+def fish_jumping(folder: str) -> None:
+    """A silver fish as long as a forearm."""
+    it = kit.Building("fish_jumping", seed=617)
+    rows = [
+        (-0.150, 0.010, 0.012),
+        (-0.120, 0.022, 0.032),
+        (-0.070, 0.032, 0.050),
+        (-0.010, 0.032, 0.054),
+        (0.060, 0.022, 0.038),
+        (0.115, 0.009, 0.016),
+        (0.135, 0.006, 0.014),
+    ]
+    for paint, low, high in (("clothes_cool-dark", 0.10, 1.0), ("stone-light", -0.35, 0.10), ("snow", -1.0, -0.35)):
+        it.add(side_of(rows, low, high), paint, tone=0.5)
+    tail = [(-0.004, 0.0), (0.045, 0.050), (0.030, 0.0), (0.045, -0.050)]
+    upright = (
+        Matrix.Translation((0, 0.125, 0)) @ Matrix.Rotation(math.pi / 2, 4, "Z") @ Matrix.Rotation(math.pi / 2, 4, "X")
+    )
+    it.add(kit.extruded(tail, 0.006, 0.0), "clothes_cool-deep", upright, tone=0.5)
+    fin = [(-0.045, 0.0), (0.030, 0.0), (0.040, 0.034), (0.005, 0.030)]
+    over = (
+        Matrix.Translation((0, 0.0, 0.048))
+        @ Matrix.Rotation(math.pi / 2, 4, "Z")
+        @ Matrix.Rotation(math.pi / 2, 4, "X")
+    )
+    it.add(kit.extruded(fin, 0.005, 0.0), "clothes_cool-deep", over, tone=0.5)
+    for side in (1, -1):
+        it.add(kit.blob(0.0075, 1.0, 0.0, 1), "eyes", Matrix.Translation((side * 0.022, -0.118, 0.010)), tone=0.4)
+    it.finish(folder, budget=(400, 0, 0), levels=1)
+
+
 if __name__ == "__main__":
-    folder = kit.start()
-    butterfly(folder)
-    sparrow(folder)
+    # A new start for each, or their meshes get names with numbers.
+    for make in (butterfly, sparrow, bee, fish_jumping):
+        make(kit.start())
