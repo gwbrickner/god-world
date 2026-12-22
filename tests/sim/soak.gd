@@ -45,6 +45,7 @@ const BUILD_ORDER := {
 	"scope": {"all": true}, "action": "build", "target": "storehouse", "near": "well"
 }
 const WORKSHOP_AT := 3 * 1440 + 60
+const MATERIALS := {"wood": 60, "stone": 30, "clay": 10}
 const WORKSHOP_ORDER := {
 	"scope": {"all": true}, "action": "build", "target": "workshop", "near": "well"
 }
@@ -95,6 +96,7 @@ func _soak(save_dir: String) -> bool:
 				_orders.hand_out(BUILD_ORDER, world)  # checked at the end
 			if world.tick == WORKSHOP_AT:
 				_orders.hand_out(WORKSHOP_ORDER, world)
+				_give_materials(world)
 			_count_spoiled(world)
 			if world.tick <= DAYS_COUNTED * 1440:
 				_count_minutes(world)
@@ -157,6 +159,14 @@ func _count_spoiled(world: World) -> void:
 	if world.calendar.minute_of_day(world.tick) == 0:
 		_spoiled += used - _used_before
 	_used_before = used
+
+
+## So that tools get made and worn out in time: one adult thinks now, and the others mostly
+## build what the village needs.
+func _give_materials(world: World) -> void:
+	for counts: Dictionary in [world.entities["food_store"].stock, world.stores.made]:
+		for item: String in MATERIALS:
+			counts[item] = counts.get(item, 0) + MATERIALS[item]
 
 
 func _count_talks(world: World) -> void:
