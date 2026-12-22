@@ -1,0 +1,32 @@
+{
+  "constant": {
+    "wall_lit": "#FCEBC4",
+    "wall_shaded": "#DDB87E",
+    "timber": "#6E4527",
+    "dark_wood": "#5B3820",
+    "roof": "#E07B39",
+    "roof_edge": "#B04F22",
+    "stone": "#A9A7A6",
+    "path": "#E8C98A",
+    "clothes_warm": "#BF3A2B",
+    "clothes_cool": "#2F7F93",
+    "lamplight": "#FFD267",
+    "snow": "#FBFDFE"
+  },
+  "light": {
+    "sun": "#FFF1E0",
+    "sun_glow": "#FFF1CF",
+    "shade_from_above": "#C3CBEA",
+    "shade_from_below": "#EAD0A4"
+  },
+  "seasons": {
+    "summer": {
+      "sky": "#C6E8E4",
+      "far_hills": "#BBD88C",
+      "near_hills": "#93C160",
+      "grass": "#6FAE4B",
+      "leaves": "#3F7F3C",
+      "second_leaf": "#4F9145"
+    }
+  }
+}
