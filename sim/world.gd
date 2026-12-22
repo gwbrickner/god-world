@@ -70,6 +70,7 @@ const Habits := preload("res://habits.gd")
 const Reputation := preload("res://reputation.gd")
 const Rats := preload("res://rats.gd")
 const Overuse := preload("res://overuse.gd")
+const Talks := preload("res://talks.gd")
 const Techs := preload("res://techs.gd")
 const Sickness := preload("res://sickness.gd")
 const Diet := preload("res://diet.gd")
@@ -121,6 +122,7 @@ var reputation: Reputation
 var feuds: Feuds
 var guilds: Guilds
 var light: Light
+var talks: Talks
 var tiredness: Tiredness
 var accidents: Accidents
 var diet: Diet
@@ -179,6 +181,7 @@ func _init(config: Dictionary) -> void:
 	feuds = Feuds.new(config)
 	guilds = Guilds.new(config)
 	light = Light.new(config)
+	talks = Talks.new(config)
 	tiredness = Tiredness.new(config)
 	accidents = Accidents.new(config)
 	diet = Diet.new(config)

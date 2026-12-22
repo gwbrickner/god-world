@@ -565,6 +565,14 @@
           "description": "what happened that day, oldest first"
         }
       }
+    },
+    "mood": {
+      "enum": [
+        "warm",
+        "neutral",
+        "tense"
+      ],
+      "description": "phase 7.5 (#395), only for the trigger meeting: how this talk goes, set by the sim. The brain writes the talk to match and sends it back as `tone`. Left out by older sims: then the model says how it went."
     }
   },
   "allOf": [
@@ -686,6 +694,24 @@
             "properties": {
               "kind": {
                 "const": "morning_plan"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "mood"
+        ]
+      },
+      "then": {
+        "properties": {
+          "trigger": {
+            "properties": {
+              "kind": {
+                "const": "meeting"
               }
             }
           }

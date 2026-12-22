@@ -125,6 +125,24 @@ def test_an_older_file_gets_the_new_table(tmp_path):
     store.close()
 
 
+def test_the_mood_from_the_sim_decides_how_they_talk():
+    request = meeting()
+    request["others"][0]["relationship"] = 0.9
+    ways = {talks.way_of_talking(request | {"request_id": f"tr-{i}", "mood": "tense"}) for i in range(200)}
+    assert len(ways) == 2 * len(talks.UNFRIENDLY), "friends can have a bad day"
+    prompt = build_prompt(request | {"mood": "tense"})
+    assert "This talk went badly" in prompt and '"tone"' not in prompt
+    assert '"tone"' in build_prompt(request)
+
+
+def test_the_answer_has_the_mood_as_its_tone():
+    answer = {"action": "talk_to", "target": "ana", "reason": "Hm.", "summary": "Tom saw a fox."}
+    for given, status in ((answer, "ok"), (answer | {"tone": "warm"}, "failed")):
+        response = asyncio.run(think(meeting() | {"mood": "tense"}, FakeLLM([given])))
+        assert response["status"] == status
+        assert response.get("tone") == ("tense" if status == "ok" else None)
+
+
 def test_friends_and_rivals_bring_things_up_in_their_own_ways():
     def ways(score: float) -> set[str]:
         request = meeting()

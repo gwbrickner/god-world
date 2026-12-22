@@ -76,7 +76,8 @@ def way_of_talking(request: dict) -> str:
         return "they talk about"
     villager, other = request["villager"], request["others"][0]
     score = other["relationship"]
-    ways = FRIENDLY if score >= 0.4 else UNFRIENDLY if score <= -0.4 else NEUTRAL
+    mood = request.get("mood") or ("warm" if score >= 0.4 else "tense" if score <= -0.4 else "neutral")
+    ways = {"warm": FRIENDLY, "tense": UNFRIENDLY}.get(mood, NEUTRAL)
     pick = _number(f"way {request['request_id']}")
     speaker, listener = (villager, other) if pick % 2 else (other, villager)
     first = [person["name"].split(" ")[0] for person in (speaker, listener)]

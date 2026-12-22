@@ -3,7 +3,7 @@ extends SceneTree
 ## decision 0046). Not a test: it takes minutes. Run it with the hazard on and off.
 ##
 ##   godot --headless --path sim -s <this file> -- <game years> '<changes to the config>'
-##       [<any word, for other luck> [<villagers, 15 without it>]]
+##       [<any word, for other luck> [<villagers, 15 without it> [<days of food to start with>]]]
 ##
 ## The changes are JSON, like '{"accidents": {"on": false}}'.
 
@@ -31,11 +31,14 @@ func _initialize() -> void:
 	)
 	var world: RefCounted = village.world
 	_at_first = world.entities_of("villager").size()
+	if args.size() > 4:
+		_stock_up(args[4].to_float(), world)
 	world.died.connect(
 		func(_w: RefCounted, one: Dictionary, _m: Array) -> void: _add(_deaths, one["cause"])
 	)
 	if world.has_signal("was_hurt"):
 		world.was_hurt.connect(func(_w: RefCounted, _v: RefCounted) -> void: _add(_events, "hurt"))
+	var society: RefCounted = load(here.path_join("society.gd")).new(world)
 	var food := []
 	var was_outbreak := false
 	var most_tired := 0.0
@@ -47,6 +50,7 @@ func _initialize() -> void:
 		if world.calendar.minute_of_day(world.tick) != 0:
 			continue
 		village.hold_ages()
+		society.count(world, world.chronicle.lines_since(_last_tick, 100))
 		for line: String in world.chronicle.lines_since(_last_tick, 100):
 			if "Too much" in line or "recovered" in line or "seed" in line:
 				_add(_land, line)
@@ -81,6 +85,10 @@ func _initialize() -> void:
 			% [sorted[0], sorted[sorted.size() / 2], food[-1]]
 		)
 	)
+	var years_low := []
+	for first in range(0, food.size(), DAYS_PER_YEAR):
+		years_low.append(snappedf(food.slice(first, first + DAYS_PER_YEAR).min(), 0.1))
+	print("  lowest days of food in each year: %s" % [years_low])
 	print("  hazards: %s, most tired %.2f" % [_events, most_tired])
 	print("  days in bed or too small to leave home, all together: %d" % away)
 	print(
@@ -98,7 +106,20 @@ func _initialize() -> void:
 			% [world.farming.fields(world).size(), world.farming.fields_with_seed]
 		)
 	)
+	society.report(world)
 	quit()
+
+
+## As if they had been here for a while.
+static func _stock_up(days: float, world: RefCounted) -> void:
+	var more := roundi(maxf(days - world.farming.days_of_food(world), 0.0) * _eaten_a_day(world))
+	for counts: Dictionary in [world.entities["food_store"].stock, world.stores.made]:
+		counts["food"] = counts.get("food", 0) + more
+
+
+static func _eaten_a_day(world: RefCounted) -> float:
+	var there: int = world.stores.totals(world).get("food", 0)
+	return there / maxf(world.farming.days_of_food(world), 0.01)
 
 
 static func _add(to: Dictionary, what: String) -> void:

@@ -57,9 +57,19 @@ MEETING_RULES = """
   $topic. Say what exactly they said, such as "Ana asked Tom to help mend her roof before the rain" or "Tom grumbled
   that the forest is too far for his old boots". Start with a first name. A small detail may be made up, but no
   events. Don't say that they talked, met or where.
+$tone"""
+
+TONE_RULES = """\
 - "tone": "<warm, neutral or tense>", which is how $name and $partner got along this time.
   Friends are mostly warm. Rivals are mostly tense: they complain, blame or mock.
 """
+
+# When the sim has decided how the talk goes (#395), they only have to write it that way.
+MOODS = {
+    "warm": "This talk went well: the two of them enjoyed it, and the summary shows it.\n",
+    "neutral": "This talk was an ordinary one between neighbors.\n",
+    "tense": "This talk went badly: at least one of them left it annoyed or hurt, and the summary shows it.\n",
+}
 
 PLAN_RULES = """
 ## Extra fields
@@ -222,6 +232,8 @@ async def think(request: dict, llm: LLM, thought_log: ThoughtLog | None = None, 
             answer["back"] = answer.pop("propose")
     if kind == "meeting":
         talks.keep_told(request, to_tell, minds)
+        if "mood" in request:
+            answer["tone"] = request["mood"]
     minds.keep_thought(request["villager"]["id"], answer["reason"])
     return response_to(request, "ok") | answer
 
@@ -272,7 +284,8 @@ def answer_schema(request: dict) -> dict:
             options.append(_object(choice | {"response": response, "reason": LINE}))
         elif request["trigger"]["kind"] == "meeting":
             summary = LINE | {"maxLength": MAX_SUMMARY}
-            options.append(_object(fields | {"summary": summary, "tone": {"enum": ["warm", "neutral", "tense"]}}))
+            tone = {} if "mood" in request else {"tone": {"enum": list(MOODS)}}
+            options.append(_object(fields | {"summary": summary} | tone))
         elif request["trigger"]["kind"] == "evening_reflection":
             options.append(_object(fields | {"reflection": LINE | {"maxLength": MAX_REFLECTION}}))
         elif request["trigger"]["kind"] == "morning_plan":
@@ -475,10 +488,13 @@ def _extra_rules(request: dict) -> str:
     if kind == "evening_reflection":
         return REFLECTION_RULES
     if kind == "meeting":
-        partners = " and ".join(other["name"] for other in request.get("others", []))
+        partners = " and ".join(other["name"] for other in request.get("others", [])) or "the other"
+        name = request["villager"]["name"]
+        rules = "\n" + MOODS[request["mood"]] if "mood" in request else TONE_RULES
         return Template(MEETING_RULES).substitute(
-            name=request["villager"]["name"],
-            partner=partners or "the other",
+            name=name,
+            partner=partners,
+            tone=Template(rules).substitute(name=name, partner=partners),
             topic=request.get("topic", "their day"),
             way=talks.way_of_talking(request),
         )
