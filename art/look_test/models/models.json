@@ -429,5 +429,33 @@
     "spots": [
       "light"
     ]
+  },
+  "chicken": {
+    "kind": "animal",
+    "states": [
+      "hen",
+      "rooster"
+    ]
+  },
+  "chick": {
+    "kind": "animal"
+  },
+  "goose": {
+    "kind": "animal"
+  },
+  "sheep": {
+    "kind": "animal",
+    "spots": [
+      "back"
+    ]
+  },
+  "dog": {
+    "kind": "animal"
+  },
+  "cat": {
+    "kind": "animal"
+  },
+  "rat": {
+    "kind": "animal"
   }
 }

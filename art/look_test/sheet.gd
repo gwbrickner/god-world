@@ -148,13 +148,16 @@ const SHEETS := {
 }
 
 ## More sheets, written the same way.
-const FILES: Array[String] = ["res://sheet_people.json", "res://sheet_places.json"]
+const FILES: Array[String] = [
+	"res://sheet_people.json", "res://sheet_places.json", "res://sheet_animals.json"
+]
 
 var _sheets := _all_sheets()
 var _palette := Palette.new("summer")
 var _paints := Paints.new(_palette)
 var _models := ModelSet.new(_paints)
 var _people := People.new(_models, _palette)
+var _animals := Animals.new(_models, _palette)
 var _mood := Mood.new()
 var _ground := ShaderMaterial.new()
 var _stage := Node3D.new()
@@ -227,7 +230,10 @@ func _show_tile(tile: Array) -> void:
 		if thing is Dictionary:
 			crowd = true
 			var spot := Vector3(thing["at"][0], thing.get("up", 0.0), thing["at"][1])
-			model = _people.place(_stage, thing["who"], spot, thing["turn"])
+			if thing.has("animal"):
+				model = _animals.place(_stage, thing["animal"], spot, thing["turn"])
+			else:
+				model = _people.place(_stage, thing["who"], spot, thing["turn"])
 		else:
 			var at := Vector2(thing[1][0], thing[1][1])
 			model = _models.place(_stage, thing[0], Vector3(at.x, 0.0, at.y), thing[2])
