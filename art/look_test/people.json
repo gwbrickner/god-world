@@ -126,6 +126,57 @@
     "hood",
     "headscarf"
   ],
+  "weather": {
+    "autumn": {
+      "hats": {
+        "straw_hat": "cap"
+      },
+      "wears": [],
+      "without": []
+    },
+    "winter": {
+      "hats": {
+        "straw_hat": "fur_hat",
+        "": "fur_hat"
+      },
+      "wears": [
+        "scarf",
+        "sleeves",
+        "mittens",
+        "fur"
+      ],
+      "without": [
+        "shawl",
+        "flour"
+      ]
+    },
+    "rain": {
+      "hats": {
+        "*": "hood"
+      },
+      "wears": [
+        "cape",
+        "sleeves"
+      ],
+      "without": [
+        "shawl",
+        "fur"
+      ]
+    },
+    "storm": {
+      "hats": {
+        "*": "hood"
+      },
+      "wears": [
+        "cape",
+        "sleeves"
+      ],
+      "without": [
+        "shawl",
+        "fur"
+      ]
+    }
+  },
   "bodies": {
     "adult": {
       "side": 0.035

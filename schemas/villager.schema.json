@@ -93,6 +93,27 @@
       "type": "string",
       "pattern": "^[a-z0-9_-]+$",
       "description": "phase 7: the villager id of who they're married to at the start (decision 0039). Both have it."
+    },
+    "looks": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "skin",
+        "hair"
+      ],
+      "description": "#382: colours of the palette. Children born later take theirs from their parents, by rule. Without it, one by rule from the id, always the same.",
+      "properties": {
+        "skin": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "hair": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4
+        }
+      }
     }
   }
 }

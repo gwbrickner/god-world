@@ -4,6 +4,10 @@
   "family": "holt",
   "house": "holt_house",
   "age": 6,
+  "looks": {
+    "skin": 4,
+    "hair": 3
+  },
   "parents": [
     "tom",
     "mira"
