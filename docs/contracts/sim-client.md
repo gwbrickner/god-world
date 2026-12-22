@@ -175,4 +175,6 @@ Adding an optional field isn't a breaking change. Removing or renaming a field, 
 
 #347, decision 0046. A snapshot can carry `animals`, the dogs and geese that walk about (`id`, `kind`, `x`, `z`, and for a dog its `name` and the `owner` it follows), and `cats`, how many live at each store. They move about once a game hour, so a client slides them there.
 
+#348, decision 0046. `villager_detail` can carry `belongings`, up to 8 short lines about what's theirs, and each of a snapshot's `houses` the `food` kept there.
+
 #341, decision 0046. Each of a snapshot's `houses` can say whether its `hearth` and its `lamp` are lit. The client draws chimney smoke and lit windows from them.
