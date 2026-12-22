@@ -265,5 +265,19 @@
     "change_per_day": 0.01,
     "known_from": 0.5,
     "first_impression": 0.1
+  },
+  "feuds": {
+    "on": true,
+    "quarrel_grudge": 0.15,
+    "engagement_grudge": 0.6,
+    "spreads": 0.5,
+    "fade_per_day": 0.005,
+    "starts_at": 0.6,
+    "ends_at": 0.2,
+    "most": 2,
+    "flare_chance": 0.3,
+    "flare_grudge": 0.1,
+    "kindness": 0.3,
+    "courting_extra": 0.2
   }
 }

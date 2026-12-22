@@ -39,7 +39,8 @@
     "rats",
     "evenings",
     "habits",
-    "reputation"
+    "reputation",
+    "feuds"
   ],
   "properties": {
     "id": {
@@ -1466,6 +1467,92 @@
           "minimum": 0,
           "maximum": 1,
           "description": "times the mean of both families' scores, added to how strangers start out"
+        }
+      }
+    },
+    "feuds": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "on",
+        "quarrel_grudge",
+        "engagement_grudge",
+        "spreads",
+        "fade_per_day",
+        "starts_at",
+        "ends_at",
+        "most",
+        "flare_chance",
+        "flare_grudge",
+        "kindness",
+        "courting_extra"
+      ],
+      "description": "phase 7.5 (#339, decision 0046): grudges between two people, which spread to their families, and feuds between families. Nobody gets hurt. Placeholders.",
+      "properties": {
+        "on": {
+          "type": "boolean"
+        },
+        "quarrel_grudge": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "from a tense talk between two who dislike each other"
+        },
+        "engagement_grudge": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "from a broken engagement"
+        },
+        "spreads": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "share that goes to the two families, and half of that to families tied to them by marriage"
+        },
+        "fade_per_day": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "starts_at": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "ends_at": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "most": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 20,
+          "description": "feuds at once"
+        },
+        "flare_chance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "at a wedding or funeral with both families there"
+        },
+        "flare_grudge": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "kindness": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "taken off by caring for one of them, or by the god bringing them together"
+        },
+        "courting_extra": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 2,
+          "description": "how much more they have to like each other to court"
         }
       }
     }

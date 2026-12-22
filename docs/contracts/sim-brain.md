@@ -126,3 +126,7 @@ Not used. Decision 0036 has the panel read the board from the sim (sim-client: `
 ### Reputation (phase 7.5)
 
 #338, decision 0046. `thought_request` can carry `reputation` on `villager` and on each of `others`: a short phrase for what their family is known for. Left out when it isn't known for anything.
+
+### Feuds (phase 7.5)
+
+#339, decision 0046. Each of `others` in a `thought_request` can carry `feud: true`, when their family and the villager's are feuding.

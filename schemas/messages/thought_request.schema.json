@@ -263,6 +263,10 @@
             "minLength": 1,
             "maxLength": 80,
             "description": "phase 7.5 (#338, decision 0046): what their family is known for, like \"the generous, hard-working Fenns\". Left out when it isn't known for anything."
+          },
+          "feud": {
+            "const": true,
+            "description": "phase 7.5 (#339, decision 0046): their family and the villager's are feuding. Left out otherwise."
           }
         }
       }
