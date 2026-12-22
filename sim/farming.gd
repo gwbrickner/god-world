@@ -31,14 +31,28 @@ const MINUTES_PER_HOUR := 60
 
 const FIELDS_PER_FARMER := 3
 
+## More seed than there are fields.
+const ENOUGH := -1
+
 const NOTHING_YET := {"state": EMPTY, "minutes": 0.0, "tended": 0, "left": 0}
 
+## How many fields there's seed for this spring, or ENOUGH.
+var fields_with_seed := ENOUGH
+
 var _rules: Dictionary
+var _seed_rules: Dictionary
+
+## This autumn: how many fields were ripe, what they give in a normal year, and what came in.
+var _ripe := 0
+var _normal := 0
+var _harvested := 0
+var _bad_years := 0
 
 
 ## Takes the parsed content/config/world.json.
 func _init(config: Dictionary) -> void:
 	_rules = config["farming"]
+	_seed_rules = config["seed"]
 
 
 static func fields(world: RefCounted) -> Array:
@@ -62,8 +76,71 @@ static func describe(world: RefCounted) -> Array:
 func step(world: RefCounted) -> void:
 	if world.calendar.minute_of_day(world.tick) != 0:
 		return
+	var season: int = world.calendar.season(world.tick)
+	var harvest: float = world.techs.farming_harvest()
 	for field: Place in fields(world):
-		_grow(field.crop, world.calendar.season(world.tick), world.techs.farming_harvest())
+		var was_growing: bool = field.crop["state"] == GROWING
+		_grow(field.crop, season, harvest)
+		if was_growing and field.crop["state"] == RIPE:
+			_ripe += 1
+			_normal += roundi(_rules["harvest"] * harvest)
+	if season not in [SUMMER, AUTUMN] and _ripe > 0:
+		_set_seed_aside(world)
+
+
+## After the harvest: what came in decides how many fields there's seed for. In all, it can't
+## make more than a few bad years in a row.
+func _set_seed_aside(world: RefCounted) -> void:
+	var share := float(_harvested) / _normal
+	var poor: float = _seed_rules["poor_harvest_below"]
+	var had_little := fields_with_seed != ENOUGH
+	fields_with_seed = ENOUGH
+	if not _seed_rules["on"] or share >= poor:
+		_bad_years = 0
+	elif _bad_years >= _seed_rules["max_bad_years"]:
+		_bad_years = 0
+		world.chronicle.add(world.tick, "The harvest was poor again, but they found wild seed")
+	else:
+		_bad_years += 1
+		fields_with_seed = clampi(ceili(_ripe * share / poor), 1, _ripe)
+		var fields_text := "%d field%s" % [fields_with_seed, "" if fields_with_seed == 1 else "s"]
+		world.chronicle.add(
+			world.tick, "The harvest was poor, and left seed for only %s" % fields_text
+		)
+	if had_little and fields_with_seed == ENOUGH and _bad_years == 0 and share >= poor:
+		world.chronicle.add(world.tick, "The harvest was good, and there's seed enough again")
+	_ripe = 0
+	_normal = 0
+	_harvested = 0
+
+
+## Whether this empty field can be planted: it was begun already, or there's seed left.
+func _has_seed(field: Place, world: RefCounted) -> bool:
+	if fields_with_seed == ENOUGH or field.crop["minutes"] > 0.0:
+		return true
+	var begun := fields(world).filter(
+		func(other: Place) -> bool:
+			return other.crop["state"] == PLANTED or other.crop["minutes"] > 0.0
+	)
+	return begun.size() < fields_with_seed
+
+
+func save_seed() -> Dictionary:
+	return {
+		"fields": fields_with_seed,
+		"ripe": _ripe,
+		"normal": _normal,
+		"harvested": _harvested,
+		"bad_years": _bad_years,
+	}
+
+
+func load_seed(saved: Dictionary) -> void:
+	fields_with_seed = int(saved.get("fields", ENOUGH))
+	_ripe = int(saved.get("ripe", 0))
+	_normal = int(saved.get("normal", 0))
+	_harvested = int(saved.get("harvested", 0))
+	_bad_years = int(saved.get("bad_years", 0))
 
 
 ## `harvest` is what known techs do to the harvest (#310).
@@ -99,7 +176,7 @@ func has_work(field: Place, world: RefCounted) -> bool:
 	var crop := field.crop
 	match crop["state"]:
 		EMPTY:
-			return world.calendar.season(world.tick) == SPRING
+			return world.calendar.season(world.tick) == SPRING and _has_seed(field, world)
 		GROWING:
 			return crop["minutes"] < _rules["tend_minutes"]
 		RIPE:
@@ -179,6 +256,7 @@ func _work_a_minute(villager: Villager, task: Dictionary, field: Place, world: R
 		if task["minutes"] >= _rules["harvest_minutes_per_unit"]:
 			task["minutes"] = 0.0
 			crop["left"] -= 1
+			_harvested += 1
 			world.stores.make(villager, field.grows, 1, CROPS)
 		return
 	crop["minutes"] += pace

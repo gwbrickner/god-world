@@ -62,6 +62,7 @@ const Relationships := preload("res://relationships.gd")
 const Routine := preload("res://routine.gd")
 const Tools := preload("res://tools.gd")
 const SelfBuild := preload("res://self_build.gd")
+const Overuse := preload("res://overuse.gd")
 const Techs := preload("res://techs.gd")
 const Sickness := preload("res://sickness.gd")
 const Diet := preload("res://diet.gd")
@@ -105,6 +106,7 @@ var births: Births
 var farming: Farming
 var self_build: SelfBuild
 var techs: Techs
+var overuse: Overuse
 var tiredness: Tiredness
 var accidents: Accidents
 var diet: Diet
@@ -155,6 +157,7 @@ func _init(config: Dictionary) -> void:
 	farming = Farming.new(config)
 	self_build = SelfBuild.new(config)
 	techs = Techs.new(config)
+	overuse = Overuse.new(config)
 	tiredness = Tiredness.new(config)
 	accidents = Accidents.new(config)
 	diet = Diet.new(config)
@@ -190,6 +193,7 @@ func step() -> void:
 	births.step(self)
 	stores.step(self)
 	farming.step(self)
+	overuse.step(self)
 	self_build.step(self)
 	requests.step(self)
 	if routine != null:
@@ -335,6 +339,7 @@ func restore(saved: Dictionary) -> String:
 	chronicle.load_history(saved.get("history", []))
 	chronicle.load_news(saved.get("news", []))
 	techs.load_rows(saved.get("techs", []))
+	farming.load_seed(saved.get("seed", {}))  # new in #318
 	sickness.is_outbreak = saved.get("is_outbreak", false)  # new in #317
 	self_build.is_on = saved.get("self_build_on", self_build.is_on)  # new in #302
 	self_build.stopped.clear()

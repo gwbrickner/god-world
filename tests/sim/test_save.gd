@@ -117,6 +117,11 @@ func test_save_format_v6() -> void:
 			{"key": "is_outbreak", "value": "0", "type": "text"},
 			{"key": "requests_made", "value": "0", "type": "text"},
 			{"key": "save_version", "value": "12", "type": "text"},
+			{
+				"key": "seed",
+				"value": '{"bad_years":0,"fields":-1,"harvested":0,"normal":0,"ripe":0}',
+				"type": "text"
+			},
 			{"key": "self_build_on", "value": "1", "type": "text"},
 			{"key": "self_build_stopped", "value": "{}", "type": "text"},
 			{"key": "tick", "value": "5", "type": "text"},

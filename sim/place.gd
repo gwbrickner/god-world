@@ -49,6 +49,9 @@ var resource := {}
 ## if the resource has an `amount`: without one it never runs out.
 var left := 0.0
 
+## Whether the village took too much here, and it hasn't recovered yet. See overuse.gd.
+var is_overused := false
+
 
 func setup(content: Dictionary) -> void:
 	spoil_factor = content.get("spoil_factor", 1.0)
@@ -102,10 +105,11 @@ static func nearest(places: Array, villager: Entity, world: RefCounted) -> Entit
 	return closest
 
 
-## Once a game day, at midnight, some of it grows back.
+## Once a game day, at midnight, some of it grows back: less when it's nearly empty.
 func step(world: RefCounted) -> void:
 	if "regrow_per_day" in resource and world.calendar.minute_of_day(world.tick) == 0:
-		_set_left(minf(left + resource["regrow_per_day"], resource["amount"]))
+		var grown: float = resource["regrow_per_day"] * world.overuse.regrowth(self)
+		_set_left(minf(left + grown, resource["amount"]))
 
 
 ## Whether there's at least one more to gather.
@@ -134,6 +138,7 @@ func save_state() -> Dictionary:
 		"food_from": food_from,
 		"resource": resource,
 		"left": left,
+		"is_overused": is_overused,
 		"building": building,
 		"w": w,
 		"d": d,
@@ -158,6 +163,7 @@ func load_state(state: Dictionary) -> void:
 	for source: String in state.get("food_from", {}):  # new in #317
 		food_from[source] = int(state["food_from"][source])
 	_set_left(state.get("left", left))  # new in #190
+	is_overused = state.get("is_overused", false)  # new in #318
 	for item: String in state.get("spoiling", {}):  # new in #202
 		set_spoiling(item, state["spoiling"][item])
 

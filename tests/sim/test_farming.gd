@@ -221,3 +221,67 @@ func test_known_techs_make_a_bigger_harvest() -> void:
 	_field.crop = {"state": "growing", "minutes": 0.0, "tended": 10, "left": 0}
 	_midnights(3, 1)
 	assert_eq(_field.crop["left"], 288, "240 and a fifth")
+
+
+## An autumn in which this share of a normal harvest came in, from this many fields.
+func _autumn(share: float, fields: int) -> void:
+	_world.farming.load_seed(
+		_world.farming.save_seed().merged(
+			{"ripe": fields, "normal": 240 * fields, "harvested": roundi(240 * fields * share)},
+			true
+		)
+	)
+	_world._tick = 30 * 1440 - _world.calendar.minute_of_day(0)  # winter begins
+	_world.farming.step(_world)
+
+
+func test_a_poor_harvest_leaves_seed_for_fewer_fields() -> void:
+	_autumn(0.6, 4)
+	assert_eq(_world.farming.fields_with_seed, -1, "enough")
+	_autumn(0.25, 4)
+	assert_eq(_world.farming.fields_with_seed, 2)
+	_autumn(0.0, 4)
+	assert_eq(_world.farming.fields_with_seed, 1, "never none")
+	assert_has(
+		_world.chronicle.lines_since(-1, 100),
+		"The harvest was poor, and left seed for only 1 field"
+	)
+	_autumn(0.0, 1)
+	assert_eq(_world.farming.fields_with_seed, -1, "wild seed after two bad years")
+	_autumn(0.1, 4)
+	assert_eq(_world.farming.fields_with_seed, 1, "and it can start again")
+	_autumn(0.9, 1)
+	assert_eq(_world.farming.fields_with_seed, -1)
+
+
+func test_only_fields_with_seed_are_planted() -> void:
+	_world.farming.fields_with_seed = 1
+	var other := _add_field()
+	_world._tick = 0
+	assert_true(_world.farming.has_work(_field, _world))
+	_field.crop["minutes"] = 5.0
+	assert_true(_world.farming.has_work(_field, _world), "begun")
+	assert_false(_world.farming.has_work(other, _world), "no seed for this one")
+	_field.crop["minutes"] = 0.0
+	_field.crop["state"] = "planted"
+	assert_false(_world.farming.has_work(other, _world))
+
+
+func test_without_the_seed_rule_a_poor_harvest_changes_nothing() -> void:
+	_world.farming._seed_rules = _world.farming._seed_rules.merged({"on": false}, true)
+	_autumn(0.0, 4)
+	assert_eq(_world.farming.fields_with_seed, -1)
+
+
+func test_what_is_harvested_is_counted_until_winter() -> void:
+	_field.crop = {"state": "growing", "minutes": 0.0, "tended": 10, "left": 0}
+	_world._tick = 20 * 1440 - _world.calendar.minute_of_day(0)
+	_world.farming.step(_world)
+	var seed_state: Dictionary = _world.farming.save_seed()
+	assert_eq([seed_state["ripe"], seed_state["normal"], seed_state["harvested"]], [1, 240, 0])
+	_work(40)
+	assert_eq(_world.farming.save_seed()["harvested"], 10)
+	_world._tick = 30 * 1440 - _world.calendar.minute_of_day(0)
+	_world.farming.step(_world)
+	assert_eq(_world.farming.save_seed()["ripe"], 0)
+	assert_eq(_world.farming.fields_with_seed, 1)

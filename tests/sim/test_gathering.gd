@@ -86,6 +86,7 @@ func _in_store(item := "wood") -> int:
 
 
 func _limit(amount: int, regrow := 0.0) -> void:
+	_world.overuse.is_on = false  # test_overuse.gd has that
 	var content := Content.load_object("places", "forest_1")
 	content["resource"].merge({"amount": float(amount), "regrow_per_day": regrow}, true)
 	_forest.setup(content)

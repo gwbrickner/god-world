@@ -33,7 +33,10 @@
     "tiredness",
     "accidents",
     "sickness",
-    "diet"
+    "diet",
+    "overuse",
+    "seed",
+    "rats"
   ],
   "properties": {
     "id": {
@@ -1174,6 +1177,182 @@
           "minimum": 0,
           "maximum": 1000,
           "description": "under this many known ones the diet counts neither way"
+        }
+      }
+    },
+    "overuse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "on",
+        "items",
+        "full_rate_from",
+        "slowest",
+        "avoid_below",
+        "overused_below",
+        "recovered_from",
+        "hungry_days"
+      ],
+      "description": "phase 7.5 (#318, decision 0046): the emptier a place, the slower it grows back. Regrowth is regrow_per_day times a factor going straight from slowest at empty to 1 at full_rate_from. Placeholders.",
+      "properties": {
+        "on": {
+          "type": "boolean"
+        },
+        "items": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "description": "item ids it applies to"
+        },
+        "full_rate_from": {
+          "type": "number",
+          "minimum": 0.01,
+          "maximum": 1,
+          "description": "share of the place's amount"
+        },
+        "slowest": {
+          "type": "number",
+          "minimum": 0.01,
+          "maximum": 1
+        },
+        "avoid_below": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "gatherers leave a food place under this alone, unless the village is hungry"
+        },
+        "overused_below": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "counts as overused at midnight"
+        },
+        "recovered_from": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "hungry_days": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "under this many days of food in the village, gatherers use places under avoid_below too"
+        }
+      }
+    },
+    "seed": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "on",
+        "poor_harvest_below",
+        "max_bad_years"
+      ],
+      "description": "phase 7.5 (#318, decision 0046): a poor harvest leaves seed for fewer fields next spring, at least one. Placeholders.",
+      "properties": {
+        "on": {
+          "type": "boolean"
+        },
+        "poor_harvest_below": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "share of what that year's fields normally give"
+        },
+        "max_bad_years": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10,
+          "description": "after this many in a row they find wild seed"
+        }
+      }
+    },
+    "rats": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "on",
+        "plenty",
+        "up_per_day",
+        "down_per_day",
+        "rack_factor",
+        "rack_within",
+        "eat_per_day",
+        "spare_days",
+        "bad_from",
+        "gone_below",
+        "clear_minutes",
+        "clear_by"
+      ],
+      "description": "phase 7.5 (#319, decision 0046): each store has a rat level, 0 to 1, that moves once a day with how much food it holds. Placeholders.",
+      "properties": {
+        "on": {
+          "type": "boolean"
+        },
+        "plenty": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 100000,
+          "description": "baskets of food above which the level rises"
+        },
+        "up_per_day": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "down_per_day": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "while under half of plenty"
+        },
+        "rack_factor": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "slows the rise with a drying rack near"
+        },
+        "rack_within": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000,
+          "description": "meters"
+        },
+        "eat_per_day": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 0.03,
+          "description": "share of the store's food at level 1"
+        },
+        "spare_days": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "they eat nothing while the village has fewer days of food than this"
+        },
+        "bad_from": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "gone_below": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "clear_minutes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1440
+        },
+        "clear_by": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "taken off the level"
         }
       }
     }

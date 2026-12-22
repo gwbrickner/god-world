@@ -194,12 +194,12 @@
   },
   "sickness": {
     "on": true,
-    "start_chance_per_day": 0.002,
+    "start_chance_per_day": 0.004,
     "winter_factor": 2,
     "poor_diet_factor": 2,
     "varied_diet_factor": 0.75,
-    "house_chance": 0.05,
-    "talk_chance": 0.02,
+    "house_chance": 0.15,
+    "talk_chance": 0.05,
     "days": 3,
     "healer_factor": 2,
     "immune_days": 10,
@@ -211,5 +211,38 @@
     "varied_sources": 3,
     "varied_share": 0.1,
     "min_baskets": 10
+  },
+  "overuse": {
+    "on": true,
+    "items": [
+      "food",
+      "wood",
+      "fibre"
+    ],
+    "full_rate_from": 0.5,
+    "slowest": 0.15,
+    "avoid_below": 0.5,
+    "overused_below": 0.05,
+    "recovered_from": 0.5,
+    "hungry_days": 2
+  },
+  "seed": {
+    "on": true,
+    "poor_harvest_below": 0.5,
+    "max_bad_years": 2
+  },
+  "rats": {
+    "on": true,
+    "plenty": 40,
+    "up_per_day": 0.1,
+    "down_per_day": 0.1,
+    "rack_factor": 0.5,
+    "rack_within": 25,
+    "eat_per_day": 0.03,
+    "spare_days": 3,
+    "bad_from": 0.6,
+    "gone_below": 0.3,
+    "clear_minutes": 60,
+    "clear_by": 0.5
   }
 }
