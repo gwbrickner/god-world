@@ -283,6 +283,8 @@ static func describe(site: Place, world: RefCounted) -> Dictionary:
 		about["self_started"] = true
 	if not missing(site).is_empty():
 		about["missing"] = missing(site)
+	if world.tick < site.project.get("blessed_until", 0):
+		about["blessed"] = true
 	return about
 
 

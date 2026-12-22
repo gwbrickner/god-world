@@ -117,7 +117,9 @@ func _answer(body: Dictionary, world: World, on_answer: Callable) -> void:
 func _describe(villager: Villager, world: World) -> Dictionary:
 	var where := "outdoors"
 	if villager.is_walking():
-		where = "on the way to %s" % Messages.place_text(villager.destination, world)
+		where = "on the way to a gift"
+		if not villager.destination.is_empty():
+			where = "on the way to %s" % Messages.place_text(villager.destination, world)
 	elif not villager.place.is_empty():
 		where = Messages.place_text(villager.place, world)
 	var described := {

@@ -300,6 +300,10 @@
           "delivered": {
             "$ref": "../common.schema.json#/$defs/count_map",
             "description": "#382: how much of it was brought so far, for the piles next to it"
+          },
+          "blessed": {
+            "const": true,
+            "description": "phase 7.6 (#509): the god's blessing is on it right now. Left out otherwise."
           }
         }
       }
@@ -482,6 +486,10 @@
           "left": {
             "type": "number",
             "minimum": 0
+          },
+          "blessed": {
+            "const": true,
+            "description": "phase 7.6 (#509): the god's blessing is on it right now. Left out otherwise."
           }
         },
         "allOf": [
