@@ -42,9 +42,11 @@ LOOK = [
     "shaders/painted.gdshader",
     "shaders/leaf.gdshader",
     "shaders/smoke.gdshader",
+    "shaders/flame.gdshader",
+    "fire.gd",
 ]
 # Models that stand in the world without a content file of their own.
-OTHERS = ["building_site", "grave", "scaffold", "lead", "adult", "elder", "child", "small_child"]
+OTHERS = ["building_site", "grave", "scaffold", "open_fire", "lead", "adult", "elder", "child", "small_child"]
 # What people carry has the name of its item, except for these.
 OTHER_NAMES = {"lamp_oil": "oil"}
 # The look test's classes, and their files.
