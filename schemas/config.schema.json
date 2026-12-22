@@ -28,7 +28,8 @@
     "births",
     "farming",
     "self_build",
-    "trades"
+    "trades",
+    "techs"
   ],
   "properties": {
     "id": {
@@ -926,6 +927,29 @@
           "minimum": 0,
           "maximum": 1,
           "description": "added to ageing.recover_chance when a healer cares for the ill"
+        }
+      }
+    },
+    "techs": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "need_factor",
+        "scholar_points"
+      ],
+      "description": "phase 8 (#310, decision 0045): learning techs. Placeholders.",
+      "properties": {
+        "need_factor": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 10,
+          "description": "points count this many times while one of a tech's learned_by.needs is on the village needs list"
+        },
+        "scholar_points": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10000,
+          "description": "points one scholar thought adds"
         }
       }
     }

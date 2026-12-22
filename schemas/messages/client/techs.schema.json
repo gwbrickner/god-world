@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/gwbrickner/god-world/schemas/messages/client/techs.schema.json",
+  "title": "techs (sim -> client)",
+  "description": "phase 8 (#310, decision 0045): what the village knows and is learning. Sent after world_static, and again whenever it changes, at most once a game hour.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "known",
+    "learnable"
+  ],
+  "properties": {
+    "known": {
+      "type": "array",
+      "maxItems": 1000,
+      "description": "in the order learned",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "label",
+          "line",
+          "tick"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "../common.schema.json#/$defs/content_id"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "line": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "tick": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "learnable": {
+      "type": "array",
+      "maxItems": 1000,
+      "description": "techs whose requires are all known",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "label",
+          "progress",
+          "cost"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "../common.schema.json#/$defs/content_id"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "progress": {
+            "type": "number",
+            "minimum": 0,
+            "description": "0 up to cost"
+          },
+          "cost": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          }
+        }
+      }
+    }
+  }
+}

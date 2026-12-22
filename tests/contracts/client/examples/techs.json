@@ -1,0 +1,30 @@
+{
+  "v": 1,
+  "type": "techs",
+  "id": "sim-000500",
+  "tick": 90000,
+  "body": {
+    "known": [
+      {
+        "id": "carpentry",
+        "label": "carpentry",
+        "line": "cutting and joining wood so it holds",
+        "tick": 40320
+      }
+    ],
+    "learnable": [
+      {
+        "id": "timber_framing",
+        "label": "timber framing",
+        "progress": 212.5,
+        "cost": 600
+      },
+      {
+        "id": "the_wheel",
+        "label": "the wheel",
+        "progress": 40,
+        "cost": 600
+      }
+    ]
+  }
+}
