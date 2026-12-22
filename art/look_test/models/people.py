@@ -41,15 +41,27 @@ SIDES = {1: "left", -1: "right"}
 HAND = {side: Vector(BONES[f"wrist_{name}"][0]) for side, name in SIDES.items()}
 
 
-def cloth_bone(at: Vector) -> dict:
+# How much of a long hem stays behind when the legs go up. A robe is narrow, and shoes would
+# come through.
+SINKS = 0.28
+ROBE_SINKS = 0.12
+
+
+def cloth_bone(at: Vector, sinks: float = SINKS) -> dict:
     """Clothes bend at the waist, and a skirt goes with the legs: at the sides with one, and
-    in the middle with both, so it swings when somebody walks and doesn't tear."""
+    in the middle with both, so it swings when somebody walks and doesn't tear. A long hem goes
+    with them only partly in front and behind: it sinks onto the lap of somebody who sits."""
     if at.z > 0.36:
         spine = kit.smoothstep(0.36, 0.52, at.z)
         return {"hips": 1.0 - spine, "spine": spine}
     hips = kit.smoothstep(0.12, 0.34, at.z)
+    hips = max(hips, sinks * kit.smoothstep(0.05, 0.16, abs(at.y)) * kit.smoothstep(0.24, 0.10, at.z))
     left = kit.smoothstep(-0.16, 0.16, at.x)
     return {"hips": hips, "leg_left": (1.0 - hips) * left, "leg_right": (1.0 - hips) * (1.0 - left)}
+
+
+def robe_bone(at: Vector) -> dict:
+    return cloth_bone(at, ROBE_SINKS)
 
 
 def put(x: float, y: float, z: float, turn: float = 0.0) -> Matrix:
@@ -135,14 +147,14 @@ def garments(person: kit.Building) -> None:
         return 0.013 * kit.smoothstep(0.50, 0.15, z) * math.sin(angle * 7 + 0.5)
 
     person.part("robe")
-    person.bone = cloth_bone
+    person.bone = robe_bone
     cloth(person, "own_top", straight, [0.065, 0.05, 0.058, 0.12, 0.20, 0.28, 0.35, *UPPER], heavy)
     person.add(hoop(0.242, 0.066, 0.012, 1.0), "own_top-light")
     for x in (-0.022, 0.022):
         # A stole down the front.
         line = [Vector((x * 1.6, -0.178, 0.10)), Vector((x * 1.6, -0.160, 0.40)), Vector((x * 3, -0.128, 0.63))]
         person.add(kit.tube(line, [0.021, 0.020, 0.018], 6), "own_accent")
-    person.bone = cloth_bone
+    person.bone = robe_bone
     person.add(hoop(0.180, 0.43, 0.013, 1.0), "path")
     person.add(kit.tube([Vector((0.09, -0.165, 0.43)), Vector((0.10, -0.205, 0.27))], [0.010, 0.012], 5), "path")
 
@@ -1168,7 +1180,7 @@ def from_afar(person: kit.Building, parts: list) -> None:
     simple = {
         "tunic": [([(0.215, 0.25), *upper], "own_top", cloth_bone)],
         "dress": [([(0.275, 0.08), *upper], "own_top", cloth_bone)],
-        "robe": [([(0.245, 0.05), *upper], "own_top", cloth_bone)],
+        "robe": [([(0.245, 0.05), *upper], "own_top", robe_bone)],
         "shawl": [([(0.25, 0.50), (0.12, 0.70)], "own_accent", "spine")],
         "hair_short": [([(0.195, 0.78), (0.215, 0.94)], "own_hair", "neck")],
         "hair_ring": [([(0.195, 0.78), (0.215, 0.90)], "own_hair", "neck")],
