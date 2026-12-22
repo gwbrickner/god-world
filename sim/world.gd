@@ -71,6 +71,7 @@ const Tools := preload("res://tools.gd")
 const SelfBuild := preload("res://self_build.gd")
 const Evenings := preload("res://evenings.gd")
 const Feuds := preload("res://feuds.gd")
+const Ground := preload("res://ground.gd")
 const Guilds := preload("res://guilds.gd")
 const Light := preload("res://light.gd")
 const Happenings := preload("res://happenings.gd")
@@ -134,6 +135,7 @@ var light: Light
 var talks: Talks
 var happenings: Happenings
 var weather: Weather
+var ground: Ground
 var tiredness: Tiredness
 var accidents: Accidents
 var diet: Diet
@@ -195,6 +197,7 @@ func _init(config: Dictionary) -> void:
 	talks = Talks.new(config)
 	happenings = Happenings.new(config)
 	weather = Weather.new(config)
+	ground = Ground.new(config)
 	tiredness = Tiredness.new(config)
 	accidents = Accidents.new(config)
 	diet = Diet.new(config)
@@ -222,6 +225,7 @@ static func _new_villager(feelings: Dictionary) -> Entity:
 func step() -> void:
 	_tick += 1
 	weather.step(self)
+	ground.step(self)
 	for id in entities:
 		entities[id].step(self)
 	ageing.step(self)
@@ -388,6 +392,9 @@ func restore(saved: Dictionary) -> String:
 	reputation.load_state(saved.get("reputation", {}), self)  # new in #338
 	feuds.load_state(saved.get("feuds", {}))  # new in #339
 	weather.load_state(saved.get("weather", {}))  # new in #344
+	ground.load_state(saved.get("ground", {}))  # new in #381
+	if not ground.is_made():
+		ground.make(self)
 	guilds.masters = saved.get("guilds", {}).duplicate()  # new in #340
 	sickness.is_outbreak = saved.get("is_outbreak", false)  # new in #317
 	self_build.is_on = saved.get("self_build_on", self_build.is_on)  # new in #302
