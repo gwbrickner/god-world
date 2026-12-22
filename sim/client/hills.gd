@@ -10,7 +10,8 @@ const SEA := -1.0
 ## Cells of sea around the sim's grid, for that slope.
 const MARGIN := 2
 
-## Goes up with every change.
+## Goes up with every change of a height. A path that gets more worn is no reason to draw it all
+## again.
 var version := 0
 
 var _size := 0  # cells along each side, with the margin
@@ -30,9 +31,10 @@ func apply(body: Dictionary, island_radius: float) -> void:
 			_set_height(i, body["heights"][i])
 		for i in _heights.size():
 			_heights[i] = maxf(_heights[i], _shore(i))
+	var is_other := "heights" in body
 	for one: Array in body.get("changed", []):
-		_set_height(int(one[0]), one[1])
-	version += 1
+		is_other = _set_height(int(one[0]), one[1]) or is_other
+	version += int(is_other)
 
 
 func clear() -> void:
@@ -79,13 +81,15 @@ func mesh() -> ArrayMesh:
 	return tool.commit()
 
 
-## `cell` is the sim's number, and its height is in centimetres.
-func _set_height(cell: int, centimetres: float) -> void:
+## `cell` is the sim's number, and its height is in centimetres. Returns whether it's a new one.
+func _set_height(cell: int, centimetres: float) -> bool:
 	var inner := _size - 2 * MARGIN
 	if inner <= 0 or cell >= inner * inner:
-		return
+		return false
 	var i := (cell / inner + MARGIN) * _size + cell % inner + MARGIN
+	var before := _heights[i]
 	_heights[i] = maxf(centimetres / 100.0, _shore(i))
+	return _heights[i] != before
 
 
 ## How high the shore is outside the island. Inside it, as low as the sea, so the sim decides.

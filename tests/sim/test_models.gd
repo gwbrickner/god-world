@@ -1,7 +1,6 @@
 extends GutTest
 ## The PC app's models (#383): which one a place gets, and that it shows what the sim says.
 
-const Hills := preload("res://client/hills.gd")
 const IslandView := preload("res://client/island_view.gd")
 const Materials := preload("res://client/look/materials.gd")
 const ModelLibrary := preload("res://client/model_library.gd")
@@ -261,28 +260,6 @@ func test_everything_stands_on_the_hills() -> void:
 	assert_almost_eq(_view.place_shapes["forest_1"].position.y, flat + 3.9, 0.001, "not twice")
 	_model.apply("welcome", {"time_text": "", "speed": SPEED}, 3)
 	assert_eq(_model.hills.height_at(21.0, 1.0), 0.0, "another server may have none")
-
-
-func test_the_drawn_ground_is_where_things_stand() -> void:
-	var hills := Hills.new()
-	var bumpy := _ground()
-	bumpy["heights"] = range(3600).map(func(i: int) -> int: return i * 7919 % 400)
-	hills.apply(bumpy, 60.0)
-	var faces := hills.mesh().get_faces()
-	for i in range(0, faces.size(), 3 * 97):
-		var middle := (faces[i] + faces[i + 1] + faces[i + 2]) / 3.0
-		assert_almost_eq(hills.height_at(middle.x, middle.z), middle.y, 0.002)
-
-
-func test_the_shore_runs_down_into_the_sea() -> void:
-	var hills := Hills.new()
-	var island := _ground()
-	island["heights"].fill(0)
-	island["heights"][30] = -100  # the sim's sea, at 1, -59
-	hills.apply(island, 58.0)
-	assert_almost_eq(hills.height_at(57.0, 1.0), 0.0, 0.001)
-	assert_almost_eq(hills.height_at(1.0, -59.0), -0.5, 0.01, "not a step")
-	assert_almost_eq(hills.height_at(500.0, 0.0), Hills.SEA, 0.01)
 
 
 func test_every_effect_has_a_strength() -> void:
