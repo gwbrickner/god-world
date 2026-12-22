@@ -152,8 +152,36 @@ static func cancel(site: Place, world: RefCounted) -> void:
 	world.routine.work.hand_out_again(world)
 
 
+## The god's come first (#372), and then the oldest.
 static func sites(world: RefCounted) -> Array:
-	return world.entities_of("place").filter(func(p: Place) -> bool: return not p.is_built())
+	var all: Array = world.entities_of("place").filter(
+		func(p: Place) -> bool: return not p.is_built()
+	)
+	return all.filter(is_from_god) + all.filter(func(p: Place) -> bool: return not is_from_god(p))
+
+
+## Whether he ordered it or granted it, instead of villagers starting it themselves.
+static func is_from_god(site: Place) -> bool:
+	return not site.project.get("self_started", false)
+
+
+## Whether a builder could do something there now: with what's on the site, or with what they can
+## fetch from a store.
+static func has_material(site: Place, world: RefCounted) -> bool:
+	return _can_build(site) or _fetchable(site, missing(site), world).size() > 0
+
+
+## Which of these missing items there are in the stores for this site. What a building of the
+## god's is waiting for doesn't go to another one.
+static func _fetchable(site: Place, items: Dictionary, world: RefCounted) -> Array:
+	var stock: Dictionary = world.stores.totals(world)
+	var kept := {}
+	if not is_from_god(site):
+		for other: Place in sites(world).filter(is_from_god):
+			kept.merge(missing(other))
+	return items.keys().filter(
+		func(item: String) -> bool: return stock.get(item, 0) > 0 and item not in kept
+	)
 
 
 ## Item id -> how many still have to be brought to a site.
@@ -212,8 +240,8 @@ static func describe(site: Place, world: RefCounted) -> Dictionary:
 	return about
 
 
-## Something to do for a builder at work, at the oldest site that needs them. {} if
-## there's nothing.
+## Something to do for a builder at work, at the first site that needs them. {} if there's
+## nothing.
 static func task_for(villager: Villager, world: RefCounted) -> Dictionary:
 	for site: Place in sites(world):
 		var others := builders_of(site, world)
@@ -253,7 +281,7 @@ static func step(
 ## Reserves a load of something that's missing and goes to get it.
 static func _fetch(villager: Villager, site: Place, world: RefCounted) -> bool:
 	var wanted := _still_to_fetch(site, villager, world)
-	for item: String in wanted:
+	for item: String in _fetchable(site, wanted, world):
 		var store: Place = world.stores.nearest_with(item, villager, world)
 		if store == null:
 			continue
@@ -290,7 +318,7 @@ static func _needs(site: Place, villager: Villager, world: RefCounted) -> bool:
 		return true
 	if _is_more_coming(site, villager, world):
 		return true
-	return _still_to_fetch(site, villager, world).keys().any(
+	return _fetchable(site, _still_to_fetch(site, villager, world), world).any(
 		func(item: String) -> bool: return world.stores.nearest_with(item, villager, world) != null
 	)
 
