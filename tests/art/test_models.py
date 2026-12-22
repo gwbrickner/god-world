@@ -433,6 +433,25 @@ def test_nobody_follows_a_wrong_bone():
             assert followed <= {"hips", "spine", "leg_left", "leg_right"}, f"{size} {part}"
 
 
+def test_a_long_hem_sinks_onto_the_lap():
+    """In front, a hem stays behind a bit when the legs go up, or it stands there like an arch."""
+    for size in ("adult", "elder", "child", "small_child"):
+        made = Model(MODELS / f"{size}.glb")
+        skin = made.gltf["skins"][0]
+        hips = [made.gltf["nodes"][joint]["name"] for joint in skin["joints"]].index("hips")
+        for part, least in {"dress_lod0": 0.2, "robe_lod0": 0.08}.items():
+            if part not in made.meshes and "child" in size:
+                continue  # only grown-ups wear robes
+            low, high = made.bounds([part])
+            shares = []
+            for piece in made.primitives(part):
+                places, bones, much = (made.numbers(piece, key) for key in ("POSITION", "JOINTS_0", "WEIGHTS_0"))
+                for at, which, share in zip(places, bones, much, strict=True):
+                    if at[1] < low[1] + 0.03 * high[1] and at[2] > 0.9 * high[2]:
+                        shares.append(sum(s for bone, s in zip(which, share, strict=True) if bone == hips))
+            assert shares and min(shares) > least, f"{size} {part}"
+
+
 def test_stands_on_the_ground(model):
     """What `hangs` has its origin where it's tied. What stands on slopes says how `deep` it goes."""
     _, known, made = model
