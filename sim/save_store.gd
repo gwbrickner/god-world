@@ -132,6 +132,7 @@ func _write_rows(db: Object, world: RefCounted) -> bool:
 	meta["has_starting_stock"] = int(world.stores.has_starting_stock)
 	meta["requests_made"] = world.requests.made
 	meta["self_build_on"] = int(world.self_build.is_on)
+	meta["self_build_stopped"] = JSON.stringify(world.self_build.stopped)
 	for key: String in meta:
 		if not _run(db, "INSERT OR REPLACE INTO meta VALUES (?, ?)", [key, str(meta[key])]):
 			return false
@@ -278,6 +279,7 @@ func _read_rows(db: Object) -> Dictionary:
 	saved.merge(families)
 	if "self_build_on" in meta:  # new in #302
 		saved["self_build_on"] = meta["self_build_on"] == "1"
+		saved["self_build_stopped"] = JSON.parse_string(meta.get("self_build_stopped", "{}"))
 	return saved
 
 

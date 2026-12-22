@@ -371,7 +371,7 @@ Every feature idea so far, sorted by area. **Core** = needed for the first playa
 | Village news | The chronicler’s daily summary | Planned |
 | Deals and promises | Agreements you make are tracked, and breaking one costs trust | Planned |
 | Phone alerts | Push notifications for urgent requests, births, deaths and disasters | Planned |
-| Letters from the leader | The village leader writes to you about how things are going | Someday |
+| Letters | Villagers, and later their leader, write to you when something is on their mind (decisions 0048, 0049) | Phase 7.6 |
 | Petitions with support | Several villagers asking for the same thing show as one request with a count (decision 0026) | Planned |
 
 ### Villages and the continent
@@ -462,7 +462,7 @@ Two new Proxmox VMs keep the agents’ playground away from the world that’s a
 
 ### Repo layout
 
-One private GitHub monorepo under gwbrickner (name to pick), so every agent sees the whole picture.
+One public GitHub monorepo, `gwbrickner/god-world` (decision 0023), so every agent sees the whole picture.
 
 ```
 god-world/

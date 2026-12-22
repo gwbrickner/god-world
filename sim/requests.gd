@@ -239,7 +239,8 @@ func answer(id: String, reply: String, world: RefCounted) -> void:
 			var site := Construction.find_site(
 				request["building"], _place(request["near"], world), world
 			)
-			Construction.begin(request["building"], site, world)
+			var granted := Construction.begin(request["building"], site, world)
+			granted.project["askers"] = request["askers"].duplicate(true)
 			world.routine.work.hand_out_again(world)
 		"no":
 			board.erase(request)
