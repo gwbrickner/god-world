@@ -15,6 +15,9 @@ const MENU := [{"id": Thinking.THINK, "hint": "Think about what the village coul
 
 const MAX_LINE := 160
 
+## The most problems a request can list (thought_request.schema.json).
+const MAX_PROBLEMS := 4
+
 var _thoughts: Thoughts
 var _building_ids := []
 var _building_names := []
@@ -35,7 +38,7 @@ func _on_idea_due(world: World, villager: Villager) -> void:
 	if world.requests.is_full():
 		return  # there'd be no room for it, and a thought is worth something
 	var about := {
-		"problems": VillageNeeds.lines(_building_ids, world),
+		"problems": VillageNeeds.lines(_building_ids, world).slice(0, MAX_PROBLEMS),
 		"known": _known(world),
 	}
 	var extra := {"idea": about, "depth": "deep"}
