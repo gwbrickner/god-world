@@ -23,7 +23,7 @@ KINDS = {5121: "u1", 5123: "<u2", 5125: "<u4", 5126: "<f4"}
 SIZES = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4}
 # What a hand or a tool may not go through. The arms themselves don't count.
 SOLID = ("body", "tunic", "dress", "robe", "apron", "vest", "leather", "beard", "hair_long", "hood", "straw_hat")
-SOLID += ("brim_hat",)
+SOLID += ("brim_hat", "fur_hat", "cape", "fur", "scarf")
 ARMS = ("arm_", "fore_", "wrist_")
 DEEP = 0.02
 WAYS = (Vector((0.31, 0.17, 0.93)), Vector((-0.7, 0.4, 0.59)))
