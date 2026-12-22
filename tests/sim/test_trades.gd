@@ -68,6 +68,7 @@ func test_they_work_at_their_trade_and_help_where_hands_are_missing() -> void:
 	_next_morning()
 	assert_eq(_jobs().count("woodcutter"), 6)
 	Construction.begin("workshop", Vector2(-14, -20), _world)
+	_stock("wood", 40)  # something for builders to work with
 	_next_morning()
 	assert_eq(_jobs().count("builder"), 2, "a project with no builder")
 	assert_eq(_jobs().count("woodcutter"), 4)
