@@ -171,7 +171,8 @@ func _take_shots(folder: String, wanted: Array) -> void:
 func _measure() -> void:
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	await process_frame
-	print("%s, %d meshes with people" % [root.get_visible_rect().size, _count_meshes()])
+	await create_timer(SETTLE_SECONDS).timeout
+	print("%s, %d things to draw" % [root.get_visible_rect().size, _count_meshes()])
 	for case: Array in TIMES:
 		_has_people = case[2]
 		_view._plants.visible = case[3]
