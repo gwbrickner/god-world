@@ -140,6 +140,9 @@ func _meet_everyone() -> void:
 			bodies[id].set_meta(NAME, villager.name)  # the label writes it with a big letter
 			_add_label(bodies[id], villager.name)
 			add_child(bodies[id])
+		var person := bodies[id] as Person
+		if person != null:
+			person.dress(_model.date()["season"], _model.weather.get("kind", ""))
 		if id not in _poses:
 			_poses[id] = Pose.new()
 		_go_on(_poses[id], villager)
