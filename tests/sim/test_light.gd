@@ -17,6 +17,7 @@ var _world: World
 
 func before_each() -> void:
 	_config = Content.load_object("config", "world").duplicate(true)
+	_config["geese"]["on"] = false  # they take oil
 	_make_world()
 
 
