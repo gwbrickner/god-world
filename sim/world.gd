@@ -155,6 +155,7 @@ static func _new_villager(feelings: Dictionary) -> Entity:
 ## Runs exactly one tick (one game minute).
 func step() -> void:
 	_tick += 1
+	ageing.step(self)
 	for id in entities:
 		entities[id].step(self)
 	ageing.step(self)
