@@ -12,6 +12,9 @@ uniform float sea_level = -0.6;
 // Drifts of flowers: their colour, as strong as they stand there, and how many bloom now.
 uniform sampler2D flower_map : hint_default_transparent, filter_linear, repeat_disable;
 uniform float flower_area = 1.0;
+// How much water still stands on the ground from the last rain, and the sky in it.
+uniform float puddles = 0.0;
+uniform vec3 puddle_sky : source_color;
 uniform float in_bloom = 0.0;
 
 varying vec3 world;
@@ -71,7 +74,7 @@ void fragment() {
 	float trail = marks.r * (1.0 + wobble * 0.9) + (stroke - 0.5) * 0.10 * step(0.02, marks.r);
 	float on_path = smoothstep(0.50, 0.57, trail);
 	color = mix(color, path_color, 0.32 * smoothstep(0.26, 0.46, trail));
-	vec3 trodden = mix(path_color, path_color * vec3(0.62, 0.58, 0.56), wet);
+	vec3 trodden = mix(path_color, path_color * vec3(0.62, 0.58, 0.56), max(wet, puddles * 0.75));
 	trodden = mix(trodden, snow_color.rgb, snow_cover * (0.35 + 0.5 * smoothstep(0.35, 0.65, wobble + 0.5)));
 	color = mix(color, brushed(trodden, stroke, 0.09), on_path);
 	// Sand where the sea is close: dark where it has just been, a line of what it left, and
@@ -93,11 +96,19 @@ void fragment() {
 	float edge = smoothstep(0.22, 0.34, trail) * (1.0 - smoothstep(0.62, 0.80, trail));
 	float lies = stone.x * edge * (1.0 - smoothstep(14.0, 30.0, away)) * (1.0 - snow_cover);
 	color = mix(color, mix(stone_color, path_color, 0.45) * stone.y, lies * 0.85);
+	// Puddles, where feet have pressed the ground down. They dry up from the edge.
+	float hollow = patches(vec3(at.x * 0.55, 33.0, at.y * 0.55)) + 0.05 * smoothstep(0.5, 0.9, trail);
+	float rim = mix(0.86, 0.675, puddles);
+	float pool = smoothstep(rim, rim + 0.015, hollow) * smoothstep(0.30, 0.42, trail) * step(0.02, puddles) * (1.0 - snow_cover);
+	float bank = smoothstep(rim - 0.05, rim, hollow) * smoothstep(0.30, 0.42, trail) * step(0.02, puddles);
+	color *= 1.0 - 0.22 * bank * (1.0 - snow_cover);
+	float shine = smoothstep(0.35, 0.65, noise3(vec3(at.x * 0.8, TIME * 0.12, at.y * 2.2)));
+	color = mix(color, mix(puddle_sky * 0.72, puddle_sky, shine), pool * 0.80);
 	color *= 1.0 - 0.14 * wet;
 	color += ripples(at) * wet * (1.0 - smoothstep(8.0, 26.0, away)) * 0.16;
 	color *= mix(vec3(1.0), vec3(0.42, 0.53, 0.64), pow(marks.g, 1.4));
 
-	ALBEDO = weathered(color, 1.0);
+	ALBEDO = clouded(weathered(color, 1.0), at);
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
 }

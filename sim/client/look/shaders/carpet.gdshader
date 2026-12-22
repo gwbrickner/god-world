@@ -78,7 +78,7 @@ void fragment() {
 	color = mix(color, snow_color.rgb, snow_cover * smoothstep(0.25, 0.8, tip) * 0.8);
 	color *= 1.0 - 0.14 * wet;
 	color *= mix(vec3(1.0), vec3(0.42, 0.53, 0.64), pow(shade, 1.4));
-	ALBEDO = weathered(color, 1.0);
+	ALBEDO = clouded(weathered(color, 1.0), world.xz);
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
 	// The same light on both sides of a blade, or half of them would be black.

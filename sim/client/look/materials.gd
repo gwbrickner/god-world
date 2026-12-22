@@ -22,6 +22,8 @@ var _effects: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(EFFEC
 var _ground: ShaderMaterial
 var _carpets: Dictionary[bool, ShaderMaterial] = {}  # high and low grass
 var _water: ShaderMaterial
+var _puddles := 0.0
+var _parched := 0.0
 var _growing: ShaderMaterial
 var _smoke: ShaderMaterial
 var _puff := SphereMesh.new()
@@ -72,6 +74,7 @@ func carpet(is_low := false) -> ShaderMaterial:
 		_carpets[is_low] = ShaderMaterial.new()
 		_carpets[is_low].shader = load("res://client/look/shaders/carpet.gdshader")
 		color_ground()
+		_show_what_is_left()
 	return _carpets[is_low]
 
 
@@ -99,6 +102,7 @@ func color_ground() -> void:
 		for key: String in ["grass", "near_hills"]:
 			paint.set_shader_parameter(key, palette.color(key))
 		paint.set_shader_parameter("path_color", palette.color("path"))
+		paint.set_shader_parameter("puddle_sky", palette.color("sky"))
 		paint.set_shader_parameter("wet_sand", wet_sand())
 		paint.set_shader_parameter("stone_color", palette.color("stone"))
 		var meadow := palette.color("grass").lerp(palette.color("green"), 0.42)
@@ -113,6 +117,19 @@ func mark_ground(marks: Texture2D, reach: float) -> void:
 	for paint: ShaderMaterial in [ground()] + _carpets.values():
 		paint.set_shader_parameter("marks_map", marks)
 		paint.set_shader_parameter("marks_area", Vector3(0.0, 0.0, reach))
+
+
+## What the weather leaves behind, from 0 to 1: water on the paths, and yellow grass.
+func leave_behind(puddles: float, parched: float) -> void:
+	_puddles = puddles * strength("puddles")
+	_parched = parched * strength("drought")
+	_show_what_is_left()
+
+
+func _show_what_is_left() -> void:
+	for paint: ShaderMaterial in [ground()] + _carpets.values():
+		paint.set_shader_parameter("parched", _parched)
+	ground().set_shader_parameter("puddles", _puddles)
 
 
 ## Drifts of flowers, which only the ground shows from far away. The picture has their colours,

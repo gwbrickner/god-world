@@ -98,7 +98,7 @@ void fragment() {
 	white = max(white, cap * grown * step(5.0, out_to_sea) * 0.9 * (1.0 - calm) * lively);
 	color = mix(color, foam, white);
 
-	ALBEDO = weathered(color, 1.0);
+	ALBEDO = clouded(weathered(color, 1.0), at);
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
 }

@@ -118,12 +118,12 @@ func draw(delta: float, camera: Camera3D, shapes: Dictionary, graves: Array) -> 
 		_act(id, delta, camera)
 
 
-## Where everybody is who can be seen.
-func seen_at() -> Array[Vector3]:
-	var found: Array[Vector3] = []
-	for body: Node3D in bodies.values():
-		if body.visible:
-			found.append(body.position)
+## Where everybody is who can be seen, by villager id.
+func seen_at() -> Dictionary:
+	var found := {}
+	for id in bodies:
+		if bodies[id].visible:
+			found[id] = _poses[id].feet
 	return found
 
 

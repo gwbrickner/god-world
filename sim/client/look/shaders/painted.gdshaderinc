@@ -118,6 +118,9 @@ void fragment() {
 	// Neither the night nor the weather gets into a portrait.
 	float outside = CAMERA_VISIBLE_LAYERS == PORTRAIT ? 0.0 : 1.0;
 	color = weathered(color, (1.0 - 0.6 * person) * outside);
+	if (outside > 0.0) {
+		color = clouded(color, (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xz);
+	}
 	ALBEDO = color;
 	// Lamps glow, but a yellow scarf doesn't.
 	EMISSION = base.rgb * more.w * lamps * lit * (1.0 - person) + color * vec3(0.72, 0.84, 1.0) * moonlit * person * outside;

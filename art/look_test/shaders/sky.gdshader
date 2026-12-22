@@ -17,6 +17,9 @@ const vec3 PUFFS[5] = {
 	vec3(0.50, 0.03, 0.21), vec3(0.80, -0.02, 0.13)
 };
 
+// How far the clouds have gone since the start, in degrees.
+global uniform float cloud_turn;
+
 uniform vec3 sky_color : source_color;
 uniform vec3 top_color : source_color;
 uniform vec3 glow_color : source_color;
@@ -73,7 +76,7 @@ void sky() {
 
 		vec2 look = degrees(vec2(atan(EYEDIR.x, -EYEDIR.z), asin(EYEDIR.y)));
 		for (int i = 0; i < CLOUDS; i++) {
-			vec2 p = look - CLOUD_AT[i].xy;
+			vec2 p = look - CLOUD_AT[i].xy + vec2(cloud_turn, 0.0);
 			p.x = mod(p.x + 180.0, 360.0) - 180.0;
 			p /= 9.0 * CLOUD_AT[i].z;
 			if (abs(p.x) < 1.3 && abs(p.y) < 0.8) {

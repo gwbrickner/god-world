@@ -6,5 +6,9 @@
   "petals": 1.0,
   "plants": 1.0,
   "water": 1.0,
-  "life": 1.0
+  "life": 1.0,
+  "clouds": 1.0,
+  "puddles": 1.0,
+  "footprints": 1.0,
+  "drought": 1.0
 }

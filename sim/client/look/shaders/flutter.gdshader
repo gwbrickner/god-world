@@ -48,7 +48,7 @@ void fragment() {
 		ALPHA = clamp(0.40 * pow(max(1.0 - off, 0.0), 1.8) + smoothstep(0.24, 0.10, off), 0.0, 1.0) * there;
 	} else {
 		// Dark at the tips.
-		ALBEDO = mix(color, color * 0.35, smoothstep(0.70, 0.95, UV.x)) * day_light.rgb;
+		ALBEDO = mix(color, color * 0.35, max(smoothstep(0.70, 0.95, UV.x), step(UV.x, 0.09))) * day_light.rgb;
 		ALPHA = step(0.02, there);
 	}
 }

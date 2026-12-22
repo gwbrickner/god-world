@@ -132,3 +132,61 @@ func test_half_of_the_small_life_on_weaker_cards() -> void:
 	_live(12.0)
 	assert_eq(_view._life.count("birds"), _view._life.BIRDS / 2)
 	assert_between(_view._life.count("butterflies"), 1, 5)
+
+
+func test_rain_leaves_puddles_that_dry_up() -> void:
+	_snapshot()
+	var daylight := _view._daylight
+	assert_eq(daylight.puddles, 0.0)
+	var rain := {"weather": {"kind": "rain", "temperature": 14}}
+	for i in 45:
+		_model.apply("snapshot", _body(rain), _model.tick + 1)
+		daylight._process(0.0)
+	assert_almost_eq(daylight.puddles, 1.0, 0.03)
+	_model.apply("snapshot", _body(), _model.tick + 1)
+	daylight._process(0.0)
+	assert_gt(daylight.puddles, 0.9, "still there after the rain")
+	var ground := _view._library.materials().ground()
+	assert_eq(ground.get_shader_parameter("puddles"), daylight.puddles)
+	_model.apply("snapshot", _body(), _model.tick + 420)
+	daylight._process(0.0)
+	assert_eq(daylight.puddles, 0.0)
+
+
+func test_a_drought_turns_the_grass_and_rain_ends_it() -> void:
+	_snapshot({"weather": {"kind": "drought", "temperature": 30}})
+	assert_eq(_view._daylight.parched, 1.0, "it's been dry for long when the app starts")
+	var carpet := _view._library.materials().carpet()
+	assert_eq(carpet.get_shader_parameter("parched"), 1.0)
+	_model.apply("snapshot", _body(), _model.tick + 480)
+	_view._daylight._process(0.0)
+	assert_almost_eq(_view._daylight.parched, 0.5, 0.01)
+
+
+func test_the_shadows_of_clouds_need_a_sun() -> void:
+	assert_true(ProjectSettings.has_setting("shader_globals/cloud_shade"))
+	for file: String in ["painted.gdshaderinc", "carpet.gdshader", "island.gdshader"]:
+		assert_string_contains(FileAccess.get_file_as_string(SHADERS + file), "clouded(")
+
+
+func test_footprints_in_snow_but_not_in_grass() -> void:
+	_hills()
+	_snapshot()
+	var prints := _view._footprints
+	var walk := func(snow: float, puddles: float) -> int:
+		var before: int = prints.count()
+		for i in 20:
+			var at := Vector3(i * 0.2, 0.0, 0.0)
+			at.y = _model.hills.height_at(at.x, at.z)
+			prints.go(0.1, snow, puddles, Vector3(0.0, 3.0, 0.0), {"mira": at})
+		return prints.count() - before
+	assert_eq(walk.call(0.0, 0.0), 0)
+	assert_eq(walk.call(0.0, 1.0), 0, "it's only wet grass")
+	assert_between(walk.call(1.0, 0.0), 8, 11)
+	prints.go(0.1, 1.0, 0.0, Vector3.ZERO, {"mira": Vector3(3.8, 9.0, 0.0)})
+	prints.go(0.1, 1.0, 0.0, Vector3.ZERO, {})
+	assert_true(prints._last.is_empty(), "whoever is gone is forgotten")
+
+
+func _body(more := {}) -> Dictionary:
+	return {"time_text": SUMMER, "speed": SPEED, "villagers": []}.merged(more, true)

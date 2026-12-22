@@ -19,7 +19,7 @@ const ViewModel := preload("res://client/view_model.gd")
 
 const SPEED := {"mode": "normal", "until_tick": null, "until_text": null}
 const SEASONS := ["spring", "summer", "autumn", "winter"]
-const WEATHERS := ["clear", "cloudy", "rain", "storm", "snow"]
+const WEATHERS := ["clear", "cloudy", "rain", "storm", "snow", "drought"]
 const CLOCKS := [390, 720, 1170, 1380]  # morning, noon, evening, night
 const HOUSES := 30
 const PEOPLE := 30
@@ -41,6 +41,7 @@ const COAST := [Vector3(8, 1.6, 57.5), Vector3(24, -1.2, 62)]
 const LAWN := [Vector3(30, 1.1, 34), Vector3(26, 0.3, 28)]
 const BIRDS := [Vector3(4, 2, 12), Vector3.ZERO]
 const BUTTERFLIES := [Vector3(30, 1.2, 34), Vector3.ZERO]
+const PATH := [Vector3(6, 2.2, 16), Vector3(0, 0, 6)]
 const LOOKS := {
 	"morning": ["summer", 390, "clear", VILLAGE],
 	"noon": ["summer", 720, "clear", VILLAGE],
@@ -61,6 +62,10 @@ const LOOKS := {
 	"coast_storm": ["autumn", 900, "storm", COAST],
 	"birds": ["spring", 700, "clear", BIRDS],
 	"butterflies": ["spring", 840, "clear", BUTTERFLIES],
+	"puddles": ["summer", 700, "rain", PATH],
+	"snow": ["winter", 700, "clear", PATH],
+	"drought": ["summer", 780, "drought", MEADOW],
+	"above_drought": ["summer", 780, "drought", ABOVE],
 	"lawn": ["summer", 900, "clear", LAWN],
 	"lawn_night": ["summer", 1400, "clear", LAWN],
 	"above": ["summer", 720, "clear", ABOVE],
@@ -173,6 +178,10 @@ func _show(look: Array) -> void:
 	root.get_camera_3d().look_at_from_position(look[3][0], look[3][1])
 	for i in 150:  # birds and butterflies need a while to come
 		_view._life.go(0.1, _view._daylight.look, look[0], look[3][0], [])
+		var step := Vector3(0.0 + i * 0.04, 0.0, 12.0 + sin(i * 0.05))
+		step.y = _model.hills.height_at(step.x, step.z)
+		var snow: float = _view._daylight.look["snow"]
+		_view._footprints.go(0.05, snow, _view._daylight.puddles, look[3][0], {"walker": step})
 	if look[3] == BIRDS:  # wherever they are
 		var bird: Vector3 = _view._life._flocks[0].birds[0].position
 		root.get_camera_3d().look_at_from_position(bird + Vector3(1.6, 1.1, 2.4), bird)

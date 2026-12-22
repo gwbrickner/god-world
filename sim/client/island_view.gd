@@ -5,6 +5,7 @@ extends Node3D
 
 const Crowd := preload("res://client/crowd.gd")
 const Daylight := preload("res://client/daylight.gd")
+const Footprints := preload("res://client/footprints.gd")
 const Forest := preload("res://client/forest.gd")
 const FlyCamera := preload("res://client/fly_camera.gd")
 const Hills := preload("res://client/hills.gd")
@@ -75,6 +76,7 @@ var _library := ModelLibrary.new()
 var _ground: MeshInstance3D
 var _sea := Sea.new()
 var _life: SmallLife
+var _footprints: Footprints
 var _drawn_places := {}  # place id -> its entry in world_static
 var _drawn_static_version := 0
 var _drawn_snapshot_version := 0
@@ -94,11 +96,12 @@ func _init(model: ViewModel) -> void:
 	_plants = Plants.new(model.hills)
 	_life = SmallLife.new(model.hills, _plants)
 	_life.use_materials(_library.materials())
+	_footprints = Footprints.new(model.hills, model.worn)
 	_plants.trees_changed.connect(func() -> void: _drawn_worn_version = -1)
 
 
 func _ready() -> void:
-	for node: Node in [_daylight, _plants, _camera, _crowd, _sea, _life]:
+	for node: Node in [_daylight, _plants, _camera, _crowd, _sea, _life, _footprints]:
 		add_child(node)
 
 
@@ -136,7 +139,10 @@ func _process(delta: float) -> void:
 	_camera.position.y = maxf(_camera.position.y, under_camera + FlyCamera.MIN_HEIGHT)
 	_crowd.draw(delta, _camera, place_shapes.merged(project_shapes), _model.graves)
 	var season: String = _model.date()["season"]
-	_life.go(delta, _daylight.look, season, _camera.position, _crowd.seen_at())
+	var people := _crowd.seen_at()
+	_life.go(delta, _daylight.look, season, _camera.position, people.values())
+	var snow: float = _daylight.look.get("snow", 0.0)
+	_footprints.go(delta, snow, _daylight.puddles, _camera.position, people)
 	if is_inside_tree():
 		var is_on_panel := get_viewport().gui_get_hovered_control() != null
 		show_names(Vector2.INF if is_on_panel else get_viewport().get_mouse_position())
@@ -303,6 +309,7 @@ func thin_plants(share: float) -> void:
 func thin_effects(less: Dictionary) -> void:
 	_library.materials().thin(less)
 	_life.use_materials(_library.materials())
+	_footprints.use_materials(_library.materials())
 
 
 ## Paths where people walk, and shade beside the walls.

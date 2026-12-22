@@ -276,15 +276,17 @@ func count(kind: String) -> int:
 
 static func _share_of(kind: String, look: Dictionary) -> float:
 	match kind:
-		"grass", "dune_grass":
+		"grass":  # single green tufts would stand out in a drought
+			return look["tufts"] * (1.0 - 0.9 * look.get("parched", 0.0))
+		"dune_grass":
 			return look["tufts"]
 		"tall_grass":  # in snow its stalks don't show, and the ears would hang in the air
-			return look["tufts"] * (1.0 - look["bare"])
+			return look["tufts"] * (1.0 - look["bare"]) * (1.0 - 0.6 * look.get("parched", 0.0))
 		"fallen_leaf":
 			return look["litter"]
 		"bush", "rock", "rock_02", "pebbles":
 			return 1.0
-	return look["flowers"]
+	return look["flowers"] * (1.0 - 0.6 * look.get("parched", 0.0))
 
 
 func _think_of_plants() -> void:

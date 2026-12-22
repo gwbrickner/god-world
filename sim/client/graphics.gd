@@ -10,7 +10,7 @@ const KEY := "detail"
 const SECTION := "graphics"
 const PLANTS := {FULL: 1.0, LIGHT: 0.5}
 ## What's left there of the effects in effects.json that cost the most.
-const EFFECTS := {FULL: {}, LIGHT: {"water": 0.5, "life": 0.5}}
+const EFFECTS := {FULL: {}, LIGHT: {"water": 0.5, "life": 0.5, "footprints": 0.5}}
 const SHADOW_SIZE := 4096
 
 
