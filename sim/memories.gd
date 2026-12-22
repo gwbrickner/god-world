@@ -131,7 +131,10 @@ func _on_request_made(world: World, request: Dictionary, line: String) -> void:
 	var askers: Array = request["askers"].map(
 		func(asker: Dictionary) -> String: return asker["villager_id"]
 	)
-	world.chronicle.keep(world.tick, Chronicle.MADE, line, askers)
+	if "title" in request:
+		world.chronicle.keep(world.tick, Chronicle.MADE, line, askers)
+	else:  # he had the work on it stopped, see orders.gd
+		world.chronicle.add(world.tick, line)
 	_tell_askers(world, request, line)
 
 
