@@ -304,13 +304,20 @@ func _build_ground() -> void:
 ## From 0 to 1, for weaker graphics cards.
 func thin_plants(share: float) -> void:
 	_plants.thickness = share
+	if not _daylight.look.is_empty():
+		_plants.show_season(_daylight.look)
 
 
 ## By the names in effects.json, for weaker graphics cards.
 func thin_effects(less: Dictionary) -> void:
 	_library.materials().thin(less)
 	_alive.use_library(_library)
-	_planted = []  # everything that's alive needs its places again
+	_planted = []  # birds need their places again
+	_alive.follow_coast()
+	_ring_jetties()
+	_alive.settle(_plants)
+	if not _daylight.look.is_empty():
+		_alive.show_light(_daylight.look, _daylight.sun().basis.z)
 
 
 ## Paths where people walk, and shade beside the walls.

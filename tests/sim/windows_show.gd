@@ -65,6 +65,11 @@ func _process(delta: float) -> bool:
 func _take(folder: String) -> void:
 	while _client.model.tick < 0:
 		await process_frame
+	# Without a graphics card a frame can take longer than a heartbeat.
+	_client.connection._dialer._peer.heartbeat_interval = 0.0
+	for one in _server._clients:
+		one.peer.heartbeat_interval = 0.0
+	_client.view._plants.finish()
 	await _shot(folder, "opening")
 	_client.village_column.village.more.button_pressed = true
 	_client.village_column.ask.button_pressed = true

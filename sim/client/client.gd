@@ -14,6 +14,7 @@ const People := preload("res://client/people.gd")
 const Portraits := preload("res://client/portraits.gd")
 const RecapBox := preload("res://client/recap_box.gd")
 const RequestPanel := preload("res://client/request_panel.gd")
+const Screen := preload("res://client/screen.gd")
 const SpeedPanel := preload("res://client/speed_panel.gd")
 const VillageColumn := preload("res://client/village_column.gd")
 const ViewModel := preload("res://client/view_model.gd")
@@ -33,7 +34,8 @@ const TEXT_SIZES: Array[float] = [1.0, 1.2, 1.4]
 
 const HELP := (
 	"WASD fly · Q/E down, up · Shift faster · right-drag look · wheel zoom\n"
-	+ "click a villager or a grave · Enter to give a command · C for the chronicle"
+	+ "click a villager or a grave · Enter to give a command · C for the chronicle\n"
+	+ "F11 for a window or the whole screen"
 )
 
 var model := ViewModel.new()
@@ -54,6 +56,10 @@ var open_page: Callable = OS.shell_open
 var _settings_path: String
 var _windows: Array[Control] = []  # everything that wears the theme
 var _bigger := 1.0
+var _detail := Graphics.FULL
+var _detail_button := Button.new()
+var _chronicle_button := Button.new()
+var _keys := PanelContainer.new()
 var _status := Label.new()
 var _address := LineEdit.new()
 var _address_row := HBoxContainer.new()
@@ -74,6 +80,7 @@ func _init(address := "", settings_path := SETTINGS_PATH) -> void:
 	speed_panel.chosen.connect(_on_speed_chosen)
 	village_column.requests.answered.connect(_on_request_answered)
 	inspector.person_chosen.connect(select)
+	inspector.close.pressed.connect(select.bind(""))
 	chronicle.person_chosen.connect(select)
 	recap_box.close.pressed.connect(func() -> void: model.recap = "")
 	command_box.given.connect(_on_command_given)
@@ -86,10 +93,9 @@ func _init(address := "", settings_path := SETTINGS_PATH) -> void:
 
 
 func _ready() -> void:
-	var detail := Graphics.picked(OS.get_cmdline_user_args(), _settings_path)
-	Graphics.use(detail)
-	view.thin_plants(Graphics.PLANTS[detail])
-	view.thin_effects(Graphics.EFFECTS[detail])
+	show_detail(Graphics.picked(OS.get_cmdline_user_args(), _settings_path))
+	if _has_own_window():
+		Screen.open(get_window(), _settings_path)
 	add_child(view)
 	add_child(portraits)
 	village_column.requests.portraits = portraits
@@ -115,6 +121,7 @@ func _process(delta: float) -> void:
 	village_column.show_village(model)
 	command_box.show_commands(model)
 	command_box.visible = connection.is_open()
+	_chronicle_button.visible = connection.is_open()
 	_address_row.visible = not connection.is_open()
 	_status.visible = not connection.is_open()  # the sign has the time
 	if not connection.address.is_empty():
@@ -135,6 +142,8 @@ func _input(event: InputEvent) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == KEY_F11 and DisplayServer.get_name() != "headless":
+			Screen.switch(get_window(), _settings_path)
 		if event.keycode in [KEY_ENTER, KEY_KP_ENTER] and connection.is_open():
 			command_box.open()
 			get_viewport().set_input_as_handled()
@@ -178,6 +187,18 @@ func use_address(address: String) -> void:
 func _notification(what: int) -> void:
 	if what in [NOTIFICATION_WM_CLOSE_REQUEST, NOTIFICATION_EXIT_TREE]:
 		_write_down_seen_tick()
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and _has_own_window():
+		Screen.remember(get_window(), _settings_path)
+
+
+## Only the real app has its window the way it was left. Tests and shows have settings of their
+## own, and whoever asks for a size on the command line gets that.
+func _has_own_window() -> bool:
+	return (
+		_settings_path == SETTINGS_PATH
+		and DisplayServer.get_name() != "headless"
+		and not Screen.is_chosen_by(OS.get_cmdline_args())
+	)
 
 
 ## The last tick this PC saw of the world at an address, or -1.
@@ -280,7 +301,7 @@ func _build_panels() -> CanvasLayer:
 	command_box.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	command_box.offset_bottom = -EDGE
 	for panel: Control in [
-		top, middle, inspector, command_box, _build_help(), chronicle, recap_box
+		top, middle, inspector, command_box, _build_corner(), chronicle, recap_box
 	]:
 		_windows.append(panel)
 		layer.add_child(panel)
@@ -306,31 +327,43 @@ func _on_text_size_pressed() -> void:
 	settings.save(_settings_path)
 
 
-## The keys, behind a small button in the corner.
-func _build_help() -> Control:
+## Small buttons in the corner: the keys, how things look, and the chronicle.
+func _build_corner() -> Control:
 	var rows := VBoxContainer.new()
 	rows.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	rows.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	rows.offset_left = EDGE
 	rows.offset_bottom = -EDGE
-	var paper := PanelContainer.new()
-	paper.visible = false
 	var help := Label.new()
 	help.text = HELP
-	paper.add_child(help)
-	var button := Button.new()
-	button.text = "?"
-	button.tooltip_text = "Keys"
-	button.focus_mode = Control.FOCUS_NONE
-	button.pressed.connect(func() -> void: paper.visible = not paper.visible)
-	var text_size := Button.new()
-	text_size.text = "Aa"
-	text_size.tooltip_text = "Bigger text"
-	text_size.focus_mode = Control.FOCUS_NONE
-	text_size.pressed.connect(_on_text_size_pressed)
+	_keys.visible = false
+	_keys.add_child(help)
 	var buttons := HBoxContainer.new()
-	buttons.add_child(button)
-	buttons.add_child(text_size)
-	rows.add_child(paper)
+	for one: Array in [
+		[Button.new(), "?", "Keys", func() -> void: _keys.visible = not _keys.visible],
+		[Button.new(), "Aa", "Bigger text", _on_text_size_pressed],
+		[_detail_button, "", "For weaker graphics cards", _on_detail_pressed],
+		[_chronicle_button, "Chronicle", "What has happened (C)", chronicle.toggle],
+	]:
+		var button: Button = one[0]
+		if not one[1].is_empty():
+			button.text = one[1]
+		button.tooltip_text = one[2]
+		button.focus_mode = Control.FOCUS_NONE
+		button.pressed.connect(one[3])
+		buttons.add_child(button)
+	rows.add_child(_keys)
 	rows.add_child(buttons)
 	return rows
+
+
+func show_detail(detail: String) -> void:
+	_detail = detail
+	_detail_button.text = "Graphics: %s" % detail
+	Graphics.use(detail)
+	view.thin_plants(Graphics.PLANTS[detail])
+	view.thin_effects(Graphics.EFFECTS[detail])
+
+
+func _on_detail_pressed() -> void:
+	show_detail(Graphics.switch(_detail, _settings_path))

@@ -28,6 +28,8 @@ const NO_MIND := "What's on their mind isn't available right now."
 ## Takes the pictures. Without one there's none on the card.
 var portraits: Portraits
 
+var close := Button.new()
+
 var _title := Label.new()
 var _face := MarginContainer.new()
 var _trade := Cozy.icon("jobs", "farmer")
@@ -60,7 +62,16 @@ func _init() -> void:
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var ribbon := PanelContainer.new()
 	ribbon.theme_type_variation = Cozy.RIBBON
-	ribbon.add_child(_title)
+	Cozy.give_icon(close, "answers", "no_light", "Close")
+	close.add_theme_constant_override("icon_max_width", 16)
+	for look: String in ["normal", "hover", "pressed"]:  # only the sign, so the ribbon stays low
+		close.add_theme_stylebox_override(look, StyleBoxEmpty.new())
+	close.focus_mode = Control.FOCUS_NONE
+	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var heading := HBoxContainer.new()
+	heading.add_child(_title)
+	heading.add_child(close)
+	ribbon.add_child(heading)
 	for label: Label in [_title, _about, _activity]:
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_needs.columns = 2

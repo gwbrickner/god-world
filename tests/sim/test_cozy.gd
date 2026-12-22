@@ -4,6 +4,8 @@ extends GutTest
 const Client := preload("res://client/client.gd")
 const ClockSign := preload("res://client/clock_sign.gd")
 const Cozy := preload("res://client/cozy.gd")
+const Graphics := preload("res://client/graphics.gd")
+const Screen := preload("res://client/screen.gd")
 const SelfTest := preload("res://client/self_test.gd")
 const ViewModel := preload("res://client/view_model.gd")
 
@@ -85,3 +87,57 @@ func test_windows_fit_with_the_biggest_text() -> void:
 			assert_true(Rect2(Vector2.ZERO, size).encloses(there), "%s in %s" % [there, size])
 		var sign_at := client.clock.get_global_rect()
 		assert_false(sign_at.intersects(client.inspector.get_global_rect()), "not on each other")
+
+
+func test_the_app_fills_the_screen_and_remembers_what_he_changes() -> void:
+	var screens: Array[Rect2i] = [Rect2i(0, 0, 1920, 1040), Rect2i(1920, 0, 2560, 1400)]
+	var settings := ConfigFile.new()
+	var first := Screen.plan(settings, screens)
+	assert_true(first[Screen.FILLS])
+	assert_eq(first[Screen.SCREEN], 0)
+	assert_eq(first[Screen.RECT], Rect2i(240, 130, 1440, 780), "a window, if he wants one")
+	settings.set_value(Screen.SECTION, Screen.FILLS, false)
+	settings.set_value(Screen.SECTION, Screen.SCREEN, 1)
+	settings.set_value(Screen.SECTION, Screen.RECT, Rect2i(2000, 50, 1280, 720))
+	var next := Screen.plan(settings, screens)
+	assert_false(next[Screen.FILLS])
+	assert_eq(next[Screen.SCREEN], 1)
+	assert_eq(next[Screen.RECT], Rect2i(2000, 50, 1280, 720))
+	var alone := Screen.plan(settings, screens.slice(0, 1))
+	assert_eq(alone[Screen.SCREEN], 0, "the other screen is gone")
+	assert_true(screens[0].encloses(alone[Screen.RECT]))
+
+
+func test_a_size_on_the_command_line_wins() -> void:
+	assert_true(Screen.is_chosen_by(["--path", "sim", "--resolution", "1280x720"]))
+	assert_false(Screen.is_chosen_by(["--path", "sim"]))
+
+
+func test_everything_is_larger_on_a_higher_screen() -> void:
+	assert_eq(Screen.scale_for(720), 1.0)
+	assert_eq(Screen.scale_for(1080), 1.0)
+	assert_eq(Screen.scale_for(1440), 1.25)
+	assert_eq(Screen.scale_for(2160), 2.0)
+
+
+func test_the_graphics_button_switches_and_is_remembered() -> void:
+	var client: Client = add_child_autofree(Client.new("127.0.0.1:1", SETTINGS))
+	assert_eq(client._detail_button.text, "Graphics: full")
+	client._detail_button.pressed.emit()
+	assert_eq(client._detail_button.text, "Graphics: light")
+	assert_eq(client.view._plants.thickness, 0.5)
+	assert_eq(client.view._library.materials().strength("water"), 0.5)
+	assert_eq(Graphics.picked([], SETTINGS), Graphics.LIGHT)
+	client._detail_button.pressed.emit()
+	assert_eq(client.view._plants.thickness, 1.0)
+	assert_eq(Graphics.picked([], SETTINGS), Graphics.FULL)
+
+
+func test_the_corner_has_the_keys_and_the_card_can_be_closed() -> void:
+	var client: Client = add_child_autofree(Client.new("127.0.0.1:1", SETTINGS))
+	assert_false(client._keys.visible)
+	client._chronicle_button.pressed.emit()
+	assert_true(client.chronicle.visible)
+	client.model.selected = "mira"
+	client.inspector.close.pressed.emit()
+	assert_eq(client.model.selected, "")
