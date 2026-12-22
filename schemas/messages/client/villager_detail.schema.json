@@ -195,6 +195,12 @@
             "maxLength": 80
           },
           "description": "phase 7.5 (#320, decision 0046): what they do about every day at the same time, like \"goes to the well at dusk\". Left out without any."
+        },
+        "reputation": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "phase 7.5 (#338, decision 0046): what their family is known for, like \"the generous, hard-working Fenns\". Left out when it isn't known for anything."
         }
       }
     }

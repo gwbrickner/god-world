@@ -122,3 +122,7 @@ Not used. Decision 0036 has the panel read the board from the sim (sim-client: `
 ### Habits (phase 7.5)
 
 #320, decision 0046. `thought_request.villager` can carry `habits`: at most 2 short phrases for what they do about every day at the same time. Left out without any.
+
+### Reputation (phase 7.5)
+
+#338, decision 0046. `thought_request` can carry `reputation` on `villager` and on each of `others`: a short phrase for what their family is known for. Left out when it isn't known for anything.
