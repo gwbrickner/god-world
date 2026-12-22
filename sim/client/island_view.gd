@@ -3,6 +3,7 @@ extends Node3D
 ## simple shape for the others, and a capsule for each villager. The shapes and colors are
 ## placeholders until there's a model.
 
+const Alive := preload("res://client/alive.gd")
 const Crowd := preload("res://client/crowd.gd")
 const Daylight := preload("res://client/daylight.gd")
 const Forest := preload("res://client/forest.gd")
@@ -19,7 +20,6 @@ const SiteWorks := preload("res://client/site_works.gd")
 const Yard := preload("res://client/yard.gd")
 const ViewModel := preload("res://client/view_model.gd")
 
-const SEA := Color("3b7ea1")
 const GRASS := Color("7fb069")
 const HOUSE := Color("c98b5e")
 const SITE := Color("d9c7a0")
@@ -32,12 +32,10 @@ const STONE := Color("b8b8b0")
 ## How far he can point, and in what steps it's looked for, in metres.
 const POINTS_TO := 500.0
 const POINTS_STEP := 0.6
-## What's higher than this hides what lies behind it.
+## What's at least this high hides what lies behind it.
 const HIDES_FROM := 1.6
 const GRAVE := Vector3(0.6, ViewModel.GRAVE_HEIGHT, 0.2)
 
-const SEA_RADIUS := 3400.0
-const SEA_DEPTH := 1.0
 ## How far away shadows are drawn, in metres, for a camera at these two heights.
 const SHADOWS_NEAR := 80.0
 const SHADOWS_FAR := 240.0
@@ -85,6 +83,7 @@ var _model: ViewModel
 var _camera := FlyCamera.new()
 var _library := ModelLibrary.new()
 var _ground: MeshInstance3D
+var _alive: Alive
 var _drawn_places := {}  # place id -> its entry in world_static
 var _drawn_static_version := 0
 var _drawn_snapshot_version := 0
@@ -100,22 +99,15 @@ func _init(model: ViewModel) -> void:
 	_daylight = Daylight.new(model)
 	_daylight.use_materials(_library.materials())
 	_daylight.changed.connect(_on_light_changed)
+	_alive = Alive.new(model.hills)
+	_alive.use_library(_library)
 	_plants = Plants.new(model.hills)
+	_plants.settled.connect(func() -> void: _alive.settle(_plants))
 	_plants.trees_changed.connect(func() -> void: _drawn_worn_version = -1)
 
 
 func _ready() -> void:
-	# Round, and out to where the camera sees no farther, so that it has no corners.
-	var sea := CylinderMesh.new()
-	sea.top_radius = SEA_RADIUS
-	sea.bottom_radius = SEA_RADIUS
-	sea.height = SEA_DEPTH
-	sea.cap_bottom = false
-	sea.radial_segments = 128
-	var sea_level := Vector3(0.0, Hills.SEA_LEVEL - SEA_DEPTH / 2.0, 0.0)
-	for node: Node in [
-		aim, gifts, _daylight, _plants, _camera, _crowd, _shape(sea, SEA, sea_level)
-	]:
+	for node: Node in [aim, gifts, _daylight, _plants, _camera, _crowd, _alive]:
 		add_child(node)
 
 
@@ -153,6 +145,8 @@ func _process(delta: float) -> void:
 	var under_camera := _model.hills.height_at(_camera.position.x, _camera.position.z)
 	_camera.position.y = maxf(_camera.position.y, under_camera + FlyCamera.MIN_HEIGHT)
 	_crowd.draw(delta, _camera, place_shapes.merged(project_shapes), _model.graves)
+	_alive.puddles = _daylight.puddles
+	_alive.go(delta, _model, _daylight.look, _crowd.seen_at(), _crowd.sizes())
 	if is_inside_tree():
 		var is_on_panel := get_viewport().gui_get_hovered_control() != null
 		var mouse := Vector2.INF if is_on_panel else get_viewport().get_mouse_position()
@@ -174,9 +168,11 @@ static func fit_shadows(sun: DirectionalLight3D, height: float) -> void:
 
 ## Draws everything again, with the models of another library.
 func use_models(library: ModelLibrary) -> void:
+	library.materials().thin(_library.materials().less)
 	_library = library
 	_crowd.use_models(library)
 	_daylight.use_materials(library.materials())
+	_alive.use_library(library)
 	_drawn_hills_version = -1  # the ground has the paint of the old one
 	_planted_world = []
 	for shapes: Dictionary in [place_shapes, project_shapes, grave_shapes]:
@@ -218,11 +214,10 @@ func place_at(screen_position: Vector2) -> String:
 
 
 ## The ground drawn at a point on the screen, or Vector3.INF where a gift can't lie: in the
-## sky, in the sea or in a building, or where a building is in front of it.
+## sky, in the sea, in a building or hidden behind one.
 func ground_at(screen_position: Vector2) -> Vector3:
 	var from := _camera.project_ray_origin(screen_position)
 	var way := _camera.project_ray_normal(screen_position)
-	var wall := _wall_at(from, way)
 	var at := from
 	for i in int(POINTS_TO / POINTS_STEP):
 		var next := at + way * POINTS_STEP
@@ -233,25 +228,24 @@ func ground_at(screen_position: Vector2) -> Vector3:
 					next = half
 				else:
 					at = half
-			var is_hidden := from.distance_to(at) > wall
-			return at if _is_free_ground(at) and not is_hidden else Vector3.INF
+			var is_seen := _is_free_ground(at) and not _is_behind_a_house(from, way, at)
+			return at if is_seen else Vector3.INF
 		at = next
 	return Vector3.INF
 
 
-## How far away the first building on a line is, walls and roof, or INF.
-func _wall_at(from: Vector3, way: Vector3) -> float:
-	var closest := INF
+## Behind anything high, with walls or only a roof. There's plenty of open ground in the box of a
+## quarry, so what people gather at hides nothing.
+func _is_behind_a_house(from: Vector3, way: Vector3, at: Vector3) -> bool:
 	var shapes := place_shapes.merged(project_shapes)
 	for id: String in shapes:
-		var shape: Node3D = shapes[id]
-		if id in _model.resources:
-			continue  # there's no way behind a quarry's box, but plenty of ground in it
-		if shape is PlacedModel and shape.size().size.y > HIDES_FROM:
-			var at: Variant = box_of(shape).intersects_ray(from, way)
-			if at != null:
-				closest = minf(closest, from.distance_to(at))
-	return closest
+		var model := shapes[id] as PlacedModel
+		if model == null or id in _model.resources or model.size().size.y < HIDES_FROM:
+			continue
+		var hit: Variant = box_of(model).intersects_ray(from, way)
+		if hit != null and from.distance_to(hit) < from.distance_to(at):
+			return true
+	return false
 
 
 func _is_free_ground(at: Vector3) -> bool:
@@ -265,11 +259,11 @@ func _is_free_ground(at: Vector3) -> bool:
 	return true
 
 
-## Who a power would be for: the villager right there, or else the one whose name shows, or "".
-## A place counts as a whole for whether a name can be seen, and hides everybody who works in it.
-func villager_near(screen_position: Vector2) -> String:
-	var clicked := villager_at(screen_position)
-	return _closest_to(screen_position) if clicked.is_empty() else clicked
+## Who a power would be for: whoever a click finds there, or else whose name shows. The name alone
+## isn't enough, because it hides behind the whole box of a quarry.
+func villager_for(screen_position: Vector2) -> String:
+	var hit := villager_at(screen_position)
+	return _closest_to(screen_position) if hit.is_empty() else hit
 
 
 ## Where somebody or a place is, and how much room they take, for a light around them. Whoever
@@ -390,11 +384,20 @@ func _build_ground() -> void:
 		_ground = _shape(_model.hills.mesh(), GRASS, Vector3.ZERO)
 		_ground.material_override = _library.materials().ground()
 	add_child(_ground)
+	_alive.follow_coast()
+	_ring_jetties()
 
 
 ## From 0 to 1, for weaker graphics cards.
 func thin_plants(share: float) -> void:
 	_plants.thickness = share
+
+
+## By the names in effects.json, for weaker graphics cards.
+func thin_effects(less: Dictionary) -> void:
+	_library.materials().thin(less)
+	_alive.use_library(_library)
+	_planted = []  # everything that's alive needs its places again
 
 
 ## Paths where people walk, and shade beside the walls.
@@ -449,6 +452,15 @@ func _open_bays() -> void:
 	_model.hills.set_bays(bays)
 
 
+## The sea goes around the posts of whatever stands in it.
+func _ring_jetties() -> void:
+	var jetties := []
+	for id in place_shapes:
+		if not _model.hills.is_flat() and _is_on_shore(place_shapes[id]):
+			jetties.append([id, place_shapes[id].transform])
+	_alive.set_jetties(jetties)
+
+
 ## Places that are still the same stay as they are: this comes with every birth too.
 func _build_places() -> void:
 	var places := {}
@@ -475,6 +487,7 @@ func _build_places() -> void:
 			(shape as PlacedModel).grow_dark(_daylight.look["lamps"])
 	if not changed.is_empty() or is_new:
 		_open_bays()
+		_ring_jetties()
 
 
 ## Lets every model look the way its place is right now. What an older sim doesn't send stays
@@ -508,6 +521,7 @@ func _show_states() -> void:
 ## Lamplight is only as strong as it's dark.
 func _on_light_changed(look: Dictionary) -> void:
 	_plants.show_season(look)
+	_alive.show_light(look, _daylight.sun().basis.z)
 	_show_flower_boxes()
 	for shape: Node3D in place_shapes.values():
 		if shape is PlacedModel:
@@ -541,8 +555,12 @@ func _plant() -> void:
 	_planted = now
 	var walls := {}
 	var fences := {}
+	var woods := {}
 	var busy := _model.worn.cells_above(WORN_MOST)
+	var trodden := busy.duplicate()
 	for id in place_shapes:
+		if place_shapes[id] is Forest:
+			woods[id] = (place_shapes[id] as Forest).spots()
 		var model := place_shapes[id] as PlacedModel
 		if model == null:
 			continue
@@ -563,7 +581,11 @@ func _plant() -> void:
 		busy.append(
 			Rect2(Vector2(shape.position.x, shape.position.z) - GRAVE_ROOM / 2.0, GRAVE_ROOM)
 		)
-	_plants.grow(walls, busy, fences)
+	_plants.grow(walls, busy, fences, woods)
+	var built: Array[Rect2] = busy.slice(trodden.size())
+	for area: Rect2 in walls.values():
+		built.append(area)
+	_alive.set_ground(_model.world_id, trodden, built)
 
 
 static func _ground_of(box: AABB) -> Rect2:

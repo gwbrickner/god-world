@@ -44,6 +44,7 @@ LOOK = [
     "shaders/paint.gdshaderinc",
     "shaders/painted.gdshaderinc",
     "shaders/world.gdshaderinc",
+    "shaders/wind.gdshaderinc",
     "shaders/painted.gdshader",
     "shaders/leaf.gdshader",
     "shaders/smoke.gdshader",
@@ -66,6 +67,7 @@ LOOK = [
     "ray.gd",
     "healing.gd",
     "glimmer.gd",
+    "dream.gd",
     "shaders/ray.gdshader",
     "shaders/healing.gdshader",
     "shaders/glimmer.gdshader",
@@ -91,6 +93,8 @@ COVER += ["leaf_drift", "fallen_branch", "toadstools"]
 COVER += ["dune_grass", "pebbles"]
 # Small animals, drawn the same way (small_life.gd and flock.gd).
 COVER += ["butterfly", "sparrow"]
+# What hangs over the roof of somebody who dreams (dream.gd).
+COVER += ["dream_cloud", "dream_star"]
 OTHERS += ["long_table", "long_bench", "stage", "candles", "bouquet"]
 # Models have the name of their content file, except for these.
 OTHER_NAMES = {"lamp_oil": "oil", "pen": "animal_pen"}

@@ -13,12 +13,16 @@ const PUFFS := 14
 const EFFECTS := "res://client/look/effects.json"
 const LAMP_FADES_AT := 60.0
 
+## How much of an effect is left on weaker graphics cards, by its name.
+var less := {}
 var palette := Palette.new(SEASON)
 var paints := Paints.new(palette)
 
 var _effects: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(EFFECTS))
 var _ground: ShaderMaterial
-var _carpet: ShaderMaterial
+var _carpets: Dictionary[String, ShaderMaterial] = {}  # by the name in carpet.gd
+var _puddles := 0.0
+var _parched := 0.0
 var _growing: ShaderMaterial
 var _smoke: ShaderMaterial
 var _puff := SphereMesh.new()
@@ -32,7 +36,12 @@ func _init() -> void:
 
 
 func strength(effect: String) -> float:
-	return _effects.get(effect, 1.0)
+	return _effects.get(effect, 1.0) * less.get(effect, 1.0)
+
+
+## For weaker graphics cards: `shares` says how much of each effect is left.
+func thin(shares: Dictionary) -> void:
+	less = shares
 
 
 ## For a mesh's surface, by the name its material has in the model.
@@ -58,32 +67,59 @@ func ground() -> ShaderMaterial:
 
 
 ## The thick grass that stands on it, close to the camera.
-func carpet() -> ShaderMaterial:
-	if _carpet == null:
-		_carpet = ShaderMaterial.new()
-		_carpet.shader = load("res://client/look/shaders/carpet.gdshader")
+func carpet(kind := "high") -> ShaderMaterial:
+	if kind not in _carpets:
+		_carpets[kind] = ShaderMaterial.new()
+		_carpets[kind].shader = load("res://client/look/shaders/carpet.gdshader")
 		color_ground()
-	return _carpet
+		_show_what_is_left()
+	return _carpets[kind]
+
+
+func wet_sand() -> Color:
+	return palette.color("path").lerp(palette.color("timber"), 0.34)
 
 
 ## The season has changed: the ground and its grass always have the same colours.
 func color_ground() -> void:
-	for paint: ShaderMaterial in [_ground, _carpet]:
-		if paint == null:
-			continue
+	for paint: ShaderMaterial in [ground()] + _carpets.values():
 		for key: String in ["grass", "near_hills"]:
 			paint.set_shader_parameter(key, palette.color(key))
 		paint.set_shader_parameter("path_color", palette.color("path"))
+		paint.set_shader_parameter("wet_sand", wet_sand())
 		paint.set_shader_parameter("stone_color", palette.color("stone"))
 		var meadow := palette.color("grass").lerp(palette.color("green"), 0.42)
 		paint.set_shader_parameter("meadow", meadow)
+		paint.set_shader_parameter(
+			"straw", palette.color("roof").lerp(palette.color("green"), 0.26)
+		)
 
 
 ## Where people walk, and where it's shady (worn.gd).
 func mark_ground(marks: Texture2D, reach: float) -> void:
-	for paint: ShaderMaterial in [ground(), carpet()]:
+	for paint: ShaderMaterial in [ground()] + _carpets.values():
 		paint.set_shader_parameter("marks_map", marks)
 		paint.set_shader_parameter("marks_area", Vector3(0.0, 0.0, reach))
+
+
+## What the weather leaves behind, from 0 to 1: water on the paths, and yellow grass.
+func leave_behind(puddles: float, parched: float) -> void:
+	_puddles = puddles * strength("puddles")
+	_parched = parched * strength("drought")
+	_show_what_is_left()
+
+
+func _show_what_is_left() -> void:
+	for paint: ShaderMaterial in [ground()] + _carpets.values():
+		paint.set_shader_parameter("parched", _parched)
+		paint.set_shader_parameter("puddles", _puddles)
+
+
+## Drifts of flowers, which only the ground shows from far away. The picture has their colours,
+## each as strong as they stand there, and `reach` is how wide it lies in metres.
+func mark_flowers(drifts: Texture2D, reach: float) -> void:
+	ground().set_shader_parameter("flower_map", drifts)
+	ground().set_shader_parameter("flower_area", reach)
 
 
 ## Soft puffs that rise from a chimney. The shader moves them. `start` is from 0 to 1, so that

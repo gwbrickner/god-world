@@ -1,0 +1,11 @@
+{
+  "id": "dream",
+  "label": "Send a dream",
+  "line": "Someone dreams what you write, the next time they sleep. It's never an order.",
+  "needs": "villager",
+  "dangerous": false,
+  "does": "dream",
+  "asks": [
+    "text"
+  ]
+}

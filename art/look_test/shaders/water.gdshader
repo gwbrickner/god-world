@@ -5,8 +5,7 @@ render_mode specular_disabled, shadows_disabled;
 
 #include "paint.gdshaderinc"
 #include "world.gdshaderinc"
-
-global uniform float wind;
+#include "wind.gdshaderinc"
 
 uniform sampler2D behind : hint_depth_texture, repeat_disable, filter_nearest;
 uniform vec3 shallow : source_color;
@@ -17,6 +16,12 @@ uniform vec3 glint : source_color;
 uniform vec3 to_sun = vec3(1.0, 0.0, 0.0);
 // 0 at night.
 uniform float glitter = 1.0;
+// The heights of the ground, if the land has a map of them. What's behind the water is made of
+// triangles, and close to the shore their corners would show in the foam. Without a map the
+// width is 0.
+uniform sampler2D height_map : hint_default_black, filter_linear, repeat_disable;
+uniform float height_area = 0.0;
+uniform float height_points = 2.0;
 
 varying vec3 world;
 varying float stroke;
@@ -31,16 +36,24 @@ void fragment() {
 	vec4 seen = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, texture(behind, SCREEN_UV).r, 1.0);
 	float ground = (INV_VIEW_MATRIX * vec4(seen.xyz / seen.w, 1.0)).y;
 	// How deep it is, with a slow breath that runs up the shore and back.
+	if (height_area > 0.0) {
+		vec2 on_map = (at / height_area + 0.5) * (height_points - 1.0) / height_points + 0.5 / height_points;
+		float land = texture(height_map, on_map).r;
+		// A post or a rock isn't on the map, and stands out of it.
+		ground = mix(land, ground, smoothstep(0.15, 0.30, ground - land));
+	}
 	float still = max(world.y - ground, 0.0);
 	float breath = 0.034 * sin(TIME * 0.55 + at.x * 0.07 + at.y * 0.05) + 0.016 * sin(TIME * 0.83 - at.x * 0.21 + at.y * 0.17);
 	float deepness = still + breath - 0.05;
 	stroke = strokes(vec3(at.x * 0.5, TIME * 0.08, at.y), vec3(0.9, 1.0, 2.2), away);
-	float calm = smoothstep(60.0, 260.0, away);
+	float calm = smoothstep(45.0, 200.0, away);
 
 	vec3 color = mix(shallow, deep, smoothstep(0.25, 1.7, still + (stroke - 0.5) * 0.4));
 	// Long low swell.
 	float swell = patches(vec3(at.x * 0.09 + TIME * 0.05, TIME * 0.06, at.y * 0.21 + TIME * 0.07));
 	color *= mix(1.0, mix(0.91, 1.08, smoothstep(0.34, 0.66, swell)), 1.0 - calm);
+	// Gusts ruffle it, and it gets darker there.
+	color *= 1.0 - 0.07 * gust(at) * min(wind * 4.0, 1.0) * (1.0 - calm);
 	color = brushed(color, stroke, 0.05);
 
 	// Light on the water, short flat strokes that come and go, most of them toward the sun.
@@ -77,7 +90,7 @@ void fragment() {
 	white = max(white, cap * grown * step(1.6, still) * 0.75 * (1.0 - calm));
 	color = mix(color, foam, white * (1.0 - smoothstep(120.0, 320.0, away)));
 
-	ALBEDO = weathered(color, 1.0);
+	ALBEDO = clouded(weathered(color, 1.0), at);
 	// The sand shows through at the edge.
 	ALPHA = clamp(max(smoothstep(-0.01, 0.30, deepness) * 0.62 + smoothstep(0.2, 0.9, still) * 0.38, white) * step(-0.012 + lace * 0.02, deepness), 0.0, 1.0);
 	ROUGHNESS = 1.0;

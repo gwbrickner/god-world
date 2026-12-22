@@ -10,6 +10,10 @@ const SEASONS: Array[String] = ["spring", "summer", "autumn", "winter"]
 const WEATHERS: Array[String] = ["clear", "rain", "storm"]
 const TIMES: Array[String] = ["noon", "dusk", "night"]
 const BLEND_SECONDS := 2.5
+## How wide the hole in the clouds is when nothing has gathered yet: the whole sky.
+const WIDE_OPEN := 6.0
+const CLOUD_SECONDS := 10.0
+const OMEN_SECONDS := 8.0
 
 ## Height and compass angle of the sun, or of the moon at night. `sun` and `shade` are
 ## how bright light and shade are, `sky_tint` how far the sky takes the hour's colour,
@@ -110,6 +114,13 @@ var _sky := ShaderMaterial.new()
 var _shown := {}
 var _constant := Palette.new("summer")
 var _blend: Tween
+var _omen := 0.0
+var _omen_goal := 0.0
+## How far the clouds have closed in, from 0 to 1, or -1 when the god isn't moving them.
+var _clouds := -1.0
+var _clouds_goal := 1.0
+var _cloud_seconds := CLOUD_SECONDS
+var _moment := 0.0
 
 
 func _init() -> void:
@@ -147,6 +158,10 @@ func _init() -> void:
 	var world := WorldEnvironment.new()
 	world.environment = _environment
 	add_child(world)
+	_sky.set_shader_parameter("omen_low", _constant.color("lamplight-light"))
+	_sky.set_shader_parameter("omen_middle", _constant.color("clothes_warm-light"))
+	_sky.set_shader_parameter("omen_high", _constant.color("clothes_cool-light"))
+	_show_powers()
 
 
 ## Go to another look. It blends there, unless `at_once`.
@@ -189,6 +204,7 @@ static func look(of_season: String, of_weather: String, of_time: String) -> Dict
 	found["tint"] = float(hour["tint"]) * (1.0 - 0.55 * moon_snow)
 	found["shade"] = float(found["shade"]) * (1.0 - 0.40 * moon_snow)
 	found["sun"] = float(found["sun"]) * (1.0 - 0.22 * moon_snow)
+	found["stars_behind"] = hour["stars"]
 	found["stars"] = float(hour["stars"]) * (1.0 - float(sky["overcast"]))
 	found["lamps"] = maxf(float(hour["lamps"]), float(sky["lamps"]))
 	found["moonlit"] = float(hour["moonlit"]) + 0.05 * float(sky["gloom"])
@@ -256,6 +272,54 @@ func show_only(now: Dictionary) -> void:
 	_show(now)
 
 
+## Strange lights in the sky. They come and go slowly, and need no weather and no hour of their own.
+func show_omen(is_there: bool) -> void:
+	_omen_goal = 1.0 if is_there else 0.0
+
+
+## The god brings rain, snow or a storm: clouds close in from the horizon until they meet overhead.
+## Call it when the look begins to change to the new weather, which should take about as long.
+func gather(seconds := CLOUD_SECONDS) -> void:
+	_cloud_seconds = seconds
+	_clouds = 0.0
+	_clouds_goal = 1.0
+
+
+## The god clears the sky: the clouds open overhead and draw back to the horizon.
+func part(seconds := CLOUD_SECONDS) -> void:
+	_cloud_seconds = seconds
+	_clouds = 1.0
+	_clouds_goal = 0.0
+
+
+## Holds one moment, for a picture: how much of the omen there is, and how far the clouds have
+## closed in. Below 0 there's no hole in them, as in any other weather.
+func hold(omen: float, clouds := -1.0) -> void:
+	set_process(false)
+	_omen = omen
+	_clouds = clouds
+	_show_powers()
+
+
+func _process(delta: float) -> void:
+	if _omen == _omen_goal and _clouds < 0.0 and _omen == 0.0:
+		return
+	_omen = move_toward(_omen, _omen_goal, delta / OMEN_SECONDS)
+	if _clouds >= 0.0:
+		_clouds = move_toward(_clouds, _clouds_goal, delta / _cloud_seconds)
+		if _clouds == _clouds_goal:
+			_clouds = -1.0
+	_moment += delta
+	_show_powers()
+
+
+func _show_powers() -> void:
+	var opening := WIDE_OPEN * pow(1.0 - _clouds, 1.3) if _clouds >= 0.0 else 0.0
+	_sky.set_shader_parameter("omen", smoothstep(0.0, 1.0, _omen))
+	_sky.set_shader_parameter("opening", opening)
+	_sky.set_shader_parameter("moment", _moment)
+
+
 func toward_sun() -> Vector3:
 	return _sun.basis.z
 
@@ -298,6 +362,11 @@ func _show(now: Dictionary) -> void:
 	_sky.set_shader_parameter("sun_direction", _sun.basis.z)
 	_sky.set_shader_parameter("overcast", now["overcast"])
 	_sky.set_shader_parameter("stars", now["stars"])
+	# What stands in a hole in the clouds.
+	var open: Color = (now["sky"] as Color).lerp(now["light_sky"], now["sky_tint"])
+	_sky.set_shader_parameter("open_sky", open)
+	_sky.set_shader_parameter("open_stars", now.get("stars_behind", now["stars"]))
+	_sky.set_shader_parameter("open_top", open * Color(0.62, 0.82, 0.95))
 	_sky.set_shader_parameter("storm_bank", now.get("storm_bank", 0.0))
 	_sky.set_shader_parameter("bank_color", rain_color.darkened(0.30))
 

@@ -150,7 +150,7 @@ func test_save_format_v6() -> void:
 				"value":
 				(
 					'{"calm_until":0,"nest":[],"since_day":0,"stash":{},'
-					+ '"theft_days":[],"treasures":[],"visiting":""}'
+					+ '"theft_days":[],"told_season":-1,"treasures":[],"visiting":""}'
 				),
 				"type": "text"
 			},
@@ -161,6 +161,11 @@ func test_save_format_v6() -> void:
 			{"key": "last_bark_day", "value": "-99", "type": "text"},
 			{"key": "mistakes", "value": "[]", "type": "text"},
 			{"key": "newcomers", "value": '{"came":0,"due_day":-1,"last_day":-99}', "type": "text"},
+			{
+				"key": "omens",
+				"value": '{"from":-1,"seen":[],"told":false,"until":-1}',
+				"type": "text"
+			},
 			{
 				"key": "powers",
 				"value": '{"bringing":[],"count":0,"gifts":[],"thanked":{},"thanked_day":-1}',

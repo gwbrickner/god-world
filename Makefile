@@ -6,7 +6,7 @@ NODE  ?= node
 PY    := $(UV) run --frozen
 
 .DEFAULT_GOAL := help
-.PHONY: help setup hooks lint test test-content test-contracts test-brain test-sim test-soak test-panel test-ci test-infra test-art export-windows dev stop status
+.PHONY: help setup hooks lint test test-content test-contracts test-brain test-sim test-links test-unit test-soak test-panel test-ci test-infra test-art export-windows dev stop status
 
 help: ## List targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-14s %s\n", $$1, $$2}'
@@ -48,13 +48,16 @@ test-panel: ## Phone panel tests (Node 18 or later, no packages)
 test-ci: ## Tests for CI tooling (PR title and body checks)
 	$(PY) pytest -q tests/ci
 
-test-sim: ## Sim tests, headless: smoke test, command-line modes, PC client link, brain link, GUT unit tests
+test-sim: test-links test-unit test-soak ## Sim tests, headless: all three of these
+
+test-links: ## The sim's smoke test, command-line modes, PC client link and brain link
 	GODOT=$(GODOT) tests/sim/smoke.sh
 	GODOT=$(GODOT) tests/sim/modes.sh
 	GODOT=$(GODOT) UV=$(UV) tests/sim/client.sh
 	GODOT=$(GODOT) UV=$(UV) tests/sim/brain.sh
-	GODOT=$(GODOT) tests/sim/unit.sh
-	$(MAKE) test-soak
+
+test-unit: ## The sim's GUT unit tests. UNIT_PART=1/2 runs only the first half of the files
+	GODOT=$(GODOT) UNIT_PART=$(UNIT_PART) tests/sim/unit.sh
 
 test-soak: ## 10 game days, and a day at each speed, checking the invariants every game hour (also part of test-sim)
 	GODOT=$(GODOT) tests/sim/soak.sh

@@ -171,6 +171,21 @@ func test_what_a_request_says() -> void:
 	assert_does_not_have(menu["talk_to"], "elsie")
 
 
+func test_a_dream_is_there_when_they_plan_that_night() -> void:
+	_run(DAY / 2)
+	_tom.dream = "A bridge over the sea"
+	_run(DAY)
+	var with_dream := _brain.of_type("thought_request").filter(
+		func(message: Dictionary) -> bool: return "dream" in message["body"]
+	)
+	assert_gt(with_dream.size(), 0)
+	for message: Dictionary in with_dream:
+		assert_eq(message["body"]["villager"]["id"], "tom")
+		assert_eq(message["body"]["dream"], "A bridge over the sea")
+		assert_eq(message["body"]["trigger"]["kind"], "morning_plan")
+	assert_eq(_tom.dream, "", "only one night")
+
+
 func test_a_plan_is_followed_in_order_and_then_they_wander() -> void:
 	_run(1)
 	_brain.answer(_world, "tom", [WELL, {"action": "talk_to", "target": "mira"}, STORE])

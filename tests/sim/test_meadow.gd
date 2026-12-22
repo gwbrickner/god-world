@@ -51,10 +51,10 @@ func test_the_carpet_follows_the_camera_and_stays_away_from_buildings() -> void:
 	_show([house.merged({"provides": ["sleep"], "w": 6, "d": 5})])
 	_view._camera.position = Vector3(20.0, 3.0, -7.0)
 	_view._process(0.1)
-	var carpet := _view._plants._carpet
+	var carpet := _view._plants._carpets[0]
 	assert_true(carpet.visible)
 	var middle: Vector2 = _paint().get_shader_parameter("middle")
-	assert_lt((middle * carpet.SPACING).distance_to(Vector2(20.0, -7.0)), 0.5)
+	assert_lt((middle * carpet.HIGH["spacing"]).distance_to(Vector2(20.0, -7.0)), 0.5)
 	var taken: Image = (_paint().get_shader_parameter("taken_map") as Texture2D).get_image()
 	if taken != null and not taken.is_empty():
 		var wide: float = _paint().get_shader_parameter("taken_area")
@@ -64,6 +64,39 @@ func test_the_carpet_follows_the_camera_and_stays_away_from_buildings() -> void:
 	_view._camera.position.y = 60.0
 	_view._process(0.1)
 	assert_false(carpet.visible, "nobody sees it from up there")
+
+
+func test_low_grass_closes_the_gaps_close_by() -> void:
+	_show()
+	var low := _view._library.materials().carpet("low")
+	assert_eq(low.get_shader_parameter("closed"), 1.0)
+	assert_eq(_paint().get_shader_parameter("closed"), 0.0)
+	assert_between(low.get_shader_parameter("reach"), 10.0, 14.0)
+	assert_eq(low.get_shader_parameter("share"), _paint().get_shader_parameter("share"))
+
+
+func test_the_artists_tuft_is_part_of_the_carpet() -> void:
+	_show()
+	var tuft: MultiMeshInstance3D = _view._plants._carpets[2]
+	var arrays := tuft.multimesh.mesh.surface_get_arrays(0)
+	assert_gt((arrays[Mesh.ARRAY_INDEX] as PackedInt32Array).size(), 200)
+	var tips: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+	assert_true(Array(tips).any(func(uv: Vector2) -> bool: return uv.y > 0.99), "it has tips")
+	assert_true(Array(tips).any(func(uv: Vector2) -> bool: return uv.y < 0.01), "and a foot")
+
+
+func test_drifts_of_flowers_show_from_far_away() -> void:
+	_show()
+	var bloom := _view._plants._bloom
+	var strong := 0
+	for i in bloom.get_width() * bloom.get_width():
+		strong += int(bloom.get_pixel(i % bloom.get_width(), i / bloom.get_width()).a > 0.5)
+	assert_gt(strong, 200)
+	var ground := _view._library.materials().ground()
+	assert_not_null(ground.get_shader_parameter("flower_map"))
+	assert_gt(ground.get_shader_parameter("in_bloom"), 0.5)
+	_snapshot({"time_text": "winter day 5, year 1, 12:00"})
+	assert_eq(ground.get_shader_parameter("in_bloom"), 0.0)
 
 
 func test_less_grass_in_winter_and_on_weaker_cards() -> void:
@@ -79,8 +112,8 @@ func test_less_grass_in_winter_and_on_weaker_cards() -> void:
 func test_high_grass_is_gone_when_snow_lies() -> void:
 	_show([], [], {"time_text": "winter day 5, year 1, 12:00"})
 	var look: Dictionary = _view._daylight.look
-	assert_eq(_view._plants._share_of("tall_grass", look), 0.0)
-	assert_gt(_view._plants._share_of("grass", look), 0.0)
+	assert_eq(_view._plants._shares(look)["tall_grass"], 0.0)
+	assert_gt(_view._plants._shares(look)["grass"], 0.0)
 
 
 func test_the_detail_is_remembered_until_another_is_picked() -> void:
@@ -144,3 +177,48 @@ func test_a_lamp_goes_out_slowly() -> void:
 	assert_almost_eq(drawn._lit, 0.5, 0.01)
 	drawn._fade.custom_step(PlacedModel.LAMP_FADES)
 	assert_false(drawn._lamps[0].visible)
+
+
+## How many of a kind are shown right now, out of all there are.
+func _shown(kind: String) -> int:
+	var found := 0
+	for drawn: Array in _view._plants._drawn.values():
+		for many: MultiMeshInstance3D in drawn:
+			if many.get_meta("kind") == kind:
+				found += many.multimesh.visible_instance_count
+	return found
+
+
+func test_ferns_and_roots_grow_at_trees() -> void:
+	_show()
+	var plants := _view._plants
+	assert_between(plants.count("fern") + plants.count("fern_02"), 60, 240)
+	assert_gt(plants.count("moss"), 10)
+	for tree: Node3D in plants._drawn_trees.values():
+		var names := tree.find_children("roots*", "Node3D", true, false)
+		assert_gt(tree.get_child_count() + names.size(), 1, "it stands on its roots")
+	for kind: String in ["grass_02", "daisies", "poppies", "buttercups", "cornflowers", "yarrow"]:
+		assert_gt(plants.count(kind), 50, kind)
+
+
+func test_a_wood_has_roots_where_its_trees_are() -> void:
+	var wood := {"id": "wood", "label": "", "x": 25.0, "z": 0.0, "radius": 8, "provides": []}
+	_show([wood.merged({"gather": "wood"})])
+	var spots: Array = [[Vector2(25.0, 0.0), 0.3], [Vector2(28.0, 2.0), 0.15]]
+	var found := _view._plants._under_trees("wood", spots)
+	var roots := found.filter(func(plant: Object) -> bool: return plant.kind.begins_with("roots"))
+	assert_eq(roots.size(), 2)
+	assert_eq(roots[0].at, Vector2(25.0, 0.0))
+	assert_almost_eq(roots[1].size, 0.5, 0.001, "thinner")
+	var without_the_first := _view._plants._under_trees("wood", spots.slice(1))
+	assert_eq(without_the_first[0].at, found[found.size() - without_the_first.size()].at)
+
+
+func test_leaves_lie_in_autumn_and_branches_after_a_storm() -> void:
+	_show()
+	assert_eq(_shown("leaf_drift"), 0)
+	assert_eq(_shown("fallen_branch"), 0)
+	_snapshot({"time_text": "autumn day 5, year 1, 12:00"})
+	assert_gt(_shown("leaf_drift"), 50)
+	_snapshot({"weather": {"kind": "storm", "temperature": 12}})
+	assert_gt(_shown("fallen_branch"), 5)

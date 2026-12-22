@@ -15,6 +15,7 @@ const DROUGHT := "drought"
 const WET := [RAIN, STORM, SNOW]
 
 const NATURE := "nature"
+const GOD := "god"
 const WINTER := 4
 const MINUTES_PER_HOUR := 60
 const MINUTES_PER_DAY := 1440
@@ -175,6 +176,59 @@ func _next_storm() -> int:
 
 static func _tell(kind: String, line: String, world: RefCounted) -> void:
 	world.happenings.tell(kind, line, [], world, {"cause": NATURE})
+
+
+## The god changes it (#328): in `minutes` from now on it's `kind`, for so many hours. Then nature
+## goes on with whatever would have been by then.
+func change(kind: String, minutes: int, hours: int, world: RefCounted) -> void:
+	if _spells.is_empty():
+		_begin(world)
+	var from: int = world.tick + minutes
+	var until := from + hours * MINUTES_PER_HOUR
+	for spell in _spells:  # more of the same comes on top
+		if spell["until"] > from:
+			if spell["kind"] == kind:
+				until = spell["until"] + hours * MINUTES_PER_HOUR
+			break
+	var before: Array[Dictionary] = []
+	var after: Array[Dictionary] = []
+	var start: int = world.tick
+	for spell in _spells:
+		if start < from:
+			before.append(spell.merged({"until": mini(spell["until"], from)}, true))
+		if spell["until"] > until:
+			after.append(spell)
+		start = spell["until"]
+	_spells.assign(before + [{"kind": kind, "until": until, "cause": GOD}] + after)
+	_look_ahead(world)
+
+
+## Turns a storm that's here, or comes within a day, into clouds. Returns false without one.
+func calm(minutes: int, world: RefCounted) -> bool:
+	var soon: int = world.tick + MINUTES_PER_DAY
+	var from: int = world.tick
+	for i in _spells.size():
+		if _spells[i]["kind"] == STORM and from <= soon:
+			var clouds := {"kind": CLOUDY, "until": _spells[i]["until"], "cause": GOD}
+			var starts := maxi(from, world.tick + minutes)
+			if i == 0 and _spells[0]["until"] > starts:
+				_spells[0]["until"] = starts
+				_spells.insert(1, clouds)
+			elif i > 0:
+				_spells[i] = clouds
+			return true
+		from = _spells[i]["until"]
+	return false
+
+
+## Whether it's this kind all the time until then.
+func stays(kind: String, until: int) -> bool:
+	for spell in _spells:
+		if spell["kind"] != kind:
+			return false
+		if spell["until"] >= until:
+			return true
+	return false
 
 
 func kind() -> String:

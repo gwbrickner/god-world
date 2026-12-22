@@ -2,6 +2,7 @@ extends GutTest
 ## The families message (#292): everyone who ever lived, for the panel's family tree.
 
 const Content := preload("res://content.gd")
+const Families := preload("res://families.gd")
 const Messages := preload("res://client_messages.gd")
 const NewWorld := preload("res://new_world.gd")
 const Villager := preload("res://villager.gd")
@@ -49,3 +50,8 @@ func test_the_dead_come_last_with_when_and_why() -> void:
 	assert_eq(oskar["died"], {"tick": 30, "date": "spring day 1, year 1", "cause": "old_age"})
 	assert_eq(_person("lise")["partner"], null, "a widow")
 	assert_eq(people.filter(func(p: Dictionary) -> bool: return p["id"] == "oskar").size(), 1)
+
+
+func test_the_plural_of_a_surname() -> void:
+	var all := ["holt", "finch", "marsh", "moss", "fox", "Reed"].map(Families.plural)
+	assert_eq(all, ["Holts", "Finches", "Marshes", "Mosses", "Foxes", "Reeds"])
