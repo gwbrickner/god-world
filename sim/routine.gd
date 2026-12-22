@@ -229,6 +229,12 @@ func worst_shortfall(villager: Villager) -> float:
 	return worst
 
 
+func is_hungry_or_tired(villager: Villager) -> bool:
+	return ["hunger", "rest"].any(
+		func(need: String) -> bool: return villager.needs.get(need, FULL) < _urgent_need_below
+	)
+
+
 func _has_urgent_need(villager: Villager) -> bool:
 	return _needs.any(
 		func(need: Dictionary) -> bool:
@@ -613,6 +619,7 @@ func _start(activity: String, villager: Villager, villagers: Array, world: RefCo
 		partner.task = {}
 		villager.start_talking(partner, world.tick + _talk_minutes)
 		partner.start_talking(villager, world.tick + _talk_minutes)
+		world.talks.start(villager, partner, world)
 		world.talk_started.emit(world, villager, partner)
 		return
 	if activity == WANDER:
