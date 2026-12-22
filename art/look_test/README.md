@@ -10,6 +10,11 @@ models. `--village` adds 29 more homes round a well, and `--small-village` shows
 village instead: three houses, a store, a workshop and a field round their well, and fifteen
 people who are all busy with something.
 
+## Everyone at work
+
+Double-click `moves.cmd` to see all twenty things villagers do, at once, and some of them walking
+round the others. Esc ends it. `shots/sheet_moves.jpg` has a few moments of each.
+
 ## The slide show
 
 Double-click `slideshow.cmd` on a Windows PC with Godot 4.7. Ten views, six seconds each, with a
@@ -30,6 +35,7 @@ The first day of the world, on the beach where the first families landed, is a s
 ```bash
 godot --path art/look_test res://first_day.tscn -- --shots       # shots/first_day.jpg and first_day_people.jpg
 godot --path art/look_test res://slideshow.tscn -- --page        # shots/slideshow.jpg, every slide on one page
+godot --path art/look_test res://moves.tscn -- --shots           # shots/moves.jpg, everyone at once
 ```
 
 Contact sheets show the models side by side with their names, and a villager for scale:
@@ -82,6 +88,9 @@ With 30 different houses, an earlier version of this village took the same time.
 | `animals.gd`, `animals.json` | Puts an animal in the scene: its coat, its pose, hen or rooster |
 | `sheet.gd`, `sheet_*.json` | The contact sheets |
 | `first_day.gd`, `first_day.json` | The first day: the beach, the sea, the wreck, the first families and their footprints |
+| `moves.gd`, `moves.json` | What villagers do, as movements that repeat |
+| `poser.gd` | Bends the bones, for poses and for movements |
+| `moves_show.gd` | All the movements at once, and the check that they fit every size of body |
 | `slideshow.gd`, `slideshow.json` | The slide show |
 | `ground_map.gd` | Worn trails and the shade beside walls, in one small texture for the ground |
 | `mood.gd` | Season, weather and time of day: numbers and colours that blend |
@@ -123,13 +132,40 @@ _people.place(self, {"trade": "farmer", "cut": "dress", "hair": "hair_bun", "ski
 
 Skin, hair, clothes and the family's colour are set for each person, so everybody shares the same
 meshes and the same material. What a trade wears and how a pose bends the bones is in
-`people.json`: a new trade or pose needs no code. Poses stand still for now.
+`people.json`: a new trade or pose needs no code.
 
 Anyone can hold anything from `items.py`, whatever their trade, or wear a wreath:
 
 ```gdscript
 {"trade": "", "with": "none", "pose": "carry", "item": {"model": "food", "parts": ["basket", "fish"]}}
 ```
+
+## Let them move
+
+With `doing` in place of `pose`, a villager moves. The words are the game's own (issue 382): walk,
+carry, chop, dig, gather, fish, plant, harvest, build, craft, tend, talk, think, eat, sit, sleep,
+rest_ill, mourn, celebrate and play.
+
+```gdscript
+var ann := _people.place(self, {"trade": "farmer", "doing": "plant", "start": 0.3}, Vector3.ZERO)
+_people.moves.play(ann, "walk", "adult")
+```
+
+- They hold what the work needs, unless `with` says otherwise. Asleep, ill or mourning they wear no
+  hat, and their eyes are shut (`lids`). Those parts are picked when they're placed: `moves.play`
+  changes only the movement, over a quarter of a second.
+- `start` is how far in they begin, from 0 to 1. Give everybody another one.
+- `moves.metres` says how far one round of `walk` or `carry` goes for each size. An adult's
+  own pace is 0.54 metres a second, and 0.36 with a load. Play it faster or slower to fit how fast
+  the game moves them, and their feet don't slide.
+- `sit` and `eat` are for a seat: put them at its height (0.42 for the bench). `sleep` and
+  `rest_ill` lie with the head away from where the villager faces, about 1.1 metres long.
+- Nobody leaves their place by themselves: the game moves them.
+
+`moves.json` has a few moments for each movement, in the same words as the poses. `Moves` makes an
+ordinary Godot animation of it, once for each size of body, so everybody shares it. A new movement
+needs no code. `godot --headless --path art/look_test res://moves.tscn --quit-after 5` tries each
+one on every body: no feet in the ground, no jump at the end, and hands that get where they should.
 
 ## Items
 
