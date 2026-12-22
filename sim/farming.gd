@@ -149,7 +149,7 @@ func load_seed(saved: Dictionary) -> void:
 
 ## `harvest` is what known techs do to the harvest (#310), and `weather_most` how much a whole
 ## summer's weather can (#344).
-func _grow(crop: Dictionary, season: int, harvest: float, weather_most: float) -> void:
+func _grow(crop: Dictionary, season: int, harvest: float, weather_most := 1.0) -> void:
 	if crop["state"] == GROWING:
 		crop["tended"] += int(crop["minutes"] >= _rules["tend_minutes"])
 		crop["minutes"] = 0.0
