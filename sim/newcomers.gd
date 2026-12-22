@@ -173,7 +173,9 @@ func _surname(about: String, world: RefCounted) -> String:
 	var all: Array = _rules["surnames"]
 	var free := all.filter(func(name: String) -> bool: return name.to_lower() not in known)
 	var pick := Ageing.roll("boat", "surname %s" % about, world)
-	return (all if free.is_empty() else free)[floori(pick * (all if free.is_empty() else free).size())]
+	return (all if free.is_empty() else free)[floori(
+		pick * (all if free.is_empty() else free).size()
+	)]
 
 
 static func _trait_ids(world: RefCounted) -> Array:
