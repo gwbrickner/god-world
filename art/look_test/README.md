@@ -14,7 +14,8 @@ people who are all busy with something.
 
 Double-click `moves.cmd` to see everything villagers do, at once, and some of them walking
 round the others, with the animals in front. A goes closer to the animals, G shows the gestures, and
-Esc ends it. `shots/sheet_moves.jpg`, `shots/sheet_more_moves.jpg`, `shots/sheet_gestures.jpg` and `shots/sheet_animal_moves.jpg`
+Esc ends it. `shots/sheet_moves.jpg`, `shots/sheet_more_moves.jpg`,
+`shots/sheet_walks.jpg`, `shots/sheet_gestures.jpg` and `shots/sheet_animal_moves.jpg`
 have a few moments of each.
 
 ## The slide show
@@ -49,7 +50,7 @@ godot --path art/look_test res://sheet.tscn -- --sheet=buildings   # shots/sheet
 ```
 
 The sheets are `buildings`, `houses`, `land`, `places`, `gather`, `dig`, `memory`, `people`,
-`people_any`, `people_at_work`, `moves`, `more_moves`, `gestures`, `pairs`, `animals`,
+`people_any`, `people_at_work`, `moves`, `more_moves`, `walks`, `gestures`, `pairs`, `animals`,
 `animal_moves`, `scaffold`, `shore` and `items`.
 
 Keys: 1 to 7 change the view, S the season, W the weather, T the time of day, and Space
@@ -173,7 +174,8 @@ Anyone can hold anything from `items.py`, whatever their trade, or wear a wreath
 With `doing` in place of `pose`, a villager moves. The words are the game's own (issue 382): walk,
 carry, chop, dig, gather, fish, plant, harvest, build, craft, tend, talk, think, eat, sit, sleep,
 rest_ill, mourn, celebrate and play. And the ones from issue 444: dance, feed, lead_animal, warm_up,
-hold_baby, teach, shovel_snow, comb_beach, fetch_water and row.
+hold_baby, teach, shovel_snow, comb_beach, fetch_water and row. There are five more ways to walk: run,
+walk_cane, limp, walk_tired and walk_grumpy.
 
 ```gdscript
 var ann := _people.place(self, {"trade": "farmer", "doing": "plant", "start": 0.3}, Vector3.ZERO)
@@ -198,10 +200,15 @@ _people.moves.play(ann, "walk", "adult")
 - `lead_animal` is a walk with one hand behind. The animal walks about a metre behind them, and
   `Lead.tie(models, person, animal)` puts a rope between the hand and its neck. `Lead.untie(person)`
   takes it away, and so does the animal's end.
+- `run` is for children, and for anybody who gets out of the rain. `walk_cane` brings the stick, `limp`
+  is for whoever is hurt, `walk_tired` for the evening, and `walk_grumpy` for an order they don't
+  like. All of them go without a tool, because it would be in the way of a hat. The smallest
+  children have no stick.
 - `start` is how far in they begin, from 0 to 1. Without it, it comes from where they stand, so a
   crowd isn't in step.
-- `moves.metres` says how far one round of `walk`, `carry` or `lead_animal` goes for each size. An adult's
-  own pace is 0.54 metres a second, 0.36 with a load and 0.43 with an animal. `moves.pace` plays it as fast as the game
+- `moves.metres` says how far one round of any walk goes for each size. An adult's
+  own pace is 0.54 metres a second, 0.36 with a load and 0.43 with an animal. A run is 1.24, a stomp 0.58, and
+  with a cane, a limp or tired it's about 0.35. `moves.pace` plays it as fast as the game
   moves them, so their feet don't slide. It stops at twice their own pace: in fast time feet slide
   a little, but legs are never a blur.
 - On a hill, give `moves.stand_on` a function with the ground's height. Legs then get a little

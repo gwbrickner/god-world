@@ -218,7 +218,9 @@ def test_every_trade_has_its_parts():
 DOING = """walk carry chop dig gather fish plant harvest build craft tend talk think eat sit sleep
 rest_ill mourn celebrate play""".split()
 # The words of issue 444 on top.
-DOING += "dance feed lead_animal warm_up hold_baby teach shovel_snow comb_beach fetch_water row".split()
+DOING += "dance feed lead_animal warm_up hold_baby teach shovel_snow".split()
+DOING += "run walk_cane limp walk_tired walk_grumpy".split()
+DOING += "comb_beach fetch_water row".split()
 
 
 # What they do when the game says a word that nobody knows here.

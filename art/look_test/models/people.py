@@ -1143,12 +1143,12 @@ TOOLS = (
 LOADS = ("logs", "stone", "loaves", "book", "plank", "bundle", "baby")
 # For each size: how big the body and the head are, next to an adult's, and what it leaves out.
 SIZES = {
-    "adult": (1.0, 1.0, ("toy", "stick", "hair_braids")),
+    "adult": (1.0, 1.0, ("toy", "hair_braids")),
     "elder": (0.96, 0.97, ("toy", "hair_braids", "logs", "stone", "plank", "bundle")),
     "child": (
         0.60,
         0.80,
-        ("stick", "beard", "hair_ring", "robe", "scholar_cap", "linen_cap", "leather", "quill", "flour", *LOADS),
+        ("beard", "hair_ring", "robe", "scholar_cap", "linen_cap", "leather", "quill", "flour", *LOADS),
     ),
     "small_child": (0.44, 0.70, ("stick", "beard", "hair_ring", "robe", "hood", "straw_hat", "leather", *LOADS)),
 }
