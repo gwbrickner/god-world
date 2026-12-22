@@ -1,0 +1,116 @@
+{
+  "gifts": [
+    {
+      "model": "gift_crate",
+      "at": [
+        -0.9,
+        4.3
+      ],
+      "turn": -18,
+      "parts": [
+        "open",
+        "food"
+      ]
+    },
+    {
+      "model": "gift_sack",
+      "at": [
+        0.55,
+        4.9
+      ],
+      "turn": 6,
+      "parts": [
+        "closed"
+      ],
+      "seconds": 0.98
+    },
+    {
+      "model": "gift_bundle",
+      "at": [
+        1.55,
+        3.7
+      ],
+      "turn": 10,
+      "parts": [
+        "closed"
+      ],
+      "seconds": 0.5
+    }
+  ],
+  "people": [
+    {
+      "at": [
+        -2.1,
+        4.0
+      ],
+      "turn": 80,
+      "who": {
+        "trade": "farmer",
+        "cut": "dress",
+        "hair": "hair_bun",
+        "doing": "celebrate"
+      }
+    },
+    {
+      "at": [
+        0.35,
+        2.7
+      ],
+      "turn": 20,
+      "who": {
+        "trade": "",
+        "size": "child",
+        "family": "lamplight",
+        "top": "green",
+        "doing": "stand",
+        "gesture": "look_up",
+        "gesture_at": 0.5
+      }
+    },
+    {
+      "at": [
+        2.9,
+        4.5
+      ],
+      "turn": -75,
+      "who": {
+        "trade": "builder",
+        "doing": "stand",
+        "gesture": "look_up",
+        "gesture_at": 0.5
+      }
+    },
+    {
+      "at": [
+        3.3,
+        2.9
+      ],
+      "turn": -60,
+      "who": {
+        "trade": "",
+        "size": "elder",
+        "cut": "robe",
+        "top": "path",
+        "family": "clothes_cool",
+        "pose": "hold",
+        "with": "stick"
+      }
+    },
+    {
+      "at": [
+        -2.7,
+        2.4
+      ],
+      "turn": 60,
+      "who": {
+        "trade": "",
+        "cut": "dress",
+        "top": "clothes_cool",
+        "hair": "hair_long",
+        "doing": "stand",
+        "gesture": "look_up",
+        "gesture_at": 0.5
+      }
+    }
+  ]
+}
