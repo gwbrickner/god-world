@@ -241,7 +241,7 @@ func _on_mood_changed(now: Dictionary) -> void:
 	_ground.set_shader_parameter("meadow", _palette.color("grass"))
 
 
-## One moment of a blessing, or of a gift that lands.
+## One moment of a blessing, of a healing, or of a gift that lands.
 func _show_effect(thing: Dictionary, spot: Vector3) -> void:
 	if thing["effect"] == "landing":
 		var gift := _models.place(_stage, thing["model"], spot)
@@ -250,7 +250,19 @@ func _show_effect(thing: Dictionary, spot: Vector3) -> void:
 		gift.add_child(landing)
 		landing.stop_at(thing["seconds"])
 		return
+	if thing["effect"] == "healing":
+		var healing := Healing.new(_palette, thing["high"])
+		_stage.add_child(healing)
+		healing.position = spot
+		healing.stop_at(thing["seconds"])
+		return
 	var size: Array = thing["size"]
+	if thing["effect"] == "glimmer":
+		var glimmer := Glimmer.new(_palette, Vector3(size[0], size[1], size[2]))
+		_stage.add_child(glimmer)
+		glimmer.position = spot
+		glimmer._process(Glimmer.FADES)
+		return
 	var blessing := Blessing.new(_palette, Vector3(size[0], size[1], size[2]))
 	_stage.add_child(blessing)
 	blessing.position = spot

@@ -190,6 +190,13 @@
               "nothing"
             ]
           },
+          "on": {
+            "enum": [
+              "field",
+              "site"
+            ],
+            "description": "#509, #510: which places it's for, when `needs` is `place`: fields, or building sites. Left out for any place."
+          },
           "dangerous": {
             "type": "boolean"
           },

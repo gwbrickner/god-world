@@ -1,6 +1,7 @@
 // Draws the map as SVG, and turns fingers into zooming, moving and taps.
 
-import { cardFor, dotRadius, dots, hit, moved, shapes, span, toWorld, viewBox, WHOLE, zoomed } from "./map.mjs";
+import { cardFor, dotRadius, dots, hit, moved, shapes, span, targetAt, toWorld, viewBox, WHOLE, zoomed } from "./map.mjs";
+import { aimed, targets } from "./powers.mjs";
 import { FAMILY_COLORS, write } from "./view.mjs";
 
 /** Fingers wobble: less than this many pixels is a tap. */
@@ -24,6 +25,12 @@ let chosen = null;
 let drawnGround = "";
 let wandered = 0; // pixels since the first finger went down
 let hadTwo = false;
+let tellAim = () => {};
+
+/** `tell` hears of the spot or the target that was tapped for a power. */
+export function onAim(tell) {
+  tellAim = tell;
+}
 
 /** Call when the map shows and the world has changed. */
 export function showMap(newWorld) {
@@ -37,6 +44,7 @@ function draw(isNews) {
   svg.setAttribute("viewBox", viewBox(view, world.radius));
   drawGround();
   drawDots();
+  drawPin();
   drawCard();
   find("zoom-out").disabled = view.zoom <= 1;
 }
@@ -44,13 +52,13 @@ function draw(isNews) {
 function drawGround() {
   const scale = span(view, world.radius);
   const list = shapes(world);
-  const all = JSON.stringify([world.radius, scale, chosen, list]);
+  const all = JSON.stringify([world.radius, scale, chosen, world.aim?.target, list]);
   if (all === drawnGround) return; // most snapshots only move villagers
   drawnGround = all;
   const parts = [part("circle", { class: "island", cx: 0, cy: 0, r: world.radius })];
   for (const shape of list) {
     const isChosen = chosen?.type === shape.type && chosen.id === shape.id;
-    parts.push(outline(shape, `${shape.look}${isChosen ? " is-chosen" : ""}`));
+    parts.push(outline(shape, `${shape.look}${isChosen || shape.id === world.aim?.target ? " is-chosen" : ""}`));
     if (shape.type === "site") parts.push(progressOf(shape));
     if (view.zoom >= LABEL_ZOOM) parts.push(labelOf(shape, scale));
   }
@@ -93,11 +101,32 @@ function drawDots() {
       find("dots").append(dot);
     }
     const dot = drawn.get(about.id);
-    dot.classList.toggle("is-chosen", chosen?.type === "villager" && chosen.id === about.id);
+    dot.classList.toggle("is-chosen", (chosen?.type === "villager" && chosen.id === about.id) || world.aim?.target === about.id);
     dot.style.setProperty("--family", `var(--family-${about.family % FAMILY_COLORS})`);
     dot.style.transform = `translate(${about.x}px, ${about.z}px) scale(${scale})`;
     write(dot.lastElementChild, about.initial);
   }
+}
+
+/** Where the power goes. */
+function drawPin() {
+  const at = world.aim?.at ?? null;
+  const size = span(view, world.radius) * 0.02;
+  const parts = at === null ? [] : [part("circle", { class: "aimed", cx: at.x, cy: at.z, r: size }), part("circle", { class: "aimed-dot", cx: at.x, cy: at.z, r: size / 4 })];
+  find("pin").replaceChildren(...parts);
+}
+
+/** Returns whether the tap was for a power. */
+function aimAt(at) {
+  const needs = aimed(world)?.needs;
+  if (!["aim", "sure"].includes(world.aim?.step) || needs === "nothing") return false;
+  if (needs === "spot") {
+    tellAim({ at: { x: Math.round(at.x * 10) / 10, z: Math.round(at.z * 10) / 10 } });
+    return true;
+  }
+  const target = targetAt(world, view, at, needs);
+  if (target !== null && targets(world).some(({ list }) => list.some((one) => one.id === target))) tellAim({ target });
+  return true;
 }
 
 function drawCard() {
@@ -162,7 +191,9 @@ svg.addEventListener("pointermove", (event) => {
 
 svg.addEventListener("pointerup", (event) => {
   if (!fingers.delete(event.pointerId) || hadTwo || wandered >= TAP_PX) return;
-  chosen = hit(world, view, under({ x: event.clientX, y: event.clientY }));
+  const at = under({ x: event.clientX, y: event.clientY });
+  if (aimAt(at)) return;
+  chosen = hit(world, view, at);
   draw(false);
 });
 svg.addEventListener("pointercancel", (event) => fingers.delete(event.pointerId));
