@@ -123,7 +123,9 @@ func test_known_techs_change_the_work_pace() -> void:
 	tom.job = "builder"
 	var before: float = _world.routine.work_pace(tom, _world)
 	_world.techs.known["carpentry"] = 1
-	assert_almost_eq(_world.routine.work_pace(tom, _world), before * 1.1, 0.000001)
+	var pace: float = _world.routine.work_pace(tom, _world)
+	assert_almost_eq(pace, before * 1.1, 0.0005)
+	assert_eq(pace * 1024.0, roundf(pace * 1024.0), "so that minutes of it add up exactly")
 
 
 func test_a_scholar_adds_to_the_tech_closest_to_done_or_the_one_named() -> void:
