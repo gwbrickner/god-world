@@ -31,6 +31,7 @@ func _soak(save_dir: String) -> bool:
 	config["sickness"]["on"] = false
 	config["starting_stock"] = {}
 	var world := NewWorld.create(config)
+	world.world_id = "soak"  # the same luck every time
 	if not NewWorld.populate(world).is_empty():
 		printerr("SOAK FAIL: can't make the island")
 		return false

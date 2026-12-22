@@ -43,6 +43,10 @@ func check(world: World) -> PackedStringArray:
 			if not (feeling >= 0.0 and feeling <= 1.0):
 				problems.append("%s has trust or fear at %s" % [villager.id, feeling])
 		problems.append_array(_check_age(villager, world))
+	for row: Array in world.relationships.save_rows():
+		for id: String in [row[0], row[1]]:
+			if id not in world.entities:
+				problems.append("someone still feels something about %s, who is gone" % id)
 	problems.append_array(_check_goods(world))
 	problems.append_array(_check_save_and_load(world))
 	return problems
