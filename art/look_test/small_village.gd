@@ -50,7 +50,7 @@ const PEOPLE := [
 	[
 		{
 			"trade": "woodcutter",
-			"pose": "swing",
+			"doing": "chop",
 			"skin": 3,
 			"hair_colour": "hair_3",
 			"beard": true,
@@ -66,7 +66,7 @@ const PEOPLE := [
 	[
 		{
 			"trade": "toolmaker",
-			"pose": "tap",
+			"doing": "craft",
 			"hair": "hair_ring",
 			"beard": true,
 			"skin": 2,
@@ -115,7 +115,8 @@ const PEOPLE := [
 	[
 		{
 			"trade": "farmer",
-			"pose": "bend",
+			"doing": "dig",
+			"with": "tool",
 			"hair": "hair_bun",
 			"cut": "dress",
 			"skin": 1,
@@ -221,7 +222,7 @@ const PEOPLE := [
 			"top": "hair_3",
 			"family": "clothes_warm",
 			"with": "none",
-			"pose": "sit",
+			"doing": "sit",
 		},
 		BENCH_SEAT,
 		0.42,
@@ -232,7 +233,7 @@ const PEOPLE := [
 		{
 			"trade": "healer",
 			"with": "herbs",
-			"pose": "talk",
+			"doing": "talk",
 			"cut": "robe",
 			"skin": 5,
 			"hair_colour": "hair_4",
@@ -267,7 +268,7 @@ const PEOPLE := [
 			"trade": "",
 			"hat": "cap",
 			"with": "toy",
-			"pose": "hold",
+			"doing": "play",
 			"skin": 2,
 			"hair_colour": "hair_1",
 			"top": "path",
@@ -298,11 +299,11 @@ const PEOPLE := [
 ## In the evening everyone comes to the well: which one of PEOPLE, place, turn away from the
 ## well, and what's different.
 const EVENING := [
-	[0, Vector2(3.1, 0.6), 8.0, {"pose": "talk", "with": "none"}],
+	[0, Vector2(3.1, 0.6), 8.0, {"doing": "talk"}],
 	[1, Vector2(3.5, -0.7), -25.0, {"pose": "stand", "with": "none"}],
 	[2, Vector2(2.4, 2.5), 0.0, {"pose": "wave", "with": "none"}],
 	[3, Vector2(2.4, -2.5), 0.0, {"pose": "stand", "with": "none"}],
-	[4, Vector2(1.1, -3.2), 20.0, {"pose": "talk", "with": "none"}],
+	[4, Vector2(1.1, -3.2), 20.0, {"doing": "talk"}],
 	[5, Vector2(-3.4, -0.6), 0.0, {}],
 	[6, Vector2(-0.5, -3.0), -15.0, {"pose": "wave", "with": "none"}],
 	[7, Vector2(-2.5, -2.1), 0.0, {}],
@@ -340,6 +341,7 @@ static func evening() -> Array:
 	var all := [PEOPLE[10]]
 	for moved: Array in EVENING:
 		var who: Dictionary = PEOPLE[moved[0]][0].duplicate()
+		who.erase("doing")
 		who.merge(moved[3], true)
 		var at: Vector2 = moved[1]
 		all.append([who, at, 0.0, rad_to_deg(atan2(-at.x, -at.y)) + float(moved[2])])
