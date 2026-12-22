@@ -149,7 +149,10 @@ func test_builders_fetch_and_build_until_it_is_a_place() -> void:
 	assert_has(seen, "fetching wood from the food store (ordered)")
 	assert_has(seen, "carrying 4 logs to the storehouse (ordered)")
 	assert_has(seen, "building the storehouse (ordered)")
-	assert_eq(_world.stores.used["wood"], 30)
+	var burned := 0  # a cold spring night can cost some wood too (#345)
+	for place: Place in _world.entities_of("place"):
+		burned += int(place.fire_until > 0)
+	assert_between(_world.stores.used["wood"], 30, 30 + 3 * burned)
 	assert_eq(_world.stores.used["stone"], 10)
 
 

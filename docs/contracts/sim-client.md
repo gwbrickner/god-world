@@ -169,4 +169,6 @@ Adding an optional field isn't a breaking change. Removing or renaming a field, 
 
 #381, decision 0053. `ground` is the grid under the island: `size` by `size` cells of `cell` metres, row by row from the corner with the smallest x and z, with `heights` in centimetres, how `trodden` each cell is (0 to 255) and which are `water`. All of it comes once after `world_static`. After that, at most once a game day, only `changed`: `[cell, height, trodden, is it water]` for each cell that changed enough to see. Positions stay flat: a client lifts what it draws to the height there.
 
+#345, decision 0046. A flood shows as `is water` in `ground`: the cells that went under, and later the ones that are dry again.
+
 #341, decision 0046. Each of a snapshot's `houses` can say whether its `hearth` and its `lamp` are lit. The client draws chimney smoke and lit windows from them.
