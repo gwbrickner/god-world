@@ -86,7 +86,7 @@ func _start_chance(villager: Villager, world: RefCounted) -> float:
 			start *= _rules["poor_diet_factor"]
 		Diet.VARIED:
 			start *= _rules["varied_diet_factor"]
-	return start
+	return start * world.cold.sick_factor(villager, world)
 
 
 func fall_sick(villager: Villager, world: RefCounted) -> void:

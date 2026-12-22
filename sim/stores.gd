@@ -47,7 +47,8 @@ func wanted() -> Array:
 ## of up to 8, and a bigger one wants more food.
 func target(item: String, world: RefCounted) -> float:
 	var villagers: int = world.entities_of("villager").size() if item in Items.foods() else 0
-	return _targets.get(item, 0) * maxf(villagers / float(VILLAGERS_FED), 1.0)
+	var usual: float = _targets.get(item, 0) * maxf(villagers / float(VILLAGERS_FED), 1.0)
+	return usual + world.cold.firewood_wanted(world) if item == "wood" else usual
 
 
 ## Once in a world's life: fills the stores with what worlds start with.

@@ -264,6 +264,9 @@ static func describe(site: Place, world: RefCounted) -> Dictionary:
 		"stage": stage,
 		"stage_label": stages[stage],
 		"progress": progress(site),
+		"look": site.look,
+		"cost": kind(site.building)["cost"],
+		"delivered": site.project["delivered"],
 		"builders": builders_of(site, world).map(func(v: Villager) -> String: return v.id),
 	}
 	if site.project.get("self_started", false):
