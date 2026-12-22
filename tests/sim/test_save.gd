@@ -113,6 +113,7 @@ func test_save_format_v6() -> void:
 		db.query_result,
 		[
 			{"key": "has_starting_stock", "value": "0", "type": "text"},
+			{"key": "is_outbreak", "value": "0", "type": "text"},
 			{"key": "requests_made", "value": "0", "type": "text"},
 			{"key": "save_version", "value": "12", "type": "text"},
 			{"key": "self_build_on", "value": "1", "type": "text"},
