@@ -155,7 +155,7 @@ def posy(place: kit.Building, at: Vector, count: int = 9) -> None:
         off = Vector((draw.gauss(0, 0.10), draw.gauss(0, 0.07), 0))
         tip = at + off * 1.5 + Vector((0, 0, draw.uniform(0.12, 0.20)))
         place.add(kit.tube([at + off * 0.5, tip], [0.010, 0.007], 3), "green", lods=(0,))
-        paint = ("snow", "clothes_warm", "lamplight")[i % 3]
+        paint = ("snow", "clothes_warm", "hair_1")[i % 3]
         place.add(kit.blob(0.042, 0.7, 0.1, 1, i), paint, Matrix.Translation(tip), lods=(0, 1))
 
 

@@ -126,7 +126,7 @@ func someone(random: RandomNumberGenerator) -> Dictionary:
 
 ## The same person, dressed for the season and the weather by the table in people.json: first
 ## the season's clothes, then what the weather adds. Snow is rain in winter, and needs nothing
-## more than winter does.
+## more than winter does. A wreath stays on, except under a hood.
 func dressed(who: Dictionary, season: String, weather := "clear") -> Dictionary:
 	var trade: Dictionary = data["trades"].get(who.get("trade", ""), {})
 	var found := who.duplicate()
@@ -141,6 +141,12 @@ func dressed(who: Dictionary, season: String, weather := "clear") -> Dictionary:
 		wears.append_array(
 			clothes["wears"].filter(func(part: String) -> bool: return part not in wears)
 		)
+	if who.has("wreath"):
+		# Only a hood hides it. Otherwise the wreath stays, in place of a hat.
+		if hat == "hood":
+			found.erase("wreath")
+		else:
+			hat = who.get("hat", "")
 	found["hat"] = hat
 	found["wears"] = wears
 	return found

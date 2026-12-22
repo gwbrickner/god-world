@@ -44,9 +44,13 @@ LOOK = [
     "shaders/smoke.gdshader",
     "shaders/flame.gdshader",
     "fire.gd",
+    "big_days.json",
 ]
 # Models that stand in the world without a content file of their own.
 OTHERS = ["building_site", "grave", "scaffold", "open_fire", "lead", "adult", "elder", "child", "small_child"]
+# What comes out on a big day. big_days.json says what stands where.
+OTHERS += ["flower_arch", "garland", "string", "paper_lantern", "pennant", "banner", "banner_cloth"]
+OTHERS += ["long_table", "long_bench", "stage", "candles", "bouquet"]
 # What people carry has the name of its item, except for these.
 OTHER_NAMES = {"lamp_oil": "oil"}
 # The look test's classes, and their files.

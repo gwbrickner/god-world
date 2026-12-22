@@ -18,6 +18,9 @@ const SWAY := {
 	"poppy": 0.6,
 	"buttercup": 0.6,
 	"clover": 0.0,
+	"banner_cloth": 0.16,
+	"pennant": 0.35,
+	"paper_lantern": 0.12,
 }
 ## Buildings you can look into, and how high their roof starts: below that it stays dry.
 const SNOW_FROM := {"workshop": 1.75, "bakery": 1.75}
