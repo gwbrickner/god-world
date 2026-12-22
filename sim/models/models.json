@@ -170,6 +170,11 @@
       ],
       "amount": 120
     },
+    "scaffold": {
+      "files": [
+        "scaffold"
+      ]
+    },
     "shell_beach": {
       "files": [
         "shell_beach"
