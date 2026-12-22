@@ -15,7 +15,9 @@ const EVERY := 1.0 / 20.0
 ## How somebody stands with something in one hand, or in both. A tool goes farther out than
 ## usual, so that it's not in the way of a head.
 const HOLDING := {"none": "stand", "right": "hold_out", "left": "basket", "both": "carry"}
-const IN_BOTH: Array[String] = ["logs", "stone", "plank", "book", "loaves"]
+const IN_BOTH: Array[String] = [
+	"logs", "stone", "plank", "book", "loaves", "baby", "bucket", "rope", "oars"
+]
 const IN_LEFT: Array[String] = ["basket"]
 const IN_RIGHT: Array[String] = [
 	"axe",
@@ -29,12 +31,13 @@ const IN_RIGHT: Array[String] = [
 	"bread",
 	"toy",
 	"stick",
+	"shovel",
 ]
 ## What somebody can do lying ill in bed. Asleep, nothing.
 const IN_BED: Array[String] = ["cough", "shiver", "yawn"]
 ## Next to an adult, everybody smaller than this is a child.
 const GROWN_FROM := 0.8
-const WALKS: Array[String] = ["walk", "carry"]
+const WALKS: Array[String] = ["walk", "carry", "lead_animal"]
 const UPPER: Array[String] = ["spine", "neck", "arm", "fore", "wrist"]
 
 var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(FILE))
@@ -111,7 +114,7 @@ func stop(model: Node3D) -> void:
 func holds(model: Node3D) -> String:
 	if People.skeleton(model).has_node("Item"):
 		return "both"
-	var found := "none"
+	var found := "right" if People.skeleton(model).has_node(Lead.NAME) else "none"
 	for mesh: MeshInstance3D in ModelSet.meshes(model):
 		var part := mesh.name.left(-5)
 		if part in IN_BOTH:

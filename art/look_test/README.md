@@ -14,7 +14,7 @@ people who are all busy with something.
 
 Double-click `moves.cmd` to see everything villagers do, at once, and some of them walking
 round the others, with the animals in front. A goes closer to the animals, G shows the gestures, and
-Esc ends it. `shots/sheet_moves.jpg`, `shots/sheet_gestures.jpg` and `shots/sheet_animal_moves.jpg`
+Esc ends it. `shots/sheet_moves.jpg`, `shots/sheet_more_moves.jpg`, `shots/sheet_gestures.jpg` and `shots/sheet_animal_moves.jpg`
 have a few moments of each.
 
 ## The slide show
@@ -49,7 +49,7 @@ godot --path art/look_test res://sheet.tscn -- --sheet=buildings   # shots/sheet
 ```
 
 The sheets are `buildings`, `houses`, `land`, `places`, `gather`, `dig`, `memory`, `people`,
-`people_any`, `people_at_work`, `gestures`, `pairs`, `animals`,
+`people_any`, `people_at_work`, `moves`, `more_moves`, `gestures`, `pairs`, `animals`,
 `animal_moves`, `scaffold`, `shore` and `items`.
 
 Keys: 1 to 7 change the view, S the season, W the weather, T the time of day, and Space
@@ -96,6 +96,7 @@ With 30 different houses, an earlier version of this village took the same time.
 | `gesture_layer.gd` | Lays a gesture over the movement, and takes it away again |
 | `gesture_checks.gd`, `gesture_show.gd` | The check of the gestures, and all of them at once |
 | `animal_moves.gd`, `animal_moves.json` | What animals do: a list for all with two legs, one for all with four, and what's special about each kind |
+| `lead.gd` | The rope between somebody and the animal they lead |
 | `poser.gd` | Bends the bones, for poses and for movements |
 | `feet.gd` | Keeps feet on the ground, between two movements and on a slope |
 | `paws.gd` | The same for animals, between two movements |
@@ -171,7 +172,8 @@ Anyone can hold anything from `items.py`, whatever their trade, or wear a wreath
 
 With `doing` in place of `pose`, a villager moves. The words are the game's own (issue 382): walk,
 carry, chop, dig, gather, fish, plant, harvest, build, craft, tend, talk, think, eat, sit, sleep,
-rest_ill, mourn, celebrate and play.
+rest_ill, mourn, celebrate and play. And the ones from issue 444: dance, feed, lead_animal, warm_up,
+hold_baby, teach, shovel_snow, comb_beach, fetch_water and row.
 
 ```gdscript
 var ann := _people.place(self, {"trade": "farmer", "doing": "plant", "start": 0.3}, Vector3.ZERO)
@@ -187,10 +189,19 @@ _people.moves.play(ann, "walk", "adult")
 - `away` in `moves.json` is how far an adult stands from the middle of what they work at. Multiply
   it by `Poser.size_of` for the others.
 - The sickle, the seed bag and the bread belong to no trade: harvest, plant and eat bring them.
+- The shovel, the rope, the oars and the baby come the same way. After `fetch_water` they go home with
+  `{"doing": "carry", "with": "bucket"}`: any work can have `"with": "bucket"`. Only adults and
+  elders hold a baby. A child who's told to just stands.
+- `fetch_water` is for the `work` spot at the front of the well, facing it: the rope goes over the
+  rim there. `row` is for a seat in the boat, with the back to the bow, and the boat's own `oars`
+  hidden. `feed` throws to the left and in front, so the animals belong about 0.8 metres ahead.
+- `lead_animal` is a walk with one hand behind. The animal walks about a metre behind them, and
+  `Lead.tie(models, person, animal)` puts a rope between the hand and its neck. `Lead.untie(person)`
+  takes it away, and so does the animal's end.
 - `start` is how far in they begin, from 0 to 1. Without it, it comes from where they stand, so a
   crowd isn't in step.
-- `moves.metres` says how far one round of `walk` or `carry` goes for each size. An adult's
-  own pace is 0.54 metres a second, and 0.36 with a load. `moves.pace` plays it as fast as the game
+- `moves.metres` says how far one round of `walk`, `carry` or `lead_animal` goes for each size. An adult's
+  own pace is 0.54 metres a second, 0.36 with a load and 0.43 with an animal. `moves.pace` plays it as fast as the game
   moves them, so their feet don't slide. It stops at twice their own pace: in fast time feet slide
   a little, but legs are never a blur.
 - On a hill, give `moves.stand_on` a function with the ground's height. Legs then get a little

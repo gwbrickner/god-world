@@ -120,7 +120,9 @@ func someone(random: RandomNumberGenerator) -> Dictionary:
 ## The parts somebody shows, from their trade and their own looks.
 func parts(who: Dictionary) -> Array[String]:
 	var trade: Dictionary = data["trades"].get(who.get("trade", ""), {})
-	var move: Dictionary = moves.data.get(who.get("doing", ""), {})
+	var move := {}
+	if who.has("doing"):
+		move = moves.data[moves.known(who["doing"], who.get("size", "adult"))]
 	var hat: String = who.get("hat", trade.get("hat", ""))
 	if move.get("bareheaded", false):
 		hat = ""

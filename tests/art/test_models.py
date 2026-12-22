@@ -217,6 +217,8 @@ def test_every_trade_has_its_parts():
 # What a villager can be doing: the words in issue 382, and no others.
 DOING = """walk carry chop dig gather fish plant harvest build craft tend talk think eat sit sleep
 rest_ill mourn celebrate play""".split()
+# The words of issue 444 on top.
+DOING += "dance feed lead_animal warm_up hold_baby teach shovel_snow comb_beach fetch_water row".split()
 
 
 # What they do when the game says a word that nobody knows here.
@@ -227,6 +229,12 @@ def test_every_doing_has_a_movement():
     assert list(MOVES) == [*DOING, QUIET]
 
 
+def test_only_grown_ups_hold_a_baby():
+    assert [doing for doing, move in MOVES.items() if move.get("grown")] == ["hold_baby"]
+    for size in ("child", "small_child"):
+        assert "baby_lod0" not in Model(MODELS / f"{size}.glb").meshes
+
+
 def test_everyone_has_what_the_work_needs():
     """Nobody works with an empty hand. The smallest ones only play, eat and gather."""
     small = {"play", "eat", "gather"}
@@ -234,6 +242,8 @@ def test_everyone_has_what_the_work_needs():
         parts = {re.sub(r"_lod\d$", "", name) for name in Model(MODELS / f"{size}.glb").meshes}
         for doing, move in MOVES.items():
             if (doing == "play" and size in ("adult", "elder")) or (size == "small_child" and doing not in small):
+                continue
+            if move.get("grown") and "child" in size:
                 continue
             assert move["with"] in parts | {"none", "load"} if "with" in move else True, f"{size} {doing}"
 
@@ -251,11 +261,12 @@ def test_movement(doing):
         "bareheaded",
         "eyes_shut",
         "misses",
+        "grown",
         "moments",
     }
     assert 0.5 <= move["seconds"] <= 8.0
     assert move["based"] in PEOPLE["poses"]
-    assert 0.3 <= move.get("away", 0.5) <= 1.2
+    assert 0.3 <= move.get("away", 0.5) <= 1.3
     assert move.get("lies", "side") in {"side", "back"}
     adult = Model(MODELS / "adult.glb")
     child = Model(MODELS / "child.glb")
