@@ -4,11 +4,11 @@
 // tone, so no two stones or planks are quite the same.
 #include "paint.gdshaderinc"
 #include "world.gdshaderinc"
+#include "wind.gdshaderinc"
 
 global uniform float lamps;
 global uniform float moonlit;
 global uniform float bare;
-global uniform float wind;
 global uniform float turning;
 
 // What only the camera of portrait.gd looks at: layer 20.
@@ -81,8 +81,10 @@ void vertex() {
 #endif
 	origin = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
 	vec3 at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	float gust = 0.55 + 0.45 * sin(TIME * (1.4 + wind) + at.x * 0.45 + at.z * 0.3);
-	vec3 lean = vec3(-1.0, 0.0, 0.25) * wind * gust * sways * abs(VERTEX.y);
+	vec3 lean = vec3(0.0);
+	if (sways > 0.0) {
+		lean.xz = WIND_WAY * wind * leaning(at.xz, gust(at.xz)) * sways * abs(VERTEX.y);
+	}
 	VERTEX += transpose(mat3(MODEL_MATRIX)) * lean / dot(MODEL_MATRIX[0].xyz, MODEL_MATRIX[0].xyz);
 	up = normalize(mat3(MODEL_MATRIX) * NORMAL).y;
 }
@@ -128,6 +130,9 @@ void fragment() {
 	// Neither the night nor the weather gets into a portrait.
 	float outside = CAMERA_VISIBLE_LAYERS == PORTRAIT ? 0.0 : 1.0;
 	color = weathered(color, (1.0 - 0.6 * person) * outside);
+	if (outside > 0.0) {
+		color = clouded(color, (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xz);
+	}
 	ALBEDO = color;
 	// Lamps glow, but a yellow scarf doesn't.
 	EMISSION = base.rgb * more.w * lamps * lit * (1.0 - person) + color * vec3(0.72, 0.84, 1.0) * moonlit * person * outside;

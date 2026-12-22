@@ -82,6 +82,15 @@ func trees() -> Dictionary[int, Vector2]:
 	return found
 
 
+## Every tree it ever had, also the felled ones: where it is on the island and how thick.
+func spots() -> Array:
+	var found := []
+	for i in _trees.size():
+		var there := transform * _trees[i].position
+		found.append([Vector2(there.x, there.z), _trunks[i]])
+	return found
+
+
 ## How thick a tree's trunk is where the axe hits it, in metres.
 func trunk(number: int) -> float:
 	return _trunks[number]
