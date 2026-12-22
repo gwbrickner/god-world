@@ -59,6 +59,7 @@ func pick(workers: Array, world: RefCounted) -> void:
 	var short := {}
 	for id: String in Jobs.all() if not without.is_empty() else []:
 		short[id] = world.routine.work.shortage(id, world)
+	_pick_scholars(without, world)
 	while not without.is_empty():
 		var best: Villager = null
 		var trade := ""
@@ -76,6 +77,22 @@ func pick(workers: Array, world: RefCounted) -> void:
 					most = score
 		best.trade = trade
 		without.erase(best)
+
+
+## First of all, so that the most curious ones think for the village.
+static func _pick_scholars(without: Array, world: RefCounted) -> void:
+	var scholar := Jobs.scholar()
+	while not without.is_empty() and _count(scholar, world) < _most(scholar, world):
+		var best: Villager = without[0]
+		for villager: Villager in without:
+			if _curiosity(villager) > _curiosity(best):
+				best = villager
+		best.trade = scholar
+		without.erase(best)
+
+
+static func _curiosity(villager: Villager) -> float:
+	return villager.traits.get(Jobs.trait_for(Jobs.scholar()), 0.0)
 
 
 static func _count(trade: String, world: RefCounted) -> int:
