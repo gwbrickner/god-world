@@ -4,7 +4,7 @@ Times realistic villager thoughts against a running `llama-server`. **Never run 
 
 ```sh
 ~/src/llama.cpp/build/bin/llama-server -m /srv/models/gemma-4-E4B-it-Q4_K_M.gguf \
-  -t 8 -tb 8 -c 4096 -np 1 --host 127.0.0.1 --port 8081 &
+  -t 7 -tb 7 -c 4096 -np 1 --host 127.0.0.1 --port 8081 &
 uv run --frozen python infra/bench/thought_bench.py --url http://127.0.0.1:8081 --runs 5
 ```
 
