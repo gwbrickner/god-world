@@ -20,6 +20,10 @@ var last_tick := 0
 ## Why the sim closed the last connection, if it said. "" once connected again.
 var close_reason := ""
 
+## The last tick this PC saw of the server's world, which goes in the hello for a recap. -1
+## for never.
+var seen_tick := -1
+
 var _dialer := Dialer.new()
 var _messages_sent := 0
 
@@ -54,6 +58,7 @@ func open(new_address: String) -> bool:
 	address = new_address.strip_edges()
 	close_reason = ""
 	last_tick = 0
+	seen_tick = -1
 	_dialer.start(url_of(address))
 	return true
 
@@ -87,7 +92,10 @@ func send(type: String, body: Dictionary) -> String:
 func _on_opened() -> void:
 	close_reason = ""
 	var version: String = ProjectSettings.get_setting("application/config/version")
-	send("hello", {"client_version": version})
+	var body := {"client_version": version, "kind": "pc"}
+	if seen_tick >= 0:
+		body["last_seen_tick"] = seen_tick
+	send("hello", body)
 
 
 func _on_lost(reason: String) -> void:
@@ -103,4 +111,5 @@ func _read(text: String) -> void:
 	var tick := int(message["tick"])
 	if message["type"] == "snapshot":
 		last_tick = tick
+		seen_tick = tick
 	received.emit(message["type"], message["body"], tick)
