@@ -1,0 +1,8 @@
+{
+  "id": "dream",
+  "quiet": true,
+  "memory": "god",
+  "hears": {
+    "them": 0.8
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "v": 1,
+  "type": "use_power",
+  "id": "pc-8",
+  "tick": 0,
+  "body": {
+    "power": "omen",
+    "hour": 21
+  }
+}

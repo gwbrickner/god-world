@@ -153,6 +153,9 @@ var night_plan: Dictionary = {}
 ## The last day they had a plan for, or -1.
 var last_plan_day := -1
 
+## What the god makes them dream the next time they sleep (omens.gd), or "".
+var dream := ""
+
 ## The planned_day they last looked back on, at bedtime.
 var reflected_day := -1
 
@@ -420,6 +423,7 @@ func save_state() -> Dictionary:
 		"planned_day": planned_day,
 		"night_plan": night_plan,
 		"last_plan_day": last_plan_day,
+		"dream": dream,
 		"reflected_day": reflected_day,
 		"talk_partner": talk_partner,
 		"talk_until": talk_until,
@@ -520,6 +524,7 @@ func load_state(state: Dictionary) -> void:
 	if not night_plan.is_empty():
 		night_plan["day"] = int(night_plan["day"])
 	last_plan_day = int(state.get("last_plan_day", -1))
+	dream = state.get("dream", "")  # new in #329
 	reflected_day = int(state.get("reflected_day", -1))  # new in #114
 	_path.clear()
 	for point: Array in state["path"]:
