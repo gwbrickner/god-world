@@ -44,6 +44,7 @@
     "speed": {
       "mode": "normal",
       "until_tick": null
-    }
+    },
+    "minute_of_day": 1112
   }
 }

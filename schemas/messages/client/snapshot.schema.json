@@ -558,6 +558,12 @@
           "$ref": "../common.schema.json#/$defs/tick"
         }
       }
+    },
+    "minute_of_day": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1439,
+      "description": "#384: the time of day, for light and shadows. `time_text` is for reading only. Left out by older sims."
     }
   }
 }
