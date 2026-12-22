@@ -266,8 +266,6 @@ async def think(request: dict, llm: LLM, thought_log: ThoughtLog | None = None, 
         talks.keep_told(request, to_tell, minds)
         if "mood" in request:
             answer["tone"] = request["mood"]
-    if kind == "idea" and (answer["idea"] is None or answer.get("tech") is None):
-        answer.pop("tech", None)  # only with an idea
     minds.keep_thought(request["villager"]["id"], answer["reason"])
     return response_to(request, "ok") | answer
 
@@ -307,9 +305,7 @@ def answer_schema(request: dict) -> dict:
     if request["trigger"]["kind"] == "idea":
         idea = _object({"title": LINE | {"maxLength": MAX_IDEA_TITLE}, "reason": LINE})
         # What they noticed comes first, so that the idea follows from it.
-        fields = {"reason": LINE, "idea": {"anyOf": [idea, {"type": "null"}]}}
-        techs = [tech["id"] for tech in request["idea"].get("techs", [])]
-        return _object(fields | ({"tech": {"enum": [*techs, None]}} if techs else {}))
+        return _object({"reason": LINE, "idea": {"anyOf": [idea, {"type": "null"}]}})
     options = []
     choices = [_choice(entry) for entry in request["menu"]]
     for choice in choices:
@@ -477,19 +473,7 @@ def _idea_prompt(request: dict, memories: Mapping[str, list[str]]) -> str:
         problems="\n".join(f"- {problem}" for problem in about["problems"]) or "Nothing in particular",
         known="\n".join(f"- {known}" for known in about["known"] if not known.startswith(ON_THE_BOARD)),
         people=_memory_section(villager["name"], memories.get(villager["id"], [])),
-        asked=_techs_section(about.get("techs", [])) + _asked_section(about["known"]),
-    )
-
-
-def _techs_section(techs: list[dict]) -> str:
-    """What an idea could lead to (#311). The field comes after the idea, so that the idea is still their own."""
-    if not techs:
-        return ""
-    lines = "\n".join(f"- {tech['id']}: {tech['line']}" for tech in techs)
-    return (
-        f"\n\n## What they could work out next\n\n{lines}\n\n"
-        'Add "tech" as the last field: the id of the one that your idea would really be a first step to, or null. '
-        "Most ideas have nothing to do with these, so null is a good answer."
+        asked=_asked_section(about["known"]),
     )
 
 

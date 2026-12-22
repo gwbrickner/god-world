@@ -15,5 +15,11 @@
       "far_store"
     ]
   },
-  "line": "A wheel on an axle carries heavy loads far."
+  "line": "A wheel on an axle carries heavy loads far.",
+  "words": [
+    "wheel",
+    "cart",
+    "barrow",
+    "wagon"
+  ]
 }

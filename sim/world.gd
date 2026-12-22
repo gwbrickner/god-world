@@ -480,6 +480,9 @@ func restore(saved: Dictionary) -> String:
 	chronicle.load_history(saved.get("history", []))
 	chronicle.load_news(saved.get("news", []))
 	techs.load_rows(saved.get("techs", []))
+	techs.idea_seasons.clear()
+	for id: String in saved.get("tech_ideas", {}):  # new in #311
+		techs.idea_seasons[id] = int(saved["tech_ideas"][id])
 	eras.load_state(saved.get("eras", {}))  # new in #312
 	farming.load_seed(saved.get("seed", {}))  # new in #318
 	reputation.load_state(saved.get("reputation", {}), self)  # new in #338

@@ -1,11 +1,13 @@
 extends "board_test.gd"
 ## The scholar's job, and the ideas they put on the board (decisions 0034 and 0036).
 
+const IdeaWords := preload("res://idea_words.gd")
 const Ideas := preload("res://ideas.gd")
 const MessageSchemas := preload("res://message_schemas.gd")
 const Thinking := preload("res://thinking.gd")
 
 const WINDMILL := {"title": "a windmill", "reason": "The wind never stops on the hill."}
+const BELL := {"title": "a bell", "reason": "Nobody hears me when supper is ready."}
 
 
 func before_each() -> void:
@@ -39,11 +41,9 @@ func _step_until(is_done: Callable) -> void:
 	fail_test("that never happened")
 
 
-func _give(request: Dictionary, idea: Variant, tech: Variant = null) -> void:
+func _give(request: Dictionary, idea: Variant) -> void:
 	var body := {"re": request["request_id"], "villager_id": request["villager"]["id"]}
 	body.merge({"status": "ok", "idea": idea, "reason": "I looked at the hill."})
-	if tech != null:
-		body["tech"] = tech
 	_brain.received.emit(_world, "action_response", body)
 
 
@@ -121,11 +121,11 @@ func test_an_idea_goes_on_the_board_once() -> void:
 	for i in DAY:
 		_world.step()
 	var requests := _requests()
-	_give(requests[0], WINDMILL)
-	assert_eq(_open()[0]["title"], "a windmill")
-	assert_eq(_open()[0]["reason"], WINDMILL["reason"])
+	_give(requests[0], BELL)
+	assert_eq(_open()[0]["title"], "a bell")
+	assert_eq(_open()[0]["reason"], BELL["reason"])
 	assert_eq(_askers(_open()[0]), ["mira"])
-	_give(requests[1], WINDMILL.merged({"title": "A Windmill"}, true))
+	_give(requests[1], BELL.merged({"title": "A Bell"}, true))
 	assert_eq(_open().size(), 1, "it's there already")
 
 
@@ -133,21 +133,67 @@ func test_an_idea_that_leads_somewhere_helps_with_that_and_stays_off_the_board()
 	for i in DAY:
 		_world.step()
 	var requests := _requests()
-	var techs: Array = requests[0]["idea"]["techs"]
-	assert_between(techs.size(), 1, 8)
-	assert_eq(
-		techs.map(func(t: Dictionary) -> int: return t.size()),
-		techs.map(func(_t: Dictionary) -> int: return 3)
-	)
-	var id: String = techs[-1]["id"]
-	var before: float = _world.techs.progress.get(id, 0.0)
-	_give(requests[0], WINDMILL, id)
+	assert_does_not_have(requests[0]["idea"], "techs", "nobody tells the scholar")
+	var before: float = _world.techs.progress.get("pottery", 0.0)
+	_give(requests[0], {"title": "Clay storage jars", "reason": "The grain gets wet."})
 	assert_eq(_open(), [])
-	assert_eq(_world.techs.progress[id], before + 120.0)
-	var line := "Mira has an idea that could lead to %s: a windmill" % techs[-1]["label"].to_lower()
+	assert_eq(_world.techs.progress["pottery"], before + 120.0)
+	var line := "Mira has an idea that could lead to pottery: Clay storage jars"
 	assert_has(_world.chronicle.lines_since(-1, 200), line)
-	_give(requests[1], WINDMILL, "something_unknown")
-	assert_eq(_open()[0]["title"], "a windmill", "as if it had none")
+	_give(requests[1], {"title": "More clay jars", "reason": "One is not enough."})
+	assert_eq(_open()[0]["title"], "More clay jars", "once a season, and then the board")
+
+
+func test_what_they_need_first_gets_the_points() -> void:
+	for i in DAY:
+		_world.step()
+	_give(_requests()[0], WINDMILL)
+	var line := "Mira has an idea that could lead to windmill: a windmill. First they need carpentry"
+	assert_has(_world.chronicle.lines_since(-1, 200), line)
+	assert_gte(_world.techs.progress["carpentry"], 120.0)
+
+
+func test_real_ideas_find_what_they_are_about() -> void:
+	# What the real model's scholars had in mind on staging, and what it's about.
+	for row: Array in [
+		["Clay storage jars for drying", "The berries rot.", "pottery"],
+		["Raised clay storage", "Rats get into everything.", "pottery"],
+		["Stone grinder for grain", "Our arms are tired.", "milling"],
+		["Communal baking oven", "One fire for all of us.", "baking"],
+		["A pen for goats", "They run into the fields.", "animal_husbandry"],
+		["A smooth path for a cart", "The clay is heavy.", "the_wheel"],
+		["Clay transport cart", "It would save many weary steps.", "the_wheel"],
+		["Wheelbarrow for Clay Transport", "It's so far.", "the_wheel"],
+		["Elevated food racks", "The food gets wet on the floor.", ""],
+		["Shared workshop area", "We could all work together.", ""],
+		["Food curing platform", "A raised place to dry the harvest.", ""],
+	]:
+		assert_eq(IdeaWords.tech_for(row[0], row[1]), row[2], row[0])
+
+
+func test_common_words_match_nothing() -> void:
+	for text: String in [
+		"Mira would like that as well",
+		"I saw a million stars last night",
+		"a place where nobody forgets to rest",
+		"it would alert us when a storm comes",
+		"a bench where the old ones sit together",
+		"we hide from the rain in the wrong house",
+		"the smoke from our fires makes me cough",
+		"a number of us are cold at night",
+		"pending work should not wait for spring",
+		"a potential home for a new family",
+		"a well fed village sleeps well",
+		"dry clothes for the children",
+		"a bell to call everyone home",
+	]:
+		assert_eq(IdeaWords.tech_for(text, text), "", text)
+
+
+func test_every_tech_has_words() -> void:
+	for tech: Dictionary in Content.load_all("techs"):
+		assert_gt(tech.get("words", []).size(), 0, tech["id"])
+		assert_eq(IdeaWords.tech_for(tech["words"][0], ""), tech["id"])
 
 
 func test_the_closest_to_done_comes_first() -> void:

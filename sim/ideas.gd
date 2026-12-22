@@ -4,6 +4,7 @@ extends RefCounted
 ## they can learn now helps with that instead (#311).
 
 const Content := preload("res://content.gd")
+const IdeaWords := preload("res://idea_words.gd")
 const Place := preload("res://place.gd")
 const Techs := preload("res://techs.gd")
 const Thinking := preload("res://thinking.gd")
@@ -19,9 +20,6 @@ const MAX_LINE := 160
 
 ## The most problems a request can list (thought_request.schema.json).
 const MAX_PROBLEMS := 4
-
-## And the most techs.
-const MAX_TECHS := 8
 
 var _thoughts: Thoughts
 var _building_ids := []
@@ -46,17 +44,9 @@ func _on_idea_due(world: World, villager: Villager) -> void:
 		"problems": VillageNeeds.lines(_building_ids, world).slice(0, MAX_PROBLEMS),
 		"known": _known(world),
 	}
-	var techs: Array = world.techs.closest().slice(0, MAX_TECHS)
-	if not techs.is_empty():
-		about["techs"] = techs.map(_describe_tech)
 	var extra := {"idea": about, "depth": "deep"}
 	var on_answer := _on_answer.bind(villager.id)
 	_thoughts.ask(world, villager, {"kind": "idea"}, MENU, on_answer, [], extra)
-
-
-static func _describe_tech(id: String) -> Dictionary:
-	var tech := Techs.tech(id)
-	return {"id": id, "label": tech["label"], "line": tech["line"]}
 
 
 ## What the village has or could make already, and what's on the board, so that the idea
@@ -91,15 +81,15 @@ func _on_answer(world: World, body: Dictionary, villager_id: String) -> void:
 	var villager := world.entities.get(villager_id) as Villager
 	if villager == null or body["status"] != "ok":
 		return
-	var id: String = body["tech"] if body.get("tech") != null else ""
-	if body.get("idea") == null or id not in world.techs.learnable():
-		world.techs.add_scholar_points(world)
 	if body.get("idea") == null:
+		world.techs.add_scholar_points(world)
 		return
 	var idea: Dictionary = body["idea"]
-	if id in world.techs.learnable():
+	var id := IdeaWords.tech_for(idea["title"], idea["reason"])
+	if world.techs.takes_idea(id, world):
 		_think_ahead(villager, id, idea["title"], world)
 		return
+	world.techs.add_scholar_points(world)
 	if not world.requests.post_idea(villager, idea["title"], idea["reason"], world):
 		print("idea: %s can't post %s" % [villager_id, idea["title"]])
 
@@ -107,7 +97,14 @@ func _on_answer(world: World, body: Dictionary, villager_id: String) -> void:
 ## The idea is a step towards something they can learn. The news has it, and not the board.
 static func _think_ahead(villager: Villager, id: String, title: String, world: World) -> void:
 	var name := villager.name.get_slice(" ", 0)
-	var what: String = Techs.tech(id)["label"].to_lower()
-	var line := "%s has an idea that could lead to %s: %s" % [name, what, title]
+	var what := [name, _name_of(id), title]
+	var line := "%s has an idea that could lead to %s: %s" % what
+	var first: String = world.techs.first_missing(id)
+	if first != id:
+		line += ". First they need %s" % _name_of(first)
 	world.happenings.tell("idea", line, [villager.id], world)
-	world.techs.add_idea_points(id, world)
+	world.techs.add_idea(id, world)
+
+
+static func _name_of(id: String) -> String:
+	return Techs.tech(id)["label"].to_lower()

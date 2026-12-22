@@ -182,6 +182,7 @@ func test_save_format_v6() -> void:
 			{"key": "self_build_on", "value": "1", "type": "text"},
 			{"key": "self_build_stopped", "value": "{}", "type": "text"},
 			{"key": "taboos", "value": '{"bad":[],"dared":{},"taboos":{}}', "type": "text"},
+			{"key": "tech_ideas", "value": "{}", "type": "text"},
 			{"key": "things", "value": "[]", "type": "text"},
 			{"key": "tick", "value": "5", "type": "text"},
 			{

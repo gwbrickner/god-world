@@ -32,6 +32,8 @@ static var _techs: Dictionary = {}
 var known: Dictionary[String, int] = {}
 ## id -> points so far, for techs that aren't known yet.
 var progress: Dictionary[String, float] = {}
+## id -> the season in which a scholar last had an idea about it.
+var idea_seasons: Dictionary = {}
 
 var _rules: Dictionary
 ## What was done this hour: job or action id -> family -> minutes.
@@ -167,9 +169,25 @@ func closest() -> Array:
 	return ids
 
 
-## A scholar's idea was about this one (#311).
-func add_idea_points(id: String, world: RefCounted) -> void:
-	add_points(id, _rules["idea_points"], world)
+## Whether a scholar's idea about this one counts (#311): one a season for each, so that the
+## board still gets some.
+func takes_idea(id: String, world: RefCounted) -> bool:
+	if id.is_empty() or knows(id):
+		return false
+	return idea_seasons.get(id, -1) != world.calendar.seasons_elapsed(world.tick)
+
+
+## The one itself if they can learn it now, or else what they need for it first.
+func first_missing(id: String) -> String:
+	for other: String in tech(id)["requires"]:
+		if not knows(other):
+			return first_missing(other)
+	return id
+
+
+func add_idea(id: String, world: RefCounted) -> void:
+	idea_seasons[id] = world.calendar.seasons_elapsed(world.tick)
+	add_points(first_missing(id), _rules["idea_points"], world)
 
 
 ## For every other thought of a scholar: `scholar_points` to the one closest to done.
