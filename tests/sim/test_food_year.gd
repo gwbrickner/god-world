@@ -104,7 +104,7 @@ func test_it_is_saved() -> void:
 		_year.step(_world)
 	_world.stores.make(_world.entities["tom"], "food", 2, "crops")
 	var saved: Dictionary = JSON.parse_string(JSON.stringify(_year.save_state(_world)))
-	var copy := FoodYear.new()
+	var copy := FoodYear.new(Content.load_object("config", "world"))
 	copy.load_state(saved)
 	assert_eq(copy.days, _year.days)
 	assert_eq(FoodYear.today_from(saved), _world.stores.food_today)
