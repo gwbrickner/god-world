@@ -1,0 +1,117 @@
+"""Copies what the game needs from the look test into sim/, and writes what the app has to
+know about each model.
+
+    uv run python art/to_game.py            # after a model, a shader or the palette has changed
+    uv run python art/to_game.py --check    # only says what differs
+
+Then `godot --headless --path sim --import` makes the .import file of a new model, which goes
+into git with it. Two Godot projects can't read each other's files, so these are copies, and
+tests/art fails when one isn't the same as here.
+"""
+
+import json
+import re
+import sys
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+LOOK_TEST = REPO_ROOT / "art" / "look_test"
+CONTENT = REPO_ROOT / "content"
+SIM = REPO_ROOT / "sim"
+
+LOOK = [
+    "palette.json",
+    "palette.gd",
+    "paints.gd",
+    "shaders/noise.gdshaderinc",
+    "shaders/paint.gdshaderinc",
+    "shaders/painted.gdshaderinc",
+    "shaders/world.gdshaderinc",
+    "shaders/painted.gdshader",
+    "shaders/leaf.gdshader",
+    "shaders/smoke.gdshader",
+]
+# Models that stand in the world without a content file of their own.
+OTHERS = ["building_site", "grave", "scaffold"]
+# What has no era is there from the first one on.
+FIRST_ERA = "medieval"
+
+
+def for_sim(text: str) -> str:
+    """A script of the look test, as it is in the sim: other paths, and no global classes,
+    because a server that was never imported doesn't know those."""
+    text = re.sub(r"^class_name \w+\n", "", text)
+    text = text.replace('"res://', '"res://client/look/')
+    if "Palette" in text:
+        text = text.replace("\nconst ", '\nconst Palette := preload("res://client/look/palette.gd")\n\nconst ', 1)
+    return text
+
+
+def variants(name: str) -> list[str]:
+    """`house`, `house_02`, `house_03`: every model of one thing."""
+    found = [path.stem for path in (LOOK_TEST / "models").glob(f"{name}*.glb")]
+    return sorted(stem for stem in found if re.fullmatch(rf"{name}(_\d\d)?", stem))
+
+
+def index() -> dict[str, dict[str, dict]]:
+    """Era -> content id -> what the app has to know about its models."""
+    about = json.loads((LOOK_TEST / "models" / "models.json").read_text(encoding="utf-8"))
+    things = {name: {} for name in OTHERS}
+    for kind in ("places", "buildings"):
+        for path in sorted((CONTENT / kind).glob("*.json")):
+            things[path.stem] = json.loads(path.read_text(encoding="utf-8"))
+    eras: dict[str, dict[str, dict]] = {}
+    for name, content in sorted(things.items()):
+        files = variants(name)
+        if not files:
+            continue
+        made = about.get(name) or about[re.sub(r"_\d+$", "", name)]
+        entry: dict = {"files": files}
+        if "stages" in content:
+            entry["stages"] = content["stages"]
+        if "states" in made:
+            entry["states"] = made["states"]
+        if "amount" in content.get("resource", {}):
+            entry["amount"] = content["resource"]["amount"]
+        eras.setdefault(content.get("era", FIRST_ERA), {})[name] = entry
+    return eras
+
+
+def wanted() -> dict[Path, bytes]:
+    """Every file the game should have from here, and what's in it."""
+    files = {}
+    for name in LOOK:
+        text = (LOOK_TEST / name).read_text(encoding="utf-8")
+        files[SIM / "client" / "look" / name] = (for_sim(text) if name.endswith(".gd") else text).encode()
+    models = index()
+    files[SIM / "models" / "models.json"] = (json.dumps(models, indent=2) + "\n").encode()
+    for era, things in models.items():
+        for entry in things.values():
+            for name in entry["files"]:
+                files[SIM / "models" / era / f"{name}.glb"] = (LOOK_TEST / "models" / f"{name}.glb").read_bytes()
+    return files
+
+
+def problems() -> list[str]:
+    files = wanted()
+    found = [
+        f"{path.relative_to(REPO_ROOT).as_posix()} isn't the same as in art/look_test"
+        for path, data in files.items()
+        if not path.exists() or path.read_bytes().replace(b"\r\n", b"\n") != data.replace(b"\r\n", b"\n")
+    ]
+    extra = set((SIM / "models").glob("*/*.glb")) - set(files)
+    return found + [f"{path.relative_to(REPO_ROOT).as_posix()} is no model of anything" for path in sorted(extra)]
+
+
+def main() -> int:
+    if "--check" not in sys.argv[1:]:
+        for path, data in wanted().items():
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(data)
+    found = problems()
+    print("\n".join(found) or "to_game: the game has the art of the look test")
+    return 1 if found else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -10,6 +10,8 @@ function example(name) {
 
 test("the hello is the contract's example", () => {
   assert.deepEqual(envelope("hello", helloBody(), 1, 0), JSON.parse(example("hello_panel")));
+  assert.deepEqual(envelope("hello", helloBody(6000), 1, 0), JSON.parse(example("hello_panel_recap")));
+  assert.equal(helloBody(0).last_seen_tick, 0, "the very first tick counts too");
 });
 
 test("the world is on the page's host, on the port asked for", () => {

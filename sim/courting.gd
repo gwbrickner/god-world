@@ -103,6 +103,15 @@ func weddings(world: RefCounted) -> Array:
 	return found
 
 
+## Nobody gets married before this tick: a wedding that would begin until then waits some days.
+func put_off_weddings(until: int, world: RefCounted) -> void:
+	for pair: Array in couples(world):
+		var key := _key(pair[0], pair[1])
+		if pair[2] == Relationships.ENGAGED and key in _since:
+			while _since[key] < until:
+				_since[key] += MINUTES_PER_DAY
+
+
 ## Who they're courting or engaged to, or null.
 func sweetheart_of(villager: Villager, world: RefCounted) -> Villager:
 	if world.relationships.stage_of(villager.id) in ["", Relationships.MARRIED]:

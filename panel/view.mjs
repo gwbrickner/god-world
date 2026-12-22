@@ -21,6 +21,8 @@ export function show(world) {
   showVillagers(cards(world), world);
   find("village-empty").hidden = !world.villageEmpty;
   showCommand(shownCommand(world));
+  find("recap").hidden = world.recap === null;
+  if (world.recap !== null) write(find("recap-text"), world.recap);
   const isFast = world.speed?.mode === "fast";
   press(find("normal"), world.speed?.mode === "normal");
   press(find("fast"), isFast && world.speed.until_tick === null);

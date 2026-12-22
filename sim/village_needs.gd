@@ -22,7 +22,7 @@ const FAR := 40.0
 const KINDS := ["food", "houses", "spoiling", "far_store", "tools"]
 
 ## Nobody asks for another field while there's one for so many villagers. A placeholder too.
-const VILLAGERS_PER_FIELD := 3
+const VILLAGERS_PER_FIELD := 2
 
 
 ## The ones that these buildings, by id, are for.
@@ -138,7 +138,7 @@ static func _spoiling(id: String, world: RefCounted) -> String:
 ## Only while there are few fields for so many people.
 static func _short_of_food(id: String, world: RefCounted) -> String:
 	var fields := Farming.fields(world).size()
-	if not world.farming.is_food_short(world):
+	if not world.farming.needs_crops(world):
 		return ""
 	if fields * VILLAGERS_PER_FIELD >= world.entities_of("villager").size():
 		return ""

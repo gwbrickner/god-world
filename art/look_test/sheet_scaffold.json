@@ -1,0 +1,242 @@
+{
+  "scaffold": [
+    3,
+    [
+      [
+        "house: walls",
+        15,
+        1.5,
+        [
+          [
+            "house_03",
+            [
+              0,
+              0
+            ],
+            0.0,
+            [
+              "foundation",
+              "walls"
+            ]
+          ],
+          {
+            "scaffold": [
+              "right",
+              "back"
+            ],
+            "upper": false,
+            "about": "house_03"
+          }
+        ],
+        22.0
+      ],
+      [
+        "house: roof",
+        15,
+        1.5,
+        [
+          [
+            "house_03",
+            [
+              0,
+              0
+            ],
+            0.0,
+            [
+              "foundation",
+              "walls"
+            ]
+          ],
+          {
+            "scaffold": [
+              "right",
+              "back"
+            ],
+            "upper": true,
+            "about": "house_03"
+          }
+        ],
+        22.0
+      ],
+      [
+        "storehouse",
+        15,
+        1.5,
+        [
+          [
+            "storehouse",
+            [
+              0,
+              0
+            ],
+            0.0,
+            [
+              "foundation",
+              "walls"
+            ]
+          ],
+          {
+            "scaffold": [
+              "left",
+              "right"
+            ],
+            "upper": true,
+            "about": "storehouse"
+          }
+        ],
+        22.0
+      ],
+      [
+        "workshop",
+        16,
+        1.5,
+        [
+          [
+            "workshop",
+            [
+              0,
+              0
+            ],
+            0.0,
+            [
+              "foundation",
+              "walls"
+            ]
+          ],
+          {
+            "scaffold": [
+              "back",
+              "right"
+            ],
+            "upper": true,
+            "about": "workshop"
+          }
+        ],
+        22.0
+      ],
+      [
+        "bakery",
+        16,
+        1.5,
+        [
+          [
+            "bakery",
+            [
+              0,
+              0
+            ],
+            0.0,
+            [
+              "foundation",
+              "walls"
+            ]
+          ],
+          {
+            "scaffold": [
+              "left",
+              "back"
+            ],
+            "upper": true,
+            "about": "bakery"
+          }
+        ],
+        22.0
+      ],
+      [
+        "done, does it touch the roof?",
+        15,
+        1.5,
+        [
+          [
+            "house_03",
+            [
+              0,
+              0
+            ],
+            0.0,
+            []
+          ],
+          {
+            "scaffold": [
+              "right",
+              "left"
+            ],
+            "upper": true,
+            "about": "house_03"
+          }
+        ],
+        22.0
+      ],
+      [
+        "one bay",
+        7,
+        1.4,
+        [
+          [
+            "scaffold",
+            [
+              0,
+              0
+            ],
+            0,
+            [
+              "lower",
+              "upper",
+              "ladder"
+            ]
+          ]
+        ]
+      ],
+      [
+        "one bay with its end",
+        7,
+        1.4,
+        [
+          [
+            "scaffold",
+            [
+              0,
+              0
+            ],
+            180,
+            [
+              "lower",
+              "lower end",
+              "upper",
+              "upper end"
+            ]
+          ]
+        ]
+      ],
+      [
+        "from afar",
+        30,
+        1.4,
+        [
+          [
+            "house_03",
+            [
+              0,
+              0
+            ],
+            0,
+            [
+              "foundation",
+              "walls"
+            ]
+          ],
+          {
+            "scaffold": [
+              "right",
+              "back"
+            ],
+            "upper": true,
+            "about": "house_03"
+          }
+        ],
+        22.0,
+        1
+      ]
+    ]
+  ]
+}
