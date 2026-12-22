@@ -196,6 +196,15 @@ def test_the_prompt_names_the_family_without_husband_or_wife():
     assert "Family" not in build_prompt(REQUEST["body"] | {"villager": alone})
 
 
+def test_habits_are_one_line():
+    asked = json.loads((EXAMPLES / "thought_request_habits.json").read_text())["body"]
+    habits = asked["villager"]["habits"]
+    line = f"- Habits: {' and '.join(habits)}, also without planning it\n"
+    assert build_prompt(asked).count(line) == 1
+    without = {name: value for name, value in asked["villager"].items() if name != "habits"}
+    assert "Habits" not in build_prompt(asked | {"villager": without})
+
+
 def test_the_prompt_says_who_they_mourn():
     assert "Grieving" not in build_prompt(REQUEST["body"])
     sad = REQUEST["body"]["villager"] | {"mourning": ["Hanne Fenn", "Ana Reed"]}
@@ -699,3 +708,9 @@ def test_a_plan_can_name_the_child_they_expect():
     prompt = build_prompt(NAMING)
     assert "is expecting a child" in prompt and "Alys, Bran, Cecily" in prompt
     assert "expecting" not in build_prompt(REQUEST["body"])
+
+
+def test_what_a_family_is_known_for_is_one_line():
+    known = REQUEST["body"]["villager"] | {"reputation": "the generous Holts"}
+    assert "- Family: one of the generous Holts, as others say\n" in build_prompt(REQUEST["body"] | {"villager": known})
+    assert "as others say" not in build_prompt(REQUEST["body"])

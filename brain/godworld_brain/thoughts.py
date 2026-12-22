@@ -286,7 +286,10 @@ def build_prompt(request: dict, memories: Mapping[str, list[str]] | None = None,
         name=villager["name"],
         age=villager["age"],
         life_stage=villager["life_stage"],
-        family=_family_line(villager.get("kin", [])) + _mourning_line(villager.get("mourning", [])),
+        family=_family_line(villager.get("kin", []))
+        + _mourning_line(villager.get("mourning", []))
+        + _habits_line(villager.get("habits", []))
+        + _reputation_line(villager),
         traits=_numbers(villager["traits"]),
         skills=_numbers(villager["skills"]),
         trust=f"{villager['trust']:.2f}",
@@ -314,6 +317,14 @@ def _mourning_line(names: list[str]) -> str:
     return (
         f"- Grieving for {' and '.join(names)}, who died days ago. It weighs on everything they do.\n" if names else ""
     )
+
+
+def _habits_line(habits: list[str]) -> str:
+    return f"- Habits: {' and '.join(habits)}, also without planning it\n" if habits else ""
+
+
+def _reputation_line(villager: dict) -> str:
+    return f"- Family: one of {villager['reputation']}, as others say\n" if "reputation" in villager else ""
 
 
 def _relation(one: dict) -> str:
@@ -515,6 +526,7 @@ def _people(request: dict, memories: Mapping[str, list[str]]) -> str:
         return text + (f"\n## How {villager['name']} gets along with others\n\n" + "".join(others) if others else "")
     for other in request.get("others", []):
         text += f"\n## {other['name']}\n\n- Traits: {_numbers(other['traits'])}\n"
+        text += _reputation_line(other)
         if "needs" in other:
             text += f"- Needs: {_needs_in_words(other['needs'])}\n"
         text += f"- {villager['name']} and {other['name']} {_feeling(other['relationship'])}.\n"

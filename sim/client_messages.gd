@@ -9,6 +9,7 @@ const Farming := preload("res://farming.gd")
 const Gathering := preload("res://gathering.gd")
 const Goals := preload("res://goals.gd")
 const Households := preload("res://households.gd")
+const Habits := preload("res://habits.gd")
 const Items := preload("res://items.gd")
 const Jobs := preload("res://jobs.gd")
 const Meals := preload("res://meals.gd")
@@ -212,6 +213,11 @@ static func villager_detail(
 		details["trade"] = Jobs.label(villager.trade)
 		if world.routine != null:
 			details["practice"] = world.routine.work.trades.practice_of(villager)
+	var known_for: String = world.reputation.text(villager, world)
+	if not known_for.is_empty():
+		details["reputation"] = known_for
+	if not villager.habits.is_empty():
+		details["habits"] = Habits.texts(villager, world)
 	if villager.tool_uses > 0.0:
 		details["tool"] = ceili(villager.tool_uses)
 	for field: String in ["thought", "memories"]:

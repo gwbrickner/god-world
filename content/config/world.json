@@ -244,5 +244,27 @@
     "gone_below": 0.3,
     "clear_minutes": 60,
     "clear_by": 0.5
+  },
+  "evenings": {
+    "on": true,
+    "from": "19:00",
+    "until": "21:30",
+    "chance": 0.35,
+    "lonely_chance": 0.3,
+    "friend_chance": 0.25
+  },
+  "habits": {
+    "on": true,
+    "days": 10,
+    "times": 8,
+    "ends_after_days": 7,
+    "most": 2,
+    "minutes_around": 45
+  },
+  "reputation": {
+    "on": true,
+    "change_per_day": 0.01,
+    "known_from": 0.5,
+    "first_impression": 0.1
   }
 }

@@ -169,6 +169,8 @@ func _check_save_and_load(world: World) -> PackedStringArray:
 		problems.append("save and load changed the relationships")
 	if loaded.farming.save_seed() != world.farming.save_seed():
 		problems.append("save and load changed the seed")
+	if loaded.reputation.save_state() != world.reputation.save_state():
+		problems.append("save and load changed what families are known for")
 	if loaded.stores.save_rows() != world.stores.save_rows():
 		problems.append("save and load changed how many goods were made or used")
 	if (

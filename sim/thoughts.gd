@@ -5,6 +5,7 @@ extends RefCounted
 
 const BrainLink := preload("res://brain_link.gd")
 const Families := preload("res://families.gd")
+const Habits := preload("res://habits.gd")
 const Items := preload("res://items.gd")
 const Messages := preload("res://client_messages.gd")
 const Villager := preload("res://villager.gd")
@@ -123,6 +124,11 @@ func _describe(villager: Villager, world: World) -> Dictionary:
 	}
 	if not villager.mourning.is_empty():
 		described["mourning"] = villager.mourning.keys()
+	if not villager.habits.is_empty():
+		described["habits"] = Habits.texts(villager, world)
+	var known_for: String = world.reputation.text(villager, world)
+	if not known_for.is_empty():
+		described["reputation"] = known_for
 	return described
 
 
@@ -149,4 +155,7 @@ func _describe_other(
 	}
 	if with_needs:
 		described["needs"] = other.needs
+	var known_for: String = world.reputation.text(other, world)
+	if not known_for.is_empty():
+		described["reputation"] = known_for
 	return described

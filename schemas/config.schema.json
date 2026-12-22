@@ -36,7 +36,10 @@
     "diet",
     "overuse",
     "seed",
-    "rats"
+    "rats",
+    "evenings",
+    "habits",
+    "reputation"
   ],
   "properties": {
     "id": {
@@ -1353,6 +1356,123 @@
           "minimum": 0,
           "maximum": 1,
           "description": "taken off the level"
+        }
+      }
+    },
+    "evenings": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "on",
+        "from",
+        "until",
+        "chance",
+        "lonely_chance",
+        "friend_chance"
+      ],
+      "description": "phase 7.5 (#320, decision 0046): who comes to the well at dusk, asked once an evening: chance + lonely_chance * how empty their social need is + friend_chance if someone they like is there or coming. Placeholders.",
+      "properties": {
+        "on": {
+          "type": "boolean"
+        },
+        "from": {
+          "type": "string",
+          "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+        },
+        "until": {
+          "type": "string",
+          "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+        },
+        "chance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "lonely_chance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "friend_chance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
+    },
+    "habits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "on",
+        "days",
+        "times",
+        "ends_after_days",
+        "most",
+        "minutes_around"
+      ],
+      "description": "phase 7.5 (#320, decision 0046): a free-time thing done on `times` of the last `days` days at about the same time becomes a habit. Placeholders.",
+      "properties": {
+        "on": {
+          "type": "boolean"
+        },
+        "days": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "times": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "ends_after_days": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "most": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2
+        },
+        "minutes_around": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 720
+        }
+      }
+    },
+    "reputation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "on",
+        "change_per_day",
+        "known_from",
+        "first_impression"
+      ],
+      "description": "phase 7.5 (#338, decision 0046): each family is -1 to 1 on generous or grasping, hard-working or idle, and peaceful or quarrelsome. Once a day each score moves change_per_day of the way toward how that day went. Placeholders.",
+      "properties": {
+        "on": {
+          "type": "boolean"
+        },
+        "change_per_day": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "known_from": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "a score this far from 0 gets a word"
+        },
+        "first_impression": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "times the mean of both families' scores, added to how strangers start out"
         }
       }
     }

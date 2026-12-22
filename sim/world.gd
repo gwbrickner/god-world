@@ -62,6 +62,9 @@ const Relationships := preload("res://relationships.gd")
 const Routine := preload("res://routine.gd")
 const Tools := preload("res://tools.gd")
 const SelfBuild := preload("res://self_build.gd")
+const Evenings := preload("res://evenings.gd")
+const Habits := preload("res://habits.gd")
+const Reputation := preload("res://reputation.gd")
 const Rats := preload("res://rats.gd")
 const Overuse := preload("res://overuse.gd")
 const Techs := preload("res://techs.gd")
@@ -109,6 +112,9 @@ var self_build: SelfBuild
 var techs: Techs
 var overuse: Overuse
 var rats: Rats
+var evenings: Evenings
+var habits: Habits
+var reputation: Reputation
 var tiredness: Tiredness
 var accidents: Accidents
 var diet: Diet
@@ -161,6 +167,9 @@ func _init(config: Dictionary) -> void:
 	techs = Techs.new(config)
 	overuse = Overuse.new(config)
 	rats = Rats.new(config)
+	evenings = Evenings.new(config)
+	habits = Habits.new(config)
+	reputation = Reputation.new(config)
 	tiredness = Tiredness.new(config)
 	accidents = Accidents.new(config)
 	diet = Diet.new(config)
@@ -203,9 +212,11 @@ func step() -> void:
 	if routine != null:
 		routine.step(self)
 	techs.step(self)
+	reputation.step(self)
 	tiredness.step(self)
 	accidents.step(self)
 	sickness.step(self)
+	habits.step(self)
 	if calendar.minute_of_day(_tick) == 0:
 		midnight.emit(self)
 
@@ -344,6 +355,7 @@ func restore(saved: Dictionary) -> String:
 	chronicle.load_news(saved.get("news", []))
 	techs.load_rows(saved.get("techs", []))
 	farming.load_seed(saved.get("seed", {}))  # new in #318
+	reputation.load_state(saved.get("reputation", {}), self)  # new in #338
 	sickness.is_outbreak = saved.get("is_outbreak", false)  # new in #317
 	self_build.is_on = saved.get("self_build_on", self_build.is_on)  # new in #302
 	self_build.stopped.clear()
