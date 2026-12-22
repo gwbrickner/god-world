@@ -4,6 +4,7 @@ const SEASON_ICONS = { spring: "sprout", summer: "sun", autumn: "leaf", winter: 
 const JOB_ICONS = {
   builder: "hammer",
   gatherer: "basket",
+  scholar: "book",
   "stone cutter": "pick",
   toolmaker: "anvil",
   woodcutter: "axe",
