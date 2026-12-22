@@ -2,7 +2,7 @@ extends SceneTree
 ## The contact sheet of the icons, on paper and on wood, big and as small as they get.
 ##   godot --path art/look_test -s icon_sheet.gd      # saves shots/sheet_icons.jpg
 
-const KINDS := ["items", "jobs", "seasons", "weather", "answers", "speeds"]
+const KINDS := ["powers", "items", "jobs", "seasons", "weather", "answers", "speeds"]
 const SIZE := Vector2i(1920, 1080)
 
 
@@ -32,13 +32,13 @@ func _init() -> void:
 			for file in ResourceLoader.list_directory("res://ui/" + kind):
 				if not file.ends_with(".svg"):
 					continue
-				if wide % 12 == 0:
+				if wide % 14 == 0:
 					row = HBoxContainer.new()
-					row.add_theme_constant_override("separation", 14)
+					row.add_theme_constant_override("separation", 8)
 					rows.add_child(row)
 				wide += 1
 				var one := VBoxContainer.new()
-				one.custom_minimum_size.x = 136
+				one.custom_minimum_size.x = 122
 				row.add_child(one)
 				var both := HBoxContainer.new()
 				one.add_child(both)
@@ -55,7 +55,7 @@ func _init() -> void:
 				label.add_theme_color_override(
 					"font_color", Color("#3B2F25") if on == "paper" else Color("#FBFDFE")
 				)
-				label.add_theme_font_size_override("font_size", 17)
+				label.add_theme_font_size_override("font_size", 15)
 				one.add_child(label)
 	for i in 6:
 		await process_frame

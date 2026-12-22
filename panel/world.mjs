@@ -1,6 +1,7 @@
 // What the panel knows about the world. All of it comes from the sim.
 
 import { noControls, requestAfter, withStatus } from "./controls.mjs";
+import { noPowers, withLostPower, withPowerResult } from "./powers.mjs";
 import { boardAfter, noRequests } from "./requests.mjs";
 
 /** What only the map shows. `radius` is the island's, null until it's known. `resources` is
@@ -10,14 +11,14 @@ function noMap() {
 }
 
 export function emptyWorld() {
-  return { id: null, tick: 0, timeText: "", speed: null, names: new Map(), villagers: null, villageEmpty: false, graves: [], people: [], history: [], news: [], recap: null, era: null, festivalUntil: null, techs: { known: [], learnable: [] }, ...noMap(), ...noControls(), ...noRequests() };
+  return { id: null, tick: 0, timeText: "", speed: null, names: new Map(), villagers: null, villageEmpty: false, graves: [], people: [], history: [], news: [], recap: null, era: null, festivalUntil: null, techs: { known: [], learnable: [] }, ...noMap(), ...noControls(), ...noRequests(), ...noPowers() };
 }
 
 /** The world after a message. Types this panel doesn't show change nothing. */
 export function apply(world, { type, tick, body }) {
   switch (type) {
     case "welcome": {
-      const known = body.world_id === world.id ? world : emptyWorld();
+      const known = body.world_id === world.id ? withLostPower(world) : emptyWorld();
       // The sim sends the open commands again.
       return {
         ...known,
@@ -38,6 +39,7 @@ export function apply(world, { type, tick, body }) {
         names: new Map(body.villagers.map((v) => [v.id, { name: v.name, family: v.family }])),
         radius: body.island_radius,
         places: body.places,
+        powers: body.powers ?? [],
         era: body.era ?? world.era,
       };
     case "snapshot":
@@ -51,6 +53,8 @@ export function apply(world, { type, tick, body }) {
         projects: body.projects ?? [],
         resources: body.resources ?? {},
         stores: body.stores ?? {},
+        gifts: body.gifts ?? [],
+        fields: body.fields ?? [],
         era: body.era ?? world.era,
         festivalUntil: body.festival?.until_tick ?? null,
         requestedSpeed: requestAfter(world.requestedSpeed, body.speed),
@@ -68,6 +72,8 @@ export function apply(world, { type, tick, body }) {
       return { ...world, news: [...world.news, ...body.entries] };
     case "recap":
       return { ...world, recap: body.text };
+    case "power_result":
+      return withPowerResult(world, body);
     case "command_status":
       return withStatus(world, body);
     default:
