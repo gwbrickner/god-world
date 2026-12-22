@@ -31,7 +31,7 @@ test("every season and job in content/ has its own icon", () => {
 });
 
 test("a new job or season still shows", () => {
-  assert.equal(jobIcon("scholar"), "person");
+  assert.equal(jobIcon("beekeeper"), "person");
   assert.ok(icons.includes('id="person"'));
   assert.equal(seasonIcon("the long night"), null);
 });
