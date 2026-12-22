@@ -3,6 +3,7 @@ extends Node3D
 ## simple shape for the others, and a capsule for each villager. The shapes and colors are
 ## placeholders until there's a model.
 
+const Crowd := preload("res://client/crowd.gd")
 const Forest := preload("res://client/forest.gd")
 const FlyCamera := preload("res://client/fly_camera.gd")
 const Hills := preload("res://client/hills.gd")
@@ -10,6 +11,7 @@ const ModelLibrary := preload("res://client/model_library.gd")
 const Names := preload("res://client/names.gd")
 const People := preload("res://client/people.gd")
 const PlacedModel := preload("res://client/placed_model.gd")
+const SiteWorks := preload("res://client/site_works.gd")
 const ViewModel := preload("res://client/view_model.gd")
 
 const SEA := Color("3b7ea1")
@@ -18,11 +20,7 @@ const GRASS := Color("7fb069")
 const HOUSE := Color("c98b5e")
 const SITE := Color("d9c7a0")
 const OTHER_PLACE := Color("9aa0a6")
-const FAMILY_COLORS: Array[Color] = [
-	Color("d1495b"), Color("edae49"), Color("30638e"), Color("7b4b94"), Color("2f9c95")
-]
 
-const BODY_RADIUS := 0.35
 const PLACE_HEIGHT := 3.0
 const LOW_PLACE_HEIGHT := 1.0
 const SITE_HEIGHT := 0.2  # with nothing built yet
@@ -32,13 +30,28 @@ const GRAVE := Vector3(0.6, ViewModel.GRAVE_HEIGHT, 0.2)
 ## How long night takes to fall at the most, so that nothing flickers in fast speed.
 const DARK_SECONDS := 1.5
 
-## What's drawn, by villager id and place id: a PlacedModel, or a MeshInstance3D without one.
+const SEA_RADIUS := 3400.0
+const SEA_DEPTH := 1.0
+const SAND := "sand"
+
+## Whoever stands behind a place is hidden. Its box reaches out as far as the roof, but at the
+## wall one can still be seen.
+const EAVES := 0.7
+const HEAD := 0.9
+const HILL_STEPS := 16
+
+## What's drawn, by place id: a PlacedModel, or a MeshInstance3D without one.
 ## The first child is always the label.
-var bodies: Dictionary[String, MeshInstance3D] = {}
 var place_shapes: Dictionary[String, Node3D] = {}
 var project_shapes: Dictionary[String, Node3D] = {}
 var grave_shapes: Dictionary[String, Node3D] = {}
 
+## Everybody who's drawn, by villager id.
+var bodies: Dictionary[String, Node3D]:
+	get:
+		return _crowd.bodies
+
+var _crowd: Crowd
 var _model: ViewModel
 var _camera := FlyCamera.new()
 var _library := ModelLibrary.new()
@@ -54,6 +67,7 @@ var _drawn_graves := []
 
 func _init(model: ViewModel) -> void:
 	_model = model
+	_crowd = Crowd.new(model, _library)
 
 
 func _ready() -> void:
@@ -68,20 +82,27 @@ func _ready() -> void:
 	sky.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	sky.environment.ambient_light_color = Color.WHITE
 	sky.environment.ambient_light_energy = 0.5
-	var sea := PlaneMesh.new()
-	sea.size = Vector2(2000.0, 2000.0)
-	for node: Node in [sun, sky, _camera, _shape(sea, SEA, Vector3(0.0, Hills.SEA_LEVEL, 0.0))]:
+	# Round, and out to where the camera sees no farther, so that it has no corners.
+	var sea := CylinderMesh.new()
+	sea.top_radius = SEA_RADIUS
+	sea.bottom_radius = SEA_RADIUS
+	sea.height = SEA_DEPTH
+	sea.cap_bottom = false
+	sea.radial_segments = 128
+	var sea_level := Vector3(0.0, Hills.SEA_LEVEL - SEA_DEPTH / 2.0, 0.0)
+	for node: Node in [sun, sky, _camera, _crowd, _shape(sea, SEA, sea_level)]:
 		add_child(node)
 
 
 func _process(delta: float) -> void:
+	if _model.era in ModelLibrary.ERAS:
+		_library.era = _model.era  # for what's built from now on
 	var has_new_places := _drawn_static_version != _model.static_version
 	if has_new_places:
 		_drawn_static_version = _model.static_version
 		if _model.hills.is_flat():
 			_build_ground()
 		_build_places()
-		_remove_bodies(func(_id: String) -> bool: return true)
 	if _drawn_hills_version != _model.hills.version:
 		_drawn_hills_version = _model.hills.version
 		_build_ground()
@@ -100,15 +121,7 @@ func _process(delta: float) -> void:
 	var under_camera := _model.hills.height_at(_camera.position.x, _camera.position.z)
 	_camera.position.y = maxf(_camera.position.y, under_camera + FlyCamera.MIN_HEIGHT)
 	_grow_dark(delta, has_new_places)
-	_remove_bodies(func(id: String) -> bool: return id not in _model.villagers)
-	for id in _model.villagers:
-		if id not in bodies:
-			bodies[id] = _body_of(_model.villagers[id])
-			add_child(bodies[id])
-		var feet := _model.on_ground(_model.position_of(id))
-		bodies[id].position = feet + Vector3.UP * ViewModel.HEIGHT / 2.0
-		var label: Label3D = bodies[id].get_child(0)
-		label.modulate = Color.YELLOW if id == _model.selected else Color.WHITE
+	_crowd.draw(delta, _camera, place_shapes.merged(project_shapes), _model.graves)
 	if is_inside_tree():
 		var is_on_panel := get_viewport().gui_get_hovered_control() != null
 		show_names(Vector2.INF if is_on_panel else get_viewport().get_mouse_position())
@@ -117,6 +130,7 @@ func _process(delta: float) -> void:
 ## Draws everything again, with the models of another library.
 func use_models(library: ModelLibrary) -> void:
 	_library = library
+	_crowd.use_models(library)
 	for shapes: Dictionary in [place_shapes, project_shapes, grave_shapes]:
 		_remove(shapes, shapes.keys())
 	_drawn_places.clear()
@@ -162,20 +176,52 @@ static func box_of(shape: Node3D) -> AABB:
 	return shape.transform * own
 
 
-## The names of the villagers around the mouse and of whoever is selected, and that of the
-## place or grave right under it.
+## One name at a time: that of the villager closest to the mouse, or else of the grave or place
+## right under it, or else of whoever is selected. Nobody's shows while they're hidden.
 func show_names(mouse: Vector2) -> void:
 	var is_over_world := mouse.is_finite()
-	var place := place_at(mouse) if is_over_world else ""
+	var villager := _closest_to(mouse) if is_over_world else ""
+	var grave := grave_at(mouse) if is_over_world and villager.is_empty() else ""
+	var is_free := is_over_world and villager.is_empty() and grave.is_empty()
+	var place := place_at(mouse) if is_free else ""
+	if villager.is_empty() and grave.is_empty() and place.is_empty():
+		villager = _model.selected if _can_be_seen(_model.selected) else ""
 	for shapes: Dictionary in [place_shapes, project_shapes]:
 		for id: String in shapes:
 			shapes[id].get_child(0).visible = id == place
-	show_grave_text(grave_at(mouse) if is_over_world else "")
+	show_grave_text(grave)
 	for id in bodies:
-		bodies[id].get_child(0).visible = (
-			id == _model.selected
-			or is_over_world and Names.is_near(mouse, bodies[id].position, _camera)
-		)
+		bodies[id].get_child(0).visible = id == villager
+
+
+func _closest_to(mouse: Vector2) -> String:
+	var closest := ""
+	var shortest := get_viewport().get_visible_rect().size.y * Names.NEAR_MOUSE
+	for id in bodies:
+		var distance := Names.distance(mouse, bodies[id].position, _camera)
+		if distance < shortest and _can_be_seen(id):
+			closest = id
+			shortest = distance
+	return closest
+
+
+## Whether no place and no hill is between the camera and a villager's head.
+func _can_be_seen(id: String) -> bool:
+	if id not in bodies or not bodies[id].visible:
+		return false
+	var from := _camera.global_position
+	var head := _model.drawn_at(id) + Vector3.UP * HEAD
+	for shape: Node3D in place_shapes.values() + project_shapes.values():
+		var box := box_of(shape)
+		var room := minf(box.size.x, box.size.z) / 2.0
+		var eaves := Vector3(minf(EAVES, room), 0.0, minf(EAVES, room))
+		if AABB(box.position + eaves, box.size - eaves * 2.0).intersects_segment(from, head):
+			return false
+	for i in range(1, HILL_STEPS):
+		var at := from.lerp(head, float(i) / HILL_STEPS)
+		if at.y < _model.hills.height_at(at.x, at.z):
+			return false
+	return true
 
 
 func show_grave_text(pointed_at: String) -> void:
@@ -223,7 +269,10 @@ func _stand_on_ground(shape: Node3D) -> void:
 	if _is_on_shore(shape):
 		shape.show_part(PlacedModel.WATER, _model.hills.is_flat())
 		if not _model.hills.is_flat():
-			shape.position.y = Hills.SHORE_PLACE
+			var has_sand := (shape as PlacedModel).is_showing(SAND)
+			shape.position.y = (
+				Hills.SEA_LEVEL + (Hills.SAND_PLACE if has_sand else Hills.SHORE_PLACE)
+			)
 
 
 static func _is_on_shore(shape: Node3D) -> bool:
@@ -348,42 +397,23 @@ func _draw_projects() -> void:
 			add_child(project_shapes[id])
 		if project_shapes[id] is PlacedModel:
 			project_shapes[id].show_stage(project["stage"], project["progress"])
+			(project_shapes[id].get_node("Works") as SiteWorks).show_works(project)
 		var percent := floori(project["progress"] * 100.0)
 		var text := "%s: %s, %d%%" % [project["label"], project["stage_label"], percent]
-		(project_shapes[id].get_child(0) as Label3D).text = text
+		(project_shapes[id].get_child(0) as Label3D).text = Names.capital(text)
 
 
 func _shape_of_project(project: Dictionary) -> Node3D:
-	var model := _library.of_place(project)
+	var model := _library.of_place(project) as PlacedModel
 	if model != null:
+		var works := _library.works_for(model)
+		works.name = "Works"
+		model.add_child(works)
 		return model
 	var height := maxf(PLACE_HEIGHT * project["progress"], SITE_HEIGHT)
 	var mesh := BoxMesh.new()
 	mesh.size = Vector3(project["w"], height, project["d"])
 	return _shape(mesh, SITE, Vector3(project["x"], height / 2.0, project["z"]))
-
-
-func _body_of(villager: ViewModel.Villager) -> MeshInstance3D:
-	var mesh := CapsuleMesh.new()
-	mesh.radius = BODY_RADIUS
-	mesh.height = ViewModel.HEIGHT
-	var body := _shape(mesh, _family_color(villager.family), Vector3.ZERO)
-	_add_label(body, villager.name, 0.4)
-	Names.fade(body.get_child(0))
-	return body
-
-
-func _family_color(family: String) -> Color:
-	var families := {}
-	for id in _model.villagers:
-		families[_model.villagers[id].family] = true
-	var names := families.keys()
-	names.sort()
-	return FAMILY_COLORS[names.find(family) % FAMILY_COLORS.size()]
-
-
-func _remove_bodies(should_go: Callable) -> void:
-	_remove(bodies, bodies.keys().filter(should_go))
 
 
 func _remove(shapes: Dictionary, ids: Array) -> void:

@@ -5,7 +5,12 @@ extends RefCounted
 
 const Forest := preload("res://client/forest.gd")
 const Materials := preload("res://client/look/materials.gd")
+const ModelSet := preload("res://client/look/model_set.gd")
+const People := preload("res://client/look/people.gd")
+const SiteWorks := preload("res://client/site_works.gd")
 const PlacedModel := preload("res://client/placed_model.gd")
+
+const Wardrobe := preload("res://client/wardrobe.gd")
 
 const FOLDER := "res://models"
 
@@ -17,6 +22,7 @@ const ERAS: Array[String] = ["medieval", "renaissance"]
 const STANDS_FOR := {"sleep": "house", "eat": "storehouse"}
 
 const GRAVE := "grave"
+const BODIES: Array[String] = ["adult", "elder", "child", "small_child"]
 
 ## The world's era. The sim doesn't say yet which one it is.
 var era := ERAS[0]
@@ -25,6 +31,9 @@ var _folder: String
 var _known := {}  # era -> content id -> what models.json says
 var _scenes: Dictionary[String, PackedScene] = {}  # null for a file that isn't there
 var _materials: Materials
+var _model_set: ModelSet
+var _people: People
+var _wardrobe: Wardrobe
 
 
 ## With another folder, like "", there are no models at all.
@@ -50,6 +59,8 @@ func of_place(place: Dictionary) -> Node3D:
 	if model != null and (model.has_spot("door") or "w" not in place):
 		model.rotation.y = turn_to_well(Vector2(place["x"], place["z"]))
 	# The sea lies straight outward.
+	if model != null:
+		model.set_amount(place.get("amount", 0.0))
 	if model != null and not is_nan(model.shore):
 		model.rotation.y = atan2(-place["x"], -place["z"])
 	return model
@@ -64,13 +75,38 @@ func _forest(place: Dictionary) -> Forest:
 		for file: String in about[kind]:
 			if _scene(_path(ERAS[0], file)) == null:
 				return null
-	var forest := Forest.new(place["id"], place["radius"], about, load_model)
+	var known := about.merged({"amount": place.get("amount", about["amount"])}, true)
+	var forest := Forest.new(place["id"], place["radius"], known, load_model)
 	forest.position = Vector3(place["x"], 0.0, place["z"])
 	return forest
 
 
 func of_grave(grave: Dictionary) -> PlacedModel:
 	return make(GRAVE, grave)
+
+
+## The kit that villagers are made from, or null without it.
+func people() -> People:
+	if _people == null and _has_all_bodies():
+		_use_materials()
+		_people = People.new(_model_set, _materials.palette)
+	return _people
+
+
+## Every part of the kit. Only there when `people` is.
+func wardrobe() -> Wardrobe:
+	if _wardrobe == null:
+		var scenes := {}
+		for body in BODIES:
+			scenes[body] = _scene(_path(ERAS[0], body))
+		_use_materials()
+		_wardrobe = Wardrobe.new(scenes, _materials)
+	return _wardrobe
+
+
+## What stands around a building that goes up, for the model that `of_place` gave for it.
+func works_for(model: PlacedModel) -> SiteWorks:
+	return SiteWorks.new(_model_set, model, model.stages())
 
 
 ## A model of this kind for one `thing` of the world, which has an `id`, `x` and `z`.
@@ -87,10 +123,11 @@ func make(id: String, thing: Dictionary) -> PlacedModel:
 	return null
 
 
-## Which of a kind's models this thing gets. Always the same one, on every device. This is the
-## only place that chooses: once the sim saves a model with each place, it's read here.
+## Which of a kind's models this thing gets. Always the same one, on every device: the sim saves
+## a number with each place and project. With an older sim, and for graves, it comes from the id.
 static func file_for(thing: Dictionary, files: Array) -> String:
-	return files[String(thing["id"]).hash() % files.size()]
+	var number := int(thing.get("look", String(thing["id"]).hash()))
+	return files[number % files.size()]
 
 
 ## Which way the front of a model has to look to face the well in the middle of the island, in
@@ -110,6 +147,16 @@ static func _ids_of(place: Dictionary) -> Array[String]:
 	return ids
 
 
+func _use_materials() -> void:
+	if _materials == null:
+		_materials = Materials.new()
+		_model_set = ModelSet.new(_materials.paints)
+
+
+func _has_all_bodies() -> bool:
+	return BODIES.all(func(body: String) -> bool: return _is_imported(_path(ERAS[0], body)))
+
+
 func _path(of_era: String, file: String) -> String:
 	return "%s/%s/%s.glb" % [_folder, of_era, file]
 
@@ -119,8 +166,7 @@ func _placed(path: String, about: Dictionary) -> PlacedModel:
 	var scene := _scene(path)
 	if scene == null:
 		return null
-	if _materials == null:
-		_materials = Materials.new()
+	_use_materials()
 	return PlacedModel.new(scene, about, _materials)
 
 
