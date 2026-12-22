@@ -9,6 +9,8 @@ const NewWorld := preload("res://new_world.gd")
 const Pets := preload("res://pets.gd")
 const Place := preload("res://place.gd")
 const SaveStore := preload("res://save_store.gd")
+const BrainLink := preload("res://brain_link.gd")
+const Thoughts := preload("res://thoughts.gd")
 const Speed := preload("res://speed.gd")
 const Villager := preload("res://villager.gd")
 const World := preload("res://world.gd")
@@ -127,6 +129,35 @@ func test_they_never_take_the_last_food_or_the_last_tool() -> void:
 	_hours(24 * 5)
 	assert_eq(_world.geese.stash, {})
 	assert_eq([_count("tool"), _count("food")], [1, 10])
+
+
+func test_nobody_ends_up_with_more_treasures_than_the_contract_allows() -> void:
+	_tom.treasures = ["a", "b", "c", "d", "e"]
+	_hours(24)
+	_world.geese.treasures = [["tom", "a blue bead"], ["nobody", "a comb"]]
+	_world.geese._give_back(_tom, _world)
+	assert_eq(_tom.treasures, ["c", "d", "e", "a blue bead", "a comb"])
+	var card := Messages.villager_detail(_world, "re", "tom", {})
+	assert_eq(card["villager"]["treasures"].size(), 5)
+	var described: Dictionary = Thoughts.new(BrainLink.new(), _config)._describe(_tom, _world)
+	assert_eq(described["treasures"].size(), 5)
+
+
+func test_a_nest_can_be_found_without_any_store() -> void:
+	_hours(24)
+	_give("tool", 2)
+	_world.stores.use(_store, "tool", 2)
+	for place: Place in _world.entities_of("place"):
+		place.is_store = false
+	_world.geese.stash = {}
+	_world.geese.treasures = [["tom", "a blue bead"]]
+	_tom.treasures = []
+	_world.geese._give_back(_tom, _world)
+	assert_eq(_tom.treasures, ["a blue bead"])
+	_world.geese.stash = {"tool": 2}
+	_tom.carrying = {}
+	_world.geese._give_back(_tom, _world)
+	assert_eq(_tom.carrying, {"tool": 2}, "in their hands until there's a store")
 
 
 func test_they_get_bolder_until_someone_finds_the_nest() -> void:

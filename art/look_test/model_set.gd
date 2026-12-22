@@ -24,12 +24,19 @@ const SWAY := {
 ## Buildings you can look into, and how high their roof starts: below that it stays dry.
 const SNOW_FROM := {"workshop": 1.75, "bakery": 1.75}
 
+## States of a model that don't show unless somebody asks for them.
+const HIDDEN := {"woodpile": ["low", "half"]}
+
 var _paints: Paints
 var _scenes := {}
 
 
 func _init(paints: Paints) -> void:
 	_paints = paints
+
+
+func has_model(name: String) -> bool:
+	return ResourceLoader.exists("res://models/%s.glb" % name)
 
 
 func place(parent: Node3D, name: String, at: Vector3, turn := 0.0, size := 1.0) -> Node3D:
@@ -51,6 +58,7 @@ func place(parent: Node3D, name: String, at: Vector3, turn := 0.0, size := 1.0) 
 		part.set_instance_shader_parameter("late", _late(at) if sway(name) > 0.0 else 0.0)
 		part.set_instance_shader_parameter("snow_from", SNOW_FROM.get(name, -9.0))
 		_set_range(part, reach)
+		part.visible = part.name.left(-5) not in HIDDEN.get(name, [])
 	return model
 
 

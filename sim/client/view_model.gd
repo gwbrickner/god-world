@@ -41,6 +41,22 @@ class Villager:
 	var needs := {}
 	var from := Vector2.ZERO
 	var to := Vector2.ZERO
+	var place := ""  # where they are, or "" on the way
+	var doing := ""  # one fixed word for a movement, or "" from an older sim
+	var gesture := ""
+	var carrying := ""  # an item id
+	var trade := ""  # their job's id
+	var is_inside := false
+	var looks := {}  # as in world_static
+
+	## Whether they were put where they are, and didn't walk there.
+	var is_put := true
+
+	## What the island view does with them. `behind` is how far they still are from where the sim
+	## has them, and `aside` the steps from there up to their work.
+	var is_drawn := true
+	var behind := Vector2.ZERO
+	var aside := Vector3.ZERO
 
 
 var time_text := ""
@@ -48,6 +64,9 @@ var island_radius := 0.0
 var places: Array = []  # as in world_static
 var stores := {}  # place id -> item -> count, as in a snapshot
 var resources := {}  # place id -> how many are left there, as in a snapshot
+var weather := {}  # as in a snapshot, or {} from an older sim
+var minute_of_day := -1  # -1 from an older sim
+var era := ""  # the id of the village's era, or "" from an older sim
 var projects: Array = []  # buildings going up, as in a snapshot
 var fields := {}  # place id -> its state, like "ripe"
 var homes := {}  # place id -> its entry in a snapshot's `houses`
@@ -98,6 +117,7 @@ var recap := ""
 
 var _request_snapshots := 0
 var _who := {}  # villager id -> their entry in world_static
+var _slide_ticks := 1
 var _slide_seconds := MIN_SLIDE_SECONDS
 var _since_snapshot := 0.0
 
@@ -154,26 +174,40 @@ func position_of(id: String) -> Vector2:
 	return villager.from.lerp(villager.to, minf(_since_snapshot / _slide_seconds, 1.0))
 
 
+## How long until everybody is where the last snapshot has them, in seconds.
+func seconds_left() -> float:
+	return maxf(_slide_seconds - _since_snapshot, 0.0)
+
+
+func seconds_per_tick() -> float:
+	return _slide_seconds / _slide_ticks
+
+
+## Where a villager's feet are drawn.
+func drawn_at(id: String) -> Vector3:
+	var aside := villagers[id].aside
+	var at := position_of(id) + villagers[id].behind + Vector2(aside.x, aside.z)
+	return on_ground(at) + Vector3.UP * aside.y
+
+
 ## The same spot in the 3D world, on top of the hills.
 func on_ground(spot: Vector2) -> Vector3:
 	return Vector3(spot.x, hills.height_at(spot.x, spot.y), spot.y)
 
 
-## How dark it is, from 0 to 1: the sim lights the lamps when it's all dark. The hour comes from
-## the end of `time_text`, "…, 21:30", because no message has it as a number.
+## The time of day in hours, or noon if nobody knows. From an older sim it's the end of
+## `time_text`, "…, 21:30".
+func hour() -> float:
+	if minute_of_day >= 0:
+		return minute_of_day / 60.0
+	var clock := time_text.right(5).split(":")
+	return 12.0 if clock.size() < 2 else clock[0].to_int() + clock[1].to_int() / 60.0
+
+
+## How dark it is, from 0 to 1: the sim lights the lamps when it's all dark.
 func darkness() -> float:
-	var clock := time_text.right(5)
-	if not clock.contains(":"):
-		return 0.0
-	var hour := _hour_of(clock)
-	return maxf(
-		smoothstep(DUSK_FROM, NIGHT_FROM, hour), 1.0 - smoothstep(DAWN_FROM, DAY_FROM, hour)
-	)
-
-
-static func _hour_of(clock: String) -> float:
-	var parts := clock.split(":")
-	return parts[0].to_int() + parts[1].to_int() / 60.0
+	var now := hour()
+	return maxf(smoothstep(DUSK_FROM, NIGHT_FROM, now), 1.0 - smoothstep(DAWN_FROM, DAY_FROM, now))
 
 
 func request_speed(body: Dictionary) -> void:
@@ -222,7 +256,9 @@ func villager_on_line(from: Vector3, direction: Vector3, length := 1000.0) -> St
 	var hit := ""
 	var hit_distance := INF
 	for id in villagers:
-		var feet := on_ground(position_of(id))
+		if not villagers[id].is_drawn:
+			continue
+		var feet := drawn_at(id)
 		var points := Geometry3D.get_closest_points_between_segments(
 			from, from + direction * length, feet, feet + Vector3.UP * HEIGHT
 		)
@@ -264,6 +300,7 @@ func _apply_command_status(body: Dictionary) -> void:
 func _apply_static(body: Dictionary) -> void:
 	island_radius = body["island_radius"]
 	places = body["places"]
+	era = body.get("era", {}).get("id", "")
 	_who.clear()
 	for entry: Dictionary in body["villagers"]:
 		_who[entry["id"]] = entry
@@ -287,7 +324,14 @@ func _apply_snapshot(body: Dictionary, message_tick: int) -> void:
 		# Slide on from where they're drawn, so an early snapshot can't jerk them.
 		villager.from = position_of(id) if slides and not is_new else to
 		villager.to = to
+		villager.is_put = not slides or is_new
 		villager.activity = entry["activity"]
+		villager.place = _word(entry, "place")
+		villager.doing = _word(entry, "doing")
+		villager.gesture = _word(entry, "gesture")
+		villager.carrying = _word(entry, "carrying")
+		villager.trade = _word(entry, "trade")
+		villager.is_inside = entry.get("inside", false)
 		villager.needs = entry["needs"]
 	for id: String in villagers.keys():
 		if id not in present:
@@ -295,6 +339,7 @@ func _apply_snapshot(body: Dictionary, message_tick: int) -> void:
 	stores = body.get("stores", {})
 	resources = body.get("resources", {})
 	projects = body.get("projects", [])
+	era = body.get("era", {}).get("id", era)
 	fields = {}
 	for field: Dictionary in body.get("fields", []):
 		fields[field["place"]] = field["state"]
@@ -304,7 +349,10 @@ func _apply_snapshot(body: Dictionary, message_tick: int) -> void:
 	snapshot_version += 1
 	requests = body.get("requests", [])
 	time_text = body["time_text"]
+	weather = body.get("weather", {})
+	minute_of_day = int(body.get("minute_of_day", -1))
 	_apply_speed(body["speed"])
+	_slide_ticks = message_tick - tick if slides else 1
 	tick = message_tick
 	_slide_seconds = clampf(_since_snapshot, MIN_SLIDE_SECONDS, MAX_SLIDE_SECONDS)
 	_since_snapshot = 0.0
@@ -335,3 +383,10 @@ func _introduce(id: String) -> void:
 	var entry: Dictionary = _who.get(id, {})
 	villagers[id].name = entry.get("name", id)
 	villagers[id].family = entry.get("family", "")
+	villagers[id].looks = entry.get("looks", {})
+
+
+## A word that may be null or left out.
+static func _word(entry: Dictionary, field: String) -> String:
+	var word: Variant = entry.get(field)
+	return word if word is String else ""

@@ -4,7 +4,10 @@ extends Node3D
 
 const PlacedModel := preload("res://client/placed_model.gd")
 
-const TREES := 18
+const TREES := 14
+## Big oaks grow into each other, and from above that's one dark ball.
+const OAK := "old_oak"
+const MOST_OAKS := 4
 const BUSHES := 7
 ## How far apart trunks are, and how far a bush is from anything, in metres.
 const TREE_ROOM := 2.3
@@ -30,10 +33,16 @@ var _size := AABB()
 func _init(id: String, radius: float, about: Dictionary, load_model: Callable) -> void:
 	_random.seed = id.hash()
 	_amount = about.get("amount", 0.0)
+	var kinds: Array = about["trees"].duplicate()
+	var oaks := 0
 	for tree in TREES:
 		var spot := _free_spot(radius - EDGE, TREE_ROOM)
 		if spot.is_finite():
-			_trees.append(_plant(_pick(about["trees"]), spot, TREE_SWAYS, load_model))
+			var file := _pick(kinds)
+			_trees.append(_plant(file, spot, TREE_SWAYS, load_model))
+			oaks += int(file == OAK)
+			if oaks == MOST_OAKS and kinds.size() > 1:
+				kinds.erase(OAK)
 			_stumps.append(_plant(_pick(about["stumps"]), spot, 0.0, load_model))
 	for bush in BUSHES:
 		var spot := _free_spot(radius - EDGE, BUSH_ROOM)

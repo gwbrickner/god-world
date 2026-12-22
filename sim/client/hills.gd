@@ -5,8 +5,10 @@ extends RefCounted
 
 ## How high the sea is that the app draws.
 const SEA_LEVEL := -0.6
-## A place on the shore stands this high: its sand is thin, and has to lie on the ground.
-const SHORE_PLACE := SEA_LEVEL + 0.04
+## A place on the shore stands this much above it, and one with sand higher: that's thin, and
+## has to lie on the ground.
+const SHORE_PLACE := 0.01
+const SAND_PLACE := 0.08
 
 ## The sea is one flat depth in the message, which would give the island a coast of steps. So
 ## here the ground runs down into it, this much for each metre from the island's edge. It's so
@@ -19,13 +21,17 @@ const MARGIN := 5
 ## The mesh is this many times finer than the sim's grid.
 const FINER := 2
 
-## Around a place on the shore the ground lies just above the sea, and outward from its
-## waterline it runs down into it.
-const DRY := 0.02
-const BAY_SLOPE := 0.15
+## Around a place on the shore the ground lies just above the sea. Close to its waterline it
+## slopes evenly on both sides, or the grid would show in the water's edge. Farther out it's
+## steeper.
+const BEACH := 1.6
+const BEACH_SLOPE := 0.04
+const BAY_SLOPE := 0.2
 const BAY_BLEND := 4.0
-## How much wider a bay gets for each metre outward.
-const BAY_WIDENS := 0.35
+## How much wider a bay gets for each metre outward, and how much more with each of them, so
+## that the land beside it ends round.
+const BAY_WIDENS := 0.3
+const BAY_ROUNDS := 0.07
 ## Farther out than this is only sea.
 const BAY_REACH := 24.0
 
@@ -168,14 +174,16 @@ func _cut(bay: Bay) -> void:
 		var i := row * _fine_size + column
 		var way := Vector2(column - half, row - half) * _fine_cell - bay.at
 		var along := way.dot(bay.out)
-		var wide := bay.half + maxf(along - bay.line, 0.0) * BAY_WIDENS
+		var past := maxf(along - bay.line, 0.0)
+		var wide := bay.half + past * BAY_WIDENS + past * past * BAY_ROUNDS
 		var beyond := Vector2(
 			maxf(absf(way.dot(bay.out.orthogonal())) - wide, 0.0), maxf(-along - bay.inland, 0.0)
 		)
 		var share := 1.0 - smoothstep(0.0, BAY_BLEND, beyond.length())
 		if share <= 0.0:
 			continue
-		var low := SEA_LEVEL + clampf((bay.line - along) * BAY_SLOPE, DEEPEST - SEA_LEVEL, DRY)
+		var up := clampf(bay.line - along, -BEACH, BEACH) * BEACH_SLOPE
+		var low := maxf(SEA_LEVEL + up - maxf(past - BEACH, 0.0) * BAY_SLOPE, DEEPEST)
 		_fine[i] = minf(_fine[i], lerpf(_fine[i], low, share))
 
 
