@@ -59,7 +59,8 @@
     "geese",
     "belongings",
     "debts",
-    "wealth"
+    "wealth",
+    "newcomers"
   ],
   "properties": {
     "id": {
@@ -3221,6 +3222,85 @@
           "minimum": 1,
           "maximum": 100,
           "description": "times the middle household: from there on they give some away in winter"
+        }
+      }
+    },
+    "newcomers": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "on",
+        "base_chance",
+        "need_factor",
+        "min_days",
+        "min_food_days",
+        "ages",
+        "most",
+        "looked_at_by",
+        "surnames"
+      ],
+      "description": "phase 7.5 (#356, decision 0051): now and then a boat brings strangers, mostly when young people have nobody to marry. Placeholders.",
+      "properties": {
+        "on": {
+          "type": "boolean"
+        },
+        "base_chance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "of a boat, each season"
+        },
+        "need_factor": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "and this times the share of single people who could marry nobody"
+        },
+        "min_days": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000,
+          "description": "between two boats"
+        },
+        "min_food_days": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "no boat with less food than for this many days"
+        },
+        "ages": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "integer",
+            "minimum": 18,
+            "maximum": 80
+          },
+          "description": "from and to"
+        },
+        "most": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10,
+          "description": "in one boat"
+        },
+        "looked_at_by": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "how many come to look"
+        },
+        "surnames": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 500,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Z][a-z]+$",
+            "maxLength": 20
+          }
         }
       }
     }
