@@ -7,6 +7,7 @@ const JOB_ICONS = {
   fisher: "fish",
   gatherer: "basket",
   healer: "heart",
+  scholar: "book",
   "stone cutter": "pick",
   toolmaker: "anvil",
   woodcutter: "axe",

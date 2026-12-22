@@ -272,5 +272,4 @@ def test_the_medieval_tree_is_whole():
     assert len(techs) == 30 and all(t["era"] == "medieval" for t in techs.values())
     key = json.loads((REPO_ROOT / "content/eras/medieval.json").read_text())["key_techs"]
     assert set(key) <= set(techs)
-    # Every tech can be learned by somebody, but counting and writing wait for the scholar job (#272).
-    assert [tid for tid, t in sorted(techs.items()) if not t["learned_by"]["jobs"]] == ["counting", "writing"]
+    assert [tid for tid, t in sorted(techs.items()) if not t["learned_by"]["jobs"]] == [], "someone can learn every one"
