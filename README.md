@@ -98,6 +98,10 @@ A married couple can have a child (`sim/births.gd`, the numbers are `births` in 
 
 For now nothing changes families: the first families come from `content/villagers/`, and a world saved before that gets them when it loads. The brain and the inspector's details get everyone's family as `kin` (`sim/families.gd`).
 
+### Fields
+
+A field is a building (`content/buildings/field.json`) that grows food through the year (`sim/farming.gd`, the numbers are `farming` in the config). Farmers plant it in spring, tend it for an hour a day in summer and bring in the harvest in autumn. What isn't harvested by winter is lost, and a crop that nobody tends gives half. `harvest` is what one well-tended field gives in a year. The morning hand-out makes one farmer for every 3 fields while the stores hold less than `food_days` of food for everyone, or when a crop is already in the ground. Villagers can ask for a field when food is short and there's less than one for every 3 of them.
+
 ### While you were away
 
 The world keeps a chronicle (`sim/chronicle.gd`): one line for each talk with a known subject, finished building, and request that you answered or that got made, up to the newest 200. When a client says in its `hello` that it last saw a tick more than 6 game hours back, the sim asks the brain for a recap of what's in there since then (`sim/recaps.gd`), and sends the few sentences to that client only. Only one is written at a time. Without a brain there's no recap. The panel will show it with #254.

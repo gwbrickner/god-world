@@ -26,9 +26,10 @@
         "gather",
         "build",
         "craft",
-        "think"
+        "think",
+        "farm"
       ],
-      "description": "gather: bring in `items` from places that give them; build: work on open projects; craft: make `recipes` at a building that has them; think: a scholar, who thinks up ideas for the request board (decision 0034)"
+      "description": "gather: bring in `items` from places that give them; build: work on open projects; craft: make `recipes` at a building that has them; think: a scholar, who thinks up ideas for the request board (decision 0034); farm: plant, tend and harvest fields (decision 0042)"
     },
     "items": {
       "type": "array",

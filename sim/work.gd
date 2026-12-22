@@ -6,6 +6,7 @@ const Ageing := preload("res://ageing.gd")
 const Construction := preload("res://construction.gd")
 const Crafting := preload("res://crafting.gd")
 const Families := preload("res://families.gd")
+const Farming := preload("res://farming.gd")
 const Gathering := preload("res://gathering.gd")
 const Items := preload("res://items.gd")
 const Jobs := preload("res://jobs.gd")
@@ -21,7 +22,6 @@ var _hours: Dictionary
 var _start := 0
 var _end := 0
 var _meal := 0
-var _stock_targets: Dictionary
 var _ageing: Ageing
 var _idea_times: Array[int] = []  # minutes of the day
 
@@ -32,7 +32,6 @@ func _init(config: Dictionary) -> void:
 	_start = _minute(_hours["start"])
 	_end = _minute(_hours["end"])
 	_meal = _minute(_hours["meal"])
-	_stock_targets = config["economy"]["stock_targets"]
 	_ageing = Ageing.new(config)
 	_jobs = Jobs.new(config, _end - _start)
 	_idea_times = Thinking.times(int(config["thinking"]["scholar_extra_thoughts"]), _start, _end)
@@ -69,6 +68,8 @@ func hand_out_jobs(world: RefCounted) -> void:
 ## follow a parent around.
 func _job_to_help_with(villager: Villager, world: RefCounted) -> String:
 	for parent: Villager in Families.parents_of(villager, world):
+		if parent.job == Jobs.farmer() and not parent.job.is_empty():
+			return parent.job
 		if not Jobs.items(parent.job).is_empty() or not Jobs.recipes(parent.job).is_empty():
 			return parent.job
 	return ""
@@ -156,6 +157,8 @@ func _go_on(villager: Villager, world: RefCounted) -> bool:
 		return Construction.step(villager, task, not is_time(world), false, world)
 	if task["id"] == Crafting.CRAFT:
 		return Crafting.step(villager, task, not is_time(world), world)
+	if task["id"] == Farming.FARM:
+		return world.farming.step_work(villager, task, not is_time(world), world)
 	if task["id"] == Thinking.THINK:
 		return Thinking.step(villager, task, not is_time(world), world)
 	if task["id"] == Tools.FETCH:
@@ -181,15 +184,19 @@ func _next_task(villager: Villager, world: RefCounted) -> Dictionary:
 		var site := Construction.task_for(villager, world)
 		if not site.is_empty():
 			return site
+	if villager.job == Jobs.farmer():
+		var field: Dictionary = world.farming.task_for(villager, world)
+		if not field.is_empty():
+			return field
 	var task := _task_for(Jobs.items(villager.job), villager, world)
-	return _task_for(_stock_targets.keys(), villager, world) if task.is_empty() else task
+	return _task_for(world.stores.wanted(), villager, world) if task.is_empty() else task
 
 
 ## Whether the stores will have less than the village wants of what it makes.
 func _is_wanted(recipe: String, villager: Villager, world: RefCounted) -> bool:
 	return Crafting.recipe(recipe)["outputs"].keys().any(
 		func(item: String) -> bool:
-			return _expected(item, villager, world) < _stock_targets.get(item, 0)
+			return _expected(item, villager, world) < world.stores.target(item, world)
 	)
 
 
@@ -197,12 +204,14 @@ func _task_for(items: Array, villager: Villager, world: RefCounted) -> Dictionar
 	var best := {}
 	var lowest := INF
 	for item: String in items:
-		if item not in _stock_targets:
+		if item not in world.stores.wanted():
 			continue
 		var spot := _nearest_spot(item, villager, world)
 		if spot == null:
 			continue
-		var share: float = float(_expected(item, villager, world)) / _stock_targets[item]
+		var share: float = (
+			float(_expected(item, villager, world)) / world.stores.target(item, world)
+		)
 		if item in villager.carrying:
 			share = -INF
 		if share < lowest:

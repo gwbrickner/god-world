@@ -1,0 +1,24 @@
+{
+  "id": "field",
+  "label": "field",
+  "era": "medieval",
+  "requires_tech": [],
+  "cost": {
+    "wood": 10
+  },
+  "build_hours": 12,
+  "workers": 2,
+  "footprint": {
+    "w": 8,
+    "d": 6
+  },
+  "stages": [
+    "cleared ground",
+    "fence",
+    "turned soil"
+  ],
+  "place": {
+    "provides": [],
+    "grows": "food"
+  }
+}

@@ -5,6 +5,7 @@ extends RefCounted
 const Construction := preload("res://construction.gd")
 const Crafting := preload("res://crafting.gd")
 const Families := preload("res://families.gd")
+const Farming := preload("res://farming.gd")
 const Gathering := preload("res://gathering.gd")
 const Goals := preload("res://goals.gd")
 const Households := preload("res://households.gd")
@@ -82,6 +83,9 @@ static func snapshot(world: RefCounted, speed: Speed) -> Dictionary:
 	var requests: Array = world.requests.describe(world)
 	if not requests.is_empty():
 		body["requests"] = requests
+	var fields := Farming.describe(world)
+	if not fields.is_empty():
+		body["fields"] = fields
 	var houses := Households.describe(world)
 	if not houses.is_empty():
 		body["houses"] = houses
@@ -231,16 +235,23 @@ static func _goal_text(villager: Villager, world: RefCounted) -> String:
 
 static func _duty_text(villager: Villager, world: RefCounted) -> String:
 	if villager.order.is_empty():
-		if villager.task["id"] == Construction.BUILD:
-			return _building_text(villager, villager.task, world)
-		if villager.task["id"] == Crafting.CRAFT:
-			return _crafting_text(villager, villager.task, world)
-		if villager.task["id"] == Thinking.THINK:
-			return _thinking_text(villager, world)
-		if villager.task["id"] == Tools.FETCH:
-			return "fetching a tool from %s" % place_text(villager.task["target"], world)
-		return _gathering_text(villager, villager.task, world)
+		return _task_text(villager, world)
 	return "%s (ordered)" % _order_text(villager, world)
+
+
+static func _task_text(villager: Villager, world: RefCounted) -> String:
+	match villager.task["id"]:
+		Construction.BUILD:
+			return _building_text(villager, villager.task, world)
+		Crafting.CRAFT:
+			return _crafting_text(villager, villager.task, world)
+		Farming.FARM:
+			return _farming_text(villager, world)
+		Thinking.THINK:
+			return _thinking_text(villager, world)
+		Tools.FETCH:
+			return "fetching a tool from %s" % place_text(villager.task["target"], world)
+	return _gathering_text(villager, villager.task, world)
 
 
 static func _order_text(villager: Villager, world: RefCounted) -> String:
@@ -268,6 +279,18 @@ static func _gathering_text(villager: Villager, task: Dictionary, world: RefCoun
 		return "gathering %s at %s" % [spot.resource["item"], place_text(spot.id, world)]
 	var where := place_text(villager.destination, world)
 	if villager.destination == spot.id or villager.carrying.is_empty():
+		return "going to %s" % where
+	return "carrying %s to %s" % [_goods_text(villager), where]
+
+
+## "going to the field", then "harvesting at the field", then "carrying 5 baskets of food to
+## the food store".
+static func _farming_text(villager: Villager, world: RefCounted) -> String:
+	if not villager.is_walking():
+		var field: Place = world.entities[villager.task["target"]]
+		return "%s at %s" % [Farming.doing_text(field), place_text(field.id, world)]
+	var where := place_text(villager.destination, world)
+	if villager.carrying.is_empty():
 		return "going to %s" % where
 	return "carrying %s to %s" % [_goods_text(villager), where]
 

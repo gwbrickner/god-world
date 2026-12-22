@@ -13,7 +13,7 @@ func before_each() -> void:
 	super()
 	_listeners.clear()  # only one can hand out request ids
 	var config := Content.load_object("config", "world")
-	_listeners.append(Ideas.new(_world, Thoughts.new(_brain, config), config))
+	_listeners.append(Ideas.new(_world, Thoughts.new(_brain, config)))
 
 
 func _scholars() -> Array:
@@ -100,7 +100,8 @@ func test_the_request_says_what_is_wrong_and_what_is_known() -> void:
 	var request: Dictionary = _requests()[0]
 	assert_eq([request["villager"]["id"], request["depth"]], ["mira", "deep"])
 	var idea: Dictionary = request["idea"]
-	assert_has(idea["problems"], "There's no workshop, so nobody can make tools")
+	assert_has(idea["problems"], "Every house has a family in it, and none is free")
+	assert_lte(idea["problems"].size(), 4)
 	var known := "\n".join(idea["known"])
 	for line: String in ["buildings and places: ", "items: ", "on the board: A boat"]:
 		assert_string_contains(known, line)

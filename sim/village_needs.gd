@@ -5,26 +5,32 @@ extends RefCounted
 
 const Construction := preload("res://construction.gd")
 const Crafting := preload("res://crafting.gd")
+const Farming := preload("res://farming.gd")
 const Items := preload("res://items.gd")
 const Messages := preload("res://client_messages.gd")
 const Place := preload("res://place.gd")
 
 ## The most lines a request can have.
-const MAX_LINES := 4
+const MAX_LINES := 5
 
 ## A spot this far from the nearest store counts as far, in meters. A placeholder.
 const FAR := 40.0
 
+## Nobody asks for another field while there's one for so many villagers. A placeholder too.
+const VILLAGERS_PER_FIELD := 3
 
-## `offered` are building ids, `stock_targets` is from content/config/world.json.
-static func lines(offered: Array, stock_targets: Dictionary, world: RefCounted) -> Array:
+
+## `offered` are building ids.
+static func lines(offered: Array, world: RefCounted) -> Array:
 	var found := []
 	for id: String in offered:
 		var becomes: Dictionary = Construction.kind(id)["place"]
 		if becomes.get("stores", false):
-			found.append(_far_goods(stock_targets, world))
+			found.append(_far_goods(world))
 		if becomes.get("spoil_factor", 1.0) < 1.0:
 			found.append(_spoiling(id, world))
+		if "grows" in becomes:
+			found.append(_short_of_food(id, world))
 		if "sleep" in becomes["provides"]:
 			found.append(_full_houses(world))
 		for recipe: String in becomes.get("recipes", []):
@@ -34,19 +40,20 @@ static func lines(offered: Array, stock_targets: Dictionary, world: RefCounted) 
 
 ## Of what the village has more than enough of, the item it has most of for what it
 ## wants, if everyone carries it a long way.
-static func _far_goods(stock_targets: Dictionary, world: RefCounted) -> String:
+static func _far_goods(world: RefCounted) -> String:
 	var line := ""
 	var most := 1.0
 	for spot: Place in world.entities_of("place"):
-		if not spot.has_some() or spot.resource["item"] not in stock_targets:
+		if not spot.has_some() or spot.resource["item"] not in world.stores.wanted():
 			continue
 		var item: String = spot.resource["item"]
 		var store := _nearest_store(spot, world)
 		if store == null or store.position.distance_to(spot.position) <= FAR:
 			continue
 		var count: int = store.stock.get(item, 0)
-		if float(count) / stock_targets[item] > most:
-			most = float(count) / stock_targets[item]
+		var share: float = count / world.stores.target(item, world)
+		if share > most:
+			most = share
 			line = (
 				"There are plenty of %s (%d), but the nearest store, %s, is a long walk from %s"
 				% [
@@ -84,6 +91,24 @@ static func _spoiling(id: String, world: RefCounted) -> String:
 	if is_kept or not has_food:
 		return ""
 	return "Food in the stores spoils, and there's no %s" % Construction.kind(id)["label"]
+
+
+## Only while there are few fields for so many people.
+static func _short_of_food(id: String, world: RefCounted) -> String:
+	var fields := Farming.fields(world).size()
+	if not world.farming.is_food_short(world):
+		return ""
+	if fields * VILLAGERS_PER_FIELD >= world.entities_of("villager").size():
+		return ""
+	var label: String = Construction.kind(id)["label"]
+	var days := floori(world.farming.days_of_food(world))
+	var have := "there's no %s" % label
+	if fields > 0:
+		have = "there's only %d %s%s" % [fields, label, "" if fields == 1 else "s"]
+	return (
+		"The stores hold food for %d day%s, and %s to grow more"
+		% [days, "" if days == 1 else "s", have]
+	)
 
 
 static func _full_houses(world: RefCounted) -> String:

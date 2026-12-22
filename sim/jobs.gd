@@ -12,11 +12,11 @@ const Villager := preload("res://villager.gd")
 
 const GATHER := "gather"
 const BUILD := "build"
+const FARM := "farm"
 const THINK := "think"
 
 static var _all: Dictionary[String, Dictionary] = {}
 
-var _stock_targets: Dictionary
 var _work_minutes := 0
 var _max_builder_share := 0.0
 var _villagers_per_scholar := 0
@@ -25,7 +25,6 @@ var _villagers_per_scholar := 0
 ## Takes the parsed content/config/world.json. `work_minutes` is how long a working day is.
 func _init(config: Dictionary, work_minutes: int) -> void:
 	var economy: Dictionary = config["economy"]
-	_stock_targets = economy["stock_targets"]
 	_max_builder_share = economy["max_builder_share"]
 	_work_minutes = work_minutes
 	_villagers_per_scholar = int(config["thinking"]["villagers_per_scholar"])
@@ -60,6 +59,11 @@ static func builder() -> String:
 	return _of_kind(BUILD)
 
 
+## The job of working the fields, or "".
+static func farmer() -> String:
+	return _of_kind(FARM)
+
+
 ## The job of thinking up ideas, or "".
 static func scholar() -> String:
 	return _of_kind(THINK)
@@ -83,12 +87,14 @@ func hand_out(workers: Array, world: RefCounted) -> void:
 	for item: String in wanted:
 		stock[item] = stock.get(item, 0) - wanted[item]
 	var builders := _builders_needed(workers, world)
+	var farmers := mini(world.farming.farmers_needed(world), workers.size() / 2)
 	var scholars: int = world.entities_of("villager").size() / _villagers_per_scholar
 	var free := []
 	for villager: Villager in workers:
 		if villager.has_fixed_job or villager.job_day == today:
 			_count_on(villager.job, stock, world)
 			builders -= int(villager.job == builder())
+			farmers -= int(villager.job == farmer())
 			scholars -= int(villager.job == scholar())
 		else:
 			free.append(villager)
@@ -97,8 +103,11 @@ func hand_out(workers: Array, world: RefCounted) -> void:
 	var needed := []
 	needed.resize(clampi(scholars, 0, free.size()))
 	needed.fill(scholar())
-	for i in free.size() - needed.size():
-		var job := builder() if i < builders else _most_needed(stock, world)
+	var fixed := needed.size()
+	for i in free.size() - fixed:
+		var job := builder()
+		if i >= maxi(builders, 0):
+			job = farmer() if i < maxi(builders, 0) + farmers else _most_needed(stock, world)
 		if not job.is_empty():
 			_count_on(job, stock, world)
 		needed.append(job)
@@ -120,32 +129,32 @@ func _most_needed(stock: Dictionary, world: RefCounted) -> String:
 	var lowest := INF
 	for id: String in _jobs():
 		var item := _lowest_item(id, stock, world)
-		if not item.is_empty() and _share(item, stock) < lowest:
+		if not item.is_empty() and _share(item, stock, world) < lowest:
 			best = id
-			lowest = _share(item, stock)
+			lowest = _share(item, stock, world)
 	return best
 
 
 func _lowest_item(job: String, stock: Dictionary, world: RefCounted) -> String:
 	var best := ""
 	for item: String in items(job):
-		if item not in _stock_targets or _minutes_per_unit(item, world) == 0:
+		if item not in world.stores.wanted() or _minutes_per_unit(item, world) == 0:
 			continue
-		if best.is_empty() or _share(item, stock) < _share(best, stock):
+		if best.is_empty() or _share(item, stock, world) < _share(best, stock, world):
 			best = item
 	for recipe: String in recipes(job):
 		var item: String = Crafting.recipe(recipe)["outputs"].keys()[0]
-		if item not in _stock_targets or Crafting.shops(recipe, world).is_empty():
+		if item not in world.stores.wanted() or Crafting.shops(recipe, world).is_empty():
 			continue
 		if Crafting.batches(recipe, stock) == 0:
 			continue
-		if best.is_empty() or _share(item, stock) < _share(best, stock):
+		if best.is_empty() or _share(item, stock, world) < _share(best, stock, world):
 			best = item
 	return best
 
 
-func _share(item: String, stock: Dictionary) -> float:
-	return float(stock.get(item, 0)) / _stock_targets[item]
+func _share(item: String, stock: Dictionary, world: RefCounted) -> float:
+	return float(stock.get(item, 0)) / world.stores.target(item, world)
 
 
 ## Adds what someone with this job can bring in today.
