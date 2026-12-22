@@ -141,7 +141,7 @@ A failed nightly backup sends a phone push. To put one back, run `infra/restore-
 
 ## Weekly usage limit
 
-Decision 0029: an agent stops at 80% of its account's weekly usage. Each agent sets its own status line once:
+Decision 0029: an agent stops at 95% of its account's weekly usage (it was 80 until decision 0055). Each agent sets its own status line once:
 
 ```sh
 cp ~/god-world/infra/usage-snapshot.sh ~/.local/bin/godworld-usage-snapshot

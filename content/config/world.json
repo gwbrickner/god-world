@@ -420,5 +420,15 @@
       "storm": 0,
       "snow": 0.5
     }
+  },
+  "ground": {
+    "hills": 400,
+    "hill_size": 30,
+    "level_radius": 14,
+    "beach": 8,
+    "per_walk": 3,
+    "fade_per_day": 0.03,
+    "high_from": 120,
+    "field_room": 12
   }
 }

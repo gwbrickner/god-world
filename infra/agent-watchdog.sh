@@ -30,7 +30,7 @@ for lock in "$LOCKS/$USER" "$HOME/.godworld-agent-stop"; do
   fi
 done
 
-# Graeson's rule: no work once this account has used 80% of its week. Unknown
+# Graeson's rule: no work once this account has used 95% of its week. Unknown
 # (no snapshot yet) doesn't block, so a first start still works.
 usage_status=0
 usage="$("$REPO/infra/usage-check.sh")" || usage_status=$?
