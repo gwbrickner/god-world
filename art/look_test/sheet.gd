@@ -162,6 +162,8 @@ const FILES: Array[String] = [
 	"res://sheet_shore.json",
 	"res://sheet_items.json",
 	"res://sheet_moves.json",
+	"res://sheet_gestures.json",
+	"res://sheet_fire.json",
 ]
 
 var _sheets := _all_sheets()
@@ -215,6 +217,10 @@ func _ready() -> void:
 		_show_tile(_sheets.values()[0][1][0])
 
 
+func look_is_dark() -> bool:
+	return _argument(LOOK_ARG, "").ends_with("night")
+
+
 func _argument(name_part: String, fallback: String) -> String:
 	for argument in OS.get_cmdline_user_args():
 		if argument.begins_with(name_part):
@@ -249,6 +255,8 @@ func _show_tile(tile: Array) -> void:
 				model = Scaffolding.put(
 					_models, about, _box_of(thing), thing["scaffold"], thing["upper"]
 				)
+			elif thing.has("pair"):
+				model = _pair(thing, spot)
 			elif thing.has("animal"):
 				model = _animals.place(_stage, thing["animal"], spot, thing["turn"])
 			else:
@@ -257,6 +265,12 @@ func _show_tile(tile: Array) -> void:
 			var at := Vector2(thing[1][0], thing[1][1])
 			model = _models.place(_stage, thing[0], Vector3(at.x, 0.0, at.y), thing[2])
 			parts = thing[3]
+			if thing[0] == "open_fire":
+				var fire := Fire.new(_palette)
+				fire.bright = 2.2 if look_is_dark() else 1.0
+				model.add_child(fire)
+				fire.show_state(parts[-1])
+				parts = []
 		for mesh: MeshInstance3D in ModelSet.meshes(model):
 			# This one level, however far the camera stands.
 			mesh.visibility_range_begin = 0.0
@@ -306,6 +320,26 @@ func _take(sheet: String) -> void:
 		)
 	page.save_jpg(ProjectSettings.globalize_path("res://shots/sheet_%s.jpg" % sheet), 0.85)
 	get_tree().quit()
+
+
+## Two people who make a gesture together, as far apart as they should be for it.
+func _pair(thing: Dictionary, spot: Vector3) -> Node3D:
+	var both := Node3D.new()
+	_stage.add_child(both)
+	both.position = spot
+	both.rotation_degrees.y = thing["turn"]
+	var models: Array[Node3D] = []
+	for i in 2:
+		models.append(_people.place(both, thing["pair"][i], Vector3(0.0, 0.0, i * 0.5)))
+	var places := _people.gestures.places(thing["gesture"], models[0], models[1])
+	for i in 2:
+		models[i].position = places[i][0]
+		models[i].rotation_degrees.y = places[i][1]
+	for i in 2:
+		var word: String = thing["gesture"] if i == 0 else thing.get("answers", thing["gesture"])
+		var body: String = thing["pair"][i].get("size", "adult")
+		_people.gestures.play(models[i], word, body, models[1 - i], thing["gesture_at"])
+	return both
 
 
 ## All of a building, also the parts that aren't there yet.

@@ -18,6 +18,7 @@ MODELS = REPO_ROOT / "art" / "look_test" / "models"
 PALETTE = REPO_ROOT / "art" / "look_test" / "palette.json"
 PEOPLE = json.loads((REPO_ROOT / "art" / "look_test" / "people.json").read_text(encoding="utf-8"))
 MOVES = json.loads((REPO_ROOT / "art" / "look_test" / "moves.json").read_text(encoding="utf-8"))
+GESTURES = json.loads((REPO_ROOT / "art" / "look_test" / "gestures.json").read_text(encoding="utf-8"))
 ANIMAL_MOVES = json.loads((REPO_ROOT / "art" / "look_test" / "animal_moves.json").read_text(encoding="utf-8"))
 KNOWN = json.loads((MODELS / "models.json").read_text(encoding="utf-8"))
 FILES = sorted(MODELS.glob("*.glb"))
@@ -216,6 +217,10 @@ def test_every_trade_has_its_parts():
 # What a villager can be doing: the words in issue 382, and no others.
 DOING = """walk carry chop dig gather fish plant harvest build craft tend talk think eat sit sleep
 rest_ill mourn celebrate play""".split()
+# The words of issue 444 on top.
+DOING += "dance feed lead_animal warm_up hold_baby teach shovel_snow".split()
+DOING += "run walk_cane limp walk_tired walk_grumpy".split()
+DOING += "comb_beach fetch_water row".split()
 
 
 # What they do when the game says a word that nobody knows here.
@@ -226,6 +231,12 @@ def test_every_doing_has_a_movement():
     assert list(MOVES) == [*DOING, QUIET]
 
 
+def test_only_grown_ups_hold_a_baby():
+    assert [doing for doing, move in MOVES.items() if move.get("grown")] == ["hold_baby"]
+    for size in ("child", "small_child"):
+        assert "baby_lod0" not in Model(MODELS / f"{size}.glb").meshes
+
+
 def test_everyone_has_what_the_work_needs():
     """Nobody works with an empty hand. The smallest ones only play, eat and gather."""
     small = {"play", "eat", "gather"}
@@ -233,6 +244,8 @@ def test_everyone_has_what_the_work_needs():
         parts = {re.sub(r"_lod\d$", "", name) for name in Model(MODELS / f"{size}.glb").meshes}
         for doing, move in MOVES.items():
             if (doing == "play" and size in ("adult", "elder")) or (size == "small_child" and doing not in small):
+                continue
+            if move.get("grown") and "child" in size:
                 continue
             assert move["with"] in parts | {"none", "load"} if "with" in move else True, f"{size} {doing}"
 
@@ -250,11 +263,12 @@ def test_movement(doing):
         "bareheaded",
         "eyes_shut",
         "misses",
+        "grown",
         "moments",
     }
     assert 0.5 <= move["seconds"] <= 8.0
     assert move["based"] in PEOPLE["poses"]
-    assert 0.3 <= move.get("away", 0.5) <= 1.2
+    assert 0.3 <= move.get("away", 0.5) <= 1.3
     assert move.get("lies", "side") in {"side", "back"}
     adult = Model(MODELS / "adult.glb")
     child = Model(MODELS / "child.glb")
@@ -271,6 +285,49 @@ def check_moments(bones: dict) -> None:
         assert when == sorted(set(when)) and when[0] >= 0 and when[-1] <= 1
         assert len({len(how) if isinstance(how, list) else 0 for _, how, *_ in moments}) == 1
         assert all(len(moment) == 2 or moment[2] in {"even", "fast", "slow"} for moment in moments)
+
+
+# The game's words for gestures: issue 382.
+GESTURE_WORDS = (
+    "wave nod shake_head laugh shrug point argue hug hold_hands propose kiss look_up cheer duck sulk "
+    "shiver cough wipe_brow yawn stumble"
+).split()
+
+
+def test_every_gesture_is_there():
+    assert list(GESTURES) == GESTURE_WORDS
+
+
+def test_kiss_and_propose_are_not_for_children():
+    """gesture_checks.gd tries that they're refused, by a child and with one."""
+    assert {word for word, gesture in GESTURES.items() if gesture.get("grown")} == {"kiss", "propose"}
+
+
+def test_no_picture_shows_them_with_a_child():
+    for path in (REPO_ROOT / "art" / "look_test").glob("sheet_*.json"):
+        for _, tiles in json.loads(path.read_text(encoding="utf-8")).values():
+            for thing in (thing for tile in tiles for thing in tile[3] if isinstance(thing, dict)):
+                if GESTURES.get(thing.get("gesture"), {}).get("grown"):
+                    assert all("child" not in who.get("size", "adult") for who in thing["pair"]), path.name
+
+
+@pytest.mark.parametrize("word", GESTURE_WORDS)
+def test_gestures(word):
+    gesture = GESTURES[word]
+    legs = {"up", "down", "turn", "leg_left", "leg_right"}
+    known = {"seconds", "starts", "hands", "whole", "pair", "apart", "eyes_shut", "grown", "moments"}
+    assert set(gesture) <= known
+    assert 1.0 <= gesture["seconds"] <= 4.0
+    assert gesture["hands"] in {0, 1, 2}
+    assert gesture.get("pair", "face") in {"face", "side"}
+    assert ("pair" in gesture) == ("apart" in gesture)
+    moved = set(gesture["moments"])
+    assert moved <= legs | {"left_hand", "right_hand"} | set(Model(MODELS / "adult.glb").spots)
+    # The legs only move in the ones that say so: the others also work while somebody walks.
+    assert gesture.get("whole", False) == bool(moved & legs)
+    if gesture["hands"] == 1:
+        assert not any("left" in bone for bone in moved), "it's written for the right hand"
+    check_moments(gesture["moments"])
 
 
 # What every animal can do, and what only one kind does: issue 444.

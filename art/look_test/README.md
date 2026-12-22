@@ -13,8 +13,10 @@ people who are all busy with something.
 ## Everyone at work
 
 Double-click `moves.cmd` to see everything villagers do, at once, and some of them walking
-round the others, with the animals in front. A goes closer to the animals, and Esc ends it.
-`shots/sheet_moves.jpg` and `shots/sheet_animal_moves.jpg` have a few moments of each.
+round the others, with the animals in front. A goes closer to the animals, G shows the gestures, and
+Esc ends it. `shots/sheet_moves.jpg`, `shots/sheet_more_moves.jpg`,
+`shots/sheet_walks.jpg`, `shots/sheet_gestures.jpg` and `shots/sheet_animal_moves.jpg`
+have a few moments of each.
 
 ## The slide show
 
@@ -48,8 +50,8 @@ godot --path art/look_test res://sheet.tscn -- --sheet=buildings   # shots/sheet
 ```
 
 The sheets are `buildings`, `houses`, `land`, `places`, `gather`, `dig`, `memory`, `people`,
-`people_any`, `people_at_work`, `animals`, `animal_moves`, `scaffold`,
-`shore` and `items`.
+`people_any`, `people_at_work`, `moves`, `more_moves`, `walks`, `gestures`, `pairs`, `animals`,
+`animal_moves`, `scaffold`, `fire`, `shore` and `items`.
 
 Keys: 1 to 7 change the view, S the season, W the weather, T the time of day, and Space
 steps through all of them. More arguments: `--look=winter,storm,night`,
@@ -91,7 +93,12 @@ With 30 different houses, an earlier version of this village took the same time.
 | `sheet.gd`, `sheet_*.json` | The contact sheets |
 | `first_day.gd`, `first_day.json` | The first day: the beach, the sea, the wreck, the first families and their footprints |
 | `moves.gd`, `moves.json` | What villagers do, as movements that repeat |
+| `gestures.gd`, `gestures.json` | Gestures: short, once, on top of any movement |
+| `gesture_layer.gd` | Lays a gesture over the movement, and takes it away again |
+| `gesture_checks.gd`, `gesture_show.gd` | The check of the gestures, and all of them at once |
 | `animal_moves.gd`, `animal_moves.json` | What animals do: a list for all with two legs, one for all with four, and what's special about each kind |
+| `fire.gd`, `shaders/flame.gdshader` | The flames, coals, smoke and light of the open fire |
+| `lead.gd` | The rope between somebody and the animal they lead |
 | `poser.gd` | Bends the bones, for poses and for movements |
 | `feet.gd` | Keeps feet on the ground, between two movements and on a slope |
 | `paws.gd` | The same for animals, between two movements |
@@ -167,7 +174,9 @@ Anyone can hold anything from `items.py`, whatever their trade, or wear a wreath
 
 With `doing` in place of `pose`, a villager moves. The words are the game's own (issue 382): walk,
 carry, chop, dig, gather, fish, plant, harvest, build, craft, tend, talk, think, eat, sit, sleep,
-rest_ill, mourn, celebrate and play.
+rest_ill, mourn, celebrate and play. And the ones from issue 444: dance, feed, lead_animal, warm_up,
+hold_baby, teach, shovel_snow, comb_beach, fetch_water and row. There are five more ways to walk: run,
+walk_cane, limp, walk_tired and walk_grumpy.
 
 ```gdscript
 var ann := _people.place(self, {"trade": "farmer", "doing": "plant", "start": 0.3}, Vector3.ZERO)
@@ -183,10 +192,24 @@ _people.moves.play(ann, "walk", "adult")
 - `away` in `moves.json` is how far an adult stands from the middle of what they work at. Multiply
   it by `Poser.size_of` for the others.
 - The sickle, the seed bag and the bread belong to no trade: harvest, plant and eat bring them.
+- The shovel, the rope, the oars and the baby come the same way. After `fetch_water` they go home with
+  `{"doing": "carry", "with": "bucket"}`: any work can have `"with": "bucket"`. Only adults and
+  elders hold a baby. A child who's told to just stands.
+- `fetch_water` is for the `work` spot at the front of the well, facing it: the rope goes over the
+  rim there. `row` is for a seat in the boat, with the back to the bow, and the boat's own `oars`
+  hidden. `feed` throws to the left and in front, so the animals belong about 0.8 metres ahead.
+- `lead_animal` is a walk with one hand behind. The animal walks about a metre behind them, and
+  `Lead.tie(models, person, animal)` puts a rope between the hand and its neck. `Lead.untie(person)`
+  takes it away, and so does the animal's end.
+- `run` is for children, and for anybody who gets out of the rain. `walk_cane` brings the stick, `limp`
+  is for whoever is hurt, `walk_tired` for the evening, and `walk_grumpy` for an order they don't
+  like. All of them go without a tool, because it would be in the way of a hat. The smallest
+  children have no stick.
 - `start` is how far in they begin, from 0 to 1. Without it, it comes from where they stand, so a
   crowd isn't in step.
-- `moves.metres` says how far one round of `walk` or `carry` goes for each size. An adult's
-  own pace is 0.54 metres a second, and 0.36 with a load. `moves.pace` plays it as fast as the game
+- `moves.metres` says how far one round of any walk goes for each size. An adult's
+  own pace is 0.54 metres a second, 0.36 with a load and 0.43 with an animal. A run is 1.24, a stomp 0.58, and
+  with a cane, a limp or tired it's about 0.35. `moves.pace` plays it as fast as the game
   moves them, so their feet don't slide. It stops at twice their own pace: in fast time feet slide
   a little, but legs are never a blur.
 - On a hill, give `moves.stand_on` a function with the ground's height. Legs then get a little
@@ -202,6 +225,56 @@ needs no code. `godot --headless --path art/look_test res://moves.tscn --quit-af
 one on every body: no feet in the ground, no jump at the end, and hands that get where they should.
 It also cuts every movement off and goes on with every other one, and tries slopes and steps. What
 goes through what is for `checks/through.py`, which says at its top how to run it.
+
+## Gestures
+
+A gesture is short, plays once on top of what somebody is doing, and then they go on. The words are
+the game's (issue 382): wave, nod, shake_head, laugh, shrug, point, argue, hug, hold_hands, propose,
+kiss, look_up, cheer, duck, sulk, shiver, cough, wipe_brow, yawn and stumble.
+
+```gdscript
+_people.gestures.play(ann, "wave", "adult")
+
+# Two people: where they stand and which way they face, and then each makes it with the other.
+var places := _people.gestures.places("hug", ann, tom)   # [[place, turn], [place, turn]]
+_people.gestures.play(ann, "hug", "adult", tom)
+_people.gestures.play(tom, "hug", "elder", ann)
+```
+
+- It works while they stand, walk, sit, carry or work. A full hand stays where it is: with a tool in
+  the right hand they wave with the left, and with both hands full only the head and the back move.
+  Someone working with a tool stops for as long as it takes. Lying ill they can `cough`, `shiver`
+  and `yawn`. Asleep, nothing happens.
+- `propose`, `cheer`, `duck`, `sulk` and `stumble` use the legs, but only of somebody who stands still.
+- It may be cut off at any moment: by another gesture, by `gestures.stop` or by another movement.
+- `hug`, `kiss`, `propose` and `hold_hands` are for two, and `argue` is better with two. The game has to
+  move them to their `places` first. A child is hugged lower down. **`kiss` and `propose` are only for
+  adults and elders with each other**: with a child, `play` does nothing. When
+  one of them leaves, the other lets go. Whoever is proposed to can `nod` or `shake_head`.
+- An unknown word does nothing, and the log says so once.
+- It goes at the pace of the movement's player only when that's paused: then it waits.
+
+`gestures.json` is written like `moves.json`. `hands` says how many it needs, `whole` that it uses the
+legs, `pair` that two people stand face to `face` or `side` by side, `apart` how far, and `starts` how
+long the arms take to get there. `grown` keeps one from children. The same command as for the movements checks every gesture on every
+body: nothing jumps, feet stay on the ground, and heads aren't in each other.
+
+## An open fire
+
+```gdscript
+var model := _models.place(self, "open_fire", at)
+var fire := Fire.new(_palette)
+model.add_child(fire)
+fire.show_state("glowing")
+```
+
+It's `burning`, `glowing` or `cold`. `fire.gd` changes the model's parts itself, and adds what moves:
+flames, coals, a little smoke and a light that flickers. `bright` is 1 by day and about 2 in the dark:
+next to the sun more would bleach white clothes. Whoever does `warm_up` stands at a `work` spot, and
+nobody, also no child, nearer than 0.75 metres to the middle, because the stones are there. Two fires
+side by side don't flicker together.
+
+`first_day.tscn` with `--night` shows the first night round it: `shots/first_night.jpg`.
 
 ## Let the animals move
 

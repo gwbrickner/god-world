@@ -10,7 +10,8 @@ extends RefCounted
 ## `with` is what they hold: "tool", "load" or "none". Instead of a pose, `doing` is a word from
 ## moves.json: then they move, and hold what that work needs unless `with` says otherwise.
 ## `start` (0 to 1) is where in the movement they begin. Without it, it depends on where they
-## stand, so a crowd isn't in step. `seat` is the height of what they sit on, 0 for the ground.
+## stand, so a crowd isn't in step. `gesture` is a word from gestures.json, once on top.
+## `seat` is the height of what they sit on, 0 for the ground.
 
 const FILE := "res://people.json"
 ## Where an adult holds things in both arms, and where a wreath sits.
@@ -19,6 +20,7 @@ const BROW := Vector3(0.0, 0.985, 0.0)
 
 var data: Dictionary
 var moves: Moves
+var gestures: Gestures
 
 var _models: ModelSet
 var _order: PackedStringArray
@@ -29,6 +31,7 @@ func _init(models: ModelSet, palette: Palette) -> void:
 	_order = palette.order
 	data = JSON.parse_string(FileAccess.get_file_as_string(FILE))
 	moves = Moves.new(data)
+	gestures = Gestures.new(data, moves)
 
 
 func place(parent: Node3D, who: Dictionary, at: Vector3, turn := 0.0) -> Node3D:
@@ -42,9 +45,12 @@ func place(parent: Node3D, who: Dictionary, at: Vector3, turn := 0.0) -> Node3D:
 		_order.find(who.get("legs", "timber"))
 	)
 	for mesh: MeshInstance3D in ModelSet.meshes(model):
-		if mesh.name.left(-5) not in shown:
+		var part := mesh.name.left(-5)
+		# Eyes open and shut, so the lids stay.
+		if part not in shown and part != "lids":
 			mesh.free()
 			continue
+		mesh.visible = part in shown
 		mesh.set_instance_shader_parameter("person", 1.0)
 		mesh.set_instance_shader_parameter("own", own)
 		mesh.set_instance_shader_parameter(
@@ -58,6 +64,8 @@ func place(parent: Node3D, who: Dictionary, at: Vector3, turn := 0.0) -> Node3D:
 	for held: String in ["item", "wreath"]:
 		if who.has(held):
 			_give(model, held, who[held])
+	if who.has("gesture"):
+		gestures.play(model, who["gesture"], body, null, who.get("gesture_at", -1.0))
 	return model
 
 
@@ -69,6 +77,7 @@ func _give(model: Node3D, held: String, what: Dictionary) -> void:
 	var bone := bones.find_bone("spine" if held == "item" else "neck")
 	var place := ARMS if held == "item" else BROW
 	var hook := BoneAttachment3D.new()
+	hook.name = held.to_pascal_case()
 	hook.bone_name = bones.get_bone_name(bone)
 	bones.add_child(hook)
 	var thing := _models.place(hook, what["model"], Vector3.ZERO)
@@ -111,7 +120,9 @@ func someone(random: RandomNumberGenerator) -> Dictionary:
 ## The parts somebody shows, from their trade and their own looks.
 func parts(who: Dictionary) -> Array[String]:
 	var trade: Dictionary = data["trades"].get(who.get("trade", ""), {})
-	var move: Dictionary = moves.data.get(who.get("doing", ""), {})
+	var move := {}
+	if who.has("doing"):
+		move = moves.data[moves.known(who["doing"], who.get("size", "adult"))]
 	var hat: String = who.get("hat", trade.get("hat", ""))
 	if move.get("bareheaded", false):
 		hat = ""
