@@ -214,7 +214,8 @@ func farmers_needed(world: RefCounted) -> int:
 		func(field: Place) -> bool:
 			return has_work(field, world) and (is_short or field.crop["state"] != EMPTY)
 	)
-	return ceili(busy.size() / float(FIELDS_PER_FARMER))
+	var pens: int = world.animals.pens(world).filter(world.animals.has_work).size()
+	return ceili((busy.size() + pens) / float(FIELDS_PER_FARMER))
 
 
 static func _tell(line: String, world: RefCounted) -> void:
@@ -233,6 +234,11 @@ static func days_of_food(world: RefCounted) -> float:
 
 func is_food_short(world: RefCounted) -> bool:
 	return days_of_food(world) < _rules["food_days"]
+
+
+## What a field gives in a normal year.
+func usual_harvest() -> float:
+	return _rules["harvest"]
 
 
 ## The nearest field with something to do that nobody else is at. {} if there's none.
@@ -277,6 +283,7 @@ func _work_a_minute(villager: Villager, task: Dictionary, field: Place, world: R
 	var pace: float = world.routine.work_pace(villager, world) * world.tools.speed_of(villager)
 	world.tools.wear(villager, pace / MINUTES_PER_HOUR, world)
 	var crop := field.crop
+	crop["by"] = villager.id
 	if crop["state"] == RIPE:
 		task["minutes"] = task.get("minutes", 0.0) + pace
 		if task["minutes"] >= _rules["harvest_minutes_per_unit"]:

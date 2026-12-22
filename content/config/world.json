@@ -386,6 +386,35 @@
       "a doll without a head"
     ]
   },
+  "animals": {
+    "on": true,
+    "max": 30,
+    "per_pen": 12,
+    "arrive_chance": 0.2,
+    "eggs": 0.25,
+    "wool": 0.15,
+    "breed_chance": 0.03,
+    "fence_per_day": 0.015,
+    "storm_wear": 0.08,
+    "breaks_below": 0.33,
+    "break_chance": 0.25,
+    "loose_most": 4,
+    "eats_per_hour": 1,
+    "winter_feed": {
+      "sheep": 0.2,
+      "chicken": 0.05
+    },
+    "starve_days": 3,
+    "keep": 3,
+    "meat": {
+      "sheep": 8,
+      "chicken": 2
+    },
+    "meat_from_day": 26,
+    "meat_until_day": 34,
+    "hungry_days": 4,
+    "grudge": 0.1
+  },
   "light": {
     "on": true,
     "dark_from": "21:30",
