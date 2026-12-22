@@ -6,6 +6,7 @@ extends RefCounted
 ## the config, and `on` turns it off.
 
 const Ageing := preload("res://ageing.gd")
+const Families := preload("res://families.gd")
 const Farming := preload("res://farming.gd")
 const Villager := preload("res://villager.gd")
 
@@ -187,7 +188,7 @@ func text(villager: Villager, world: RefCounted) -> String:
 			words.append(WORDS[what][0 if score > 0.0 else 1])
 	if words.is_empty() or not is_on:
 		return ""
-	return "the %s %ss" % [", ".join(words), family.capitalize()]
+	return "the %s %s" % [", ".join(words), Families.plural(family)]
 
 
 func save_state() -> Dictionary:
