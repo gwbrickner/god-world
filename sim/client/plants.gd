@@ -3,7 +3,7 @@ extends Node3D
 ## comes from the world's id, once and for all. What people build or tread on only takes some of
 ## them away, and they come back when it's gone. So the same world looks the same everywhere.
 
-## A single tree has grown, or made way for something.
+## Single trees have grown, or made way for something.
 signal trees_changed
 
 const Carpet := preload("res://client/carpet.gd")
@@ -80,6 +80,7 @@ var _kept: Dictionary[Vector2i, Array] = {}  # square -> the plants that are dra
 var _beside_walls := {}  # place id -> the footprint that its plants were put along
 var _low := PackedByteArray()  # where there's sea or beach
 var _hills_version := -1
+var _has_other_trees := false
 var _look := {}
 var _meshes := {}
 
@@ -201,13 +202,16 @@ func _look_at_squares(squares: Array) -> void:
 		var can_grow := _can_grow(tree)
 		if can_grow and tree not in _drawn_trees:
 			_draw_tree(tree)
-			trees_changed.emit()
+			_has_other_trees = true
 		elif can_grow:
 			_drawn_trees[tree].position = _place_of(tree).origin
 		elif tree in _drawn_trees:
 			_drawn_trees[tree].queue_free()
 			_drawn_trees.erase(tree)
-			trees_changed.emit()
+			_has_other_trees = true
+	if _has_other_trees and _to_do.is_empty():  # once, because it's work to mark the ground
+		_has_other_trees = false
+		trees_changed.emit()
 	if not _look.is_empty():
 		show_season(_look)
 
@@ -237,8 +241,10 @@ func count(kind: String) -> int:
 
 static func _share_of(kind: String, look: Dictionary) -> float:
 	match kind:
-		"grass", "tall_grass", "dune_grass":
+		"grass", "dune_grass":
 			return look["tufts"]
+		"tall_grass":  # in snow its stalks don't show, and the ears would hang in the air
+			return look["tufts"] * (1.0 - look["bare"])
 		"fallen_leaf":
 			return look["litter"]
 		"bush", "rock", "rock_02", "pebbles":

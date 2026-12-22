@@ -76,6 +76,13 @@ func test_less_grass_in_winter_and_on_weaker_cards() -> void:
 	assert_almost_eq(_paint().get_shader_parameter("share"), summer * 0.5, 0.001)
 
 
+func test_high_grass_is_gone_when_snow_lies() -> void:
+	_show([], [], {"time_text": "winter day 5, year 1, 12:00"})
+	var look: Dictionary = _view._daylight.look
+	assert_eq(_view._plants._share_of("tall_grass", look), 0.0)
+	assert_gt(_view._plants._share_of("grass", look), 0.0)
+
+
 func test_the_detail_is_remembered_until_another_is_picked() -> void:
 	assert_eq(Graphics.picked([], SETTINGS), Graphics.FULL)
 	assert_eq(Graphics.picked(["--graphics=light"], SETTINGS), Graphics.LIGHT)
