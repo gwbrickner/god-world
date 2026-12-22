@@ -232,7 +232,11 @@ func test_a_child_born_in_a_new_house_gets_the_older_parents_name() -> void:
 
 func test_snapshots_list_the_houses() -> void:
 	var snapshot := Messages.snapshot(_world, Speed.new(_config["seconds_per_tick"]))
-	assert_has(snapshot["houses"], {"place": "reed_house", "beds": 4, "residents": ["ana", "jory"]})
+	var reed := {}
+	for house: Dictionary in snapshot["houses"]:
+		if house["place"] == "reed_house":
+			reed = house
+	assert_eq([reed["beds"], reed["residents"]], [4, ["ana", "jory"]])
 	assert_eq(snapshot["houses"].size(), 3)
 
 

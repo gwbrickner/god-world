@@ -29,6 +29,7 @@ func _need(id: String, satisfied_by: String) -> Dictionary:
 func _world(start_minute := NOON) -> World:
 	var config := Content.load_object("config", "world")
 	config["start_minute_of_day"] = start_minute
+	config["light"]["on"] = false  # early nights are in test_light.gd
 	config["walk_speed"] = 60
 	config["talk_radius"] = 3
 	config["talk_minutes"] = 20
