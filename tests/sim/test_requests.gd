@@ -19,6 +19,18 @@ func test_approving_makes_a_site_with_builders() -> void:
 	assert_eq(Construction.sites(_world).size(), 1, "a second click does nothing")
 
 
+func test_who_asked_remembers_when_he_stops_it_again() -> void:
+	_ask("mira")
+	_world.requests.answer("request-1", "yes", _world)
+	var order := {"id": 9, "action": "cancel_building", "target": "storehouse_1"}
+	order["scope"] = {"all": true}
+	Orders.new()._rule_on_building(order, _world)
+	assert_eq(Construction.sites(_world), [])
+	var line := "The god had the work on the storehouse stopped"
+	assert_eq(_memories()[-1], [["mira"], line])
+	assert_eq(_world.chronicle.lines_since(-1, 9).count(line), 1)
+
+
 func test_turning_one_down_is_remembered() -> void:
 	_ask("mira")
 	_world.requests.answer("request-1", "no", _world)

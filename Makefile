@@ -6,7 +6,7 @@ NODE  ?= node
 PY    := $(UV) run --frozen
 
 .DEFAULT_GOAL := help
-.PHONY: help setup hooks lint test test-content test-contracts test-brain test-sim test-soak test-panel test-ci test-infra export-windows dev stop status
+.PHONY: help setup hooks lint test test-content test-contracts test-brain test-sim test-soak test-panel test-ci test-infra test-art export-windows dev stop status
 
 help: ## List targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-14s %s\n", $$1, $$2}'
@@ -30,7 +30,7 @@ stop: ## Stop what `make dev` started; the world saves first
 status: ## What `make dev` started, the ports, the game time, and the shared model's health
 	@$(PY) python infra/dev.py status
 
-test: test-content test-contracts test-brain test-panel test-sim test-ci test-infra ## Run every test suite
+test: test-content test-contracts test-brain test-panel test-sim test-ci test-infra test-art ## Run every test suite
 
 test-content: ## Validate content/ against schemas/, and test the checker
 	$(PY) python tests/content/validate_content.py
@@ -61,6 +61,10 @@ test-soak: ## 10 game days, and a day at each speed, checking the invariants eve
 
 test-infra: ## Infra script tests (dry runs only)
 	$(PY) pytest -q tests/infra
+
+test-art: ## The art bible's colours, that every model fits the game, and that the look test loads
+	$(PY) pytest -q tests/art
+	GODOT=$(GODOT) tests/art/smoke.sh
 
 export-windows: ## Build the Windows PC client into sim/build/windows/
 	GODOT=$(GODOT) infra/export-windows.sh

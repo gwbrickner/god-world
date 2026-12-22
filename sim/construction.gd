@@ -341,10 +341,18 @@ static func _build(villager: Villager, site: Place, world: RefCounted) -> bool:
 	return false
 
 
+## Whether the village has nothing like it yet. What was there from the start counts too: those
+## houses and the food store have no `building`, but people sleep there, or it's a store.
 static func _is_first(site: Place, world: RefCounted) -> bool:
+	var becomes: Dictionary = kind(site.building)["place"]
 	return not world.entities_of("place").any(
 		func(other: Place) -> bool:
-			return other.building == site.building and other.project.is_empty()
+			if not other.building.is_empty():
+				return other.building == site.building and other.project.is_empty()
+			var is_like_it: bool = becomes["provides"].any(
+				func(activity: String) -> bool: return activity in other.provides
+			)
+			return is_like_it or becomes.get("stores", false) and other.is_store
 	)
 
 
