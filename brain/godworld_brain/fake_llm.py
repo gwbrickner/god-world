@@ -5,13 +5,14 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from pathlib import Path
 
-from godworld_brain.llm import LLM, Failure, Reply, check_answer
+from godworld_brain.llm import LLM, MAX_TOKENS, Failure, Reply, check_answer
 
 
 @dataclass(frozen=True)
 class Asked:
     messages: list[dict]
     schema: dict
+    max_tokens: int = MAX_TOKENS
 
 
 class FakeLLM(LLM):
@@ -45,8 +46,8 @@ class FakeLLM(LLM):
 
         return cls(play)
 
-    async def ask(self, messages: list[dict], schema: dict) -> Reply:
-        self.asked.append(Asked(messages, schema))
+    async def ask(self, messages: list[dict], schema: dict, max_tokens: int = MAX_TOKENS) -> Reply:
+        self.asked.append(Asked(messages, schema, max_tokens))
         if callable(self._script):
             answer = self._script(messages, schema)
         else:

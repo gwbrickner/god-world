@@ -215,11 +215,11 @@ func test_when_their_goods_run_out_they_help_with_the_rest() -> void:
 	assert_ne(_world.entities[tom.task["target"]].resource["item"], "wood")
 
 
-func test_with_nothing_to_gather_nobody_has_a_job() -> void:
+func test_with_nothing_to_gather_only_the_scholar_has_a_job() -> void:
 	for place: Place in _world.entities_of("place"):
 		place.resource = {}
 	_world.step()
-	assert_eq(_jobs(), ["", "", "", "", "", ""])
+	assert_eq(_jobs(), ["", "", "", "scholar", "", ""])
 
 
 func test_jobs_survive_a_save_and_older_saves_load() -> void:

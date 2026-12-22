@@ -58,6 +58,11 @@ func _workers() -> Array:
 	)
 
 
+## Everyone at work but the scholar, who needs no goods to think.
+func _gatherers() -> Array:
+	return _workers().filter(func(villager: Villager) -> bool: return villager.job != "scholar")
+
+
 func _ids(villagers: Array) -> Array:
 	return villagers.map(func(villager: Villager) -> String: return villager.id)
 
@@ -95,7 +100,7 @@ func test_they_all_go_and_eat_at_noon_and_then_work_on() -> void:
 func test_the_lowest_stock_first_and_not_everyone_for_the_same() -> void:
 	_run_well_to(START)
 	var targets := {}
-	for villager: Villager in _workers():
+	for villager: Villager in _gatherers():
 		targets[_world.entities[villager.task["target"]].resource["item"]] = true
 	assert_gt(targets.size(), 3)
 
@@ -104,7 +109,7 @@ func test_the_lowest_stock_first_and_not_everyone_for_the_same() -> void:
 	for item: String in ["food", "wood", "stone", "clay"]:
 		stock[item] = 1000
 	_run_well_to(START)
-	for villager: Villager in _workers():
+	for villager: Villager in _gatherers():
 		assert_eq(villager.task["target"], "reed_bed", "fibre is what's missing")
 
 
@@ -120,7 +125,7 @@ func test_with_nothing_to_gather_they_have_free_time() -> void:
 	for place: Place in _world.entities_of("place"):
 		place.resource = {}
 	_run_well_to(START + 60)
-	assert_eq(_workers(), [])
+	assert_eq(_gatherers(), [])
 	assert_has(["wander", "idle"], _tom.activity)
 
 

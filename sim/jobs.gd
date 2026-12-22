@@ -13,18 +13,22 @@ const Villager := preload("res://villager.gd")
 const GATHER := "gather"
 const BUILD := "build"
 const FARM := "farm"
+const THINK := "think"
 
 static var _all: Dictionary[String, Dictionary] = {}
 
 var _work_minutes := 0
 var _max_builder_share := 0.0
+var _villagers_per_scholar := 0
 
 
-## Takes the `economy` block of content/config/world.json. `work_minutes` is how long
-## a working day is.
-func _init(economy: Dictionary, work_minutes: int) -> void:
+## Takes the parsed content/config/world.json. `work_minutes` is how long a working day is.
+func _init(config: Dictionary, work_minutes: int) -> void:
+	var economy: Dictionary = config["economy"]
+	_stock_targets = economy["stock_targets"]
 	_max_builder_share = economy["max_builder_share"]
 	_work_minutes = work_minutes
+	_villagers_per_scholar = int(config["thinking"]["villagers_per_scholar"])
 
 
 ## The job's name, for example "woodcutter".
@@ -53,12 +57,12 @@ static func recipes(id: String) -> Array:
 
 ## The job of putting up buildings, or "".
 static func builder() -> String:
-	return _first_of(BUILD)
+	return _of_kind(BUILD)
 
 
 ## The job of working the fields, or "".
 static func farmer() -> String:
-	return _first_of(FARM)
+	return _of_kind(FARM)
 
 
 ## The trait that suits a job, or "".
@@ -66,7 +70,12 @@ static func trait_for(job: String) -> String:
 	return "" if job.is_empty() else _jobs()[job].get("trait", "")
 
 
-static func _first_of(kind: String) -> String:
+## The job of thinking up ideas, or "".
+static func scholar() -> String:
+	return _of_kind(THINK)
+
+
+static func _of_kind(kind: String) -> String:
 	for id: String in _jobs():
 		if _jobs()[id]["kind"] == kind:
 			return id
@@ -85,17 +94,23 @@ func hand_out(workers: Array, world: RefCounted) -> void:
 		stock[item] = stock.get(item, 0) - wanted[item]
 	var builders := _builders_needed(workers, world)
 	var farmers := mini(world.farming.farmers_needed(world), workers.size() / 2)
+	var scholars: int = world.entities_of("villager").size() / _villagers_per_scholar
 	var free := []
 	for villager: Villager in workers:
 		if villager.has_fixed_job or villager.job_day == today:
 			_count_on(villager.job, stock, world)
 			builders -= int(villager.job == builder())
 			farmers -= int(villager.job == farmer())
+			scholars -= int(villager.job == scholar())
 		else:
 			free.append(villager)
 		villager.job_day = today
+	# First of all, so that the most curious one becomes the scholar.
 	var needed := []
-	for i in free.size():
+	needed.resize(clampi(scholars, 0, free.size()))
+	needed.fill(scholar())
+	var fixed := needed.size()
+	for i in free.size() - fixed:
 		var job := builder()
 		if i >= maxi(builders, 0):
 			job = farmer() if i < maxi(builders, 0) + farmers else _most_needed(stock, world)
