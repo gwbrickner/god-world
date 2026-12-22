@@ -40,6 +40,21 @@
           "tick": {
             "type": "integer",
             "minimum": 0
+          },
+          "key": {
+            "const": true,
+            "description": "#313: a key tech of the current era. Left out otherwise."
+          },
+          "unlocks": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 10,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160
+            },
+            "description": "#313: what it brings, for reading, like \"Building: bakery\". Left out when there's nothing to say yet."
           }
         }
       }
@@ -74,7 +89,49 @@
           "cost": {
             "type": "number",
             "exclusiveMinimum": 0
+          },
+          "key": {
+            "const": true,
+            "description": "#313: a key tech of the current era. Left out otherwise."
+          },
+          "unlocks": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 10,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160
+            },
+            "description": "#313: what it brings, for reading, like \"Building: bakery\". Left out when there's nothing to say yet."
+          },
+          "line": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160,
+            "description": "#313: as in known"
           }
+        }
+      }
+    },
+    "key": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "known",
+        "all"
+      ],
+      "description": "#313: how many of the current era's key techs are known. `all` is 0 for an era without any. Left out by older sims.",
+      "properties": {
+        "known": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000
+        },
+        "all": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000
         }
       }
     }
