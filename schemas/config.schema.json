@@ -27,7 +27,8 @@
     "courting",
     "births",
     "farming",
-    "self_build"
+    "self_build",
+    "trades"
   ],
   "properties": {
     "id": {
@@ -896,6 +897,42 @@
           "minimum": 0,
           "maximum": 100,
           "description": "after the god cancels a building they started, they don't start that kind for so many days"
+        }
+      }
+    },
+    "trades": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "family_bonus",
+        "max_speed",
+        "days_to_master",
+        "healer_bonus"
+      ],
+      "description": "phase 7 (decision 0043, #303): trades villagers keep from adulthood (`life_stages.child_below`). Placeholders.",
+      "properties": {
+        "family_bonus": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "added weight for a parent's trade"
+        },
+        "max_speed": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 5,
+          "description": "work speed at their own trade once mastered"
+        },
+        "days_to_master": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1000
+        },
+        "healer_bonus": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "added to ageing.recover_chance when a healer cares for the ill"
         }
       }
     }

@@ -165,5 +165,11 @@
     "max_projects": 2,
     "max_cost": 60,
     "cancel_days": 10
+  },
+  "trades": {
+    "family_bonus": 0.3,
+    "max_speed": 1.5,
+    "days_to_master": 40,
+    "healer_bonus": 0.15
   }
 }

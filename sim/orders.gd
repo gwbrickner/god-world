@@ -109,8 +109,8 @@ func hand_out(order: Dictionary, world: RefCounted, report: OrderReport = null) 
 	return "" if stuck.is_empty() else "%s can't get there" % ", ".join(stuck)
 
 
-## Everyone in the scope, but only one looks after someone who is ill: of the family if there
-## is any, else whoever is nearest, and those without another order first.
+## Everyone in the scope, but only one looks after someone who is ill: a healer if there is
+## one, else someone of the family, else whoever is nearest, and those without another order first.
 func _who_goes(order: Dictionary, world: RefCounted) -> Array:
 	var able := _scope(order, world)
 	if order["action"] != Ageing.CARE_FOR:
@@ -122,7 +122,9 @@ func _who_goes(order: Dictionary, world: RefCounted) -> Array:
 	var family := Families.adults_of(ill, world)
 	var rank := func(villager: Villager) -> Array:
 		var distance := villager.position.distance_to(ill.position)
-		return [not villager.order.is_empty(), villager not in family, distance, villager.id]
+		var is_healer := Jobs.kind_of(villager.trade) == Jobs.HEAL
+		var is_busy := not villager.order.is_empty()
+		return [is_busy, not is_healer, villager not in family, distance, villager.id]
 	grown_up.sort_custom(func(a: Villager, b: Villager) -> bool: return rank.call(a) < rank.call(b))
 	return grown_up.slice(0, 1)
 

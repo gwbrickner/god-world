@@ -117,3 +117,7 @@ Adding an optional field isn't a breaking change. Removing or renaming a field, 
 ### Building on their own (phase 7)
 
 #302, decision 0043. A project the villagers started themselves carries `self_started: true`. The god can cancel one (order `cancel_building`, whose target is a `project`), and turn self-building off or on (`stop_self_building`, `allow_self_building`).
+
+### Trades (phase 7)
+
+#303, decision 0043. `villager_detail` carries `trade` (the label of the trade they keep) and `practice` (0 to 1, 1 = mastered). Both are left out for those without a trade.

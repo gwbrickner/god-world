@@ -108,6 +108,8 @@ func test_the_lowest_stock_first_and_not_everyone_for_the_same() -> void:
 	var stock: Dictionary = _world.entities["food_store"].stock
 	for item: String in ["food", "wood", "stone", "clay"]:
 		stock[item] = 1000
+	for villager: Villager in _world.entities_of("villager"):
+		villager.trade = "gatherer"
 	_run_well_to(START)
 	for villager: Villager in _gatherers():
 		assert_eq(villager.task["target"], "reed_bed", "fibre is what's missing")

@@ -127,6 +127,10 @@ static func villager_detail(
 			details["relationships"].append({"villager_id": other.id, "score": score})
 	details["trust"] = villager.trust
 	details["fear"] = villager.fear
+	if not villager.trade.is_empty():
+		details["trade"] = Jobs.label(villager.trade)
+		if world.routine != null:
+			details["practice"] = world.routine.work.trades.practice_of(villager)
 	if villager.tool_uses > 0.0:
 		details["tool"] = ceili(villager.tool_uses)
 	for field: String in ["thought", "memories"]:
@@ -236,7 +240,8 @@ static func _goal_text(villager: Villager, world: RefCounted) -> String:
 static func _duty_text(villager: Villager, world: RefCounted) -> String:
 	if villager.order.is_empty():
 		return _task_text(villager, world)
-	return "%s (ordered)" % _order_text(villager, world)
+	var by_whom := "" if villager.order.get("is_own", false) else " (ordered)"
+	return _order_text(villager, world) + by_whom
 
 
 static func _task_text(villager: Villager, world: RefCounted) -> String:

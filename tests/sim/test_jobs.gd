@@ -57,6 +57,8 @@ func test_every_adult_gets_a_job_and_nobody_else() -> void:
 
 func test_the_job_goes_to_what_the_village_is_short_of() -> void:
 	_fill_stores({"stone": 0})
+	for id: String in WORKERS:
+		_villager(id).trade = "builder"  # and there's nothing to build
 	_world.step()
 	assert_has(_jobs(), "stonecutter")
 	assert_does_not_have(_jobs(), "woodcutter")

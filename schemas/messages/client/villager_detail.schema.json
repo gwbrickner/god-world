@@ -171,6 +171,18 @@
               "$ref": "../common.schema.json#/$defs/tick"
             }
           }
+        },
+        "trade": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "phase 7 (#303): their trade's label, like `job`. Left out for those without one."
+        },
+        "practice": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "phase 7 (#303): how practised they are at their trade, 1 = mastered. Left out with `trade`."
         }
       }
     }

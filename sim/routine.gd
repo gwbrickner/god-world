@@ -87,6 +87,7 @@ func step(world: RefCounted) -> void:
 		_plan_day(villager, world)
 	for villager: Villager in villagers:
 		_choose(villager, villagers, world)
+	work.trades.step(world)
 
 
 func is_bedtime(minute_of_day: int) -> bool:
