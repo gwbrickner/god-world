@@ -36,6 +36,10 @@ const CIRCLES := 12
 ## All of them, in the order they died.
 var dead: Array[Dictionary] = []
 
+## The few of them who aren't buried yet, so that a tick doesn't have to go through everyone
+## who ever died.
+var _waiting: Array[Dictionary] = []
+
 var _rules: Dictionary
 var _funeral_minute := 0
 
@@ -59,17 +63,20 @@ func step(world: RefCounted) -> void:
 			die(villager, OLD_AGE, world)
 		elif villager.is_starving and _hungry_for(villager, world) >= _days("sick_days", true):
 			die(villager, HUNGER, world)
-	for one in dead:
-		if "x" not in one and world.tick >= one["funeral_tick"] + int(_rules["funeral_minutes"]):
+	for one in _waiting.duplicate():
+		if world.tick >= one["funeral_tick"] + int(_rules["funeral_minutes"]):
 			_bury(one, world)
 			world.chronicle.add(world.tick, "The village buried %s" % one["name"])
+			_waiting.erase(one)
 
 
 ## Whoever is being buried right now.
 func funeral_of(world: RefCounted) -> Array:
-	return dead.filter(
-		func(one: Dictionary) -> bool: return "x" not in one and world.tick >= one["funeral_tick"]
-	)
+	return _waiting.filter(func(one: Dictionary) -> bool: return world.tick >= one["funeral_tick"])
+
+
+func count_buried() -> int:
+	return dead.size() - _waiting.size()
 
 
 func buried() -> Array:
@@ -90,6 +97,7 @@ func save_rows() -> Array:
 
 func load_rows(rows: Array) -> void:
 	dead.clear()
+	_waiting.clear()
 	for row: Dictionary in rows:
 		var one := row.duplicate(true)
 		for field: String in ["age", "birth_tick", "tick", "funeral_tick"]:
@@ -98,6 +106,8 @@ func load_rows(rows: Array) -> void:
 			var spot := Vector2(one["x"], one["z"])
 			one["x"] = spot.x
 			one["z"] = spot.y
+		else:
+			_waiting.append(one)
 		dead.append(one)
 
 
@@ -153,8 +163,10 @@ func die(villager: Villager, cause: String, world: RefCounted) -> void:
 	world.requests.forget(villager.id)
 	world.courting.forget(villager.id)
 	world.relationships.set_stage(villager.id, world.relationships.partner_of(villager.id), "")
+	world.relationships.forget(villager.id)
 	world.entities.erase(villager.id)
 	dead.append(one)
+	_waiting.append(one)
 	for other: Villager in world.entities_of("villager"):
 		_let_go_of(villager.id, other)
 	for mourner: Villager in mourners:

@@ -25,6 +25,7 @@ func _init(changes: Dictionary) -> void:
 	config["births"]["max_villagers"] = 0
 	config["ageing"]["death_chance_per_year"] = 0.0
 	world = NewWorld.create(config)
+	world.world_id = "big village"  # the same luck with a hazard on and off
 	NewWorld.populate(world)
 	for i in VILLAGERS - world.entities_of("villager").size():
 		var villager: Villager = world.spawn("villager", "extra_%d" % i)
