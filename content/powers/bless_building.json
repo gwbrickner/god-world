@@ -3,6 +3,7 @@
   "label": "Bless a building site",
   "line": "People build there twice as fast for a day.",
   "needs": "place",
+  "on": "site",
   "dangerous": false,
   "does": "bless_building"
 }
