@@ -174,7 +174,7 @@ func _start_server(save_dir: String) -> void:
 	_reflections = Reflections.new(_world, _thoughts)
 	_recaps = Recaps.new(_client_server, _thoughts)
 	_news = News.new(_world, _thoughts)
-	_ideas = Ideas.new(_world, _thoughts, _config)
+	_ideas = Ideas.new(_world, _thoughts)
 	_minds = Minds.new(_brain)
 	_client_server.minds = _minds
 	_fulfilments = Content.load_all_if_any("fulfilments")
