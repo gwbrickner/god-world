@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" stroke-linecap="round" stroke-linejoin="round" fill="none">
+<path d="M46.8 9.6L52.1 11.2M41.1 17.5L44.4 22.0M32.0 20.5L32.0 26.0M22.9 17.5L19.6 22.0M17.2 9.6L11.9 11.2" fill="none" stroke="#3B2F25" stroke-width="8.4"/>
+<path d="M46.8 9.6L52.1 11.2M41.1 17.5L44.4 22.0M32.0 20.5L32.0 26.0M22.9 17.5L19.6 22.0M17.2 9.6L11.9 11.2" fill="none" stroke="#FFD267" stroke-width="2.4"/>
+<path d="M21 4A11 11 0 0 0 43 4Z" fill="#FFD267" />
+<path d="M21 4A11 11 0 0 0 43 4Z" fill="none" stroke="#3B2F25" stroke-width="3.0" />
+<g transform="translate(14 30) rotate(-14 0 24)"><path d="M0 27V22" fill="none" stroke="#3B2F25" stroke-width="8.0"/>
+<path d="M0 27V22" fill="none" stroke="#4F9145" stroke-width="2"/>
+<path d="M0 22C-9 16 -9 3 0 -6C9 3 9 16 0 22Z" fill="#D8A74E" />
+<path d="M0 22C9 16 9 3 0 -6Z" fill="#A9742C" />
+<path d="M0 22C-9 16 -9 3 0 -6C9 3 9 16 0 22Z" fill="none" stroke="#3B2F25" stroke-width="3.0" />
+<path d="M-5 9 0 14 5 9" fill="none" stroke="#3B2F25" stroke-width="3.0" />
+</g><g transform="translate(50 30) rotate(14 0 24)"><path d="M0 27V22" fill="none" stroke="#3B2F25" stroke-width="8.0"/>
+<path d="M0 27V22" fill="none" stroke="#4F9145" stroke-width="2"/>
+<path d="M0 22C-9 16 -9 3 0 -6C9 3 9 16 0 22Z" fill="#D8A74E" />
+<path d="M0 22C9 16 9 3 0 -6Z" fill="#A9742C" />
+<path d="M0 22C-9 16 -9 3 0 -6C9 3 9 16 0 22Z" fill="none" stroke="#3B2F25" stroke-width="3.0" />
+<path d="M-5 9 0 14 5 9" fill="none" stroke="#3B2F25" stroke-width="3.0" />
+</g><g transform="translate(32 32) rotate(0 0 24)"><path d="M0 27V22" fill="none" stroke="#3B2F25" stroke-width="8.0"/>
+<path d="M0 27V22" fill="none" stroke="#4F9145" stroke-width="2"/>
+<path d="M0 22C-9 16 -9 3 0 -6C9 3 9 16 0 22Z" fill="#D8A74E" />
+<path d="M0 22C9 16 9 3 0 -6Z" fill="#A9742C" />
+<path d="M0 22C-9 16 -9 3 0 -6C9 3 9 16 0 22Z" fill="none" stroke="#3B2F25" stroke-width="3.0" />
+<path d="M-5 9 0 14 5 9" fill="none" stroke="#3B2F25" stroke-width="3.0" />
+</g><path d="M4 61C10 53 54 53 60 61Z" fill="#6E4527" />
+<path d="M4 61C10 53 54 53 60 61Z" fill="none" stroke="#3B2F25" stroke-width="3.0" />
+</svg>
