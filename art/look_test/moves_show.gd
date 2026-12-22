@@ -290,6 +290,8 @@ func _check() -> void:
 		push_error("an unknown word has to be a quiet stand")
 	_check_lead()
 	_check_fire()
+	for problem in BigDayChecks.problems(self, _models):
+		push_error(problem)
 	for body in BODIES:
 		var model := _people.place(self, {"size": body, "doing": "hold_baby"}, Vector3.ZERO)
 		var holds: bool = _people.gestures.holds(model) == "both"

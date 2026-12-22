@@ -55,7 +55,9 @@ def greenery(thing: kit.Building, points: list[Vector], thick: float, leaves: in
         side = along.cross(Vector((0.3, 1.0, 0.2))).normalized()
         out = Matrix.Rotation(i * 2.4, 3, along) @ side
         way = (out + along * draw.uniform(-0.7, 0.7)).normalized()
-        leaf(thing, at + out * thick * 0.5, way, draw.uniform(0.8, 1.2) * size, ("green", "green-light", "leaves")[i % 3])
+        leaf(
+            thing, at + out * thick * 0.5, way, draw.uniform(0.8, 1.2) * size, ("green", "green-light", "leaves")[i % 3]
+        )
     for i in range(flowers):
         at, along = on((i + draw.uniform(0.25, 0.75)) / flowers)
         out = Vector((draw.uniform(-0.5, 0.5), 1.0 if i % 5 in (1, 3) else -1.0, draw.uniform(-0.2, 0.7)))
@@ -79,7 +81,9 @@ def flower_arch(folder: str) -> None:
     """Two bent boughs tied together at the top, for a couple to stand under."""
     arch = kit.Building("flower_arch", seed=701)
     way = [Vector((-0.92, 0, -0.45)), Vector((-0.90, 0, 0.0)), Vector((-0.93, 0.0, 0.62)), Vector((-0.90, 0.0, 1.22))]
-    way += [Vector((-0.90 * math.cos(a), 0.0, 1.22 + 0.86 * math.sin(a))) for a in [math.pi * i / 10 for i in range(1, 10)]]
+    way += [
+        Vector((-0.90 * math.cos(a), 0.0, 1.22 + 0.86 * math.sin(a))) for a in [math.pi * i / 10 for i in range(1, 10)]
+    ]
     way += [Vector((0.90, 0.0, 1.22)), Vector((0.95, 0.0, 0.62)), Vector((0.90, 0, 0.0)), Vector((0.93, 0, -0.45))]
     arch.add(kit.tube(way, [0.062] * len(way), 7), "timber", lods=(0, 1, 2))
     # Full at the top, with bare wood at the foot.
@@ -120,8 +124,12 @@ def paper_lantern(folder: str) -> None:
     for name, paint in CLOTHS.items():
         lamp.part(name)
         paint = "orange" if name == "yellow" else paint
-        lamp.add(kit.turned([(0.060, -0.075), (0.092, -0.105), (0.128, -0.150), (0.10, -0.150)], 12), paint, lods=(0, 1, 2))
-        lamp.add(kit.turned([(0.10, -0.350), (0.128, -0.350), (0.092, -0.395), (0.060, -0.425)], 12), paint, lods=(0, 1, 2))
+        lamp.add(
+            kit.turned([(0.060, -0.075), (0.092, -0.105), (0.128, -0.150), (0.10, -0.150)], 12), paint, lods=(0, 1, 2)
+        )
+        lamp.add(
+            kit.turned([(0.10, -0.350), (0.128, -0.350), (0.092, -0.395), (0.060, -0.425)], 12), paint, lods=(0, 1, 2)
+        )
         lamp.add(kit.tube([Vector((0, 0, -0.41)), Vector((0, 0, -0.53))], [0.010, 0.022], 5), paint, lods=(0,))
     lamp.spot("light", (0, 0, -0.25))
     lamp.finish(folder, budget={"light": (300, 160, 60), **dict.fromkeys(CLOTHS, (300, 130, 50))}, drop=(0.0, 0.0))
@@ -189,7 +197,9 @@ def banner_cloth(folder: str) -> None:
 
 
 def loaf(thing, at: Matrix, long: float) -> None:
-    thing.add(kit.blob(0.10, 1.0, 0.03, 2), "roof", at @ Matrix.Diagonal((long, 0.85, 0.72, 1)), lods=(0, 1, 2), tone=0.3)
+    thing.add(
+        kit.blob(0.10, 1.0, 0.03, 2), "roof", at @ Matrix.Diagonal((long, 0.85, 0.72, 1)), lods=(0, 1, 2), tone=0.3
+    )
     for i in (-1, 0, 1):
         cut = at @ Matrix.Translation((i * 0.055 * long, 0, 0.066)) @ Matrix.Rotation(0.5, 4, "Z")
         thing.add(kit.blob(0.035, 1.0, 0.0, 1), "wall_lit", cut @ Matrix.Diagonal((0.45, 1.3, 0.35, 1)), lods=(0,))
@@ -207,11 +217,13 @@ def long_table(folder: str) -> None:
     top = 0.60
     for i, y in enumerate((-0.27, 0.0, 0.27)):
         long = 2.5 + draw.uniform(-0.06, 0.06)
-        table.block(("timber-light", "path-dark", "timber-light")[i], (long, 0.255, 0.055), (0, y, top - 0.055), bevel=0.016)
+        table.block(
+            ("timber-light", "path-dark", "timber-light")[i], (long, 0.255, 0.055), (0, y, top - 0.055), bevel=0.016
+        )
     for x in (-0.86, 0.86):
         table.block("timber", (0.10, 0.74, 0.07), (x, 0, top - 0.125), bevel=0.016)
         for y in (-1, 1):
-            table.beam("timber", (x - 0.12 * y, y * 0.40, -0.45), (x + 0.03 * y, y * 0.16, top - 0.08), 0.075, 0.016)
+            table.beam("timber", (x - 0.15 * y, y * 0.45, -0.65), (x + 0.03 * y, y * 0.16, top - 0.08), 0.075, 0.016)
     table.beam("timber", (-0.86, 0, 0.27), (0.86, 0, 0.27), 0.065, 0.014)
     for drop in (-1, 1):
         table.block("clothes_warm", (0.030, 0.34, 0.20), (drop * 1.275, 0, top - 0.185), bevel=0.006)
@@ -225,8 +237,15 @@ def long_table(folder: str) -> None:
     table.add(kit.turned(pie, 14), "roof", put(0.02, 0.0, high), lods=(0, 1, 2), tone=0.4)
     for i in range(3):
         slit = put(0.02, 0, high + 0.108, i * 60) @ Matrix.Translation((0.055, 0, 0))
-        table.add(kit.blob(0.028, 1.0, 0.0, 1), "clothes_warm-dark", slit @ Matrix.Diagonal((1.2, 0.45, 0.3, 1)), lods=(0,))
-    table.add(kit.turned([(0.125, 0.0), (0.135, 0.02), (0.135, 0.09), (0.125, 0.10)], 14), "roof-light", put(0.46, 0.03, high), lods=(0, 1, 2))
+        table.add(
+            kit.blob(0.028, 1.0, 0.0, 1), "clothes_warm-dark", slit @ Matrix.Diagonal((1.2, 0.45, 0.3, 1)), lods=(0,)
+        )
+    table.add(
+        kit.turned([(0.125, 0.0), (0.135, 0.02), (0.135, 0.09), (0.125, 0.10)], 14),
+        "roof-light",
+        put(0.46, 0.03, high),
+        lods=(0, 1, 2),
+    )
     table.block("wall_lit", (0.09, 0.075, 0.072), (0.44, -0.20, high), (0, 0, 25), 0.012, lods=(0, 1))
     loaf(table, put(-0.44, 0.07, high + 0.062, 20), 1.5)
     loaf(table, put(-0.36, -0.10, high + 0.055, -15), 1.25)
@@ -234,19 +253,41 @@ def long_table(folder: str) -> None:
     for i in range(8):
         r = 0.075 if i < 6 else 0.02
         at = put(-0.82 + r * math.cos(i * 1.05), r * math.sin(i * 1.05), high + (0.085 if i < 6 else 0.135))
-        table.add(kit.blob(0.050, 0.95, 0.0, 1), ("clothes_warm", "green-light", "clothes_warm")[i % 3], at, lods=(0, 1))
+        table.add(
+            kit.blob(0.050, 0.95, 0.0, 1), ("clothes_warm", "green-light", "clothes_warm")[i % 3], at, lods=(0, 1)
+        )
     table.block("timber-light", (0.36, 0.17, 0.022), (0.88, 0.02, high), (0, 0, 8), 0.008, lods=(0, 1))
     for i, y in enumerate((-0.035, 0.055)):
         fish = put(0.88, y, high + 0.048, 8 + i * 9)
-        table.add(kit.blob(0.10, 1.0, 0.0, 2), "clothes_cool-light", fish @ Matrix.Diagonal((1.25, 0.36, 0.30, 1)), lods=(0, 1))
-        table.add(kit.blob(0.045, 1.0, 0.0, 1), "clothes_cool", fish @ Matrix.Translation((-0.145, 0, 0)) @ Matrix.Diagonal((0.7, 0.35, 1.0, 1)), lods=(0,))
+        table.add(
+            kit.blob(0.10, 1.0, 0.0, 2),
+            "clothes_cool-light",
+            fish @ Matrix.Diagonal((1.25, 0.36, 0.30, 1)),
+            lods=(0, 1),
+        )
+        table.add(
+            kit.blob(0.045, 1.0, 0.0, 1),
+            "clothes_cool",
+            fish @ Matrix.Translation((-0.145, 0, 0)) @ Matrix.Diagonal((0.7, 0.35, 1.0, 1)),
+            lods=(0,),
+        )
     # A plate and a cup for each of the six.
     for i, x in enumerate((-0.80, 0.0, 0.80)):
         for y in (-1, 1):
             plate = put(x + 0.03 * y, y * 0.275, top + 0.002)
-            table.add(kit.turned([(0.055, 0.0), (0.105, 0.014), (0.095, 0.020), (0.05, 0.008)], 12), "wall_lit", plate, lods=(0, 1))
+            table.add(
+                kit.turned([(0.055, 0.0), (0.105, 0.014), (0.095, 0.020), (0.05, 0.008)], 12),
+                "wall_lit",
+                plate,
+                lods=(0, 1),
+            )
             cup = put(x + 0.17 * y, y * 0.25, top)
-            table.add(kit.turned([(0.036, 0.0), (0.042, 0.085), (0.034, 0.085), (0.030, 0.06)], 9), ("orange", "clay")[i % 2], cup, lods=(0, 1))
+            table.add(
+                kit.turned([(0.036, 0.0), (0.042, 0.085), (0.034, 0.085), (0.030, 0.06)], 9),
+                ("orange", "clay")[i % 2],
+                cup,
+                lods=(0, 1),
+            )
             bite = put(x + 0.03 * y + 0.01, y * 0.275, top + 0.034, i * 40)
             table.add(kit.blob(0.042, 0.65, 0.05, 1, i), ("roof", "clothes_warm", "path")[i], bite, lods=(0,))
     jug = [(0.055, 0.0), (0.085, 0.05), (0.080, 0.11), (0.045, 0.17), (0.058, 0.205), (0.045, 0.205)]
@@ -262,7 +303,7 @@ def long_bench(folder: str) -> None:
     bench.block("timber-light", (2.3, 0.33, 0.085), (0, 0, 0.335), (0.6, 0, 0), 0.030)
     for x in (-0.88, 0.88):
         for y in (-1, 1):
-            bench.beam("timber", (x * 1.05, y * 0.17, -0.45), (x, y * 0.085, 0.36), 0.075, 0.016)
+            bench.beam("timber", (x * 1.06, y * 0.19, -0.65), (x, y * 0.085, 0.36), 0.075, 0.016)
     for x in (-0.80, 0.0, 0.80):
         bench.spot("seat", (x, 0.0, 0.42))
     bench.finish(folder, budget=(900, 260, 120), drop=(0.0, 0.0))
@@ -341,7 +382,11 @@ def bouquet(folder: str) -> None:
     knot = Matrix.Translation((-0.10, 0, 0.048)) @ Matrix.Rotation(math.pi / 2, 4, "Y")
     bunch.add(kit.turned([(0.044, -0.03), (0.050, 0.0), (0.044, 0.03)], 9), "clothes_cool", knot, lods=(0, 1, 2))
     for side in (-1, 1):
-        tail = [Vector((-0.10, side * 0.03, 0.07)), Vector((-0.13, side * 0.10, 0.05)), Vector((-0.20, side * 0.13, 0.015))]
+        tail = [
+            Vector((-0.10, side * 0.03, 0.07)),
+            Vector((-0.13, side * 0.10, 0.05)),
+            Vector((-0.20, side * 0.13, 0.015)),
+        ]
         bunch.add(kit.tube(tail, [0.012, 0.018, 0.020], 4), "clothes_cool", lods=(0,))
     bunch.finish(folder, budget=(3300, 700, 90), drop=(0.0, 0.0))
 

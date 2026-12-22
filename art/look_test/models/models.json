@@ -652,7 +652,8 @@
     ],
     "spots": [
       "couple"
-    ]
+    ],
+    "deep": 0.5
   },
   "garland": {
     "kind": "prop"
@@ -673,7 +674,8 @@
       "blue",
       "yellow",
       "green"
-    ]
+    ],
+    "hangs": true
   },
   "pennant": {
     "kind": "prop",
@@ -682,14 +684,16 @@
       "blue",
       "yellow",
       "green"
-    ]
+    ],
+    "hangs": true
   },
   "banner": {
     "kind": "prop",
     "spots": [
       "cloth",
       "string"
-    ]
+    ],
+    "deep": 0.7
   },
   "banner_cloth": {
     "kind": "prop",
@@ -698,7 +702,8 @@
       "blue",
       "yellow",
       "green"
-    ]
+    ],
+    "hangs": true
   },
   "long_table": {
     "kind": "place",
@@ -709,13 +714,15 @@
     "parts": [
       "table",
       "food"
-    ]
+    ],
+    "deep": 0.7
   },
   "long_bench": {
     "kind": "prop",
     "spots": [
       "seat"
-    ]
+    ],
+    "deep": 0.7
   },
   "stage": {
     "kind": "place",
@@ -726,7 +733,8 @@
     "spots": [
       "stand",
       "string"
-    ]
+    ],
+    "deep": 0.8
   },
   "candles": {
     "kind": "prop",

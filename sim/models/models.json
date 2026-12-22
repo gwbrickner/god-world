@@ -11,6 +11,22 @@
         "roof"
       ]
     },
+    "banner": {
+      "files": [
+        "banner"
+      ]
+    },
+    "banner_cloth": {
+      "files": [
+        "banner_cloth"
+      ],
+      "states": [
+        "red",
+        "blue",
+        "yellow",
+        "green"
+      ]
+    },
     "berry_bushes": {
       "files": [
         "berry_bushes"
@@ -22,9 +38,19 @@
       ],
       "amount": 60
     },
+    "bouquet": {
+      "files": [
+        "bouquet"
+      ]
+    },
     "building_site": {
       "files": [
         "building_site"
+      ]
+    },
+    "candles": {
+      "files": [
+        "candles"
       ]
     },
     "clay_pit": {
@@ -75,6 +101,11 @@
       "amount": 80,
       "shore": 0.85
     },
+    "flower_arch": {
+      "files": [
+        "flower_arch"
+      ]
+    },
     "forest_1": {
       "trees": [
         "tree",
@@ -90,6 +121,11 @@
         "bush"
       ],
       "amount": 600
+    },
+    "garland": {
+      "files": [
+        "garland"
+      ]
     },
     "grave": {
       "files": [
@@ -113,6 +149,16 @@
         "foundation",
         "walls",
         "roof"
+      ]
+    },
+    "long_bench": {
+      "files": [
+        "long_bench"
+      ]
+    },
+    "long_table": {
+      "files": [
+        "long_table"
       ]
     },
     "mushroom_glade": {
@@ -158,6 +204,28 @@
       ],
       "amount": 80
     },
+    "paper_lantern": {
+      "files": [
+        "paper_lantern"
+      ],
+      "states": [
+        "red",
+        "blue",
+        "yellow",
+        "green"
+      ]
+    },
+    "pennant": {
+      "files": [
+        "pennant"
+      ],
+      "states": [
+        "red",
+        "blue",
+        "yellow",
+        "green"
+      ]
+    },
     "quarry_1": {
       "files": [
         "quarry_1"
@@ -197,6 +265,11 @@
       "amount": 70,
       "shore": -1.25
     },
+    "stage": {
+      "files": [
+        "stage"
+      ]
+    },
     "storehouse": {
       "files": [
         "storehouse"
@@ -205,6 +278,11 @@
         "foundation",
         "walls",
         "roof"
+      ]
+    },
+    "string": {
+      "files": [
+        "string"
       ]
     },
     "well": {

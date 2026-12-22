@@ -4,8 +4,8 @@ extends RefCounted
 ## in big_days.json, seen from the middle: the well, or the grave.
 ##   var days := BigDays.new(models)
 ##   var feast := days.put_up(self, "festival", Vector3.ZERO, height_at)
-## `middle` is seen from the parent, and `turn` is the grave's own. `height_at` is a function that gives
-## the ground's height at x and z. Take the day down again with `feast.queue_free()`.
+## `middle` is seen from the parent, and `turn` is the grave's own. `height_at` is a function that
+## gives the ground's height at x and z. Take the day down again with `feast.queue_free()`.
 
 const FILE := "res://big_days.json"
 const COLOURS: Array[String] = ["red", "yellow", "blue", "green"]
