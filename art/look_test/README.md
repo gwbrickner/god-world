@@ -51,7 +51,7 @@ godot --path art/look_test res://sheet.tscn -- --sheet=buildings   # shots/sheet
 
 The sheets are `buildings`, `houses`, `land`, `places`, `gather`, `dig`, `memory`, `people`,
 `people_any`, `people_at_work`, `moves`, `more_moves`, `walks`, `gestures`, `pairs`, `animals`,
-`animal_moves`, `scaffold`, `shore` and `items`.
+`animal_moves`, `scaffold`, `fire`, `shore` and `items`.
 
 Keys: 1 to 7 change the view, S the season, W the weather, T the time of day, and Space
 steps through all of them. More arguments: `--look=winter,storm,night`,
@@ -97,6 +97,7 @@ With 30 different houses, an earlier version of this village took the same time.
 | `gesture_layer.gd` | Lays a gesture over the movement, and takes it away again |
 | `gesture_checks.gd`, `gesture_show.gd` | The check of the gestures, and all of them at once |
 | `animal_moves.gd`, `animal_moves.json` | What animals do: a list for all with two legs, one for all with four, and what's special about each kind |
+| `fire.gd`, `shaders/flame.gdshader` | The flames, coals, smoke and light of the open fire |
 | `lead.gd` | The rope between somebody and the animal they lead |
 | `poser.gd` | Bends the bones, for poses and for movements |
 | `feet.gd` | Keeps feet on the ground, between two movements and on a slope |
@@ -257,6 +258,23 @@ _people.gestures.play(tom, "hug", "elder", ann)
 legs, `pair` that two people stand face to `face` or `side` by side, `apart` how far, and `starts` how
 long the arms take to get there. `grown` keeps one from children. The same command as for the movements checks every gesture on every
 body: nothing jumps, feet stay on the ground, and heads aren't in each other.
+
+## An open fire
+
+```gdscript
+var model := _models.place(self, "open_fire", at)
+var fire := Fire.new(_palette)
+model.add_child(fire)
+fire.show_state("glowing")
+```
+
+It's `burning`, `glowing` or `cold`. `fire.gd` changes the model's parts itself, and adds what moves:
+flames, coals, a little smoke and a light that flickers. `bright` is 1 by day and about 2 in the dark:
+next to the sun more would bleach white clothes. Whoever does `warm_up` stands at a `work` spot, and
+nobody, also no child, nearer than 0.75 metres to the middle, because the stones are there. Two fires
+side by side don't flicker together.
+
+`first_day.tscn` with `--night` shows the first night round it: `shots/first_night.jpg`.
 
 ## Let the animals move
 

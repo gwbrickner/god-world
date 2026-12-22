@@ -163,6 +163,7 @@ const FILES: Array[String] = [
 	"res://sheet_items.json",
 	"res://sheet_moves.json",
 	"res://sheet_gestures.json",
+	"res://sheet_fire.json",
 ]
 
 var _sheets := _all_sheets()
@@ -216,6 +217,10 @@ func _ready() -> void:
 		_show_tile(_sheets.values()[0][1][0])
 
 
+func look_is_dark() -> bool:
+	return _argument(LOOK_ARG, "").ends_with("night")
+
+
 func _argument(name_part: String, fallback: String) -> String:
 	for argument in OS.get_cmdline_user_args():
 		if argument.begins_with(name_part):
@@ -260,6 +265,12 @@ func _show_tile(tile: Array) -> void:
 			var at := Vector2(thing[1][0], thing[1][1])
 			model = _models.place(_stage, thing[0], Vector3(at.x, 0.0, at.y), thing[2])
 			parts = thing[3]
+			if thing[0] == "open_fire":
+				var fire := Fire.new(_palette)
+				fire.bright = 2.2 if look_is_dark() else 1.0
+				model.add_child(fire)
+				fire.show_state(parts[-1])
+				parts = []
 		for mesh: MeshInstance3D in ModelSet.meshes(model):
 			# This one level, however far the camera stands.
 			mesh.visibility_range_begin = 0.0
