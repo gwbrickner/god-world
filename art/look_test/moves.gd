@@ -12,7 +12,8 @@ extends RefCounted
 ##
 ## `away` is how far they stand from what they work at, for an adult: from the bark of a tree, and
 ## from the middle of anything else. `lies` says what they lie on, their "side" or their "back".
-## `grown` isn't for children.
+## `grown` isn't for children. With `leans`, a long tool is carried level beside the hip, where
+## it stays out of the clothes: `leans` in people.json says how far each one leans forward.
 
 const FILE := "res://moves.json"
 const EVERY := 1.0 / 20.0
@@ -26,6 +27,8 @@ const QUIET := "stand"
 ## above the seat the joints of the legs are.
 const LOW_SEAT := 0.23
 const SITS := 0.06
+## A movement's name with this and a number after it: the right hand leans that far forward.
+const LEANS := "@leans"
 ## The fastest a walk is played: beyond that, legs are a blur.
 const FASTEST := 2.0
 const PLAYER := "Moves"
@@ -64,9 +67,13 @@ func play(
 		feet.name = Feet.NAME
 		People.skeleton(model).add_child(feet)
 	var name := _seated(doing, seat / Poser.size_of(People.skeleton(model)))
+	name += _leaning(model, doing)
 	var before := player.current_animation
 	if before == name:
 		return
+	if LEANS in before + name and before.get_slice("@", 0) == doing:
+		# The same step goes on, only with something else in the hand.
+		start = player.current_animation_position / player.current_animation_length
 	var slow := before != "" and _height(before) != _height(name)
 	animation(model, name, body)
 	player.speed_scale = 1.0
@@ -121,6 +128,19 @@ func _seated(doing: String, seat: float) -> String:
 	if data[doing]["based"] != "sit" or seat >= LOW_SEAT:
 		return doing
 	return "%s@%.2f" % [doing, snappedf(maxf(seat, 0.0), 0.05)]
+
+
+## What's added to the name of a movement while they hold something that has to lean.
+func _leaning(model: Node3D, doing: String) -> String:
+	if not data[doing].get("leans", false):
+		return ""
+	for tool: String in _people["leans"]:
+		for mesh: MeshInstance3D in model.find_children(
+			tool + "_lod*", "MeshInstance3D", true, false
+		):
+			if mesh.visible:
+				return LEANS + str(_people["leans"][tool])
+	return ""
 
 
 ## How far down somebody is: standing, on their knees, sitting or lying.
@@ -188,7 +208,9 @@ func moment(name: String, when: float) -> Dictionary:
 	now["lies"] = move.get("lies", "")
 	for key: String in move["moments"]:
 		now[key] = between(move["moments"][key], when)
-	if "@" in name:
+	if LEANS in name:
+		now["wrist_right"] = float(name.get_slice(LEANS, 1))
+	elif "@" in name:
 		var seat := float(name.get_slice("@", 1))
 		var least := rad_to_deg(acos(clampf((seat + SITS) / Poser.SOLE, 0.05, 1.0)))
 		for leg: String in ["leg_left", "leg_right"]:
