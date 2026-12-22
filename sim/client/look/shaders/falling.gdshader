@@ -8,6 +8,8 @@ global uniform vec4 day_light : source_color;
 uniform vec3 color_a : source_color;
 uniform vec3 color_b : source_color;
 uniform float alpha = 1.0;
+// How bright it stays in the dark.
+uniform float glow = 0.0;
 uniform vec3 box = vec3(26.0, 14.0, 26.0);
 uniform vec3 speed = vec3(-1.0, -9.0, 0.0);
 uniform float sway = 0.0;
@@ -43,6 +45,7 @@ void vertex() {
 }
 
 void fragment() {
-	ALBEDO = mix(color_a, color_b, step(0.5, own)) * mix(day_light.rgb, vec3(dot(day_light.rgb, vec3(0.30, 0.59, 0.11))), 0.6);
+	vec3 light = mix(day_light.rgb, vec3(dot(day_light.rgb, vec3(0.30, 0.59, 0.11))), 0.6);
+	ALBEDO = mix(color_a, color_b, step(0.5, own)) * max(light, vec3(0.80, 0.90, 1.0) * glow);
 	ALPHA = alpha;
 }

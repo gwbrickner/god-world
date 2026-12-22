@@ -224,3 +224,18 @@ func test_a_check_can_make_fast_quicker_and_nothing_else() -> void:
 	assert_eq(speed.seconds_per_tick(), 0.005)
 	speed.go_normal()
 	assert_eq(speed.seconds_per_tick(), 5.0)
+
+
+func test_a_world_that_never_idles_goes_on_at_normal() -> void:
+	watch_signals(_speed)
+	_speed.never_idle()
+	assert_eq(_speed.mode, Speed.NORMAL, "from the start")
+	_speed.set_client_count(1)
+	assert_signal_emitted_with_parameters(_speed, "watched_changed", [true])
+	_speed.go_fast(500)
+	_speed.set_client_count(0)
+	assert_eq(_speed.mode, Speed.NORMAL)
+	assert_eq(_speed.until_tick, Speed.NO_TARGET, "a fast-forward ends")
+	assert_signal_emitted_with_parameters(_speed, "watched_changed", [false])
+	_speed.set_client_count(0)
+	assert_signal_emit_count(_speed, "watched_changed", 2)

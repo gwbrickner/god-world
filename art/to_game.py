@@ -67,6 +67,7 @@ OTHERS += ["flower_arch", "garland", "string", "paper_lantern", "pennant", "bann
 OTHERS += ["chopping_block", "barrel", "bench"]
 # What grows by itself. It's drawn many at a time, so the app needs to know nothing about it.
 COVER = ["grass", "tall_grass", "clover", "daisy", "poppy", "buttercup", "fallen_leaf", "rock", "rock_02"]
+COVER += ["dune_grass", "pebbles"]
 OTHERS += ["long_table", "long_bench", "stage", "candles", "bouquet"]
 # Models have the name of their content file, except for these.
 OTHER_NAMES = {"lamp_oil": "oil", "pen": "animal_pen"}
