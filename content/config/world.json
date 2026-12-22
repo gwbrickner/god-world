@@ -317,5 +317,18 @@
     "cold_seasons": [
       4
     ]
+  },
+  "talks": {
+    "on": true,
+    "traits": 2.0,
+    "kindness": 1.0,
+    "luck": 0.6,
+    "feelings": 0.4,
+    "warm": 0.3,
+    "tense": 0.12,
+    "reach": 0.45,
+    "bad_day": 0.15,
+    "used_to_step": 0.01,
+    "used_to_most": 0.3
   }
 }

@@ -132,3 +132,5 @@ Not used. Decision 0036 has the panel read the board from the sim (sim-client: `
 #339, decision 0046. Each of `others` in a `thought_request` can carry `feud: true`, when their family and the villager's are feuding.
 
 #340, decision 0046. `villager` in a `thought_request` can carry `guild`, the same short line as in `villager_detail`. Older brains may ignore it.
+
+#395. A `thought_request` for a `meeting` can carry `mood`: `warm`, `neutral` or `tense`. The sim has already decided how the talk goes. The brain writes it to match, doesn't ask the model for a tone, and answers with the mood as `tone`. Without a `mood` the model gives the tone, as before.

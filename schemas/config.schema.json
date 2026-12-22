@@ -43,7 +43,8 @@
     "feuds",
     "guilds",
     "light",
-    "hearth"
+    "hearth",
+    "talks"
   ],
   "properties": {
     "id": {
@@ -1707,6 +1708,89 @@
             "maximum": 4
           },
           "description": "1 is spring, 4 is winter"
+        }
+      }
+    },
+    "talks": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "on",
+        "traits",
+        "kindness",
+        "luck",
+        "feelings",
+        "warm",
+        "tense",
+        "reach",
+        "bad_day",
+        "used_to_step",
+        "used_to_most"
+      ],
+      "description": "phase 7.5 (#395): how a talk goes, set by rule before it. How well two people fit and how they feel now shift the chances of a warm and of a tense one, and the model writes the talk to match. Placeholders until tuned.",
+      "properties": {
+        "on": {
+          "type": "boolean"
+        },
+        "traits": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10,
+          "description": "how much the likeness of their traits counts for how well two fit"
+        },
+        "kindness": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10,
+          "description": "how much their kindness counts for it"
+        },
+        "luck": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10,
+          "description": "how much a fixed roll per pair, from the world's seed, counts for it"
+        },
+        "feelings": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10,
+          "description": "how much how they feel about each other now counts"
+        },
+        "warm": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "the chance of a warm talk between two who neither fit nor don't"
+        },
+        "tense": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "the same for a tense one"
+        },
+        "reach": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "how far fit and feelings can move those chances"
+        },
+        "bad_day": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "added to the chance of a tense talk for each of hunger, a bad night, grief and a feud"
+        },
+        "used_to_step": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 0.2,
+          "description": "what a neutral talk adds to their score"
+        },
+        "used_to_most": {
+          "type": "number",
+          "minimum": -1,
+          "maximum": 1,
+          "description": "up to this score"
         }
       }
     }
