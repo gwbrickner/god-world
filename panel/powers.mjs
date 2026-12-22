@@ -1,6 +1,6 @@
 // What the god can do himself: which powers there are, and the one that's being used right now
 // (decision 0049). The sim lists the powers and says what came of one, so nothing here knows
-// any of them by name except for the pictures.
+// any of them by name.
 
 import { capitalize } from "./format.mjs";
 import { whoIs } from "./world.mjs";
@@ -9,8 +9,7 @@ import { whoIs } from "./world.mjs";
 export const MOST = 1000;
 export const LONGEST_TEXT = 200;
 
-/** One picture for each kind, by the start of its id. Anything else has a star. */
-const ICONS = { gift_food: "basket", gift_wood: "axe", gift_stone: "pick", gift_tools: "hammer", bless_field: "wheat", bless_building: "hammer", heal: "heart", bring_rain: "drop", clear_sky: "sun", calm_storm: "leaf", dream: "candle" };
+const NOTHING_THERE = { field: "There are no fields yet.", site: "Nothing is being built right now." };
 
 /** `aim` is the power that was picked, and what's known so far of how to use it. Its `step` is
  * "aim", then "sure" for a dangerous one, "sent", and "over" with what the sim said. */
@@ -18,8 +17,9 @@ export function noPowers() {
   return { powers: [], gifts: [], fields: [], aim: null };
 }
 
-export function iconOf(power) {
-  return ICONS[power.id] ?? "star";
+/** The artist's picture, the same as in the PC app. A new power may not have one yet: then there's a star. */
+export function pictureOf(power) {
+  return `powers/${power.id}.svg`;
 }
 
 export function aimed(world) {
@@ -103,7 +103,8 @@ export function withLostPower(world) {
   return { ...world, aim: { ...world.aim, step: "over", result } };
 }
 
-/** What a power can be used on, as groups of { id, label }: the people, or the places. */
+/** What a power can be used on, as groups of { id, label }: the people, or the places. A power says
+ * with `on` if it's only for fields or building sites. */
 export function targets(world) {
   const needs = aimed(world)?.needs;
   if (needs === "villager") {
@@ -111,13 +112,14 @@ export function targets(world) {
     return groups([["Villagers", people]]);
   }
   if (needs !== "place") return [];
+  const { on } = aimed(world);
   const fields = new Set(world.fields.map((field) => field.place));
   const named = world.places.map((place) => ({ id: place.id, label: capitalize(place.label) }));
   const sites = world.projects.map((site) => ({ id: site.id, label: `${capitalize(site.label)}, going up` }));
   return groups([
-    ["Building sites", sites],
-    ["Fields", named.filter((place) => fields.has(place.id))],
-    ["Other places", named.filter((place) => !fields.has(place.id))],
+    ["Building sites", on === "field" ? [] : sites],
+    ["Fields", on === "site" ? [] : named.filter((place) => fields.has(place.id))],
+    ["Other places", on === undefined ? named.filter((place) => !fields.has(place.id)) : []],
   ]);
 }
 
@@ -145,6 +147,7 @@ export function aimHint(world) {
   if (aim.step === "sure") return "This can't be taken back. Really?";
   if (power.needs === "spot") return aim.at === null ? "Tap the spot on the map." : "Tap somewhere else to move it.";
   const isOpen = power.needs !== "nothing" && aim.target === null;
+  if (isOpen && targets(world).length === 0) return NOTHING_THERE[power.on] ?? "There's nothing to use it on right now.";
   if (isOpen) return power.needs === "villager" ? "Who is it for? Pick them here or on the map." : "Pick the place here or on the map.";
   return power.line;
 }
