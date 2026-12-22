@@ -30,8 +30,6 @@ const float COLUMNS = 180.0;
 // 1 on people, who get a little moonlight so their faces can be found at night.
 instance uniform float person = 0.0;
 instance uniform float catches_snow = 1.0;
-// Nothing lower than this is snowed on, because a roof keeps it dry.
-instance uniform float snow_from = -9.0;
 // How far it leans in a storm, per metre of height.
 instance uniform float sways = 0.0;
 // How much of a tree is still green in autumn.
@@ -42,6 +40,8 @@ instance uniform float lit = 1.0;
 // How high it's built so far, in the model's own metres. What's above isn't there yet.
 instance uniform float built = 0.0;
 #endif
+// A tree that comes out of the ground: 0 is nothing yet, and 1 all of it. growing.gd counts it up.
+instance uniform float grown = 1.0;
 // Each villager's own colours, as their place in the palette's order: skin, hair, top and
 // legs, and then the family's. -1 leaves the model's.
 instance uniform ivec4 own = ivec4(-1);
@@ -49,6 +49,8 @@ instance uniform int own_accent = -1;
 // The columns that hold leaves, and the green they start from.
 uniform ivec2 leaf_columns = ivec2(-1);
 uniform vec3 still_green : source_color;
+// What glass shows when there's a lamp behind it.
+uniform vec3 lamp_color : source_color;
 
 varying vec3 local;
 varying flat vec3 origin;
@@ -57,6 +59,19 @@ varying float up;
 // 1 where a roof slopes along z, so its strokes have to turn to run down it.
 varying float turned;
 varying flat int column;
+
+// It shoots up thin, a little too high, and opens from below, the crown last. It nods on the way.
+vec3 growing_up(vec3 at) {
+	// What hasn't begun to open is still folded up in the tip.
+	at.y = min(at.y, max(grown - 0.08, 0.0) * 25.0);
+	float high = clamp(at.y / 5.0, 0.0, 1.4);
+	float rise = min(grown / 0.62, 1.0) - 1.0;
+	float tall = 1.0 + 2.4 * rise * rise * rise + 1.4 * rise * rise;
+	float open = clamp((grown - 0.08 - 0.20 * high) / 0.60, 0.0, 1.0) - 1.0;
+	float wide = 1.0 + 2.2 * open * open * open + 1.2 * open * open;
+	float nods = sin(grown * 15.0) * (1.0 - grown) * (1.0 - grown) * high * high;
+	return vec3(at.x * wide + nods * 0.55, at.y * tall, at.z * wide + nods * 0.25);
+}
 
 void vertex() {
 	local = VERTEX;
@@ -79,6 +94,9 @@ void vertex() {
 		column = mine < 0 ? column : mine * SUFFIXES + column % SUFFIXES;
 	}
 #endif
+	if (grown < 1.0) {
+		VERTEX = growing_up(VERTEX);
+	}
 	origin = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
 	vec3 at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	vec3 lean = vec3(0.0);
@@ -107,6 +125,12 @@ void fragment() {
 	vec4 more = texelFetch(palette, ivec2(column, 3), 0);
 	if (more.w > 0.0) {
 		base.rgb *= mix(UNLIT, 1.0, lit);
+	} else if (more.w < 0.0) {
+		// Each small pane sits a little askew in its lead, so each shows another bit of sky.
+		vec3 away = mat3(INV_VIEW_MATRIX) * reflect(-VIEW, NORMAL);
+		float shine = smoothstep(-0.35, 0.75, away.y + (COLOR.g - 0.5) * 0.9);
+		base.rgb = mix(base.rgb * mix(0.42, 1.35, shine), lamp_color, min(lamps * lit, 1.0));
+		more.w = -more.w;
 	}
 	vec3 foot_color = texelFetch(palette, ivec2(column, 1), 0).rgb;
 	vec4 brush = texelFetch(palette, ivec2(column, 2), 0);
@@ -125,7 +149,7 @@ void fragment() {
 	color *= 1.0 - 0.16 * wet * smoothstep(0.0, 0.8, up) * (1.0 - person);
 	float drift = up + (patches(local * 2.3 + origin) - 0.5) * 0.7;
 	float snow = smoothstep(base.a, base.a + 0.14, drift) * snow_cover * catches_snow * (1.0 - person);
-	snow *= smoothstep(snow_from, snow_from + 0.1, local.y);
+	snow *= COLOR.a;  // 0 where a roof keeps it dry
 	color = mix(color, brushed(snow_color.rgb * 0.96, stroke, 0.04), snow);
 	// Neither the night nor the weather gets into a portrait.
 	float outside = CAMERA_VISIBLE_LAYERS == PORTRAIT ? 0.0 : 1.0;

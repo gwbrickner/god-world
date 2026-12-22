@@ -6,5 +6,6 @@
   "dangerous": false,
   "gives": {
     "wood": 40
-  }
+  },
+  "reach": 1.2
 }

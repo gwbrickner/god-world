@@ -74,6 +74,8 @@ class Building:
         # While this is on, what\'s made is never thinned out: thin legs would vanish from afar.
         self.keep = False
         self.spot_bones = {}
+        # Nothing lower than this gets snow on it, because the roof keeps it dry.
+        self.dry = -9.0
 
     def part(self, name: str) -> None:
         """What's added from here on belongs to this stage or state."""
@@ -298,7 +300,7 @@ class Building:
             both.free()
             bpy.data.objects.remove(round_ones)
         paint_faces(data)
-        mark_bevels(data)
+        mark_bevels(data, self.dry)
         data.normals_split_custom_set(soft_normals(data))
         thing = bpy.data.objects.new(name, data)
         bpy.context.scene.collection.objects.link(thing)
@@ -625,8 +627,9 @@ def layered(outline: list[tuple[float, float]], steps: list[tuple[float, float]]
     return part
 
 
-def mark_bevels(data: bpy.types.Mesh) -> None:
-    """Vertex colours: red is 1 on flat parts and 0 on rounded edges, green is the tone."""
+def mark_bevels(data: bpy.types.Mesh, dry: float = -9.0) -> None:
+    """Vertex colours: red is 1 on flat parts and 0 on rounded edges, green is the tone, and
+    alpha is 0 where a roof keeps the snow off."""
     bulge = [0.0] * len(data.vertices)
     count = [0] * len(data.vertices)
     for edge in data.edges:
@@ -640,7 +643,7 @@ def mark_bevels(data: bpy.types.Mesh) -> None:
     colours = data.color_attributes.new("wear", "FLOAT_COLOR", "POINT")
     for i, item in enumerate(colours.data):
         flat = 1.0 - smoothstep(0.06, 0.22, bulge[i] / max(count[i], 1))
-        item.color = (flat, tones[i].value, 0.0, 1.0)
+        item.color = (flat, tones[i].value, 0.0, float(data.vertices[i].co.z >= dry))
     data.color_attributes.active_color = colours
 
 

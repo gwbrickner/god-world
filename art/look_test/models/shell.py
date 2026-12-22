@@ -241,9 +241,17 @@ def foundation(house: kit.Building, shell: Shell, door: float = 0.62, gap: int =
                 house.block(paint, size, (at.x, at.y, low), lean, 0.07, lods=(0,))
 
 
-def timbers(house: kit.Building, shell: Shell, frame: str = "braced", door: float = 0.84, side_door: int = 0) -> None:
+def timbers(
+    house: kit.Building,
+    shell: Shell,
+    frame: str = "braced",
+    door: float = 0.84,
+    side_door: int = 0,
+    corners: tuple = (-1, 1),
+) -> None:
     """The timber frame. `frame` is the pattern of the front: braced, crossed or plain.
-    `side_door` is the side with a door in it, if there is one."""
+    `side_door` is the side with a door in it, if there is one. `corners` are the sides of the
+    front with a brace in the corner: there's no room for one next to a window."""
     draw = house.random
 
     def off(most: float) -> float:
@@ -277,7 +285,7 @@ def timbers(house: kit.Building, shell: Shell, frame: str = "braced", door: floa
             # Upright studs beside the door, and a brace into each corner.
             stud = (side * (door - 0.02) + off(0.03), out + 0.02, 0.32)
             house.beam("timber", stud, (side * (door + 0.02), out + 0.02, high), 0.15)
-            if frame != "plain":
+            if frame != "plain" and (side in corners or y > 0):
                 brace = (side * (main - 0.08), out + 0.02, 1.25 + off(0.1))
                 house.beam("timber", brace, (side * (main * 0.60), out + 0.02, wall - 0.06), 0.12)
         joints = [(-main, high), (main, high), (0.0, wall + 0.24), (-door, high), (door, high)]
