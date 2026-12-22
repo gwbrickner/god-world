@@ -165,6 +165,8 @@ func _on_courtship(world: World, a: Villager, b: Villager, event: String) -> voi
 	var line: String = COURTSHIPS[event] % [Wording.name_of(a, world), Wording.name_of(b, world)]
 	var is_from_god := event in [Courting.FORBIDDEN, Courting.ALLOWED]
 	_send(world, "god" if is_from_god else "courtship", [a, b], line)
+	if event in [Courting.STARTED, Courting.GOT_ENGAGED]:
+		world.chronicle.add(world.tick, line)  # so the news can tell (#295)
 
 
 func _on_wedding(world: World, a: Villager, b: Villager, guests: Array) -> void:
@@ -224,6 +226,8 @@ func _who_can_remember(world: World) -> Array:
 func _on_birthday(world: World, villager: Villager) -> void:
 	var line := "%s turned %d" % [Wording.name_of(villager, world), floori(villager.age)]
 	_send(world, "did", [villager], line)
+	if world.ageing.has_come_of_age(villager):
+		world.chronicle.add(world.tick, "%s came of age" % Wording.name_of(villager, world))
 
 
 func _on_goal_reached(world: World, villager: Villager, goal: Dictionary) -> void:

@@ -13,9 +13,12 @@ class Stats:
         self._started = clock()
         self._thoughts: deque[tuple[float, str, float | None]] = deque()  # when, status, LLM seconds
         self._prompts: deque[tuple[float, int, int]] = deque()  # when, tokens reused, tokens read
+        self.dropped_by_kind: Counter = Counter()  # since the brain started, by trigger kind
 
-    def add(self, status: str, llm_seconds: float | None = None) -> None:
-        """`status` as in action_response. No `llm_seconds` if the model wasn't asked."""
+    def add(self, status: str, llm_seconds: float | None = None, kind: str = "") -> None:
+        """`status` as in action_response. No `llm_seconds` if the model wasn't asked. `kind` is the trigger's."""
+        if status == "dropped":
+            self.dropped_by_kind[kind] += 1
         self._thoughts.append((self._clock(), status, llm_seconds))
         self._forget_old()
 

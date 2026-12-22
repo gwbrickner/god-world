@@ -56,6 +56,12 @@ func stage_of(villager: Villager) -> String:
 	return villager.life_stage(_stages)
 
 
+## Whether the birthday they just had made them an adult.
+func has_come_of_age(villager: Villager) -> bool:
+	var adult: float = _stages["child_below"]
+	return villager.age >= adult and villager.age - years_per_season() < adult
+
+
 ## Too young to go anywhere, talk or be told to do something.
 func is_small(villager: Villager) -> bool:
 	return villager.age < _rules["thinks_from"]
