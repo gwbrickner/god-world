@@ -8,14 +8,16 @@ Written by lead in the night of 2026-12-22, for the artist and the builder. Grae
 
 - Models live in `sim/models/<era>/<id>.glb`, with variants `<id>_02.glb` and so on. `content/buildings/bakery.json` already points to `res://models/medieval/bakery.glb`.
 - A small **model library** in the app finds a model by its content id. It looks in the world's era, then in the era before. If there's none, it draws today's plain box. So art can arrive one model at a time, and the game always runs.
-- **Which variant** comes from the place's id, so a house keeps its face forever, on every device.
+- **Which variant:** the content file lists a building's models. The sim picks one when the building goes up and saves it with the place, so a house keeps its face forever, also when more variants are added later.
+- **Six to eight variants per set,** no more, because every file stays in the public repo for good. The app adds variety from the shared palette: doors, shutters, cloth, and a lighter or darker roof.
+- Each model gets a simple box from its size, so that the mouse can hit it.
 - The look test's shared pieces (paint shader, palette, light, sky, seasons, falling snow and rain) move from `art/look_test/` to `sim/client/look/`. The scripts that make models stay in `art/`. The look test then uses the game's own files, so the two can't drift apart.
 
 ## 2. Buildings
 
 | The sim says | The app shows |
 | --- | --- |
-| a project with `stage` and `progress` | the parts named like the stages, up to the current one. Inside a stage the part rises, with scaffolding around it |
+| a project with `stage` and `progress` | the parts named like the stages, up to the current one. Inside a stage a line moves up the part and the shader hides everything above it, so that stones and straw appear from the bottom. Scaffolding stands around it |
 | `missing` materials | the pile of wood or stone next to it, smaller or empty |
 | a finished building | the whole model |
 | `hearth`, `lamp` | smoke at the `smoke` spot, warm windows at the `light` spots |
@@ -35,7 +37,7 @@ The door looks towards the well, turned in steps of 90 degrees so that the footp
 
 ## 4. Yard things, by rule
 
-A house gets up to six things from this list, around its walls. The spots are fixed for each house variant, and no more than 0.8 m from the wall, so nobody walks through them.
+A house gets up to six things from this list, around its walls. The spots are fixed for each house variant, and no more than 0.8 m from the wall, so nobody walks through them. A fenced garden (4 by 4 m) and a washing line (3.5 m) don't fit that, so there are small ones for a wall: a herb bed, and a line from the wall to a post. The big ones wait until the sim gives houses ground of their own.
 
 | Thing | When |
 | --- | --- |
@@ -43,10 +45,10 @@ A house gets up to six things from this list, around its walls. The spots are fi
 | fishing net and rod, a row of drying fish | a fisher |
 | baskets, herbs hung to dry | a gatherer or healer |
 | stone blocks | a stonecutter |
-| washing line | two or more people, and it's dry. In rain and snow it hangs empty |
+| short washing line | two or more people, and it's dry. In rain and snow it hangs empty |
 | rain barrel, bench | always possible |
 | flower box | spring to autumn. Empty in winter |
-| a small garden | a family with a child. Pumpkins only in late summer and autumn |
+| a herb bed | a family with a child. Pumpkins only in late summer and autumn |
 | toys: a ball, a wooden horse | a child from 1 to 12 |
 | an heirloom on the bench or wall | once #348 exists |
 
@@ -54,7 +56,7 @@ A house nobody lives in has none of it, with weeds at the door. That tells a sto
 
 ## 5. People
 
-- **One kit:** four bodies (small child, child, adult, elder), clothes per trade, skin and hair, one tool. Put together in the app, not 100 finished models.
+- **One kit:** four bodies (small child, child, adult, elder), clothes per trade, skin and hair, one tool. Put together in the app, not 100 finished models, and joined into one mesh once, when the person is made. Skin, hair and family colour are columns in the palette, so they need no meshes of their own.
 - **Which body** comes from the age, **clothes and tool** from the trade, **skin and hair** from the sim, because children take after their parents. **The family colour** is on the scarf or the hat band, the same as on the panel, so you can tell families apart from far away.
 - **What they do** comes from `doing`, one fixed word, and `carrying`. Text like "carrying 5 baskets of food to the store" is for reading and may change any time, so no animation may depend on it.
 
@@ -80,10 +82,10 @@ Three numbers (season, weather, hour) blend the shared palette, as the look test
 
 ## 7. Keeping it smooth
 
-**Goal:** 30 houses, 30 people and 200 trees in one view, under 8 ms a frame at 1080p on his PC, shadows included. The artist measured 4.4 ms for the scene with one cottage (about 50,000 triangles) and a few trees, so a village needs this:
+**Goal:** 30 houses, 30 people and 200 trees in one view, under 8 ms a frame at 1080p on his PC, shadows included. **Measured on 2026-12-22 (#390):** 30 different houses, 31 people and 265 trees take 4.7 to 5.2 ms, in summer, storm, snow and night. That's without animation, water and the app's windows, and with two kinds of people, so measure again when people move. What keeps it there:
 
 - **Levels of detail** in every model. Close, middle, far, by the art bible's budget.
-- **One draw for many:** grass, flowers, trees and fences as MultiMesh, in squares of 20 metres so that what's out of view is skipped.
+- **One draw for many:** grass, flowers and small plants as MultiMesh, in squares of 14 metres so that what's out of view is skipped. Not trees: Godot switches the level of detail for a whole MultiMesh, and each tree needs its own.
 - **Few materials.** All models share the painted material, with colours in the mesh.
 - **Shadows** from big things only, up to 80 metres. Grass throws none.
 - **People:** beyond 60 metres a body without fingers and folds, and half the animation steps.
@@ -121,4 +123,5 @@ Each step can be seen in the app when it's done, and the artist looks at each on
 - **Too much of the same.** Thirty houses from one script can still look like one house. The 30-house picture has to pass the test "can I tell three of them apart from above?"
 - **The app gets slow bit by bit.** That's why every set of models is measured.
 - **Two looks:** the look test and the game. Sharing files from step 5 on is the cure.
+- **Damage.** If storms can hurt houses one day, models need a damaged state. Nothing decided needs it yet.
 - **Detail nobody sees.** He mostly looks from above, so each contact sheet has a picture from that height.
