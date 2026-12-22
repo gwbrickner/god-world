@@ -65,6 +65,18 @@ func test_food_from_the_god_is_nothing_to_grow_on() -> void:
 	assert_eq(_world.stores.food_today, {"crops": 0, "wild": 0, "lost": 0})
 
 
+func test_many_small_gifts_are_thanked_once_a_day() -> void:
+	var tom: Villager = _world.entities["tom"]
+	tom.position = Vector2(6, 5)
+	var before := tom.trust
+	for i in 10:
+		_use("gift_food", {"at": BY_THE_WELL, "count": 1})
+	assert_almost_eq(tom.trust, before + 0.02, 0.001)
+	_world._tick += DAY
+	_use("gift_food", {"at": BY_THE_WELL, "count": 1})
+	assert_almost_eq(tom.trust, before + 0.04, 0.001)
+
+
 func test_the_usual_number_and_what_cannot_be_done() -> void:
 	assert_true(_use("gift_food", {"at": BY_THE_WELL})["done"])
 	assert_eq(_powers.gifts[0]["count"], 40)
