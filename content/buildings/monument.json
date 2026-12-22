@@ -1,0 +1,22 @@
+{
+  "id": "monument",
+  "label": "monument",
+  "era": "medieval",
+  "requires_tech": [],
+  "cost": {
+    "stone": 15
+  },
+  "build_hours": 8,
+  "workers": 2,
+  "footprint": {
+    "w": 2,
+    "d": 2
+  },
+  "stages": [
+    "base",
+    "stones"
+  ],
+  "place": {
+    "provides": []
+  }
+}

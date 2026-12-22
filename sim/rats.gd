@@ -53,6 +53,7 @@ func _come_and_go(store: Place, world: RefCounted) -> void:
 		world.happenings.tell("rats", "Rats got into the %s" % name, [], world, more)
 	elif store.rats < _rules["gone_below"]:
 		store.has_many_rats = false
+		store.lost_to_rats = 0
 
 
 ## What keeps them from coming, as a share. Cats will be here too, once there are any (#347).
@@ -77,6 +78,8 @@ func _eat(store: Place, world: RefCounted) -> void:
 		)
 		var gone := clampi(int(due), 0, world.stores.available(store.id, item, world))
 		world.stores.use(store, item, gone)
+		if store.has_many_rats:  # before that, nobody noticed
+			world.mistakes.rats_ate(store, gone, world)
 		store.gnawed = minf(due - gone, 1.0)
 
 

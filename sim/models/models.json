@@ -161,6 +161,11 @@
         "long_table"
       ]
     },
+    "monument": {
+      "files": [
+        "monument"
+      ]
+    },
     "mushroom_glade": {
       "files": [
         "mushroom_glade"

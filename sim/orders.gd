@@ -13,6 +13,7 @@ const Gathering := preload("res://gathering.gd")
 const Jobs := preload("res://jobs.gd")
 const Menu := preload("res://menu.gd")
 const OrderReport := preload("res://order_report.gd")
+const Messages := preload("res://client_messages.gd")
 const Place := preload("res://place.gd")
 const Pushback := preload("res://pushback.gd")
 const SelfBuild := preload("res://self_build.gd")
@@ -51,6 +52,7 @@ const COST_WORDS := {
 	"trip_weight": "a walk",
 	"replaces_plan_goal": "dropping your own plan",
 	"leaves_work": "leaving your work",
+	"breaks_taboo": "going where nobody goes any more",
 }
 
 ## The longest line a message can have.
@@ -278,6 +280,7 @@ func _rule_on_building(order: Dictionary, world: RefCounted) -> void:
 			villager.considering = {}
 	var site: Place = world.entities[order["target"]]
 	world.self_build.stop(site.building, world)
+	world.mistakes.stopped(site, Construction.share_done(site), world)
 	var askers: Array = site.project.get("askers", [])
 	if askers.is_empty():
 		var line := "Work on the %s was stopped" % site.label
@@ -387,7 +390,11 @@ func _costs(order: Dictionary, villager: Villager, world: RefCounted) -> Diction
 		for point in path:
 			meters += from.distance_to(point)
 			from = point
-	return world.pushback.costs(villager, order, goes_to, meters, world)
+	var costs: Dictionary = world.pushback.costs(villager, order, goes_to, meters, world)
+	var uneasy: float = world.taboos.order_cost(goes_to, world)
+	if uneasy > 0.0:
+		costs["breaks_taboo"] = uneasy
+	return costs
 
 
 ## The place an order leads to. "" if that's nowhere in particular.
@@ -468,6 +475,12 @@ func _answered(order: Dictionary, villager: Villager, world: RefCounted, outcome
 	villager.reserved = {}  # whatever they were fetching, somebody else can have it
 	villager.set_trust(world.pushback.trust_after(villager, outcome))
 	world.order_answered.emit(world, villager, order, outcome)
+	var target := str(order["target"])
+	if outcome != Pushback.REFUSE and world.taboos.is_taboo(target, world):
+		var name := villager.name.get_slice(" ", 0)
+		var where: String = Messages.place_text(target, world)
+		var line := "%s went to %s for the god, and was uneasy about it" % [name, where]
+		world.happenings.tell("uneasy", line, [villager.id], world, {"about": target})
 
 
 ## Replaces any older order. Returns false, changing nothing, if they can't get
