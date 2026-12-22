@@ -177,7 +177,12 @@ func healer_bonus(carer: Villager) -> float:
 	return _rules["healer_bonus"] if Jobs.kind_of(carer.trade) == Jobs.HEAL else 0.0
 
 
-## The nearest healer who is free goes to whoever is ill or hurt and has nobody with them, the
+func has_healer(patient: Villager, world: RefCounted) -> bool:
+	var carer := Ageing.carer_of(patient, world)
+	return carer != null and healer_bonus(carer) > 0.0
+
+
+## The nearest healer who is free goes to whoever is ill, sick or hurt and has nobody with them, the
 ## gravely ill first.
 func _send_healers(world: RefCounted) -> void:
 	var everyone: Array = world.entities_of("villager")
@@ -208,8 +213,8 @@ static func _has_carer(ill: Villager, world: RefCounted) -> bool:
 	)
 
 
-## Not one the god has given another job. They leave someone who is only hurt for the gravely
-## ill.
+## Not one the god has given another job. They leave someone who is only sick or hurt for
+## the gravely ill.
 static func _is_free_healer(villager: Villager, ill: Villager, world: RefCounted) -> bool:
 	return (
 		villager != ill

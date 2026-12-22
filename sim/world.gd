@@ -63,6 +63,8 @@ const Routine := preload("res://routine.gd")
 const Tools := preload("res://tools.gd")
 const SelfBuild := preload("res://self_build.gd")
 const Techs := preload("res://techs.gd")
+const Sickness := preload("res://sickness.gd")
+const Diet := preload("res://diet.gd")
 const Tiredness := preload("res://tiredness.gd")
 const Accidents := preload("res://accidents.gd")
 const Stores := preload("res://stores.gd")
@@ -105,6 +107,8 @@ var self_build: SelfBuild
 var techs: Techs
 var tiredness: Tiredness
 var accidents: Accidents
+var diet: Diet
+var sickness: Sickness
 
 var tools: Tools
 
@@ -153,6 +157,8 @@ func _init(config: Dictionary) -> void:
 	techs = Techs.new(config)
 	tiredness = Tiredness.new(config)
 	accidents = Accidents.new(config)
+	diet = Diet.new(config)
+	sickness = Sickness.new(config)
 	tools = Tools.new(config["economy"])
 	pushback = Pushback.new(config["pushback"])
 	# Not `Place.new` itself: that doesn't compile in an exported release (#98).
@@ -191,6 +197,7 @@ func step() -> void:
 	techs.step(self)
 	tiredness.step(self)
 	accidents.step(self)
+	sickness.step(self)
 	if calendar.minute_of_day(_tick) == 0:
 		midnight.emit(self)
 
@@ -328,6 +335,7 @@ func restore(saved: Dictionary) -> String:
 	chronicle.load_history(saved.get("history", []))
 	chronicle.load_news(saved.get("news", []))
 	techs.load_rows(saved.get("techs", []))
+	sickness.is_outbreak = saved.get("is_outbreak", false)  # new in #317
 	self_build.is_on = saved.get("self_build_on", self_build.is_on)  # new in #302
 	self_build.stopped.clear()
 	for building: String in saved.get("self_build_stopped", {}):

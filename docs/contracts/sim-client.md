@@ -140,3 +140,7 @@ Adding an optional field isn't a breaking change. Removing or renaming a field, 
 ### Injured (phase 7.5)
 
 #316, decision 0046. `health` in `snapshot` and `villager_detail` can be `injured`: hurt at work and resting at home for a few days.
+
+### Sick (phase 7.5)
+
+#317, decision 0046. `health` can be `sick`: ordinary sickness that passes in a few days and can spread. `ill` stays the elders' last illness. `sickness` is a new cause of death in `families` and `graves`, for people who were already starving or in their last illness.

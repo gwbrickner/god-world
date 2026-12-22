@@ -24,15 +24,26 @@ var is_dying := false
 ## The tick someone who got hurt at work is well again, or 0. See accidents.gd.
 var injured_until := 0
 
-## In bed with someone's help welcome: the gravely ill and the hurt.
+## The tick someone with an ordinary sickness is well again, or 0, and the one until which they
+## can't catch it again. See sickness.gd.
+var sick_until := 0
+var immune_until := 0
+
+## Who they talked to since this morning, in ids.
+var met: Array = []
+
+## What they ate lately: [day, source, baskets], oldest first. See diet.gd.
+var diet: Array = []
+
+## In bed with someone's help welcome: the gravely ill, the sick and the hurt.
 var needs_care: bool:
 	get:
-		return ill_until > 0 or injured_until > 0
+		return ill_until > 0 or injured_until > 0 or sick_until > 0
 
 ## Whether they stay in bed for any reason.
 var is_unwell: bool:
 	get:
-		return is_ill or injured_until > 0
+		return is_ill or injured_until > 0 or sick_until > 0
 
 ## The tick today when they may get hurt at work, or 0.
 var accident_at := 0
@@ -86,6 +97,9 @@ var considering := {}
 
 ## Item id -> how many they carry. Change it through stores.gd only.
 var carrying: Dictionary[String, int] = {}
+
+## How many of the baskets of food in their hands are of each source. See diet.gd.
+var food_from: Dictionary[String, int] = {}
 
 ## What a store holds for them: `place`, `item`, `count` and `until_tick`, when it
 ## lets go of it. {} if nothing. See stores.gd.
@@ -321,6 +335,11 @@ func save_state() -> Dictionary:
 		"ill_until": ill_until,
 		"is_dying": is_dying,
 		"injured_until": injured_until,
+		"sick_until": sick_until,
+		"immune_until": immune_until,
+		"met": met,
+		"diet": diet,
+		"food_from": food_from,
 		"accident_at": accident_at,
 		"tiredness": tiredness,
 		"minutes_worked": minutes_worked,
@@ -372,6 +391,15 @@ func load_state(state: Dictionary) -> void:
 	is_dying = state.get("is_dying", false)
 	injured_until = int(state.get("injured_until", 0))  # these six: new in #316
 	accident_at = int(state.get("accident_at", 0))
+	sick_until = int(state.get("sick_until", 0))  # these five: new in #317
+	immune_until = int(state.get("immune_until", 0))
+	met = state.get("met", []).duplicate()
+	diet = state.get("diet", []).map(
+		func(row: Array) -> Array: return [int(row[0]), row[1], int(row[2])]
+	)
+	food_from.clear()
+	for source: String in state.get("food_from", {}):
+		food_from[source] = int(state["food_from"][source])
 	tiredness = state.get("tiredness", 0.0)
 	minutes_worked = int(state.get("minutes_worked", 0))
 	minutes_slept = int(state.get("minutes_slept", 0))

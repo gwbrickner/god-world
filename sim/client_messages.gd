@@ -27,6 +27,14 @@ const DOING_TEXT := {
 	"talk": "talking",
 }
 
+## What someone in bed is doing, by their health.
+const IN_BED := {
+	"starving": "sick from hunger",
+	"ill": "ill in bed",
+	"injured": "hurt, in bed",
+	"sick": "sick in bed",
+}
+
 
 static func welcome(world: RefCounted, speed: Speed, max_snapshots_per_second: float) -> Dictionary:
 	return {
@@ -237,16 +245,16 @@ static func _special_text(villager: Villager, world: RefCounted) -> String:
 		return _wedding_text(villager, world)
 	if villager.is_walking() or villager.activity == "eat":
 		return _walking_text(villager, world) if villager.is_walking() else "eating"
-	return {"starving": "sick from hunger", "ill": "ill in bed", "injured": "hurt, in bed"}[_health(
-		villager
-	)]
+	return IN_BED[_health(villager)]
 
 
 ## The worst of what keeps them in bed.
 static func _health(villager: Villager) -> String:
 	if villager.is_starving:
 		return "starving"
-	return "ill" if villager.is_ill else "injured"
+	if villager.is_ill:
+		return "ill"
+	return "injured" if villager.injured_until > 0 else "sick"
 
 
 static func _funeral_text(villager: Villager, world: RefCounted) -> String:

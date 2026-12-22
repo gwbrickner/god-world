@@ -19,6 +19,9 @@ const PLANTED := "planted"
 const GROWING := "growing"
 const RIPE := "ripe"
 
+## Where food from a field comes from, see diet.gd.
+const CROPS := "crops"
+
 const SPRING := 1
 const SUMMER := 2
 const AUTUMN := 3
@@ -176,7 +179,7 @@ func _work_a_minute(villager: Villager, task: Dictionary, field: Place, world: R
 		if task["minutes"] >= _rules["harvest_minutes_per_unit"]:
 			task["minutes"] = 0.0
 			crop["left"] -= 1
-			world.stores.make(villager, field.grows, 1)
+			world.stores.make(villager, field.grows, 1, CROPS)
 		return
 	crop["minutes"] += pace
 	if crop["state"] == EMPTY and crop["minutes"] >= _rules["plant_minutes"]:

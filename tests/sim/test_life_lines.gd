@@ -48,7 +48,7 @@ func test_coming_of_age_only_once() -> void:
 
 
 func test_a_burial() -> void:
-	_world.deaths._die(_world.entities["hanne"], "old_age", _world)
+	_world.deaths.die(_world.entities["hanne"], "old_age", _world)
 	for i in 3 * 1440:
 		_world.step()
 	assert_has(_lines(), "The village buried Hanne Fenn")

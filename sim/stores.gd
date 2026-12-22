@@ -9,6 +9,7 @@ extends RefCounted
 ## Before taking goods a villager reserves them, so two villagers can't both walk
 ## over for the last log.
 
+const Diet := preload("res://diet.gd")
 const Items := preload("res://items.gd")
 const Place := preload("res://place.gd")
 const Villager := preload("res://villager.gd")
@@ -81,14 +82,17 @@ func step(world: RefCounted) -> void:
 				continue
 			var due: float = place.spoiling.get(item, 0.0) + place.stock[item] * share
 			var gone := clampi(int(due), 0, available(place.id, item, world))
+			_move_sources(item, place.food_from, {}, gone, place.stock[item])
 			_change(place.stock, item, -gone)
 			_change(used, item, gone)
 			place.set_spoiling(item, minf(due - gone, 1.0))
 
 
-## New goods, straight into a villager's hands.
-func make(villager: Villager, item: String, count: int) -> void:
+## New goods, straight into a villager's hands. `source` is where food is from (see diet.gd).
+func make(villager: Villager, item: String, count: int, source := "") -> void:
 	assert(count >= 0)
+	if not source.is_empty() and item in Items.foods():
+		Diet.add(villager.food_from, source, count)
 	_change(villager.carrying, item, count)
 	_change(made, item, count)
 
@@ -100,6 +104,7 @@ func put(villager: Villager, item: String, count: int, world: RefCounted) -> int
 	if place == null or not place.is_store:
 		return 0
 	var moved := clampi(count, 0, villager.carrying.get(item, 0))
+	_move_sources(item, villager.food_from, place.food_from, moved, villager.carrying.get(item, 0))
 	_change(villager.carrying, item, -moved)
 	_change(place.stock, item, moved)
 	return moved
@@ -129,7 +134,9 @@ func take(villager: Villager, world: RefCounted) -> int:
 	var item: String = villager.reserved["item"]
 	var count: int = villager.reserved["count"]
 	villager.reserved = {}
-	_change(world.entities[villager.place].stock, item, -count)
+	var store: Place = world.entities[villager.place]
+	_move_sources(item, store.food_from, villager.food_from, count, store.stock.get(item, 0))
+	_change(store.stock, item, -count)
 	_change(villager.carrying, item, count)
 	return count
 
@@ -138,6 +145,7 @@ func take(villager: Villager, world: RefCounted) -> int:
 ## many.
 func bring(villager: Villager, from: Place, item: String, count: int, world: RefCounted) -> int:
 	var brought := clampi(count, 0, available(from.id, item, world))
+	_move_sources(item, from.food_from, villager.food_from, brought, from.stock.get(item, 0))
 	_change(from.stock, item, -brought)
 	_change(villager.carrying, item, brought)
 	return brought
@@ -146,6 +154,7 @@ func bring(villager: Villager, from: Place, item: String, count: int, world: Ref
 ## Uses up to `count` of what they carry, for good. Returns how many.
 func use(villager: Villager, item: String, count: int) -> int:
 	var gone := clampi(count, 0, villager.carrying.get(item, 0))
+	_move_sources(item, villager.food_from, {}, gone, villager.carrying.get(item, 0))
 	_change(villager.carrying, item, -gone)
 	_change(used, item, gone)
 	return gone
@@ -172,6 +181,7 @@ func leave_everything(villager: Villager, world: RefCounted) -> void:
 		if store == null:
 			use(villager, item, count)
 			continue
+		_move_sources(item, villager.food_from, store.food_from, count, count)
 		_change(villager.carrying, item, -count)
 		_change(store.stock, item, count)
 	if villager.tool_uses > 0.0:
@@ -253,6 +263,17 @@ func load_rows(rows: Array) -> void:
 	for row: Array in rows:
 		_change(made, row[0], int(row[1]))
 		_change(used, row[0], int(row[2]))
+
+
+## Baskets of food take their sources along (see diet.gd). `total` is how many there were.
+static func _move_sources(
+	item: String, from: Dictionary, to: Dictionary, count: int, total: int
+) -> void:
+	if item not in Items.foods():
+		return
+	var moved := Diet.take(from, total, count)
+	for source: String in moved:
+		Diet.add(to, source, moved[source])
 
 
 ## Counts never go below 0, and an item there's none of isn't listed.

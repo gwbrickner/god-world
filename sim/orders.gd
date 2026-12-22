@@ -290,7 +290,8 @@ func _rule_on_building(order: Dictionary, world: RefCounted) -> void:
 func _why_at_home(villager: Villager) -> String:
 	if villager.injured_until > 0 and not villager.is_ill:
 		return "%s is hurt and has to rest" % villager.name
-	return "%s is too %s for that" % [villager.name, "ill" if villager.is_ill else "small"]
+	var is_in_bed := villager.is_ill or villager.sick_until > 0
+	return "%s is too %s for that" % [villager.name, "ill" if is_in_bed else "small"]
 
 
 func _is_worker(villager: Villager, world: RefCounted) -> bool:
