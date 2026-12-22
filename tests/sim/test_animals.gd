@@ -77,7 +77,7 @@ func test_they_give_eggs_and_wool_and_the_fence_wears_down() -> void:
 	assert_almost_eq(_pen.herd["eggs"], 8.0, 0.01)
 	assert_almost_eq(_pen.herd["wool"], 2.4, 0.02)
 	assert_almost_eq(_pen.herd["fence"], 0.94, 0.01)
-	assert_true(Animals.has_work(_pen))
+	assert_true(Animals.has_work(_pen, _world))
 
 
 func test_they_breed_up_to_what_a_pen_holds() -> void:
@@ -150,6 +150,19 @@ func _work_until_done(task: Dictionary) -> int:
 			return i
 	fail_test("never done")
 	return -1
+
+
+func test_without_wood_the_fence_waits_and_nobody_is_stuck_with_it() -> void:
+	_pen.herd.merge({"chicken": 5, "sheep": 3, "fence": 0.2, "eggs": 0.0, "wool": 0.0}, true)
+	var stock: Dictionary = _world.entities["food_store"].stock
+	stock.erase("wood")
+	var tom: Villager = _world.entities["tom"]
+	assert_eq(_world.animals.task_for(tom, _world), {})
+	_pen.herd["eggs"] = 9.0
+	assert_eq(_world.animals.task_for(tom, _world)["id"], "herd", "there's something to gather")
+	_pen.herd["eggs"] = 0.0
+	stock["wood"] = 3
+	assert_eq(_world.animals.task_for(tom, _world)["id"], "herd", "now it can be mended")
 
 
 func test_a_farmer_brings_them_back_mends_the_fence_and_gathers() -> void:

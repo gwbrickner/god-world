@@ -127,6 +127,33 @@
         "garland"
       ]
     },
+    "gift_bundle": {
+      "files": [
+        "gift_bundle"
+      ],
+      "states": [
+        "closed",
+        "open"
+      ]
+    },
+    "gift_crate": {
+      "files": [
+        "gift_crate"
+      ],
+      "states": [
+        "closed",
+        "open"
+      ]
+    },
+    "gift_sack": {
+      "files": [
+        "gift_sack"
+      ],
+      "states": [
+        "closed",
+        "open"
+      ]
+    },
     "grave": {
       "files": [
         "grave",
