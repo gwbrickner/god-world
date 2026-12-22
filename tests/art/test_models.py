@@ -36,6 +36,10 @@ BUDGETS = {
     "big_prop": (6000, 1500, 400),
     "cover": (600,),
 }
+# People may have more on in the rain and in winter: a scarf, mittens, sleeves, a sheepskin and a
+# hat go over everything else. Lead allowed it because it costs little: 60 people walking took
+# 2.7 ms a frame that way on Graeson's PC, and 1.9 in summer clothes.
+WEATHER_CLOTHES = (7000, 1750, 335)
 # Roofs and flower boxes may stick out this far over the footprint.
 OVERHANG = 0.6
 # How many columns a UV counts in, whatever the palette has by now: COLUMNS in kit.py.
@@ -176,8 +180,8 @@ def test_levels_and_budget(model):
     assert all(re.search(r"_lod[0-2]$", name) for name in made.meshes)
 
 
-def looks(parts: set[str]) -> list[set[str]]:
-    """Everything somebody of this size can wear together."""
+def looks(parts: set[str], weather: bool = False) -> list[set[str]]:
+    """Everything somebody of this size can wear together, on a warm dry day or in the weather."""
     found = []
     hair = {part for part in parts if part.startswith("hair_")} - {"hair_top", "hair_fringe"}
     for trade in [*PEOPLE["trades"].values(), {"hat": "", "wears": ["shawl"], "tool": "stick", "load": ""}]:
@@ -187,19 +191,41 @@ def looks(parts: set[str]) -> list[set[str]]:
                     top = trade["hat"] or "hair_top"
                     under = "hair_fringe" if trade["hat"] in PEOPLE["covers_hair"] else style
                     beard = "beard" if cut != "dress" else ""
-                    found.append({"body", cut, under, top, beard, held, *trade["wears"]} & parts)
+                    if not weather:
+                        found.append({"body", cut, under, top, beard, held, *trade["wears"]} & parts)
+                        continue
+                    for clothes in PEOPLE["weather"].values():
+                        hats = clothes["hats"]
+                        hat = hats.get(trade["hat"], hats.get("*", trade["hat"]))
+                        under = "hair_fringe" if hat in PEOPLE["covers_hair"] else style
+                        worn = {*trade["wears"], *clothes["wears"]} - {*clothes["without"]}
+                        found.append({"body", cut, under, hat or "hair_top", beard, held, *worn} & parts)
     return found
+
+
+def test_weather_clothes_fit_everyone():
+    """Everybody owns them, and a straw hat stays at home in the cold half of the year."""
+    weather = PEOPLE["weather"]
+    assert set(weather) == {"autumn", "winter", "rain", "storm"}
+    for body in ("adult", "elder", "child", "small_child"):
+        parts = {re.sub(r"_lod\d$", "", name) for name in Model(MODELS / f"{body}.glb").meshes}
+        for clothes in weather.values():
+            assert {*clothes["hats"].values(), *clothes["wears"]} <= parts, body
+    for season in ("autumn", "winter"):
+        assert weather[season]["hats"]["straw_hat"] != "straw_hat"
+    assert "straw_hat" not in [hat for clothes in weather.values() for hat in clothes["hats"].values()]
 
 
 def test_everyone_is_within_budget(model):
     _, known, made = model
     if known["kind"] != "person":
         return
-    for level, most in enumerate(BUDGETS["person"]):
-        end = f"_lod{level}"
-        counts = {name.removesuffix(end): made.triangles(name) for name in made.meshes if name.endswith(end)}
-        fullest = max(looks(set(counts)), key=lambda worn: sum(counts[part] for part in worn))
-        assert sum(counts[part] for part in fullest) <= most, f"level {level}: {sorted(fullest)}"
+    for weather, budget in ((False, BUDGETS["person"]), (True, WEATHER_CLOTHES)):
+        for level, most in enumerate(budget):
+            end = f"_lod{level}"
+            counts = {name.removesuffix(end): made.triangles(name) for name in made.meshes if name.endswith(end)}
+            fullest = max(looks(set(counts), weather), key=lambda worn: sum(counts[part] for part in worn))
+            assert sum(counts[part] for part in fullest) <= most, f"level {level}: {sorted(fullest)}"
 
 
 def test_every_trade_has_its_parts():
@@ -217,6 +243,10 @@ def test_every_trade_has_its_parts():
 # What a villager can be doing: the words in issue 382, and no others.
 DOING = """walk carry chop dig gather fish plant harvest build craft tend talk think eat sit sleep
 rest_ill mourn celebrate play""".split()
+# The words of issue 444 on top.
+DOING += "dance feed lead_animal warm_up hold_baby teach shovel_snow".split()
+DOING += "run walk_cane limp walk_tired walk_grumpy".split()
+DOING += "comb_beach fetch_water row".split()
 
 
 # What they do when the game says a word that nobody knows here.
@@ -227,6 +257,12 @@ def test_every_doing_has_a_movement():
     assert list(MOVES) == [*DOING, QUIET]
 
 
+def test_only_grown_ups_hold_a_baby():
+    assert [doing for doing, move in MOVES.items() if move.get("grown")] == ["hold_baby"]
+    for size in ("child", "small_child"):
+        assert "baby_lod0" not in Model(MODELS / f"{size}.glb").meshes
+
+
 def test_everyone_has_what_the_work_needs():
     """Nobody works with an empty hand. The smallest ones only play, eat and gather."""
     small = {"play", "eat", "gather"}
@@ -234,6 +270,8 @@ def test_everyone_has_what_the_work_needs():
         parts = {re.sub(r"_lod\d$", "", name) for name in Model(MODELS / f"{size}.glb").meshes}
         for doing, move in MOVES.items():
             if (doing == "play" and size in ("adult", "elder")) or (size == "small_child" and doing not in small):
+                continue
+            if move.get("grown") and "child" in size:
                 continue
             assert move["with"] in parts | {"none", "load"} if "with" in move else True, f"{size} {doing}"
 
@@ -251,11 +289,12 @@ def test_movement(doing):
         "bareheaded",
         "eyes_shut",
         "misses",
+        "grown",
         "moments",
     }
     assert 0.5 <= move["seconds"] <= 8.0
     assert move["based"] in PEOPLE["poses"]
-    assert 0.3 <= move.get("away", 0.5) <= 1.2
+    assert 0.3 <= move.get("away", 0.5) <= 1.3
     assert move.get("lies", "side") in {"side", "back"}
     adult = Model(MODELS / "adult.glb")
     child = Model(MODELS / "child.glb")

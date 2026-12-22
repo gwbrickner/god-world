@@ -22,6 +22,7 @@ var _tom: Villager
 
 func before_each() -> void:
 	_world = _new_world()
+	_world.cold.is_on = false  # fires would burn the wood counted here
 	_ana = _world.entities["ana"]
 	_tom = _world.entities["tom"]
 

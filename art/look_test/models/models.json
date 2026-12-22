@@ -52,6 +52,26 @@
       "goods"
     ]
   },
+  "open_fire": {
+    "kind": "place",
+    "size": [
+      2,
+      2
+    ],
+    "spots": [
+      "work",
+      "light",
+      "smoke"
+    ],
+    "parts": [
+      "stones"
+    ],
+    "states": [
+      "burning",
+      "glowing",
+      "cold"
+    ]
+  },
   "well": {
     "kind": "place",
     "content": "places/well",
@@ -610,6 +630,9 @@
     "kind": "prop"
   },
   "wreath": {
+    "kind": "prop"
+  },
+  "lead": {
     "kind": "prop"
   },
   "dune_grass": {

@@ -14,7 +14,8 @@ people who are all busy with something.
 
 Double-click `moves.cmd` to see everything villagers do, at once, and some of them walking
 round the others, with the animals in front. A goes closer to the animals, G shows the gestures, and
-Esc ends it. `shots/sheet_moves.jpg`, `shots/sheet_gestures.jpg` and `shots/sheet_animal_moves.jpg`
+Esc ends it. `shots/sheet_moves.jpg`, `shots/sheet_more_moves.jpg`,
+`shots/sheet_walks.jpg`, `shots/sheet_gestures.jpg` and `shots/sheet_animal_moves.jpg`
 have a few moments of each.
 
 ## The slide show
@@ -49,8 +50,8 @@ godot --path art/look_test res://sheet.tscn -- --sheet=buildings   # shots/sheet
 ```
 
 The sheets are `buildings`, `houses`, `land`, `places`, `gather`, `dig`, `memory`, `people`,
-`people_any`, `people_at_work`, `gestures`, `pairs`, `animals`,
-`animal_moves`, `scaffold`, `shore` and `items`.
+`people_any`, `people_at_work`, `moves`, `more_moves`, `walks`, `gestures`, `pairs`, `animals`,
+`animal_moves`, `scaffold`, `fire`, `weather`, `weather_trades`, `shore` and `items`.
 
 Keys: 1 to 7 change the view, S the season, W the weather, T the time of day, and Space
 steps through all of them. More arguments: `--look=winter,storm,night`,
@@ -96,6 +97,8 @@ With 30 different houses, an earlier version of this village took the same time.
 | `gesture_layer.gd` | Lays a gesture over the movement, and takes it away again |
 | `gesture_checks.gd`, `gesture_show.gd` | The check of the gestures, and all of them at once |
 | `animal_moves.gd`, `animal_moves.json` | What animals do: a list for all with two legs, one for all with four, and what's special about each kind |
+| `fire.gd`, `shaders/flame.gdshader` | The flames, coals, smoke and light of the open fire |
+| `lead.gd` | The rope between somebody and the animal they lead |
 | `poser.gd` | Bends the bones, for poses and for movements |
 | `feet.gd` | Keeps feet on the ground, between two movements and on a slope |
 | `paws.gd` | The same for animals, between two movements |
@@ -161,6 +164,18 @@ Skin, hair, clothes and the family's colour are set for each person, so everybod
 meshes and the same material. What a trade wears and how a pose bends the bones is in
 `people.json`: a new trade or pose needs no code.
 
+`People.dressed` puts the same person in clothes for the season and the weather:
+
+```gdscript
+_people.place(self, _people.dressed(who, "autumn", "rain"), Vector3.ZERO)
+```
+
+What changes is the `weather` table in `people.json`. In the rain everyone has a hood and a short
+cape in the family's colour. In winter they have a scarf, mittens, long sleeves and a sheepskin,
+and whoever had a straw hat or nothing on their head gets a woolly hat. Straw hats come out in
+spring and summer only. Trades keep their own hat, apron and tools. In the look test people change
+when you press S or W, and `shots/small_village_people_rain.jpg` and `_winter.jpg` show it.
+
 Anyone can hold anything from `items.py`, whatever their trade, or wear a wreath:
 
 ```gdscript
@@ -171,7 +186,9 @@ Anyone can hold anything from `items.py`, whatever their trade, or wear a wreath
 
 With `doing` in place of `pose`, a villager moves. The words are the game's own (issue 382): walk,
 carry, chop, dig, gather, fish, plant, harvest, build, craft, tend, talk, think, eat, sit, sleep,
-rest_ill, mourn, celebrate and play.
+rest_ill, mourn, celebrate and play. And the ones from issue 444: dance, feed, lead_animal, warm_up,
+hold_baby, teach, shovel_snow, comb_beach, fetch_water and row. There are five more ways to walk: run,
+walk_cane, limp, walk_tired and walk_grumpy.
 
 ```gdscript
 var ann := _people.place(self, {"trade": "farmer", "doing": "plant", "start": 0.3}, Vector3.ZERO)
@@ -187,10 +204,24 @@ _people.moves.play(ann, "walk", "adult")
 - `away` in `moves.json` is how far an adult stands from the middle of what they work at. Multiply
   it by `Poser.size_of` for the others.
 - The sickle, the seed bag and the bread belong to no trade: harvest, plant and eat bring them.
+- The shovel, the rope, the oars and the baby come the same way. After `fetch_water` they go home with
+  `{"doing": "carry", "with": "bucket"}`: any work can have `"with": "bucket"`. Only adults and
+  elders hold a baby. A child who's told to just stands.
+- `fetch_water` is for the `work` spot at the front of the well, facing it: the rope goes over the
+  rim there. `row` is for a seat in the boat, with the back to the bow, and the boat's own `oars`
+  hidden. `feed` throws to the left and in front, so the animals belong about 0.8 metres ahead.
+- `lead_animal` is a walk with one hand behind. The animal walks about a metre behind them, and
+  `Lead.tie(models, person, animal)` puts a rope between the hand and its neck. `Lead.untie(person)`
+  takes it away, and so does the animal's end.
+- `run` is for children, and for anybody who gets out of the rain. `walk_cane` brings the stick, `limp`
+  is for whoever is hurt, `walk_tired` for the evening, and `walk_grumpy` for an order they don't
+  like. All of them go without a tool, because it would be in the way of a hat. The smallest
+  children have no stick.
 - `start` is how far in they begin, from 0 to 1. Without it, it comes from where they stand, so a
   crowd isn't in step.
-- `moves.metres` says how far one round of `walk` or `carry` goes for each size. An adult's
-  own pace is 0.54 metres a second, and 0.36 with a load. `moves.pace` plays it as fast as the game
+- `moves.metres` says how far one round of any walk goes for each size. An adult's
+  own pace is 0.54 metres a second, 0.36 with a load and 0.43 with an animal. A run is 1.24, a stomp 0.58, and
+  with a cane, a limp or tired it's about 0.35. `moves.pace` plays it as fast as the game
   moves them, so their feet don't slide. It stops at twice their own pace: in fast time feet slide
   a little, but legs are never a blur.
 - On a hill, give `moves.stand_on` a function with the ground's height. Legs then get a little
@@ -239,6 +270,23 @@ _people.gestures.play(tom, "hug", "elder", ann)
 legs, `pair` that two people stand face to `face` or `side` by side, `apart` how far, and `starts` how
 long the arms take to get there. `grown` keeps one from children. The same command as for the movements checks every gesture on every
 body: nothing jumps, feet stay on the ground, and heads aren't in each other.
+
+## An open fire
+
+```gdscript
+var model := _models.place(self, "open_fire", at)
+var fire := Fire.new(_palette)
+model.add_child(fire)
+fire.show_state("glowing")
+```
+
+It's `burning`, `glowing` or `cold`. `fire.gd` changes the model's parts itself, and adds what moves:
+flames, coals, a little smoke and a light that flickers. `bright` is 1 by day and about 2 in the dark:
+next to the sun more would bleach white clothes. Whoever does `warm_up` stands at a `work` spot, and
+nobody, also no child, nearer than 0.75 metres to the middle, because the stones are there. Two fires
+side by side don't flicker together.
+
+`first_day.tscn` with `--night` shows the first night round it: `shots/first_night.jpg`.
 
 ## Let the animals move
 
