@@ -633,7 +633,7 @@ def test_a_plan_says_what_they_do_about_courting():
 def test_staying_together_is_a_choice_that_changes_nothing():
     couple = COURTSHIP | {"courtship": {"can_end": {"id": "v-col", "name": "Col Marsh"}}}
     prompt = build_prompt(couple)
-    assert prompt.index('{"choice": "stay", "villager_id": "v-col"} to stay together') < prompt.index('"choice": "end"')
+    assert '{"choice": "stay", "villager_id": "v-col"} to stay together' in prompt and '"choice": "end"' in prompt
     stay = answer_to(couple, WELL | {"then": [], "courtship": {"choice": "stay", "villager_id": "v-col"}})
     assert stay["status"] == "ok" and "courtship" not in stay
     end = {"choice": "end", "villager_id": "v-col"}
@@ -642,24 +642,17 @@ def test_staying_together_is_a_choice_that_changes_nothing():
     assert single["status"] == "failed", "only couples can stay together"
 
 
-def first_choice(courtship, feeling=0.0, brave=0.5):
-    """The first choice about courting, which the model nearly always takes."""
-    other = {"id": "v-col", "name": "Col Marsh", "relationship": feeling, "traits": {}}
-    villager = COURTSHIP["villager"] | {"traits": COURTSHIP["villager"]["traits"] | {"brave": brave}}
-    request = COURTSHIP | {"courtship": courtship, "others": [other], "villager": villager}
-    return re.search(r'"choice": "(\w+)"', build_prompt(request))[1]
-
-
-def test_what_fits_their_feelings_comes_first():
-    col, wren = {"id": "v-col", "name": "Col Marsh"}, {"id": "v-wren", "name": "Wren Ashby"}
-    couple = {"can_end": col, "ask": [col | {"step": "propose"}]}
-    assert first_choice(couple, 0.7) == "propose"
-    assert first_choice(couple, 0.6) == "stay"
-    assert first_choice(couple, 0.6, brave=1.0) == "propose", "the brave dare sooner"
-    assert first_choice({"can_end": col}, 0.9) == "stay", "it's too early to ask"
-    assert first_choice({"answer": col | {"step": "court"}}) == "accept"
-    assert first_choice({"answer": wren | {"step": "court"}, "can_end": col}, 0.7) == "decline", "they have Col"
-    assert first_choice({"answer": col | {"step": "propose"}, "can_end": col}, 0.7) == "accept"
+def test_the_choices_about_courting_come_with_their_feelings_in_any_order():
+    col = {"id": "v-col", "name": "Col Marsh"}
+    couple = COURTSHIP | {"courtship": {"can_end": col, "ask": [col | {"step": "propose"}]}}
+    first = set()
+    for score, words in ((0.8, "are deeply in love"), (0.3, "like each other, but the spark is fading")):
+        others = [{"id": "v-col", "name": "Col Marsh", "relationship": score, "traits": {}}]
+        for i in range(30):
+            prompt = build_prompt(couple | {"others": others, "request_id": f"tr-{i}"})
+            assert f"{COURTSHIP['villager']['name']} and Col Marsh {words}. Their choice fits that." in prompt
+            first.add(re.search(r'"choice": "(\w+)"', prompt)[1])
+    assert first == {"propose", "stay", "end"}
 
 
 def test_a_courtship_choice_survives_a_goal_off_the_menu():
