@@ -212,6 +212,12 @@
             "maxLength": 40
           },
           "description": "phase 7.5 (#339, decision 0046): the families theirs is feuding with, like \"the Fenns\". Left out without any."
+        },
+        "guild": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "phase 7.5 (#340, decision 0046): like \"master of the woodcutters' guild\" or \"in the woodcutters' guild\". Left out without one."
         }
       }
     }

@@ -279,5 +279,16 @@
     "flare_grudge": 0.1,
     "kindness": 0.3,
     "courting_extra": 0.2
+  },
+  "guilds": {
+    "on": true,
+    "starts_at": 4,
+    "ends_below": 2,
+    "near_speed": 1.1,
+    "teach_every_days": 2,
+    "plenty_below": 0.5,
+    "plenty_penalty": 0.3,
+    "short_bonus": 0.2,
+    "member_child_bonus": 0.2
   }
 }

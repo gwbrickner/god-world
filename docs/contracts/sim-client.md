@@ -156,3 +156,5 @@ Adding an optional field isn't a breaking change. Removing or renaming a field, 
 ### Feuds (phase 7.5)
 
 #339, decision 0046. `villager_detail` can carry `feuds`, the families theirs is feuding with, and `history` has the kind `feud` for when one begins or ends.
+
+#340, decision 0046. `villager_detail` can carry `guild`, one short line about their guild and whether they're its master, and `history` has the kind `guild` for when one forms, gets a new master or ends.
