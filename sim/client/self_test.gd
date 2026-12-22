@@ -11,7 +11,6 @@ const Client := preload("res://client/client.gd")
 const ModelLibrary := preload("res://client/model_library.gd")
 const PlacedModel := preload("res://client/placed_model.gd")
 const Person := preload("res://client/person.gd")
-const Workplaces := preload("res://client/workplaces.gd")
 const ViewModel := preload("res://client/view_model.gd")
 
 const GIVE_UP_SECONDS := 30.0
@@ -19,6 +18,9 @@ const SNAPSHOTS_NEEDED := 2
 
 ## Meters a shape may be off, for rounding.
 const TOLERANCE := 0.01
+
+## How far from the sim's way people go for their work, at the most: around a field to its gate.
+const STRAYS_MOST := 12.0
 
 ## The smallest window the inspector has to fit, and how many frames it gets to
 ## lay out its text.
@@ -85,7 +87,7 @@ func scene_problem() -> String:
 
 
 ## Whether everybody is drawn on the way that the snapshots gave them. They may be behind on it,
-## and whoever works steps up to that, but nobody goes farther aside.
+## and whoever works at something takes steps of their own to it, but not far.
 func people_problem() -> String:
 	for id: String in _spots[-1]:
 		if id not in client.view.bodies:
@@ -94,10 +96,7 @@ func people_problem() -> String:
 		var body := client.view.bodies[id]
 		if not body.visible and not villager.is_inside:
 			return "villager %s should be drawn" % id
-		var aside := Vector2(villager.aside.x, villager.aside.z)
-		if aside.length() > Workplaces.MOST + TOLERANCE:
-			return "villager %s is drawn %.1f m from their spot" % [id, aside.length()]
-		var drawn := _ground(body) - aside
+		var drawn := _ground(body)
 		var nearest := INF
 		for i in _spots.size():
 			var before: Vector2 = _spots[maxi(i - 1, 0)].get(id, _spots[-1][id])
@@ -105,7 +104,7 @@ func people_problem() -> String:
 				drawn, before, _spots[i].get(id, _spots[-1][id])
 			)
 			nearest = minf(nearest, drawn.distance_to(on_way))
-		if nearest > TOLERANCE:
+		if nearest > (STRAYS_MOST if villager.strays else TOLERANCE):
 			return "villager %s is drawn at %s, not on the way to %s" % [id, drawn, _spots[-1][id]]
 	return ""
 

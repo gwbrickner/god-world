@@ -32,6 +32,12 @@ const DARK_SECONDS := 1.5
 
 const SEA_RADIUS := 3400.0
 const SEA_DEPTH := 1.0
+## How far away shadows are drawn, in metres, for a camera at these two heights.
+const SHADOWS_NEAR := 80.0
+const SHADOWS_FAR := 240.0
+const LOW_CAMERA := 14.0
+const HIGH_CAMERA := 50.0
+const PEN := "pen"
 const SAND := "sand"
 
 ## Whoever stands behind a place is hidden. Its box reaches out as far as the roof, but at the
@@ -54,6 +60,7 @@ var bodies: Dictionary[String, Node3D]:
 var _crowd: Crowd
 var _model: ViewModel
 var _camera := FlyCamera.new()
+var _sun := DirectionalLight3D.new()
 var _library := ModelLibrary.new()
 var _ground: MeshInstance3D
 var _drawn_places := {}  # place id -> its entry in world_static
@@ -71,10 +78,8 @@ func _init(model: ViewModel) -> void:
 
 
 func _ready() -> void:
-	var sun := DirectionalLight3D.new()
-	sun.rotation = Vector3(deg_to_rad(-55.0), deg_to_rad(35.0), 0.0)
-	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 200.0
+	_sun.rotation = Vector3(deg_to_rad(-55.0), deg_to_rad(35.0), 0.0)
+	_sun.shadow_enabled = true
 	var sky := WorldEnvironment.new()
 	sky.environment = Environment.new()
 	sky.environment.background_mode = Environment.BG_COLOR
@@ -90,7 +95,7 @@ func _ready() -> void:
 	sea.cap_bottom = false
 	sea.radial_segments = 128
 	var sea_level := Vector3(0.0, Hills.SEA_LEVEL - SEA_DEPTH / 2.0, 0.0)
-	for node: Node in [sun, sky, _camera, _crowd, _shape(sea, SEA, sea_level)]:
+	for node: Node in [_sun, sky, _camera, _crowd, _shape(sea, SEA, sea_level)]:
 		add_child(node)
 
 
@@ -118,6 +123,7 @@ func _process(delta: float) -> void:
 	if _drawn_snapshot_version != _model.snapshot_version or has_new_places:
 		_drawn_snapshot_version = _model.snapshot_version
 		_show_states()
+	fit_shadows(_sun, _camera.position.y)
 	var under_camera := _model.hills.height_at(_camera.position.x, _camera.position.z)
 	_camera.position.y = maxf(_camera.position.y, under_camera + FlyCamera.MIN_HEIGHT)
 	_grow_dark(delta, has_new_places)
@@ -125,6 +131,18 @@ func _process(delta: float) -> void:
 	if is_inside_tree():
 		var is_on_panel := get_viewport().gui_get_hovered_control() != null
 		show_names(Vector2.INF if is_on_panel else get_viewport().get_mouse_position())
+
+
+## Close by, shadows have to reach people's feet, so they're drawn for a small part of the
+## island. From high up they reach far, and nobody sees how fine they are. It goes in steps, or
+## they'd crawl while the camera rises.
+static func fit_shadows(sun: DirectionalLight3D, height: float) -> void:
+	var share := snappedf(
+		clampf((height - LOW_CAMERA) / (HIGH_CAMERA - LOW_CAMERA), 0.0, 1.0), 0.25
+	)
+	sun.directional_shadow_max_distance = lerpf(SHADOWS_NEAR, SHADOWS_FAR, share)
+	sun.shadow_normal_bias = lerpf(1.0, 2.5, share)
+	sun.shadow_bias = lerpf(0.05, 0.15, share)
 
 
 ## Draws everything again, with the models of another library.
@@ -331,6 +349,8 @@ func _show_states() -> void:
 		var home: Dictionary = _model.homes.get(id, {})
 		model.show_hearth(home.get("hearth", false))
 		model.show_lamp(home.get("lamp", false))
+		if _drawn_places[id].get("building") == PEN:
+			model.show_state("broken" if "loose" in _model.pens.get(id, {}) else "fence")
 		if id in _model.fields:
 			model.show_state(_model.fields[id])
 		if id in _model.resources:

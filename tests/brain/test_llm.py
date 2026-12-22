@@ -124,6 +124,22 @@ def test_a_slow_model_is_given_up_on():
     assert complete(handler, timeout=0.05) == Failure("no answer within 0.05 s")
 
 
+def test_what_nobody_waits_for_gets_more_time():
+    async def handler(request):
+        await asyncio.sleep(0.1)
+        return reply('{"action": "eat"}')
+
+    async def ask(can_wait):
+        llm = LlamaServer("http://model:8080", 0.02, httpx2.MockTransport(handler), patient_seconds=5.0)
+        try:
+            return (await llm.ask(MESSAGES, SCHEMA, can_wait=can_wait)).answer
+        finally:
+            await llm.close()
+
+    assert asyncio.run(ask(can_wait=True)) == EAT
+    assert asyncio.run(ask(can_wait=False)) == Failure("no answer within 0.02 s")
+
+
 @pytest.mark.parametrize(
     "error", [httpx2.ConnectError("refused"), httpx2.ReadError(""), httpx2.RemoteProtocolError("x")]
 )
