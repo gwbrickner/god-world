@@ -62,6 +62,7 @@ func test_traits_and_a_parents_trade_decide() -> void:
 
 
 func test_they_work_at_their_trade_and_help_where_hands_are_missing() -> void:
+	_world.routine.work._jobs._villagers_per_scholar = 100  # so that nobody has to think
 	_give_everyone("woodcutter")
 	_stock("food", 2000)
 	_next_morning()
