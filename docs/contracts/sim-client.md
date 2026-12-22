@@ -144,3 +144,7 @@ Adding an optional field isn't a breaking change. Removing or renaming a field, 
 ### Sick (phase 7.5)
 
 #317, decision 0046. `health` can be `sick`: ordinary sickness that passes in a few days and can spread. `ill` stays the elders' last illness. `sickness` is a new cause of death in `families` and `graves`, for people who were already starving or in their last illness.
+
+### Habits (phase 7.5)
+
+#320, decision 0046. `villager_detail` can carry `habits`: at most 2 short phrases for what they do about every day at the same time. Left out without any.
