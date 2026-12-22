@@ -34,6 +34,16 @@ class Villager:
 	var needs := {}
 	var from := Vector2.ZERO
 	var to := Vector2.ZERO
+	var place := ""  # where they are, or "" on the way
+	var doing := ""  # one fixed word for a movement, or "" from an older sim
+	var gesture := ""
+	var carrying := ""  # an item id
+	var trade := ""  # their job's id
+	var is_inside := false
+	var looks := {}  # as in world_static
+
+	## From where the sim has them to where they're drawn, for whoever steps up to their work.
+	var aside := Vector3.ZERO
 
 
 var time_text := ""
@@ -147,6 +157,19 @@ func position_of(id: String) -> Vector2:
 	return villager.from.lerp(villager.to, minf(_since_snapshot / _slide_seconds, 1.0))
 
 
+## How fast a villager goes right now, in metres a second.
+func speed_of(id: String) -> float:
+	if _since_snapshot >= _slide_seconds:
+		return 0.0
+	return villagers[id].from.distance_to(villagers[id].to) / _slide_seconds
+
+
+## Where a villager's feet are drawn.
+func drawn_at(id: String) -> Vector3:
+	var aside := villagers[id].aside
+	return on_ground(position_of(id) + Vector2(aside.x, aside.z)) + Vector3.UP * aside.y
+
+
 ## The same spot in the 3D world, on top of the hills.
 func on_ground(spot: Vector2) -> Vector3:
 	return Vector3(spot.x, hills.height_at(spot.x, spot.y), spot.y)
@@ -198,7 +221,9 @@ func villager_on_line(from: Vector3, direction: Vector3, length := 1000.0) -> St
 	var hit := ""
 	var hit_distance := INF
 	for id in villagers:
-		var feet := on_ground(position_of(id))
+		if villagers[id].is_inside:
+			continue
+		var feet := drawn_at(id)
 		var points := Geometry3D.get_closest_points_between_segments(
 			from, from + direction * length, feet, feet + Vector3.UP * HEIGHT
 		)
@@ -264,6 +289,12 @@ func _apply_snapshot(body: Dictionary, message_tick: int) -> void:
 		villager.from = position_of(id) if slides and not is_new else to
 		villager.to = to
 		villager.activity = entry["activity"]
+		villager.place = _word(entry, "place")
+		villager.doing = _word(entry, "doing")
+		villager.gesture = _word(entry, "gesture")
+		villager.carrying = _word(entry, "carrying")
+		villager.trade = _word(entry, "trade")
+		villager.is_inside = entry.get("inside", false)
 		villager.needs = entry["needs"]
 	for id: String in villagers.keys():
 		if id not in present:
@@ -311,3 +342,10 @@ func _introduce(id: String) -> void:
 	var entry: Dictionary = _who.get(id, {})
 	villagers[id].name = entry.get("name", id)
 	villagers[id].family = entry.get("family", "")
+	villagers[id].looks = entry.get("looks", {})
+
+
+## A word that may be null or left out.
+static func _word(entry: Dictionary, field: String) -> String:
+	var word: Variant = entry.get(field)
+	return word if word is String else ""

@@ -4,6 +4,8 @@ extends RefCounted
 ## one model at a time. models.json is written by art/to_game.py.
 
 const Materials := preload("res://client/look/materials.gd")
+const ModelSet := preload("res://client/look/model_set.gd")
+const People := preload("res://client/look/people.gd")
 const PlacedModel := preload("res://client/placed_model.gd")
 
 const FOLDER := "res://models"
@@ -16,6 +18,7 @@ const ERAS: Array[String] = ["medieval", "renaissance"]
 const STANDS_FOR := {"sleep": "house", "eat": "storehouse"}
 
 const GRAVE := "grave"
+const BODIES: Array[String] = ["adult", "elder", "child", "small_child"]
 
 ## The world's era. The sim doesn't say yet which one it is.
 var era := ERAS[0]
@@ -24,6 +27,7 @@ var _folder: String
 var _known := {}  # era -> content id -> what models.json says
 var _scenes: Dictionary[String, PackedScene] = {}  # null for a file that isn't there
 var _materials: Materials
+var _people: People
 
 
 ## With another folder, like "", there are no models at all.
@@ -52,6 +56,14 @@ func of_grave(grave: Dictionary) -> PlacedModel:
 	return make(GRAVE, grave)
 
 
+## The kit that villagers are made from, or null without it.
+func people() -> People:
+	if _people == null and _has_all_bodies():
+		_use_materials()
+		_people = People.new(ModelSet.new(_materials.paints), _materials.palette)
+	return _people
+
+
 ## A model of this kind for one `thing` of the world, which has an `id`, `x` and `z`.
 func make(id: String, thing: Dictionary) -> PlacedModel:
 	for i in range(ERAS.find(era), -1, -1):
@@ -61,8 +73,7 @@ func make(id: String, thing: Dictionary) -> PlacedModel:
 		var scene := _scene("%s/%s/%s.glb" % [_folder, ERAS[i], file_for(thing, about["files"])])
 		if scene == null:
 			continue
-		if _materials == null:
-			_materials = Materials.new()
+		_use_materials()
 		var model := PlacedModel.new(scene, about, _materials)
 		model.position = Vector3(thing["x"], 0.0, thing["z"])
 		return model
@@ -90,6 +101,19 @@ static func _ids_of(place: Dictionary) -> Array[String]:
 		if activity in place.get("provides", []):
 			ids.append(STANDS_FOR[activity])
 	return ids
+
+
+func _use_materials() -> void:
+	if _materials == null:
+		_materials = Materials.new()
+
+
+func _has_all_bodies() -> bool:
+	var known: Dictionary = _known.get(ERAS[0], {})
+	return BODIES.all(
+		func(body: String) -> bool:
+			return body in known and _is_imported("%s/%s/%s.glb" % [_folder, ERAS[0], body])
+	)
 
 
 func _scene(path: String) -> PackedScene:

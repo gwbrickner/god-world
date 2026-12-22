@@ -3,6 +3,7 @@ extends Node3D
 ## simple shape for the others, and a capsule for each villager. The shapes and colors are
 ## placeholders until there's a model.
 
+const Crowd := preload("res://client/crowd.gd")
 const FlyCamera := preload("res://client/fly_camera.gd")
 const ModelLibrary := preload("res://client/model_library.gd")
 const People := preload("res://client/people.gd")
@@ -15,24 +16,25 @@ const GRASS := Color("7fb069")
 const HOUSE := Color("c98b5e")
 const SITE := Color("d9c7a0")
 const OTHER_PLACE := Color("9aa0a6")
-const FAMILY_COLORS: Array[Color] = [
-	Color("d1495b"), Color("edae49"), Color("30638e"), Color("7b4b94"), Color("2f9c95")
-]
 
-const BODY_RADIUS := 0.35
 const PLACE_HEIGHT := 3.0
 const LOW_PLACE_HEIGHT := 1.0
 const SITE_HEIGHT := 0.2  # with nothing built yet
 const STONE := Color("b8b8b0")
 const GRAVE := Vector3(0.6, ViewModel.GRAVE_HEIGHT, 0.2)
 
-## What's drawn, by villager id and place id: a PlacedModel, or a MeshInstance3D without one.
+## What's drawn, by place id: a PlacedModel, or a MeshInstance3D without one.
 ## The first child is always the label.
-var bodies: Dictionary[String, MeshInstance3D] = {}
 var place_shapes: Dictionary[String, Node3D] = {}
 var project_shapes: Dictionary[String, Node3D] = {}
 var grave_shapes: Dictionary[String, Node3D] = {}
 
+## Everybody who's drawn, by villager id.
+var bodies: Dictionary[String, Node3D]:
+	get:
+		return _crowd.bodies
+
+var _crowd: Crowd
 var _model: ViewModel
 var _camera := FlyCamera.new()
 var _library := ModelLibrary.new()
@@ -47,6 +49,7 @@ var _drawn_graves := []
 
 func _init(model: ViewModel) -> void:
 	_model = model
+	_crowd = Crowd.new(model, _library)
 
 
 func _ready() -> void:
@@ -63,11 +66,11 @@ func _ready() -> void:
 	sky.environment.ambient_light_energy = 0.5
 	var sea := PlaneMesh.new()
 	sea.size = Vector2(2000.0, 2000.0)
-	for node: Node in [sun, sky, _camera, _shape(sea, SEA, Vector3(0.0, -0.6, 0.0))]:
+	for node: Node in [sun, sky, _camera, _crowd, _shape(sea, SEA, Vector3(0.0, -0.6, 0.0))]:
 		add_child(node)
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if _drawn_hills_version != _model.hills.version:
 		_drawn_hills_version = _model.hills.version
 		_build_ground()
@@ -79,7 +82,6 @@ func _process(_delta: float) -> void:
 		_drawn_static_version = _model.static_version
 		_build_ground()
 		_build_places()
-		_remove_bodies(func(_id: String) -> bool: return true)
 	if _drawn_projects != _model.projects:
 		_drawn_projects = _model.projects
 		_draw_projects()
@@ -92,20 +94,13 @@ func _process(_delta: float) -> void:
 	var under_camera := _model.hills.height_at(_camera.position.x, _camera.position.z)
 	_camera.position.y = maxf(_camera.position.y, under_camera + FlyCamera.MIN_HEIGHT)
 	_point_at_graves()
-	_remove_bodies(func(id: String) -> bool: return id not in _model.villagers)
-	for id in _model.villagers:
-		if id not in bodies:
-			bodies[id] = _body_of(_model.villagers[id])
-			add_child(bodies[id])
-		var feet := _model.on_ground(_model.position_of(id))
-		bodies[id].position = feet + Vector3.UP * ViewModel.HEIGHT / 2.0
-		var label: Label3D = bodies[id].get_child(0)
-		label.modulate = Color.YELLOW if id == _model.selected else Color.WHITE
+	_crowd.draw(delta, _camera, place_shapes.merged(project_shapes), _model.graves)
 
 
 ## Draws everything again, with the models of another library.
 func use_models(library: ModelLibrary) -> void:
 	_library = library
+	_crowd.use_models(library)
 	for shapes: Dictionary in [place_shapes, project_shapes, grave_shapes]:
 		_remove(shapes, shapes.keys())
 	_drawn_places.clear()
@@ -297,28 +292,6 @@ func _shape_of_project(project: Dictionary) -> Node3D:
 	var mesh := BoxMesh.new()
 	mesh.size = Vector3(project["w"], height, project["d"])
 	return _shape(mesh, SITE, Vector3(project["x"], height / 2.0, project["z"]))
-
-
-func _body_of(villager: ViewModel.Villager) -> MeshInstance3D:
-	var mesh := CapsuleMesh.new()
-	mesh.radius = BODY_RADIUS
-	mesh.height = ViewModel.HEIGHT
-	var body := _shape(mesh, _family_color(villager.family), Vector3.ZERO)
-	_add_label(body, villager.name, 0.5, 64)
-	return body
-
-
-func _family_color(family: String) -> Color:
-	var families := {}
-	for id in _model.villagers:
-		families[_model.villagers[id].family] = true
-	var names := families.keys()
-	names.sort()
-	return FAMILY_COLORS[names.find(family) % FAMILY_COLORS.size()]
-
-
-func _remove_bodies(should_go: Callable) -> void:
-	_remove(bodies, bodies.keys().filter(should_go))
 
 
 func _remove(shapes: Dictionary, ids: Array) -> void:

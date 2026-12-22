@@ -1,5 +1,10 @@
 {
   "medieval": {
+    "adult": {
+      "files": [
+        "adult"
+      ]
+    },
     "bakery": {
       "files": [
         "bakery"
@@ -27,6 +32,20 @@
         "building_site"
       ]
     },
+    "child": {
+      "files": [
+        "child"
+      ]
+    },
+    "clay": {
+      "files": [
+        "clay"
+      ],
+      "states": [
+        "carried",
+        "stack"
+      ]
+    },
     "clay_pit": {
       "files": [
         "clay_pit"
@@ -45,6 +64,20 @@
       "stages": [
         "frame",
         "racks"
+      ]
+    },
+    "elder": {
+      "files": [
+        "elder"
+      ]
+    },
+    "fibre": {
+      "files": [
+        "fibre"
+      ],
+      "states": [
+        "carried",
+        "stack"
       ]
     },
     "field": {
@@ -74,6 +107,19 @@
       ],
       "amount": 80
     },
+    "food": {
+      "files": [
+        "food"
+      ],
+      "states": [
+        "berries",
+        "nuts",
+        "mushrooms",
+        "fish",
+        "crops",
+        "meat"
+      ]
+    },
     "grave": {
       "files": [
         "grave",
@@ -98,6 +144,11 @@
         "roof"
       ]
     },
+    "lamp_oil": {
+      "files": [
+        "oil"
+      ]
+    },
     "mushroom_glade": {
       "files": [
         "mushroom_glade"
@@ -119,6 +170,15 @@
         "low"
       ],
       "amount": 60
+    },
+    "ore": {
+      "files": [
+        "ore"
+      ],
+      "states": [
+        "carried",
+        "stack"
+      ]
     },
     "ore_outcrop": {
       "files": [
@@ -164,6 +224,20 @@
       ],
       "amount": 70
     },
+    "small_child": {
+      "files": [
+        "small_child"
+      ]
+    },
+    "stone": {
+      "files": [
+        "stone"
+      ],
+      "states": [
+        "carried",
+        "stack"
+      ]
+    },
     "storehouse": {
       "files": [
         "storehouse"
@@ -174,9 +248,27 @@
         "roof"
       ]
     },
+    "tool": {
+      "files": [
+        "tool"
+      ],
+      "states": [
+        "carried",
+        "stack"
+      ]
+    },
     "well": {
       "files": [
         "well"
+      ]
+    },
+    "wood": {
+      "files": [
+        "wood"
+      ],
+      "states": [
+        "carried",
+        "stack"
       ]
     },
     "workshop": {

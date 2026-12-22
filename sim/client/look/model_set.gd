@@ -1,0 +1,109 @@
+extends RefCounted
+## Puts models from models/ in a scene: painted, with their levels of detail set up.
+## A model's meshes are named `<part>_lod<n>`, and its marked spots are empty nodes.
+
+## Models that belong to people, and how much each kind of thing gives in the wind.
+const Paints := preload("res://client/look/paints.gd")
+
+const PEOPLE: Array[String] = ["adult", "elder", "child", "small_child"]
+const SWAY := {
+	"tree": 0.045,
+	"old_oak": 0.02,
+	"bush": 0.05,
+	"washing": 0.10,
+	"grass": 0.9,
+	"tall_grass": 0.6,
+	"dune_grass": 0.8,
+	"daisy": 0.6,
+	"poppy": 0.6,
+	"buttercup": 0.6,
+	"clover": 0.0,
+}
+## Buildings you can look into, and how high their roof starts: below that it stays dry.
+const SNOW_FROM := {"workshop": 1.75, "bakery": 1.75}
+
+var _paints: Paints
+var _scenes := {}
+
+
+func _init(paints: Paints) -> void:
+	_paints = paints
+
+
+func place(parent: Node3D, name: String, at: Vector3, turn := 0.0, size := 1.0) -> Node3D:
+	if not _scenes.has(name):
+		_scenes[name] = load("res://models/medieval/%s.glb" % name)
+	var model: Node3D = (_scenes[name] as PackedScene).instantiate()
+	parent.add_child(model)
+	model.position = at
+	model.rotation_degrees.y = turn
+	model.scale = Vector3.ONE * size
+	var parts := meshes(model)
+	var reach := _reach(parts) * size
+	for part: MeshInstance3D in parts:
+		_paint(
+			part.mesh, func(i: int, m: Material) -> void: part.set_surface_override_material(i, m)
+		)
+		part.set_instance_shader_parameter("person", 1.0 if name in PEOPLE else 0.0)
+		part.set_instance_shader_parameter("sways", sway(name))
+		part.set_instance_shader_parameter("late", _late(at) if sway(name) > 0.0 else 0.0)
+		part.set_instance_shader_parameter("snow_from", SNOW_FROM.get(name, -9.0))
+		_set_range(part, reach)
+	return model
+
+
+## One mesh of a model, painted, for drawing many of them at once.
+func shared_mesh(name: String) -> Mesh:
+	var scene: Node = (load("res://models/medieval/%s.glb" % name) as PackedScene).instantiate()
+	var mesh := (meshes(scene)[0] as MeshInstance3D).mesh.duplicate() as Mesh
+	scene.free()
+	_paint(mesh, func(i: int, m: Material) -> void: mesh.surface_set_material(i, m))
+	return mesh
+
+
+static func meshes(model: Node) -> Array[Node]:
+	return model.find_children("*", "MeshInstance3D", true, false)
+
+
+## Every marked spot of one kind: `light`, `light_2` and so on.
+static func spots(model: Node3D, kind: String) -> Array[Node3D]:
+	var found: Array[Node3D] = []
+	for node in model.find_children(kind + "*", "Node3D", true, false):
+		if not node is MeshInstance3D:
+			found.append(node as Node3D)
+	return found
+
+
+static func sway(name: String) -> float:
+	return SWAY.get(name.rstrip("_0123456789"), 0.0)
+
+
+## A third of the trees are still green in autumn, and a third have half turned.
+static func _late(at: Vector3) -> float:
+	return [0.0, 0.35, 0.8][posmod(roundi(at.x * 7.0 + at.z * 13.0), 3)]
+
+
+func _paint(mesh: Mesh, put: Callable) -> void:
+	for i in mesh.get_surface_count():
+		put.call(i, _paints.material(mesh.surface_get_material(i).resource_name))
+
+
+func _reach(parts: Array[Node]) -> float:
+	var box := AABB()
+	for part: MeshInstance3D in parts:
+		box = box.merge(part.mesh.get_aabb())
+	return box.size.length()
+
+
+## The bigger the model, the farther away each level still shows.
+func _set_range(part: MeshInstance3D, reach: float) -> void:
+	var near := 8.0 + reach * 4.0
+	var far := 20.0 + reach * 13.0
+	match part.name.right(5):
+		"_lod0":
+			part.visibility_range_end = near
+		"_lod1":
+			part.visibility_range_begin = near
+			part.visibility_range_end = far
+		"_lod2":
+			part.visibility_range_begin = far

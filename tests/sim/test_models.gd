@@ -248,7 +248,7 @@ func test_everything_stands_on_the_hills() -> void:
 	assert_almost_eq(_view.place_shapes["forest_1"].position.y, flat + 3.9, 0.001)
 	assert_almost_eq(_view.project_shapes["house_2"].position.y, 8.9, 0.001)
 	assert_almost_eq(_view.grave_shapes["g"].position.y, 5.9, 0.001)
-	assert_almost_eq(_view.bodies["tom"].position.y, 6.9 + ViewModel.HEIGHT / 2.0, 0.001)
+	assert_almost_eq(_view.bodies["tom"].position.y, 6.9, 0.001)
 	assert_eq(_model.villager_on_line(Vector3(10, 7.5, 20), Vector3.FORWARD), "tom")
 	assert_eq(_model.villager_on_line(Vector3(10, 0.5, 20), Vector3.FORWARD), "")
 	assert_eq(_model.grave_on_line(Vector3(0, 6.2, 20), Vector3.FORWARD), grave)

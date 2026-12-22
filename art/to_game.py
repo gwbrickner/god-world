@@ -23,6 +23,13 @@ LOOK = [
     "palette.json",
     "palette.gd",
     "paints.gd",
+    "model_set.gd",
+    "people.json",
+    "people.gd",
+    "moves.json",
+    "moves.gd",
+    "poser.gd",
+    "feet.gd",
     "shaders/noise.gdshaderinc",
     "shaders/paint.gdshaderinc",
     "shaders/painted.gdshaderinc",
@@ -32,7 +39,19 @@ LOOK = [
     "shaders/smoke.gdshader",
 ]
 # Models that stand in the world without a content file of their own.
-OTHERS = ["building_site", "grave"]
+OTHERS = ["building_site", "grave", "adult", "elder", "child", "small_child"]
+# What people carry has the name of its item, except for these.
+OTHER_NAMES = {"lamp_oil": "oil"}
+# The look test's classes, and their files.
+CLASSES = {
+    "Palette": "palette",
+    "Paints": "paints",
+    "ModelSet": "model_set",
+    "People": "people",
+    "Moves": "moves",
+    "Poser": "poser",
+    "Feet": "feet",
+}
 # What has no era is there from the first one on.
 FIRST_ERA = "medieval"
 
@@ -42,8 +61,13 @@ def for_sim(text: str) -> str:
     because a server that was never imported doesn't know those."""
     text = re.sub(r"^class_name \w+\n", "", text)
     text = text.replace('"res://', '"res://client/look/')
-    if "Palette" in text:
-        text = text.replace("\nconst ", '\nconst Palette := preload("res://client/look/palette.gd")\n\nconst ', 1)
+    # The app has its models by era, and everything from the look test is from the first one.
+    text = text.replace('"res://client/look/models/', f'"res://models/{FIRST_ERA}/')
+    code = re.sub(r"#.*", "", text)
+    used = [name for name in CLASSES if re.search(rf"\b{name}\.|(: |-> |as ){name}\b", code)]
+    lines = [f'const {name} := preload("res://client/look/{CLASSES[name]}.gd")\n' for name in used]
+    if lines:
+        text = text.replace("\nconst ", "\n" + "".join(lines) + "\nconst ", 1)
     return text
 
 
@@ -57,15 +81,15 @@ def index() -> dict[str, dict[str, dict]]:
     """Era -> content id -> what the app has to know about its models."""
     about = json.loads((LOOK_TEST / "models" / "models.json").read_text(encoding="utf-8"))
     things = {name: {} for name in OTHERS}
-    for kind in ("places", "buildings"):
+    for kind in ("items", "places", "buildings"):
         for path in sorted((CONTENT / kind).glob("*.json")):
             things[path.stem] = json.loads(path.read_text(encoding="utf-8"))
     eras: dict[str, dict[str, dict]] = {}
     for name, content in sorted(things.items()):
-        files = variants(name)
+        files = variants(OTHER_NAMES.get(name, name))
         if not files:
             continue
-        made = about.get(name) or about[re.sub(r"_\d+$", "", name)]
+        made = about.get(files[0]) or about[re.sub(r"_\d+$", "", files[0])]
         entry: dict = {"files": files}
         if "stages" in content:
             entry["stages"] = content["stages"]

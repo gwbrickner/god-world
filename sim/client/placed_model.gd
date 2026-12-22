@@ -127,6 +127,14 @@ func has_spot(kind: String) -> bool:
 	return not _spots(kind).is_empty()
 
 
+## Where people stand to use it, on the island: +z is the way they look.
+func work_spots() -> Array[Transform3D]:
+	var found: Array[Transform3D] = []
+	for spot: Node3D in _spots("work"):
+		found.append(spot.global_transform)
+	return found
+
+
 ## Every marked spot of one kind: `light`, `light_2` and so on.
 func _spots(kind: String) -> Array[Node]:
 	return _model.find_children(kind + "*", "Node3D", true, false).filter(

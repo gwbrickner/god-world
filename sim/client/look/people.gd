@@ -1,0 +1,151 @@
+extends RefCounted
+## Puts villagers in a scene: a body of the right size, the parts they wear, their own
+## colours and a pose. What a trade wears and how a pose bends the bones is in people.json.
+##
+## Someone is a dictionary, and everything in it can be left out:
+##   {"size": "adult", "trade": "farmer", "pose": "hold", "hair": "hair_bun", "cut": "dress",
+##    "skin": 1, "hair_colour": 2, "top": "green", "legs": "timber", "family": "clothes_warm",
+##    "with": "tool", "beard": true}
+## `with` is what they hold: "tool", "load" or "none". Instead of a pose, `doing` is a word from
+## moves.json: then they move, and hold what that work needs unless `with` says otherwise.
+## `start` (0 to 1) is where in the movement they begin. Without it, it depends on where they
+## stand, so a crowd isn't in step. `seat` is the height of what they sit on, 0 for the ground.
+
+const Palette := preload("res://client/look/palette.gd")
+const ModelSet := preload("res://client/look/model_set.gd")
+const Moves := preload("res://client/look/moves.gd")
+const Poser := preload("res://client/look/poser.gd")
+
+const FILE := "res://client/look/people.json"
+## Where an adult holds things in both arms, and where a wreath sits.
+const ARMS := Vector3(0.0, 0.445, 0.275)
+const BROW := Vector3(0.0, 0.985, 0.0)
+
+var data: Dictionary
+var moves: Moves
+
+var _models: ModelSet
+var _order: PackedStringArray
+
+
+func _init(models: ModelSet, palette: Palette) -> void:
+	_models = models
+	_order = palette.order
+	data = JSON.parse_string(FileAccess.get_file_as_string(FILE))
+	moves = Moves.new(data)
+
+
+func place(parent: Node3D, who: Dictionary, at: Vector3, turn := 0.0) -> Node3D:
+	var body: String = who.get("size", "adult")
+	var model := _models.place(parent, body, at, turn, who.get("scale", 1.0))
+	var shown := parts(who)
+	var own := Vector4i(
+		_order.find("skin_%d" % who.get("skin", 2)),
+		_order.find(who.get("hair_colour", "hair_elder" if body == "elder" else "hair_2")),
+		_order.find(who.get("top", "clothes_cool")),
+		_order.find(who.get("legs", "timber"))
+	)
+	for mesh: MeshInstance3D in ModelSet.meshes(model):
+		if mesh.name.left(-5) not in shown:
+			mesh.free()
+			continue
+		mesh.set_instance_shader_parameter("person", 1.0)
+		mesh.set_instance_shader_parameter("own", own)
+		mesh.set_instance_shader_parameter(
+			"own_accent", _order.find(who.get("family", "clothes_warm"))
+		)
+	if who.has("doing"):
+		var start: float = who.get("start", fposmod(at.x * 0.37 + at.z * 0.61, 1.0))
+		moves.play(model, who["doing"], body, start, who.get("still", false), who.get("seat", 1.0))
+	else:
+		pose(model, who.get("pose", "stand"), body)
+	for held: String in ["item", "wreath"]:
+		if who.has(held):
+			give(model, held, who[held])
+	return model
+
+
+## Puts a model from items.py in someone's arms, or a wreath on their head. `parts` are the
+## ones to show: `{"item": {"model": "food", "parts": ["basket", "fish"]}}`. Free what it returns
+## to take the thing away again.
+func give(model: Node3D, held: String, what: Dictionary) -> Node3D:
+	var bones: Skeleton3D = skeleton(model)
+	var size := bones.get_bone_global_rest(0).origin.y / Poser.ADULT_HIPS
+	var bone := bones.find_bone("spine" if held == "item" else "neck")
+	var place := ARMS if held == "item" else BROW
+	var hook := BoneAttachment3D.new()
+	hook.bone_name = bones.get_bone_name(bone)
+	bones.add_child(hook)
+	var thing := _models.place(hook, what["model"], Vector3.ZERO)
+	var rest := bones.get_bone_global_rest(bone)
+	thing.transform = (
+		rest.affine_inverse() * Transform3D(Basis.from_scale(Vector3.ONE * size), place * size)
+	)
+	for mesh: MeshInstance3D in ModelSet.meshes(thing):
+		if what.has("parts") and mesh.name.left(-5) not in what["parts"]:
+			mesh.free()
+	return hook
+
+
+## Somebody made up, for filling a village: the same numbers give the same person.
+func someone(random: RandomNumberGenerator) -> Dictionary:
+	var pick := func(from: Array) -> Variant: return from[random.randi() % from.size()]
+	var colours: Dictionary = data["colours"]
+	var who := {
+		"size": pick.call(["adult", "adult", "adult", "adult", "elder", "child", "small_child"]),
+		"skin": random.randi_range(1, 5),
+		"hair_colour": pick.call(colours["hair"].slice(0, 4)),
+		"top": pick.call(colours["top"]),
+		"legs": pick.call(colours["legs"]),
+		"family": pick.call(colours["family"]),
+		"hair": pick.call(["hair_short", "hair_long", "hair_bun"]),
+		"cut": pick.call(["tunic", "tunic", "dress"]),
+	}
+	match who["size"]:
+		"adult":
+			who["trade"] = pick.call(data["trades"].keys())
+			who["pose"] = "hold"
+			who["beard"] = who["cut"] == "tunic" and random.randf() < 0.3
+		"elder":
+			who["hair_colour"] = "hair_elder"
+			who["with"] = "stick"
+			who["pose"] = "hold"
+			who["cut"] = pick.call(["robe", "dress"])
+	return who
+
+
+## The parts somebody shows, from their trade and their own looks.
+func parts(who: Dictionary) -> Array[String]:
+	var trade: Dictionary = data["trades"].get(who.get("trade", ""), {})
+	var move: Dictionary = moves.data.get(who.get("doing", ""), {})
+	var hat: String = who.get("hat", trade.get("hat", ""))
+	if move.get("bareheaded", false):
+		hat = ""
+	var hair: String = who.get("hair", "hair_short")
+	if hat in data["covers_hair"]:
+		hair = "hair_fringe"
+	var shown: Array[String] = ["body", who.get("cut", "tunic"), hair]
+	shown.append_array(who.get("wears", trade.get("wears", [])))
+	if hat:
+		shown.append(hat)
+	elif hair != "hair_ring":
+		shown.append("hair_top")
+	if who.get("beard", false):
+		shown.append("beard")
+	var held: String = who.get("with", move.get("with", "tool"))
+	if held in ["tool", "load"]:
+		held = trade.get(held, "")
+	if held not in ["", "none"]:
+		shown.append(held)
+	if who.get("eyes_shut", move.get("eyes_shut", false)):
+		shown.append("lids")
+	return shown
+
+
+## Puts somebody in a pose from people.json, or lets them do something from moves.json.
+func pose(model: Node3D, name: String, body: String) -> void:
+	Poser.put(skeleton(model), data["poses"][name], data["bodies"].get(body, {}))
+
+
+static func skeleton(model: Node3D) -> Skeleton3D:
+	return model.find_children("*", "Skeleton3D", true, false)[0]

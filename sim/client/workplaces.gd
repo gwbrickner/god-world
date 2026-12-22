@@ -1,0 +1,112 @@
+extends RefCounted
+## Where somebody stands who works at something, and which way they look. The sim keeps people
+## outside the circle around a place, where hands reach nothing. So the app lets them step up
+## to it: to one of the spots that the model marks for work, or to its edge.
+
+const ModelLibrary := preload("res://client/model_library.gd")
+const PlacedModel := preload("res://client/placed_model.gd")
+
+## Farther than this nobody goes from where the sim has them.
+const MOST := 4.5
+## Into a building with walls they only go from the front: this far to either side of it.
+const FRONT := deg_to_rad(60.0)
+const WALLS := "walls"
+const GRAVE_NEAR := 4.0
+
+
+## `at` is on the island, `up` the height of the floor there above the ground, and `facing` the
+## turn of somebody who looks at their work.
+class Stand:
+	extends RefCounted
+	var at := Vector2.ZERO
+	var up := 0.0
+	var facing := 0.0
+
+
+var _taken := {}  # place id -> number of the spot -> villager id
+
+
+## Somebody isn't working there any more, if they were.
+func leave(id: String) -> void:
+	for spots: Dictionary in _taken.values():
+		for spot: int in spots.keys():
+			if spots[spot] == id:
+				spots.erase(spot)
+
+
+## Next to what `place` is drawn as. `place` is as in world_static or a project, and `away` how
+## far from it hands need them.
+func stand_at(id: String, from: Vector2, place: Dictionary, shape: Node3D, away: float) -> Stand:
+	var model := shape as PlacedModel
+	var spot := -1 if model == null else _free_spot(id, from, place["id"], model)
+	_take(id, place["id"], spot)
+	if spot >= 0:
+		var there := model.work_spots()[spot]
+		var stand := Stand.new()
+		stand.at = _flat(there.origin)
+		stand.up = there.origin.y - model.position.y
+		stand.facing = atan2(there.basis.z.x, there.basis.z.z)
+		return stand
+	return beside(from, _edge(from, place, shape), away)
+
+
+## Up to a point, but never past it, and never back from it.
+static func beside(from: Vector2, point: Vector2, away: float) -> Stand:
+	var stand := Stand.new()
+	var back := from - point
+	var distance := back.length()
+	stand.at = from if distance <= away else point + back / distance * away
+	stand.facing = facing(from, point)
+	return stand
+
+
+static func facing(from: Vector2, to: Vector2) -> float:
+	return atan2(to.x - from.x, to.y - from.y)
+
+
+func _take(id: String, place_id: String, spot: int) -> void:
+	if spot >= 0 and _taken.get(place_id, {}).get(spot) == id:
+		return
+	leave(id)
+	if spot >= 0:
+		_taken.get_or_add(place_id, {})[spot] = id
+
+
+## The one they have already, or the closest that nobody has. -1 for none.
+func _free_spot(id: String, from: Vector2, place_id: String, model: PlacedModel) -> int:
+	var taken: Dictionary = _taken.get(place_id, {})
+	var spots := model.work_spots()
+	var out := from - _flat(model.position)
+	var is_behind := absf(angle_difference(model.rotation.y, atan2(out.x, out.y))) > FRONT
+	if WALLS in model.parts() and is_behind:
+		return -1
+	var best := -1
+	var shortest := MOST
+	for i in spots.size():
+		if taken.get(i) == id:
+			return i
+		var distance := from.distance_to(_flat(spots[i].origin))
+		if i not in taken and distance < shortest:
+			best = i
+			shortest = distance
+	return best
+
+
+## The closest point of a building's footprint, or of the room a place takes up.
+static func _edge(from: Vector2, place: Dictionary, shape: Node3D) -> Vector2:
+	var middle := _flat(shape.position)
+	if "w" not in place and not shape is PlacedModel:
+		return middle + (from - middle).limit_length(place["radius"])
+	var half: Vector2
+	if "w" in place:
+		half = Vector2(place["w"], place["d"]) / 2.0
+		if absf(sin(shape.rotation.y)) > 0.5:
+			half = Vector2(half.y, half.x)
+	else:
+		var room := shape.transform * (shape as PlacedModel).size()
+		half = Vector2(room.size.x, room.size.z) / 2.0
+	return middle + (from - middle).clamp(-half, half)
+
+
+static func _flat(at: Vector3) -> Vector2:
+	return Vector2(at.x, at.z)
