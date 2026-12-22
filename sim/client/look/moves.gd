@@ -10,7 +10,7 @@ extends RefCounted
 ## softly.
 ##
 ## `away` is how far they stand from the middle of what they work at, for an adult. `lies` says
-## what they lie on, their "side" or their "back".
+## what they lie on, their "side" or their "back". `grown` isn't for children.
 
 const People := preload("res://client/look/people.gd")
 const GestureLayer := preload("res://client/look/gesture_layer.gd")
@@ -53,7 +53,7 @@ func _init(people: Dictionary) -> void:
 func play(
 	model: Node3D, wanted: String, body: String, start := 0.0, still := false, seat := 1.0
 ) -> void:
-	var doing := known(wanted)
+	var doing := known(wanted, body)
 	var player := model.get_node_or_null(PLAYER) as AnimationPlayer
 	if player == null:
 		player = AnimationPlayer.new()
@@ -99,9 +99,10 @@ func _shut_eyes(model: Node3D, move: Dictionary) -> void:
 
 
 ## The movement for a word. If there's none, they stand there quietly, and the log says so once.
-func known(doing: String) -> String:
+## Children also just stand when it's something for grown-ups.
+func known(doing: String, body := "adult") -> String:
 	if data.has(doing):
-		return doing
+		return QUIET if data[doing].get("grown", false) and "child" in body else doing
 	if not _unknown.has(doing):
 		_unknown[doing] = true
 		push_warning("There's no movement for '%s'" % doing)
@@ -111,6 +112,7 @@ func known(doing: String) -> String:
 ## Lets somebody walk or carry at a speed in metres a second, so that their feet don't slide.
 ## In fast time they'd have to run like a wheel, so from some speed on their feet do slide.
 func pace(model: Node3D, doing: String, body: String, speed: float) -> void:
+	doing = known(doing, body)
 	play(model, doing, body)
 	var own := metres(model, doing, body) * model.scale.y / float(data[doing]["seconds"])
 	(model.get_node(PLAYER) as AnimationPlayer).speed_scale = clampf(speed / own, 0.3, FASTEST)

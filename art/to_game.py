@@ -31,6 +31,7 @@ LOOK = [
     "gestures.json",
     "gestures.gd",
     "gesture_layer.gd",
+    "lead.gd",
     "poser.gd",
     "scaffolding.gd",
     "feet.gd",
@@ -43,7 +44,7 @@ LOOK = [
     "shaders/smoke.gdshader",
 ]
 # Models that stand in the world without a content file of their own.
-OTHERS = ["building_site", "grave", "scaffold", "adult", "elder", "child", "small_child"]
+OTHERS = ["building_site", "grave", "scaffold", "lead", "adult", "elder", "child", "small_child"]
 # What people carry has the name of its item, except for these.
 OTHER_NAMES = {"lamp_oil": "oil"}
 # The look test's classes, and their files.
@@ -57,6 +58,7 @@ CLASSES = {
     "GestureLayer": "gesture_layer",
     "Poser": "poser",
     "Feet": "feet",
+    "Lead": "lead",
     "Scaffolding": "scaffolding",
 }
 # What a place where people cut wood is drawn with: single trees, and what's left of them.

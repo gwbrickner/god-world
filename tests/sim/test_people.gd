@@ -177,3 +177,32 @@ func test_a_crowd_is_not_in_step() -> void:
 		func(id: String) -> float: return _person(id)._player.current_animation_position
 	)
 	assert_gt(absf(places[0] - places[1]), 0.05)
+
+
+func test_water_comes_home_in_a_bucket() -> void:
+	_introduce({"tom": {"skin": 3, "hair": 2, "body": "adult"}})
+	_snapshot({"doing": "fetch_water"})
+	_wait(1.0)
+	_snapshot({"x": 14.0, "doing": "carry"})
+	_wait(0.5)
+	assert_true(_person().is_showing("bucket"))
+	_snapshot({"x": 14.0, "doing": "think"})
+	_wait(12.0)
+	assert_false(_person().is_showing("bucket"))
+	_snapshot({"x": 8.0, "doing": "carry", "trade": "woodcutter"})
+	_wait(0.5)
+	assert_false(_person().is_showing("bucket"))
+
+
+func test_the_sims_own_walks() -> void:
+	_introduce()
+	_snapshot({})
+	_wait(0.1)
+	var x := 8.0
+	for word: String in ["limp", "walk_cane", "walk_tired", "walk_grumpy", "walk_backwards"]:
+		x += 3.0
+		_snapshot({"x": x, "doing": word})
+		_wait(0.5)
+		assert_eq(_person().word(), word if word != "walk_backwards" else "walk")
+	_wait(20.0)
+	assert_eq(_person().word(), "stand")

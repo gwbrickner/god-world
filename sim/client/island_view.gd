@@ -31,6 +31,7 @@ const GRAVE := Vector3(0.6, ViewModel.GRAVE_HEIGHT, 0.2)
 const DARK_SECONDS := 1.5
 
 const SEA_RADIUS := 3400.0
+const SEA_DEPTH := 1.0
 const SAND := "sand"
 
 ## Whoever stands behind a place is hidden. Its box reaches out as far as the roof, but at the
@@ -85,10 +86,10 @@ func _ready() -> void:
 	var sea := CylinderMesh.new()
 	sea.top_radius = SEA_RADIUS
 	sea.bottom_radius = SEA_RADIUS
-	sea.height = 0.0
+	sea.height = SEA_DEPTH
 	sea.cap_bottom = false
 	sea.radial_segments = 128
-	var sea_level := Vector3(0.0, Hills.SEA_LEVEL, 0.0)
+	var sea_level := Vector3(0.0, Hills.SEA_LEVEL - SEA_DEPTH / 2.0, 0.0)
 	for node: Node in [sun, sky, _camera, _crowd, _shape(sea, SEA, sea_level)]:
 		add_child(node)
 

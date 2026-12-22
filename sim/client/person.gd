@@ -25,6 +25,9 @@ const RUN := "run"
 const CARRY := "carry"
 ## Standing with something in both arms: the quiet `stand`, with the arms of `carry`.
 const HOLD := "hold_still"
+## Whoever fetched water carries a bucket, which is no item of the sim's.
+const FETCH_WATER := "fetch_water"
+const BUCKET := "bucket"
 
 ## What an item looks like in somebody's arms. The sim doesn't say which food it is.
 const FOOD := {"model": "food", "parts": ["basket", "crops"]}
@@ -53,6 +56,7 @@ var _meshes: Array[Node]
 var _start: float
 var _word := ""
 var _item := ""
+var _has_water := false
 var _hook: Node3D  # holds the item in their arms
 var _seen_gesture := ""
 var _paced := 0.0  # the speed that their steps are set to
@@ -78,6 +82,7 @@ func _init(id: String, looks: Dictionary, people: People) -> void:
 	for word: String in moves.data:
 		for part in _parts_for(word):
 			all[part] = true
+	all[BUCKET] = true
 	var wears := {"wears": all.keys(), "doing": Moves.QUIET, "start": _start}
 	_body = people.place(self, who.merged(wears, true), Vector3.ZERO)
 	_bones = People.skeleton(_body)
@@ -216,6 +221,7 @@ func _play(word: String, item: String) -> void:
 		_is_on_ground = false
 		is_seated = _people.moves.data[word]["based"] == "sit"
 		_people.moves.play(_body, word, who["size"], _start, false, 0.0)
+	_has_water = word == FETCH_WATER or _has_water and word in [CARRY, HOLD]
 	_word = word
 	_item = item
 	var shown := _parts_for(word, item)
@@ -235,6 +241,8 @@ func _parts_for(word: String, item := "") -> Array[String]:
 	var now := who.merged({"doing": word})
 	if not item.is_empty() and _has_model(item):
 		now["with"] = "none"
+	elif word in [CARRY, HOLD] and _has_water:
+		now["with"] = BUCKET
 	elif word == WALK and who["size"] == "elder" and who["trade"] not in _people.data["trades"]:
 		now["with"] = "stick"
 	return _people.parts(now)
