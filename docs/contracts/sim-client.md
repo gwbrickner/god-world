@@ -165,6 +165,8 @@ Adding an optional field isn't a breaking change. Removing or renaming a field, 
 
 #312, decision 0045. `world_static` and every snapshot carry `era` (`id` and `label`). While a new era is celebrated, a snapshot has `festival` with its `until_tick`.
 
+#313. `techs` can say which are `key` techs of the era, what each one `unlocks` (short lines for reading), a `line` for the learnable ones too, and in `key` how many of the era's key techs are known.
+
 #344, decision 0046. A snapshot can carry `weather`: its `kind` (`clear`, `cloudy`, `rain`, `storm`, `snow` or `drought`), the `temperature` in whole degrees Celsius, and `coming: storm` when one is less than a day away.
 
 #381, decision 0053. `ground` is the grid under the island: `size` by `size` cells of `cell` metres, row by row from the corner with the smallest x and z, with `heights` in centimetres, how `trodden` each cell is (0 to 255) and which are `water`. All of it comes once after `world_static`. After that, at most once a game day, only `changed`: `[cell, height, trodden, is it water]` for each cell that changed enough to see. Positions stay flat: a client lifts what it draws to the height there.
