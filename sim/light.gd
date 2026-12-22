@@ -37,18 +37,34 @@ func step(world: RefCounted) -> void:
 
 func _take_oil(house: Place, world: RefCounted) -> bool:
 	var need := int(_rules["oil"])
-	var stores: Array = world.entities_of("place").filter(
-		func(place: Place) -> bool: return world.stores.available(place.id, OIL, world) >= need
-	)
+	var store := nearest_with(house, OIL, need, world)
+	return store != null and world.stores.use(store, OIL, need) == need
+
+
+## The place closest to a house that has so many of an item to spare. Null if there's none.
+static func nearest_with(house: Place, item: String, count: int, world: RefCounted) -> Place:
 	var best: Place = null
-	for store: Place in stores:
-		if best == null or _distance(store, house) < _distance(best, house):
-			best = store
-	return best != null and world.stores.use(best, OIL, need) == need
+	for place: Place in world.entities_of("place"):
+		if world.stores.available(place.id, item, world) < count:
+			continue
+		if best == null or _distance(place, house) < _distance(best, house):
+			best = place
+	return best
 
 
 static func _distance(a: Place, b: Place) -> float:
 	return a.position.distance_to(b.position)
+
+
+static func is_someone_home(house: Place, world: RefCounted) -> bool:
+	return world.entities_of("villager").any(
+		func(villager: Villager) -> bool:
+			return (
+				villager.house == house.id
+				and villager.place == house.id
+				and not villager.is_walking()
+			)
+	)
 
 
 ## The houses that someone lives in.
@@ -83,20 +99,18 @@ func sits_up(villager: Villager, world: RefCounted) -> bool:
 
 ## When someone is home, and it's time to cook or cold.
 func is_hearth_lit(house: Place, world: RefCounted) -> bool:
-	var is_home := func(villager: Villager) -> bool:
-		return (
-			villager.house == house.id and villager.place == house.id and not villager.is_walking()
-		)
-	if not world.entities_of("villager").any(is_home):
+	if not is_someone_home(house, world):
 		return false
 	var minute: int = world.calendar.minute_of_day(world.tick)
 	var is_mealtime: bool = _hearth["meals"].any(
 		func(meal: Array) -> bool: return minute >= _minute(meal[0]) and minute < _minute(meal[1])
 	)
-	return is_mealtime or _is_cold(world)
+	if world.cold.is_on:  # then it takes wood
+		return is_mealtime or world.cold.has_fire(house, world)
+	return is_mealtime or _is_cold_season(world)
 
 
-func _is_cold(world: RefCounted) -> bool:
+func _is_cold_season(world: RefCounted) -> bool:
 	return (
 		world.calendar.season(world.tick)
 		in _hearth["cold_seasons"].map(func(season: float) -> int: return int(season))

@@ -86,7 +86,10 @@ func step(world: RefCounted) -> void:
 		if was_growing:
 			var so_far: float = field.crop.get("weather", 0.0) + world.weather.field_effect()
 			field.crop["weather"] = snappedf(so_far, WEATHER_STEP)
-		_grow(field.crop, season, harvest, world.weather.field_most())
+		var better := 1.0
+		if field.silt_year == world.calendar.year(world.tick):
+			better += world.floods.silt()
+		_grow(field.crop, season, harvest * better, world.weather.field_most())
 		if was_growing and field.crop["state"] == RIPE:
 			_ripe += 1
 			_normal += roundi(_rules["harvest"] * harvest)
@@ -145,6 +148,17 @@ func load_seed(saved: Dictionary) -> void:
 	_normal = int(saved.get("normal", 0))
 	_harvested = int(saved.get("harvested", 0))
 	_bad_years = int(saved.get("bad_years", 0))
+
+
+## Water stands on a field: part of what grows or is ripe there is lost, and the silt makes next
+## year's harvest better (#345).
+func flood(field: Place, loss: float, world: RefCounted) -> void:
+	if field.crop["state"] == RIPE:
+		field.crop["left"] = roundi(field.crop["left"] * (1.0 - loss))
+	elif field.crop["state"] == GROWING:
+		var so_far: float = field.crop.get("weather", 0.0) - loss
+		field.crop["weather"] = snappedf(so_far, WEATHER_STEP)
+	field.silt_year = world.calendar.year(world.tick) + 1
 
 
 ## `harvest` is what known techs do to the harvest (#310), and `weather_most` how much a whole

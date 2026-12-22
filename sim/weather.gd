@@ -183,6 +183,10 @@ func kind() -> String:
 	return DROUGHT if _is_drought else _spells[0]["kind"]
 
 
+func is_wet() -> bool:
+	return is_on and kind() in WET
+
+
 func is_storming() -> bool:
 	return is_on and kind() == STORM
 

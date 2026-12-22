@@ -177,6 +177,14 @@ var fear := 0.0
 ## set_pace() only.
 var pace := 1.0
 
+## How fast mud lets them walk on the way they're on, as a share of the usual (ground.gd).
+var footing := 1.0
+
+## See cold.gd: whether they're at home to warm up, and the hours they were too cold since the
+## last morning.
+var is_warming := false
+var hours_cold := 0
+
 ## The tick `position` was right at, while arrival_tick is set.
 var _position_tick := 0
 
@@ -379,6 +387,9 @@ func save_state() -> Dictionary:
 		"trust": trust,
 		"fear": fear,
 		"pace": pace,
+		"footing": footing,
+		"is_warming": is_warming,
+		"hours_cold": hours_cold,
 		"goals": goals,
 		"carrying": carrying,
 		"reserved": reserved,
@@ -458,6 +469,9 @@ func load_state(state: Dictionary) -> void:
 	set_trust(state.get("trust", trust))
 	set_fear(state.get("fear", fear))
 	pace = state.get("pace", 1.0)
+	footing = state.get("footing", 1.0)  # these three: new in #345
+	is_warming = state.get("is_warming", false)
+	hours_cold = int(state.get("hours_cold", 0))
 	goals = state.get("goals", []).duplicate(true)  # new in #110
 	for goal: Dictionary in goals:
 		for field: String in ["wait_until", "until_tick", "work_until", "last_tick"]:
@@ -503,6 +517,7 @@ func _set_off(place_id: String, spot: Vector2, world: RefCounted) -> bool:
 	var path: PackedVector2Array = world.find_path(position, spot)
 	if path.is_empty():
 		return false
+	footing = world.ground.footing(position, path)
 	world.ground.tread(position, path)
 	place = ""
 	destination = place_id
@@ -548,11 +563,12 @@ func _arrive() -> void:
 	place = destination
 	destination = ""
 	pace = 1.0
+	footing = 1.0
 
 
 ## In meters a tick.
 func _speed(world: RefCounted) -> float:
-	return world.walk_speed * pace * world.ageing.walk_factor(self)
+	return world.walk_speed * pace * footing * world.ageing.walk_factor(self)
 
 
 ## A save has every number as a float.

@@ -255,7 +255,7 @@ func _choose(villager: Villager, villagers: Array, world: RefCounted) -> void:
 		return
 	if villager.activity == TALK and world.tick >= villager.talk_until:
 		villager.end_talk(world)
-	if _works(villager, villagers, world):
+	if _warms_up(villager, world) or _works(villager, villagers, world):
 		return
 
 	if world.light.sits_up(villager, world):
@@ -287,7 +287,17 @@ func _choose(villager: Villager, villagers: Array, world: RefCounted) -> void:
 		_spend_free_time(villager, world)
 
 
-## By the lamp at night, or while there's a storm.
+## Too cold to go on: they go home to the fire, unless it's night or they have to eat first.
+func _warms_up(villager: Villager, world: RefCounted) -> bool:
+	if not world.cold.goes_home(villager, world):
+		return false
+	if world.is_bedtime() or is_very_hungry(villager) or villager.activity == EAT:
+		return false
+	_stay_in(villager, world)
+	return true
+
+
+## By the lamp at night, while there's a storm, or to get warm.
 func _stay_in(villager: Villager, world: RefCounted) -> void:
 	if villager.activity != IDLE:
 		villager.settle(world)

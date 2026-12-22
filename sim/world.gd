@@ -56,6 +56,7 @@ const Ageing := preload("res://ageing.gd")
 const Births := preload("res://births.gd")
 const Calendar := preload("res://calendar.gd")
 const Chronicle := preload("res://chronicle.gd")
+const Cold := preload("res://cold.gd")
 const Courting := preload("res://courting.gd")
 const Entity := preload("res://entity.gd")
 const Farming := preload("res://farming.gd")
@@ -71,6 +72,7 @@ const Tools := preload("res://tools.gd")
 const SelfBuild := preload("res://self_build.gd")
 const Evenings := preload("res://evenings.gd")
 const Feuds := preload("res://feuds.gd")
+const Floods := preload("res://floods.gd")
 const Ground := preload("res://ground.gd")
 const Guilds := preload("res://guilds.gd")
 const Light := preload("res://light.gd")
@@ -136,6 +138,8 @@ var talks: Talks
 var happenings: Happenings
 var weather: Weather
 var ground: Ground
+var floods: Floods
+var cold: Cold
 var tiredness: Tiredness
 var accidents: Accidents
 var diet: Diet
@@ -198,6 +202,8 @@ func _init(config: Dictionary) -> void:
 	happenings = Happenings.new(config)
 	weather = Weather.new(config)
 	ground = Ground.new(config)
+	floods = Floods.new(config)
+	cold = Cold.new(config)
 	tiredness = Tiredness.new(config)
 	accidents = Accidents.new(config)
 	diet = Diet.new(config)
@@ -226,6 +232,7 @@ func step() -> void:
 	_tick += 1
 	weather.step(self)
 	ground.step(self)
+	floods.step(self)
 	for id in entities:
 		entities[id].step(self)
 	ageing.step(self)
@@ -240,6 +247,7 @@ func step() -> void:
 	self_build.step(self)
 	requests.step(self)
 	light.step(self)
+	cold.step(self)
 	if routine != null:
 		routine.step(self)
 	techs.step(self)
@@ -393,6 +401,7 @@ func restore(saved: Dictionary) -> String:
 	feuds.load_state(saved.get("feuds", {}))  # new in #339
 	weather.load_state(saved.get("weather", {}))  # new in #344
 	ground.load_state(saved.get("ground", {}))  # new in #381
+	floods.load_state(saved.get("floods", {}))  # new in #345
 	if not ground.is_made():
 		ground.make(self)
 	guilds.masters = saved.get("guilds", {}).duplicate()  # new in #340

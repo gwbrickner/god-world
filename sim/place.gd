@@ -43,6 +43,13 @@ var gnawed := 0.0:
 ## In a house: the tick its lamp goes out. See light.gd.
 var lamp_until := 0
 
+## And until when its fire has wood in the cold, and the last day it had none (cold.gd).
+var fire_until := 0
+var cold_day := -99
+
+## The year whose harvest is better because of silt (floods.gd). 0 for none.
+var silt_year := 0
+
 ## Activities villagers can do here, such as "eat" or "sleep".
 var provides: Array[String] = []
 
@@ -154,6 +161,9 @@ func save_state() -> Dictionary:
 		"is_overused": is_overused,
 		"rats": rats,
 		"lamp_until": lamp_until,
+		"fire_until": fire_until,
+		"cold_day": cold_day,
+		"silt_year": silt_year,
 		"has_many_rats": has_many_rats,
 		"gnawed": gnawed,
 		"building": building,
@@ -182,6 +192,9 @@ func load_state(state: Dictionary) -> void:
 	_set_left(state.get("left", left))  # new in #190
 	is_overused = state.get("is_overused", false)  # new in #318
 	lamp_until = int(state.get("lamp_until", 0))  # new in #341
+	fire_until = int(state.get("fire_until", 0))  # these three: new in #345
+	cold_day = int(state.get("cold_day", -99))
+	silt_year = int(state.get("silt_year", 0))
 	rats = state.get("rats", 0.0)  # these three: new in #319
 	has_many_rats = state.get("has_many_rats", false)
 	gnawed = state.get("gnawed", 0.0)

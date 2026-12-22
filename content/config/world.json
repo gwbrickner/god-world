@@ -293,6 +293,38 @@
     "short_bonus": 0.2,
     "member_child_bonus": 0.2
   },
+  "mud": {
+    "on": true,
+    "per_rain_hour": 0.12,
+    "dry_per_hour": 0.03,
+    "slowest": 0.6,
+    "trodden_from": 40
+  },
+  "flood": {
+    "on": true,
+    "rain_hours": 14,
+    "within_hours": 48,
+    "days": 2,
+    "below": 90,
+    "crop_loss": 0.4,
+    "silt": 0.2
+  },
+  "cold": {
+    "on": true,
+    "below": 8,
+    "outside_per_hour_per_degree": 0.6,
+    "wet_factor": 1.5,
+    "house_factor": 0.25,
+    "hearth_per_hour": 25,
+    "too_cold": 25,
+    "warm_again": 60,
+    "hours_per_wood": 2,
+    "tired_per_hour": 0.02,
+    "sick_factor": 2,
+    "weak_sick_factor": 3,
+    "stock_from_day": 25,
+    "wood_per_house": 60
+  },
   "light": {
     "on": true,
     "dark_from": "21:30",
