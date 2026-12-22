@@ -4,7 +4,7 @@ extends RefCounted
 ## A model's meshes are named `<part>_lod<n>`, and its marked spots are empty nodes.
 
 ## Models that belong to people, and how much each kind of thing gives in the wind.
-const PEOPLE: Array[String] = ["grower", "woodcutter"]
+const PEOPLE: Array[String] = ["adult", "elder", "child", "small_child"]
 const SWAY := {
 	"tree": 0.045,
 	"old_oak": 0.02,

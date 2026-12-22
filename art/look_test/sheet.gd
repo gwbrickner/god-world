@@ -10,7 +10,8 @@ const WAIT_FRAMES := 16
 
 ## Each picture: its size in tiles (across, down), then its tiles. A tile has a title, where
 ## the camera stands and looks, and its things: model, place, turn, and the parts to show
-## (all of them when it's empty).
+## (all of them when it's empty). Or it's a villager: who, place and turn, as People has it.
+## Last come how steeply the camera looks down, and the level of detail.
 const SHEETS := {
 	"buildings":
 	[
@@ -87,10 +88,34 @@ const SHEETS := {
 	[
 		4,
 		[
-			["field: empty", 15.0, 0.2, [["field", Vector2.ZERO, 0.0, ["empty"]]], 30.0],
-			["field: planted", 15.0, 0.2, [["field", Vector2.ZERO, 0.0, ["planted"]]], 30.0],
-			["field: growing", 15.0, 0.2, [["field", Vector2.ZERO, 0.0, ["growing"]]], 30.0],
-			["field: ripe", 15.0, 0.2, [["field", Vector2.ZERO, 0.0, ["ripe"]]], 30.0],
+			[
+				"field: cleared ground",
+				15.0,
+				0.2,
+				[["field", Vector2.ZERO, 0.0, ["cleared ground"]]],
+				30.0
+			],
+			[
+				"field: planted",
+				15.0,
+				0.2,
+				[["field", Vector2.ZERO, 0.0, ["fence", "turned soil", "planted"]]],
+				30.0
+			],
+			[
+				"field: growing",
+				15.0,
+				0.2,
+				[["field", Vector2.ZERO, 0.0, ["fence", "turned soil", "growing"]]],
+				30.0
+			],
+			[
+				"field: ripe",
+				15.0,
+				0.2,
+				[["field", Vector2.ZERO, 0.0, ["fence", "turned soil", "ripe"]]],
+				30.0
+			],
 			[
 				"house: cleared ground",
 				14.0,
@@ -122,9 +147,16 @@ const SHEETS := {
 	],
 }
 
+## The sheets of villagers, written the same way.
+const PEOPLE_FILE := "res://sheet_people.json"
+
+var _sheets: Dictionary = SHEETS.merged(
+	JSON.parse_string(FileAccess.get_file_as_string(PEOPLE_FILE))
+)
 var _palette := Palette.new("summer")
 var _paints := Paints.new(_palette)
 var _models := ModelSet.new(_paints)
+var _people := People.new(_models, _palette)
 var _mood := Mood.new()
 var _ground := ShaderMaterial.new()
 var _stage := Node3D.new()
@@ -152,15 +184,15 @@ func _ready() -> void:
 	if DisplayServer.get_name() == "headless":
 		# Without a graphics card it still loads every model on every sheet.
 		add_child(_camera)
-		for sheet: String in SHEETS:
-			for tile: Array in SHEETS[sheet][1]:
+		for sheet: String in _sheets:
+			for tile: Array in _sheets[sheet][1]:
 				_show_tile(tile)
 		print("sheet: ready")
-	elif wanted in SHEETS:
+	elif wanted in _sheets:
 		_take(wanted)
 	else:
 		add_child(_camera)
-		_show_tile(SHEETS.values()[0][1][0])
+		_show_tile(_sheets.values()[0][1][0])
 
 
 func _argument(name_part: String, fallback: String) -> String:
@@ -182,18 +214,28 @@ func _show_tile(tile: Array) -> void:
 	for old in _stage.get_children():
 		_stage.remove_child(old)
 		old.free()
-	for thing: Array in tile[3]:
-		var at: Vector2 = thing[1]
-		var model := _models.place(_stage, thing[0], Vector3(at.x, 0.0, at.y), thing[2])
-		var parts: Array = thing[3]
+	var level := "_lod%d" % (tile[5] if tile.size() > 5 else 0)
+	var crowd := false
+	for thing: Variant in tile[3]:
+		var model: Node3D
+		var parts := []
+		if thing is Dictionary:
+			crowd = true
+			var spot := Vector3(thing["at"][0], thing.get("up", 0.0), thing["at"][1])
+			model = _people.place(_stage, thing["who"], spot, thing["turn"])
+		else:
+			var at := Vector2(thing[1][0], thing[1][1])
+			model = _models.place(_stage, thing[0], Vector3(at.x, 0.0, at.y), thing[2])
+			parts = thing[3]
 		for mesh: MeshInstance3D in ModelSet.meshes(model):
-			# Close enough for the first level, however far the camera stands.
+			# This one level, however far the camera stands.
 			mesh.visibility_range_begin = 0.0
 			mesh.visibility_range_end = 0.0
 			var part := mesh.name.left(-5)
-			mesh.visible = mesh.name.ends_with("_lod0") and (parts.is_empty() or part in parts)
+			mesh.visible = mesh.name.ends_with(level) and (parts.is_empty() or part in parts)
 	var far: float = tile[1]
-	_models.place(_stage, "grower", Vector3(-far * 0.21, 0.0, far * 0.245), 20.0)
+	if not crowd:
+		_people.place(_stage, {"trade": "farmer"}, Vector3(-far * 0.21, 0.0, far * 0.245), 20.0)
 	var height := deg_to_rad(tile[4] if tile.size() > 4 else 13.0)
 	var middle := Vector3(0.0, tile[2], 0.0)
 	var out := Vector3(sin(0.42) * cos(height), sin(height), cos(0.42) * cos(height))
@@ -202,8 +244,8 @@ func _show_tile(tile: Array) -> void:
 
 
 func _take(sheet: String) -> void:
-	var across: int = SHEETS[sheet][0]
-	var tiles: Array = SHEETS[sheet][1]
+	var across: int = _sheets[sheet][0]
+	var tiles: Array = _sheets[sheet][1]
 	var down := ceili(float(tiles.size()) / across)
 	var small := Vector2i(PICTURE.x / across, PICTURE.x * 10 / 16 / across)
 	var viewport := SubViewport.new()
