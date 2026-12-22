@@ -136,6 +136,7 @@ func test_the_first_of_a_kind_counts_what_was_there_from_the_start() -> void:
 
 
 func test_who_was_away_gets_a_recap_and_nobody_else() -> void:
+	_world.cold.is_on = false  # a house without firewood is news too
 	_run_to(30)
 	_world.chronicle.add(5, "too long ago")
 	_world.chronicle.add(20, "The storehouse was finished")
