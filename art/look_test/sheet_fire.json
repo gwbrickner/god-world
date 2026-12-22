@@ -1,0 +1,134 @@
+{
+  "fire": [
+    2,
+    [
+      [
+        "open_fire, burning",
+        3.6,
+        0.3,
+        [
+          [
+            "open_fire",
+            [
+              0,
+              0
+            ],
+            0.0,
+            [
+              "stones",
+              "burning"
+            ]
+          ]
+        ],
+        22.0
+      ],
+      [
+        "open_fire, glowing",
+        3.6,
+        0.3,
+        [
+          [
+            "open_fire",
+            [
+              0,
+              0
+            ],
+            0.0,
+            [
+              "stones",
+              "glowing"
+            ]
+          ]
+        ],
+        22.0
+      ],
+      [
+        "open_fire, cold",
+        3.6,
+        0.3,
+        [
+          [
+            "open_fire",
+            [
+              0,
+              0
+            ],
+            0.0,
+            [
+              "stones",
+              "cold"
+            ]
+          ]
+        ],
+        22.0
+      ],
+      [
+        "warm_up",
+        4.4,
+        0.45,
+        [
+          [
+            "open_fire",
+            [
+              0,
+              0
+            ],
+            0.0,
+            [
+              "stones",
+              "burning"
+            ]
+          ],
+          {
+            "who": {
+              "doing": "warm_up",
+              "start": 0.1,
+              "still": true,
+              "trade": "fisher",
+              "skin": 2
+            },
+            "at": [
+              -0.82,
+              -0.22
+            ],
+            "turn": 75
+          },
+          {
+            "who": {
+              "doing": "warm_up",
+              "start": 0.6,
+              "still": true,
+              "trade": "baker",
+              "cut": "dress",
+              "skin": 4,
+              "hair_colour": "hair_4",
+              "top": "green"
+            },
+            "at": [
+              0.1,
+              -0.85
+            ],
+            "turn": -7
+          },
+          {
+            "who": {
+              "doing": "warm_up",
+              "start": 0.3,
+              "still": true,
+              "size": "child",
+              "skin": 3,
+              "top": "clothes_warm",
+              "family": "lamplight"
+            },
+            "at": [
+              0.74,
+              -0.2
+            ],
+            "turn": -75
+          }
+        ],
+        14.0
+      ]
+    ]
+  ]
+}
