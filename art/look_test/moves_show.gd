@@ -26,6 +26,7 @@ const THINGS := {
 	"eat": [["bench", Vector2(0.0, 0.0), 0.0, []]],
 	"mourn": [["grave", Vector2(0.0, 0.0), 180.0, []]],
 	"fetch_water": [["well", Vector2(0.0, 0.0), 180.0, []]],
+	"warm_up": [["open_fire", Vector2(0.0, 0.0), 0.0, []]],
 	"row": [["boat", Vector2(0.0, 0.0), 90.0, ["boat"]]],
 }
 ## The animals by them: kind, place, turn and what they do. Who leads one has it on a rope.
@@ -225,6 +226,8 @@ func _show(doing: String, who: Dictionary, place: int) -> void:
 		for mesh: MeshInstance3D in ModelSet.meshes(model):
 			if thing[3] and mesh.name.left(-5) not in thing[3]:
 				mesh.free()
+		if thing[0] == "open_fire":
+			model.add_child(Fire.new(_palette))
 	_name(spot, doing, 1.35)
 
 
@@ -286,6 +289,7 @@ func _check() -> void:
 	if _people.moves.known("juggle") != Moves.QUIET:
 		push_error("an unknown word has to be a quiet stand")
 	_check_lead()
+	_check_fire()
 	for body in BODIES:
 		var model := _people.place(self, {"size": body, "doing": "hold_baby"}, Vector3.ZERO)
 		var holds: bool = _people.gestures.holds(model) == "both"
@@ -326,6 +330,22 @@ func _check_lead() -> void:
 			push_error("the rope is still there")
 		who.free()
 		animal.free()
+
+
+## A fire shows one state at a time, and what moves goes with it.
+func _check_fire() -> void:
+	var model := _models.place(self, "open_fire", Vector3.ZERO)
+	var fire := Fire.new(_palette)
+	model.add_child(fire)
+	for state: String in Fire.STATES + ["burning"]:
+		fire.show_state(state)
+		for mesh: MeshInstance3D in ModelSet.meshes(model):
+			if mesh.visible != (mesh.name.left(-5) in ["stones", state]):
+				push_error("a %s fire doesn't go with %s" % [state, mesh.name])
+		var light: OmniLight3D = fire.find_children("*", "OmniLight3D", true, false)[0]
+		if light.visible == (state == "cold"):
+			push_error("the light of a %s fire is wrong" % state)
+	model.free()
 
 
 ## Somebody is told to do something else, twice in each movement, for every pair there is. Their
