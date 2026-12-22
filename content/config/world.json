@@ -325,6 +325,24 @@
     "stock_from_day": 25,
     "wood_per_house": 60
   },
+  "taboos": {
+    "on": true,
+    "times": 2,
+    "within_days": 40,
+    "chance": 0.7,
+    "most": 3,
+    "ends_after_days": 80,
+    "ends_after_good": 3,
+    "order_cost": 0.1
+  },
+  "mistakes": {
+    "on": true,
+    "harvest_below": 0.5,
+    "rats_ate": 20,
+    "stopped_from": 0.5,
+    "monument_after": 3,
+    "most_lines": 12
+  },
   "light": {
     "on": true,
     "dark_from": "21:30",

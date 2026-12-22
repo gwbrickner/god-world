@@ -166,6 +166,11 @@ static func cancel(site: Place, world: RefCounted) -> void:
 	world.routine.work.hand_out_again(world)
 
 
+## How much of the work on a site is done, 0 to 1.
+static func share_done(site: Place) -> float:
+	return site.project.get("minutes", 0.0) / _minutes(site)
+
+
 ## The god's come first (#372), and then the oldest.
 static func sites(world: RefCounted) -> Array:
 	var all: Array = world.entities_of("place").filter(

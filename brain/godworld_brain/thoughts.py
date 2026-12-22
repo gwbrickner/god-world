@@ -327,7 +327,8 @@ def build_prompt(request: dict, memories: Mapping[str, list[str]] | None = None,
         needs=_needs_in_words(talks.needs_for_talk(villager["needs"]) if kind == "meeting" else villager["needs"])
         or "all fine",
         time_text=situation["time_text"],
-        weather=f"- Weather: {situation['weather']}\n" if "weather" in situation else "",
+        weather=(f"- Weather: {situation['weather']}\n" if "weather" in situation else "")
+        + (f"- What people avoid: {'; '.join(situation['taboos'])}\n" if situation.get("taboos") else ""),
         place=villager["place"],
         activity=villager["activity"],
         stores=_numbers(situation["stores"]),

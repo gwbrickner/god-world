@@ -71,6 +71,8 @@ func ask_about_village(
 	}
 	if world.weather.is_on:
 		body["situation"]["weather"] = world.weather.text(world)
+	if not world.taboos.taboos.is_empty():
+		body["situation"]["taboos"] = world.taboos.texts(world)
 	body.merge(extra)
 	if "time_text" in body:  # it's about another time than now
 		body["situation"]["time_text"] = body["time_text"]

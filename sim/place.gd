@@ -47,6 +47,9 @@ var lamp_until := 0
 var fire_until := 0
 var cold_day := -99
 
+## How many baskets the rats ate here since they came (mistakes.gd).
+var lost_to_rats := 0
+
 ## The year whose harvest is better because of silt (floods.gd). 0 for none.
 var silt_year := 0
 
@@ -164,6 +167,7 @@ func save_state() -> Dictionary:
 		"fire_until": fire_until,
 		"cold_day": cold_day,
 		"silt_year": silt_year,
+		"lost_to_rats": lost_to_rats,
 		"has_many_rats": has_many_rats,
 		"gnawed": gnawed,
 		"building": building,
@@ -195,6 +199,7 @@ func load_state(state: Dictionary) -> void:
 	fire_until = int(state.get("fire_until", 0))  # these three: new in #345
 	cold_day = int(state.get("cold_day", -99))
 	silt_year = int(state.get("silt_year", 0))
+	lost_to_rats = int(state.get("lost_to_rats", 0))  # new in #342
 	rats = state.get("rats", 0.0)  # these three: new in #319
 	has_many_rats = state.get("has_many_rats", false)
 	gnawed = state.get("gnawed", 0.0)

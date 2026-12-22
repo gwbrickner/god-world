@@ -138,6 +138,8 @@ func _write_rows(db: Object, world: RefCounted) -> bool:
 	meta["weather"] = JSON.stringify(world.weather.save_state(), "", true, true)
 	meta["ground"] = JSON.stringify(world.ground.save_state(), "", true, true)
 	meta["floods"] = JSON.stringify(world.floods.save_state())
+	meta["taboos"] = JSON.stringify(world.taboos.save_state())
+	meta["mistakes"] = JSON.stringify(world.mistakes.save_rows())
 	meta["guilds"] = JSON.stringify(world.guilds.masters)
 	meta["is_outbreak"] = int(world.sickness.is_outbreak)
 	meta["self_build_stopped"] = JSON.stringify(world.self_build.stopped)
@@ -291,6 +293,8 @@ func _read_rows(db: Object) -> Dictionary:
 	saved["weather"] = JSON.parse_string(meta.get("weather", "{}"))  # new in #344
 	saved["ground"] = JSON.parse_string(meta.get("ground", "{}"))  # new in #381
 	saved["floods"] = JSON.parse_string(meta.get("floods", "{}"))  # new in #345
+	saved["taboos"] = JSON.parse_string(meta.get("taboos", "{}"))  # these two: new in #342
+	saved["mistakes"] = JSON.parse_string(meta.get("mistakes", "[]"))
 	saved["guilds"] = JSON.parse_string(meta.get("guilds", "{}"))  # new in #340
 	saved["is_outbreak"] = meta.get("is_outbreak", "0") == "1"  # new in #317
 	if "self_build_on" in meta:  # new in #302
