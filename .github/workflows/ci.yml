@@ -87,6 +87,9 @@ jobs:
           ~/godot/godot --headless --version
           make test-sim GODOT="$HOME/godot/godot"
 
+      - name: Art checks
+        run: make test-art GODOT="$HOME/godot/godot"
+
       # Decision 0023: Windows is tested automatically. Build the client here,
       # where Godot already is, and hand it to the Windows job.
       - name: Cache Godot export templates
