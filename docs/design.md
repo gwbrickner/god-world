@@ -281,7 +281,7 @@ Each phase ends with something you can actually watch run. Save and load exist f
    - Scope (decision 0028): wood, stone, clay, food, fibre and ore at spots that regrow slowly; food is eaten from the store, and an empty store sends villagers foraging; jobs by rule with Graeson's override; work hours; slower walking; house, storehouse, drying rack and workshop as projects, which villagers can also propose for Graeson to approve; the workshop makes tools.
    - Done when: over 7 game days on staging with the real model, everyone works their hours, stock rises and falls without going wrong, food runs low once and they forage, regrowth shows, an ordered building gets built and a villager proposal reaches Graeson (decision 0028).
 6. **Request board and phone panel**, plus scholars and thinking by personality (decision 0034), the "while you were away" recap and a simple 2D map. The panel has a cozy game look from the start (decision 0035).
-7. **Life cycle:** aging, families, births, deaths, the chronicle.
+7. **Life cycle:** aging, families, births, deaths, the chronicle. Then **Living world** (phase 7.5, decision 0046): tiredness, sickness, rats, reputations and feuds, then weather, animals and family belongings, all run by rules.
 8. **Eras:** tech tree (about 30 Medieval techs), inventions that can become new techs, and the first era change from Medieval to Renaissance, automatic and celebrated (decision 0045). Pace: about 2 real months to the Renaissance and 4.5 to Modern.
 9. **Art pass:** the art bible first (decision 0044), then free low-poly packs (Kenney, Quaternius) recoloured to its palette and AI-made models that follow it, plus day and night, seasons and weather.
 10. **Time skip:** abstract simulation for jumping years ahead.
