@@ -147,6 +147,7 @@
       ],
       "without": [
         "shawl",
+        "straps",
         "flour"
       ]
     },
@@ -160,6 +161,7 @@
       ],
       "without": [
         "shawl",
+        "straps",
         "fur"
       ]
     },
@@ -173,6 +175,7 @@
       ],
       "without": [
         "shawl",
+        "straps",
         "fur"
       ]
     }
@@ -193,6 +196,18 @@
       "side": 0.165,
       "back": 0.025
     }
+  },
+  "leans": {
+    "axe": 75,
+    "pick": 75,
+    "hoe": 75,
+    "shovel": 75,
+    "hammer": 110,
+    "mallet": 120,
+    "sickle": 75,
+    "rod": 38,
+    "herbs": 120,
+    "bread": 100
   },
   "poses": {
     "stand": {

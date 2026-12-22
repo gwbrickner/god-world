@@ -167,6 +167,27 @@ func test_steps_match_the_speed_and_never_blur() -> void:
 	assert_eq(scales[2], 2.0, "in fast time feet slide instead")
 
 
+func test_a_long_tool_is_carried_level() -> void:
+	_introduce({"tom": {"skin": 3, "hair": 2, "body": "adult"}})
+	var leans := []
+	var x := 0.0
+	for trade: String in ["woodcutter", "scholar"]:
+		for i in 2:
+			x += 0.54
+			_snapshot({"x": x, "doing": "walk", "trade": trade})
+			_wait(1.0)
+		x += 0.54
+		_snapshot({"x": x, "doing": "walk", "trade": trade})
+		_wait(0.5)
+		var bones := _person()._bones
+		var hand := bones.find_bone("wrist_right")
+		var turned := bones.get_bone_global_pose(hand).basis
+		turned = turned * bones.get_bone_global_rest(hand).basis.inverse()
+		leans.append(rad_to_deg((turned * Vector3.UP).angle_to(Vector3.UP)))
+	assert_almost_eq(leans[0], 75.0, 3.0, "an axe stays out of the clothes")
+	assert_almost_eq(leans[1], 0.0, 3.0, "nothing to hold")
+
+
 func test_a_crowd_is_not_in_step() -> void:
 	_introduce({}, [])
 	_snapshot({}, {"x": 5.0})

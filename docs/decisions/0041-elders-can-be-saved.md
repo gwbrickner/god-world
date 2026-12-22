@@ -3,6 +3,7 @@
 - **Date:** 2026-12-21
 - **Decided by:** Graeson (live session). Lead set the numbers, all placeholders.
 - **For:** Phase 7 (#287, #288). Changes decision 0040's "Old age".
+- **Changed by:** decision 0057, for the power `heal`, which always works.
 
 ## His words
 
