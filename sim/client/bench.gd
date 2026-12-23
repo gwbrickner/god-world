@@ -1,0 +1,104 @@
+extends RefCounted
+## Two old friends on the bench by the well in the evening (#532). In the evening people come to
+## the well by themselves and stand with those they like. Of those pairs the oldest one sits down,
+## and keeps the bench until one of them goes.
+
+const Company := preload("res://client/company.gd")
+const Crowd := preload("res://client/crowd.gd")
+const Hills := preload("res://client/hills.gd")
+const ViewModel := preload("res://client/view_model.gd")
+const Workplaces := preload("res://client/workplaces.gd")
+
+const WELL := "well"
+## From this hour on, until they go to bed.
+const EVENING := 19.0
+const LIKES: Array[String] = ["friend", "couple"]
+const STORM := "storm"
+const HIGH := 0.42
+## How far each turns to the other one, in radians.
+const TURNS := 0.3
+
+var _pair := []  # who sits there, or []
+var _bench: Node3D
+
+
+## Once a frame, before the crowd. `square` is what stands around the well, or null.
+func go(model: ViewModel, crowd: Crowd, square: Node3D) -> void:
+	var bench := _find(square)
+	var pair := [] if bench == null else _who(model)
+	if pair == _pair and bench == _bench:
+		return
+	_pair = pair
+	_bench = bench
+	crowd.sit_down({} if pair.is_empty() else _seats(pair, bench, model.hills))
+
+
+## The first bench that isn't put away, or null.
+static func _find(square: Node3D) -> Node3D:
+	if square == null or square.is_queued_for_deletion():
+		return null
+	for group: Node3D in square.get_children():
+		if group.visible and group.find_children("seat*", "Node3D", true, false).size() >= 2:
+			return group
+	return null
+
+
+func _who(model: ViewModel) -> Array:
+	var is_evening := model.hour() >= EVENING and not model.is_festival and not model.is_fast()
+	if not is_evening or model.weather.get("kind", "") == STORM:
+		return []
+	if not _pair.is_empty() and _sit_together(_pair[0], _pair[1], model):
+		return _pair
+	var best := []
+	var oldest := -1
+	for id: String in model.villagers:
+		var other: String = model.villagers[id].beside.get("id", "")
+		# Each pair once, whoever of them comes first.
+		if id < other and _sit_together(id, other, model):
+			var age := _age_of(id, model) + _age_of(other, model)
+			if age > oldest:
+				oldest = age
+				best = [id, other]
+	return best
+
+
+static func _sit_together(one: String, other: String, model: ViewModel) -> bool:
+	return _has_time_for(one, other, model) and _has_time_for(other, one, model)
+
+
+static func _has_time_for(id: String, other: String, model: ViewModel) -> bool:
+	if id not in model.villagers:
+		return false
+	var villager := model.villagers[id]
+	return (
+		villager.place == WELL
+		and not villager.is_inside
+		and villager.doing in Company.FREE
+		and villager.carrying.is_empty()
+		and villager.beside.get("id", "") == other
+		and villager.beside.get("how", "") in LIKES
+	)
+
+
+static func _age_of(id: String, model: ViewModel) -> int:
+	return int(model.people.get(id, {}).get("age", 0))
+
+
+## Side by side, each turned to the other a little: villager id -> Workplaces.Stand.
+static func _seats(pair: Array, bench: Node3D, hills: Hills) -> Dictionary:
+	var spots := bench.find_children("seat*", "Node3D", true, false)
+	var ground := hills.height_at(bench.global_position.x, bench.global_position.z)
+	var found := {}
+	for i in 2:
+		var spot := (spots[i] as Node3D).global_transform
+		var to_other := (spots[1 - i] as Node3D).global_position - spot.origin
+		var stand := Workplaces.Stand.new()
+		stand.at = Vector2(spot.origin.x, spot.origin.z)
+		stand.level = ground + HIGH
+		stand.doing = "sit"
+		stand.seat = HIGH
+		var ahead := atan2(spot.basis.z.x, spot.basis.z.z)
+		var way := angle_difference(ahead, atan2(to_other.x, to_other.z))
+		stand.facing = ahead + signf(way) * TURNS
+		found[pair[i]] = stand
+	return found

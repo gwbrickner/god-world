@@ -4,6 +4,7 @@ extends Node3D
 ## placeholders until there's a model.
 
 const Alive := preload("res://client/alive.gd")
+const Bench := preload("res://client/bench.gd")
 const BigDays := preload("res://client/big_days.gd")
 const Crowd := preload("res://client/crowd.gd")
 const Daylight := preload("res://client/daylight.gd")
@@ -99,6 +100,7 @@ var _camera := FlyCamera.new()
 var _library := ModelLibrary.new()
 var _ground: MeshInstance3D
 var _shipwreck := Shipwreck.new()
+var _bench := Bench.new()
 var _square: Node3D  # what stands around the well
 var _square_layout := []
 var _square_for := []  # the houses and ways it was laid out for
@@ -182,6 +184,7 @@ func _process(delta: float) -> void:
 	fit_shadows(_daylight.sun(), _camera.position.y)
 	_big_days.go(_model, _crowd, place_shapes)
 	_make_room_for_a_feast()
+	_bench.go(_model, _crowd, _square)
 	_crowd.draw(delta, _camera, place_shapes.merged(project_shapes), _model.graves)
 	_alive.puddles = _daylight.puddles
 	_alive.go(delta, _model, _daylight.look, _crowd.seen_at(), _crowd.sizes())
