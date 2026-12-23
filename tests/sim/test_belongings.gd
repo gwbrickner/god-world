@@ -161,12 +161,11 @@ func test_keepsakes_are_made_and_passed_on() -> void:
 	assert_has(_config["belongings"]["keepsakes"], what)
 	_hanne.treasures = ["a blue bead"]
 	_world.deaths.die(_hanne, "old_age", _world)
-	assert_eq(_world.belongings.texts(_oskar), ["%s that was Hanne's" % what])
+	# Her cloak is his too now, see test_cloaks.gd.
+	var has := ["%s that was Hanne's" % what, "a cloak that was Hanne's, an heirloom"]
+	assert_eq(_world.belongings.texts(_oskar), has)
 	assert_eq(_oskar.treasures, ["a blue bead"])
-	assert_eq(
-		Messages.villager_detail(_world, "m", "oskar")["villager"]["belongings"],
-		["%s that was Hanne's" % what]
-	)
+	assert_eq(Messages.villager_detail(_world, "m", "oskar")["villager"]["belongings"], has)
 
 
 func test_after_three_of_a_family_it_is_an_heirloom_that_gets_mended() -> void:
@@ -177,7 +176,9 @@ func test_after_three_of_a_family_it_is_an_heirloom_that_gets_mended() -> void:
 	var tool: Dictionary = _world.belongings.things[0]
 	assert_true(tool["is_heirloom"])
 	assert_eq(_world.chronicle.history[-1]["kind"], "heirloom")
-	assert_eq(_world.belongings.texts(_lise), ["a tool that was Hanne's and Oskar's, an heirloom"])
+	var texts: Array = _world.belongings.texts(_lise)
+	assert_eq(texts[0], "a tool that was Hanne's and Oskar's, an heirloom")
+	assert_eq(texts[1], "a cloak that was Hanne's and Oskar's, an heirloom")
 	_world.tools.wear(_lise, 99.0, _world)
 	assert_true(tool["is_broken"])
 	assert_eq(_lise.tool_uses, 0.0)

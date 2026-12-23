@@ -4,6 +4,7 @@ extends RefCounted
 
 const Animal := preload("res://animal.gd")
 const Animals := preload("res://animals.gd")
+const Cloaks := preload("res://cloaks.gd")
 const Closeness := preload("res://closeness.gd")
 const Construction := preload("res://construction.gd")
 const Crafting := preload("res://crafting.gd")
@@ -107,10 +108,13 @@ static func snapshot(world: RefCounted, speed: Speed) -> Dictionary:
 			resources[place.id] = int(place.left)
 	var villagers := []
 	var beside := Closeness.all(world)
+	var cloaks := Cloaks.worn(world)
 	for villager: Villager in world.entities_of("villager"):
 		var moving := _current_state(villager, world)
 		if villager.id in beside:
 			moving["beside"] = beside[villager.id]
+		if villager.id in cloaks:
+			moving["cloak"] = cloaks[villager.id]
 		if not villager.mourning.is_empty():
 			moving["mourns"] = true
 		var feels := Closeness.feels(villager)
@@ -190,13 +194,18 @@ static func snapshot(world: RefCounted, speed: Speed) -> Dictionary:
 ## Everyone who has a grave, from the beginning of their funeral. Sent once and when there's a new
 ## one, because it only grows.
 static func graves(world: RefCounted) -> Dictionary:
-	return {"graves": world.deaths.buried().map(_describe_grave)}
+	return {"graves": world.deaths.buried().map(_describe_grave.bind(world))}
 
 
-static func _describe_grave(one: Dictionary) -> Dictionary:
+static func _describe_grave(one: Dictionary, world: RefCounted) -> Dictionary:
 	var grave := {}
 	for field: String in ["id", "name", "age", "tick", "cause", "x", "z"]:
 		grave[field] = one[field]
+	if not one.get("trade", "").is_empty():  # new in #533
+		grave["trade"] = one["trade"]
+	var partner: String = world.deaths.partner_of(one)
+	if not partner.is_empty():
+		grave["partner"] = partner
 	return grave
 
 

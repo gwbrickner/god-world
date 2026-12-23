@@ -6,6 +6,7 @@ extends RefCounted
 ## instead of thrown away. The numbers are `belongings` in the config.
 
 const Ageing := preload("res://ageing.gd")
+const Cloaks := preload("res://cloaks.gd")
 const Families := preload("res://families.gd")
 const Farming := preload("res://farming.gd")
 const Items := preload("res://items.gd")
@@ -42,6 +43,7 @@ func _init(config: Dictionary) -> void:
 func step(world: RefCounted) -> void:
 	if not is_on or world.routine == null:
 		return
+	Cloaks.step(world)
 	var minute: int = world.calendar.minute_of_day(world.tick)
 	if minute == EVENING:
 		_share_out(world)
@@ -227,7 +229,7 @@ func inherit(dead: Villager, world: RefCounted) -> void:
 	var passed := PackedStringArray()
 	var shared := 0
 	for thing: Dictionary in things.duplicate():
-		if thing["owner"] != dead.id:
+		if thing["owner"] != dead.id or thing["kind"] == Cloaks.CLOAK:
 			continue
 		if heir == null:
 			things.erase(thing)
@@ -241,6 +243,7 @@ func inherit(dead: Villager, world: RefCounted) -> void:
 			passed.append(thing["what"])
 		elif _pass_tool_on(thing, dead, heir, world):
 			passed.append("the tool")
+	_untold.append_array(Cloaks.inherit(dead, world))
 	if not passed.is_empty():
 		_untold.append(["inherited", _line_for(heir, " and ".join(passed), dead), heir.id])
 
@@ -321,7 +324,9 @@ func texts(villager: Villager) -> Array:
 	for thing in things:
 		if thing["owner"] != villager.id:
 			continue
-		var before: Array = thing["owners"].slice(0, -1).map(
+		var all: Array = thing["owners"]
+		var others := all if thing.get("is_kept", false) else all.slice(0, -1)
+		var before: Array = others.map(
 			func(one: Array) -> String: return "%s's" % one[0].get_slice(" ", 0)
 		)
 		var line: String = thing["what"]

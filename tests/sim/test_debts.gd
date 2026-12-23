@@ -190,7 +190,9 @@ func test_several_children_share_the_keepsakes() -> void:
 	for i in 3:
 		_world.belongings.add_keepsake(_ana, "luck", _world)
 	_world.deaths.die(_ana, "old_age", _world)
-	assert_eq(_world.belongings.texts(jory).size(), 2, "the oldest first")
+	var of_jory: Array = _world.belongings.texts(jory)
+	assert_eq(of_jory.size(), 3, "the oldest first: two keepsakes, and her cloak")
+	assert_has(of_jory, "a cloak that was Ana's, an heirloom")
 	assert_eq(_world.belongings.texts(elsie).size(), 1)
 
 
