@@ -13,7 +13,8 @@
         "z": 0,
         "radius": 1.5,
         "provides": [],
-        "era": "renaissance"
+        "era": "renaissance",
+        "since": 1200
       },
       {
         "id": "holt_house",
