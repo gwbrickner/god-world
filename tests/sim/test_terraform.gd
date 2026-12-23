@@ -1,6 +1,7 @@
 extends GutTest
 ## Raising and lowering land, and forests the god plants (#331).
 
+const Construction := preload("res://construction.gd")
 const Content := preload("res://content.gd")
 const Ground := preload("res://ground.gd")
 const NewWorld := preload("res://new_world.gd")
@@ -140,3 +141,33 @@ func test_it_goes_on_after_a_save() -> void:
 	_world.terraform = copy
 	_wait(7)
 	assert_between(_height(), 330, 350)
+
+
+func test_the_answer_says_when_hardly_anything_moved() -> void:
+	_flatten(200)
+	assert_eq(_use("raise_land")["text"].find("Only a little"), -1)
+	var around := [Vector2(3, 0), Vector2(-3, 0), Vector2(0, 3), Vector2(0, -3)]
+	for id: String in ["mira", "tom", "lise", "oskar"]:
+		var spot: Vector2 = around.pop_back()
+		_world.entities[id].position = spot + Vector2(FREE["x"], FREE["z"])
+	assert_string_contains(_use("raise_land")["text"], "Only a little of the land could move")
+
+
+func test_a_hill_stops_growing_under_a_new_building() -> void:
+	_flatten(200)
+	_use("raise_land")
+	_wait(4)
+	var spot := Vector2(FREE["x"], FREE["z"])
+	var site: Place = Construction.begin("house", spot, _world)
+	var flat := _height()
+	_wait(10)
+	for cell in Ground.cells_within(spot, site.radius):
+		assert_eq(_world.ground.heights[cell], flat)
+	assert_eq(_world.terraform.save_state()["growing"], [])
+
+
+func test_no_forest_grows_over_a_gift() -> void:
+	_world.powers.gifts.append({"id": "gift_1", "x": 8.0, "z": -40.0, "item": "wood", "count": 5})
+	assert_false(_use("plant_forest")["done"])
+	_world.powers.gifts.clear()
+	assert_true(_use("plant_forest")["done"])

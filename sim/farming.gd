@@ -90,7 +90,10 @@ func step(world: RefCounted) -> void:
 	for field: Place in fields(world):
 		var was_growing: bool = field.crop["state"] == GROWING
 		if was_growing:
-			var so_far: float = field.crop.get("weather", 0.0) + world.weather.field_effect()
+			var today: float = world.weather.field_effect(
+				world.terraform.drought_left(field, world)
+			)
+			var so_far: float = field.crop.get("weather", 0.0) + today
 			field.crop["weather"] = snappedf(so_far, WEATHER_STEP)
 		var better := 1.0
 		if field.silt_year == world.calendar.year(world.tick):

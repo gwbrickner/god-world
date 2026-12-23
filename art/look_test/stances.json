@@ -1,0 +1,101 @@
+{
+  "friend": {
+    "apart": 0.8,
+    "turn": 20,
+    "every": 8.0,
+    "looks": 0.45,
+    "gaze": 0.9,
+    "then": {
+      "neck": [
+        2,
+        0,
+        0
+      ],
+      "to": 4,
+      "smile": 1.0
+    }
+  },
+  "couple": {
+    "grown": true,
+    "apart": 0.6,
+    "turn": 42,
+    "every": 9.0,
+    "looks": 0.6,
+    "gaze": 1.0,
+    "to": 3,
+    "blush": 0.8,
+    "then": {
+      "neck": [
+        2,
+        0,
+        0
+      ],
+      "to": 8,
+      "blush": 1.0,
+      "smile": 1.0
+    }
+  },
+  "rival": {
+    "apart": 1.35,
+    "turn": 62,
+    "every": 11.0,
+    "looks": 0.2,
+    "gaze": 0.6,
+    "in_turn": true,
+    "away": 16,
+    "spine": [
+      -3,
+      0,
+      0
+    ],
+    "neck": [
+      -5,
+      0,
+      0
+    ],
+    "folded": true,
+    "then": {
+      "neck": [
+        1,
+        0,
+        0
+      ]
+    }
+  },
+  "grief": {
+    "spine": [
+      8,
+      0,
+      0
+    ],
+    "neck": [
+      24,
+      0,
+      0
+    ],
+    "to": 5,
+    "slow": 1.6
+  },
+  "comfort": {
+    "apart": 0.6,
+    "turn": 60,
+    "every": 10.0,
+    "looks": 0.75,
+    "gaze": 1.0,
+    "spine": [
+      3,
+      0,
+      0
+    ],
+    "to": 3,
+    "hand": true,
+    "then": {
+      "neck": [
+        4,
+        0,
+        0
+      ],
+      "to": 8
+    }
+  }
+}
