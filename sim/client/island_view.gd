@@ -465,7 +465,7 @@ func thin_effects(less: Dictionary) -> void:
 	_library.materials().thin(less)
 	_alive.use_library(_library)
 	_planted = []  # birds need their places again
-	_alive.follow_coast()
+	_show_land()
 	_ring_jetties()
 	_alive.settle(_plants)
 	if not _daylight.look.is_empty():
