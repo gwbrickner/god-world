@@ -190,8 +190,10 @@ func count_worn_out(item: String) -> void:
 
 
 ## When someone is gone: what they carried is in the nearest store, and their tool is used up.
-func leave_everything(villager: Villager, world: RefCounted) -> void:
-	world.belongings.inherit(villager, world)
+## Somebody who `stays` only puts down what they carry.
+func leave_everything(villager: Villager, world: RefCounted, stays := false) -> void:
+	if not stays:
+		world.belongings.inherit(villager, world)
 	var stores: Array = world.entities_of("place").filter(
 		func(place: Place) -> bool: return place.is_store
 	)
@@ -204,7 +206,7 @@ func leave_everything(villager: Villager, world: RefCounted) -> void:
 		_move_sources(item, villager.food_from, store.food_from, count, count)
 		_change(villager.carrying, item, -count)
 		_change(store.stock, item, count)
-	if villager.tool_uses > 0.0:
+	if villager.tool_uses > 0.0 and not stays:
 		villager.tool_uses = 0.0
 		count_worn_out("tool")
 
