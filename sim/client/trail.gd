@@ -38,6 +38,13 @@ func add(spot: Vector2, tick: int, carrying: String) -> void:
 	_loads.append(carrying)
 
 
+## They leave the sim's way here, for steps of their own.
+func leave() -> void:
+	_points.clear()
+	_ticks.clear()
+	_loads.clear()
+
+
 func is_there() -> bool:
 	return _points.is_empty()
 

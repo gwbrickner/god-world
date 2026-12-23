@@ -346,6 +346,8 @@ func _move(id: String, delta: float) -> void:
 	var pose := _poses[id]
 	var villager := _model.villagers[id]
 	var trail := pose.trail
+	if pose.stand != null and pose.stand.gate != null and pose.stand.gate.takes_over(trail.at):
+		trail.leave()
 	var goal := _goal_of(id)
 	if pose.was_put:
 		pose.was_put = false
