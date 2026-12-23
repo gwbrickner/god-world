@@ -416,12 +416,18 @@ each day it has the things, the strings between them, places for lamps, and the 
 have. A place for somebody is either a point, or a marked spot on one of the things: `[2, "seat_3"]`
 is the third seat on the third thing, and `spot` says where that is.
 
+- **How much room:** a wedding needs `room` (x, z, width and depth, seen from the middle). In a grown
+  village the houses stand too near to the well for that. `small_wedding` is for there: it needs 5.2 by
+  3.2 metres, has no benches, and guests stand in a half circle at its `stands` (x, z, and which way
+  they look). Try the big one first, each way round, and then the small one.
 - **On a slope:** `height_at(x, z)` gives the ground's height. Tables, benches and the stage stay level
   on the highest ground under them, and their legs go on below it. That's enough for ground that rises
   one metre in four. The check without a window tries every day on ground like that.
 - **Strings** hang in a curve, over everyone's heads. `slack` is how far down the middle hangs.
 - **Colours:** `paper_lantern`, `pennant` and `banner_cloth` have a part for each of `red`, `yellow`,
   `blue` and `green`. Show only one of them.
+- **A funeral** has `fresh_grave`: earth, a ring of stones and a spade. Take it away with the rest when the
+  funeral is over, and put `grave` in the same place. It has the same ring.
 - **Later or gone:** the food on `long_table` and the flames of `candles` are parts of their own.
 - **Wreaths** are `{"wreath": {"model": "wreath"}}` on a person. Under a hood they stay off.
 
@@ -450,8 +456,8 @@ boats drift out, each at its own pace, and their lanterns go out one by one far 
 - `go(minutes)` puts everything where it belongs, and nothing else counts. The last lantern is out after
   about two hours, and then `is_over` says so.
 
-`-- --day=festival --shots=festival` saves `shots/festival.jpg`, and it's the same with `wedding` and
-`funeral`. `--look=summer,clear,night` changes the hour, and `--rolling` makes the ground roll.
+`-- --day=festival --shots=festival` saves `shots/festival.jpg`, and it's the same with `wedding`,
+`small_wedding` and `funeral`. `--look=summer,clear,night` changes the hour, and `--rolling` makes the ground roll.
 
 ## Gifts, blessings and healing
 

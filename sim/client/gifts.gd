@@ -2,6 +2,9 @@ extends Node3D
 ## The god's gifts that still lie about (#509), as the snapshot has them. A new one comes down
 ## from the sky. When people have carried it all away, it's gone.
 
+## One begins to come down there.
+signal fell(spot: Vector3)
+
 const Landing := preload("res://client/look/landing.gd")
 const ModelLibrary := preload("res://client/model_library.gd")
 const Names := preload("res://client/names.gd")
@@ -47,6 +50,7 @@ func show_gifts(model: ViewModel, library: ModelLibrary) -> void:
 			_stand(shapes[id], there[id], model)  # Landing keeps it where it stands now
 			if not is_first and not model.is_fast():
 				shapes[id].add_child(Landing.new(library.materials().palette))
+				fell.emit(model.on_ground(Vector2(there[id]["x"], there[id]["z"])))
 		_stand(shapes[id], there[id], model)
 		var label: Label3D = shapes[id].get_child(0)
 		label.text = "%d %s" % [there[id]["count"], str(there[id]["item"]).replace("_", " ")]

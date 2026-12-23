@@ -45,6 +45,8 @@ const NAME := "name"
 const TALK := "talk"
 const SLEEP := "sleep"
 const MOURN := "mourn"
+## So many minutes before a wedding the couple and the guests set off.
+const SETS_OFF := 15
 const BIG_DAYS: Array[String] = ["watch_boats", "celebrate"]
 const PROPOSE := "propose"
 
@@ -255,8 +257,15 @@ func react_to(spot: Vector3) -> void:
 			pose.reacts_in = randf() * Company.NOTICES_AFTER
 
 
+## Whoever mourns alone steps close. At a funeral the sim gives everybody a place of their own
+## around the grave, and they only turn to it.
 func _at_a_grave(from: Vector2, graves: Array, away: float) -> Workplaces.Stand:
 	var closest := Vector2.INF
+	if not _model.funeral.is_empty():
+		away = INF
+		graves = graves.filter(
+			func(grave: Dictionary) -> bool: return grave["id"] == _model.funeral["villager_id"]
+		)
 	for grave: Dictionary in graves:
 		var at := Vector2(grave["x"], grave["z"])
 		if from.distance_to(at) < minf(from.distance_to(closest), Workplaces.GRAVE_NEAR):
@@ -445,7 +454,8 @@ func _comes_with_empty_hands(id: String) -> bool:
 	if id in _model.lantern_boats.get("by", []):
 		return true
 	var is_big: bool = (
-		not _model.funeral.is_empty() or _model.tick >= _model.wedding.get("start_tick", INF)
+		not _model.funeral.is_empty()
+		or _model.tick >= _model.wedding.get("start_tick", INF) - SETS_OFF
 	)
 	var doing := _model.villagers[id].doing
 	return is_big and (doing in Person.TRAVELS or doing in BIG_DAYS or doing in ["", MOURN])
@@ -456,7 +466,7 @@ func _hold_stance(villager: ViewModel.Villager, person: Person, distance: float)
 	var stance := Company.stance(villager)
 	var other := bodies.get(stance[1]) as Person
 	if other != null:
-		var is_near := person.position.distance_to(other.position) < Company.REACH + 1.0
+		var is_near := person.position.distance_to(other.position) <= Company.SEEN_WITHIN
 		other = other if other.visible and is_near else null
 	var is_seen := distance < Person.NEAR and not _model.is_fast()
 	if not is_seen or other == null and stance[0] != Company.GRIEF:
