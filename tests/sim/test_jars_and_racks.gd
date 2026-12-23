@@ -49,6 +49,10 @@ func test_what_he_said_yes_to_is_built_next_to_the_store() -> void:
 			break
 	assert_true(jars[0].is_built(), "and it stands within a few days")
 	assert_eq(_world.self_build.wanted, [] as Array[String], "once is enough")
+	assert_has(
+		_world.chronicle.lines_since(-1, 200),
+		"The Holts started a row of clay jars by the food store"
+	)
 	assert_eq(_built("clay_jars").size(), 1)
 
 
