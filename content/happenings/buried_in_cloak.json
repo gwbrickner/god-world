@@ -1,0 +1,8 @@
+{
+  "id": "buried_in_cloak",
+  "keep": true,
+  "memory": "death",
+  "hears": {
+    "family": 0.5
+  }
+}

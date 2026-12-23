@@ -149,7 +149,9 @@ func test_what_is_left_when_someone_dies() -> void:
 	assert_eq(_world.requests.board[0]["askers"].size(), 1)
 	var one := _world.deaths.find("hanne")
 	assert_eq([one["name"], one["age"], one["cause"]], ["Hanne Fenn", 62, "old_age"])
-	assert_eq(_world.chronicle.lines_since(-1, 5)[-1], "Hanne Fenn died of old age at 62")
+	var lines: Array = _world.chronicle.lines_since(-1, 5)
+	assert_eq(lines[-2], "Hanne Fenn died of old age at 62")
+	assert_eq(lines[-1], "Oskar has the cloak that was Hanne's", "her son")
 	var orders := Orders.new()
 	var order := {"scope": {"villagers": ["hanne"]}, "action": "go_to", "target": "well"}
 	assert_eq(orders.hand_out(order, _world), "nobody here is called hanne")
