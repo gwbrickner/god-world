@@ -104,6 +104,8 @@ func _init(id: String, looks: Dictionary, people: People, wardrobe: Wardrobe) ->
 func dress(season: String, weather: String, has_wreath := false) -> void:
 	var looks := who.merged({"wreath": WREATH}) if has_wreath else who
 	var now := _people.dressed(looks, season, weather)
+	if has_wreath and "wreath" not in now:  # a hood hides it, but not on their own wedding
+		now.merge({"wreath": WREATH, "hat": ""}, true)
 	if now != _dressed:
 		_dressed = now
 		_play(_word, _item)

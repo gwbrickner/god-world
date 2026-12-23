@@ -210,6 +210,21 @@ func off_stream(at: Vector2) -> float:
 	return streams.off(at) if streams != null else INF
 
 
+## How high the water of a stream lies there, or NAN beside it.
+func stream_level(at: Vector2) -> float:
+	var level := NAN
+	if off_stream(at) >= 0.0:
+		return level
+	var closest := INF
+	for line in streams.lines:
+		for point in line.points:
+			var away := at.distance_squared_to(Vector2(point.x, point.z))
+			if away < closest:
+				closest = away
+				level = point.y
+	return level
+
+
 ## Whether a stream runs through that ground, or right beside it.
 func has_stream_in(ground: Rect2) -> bool:
 	if streams == null:

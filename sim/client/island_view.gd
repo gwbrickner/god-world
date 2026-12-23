@@ -164,8 +164,9 @@ func _process(delta: float) -> void:
 		_draw_projects()
 	if _drawn_worn_version != _model.worn.version or has_new_places:
 		_mark_ground()
-	if _drawn_graves != _model.graves:
-		_drawn_graves = _model.graves
+	var graves := _graves_with_a_stone()
+	if _drawn_graves != graves:
+		_drawn_graves = graves
 		_draw_graves()
 	if _drawn_snapshot_version != _model.snapshot_version or has_new_places:
 		_drawn_snapshot_version = _model.snapshot_version
@@ -461,6 +462,12 @@ func _can_be_seen(id: String) -> bool:
 func show_grave_text(pointed_at: String) -> void:
 	for id in grave_shapes:
 		grave_shapes[id].get_child(0).visible = id == pointed_at
+
+
+## While a funeral lasts there are only flowers and candles, and the stone stands afterwards.
+func _graves_with_a_stone() -> Array:
+	var buried: String = _model.funeral.get("villager_id", "")
+	return _model.graves.filter(func(grave: Dictionary) -> bool: return grave["id"] != buried)
 
 
 func _draw_graves() -> void:
