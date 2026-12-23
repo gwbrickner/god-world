@@ -61,6 +61,8 @@ const VIEWS := {
 	"garland": [Vector3(-5.2, 1.75, -2.2), Vector3(-6.0, 1.15, -6.6), 34.0],
 	"gifts": [Vector3(-2.6, 3.3, 11.4), Vector3(0.35, 1.25, 3.4), 36.0],
 	"festival": [Vector3(-5.6, 6.6, 15.4), Vector3(0.1, 0.9, 0.2), 45.0],
+	"farewell": [Vector3(-11.3, 1.55, 14.7), Vector3(-9.1, 1.25, 11.4), 40.0],
+	"farewell_up": [Vector3(-12.4, 1.2, 16.6), Vector3(-9.4, 3.6, 11.2), 62.0],
 	"funeral": [Vector3(-7.7, 2.0, 7.7), Vector3(-9.25, 0.62, 12.2), 42.0],
 }
 
@@ -565,7 +567,9 @@ func _add_small_village() -> void:
 		_add_gifts()
 	if _day in ["wedding", "small_wedding", "after"]:
 		_add_flags(well, made)
-	if _day not in ["", "gifts", "after"]:
+	if _day == "farewell":
+		_add_farewell()
+	elif _day not in ["", "gifts", "after"]:
 		_add_day()
 	else:
 		for person: Array in SmallVillage.evening() if _evening else SmallVillage.PEOPLE:
@@ -603,6 +607,32 @@ func _add_day() -> void:
 			_add_person(one["who"], Vector2(there.x, there.z), 0.0, one["turn"] + turn)
 	for lamp: Array in days.data[_day].get("lamps", []):
 		_add_lamp(feast.transform * Vector3(lamp[0], lamp[2], lamp[1]), 7.0, 0.7)
+
+
+## An old man on a bench in the evening, `--moment=` seconds after he sat down for the last time.
+func _add_farewell() -> void:
+	var moment := float(_argument("--moment=", "0"))
+	_place("bench", GRAVE, -14.0)
+	var who := {
+		"skin": 2,
+		"hair_colour": "hair_elder",
+		"top": "path",
+		"family": "clothes_cool",
+		"cut": "tunic",
+		"hair": "hair_ring",
+		"trade": "",
+		"with": "none",
+		"size": "elder",
+		"beard": true,
+		"doing": "sit" if moment < 1.0 else "drift_off"
+	}
+	_add_person(who, GRAVE, 0.42, -14.0)
+	if moment >= 1.0:
+		var farewell := Farewell.new(_palette)
+		add_child(farewell)
+		farewell.position = _villagers[-1]["spot"]
+		farewell.rotation_degrees.y = -14.0
+		farewell.stop_at(moment - 1.0)
 
 
 ## Flags from house to house, and the garlands of couples who've been married for a while.

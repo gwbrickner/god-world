@@ -3347,6 +3347,84 @@
       ]
     }
   },
+  "drift_off": {
+    "seconds": 8.0,
+    "based": "sit",
+    "with": "none",
+    "stands": false,
+    "bareheaded": true,
+    "eyes_shut": true,
+    "moments": {
+      "spine": [
+        [
+          0,
+          [
+            9,
+            0,
+            3
+          ]
+        ],
+        [
+          0.45,
+          [
+            6,
+            0,
+            3
+          ]
+        ]
+      ],
+      "neck": [
+        [
+          0,
+          [
+            27,
+            10,
+            10
+          ]
+        ],
+        [
+          0.45,
+          [
+            24,
+            10,
+            10
+          ]
+        ]
+      ],
+      "leg_left": [
+        [
+          0,
+          -62
+        ]
+      ],
+      "leg_right": [
+        [
+          0,
+          -66
+        ]
+      ],
+      "right_hand": [
+        [
+          0,
+          [
+            -0.055,
+            0.17,
+            0.27
+          ]
+        ]
+      ],
+      "left_hand": [
+        [
+          0,
+          [
+            0.055,
+            0.17,
+            0.26
+          ]
+        ]
+      ]
+    }
+  },
   "sleep": {
     "seconds": 5.0,
     "based": "stand",
