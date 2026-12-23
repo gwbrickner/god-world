@@ -221,9 +221,10 @@ func has_spot(kind: String) -> bool:
 
 
 ## Where people stand to use it, on the island: +z is the way they look.
-func work_spots() -> Array[Transform3D]:
+## With "sleep" it's the foot of each bed that one can see.
+func work_spots(kind := "work") -> Array[Transform3D]:
 	var found: Array[Transform3D] = []
-	for spot: Node3D in _spots("work"):
+	for spot: Node3D in _spots(kind):
 		found.append(spot.global_transform)
 	return found
 
