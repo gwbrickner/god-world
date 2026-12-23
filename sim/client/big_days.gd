@@ -79,7 +79,7 @@ func _celebrate(model: ViewModel, crowd: Crowd) -> void:
 	var can_begin := knows_what_is_built and _library.people() != null
 	if now != _feast_for and (can_begin or now.is_empty()):
 		_feast_for = now
-		_seated = []
+		_seated = [null]  # the couple has its place also before the first guest comes
 		if _feast != null:
 			_feast.take_down(model.is_fast())
 			_feast = null
