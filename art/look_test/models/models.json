@@ -91,6 +91,36 @@
       "goods_5"
     ]
   },
+  "hand_mill": {
+    "kind": "place",
+    "size": [
+      3,
+      3
+    ],
+    "spots": [
+      "work"
+    ],
+    "parts": [
+      "block",
+      "stones",
+      "stone",
+      "roof"
+    ]
+  },
+  "cart_shelter": {
+    "kind": "place",
+    "size": [
+      3,
+      3
+    ],
+    "spots": [
+      "cart"
+    ],
+    "parts": [
+      "posts",
+      "roof"
+    ]
+  },
   "open_fire": {
     "kind": "place",
     "size": [

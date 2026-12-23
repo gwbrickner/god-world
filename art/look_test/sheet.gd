@@ -32,6 +32,18 @@ const SHEETS := {
 			["bakery", 13.6, 1.7, [["bakery", Vector2.ZERO, 0.0, []]]],
 			["drying_rack", 7.4, 0.9, [["drying_rack", Vector2.ZERO, 0.0, []]]],
 			["clay_jars", 5.6, 0.5, [["clay_jars", Vector2.ZERO, 0.0, []]]],
+			["hand_mill", 7.6, 0.9, [["hand_mill", Vector2.ZERO, 0.0, []]], 20.0],
+			[
+				"cart_shelter",
+				8.2,
+				0.9,
+				[
+					["cart_shelter", Vector2.ZERO, 0.0, []],
+					["cart", Vector2(0.0, -0.05), -90.0, ["body", "goods_1", "goods_2", "goods_3"]],
+				],
+				20.0
+			],
+			["cart_shelter, empty", 8.2, 0.9, [["cart_shelter", Vector2.ZERO, 0.0, []]], 20.0],
 			[
 				"animal_pen (posts)",
 				13.0,
