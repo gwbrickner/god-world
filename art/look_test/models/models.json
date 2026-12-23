@@ -28,6 +28,13 @@
       "smoke",
       "light",
       "work"
+    ],
+    "parts": [
+      "goods_1",
+      "goods_2",
+      "goods_3",
+      "goods_4",
+      "goods_5"
     ]
   },
   "bakery": {
@@ -40,7 +47,12 @@
       "work"
     ],
     "parts": [
-      "goods"
+      "goods_1",
+      "goods_2",
+      "goods_3",
+      "goods_4",
+      "goods_5",
+      "goods_6"
     ]
   },
   "drying_rack": {
@@ -307,7 +319,13 @@
     "kind": "prop"
   },
   "barrel": {
-    "kind": "prop"
+    "kind": "prop",
+    "parts": [
+      "goods_1",
+      "goods_2",
+      "goods_3",
+      "goods_4"
+    ]
   },
   "bench": {
     "kind": "prop",
@@ -1140,7 +1158,17 @@
     "kind": "prop"
   },
   "drying_fish": {
-    "kind": "prop"
+    "kind": "prop",
+    "parts": [
+      "goods_1",
+      "goods_2",
+      "goods_3",
+      "goods_4",
+      "goods_5",
+      "goods_6",
+      "goods_7",
+      "goods_8"
+    ]
   },
   "books": {
     "kind": "prop"
@@ -1165,13 +1193,25 @@
     "kind": "prop"
   },
   "bread_basket": {
-    "kind": "prop"
+    "kind": "prop",
+    "parts": [
+      "goods_1",
+      "goods_2",
+      "goods_3",
+      "goods_4",
+      "goods_5",
+      "goods_6"
+    ]
   },
   "cart": {
     "kind": "big_prop",
     "parts": [
       "body",
-      "load"
+      "goods_1",
+      "goods_2",
+      "goods_3",
+      "goods_4",
+      "goods_5"
     ]
   }
 }
