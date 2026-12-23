@@ -26,6 +26,8 @@ extends Node
 ##   --fast-tick-seconds S  with --server: how long a tick takes at fast instead, for checks
 ##                     on a throwaway world (#295). Refused unless the save folder has a
 ##                     file named .throwaway in it. Ticks are the same, only quicker.
+##   --start ID        how a new world begins, from content/starts/ (default village). A world
+##                     that's there already keeps its own.
 ##   --stop-file PATH  with --server: save and quit once this file exists.
 ##                     infra/run-server.sh uses it to pass on SIGTERM, which
 ##                     kills Godot without telling any script.
@@ -48,6 +50,7 @@ const Drift := preload("res://drift.gd")
 const Reflections := preload("res://reflections.gd")
 const SaveStore := preload("res://save_store.gd")
 const Speed := preload("res://speed.gd")
+const Starts := preload("res://starts.gd")
 const Thoughts := preload("res://thoughts.gd")
 const TickClock := preload("res://tick_clock.gd")
 const World := preload("res://world.gd")
@@ -58,6 +61,7 @@ const RUN_TICKS_ARG := "--run-ticks"
 const SAVE_DIR_ARG := "--save-dir"
 const NEVER_IDLE_ARG := "--never-idle"
 const STOP_FILE_ARG := "--stop-file"
+const START_ARG := "--start"
 const CLIENT_PORT_ARG := "--client-port"
 const FAST_TICK_ARG := "--fast-tick-seconds"
 ## In a save folder, it says the world in there may be thrown away.
@@ -105,9 +109,9 @@ func _ready() -> void:
 		print("smoke-test: main scene ready (Godot %s)" % Engine.get_version_info().string)
 		get_tree().quit(0)
 		return
-	for option: String in [SAVE_DIR_ARG, STOP_FILE_ARG]:
+	for option: String in [SAVE_DIR_ARG, STOP_FILE_ARG, START_ARG]:
 		if option in args and _value_of(option, args).is_empty():
-			_fail("%s needs a path" % option)
+			_fail("%s needs a value" % option)
 			return
 	var save_dir := _value_of(SAVE_DIR_ARG, args)
 	if RUN_TICKS_ARG in args:
@@ -297,9 +301,13 @@ func _load_save() -> bool:
 ## Fills a world that has nothing in it: a new one, or one saved before places
 ## and villagers existed. Any other gets the places that are new in content/.
 func _fill_from_content() -> bool:
-	var problem := (
-		NewWorld.populate(_world) if _world.entities.is_empty() else NewWorld.add_new_places(_world)
-	)
+	var problem := ""
+	if _world.entities.is_empty():
+		var start := _value_of(START_ARG, OS.get_cmdline_user_args())
+		var content_dir := Content.default_dir()
+		problem = NewWorld.populate(_world, content_dir, start if start else Starts.VILLAGE)
+	else:
+		problem = NewWorld.add_new_places(_world)
 	if not problem.is_empty():
 		_fail("can't make the island: %s" % problem)
 		return false

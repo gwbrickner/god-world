@@ -194,6 +194,31 @@ def check_references(content_dir: Path) -> list[str]:
                     if req not in techs:
                         errors.append(f"content/{folder}/{cid}.json: requires_tech {req!r} is not in content/techs/")
     config = load_folder(content_dir, "config").get("world", {})
+    buildings = load_folder(content_dir, "buildings")
+    for sid, start in load_folder(content_dir, "starts").items():
+        where = f"content/starts/{sid}.json"
+        listed = start.get("places", [])
+        for pid in listed:
+            if pid not in places:
+                errors.append(f"{where}: {pid!r} is not in content/places/")
+        if "well" not in listed:
+            errors.append(f"{where}: places needs 'well', where the village meets")
+        named = {"names": start.get("names", {}), "stock": [start.get("stock", {}).get("place")]}
+        if "shelter" in start:
+            named["shelter"] = [start["shelter"].get("place")]
+        for field, ids in named.items():
+            for pid in ids:
+                if pid not in listed:
+                    errors.append(f"{where}: {field} has {pid!r}, which is not one of its places")
+        need_items(where, "stock", start.get("stock", {}).get("items", {}))
+        need_items(where, "shelter", start.get("shelter", {}).get("gives", {}))
+        for bid in start.get("once", []):
+            if bid not in buildings:
+                errors.append(f"{where}: once has {bid!r}, which is not in content/buildings/")
+        if sid == "village" and config:
+            stock = {start.get("stock", {}).get("place"): start.get("stock", {}).get("items")}
+            if stock != config.get("starting_stock"):
+                errors.append(f"{where}: stock isn't the config's starting_stock")
     need_items("content/config/world.json", "economy.stock_targets", config.get("economy", {}).get("stock_targets", {}))
     return errors
 
