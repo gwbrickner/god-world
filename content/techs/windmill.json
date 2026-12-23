@@ -15,5 +15,10 @@
       "food"
     ]
   },
-  "line": "Sails turned by the wind grind the grain for the whole village."
+  "line": "Sails turned by the wind grind the grain for the whole village.",
+  "words": [
+    "windmill",
+    "wind mill",
+    "sails"
+  ]
 }

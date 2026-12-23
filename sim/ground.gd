@@ -40,12 +40,16 @@ const NEAR_MIDDLE := 36.0
 var heights := PackedInt32Array()
 var trodden := PackedByteArray()
 var is_water := PackedByteArray()  # 0 or 1
+var is_stream := PackedByteArray()  # 0 or 1: water that stays when a flood goes (terraform.gd)
 
 ## Goes up whenever something in it changed, so that a client server knows when to look.
 var version := 0
 
 ## How wet it is, 0 to 1. Mud slows whoever walks off the trodden ways.
 var wet := 0.0
+
+## How fast people get through a stream, as a share of their usual speed. World sets it.
+var wade := 1.0
 
 var _rules: Dictionary
 var _mud: Dictionary
@@ -74,6 +78,8 @@ func _roll_hills(roll: int, world: RefCounted) -> void:
 	heights.resize(COUNT)
 	trodden.resize(COUNT)
 	is_water.resize(COUNT)
+	is_stream.resize(COUNT)
+	is_stream.fill(0)
 	var noise := FastNoiseLite.new()
 	noise.seed = int(Ageing.roll("ground", "hills %d" % roll, world) * 1000000.0)
 	noise.frequency = 1.0 / _rules["hill_size"]
@@ -131,16 +137,20 @@ func tread(from: Vector2, path: PackedVector2Array) -> void:
 ## How fast someone is on this way, as a share of the usual. Settled when they set off, so that
 ## both levels of detail agree.
 func footing(from: Vector2, path: PackedVector2Array) -> float:
-	if wet == 0.0 or not is_made():
+	if not is_made():
 		return 1.0
 	var way := _cells_on(from, path)
 	if way.is_empty():
 		return 1.0
 	var off := 0
+	var wades := 0
 	for cell in way:
 		off += int(trodden[cell] < _mud["trodden_from"])
+		wades += is_stream[cell]
 	var slower: float = (1.0 - _mud["slowest"]) * wet * off / way.size()
-	return snappedf(1.0 - slower, WET_STEP)
+	# Through a stream each cell takes them so many times as long.
+	var longer: float = 1.0 + wades * (1.0 / wade - 1.0) / way.size()
+	return snappedf((1.0 - slower) / longer, WET_STEP)
 
 
 ## The cells someone crosses, each time they enter one.
@@ -178,7 +188,7 @@ func low_cells(below: float, world: RefCounted) -> Array[int]:
 
 func set_water(cells: Array[int], is_under: bool) -> void:
 	for cell in cells:
-		is_water[cell] = int(is_under)
+		is_water[cell] = int(is_under or is_stream[cell] == 1)
 	version += 1
 
 
@@ -274,6 +284,7 @@ func copy() -> RefCounted:
 	same.heights = heights.duplicate()
 	same.trodden = trodden.duplicate()
 	same.is_water = is_water.duplicate()
+	same.is_stream = is_stream.duplicate()
 	return same
 
 
@@ -285,6 +296,7 @@ func save_state() -> Dictionary:
 		"heights": Marshalls.raw_to_base64(heights.to_byte_array()),
 		"trodden": Marshalls.raw_to_base64(trodden),
 		"water": Marshalls.raw_to_base64(is_water),
+		"stream": Marshalls.raw_to_base64(is_stream),
 		"wet": wet,
 	}
 
@@ -294,10 +306,14 @@ func load_state(saved: Dictionary) -> void:
 	heights.clear()
 	trodden.clear()
 	is_water.clear()
+	is_stream.clear()
 	if saved.is_empty():
 		return
 	heights = Marshalls.base64_to_raw(saved["heights"]).to_int32_array()
 	trodden = Marshalls.base64_to_raw(saved["trodden"])
 	is_water = Marshalls.base64_to_raw(saved["water"])
+	if "stream" in saved:  # new in #331
+		is_stream = Marshalls.base64_to_raw(saved["stream"])
+	is_stream.resize(COUNT)
 	wet = saved.get("wet", 0.0)  # new in #345
 	version += 1

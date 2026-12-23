@@ -4,6 +4,7 @@ extends RefCounted
 
 const Animal := preload("res://animal.gd")
 const Animals := preload("res://animals.gd")
+const Closeness := preload("res://closeness.gd")
 const Construction := preload("res://construction.gd")
 const Crafting := preload("res://crafting.gd")
 const Entity := preload("res://entity.gd")
@@ -97,8 +98,16 @@ static func snapshot(world: RefCounted, speed: Speed) -> Dictionary:
 		if "amount" in place.resource:
 			resources[place.id] = int(place.left)
 	var villagers := []
+	var beside := Closeness.all(world)
 	for villager: Villager in world.entities_of("villager"):
 		var moving := _current_state(villager, world)
+		if villager.id in beside:
+			moving["beside"] = beside[villager.id]
+		if not villager.mourning.is_empty():
+			moving["mourns"] = true
+		var feels := Closeness.feels(villager)
+		if not feels.is_empty():
+			moving["feels"] = feels
 		moving["x"] = villager.position.x
 		moving["z"] = villager.position.y
 		moving.merge(Looks.now(villager, world))

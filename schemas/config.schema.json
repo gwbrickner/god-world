@@ -986,7 +986,8 @@
       "additionalProperties": false,
       "required": [
         "need_factor",
-        "scholar_points"
+        "scholar_points",
+        "idea_points"
       ],
       "description": "phase 8 (#310, decision 0045): learning techs. Placeholders.",
       "properties": {
@@ -1001,6 +1002,12 @@
           "minimum": 0,
           "maximum": 10000,
           "description": "points one scholar thought adds"
+        },
+        "idea_points": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000,
+          "description": "#311: what an idea that leads to a tech is worth for it"
         }
       }
     },

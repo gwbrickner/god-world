@@ -148,16 +148,25 @@ func test_known_techs_change_the_work_pace() -> void:
 	assert_eq(pace * 1024.0, roundf(pace * 1024.0), "so that minutes of it add up exactly")
 
 
-func test_a_scholar_adds_to_the_tech_closest_to_done_or_the_one_named() -> void:
+func test_a_scholar_adds_to_the_tech_closest_to_done_or_to_what_the_idea_leads_to() -> void:
 	var half: float = Techs.tech("pottery")["cost"] / 2.0
 	_world.techs.progress["pottery"] = half
 	_world.techs.progress["masonry"] = 120.0  # a small part of it
 	_world.techs.add_scholar_points(_world)
 	assert_eq(_progress("pottery"), half + 40.0)
-	_world.techs.add_scholar_points(_world, "masonry")
-	assert_eq(_progress("masonry"), 160.0)
-	_world.techs.add_scholar_points(_world, "smelting")  # not learnable yet
-	assert_eq(_progress("pottery"), half + 80.0, "goes to the closest instead")
+	assert_true(_world.techs.takes_idea("masonry", _world))
+	_world.techs.add_idea("masonry", _world)
+	assert_eq(_progress("masonry"), 240.0)
+	assert_false(_world.techs.takes_idea("masonry", _world), "one a season")
+	_world._tick += 10 * 1440
+	assert_true(_world.techs.takes_idea("masonry", _world))
+	assert_eq(_world.techs.first_missing("windmill"), "carpentry", "for the wheel, for milling")
+	_world.techs.add_idea("windmill", _world)
+	assert_eq(_progress("carpentry"), 120.0)
+	assert_eq(_progress("windmill"), 0.0)
+	_world.techs.known["masonry"] = 1
+	assert_false(_world.techs.takes_idea("masonry", _world), "they know it")
+	assert_false(_world.techs.takes_idea("", _world))
 
 
 func test_clients_get_what_is_known_and_what_can_be_learned() -> void:

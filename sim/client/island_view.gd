@@ -94,6 +94,7 @@ var _drawn_static_version := 0
 var _built_visit := -1
 var _drawn_snapshot_version := 0
 var _drawn_hills_version := 0
+var _drawn_settled := 0
 var _drawn_worn_version := -1
 var _drawn_projects := []
 var _drawn_graves := []
@@ -133,7 +134,7 @@ func _process(delta: float) -> void:
 		for shapes: Dictionary in [place_shapes, project_shapes, grave_shapes]:
 			for shape: Node3D in shapes.values():
 				_stand_on_ground(shape)
-	elif _model.hills.go(delta):
+	elif _model.hills.go(delta) or _drawn_settled != _model.hills.settled:  # at once in fast speed
 		_follow_land()
 	if _drawn_projects != _model.projects:
 		_drawn_projects = _model.projects
@@ -436,6 +437,7 @@ func _show_land() -> void:
 ## prints need. Only what's a model of its own there has to be put on it again.
 func _follow_land() -> void:
 	var hills := _model.hills
+	_drawn_settled = hills.settled
 	_land.update(hills.picture())
 	var area := hills.moving if hills.moving.has_area() else hills.settled_at
 	for shapes: Dictionary in [place_shapes, project_shapes, grave_shapes]:

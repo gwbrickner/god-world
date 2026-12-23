@@ -28,7 +28,9 @@ const DAYS_COUNTED := 3
 
 ## Changes of the land: ten a day, and a forest now and then.
 const TICKS_PER_CHANGE := 144
-const LAND := ["raise_land", "lower_land", "raise_land", "lower_land", "plant_forest"]
+const LAND := [
+	"raise_land", "lower_land", "raise_land", "lower_land", "plant_forest", "carve_stream"
+]
 
 ## In turn, some with an end time (in ticks from when they're given).
 const ORDERS := [

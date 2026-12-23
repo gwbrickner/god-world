@@ -101,7 +101,8 @@ class Building:
         lods=None,
         within=(0, 1, 2),
     ) -> None:
-        """Adds a piece. It gets a tone of its own, unless its vertices already have one.
+        """Adds a piece. It gets a tone of its own, unless its vertices already have one. A face's
+        `blush` and `smile` are written on the vertices too: mark_bevels() says what they do.
 
         `puff` is the middle of a leafy crown: its leaves are lit as one soft ball. A piece
         that isn't `closed` must already face the right way. `lods` are the levels it's in.
@@ -117,12 +118,15 @@ class Building:
                 bmesh.ops.reverse_faces(part, faces=part.faces)
         tones = part.verts.layers.float.get("tone")
         own = self.random.random() if tone is None else tone
+        blush, smile = (part.verts.layers.float.get(name) for name in ("blush", "smile"))
         part.verts.index_update()
         self.pieces.append(
             {
                 "part": self.now,
                 "paint": paint,
                 "verts": [(vert.co.copy(), vert[tones] if tones else own) for vert in part.verts],
+                "blush": [vert[blush] for vert in part.verts] if blush else None,
+                "smile": [vert[smile] for vert in part.verts] if smile else None,
                 "faces": [[vert.index for vert in face.verts] for face in part.faces],
                 "boxy": 1.0 if part.verts.layers.float.get("boxy") else 0.0,
                 "puff": puff or Vector(),
@@ -324,6 +328,7 @@ class Building:
         mesh = bmesh.new()
         layers = mesh.verts.layers
         tone, boxy = layers.float.new("tone"), layers.float.new("boxy")
+        blush, smile = layers.float.new("blush"), layers.float.new("smile")
         puff = layers.float_vector.new("puff")
         # One for each bone, so that thinning out blends how much, and never which.
         bones = [layers.float.new(f"bone_{name}") for name in self.bones]
@@ -332,6 +337,8 @@ class Building:
             for i, (at, shade) in enumerate(piece["verts"]):
                 vert = mesh.verts.new(at)
                 vert[tone], vert[boxy], vert[puff] = shade, piece["boxy"], piece["puff"]
+                vert[blush] = piece["blush"][i] if piece["blush"] else 0.0
+                vert[smile] = piece["smile"][i] if piece["smile"] else 0.0
                 for bone, share in (piece["bones"][i] if piece["bones"] else {}).items():
                     vert[bones[bone]] = share
                 verts.append(vert)
@@ -627,9 +634,14 @@ def layered(outline: list[tuple[float, float]], steps: list[tuple[float, float]]
     return part
 
 
+# As in painted.gdshaderinc.
+SMILE = 0.008
+
+
 def mark_bevels(data: bpy.types.Mesh, dry: float = -9.0) -> None:
     """Vertex colours: red is 1 on flat parts and 0 on rounded edges, green is the tone, and
-    alpha is 0 where a roof keeps the snow off."""
+    alpha is 0 where a roof keeps the snow off. On a person alpha is 0 where the cheeks blush, and
+    blue says how thick the mouth is, in SMILE metres."""
     bulge = [0.0] * len(data.vertices)
     count = [0] * len(data.vertices)
     for edge in data.edges:
@@ -639,11 +651,12 @@ def mark_bevels(data: bpy.types.Mesh, dry: float = -9.0) -> None:
         bulge[b.index] += max(-along.dot(b.normal), 0.0)
         count[a.index] += 1
         count[b.index] += 1
-    tones = data.attributes["tone"].data
+    tones, blush, smile = (data.attributes[name].data for name in ("tone", "blush", "smile"))
     colours = data.color_attributes.new("wear", "FLOAT_COLOR", "POINT")
     for i, item in enumerate(colours.data):
         flat = 1.0 - smoothstep(0.06, 0.22, bulge[i] / max(count[i], 1))
-        item.color = (flat, tones[i].value, 0.0, float(data.vertices[i].co.z >= dry))
+        lit = 1.0 - blush[i].value if data.vertices[i].co.z >= dry else 0.0
+        item.color = (flat, tones[i].value, smile[i].value / SMILE, lit)
     data.color_attributes.active_color = colours
 
 

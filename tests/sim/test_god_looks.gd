@@ -127,6 +127,20 @@ func test_nothing_of_it_in_fast_speed() -> void:
 	assert_eq(_view._daylight._mood._omen_goal, 1.0)
 
 
+func test_in_fast_speed_the_land_is_there_at_once() -> void:
+	var heights := range(3600).map(func(_i: int) -> int: return 200)
+	var ground := {"size": 60, "cell": 2.0, "heights": heights, "trodden": [], "water": []}
+	_model.apply("ground", ground, 1)
+	_snapshot({"speed": FAST})
+	var spot := 30 * 60 + 30
+	_model.apply("ground", {"changed": [[spot, 350, 0, false]]}, 2)
+	_view._process(0.1)
+	assert_almost_eq(_model.hills.height_at(1.0, 1.0), 3.5, 0.001)
+	assert_eq(_model.hills.settled, 1)
+	# Without a graphics card a picture never changes, so this only sees that the view drew it.
+	assert_eq(_view._drawn_settled, 1)
+
+
 func test_one_dream_over_the_house_until_they_wake_up() -> void:
 	var night := {
 		"dreaming": ["mira"],
