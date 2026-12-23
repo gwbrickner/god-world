@@ -60,6 +60,7 @@ Started without `--server`, the project is the PC client. It shows a server's wo
 
 - **Run it:** `godot --path sim`, or build the Windows version with `make export-windows` and copy all three files in `sim/build/windows/`.
 - **Pick the server:** it connects to `godworld-dev:8770` (the staging world) until you type another address, which it remembers. `-- --connect HOST:PORT` picks one for a single run.
+- **In the wreck** everybody has a blanket of their own and can be seen on it at night, children next to a parent (#594, `sim/client/blankets.gd`).
 - **After a shipwreck** it opens at the wreck until the first house stands, and nothing stands around the campfire or the homes until the second one (`sim/client/shipwreck.gd`). Once they take the ship apart, its beach stays for good as a place called "The landing" (`sim/shelter.gd`).
 - **Where it opens:** close to the well, on the side from where one sees the most houses, or where it was left the last time (`sim/client/viewpoint.gd`, and the numbers in `arrival.gd`).
 - **Controls:** WASD to fly, slowly among people and faster high up, Q and E for down and up, Shift for faster, right-drag to look around. The wheel zooms toward the mouse, out to where the whole island just fits. Home goes back to the village. Click a villager to inspect them, and anywhere else to close the inspector. A double click glides to them and goes along, until a movement key is pressed.
