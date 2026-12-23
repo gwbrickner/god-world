@@ -195,6 +195,15 @@ func use_models(library: ModelLibrary) -> void:
 	_drawn_graves = []
 
 
+## For portraits: the kit that people are made from, or null, and the colours.
+func kit() -> ModelLibrary.People:
+	return _library.people()
+
+
+func palette() -> ModelLibrary.Materials.Palette:
+	return _library.materials().palette
+
+
 ## The villager drawn at a point on the screen, or "".
 func villager_at(screen_position: Vector2) -> String:
 	return _model.villager_on_line(
@@ -447,13 +456,20 @@ func _follow_land() -> void:
 ## From 0 to 1, for weaker graphics cards.
 func thin_plants(share: float) -> void:
 	_plants.thickness = share
+	if not _daylight.look.is_empty():
+		_plants.show_season(_daylight.look)
 
 
 ## By the names in effects.json, for weaker graphics cards.
 func thin_effects(less: Dictionary) -> void:
 	_library.materials().thin(less)
 	_alive.use_library(_library)
-	_planted = []  # everything that's alive needs its places again
+	_planted = []  # birds need their places again
+	_show_land()
+	_ring_jetties()
+	_alive.settle(_plants)
+	if not _daylight.look.is_empty():
+		_alive.show_light(_daylight.look, _daylight.sun().basis.z)
 
 
 ## Paths where people walk, and shade beside the walls.
