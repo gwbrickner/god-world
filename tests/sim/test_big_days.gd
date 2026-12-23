@@ -191,6 +191,7 @@ func test_after_the_wedding_everything_goes_away() -> void:
 
 func test_flowers_and_candles_at_a_funeral() -> void:
 	var grave := {"id": "old", "name": "Old", "family": "a", "x": 20.0, "z": 5.0}
+	grave.merge({"cause": "old_age", "age": 70})
 	_model.graves = [grave]
 	_snapshot({}, {}, {"funeral": {"villager_id": "old", "until_tick": 99}})
 	_view._process(0.05)
