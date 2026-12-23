@@ -21,6 +21,7 @@ const BROW := Vector3(0.0, 0.985, 0.0)
 var data: Dictionary
 var moves: Moves
 var gestures: Gestures
+var stances: Stances
 
 var _models: ModelSet
 var _order: PackedStringArray
@@ -32,6 +33,7 @@ func _init(models: ModelSet, palette: Palette) -> void:
 	data = JSON.parse_string(FileAccess.get_file_as_string(FILE))
 	moves = Moves.new(data)
 	gestures = Gestures.new(data, moves)
+	stances = Stances.new(moves, gestures)
 
 
 func place(parent: Node3D, who: Dictionary, at: Vector3, turn := 0.0) -> Node3D:

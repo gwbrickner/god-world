@@ -16,6 +16,7 @@ const Palette := preload("res://client/look/palette.gd")
 const ModelSet := preload("res://client/look/model_set.gd")
 const Moves := preload("res://client/look/moves.gd")
 const Gestures := preload("res://client/look/gestures.gd")
+const Stances := preload("res://client/look/stances.gd")
 const Poser := preload("res://client/look/poser.gd")
 
 const FILE := "res://client/look/people.json"
@@ -26,6 +27,7 @@ const BROW := Vector3(0.0, 0.985, 0.0)
 var data: Dictionary
 var moves: Moves
 var gestures: Gestures
+var stances: Stances
 
 var _models: ModelSet
 var _order: PackedStringArray
@@ -37,6 +39,7 @@ func _init(models: ModelSet, palette: Palette) -> void:
 	data = JSON.parse_string(FileAccess.get_file_as_string(FILE))
 	moves = Moves.new(data)
 	gestures = Gestures.new(data, moves)
+	stances = Stances.new(moves, gestures)
 
 
 func place(parent: Node3D, who: Dictionary, at: Vector3, turn := 0.0) -> Node3D:
