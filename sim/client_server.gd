@@ -14,6 +14,9 @@ signal request_answered(world: RefCounted, request_id: String, reply: String)
 ## `body` is a chat message: `villager_id`, what to `do`, and with "say" a `text`.
 signal chatted(world: RefCounted, client: Client, body: Dictionary)
 
+## `body` is a letter_answer: the letter's `id`, what to `do`, and with "answer" a `text`.
+signal letter_answered(world: RefCounted, body: Dictionary)
+
 ## A client has just been welcomed. Use send() for what it needs to catch up on.
 signal client_joined(client: Client)
 
@@ -201,6 +204,8 @@ func _handle(client: Client, text: String, world: RefCounted) -> String:
 			problem = _on_command_confirm(client, message["body"])
 		"chat":
 			problem = _on_chat(client, message["body"], world)
+		"letter_answer":
+			problem = _on_letter_answer(message["body"], world)
 		"use_power":
 			problem = _on_use_power(client, message, world)
 		"request_answer":
@@ -350,20 +355,40 @@ func _on_use_power(client: Client, message: Dictionary, world: RefCounted) -> St
 func _on_chat(client: Client, body: Dictionary, world: RefCounted) -> String:
 	var is_right := false
 	match body.get("do"):
-		"start", "end":
+		"start":
+			is_right = _has_exactly(body, ["villager_id", "do"])
+			if "letter_id" in body:
+				is_right = _has_exactly(body, ["villager_id", "do", "letter_id"])
+				is_right = is_right and _is_letter(body["letter_id"])
+		"end":
 			is_right = _has_exactly(body, ["villager_id", "do"])
 		"say":
-			var text: Variant = body.get("text")
-			is_right = (
-				_has_exactly(body, ["villager_id", "do", "text"])
-				and text is String
-				and not text.strip_edges().is_empty()
-				and text.length() <= MAX_CHAT_LENGTH
-			)
+			is_right = _has_exactly(body, ["villager_id", "do", "text"]) and _is_said(body["text"])
 	if not is_right or not _is_id(body["villager_id"]):
 		return "bad chat"
 	chatted.emit(world, client, body)
 	return ""
+
+
+func _on_letter_answer(body: Dictionary, world: RefCounted) -> String:
+	var is_right := false
+	match body.get("do"):
+		"read":
+			is_right = _has_exactly(body, ["id", "do"])
+		"answer":
+			is_right = _has_exactly(body, ["id", "do", "text"]) and _is_said(body["text"])
+	if not is_right or not _is_letter(body["id"]):
+		return "bad letter_answer"
+	letter_answered.emit(world, body)
+	return ""
+
+
+static func _is_said(text: Variant) -> bool:
+	return text is String and not text.strip_edges().is_empty() and text.length() <= MAX_CHAT_LENGTH
+
+
+static func _is_letter(id: Variant) -> bool:
+	return id is String and id.begins_with("letter-") and id.trim_prefix("letter-").is_valid_int()
 
 
 func _is_hour(value: Variant) -> bool:

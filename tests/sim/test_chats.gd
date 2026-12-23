@@ -243,6 +243,18 @@ func test_the_line_they_answered_becomes_the_command_and_not_a_newer_one() -> vo
 	assert_ne(ids[0], ids[-1], "each has an id of its own")
 
 
+func test_a_talk_about_a_letter_begins_with_it() -> void:
+	var reason := {"who": "mira", "why": "worry", "about": "", "tick": 0}
+	_world.letters.write(reason, "I worry about the winter.", _world)
+	for id: String in ["tom", "mira"]:
+		_server.chatted.emit(
+			_world, null, {"villager_id": id, "do": "start", "letter_id": "letter-1"}
+		)
+		var expected := [] if id == "tom" else ["villager: I worry about the winter."]
+		assert_eq(_texts(), expected, "it's Mira's letter")
+		_do("end", "", id)
+
+
 func test_reading_along() -> void:
 	_do("start")
 	_do("say", "Hello.")
