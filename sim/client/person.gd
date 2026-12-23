@@ -51,6 +51,8 @@ var who: Dictionary
 var is_seated := false
 ## Whether they show nothing of what they carry, and no tool.
 var has_empty_hands := false
+## The kit's model of them, for what the artist's own scripts do with it.
+var model: Node3D
 
 var _dressed: Dictionary  # the same, in clothes for the weather
 
@@ -91,6 +93,7 @@ func _init(id: String, looks: Dictionary, people: People, wardrobe: Wardrobe) ->
 		moves.data[HOLD] = moves.data[Moves.QUIET].merged({"based": CARRY, "with": "load"}, true)
 	_start = id.hash() % 100 / 100.0
 	_body = people.place(self, who.merged({"doing": Moves.QUIET, "start": _start}), Vector3.ZERO)
+	model = _body
 	_bones = People.skeleton(_body)
 	_player = _body.get_node(Moves.PLAYER)
 	_player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL

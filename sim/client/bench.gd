@@ -18,14 +18,17 @@ const HIGH := 0.42
 ## How far each turns to the other one, in radians.
 const TURNS := 0.3
 
+## Somebody else needs it tonight, and the two make room.
+var is_needed := false
+
 var _pair := []  # who sits there, or []
 var _bench: Node3D
 
 
 ## Once a frame, before the crowd. `square` is what stands around the well, or null.
 func go(model: ViewModel, crowd: Crowd, square: Node3D) -> void:
-	var bench := _find(square)
-	var pair := [] if bench == null else _who(model)
+	var bench := find(square)
+	var pair := [] if bench == null or is_needed else _who(model)
 	if pair == _pair and bench == _bench:
 		return
 	_pair = pair
@@ -34,7 +37,7 @@ func go(model: ViewModel, crowd: Crowd, square: Node3D) -> void:
 
 
 ## The first bench that isn't put away, or null.
-static func _find(square: Node3D) -> Node3D:
+static func find(square: Node3D) -> Node3D:
 	if square == null or square.is_queued_for_deletion():
 		return null
 	for group: Node3D in square.get_children():

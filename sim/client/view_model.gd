@@ -88,6 +88,8 @@ var is_festival := false
 ## As in a snapshot, or {} on any other day.
 var lantern_boats := {}
 var wedding := {}
+## Somebody old who says goodbye tonight, from a quarter of an hour before.
+var farewell := {}
 var funeral := {}
 var gifts: Array = []  # of his that still lie about, as in a snapshot
 var visit := 0  # goes up with every welcome
@@ -476,6 +478,7 @@ func _apply_snapshot(body: Dictionary, message_tick: int) -> void:
 	is_festival = "festival" in body
 	lantern_boats = body.get("lantern_boats", {})
 	wedding = body.get("wedding", {})
+	farewell = body.get("farewell", {})
 	funeral = body.get("funeral", {})
 	blessed = {}
 	for site: Dictionary in projects:
