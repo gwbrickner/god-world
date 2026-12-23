@@ -11,6 +11,7 @@ const Graphics := preload("res://client/graphics.gd")
 const Inspector := preload("res://client/inspector.gd")
 const IslandView := preload("res://client/island_view.gd")
 const People := preload("res://client/people.gd")
+const PhotoMode := preload("res://client/photo_mode.gd")
 const Portraits := preload("res://client/portraits.gd")
 const PowerMenu := preload("res://client/power_menu.gd")
 const RecapBox := preload("res://client/recap_box.gd")
@@ -50,7 +51,7 @@ const GIFTS := "gift_"
 const HELP := (
 	"WASD fly · Q/E down, up · Shift faster · right-drag look · wheel zoom\n"
 	+ "click a villager or a grave · Enter to give a command · C for the chronicle\n"
-	+ "P for the powers · F11 for a window or the whole screen\n"
+	+ "P for the powers · F11 for a window or the whole screen · F12 for a picture\n"
 	+ "Home for the village · double-click somebody to go along with them"
 )
 
@@ -65,12 +66,14 @@ var chronicle := ChronicleWindow.new()
 var recap_box := RecapBox.new()
 var power_menu := PowerMenu.new()
 var view := IslandView.new(model)
+var photo := PhotoMode.new(model)
 var portraits := Portraits.new(view)
 
 ## Opens a web page. A test puts its own here.
 var open_page: Callable = OS.shell_open
 
 var _settings_path: String
+var _panels: CanvasLayer
 var _windows: Array[Control] = []  # everything that wears the theme
 var _bigger := 1.0
 var _detail := Graphics.FULL
@@ -128,7 +131,10 @@ func _ready() -> void:
 	add_child(portraits)
 	village_column.requests.portraits = portraits
 	inspector.portraits = portraits
-	add_child(_build_panels())
+	_panels = _build_panels()
+	add_child(_panels)
+	photo.turned.connect(_on_photo_mode_turned)
+	add_child(photo)
 
 
 func _process(delta: float) -> void:
@@ -164,7 +170,7 @@ func _process(delta: float) -> void:
 
 ## Escape has to be seen before the text box takes it.
 func _input(event: InputEvent) -> void:
-	if not event.is_action_pressed("ui_cancel"):
+	if not event.is_action_pressed("ui_cancel") or photo.is_on():
 		return
 	if power_menu.is_open():
 		power_menu.put_away()
@@ -179,6 +185,13 @@ func _input(event: InputEvent) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F12:
+		if photo.is_on():
+			photo.turn_off()
+		elif connection.is_open():
+			photo.turn_on()
+	if photo.is_on():
+		return  # only the camera moves
 	_watch_right_button(event)
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_F11 and DisplayServer.get_name() != "headless":
@@ -490,6 +503,13 @@ func _ask_for_details() -> void:
 	connection.send("inspect", {"villager_id": model.selected})
 
 
+func _on_photo_mode_turned(is_on: bool) -> void:
+	power_menu.put_away()
+	command_box.close_input()
+	_panels.visible = not is_on
+	view.is_being_photographed = is_on
+
+
 func _build_panels() -> CanvasLayer:
 	var layer := CanvasLayer.new()
 	var top := VBoxContainer.new()
@@ -525,6 +545,7 @@ func _build_panels() -> CanvasLayer:
 	]:
 		_windows.append(panel)
 		layer.add_child(panel)
+	_windows.append(photo.page)
 	var settings := ConfigFile.new()
 	settings.load(_settings_path)
 	show_text_bigger(settings.get_value("text", "bigger", TEXT_SIZES[0]))
