@@ -19,6 +19,9 @@ uniform float puddles = 0.0;
 global uniform vec4 day_light : source_color;
 uniform float in_bloom = 0.0;
 
+// How much of a surface the ground has: 0 is smooth.
+uniform float relief = 1.0;
+
 varying vec3 world;
 varying float stroke;
 
@@ -71,9 +74,32 @@ vec3 pebble(vec2 p) {
 	return vec3(inside * step(0.62, own), 0.88 + 0.9 * dot(off, vec2(-0.7, -0.7)), 0.0);
 }
 
+// Even swells, for a surface: the noise of the paint has steps, which would look like cracks.
+float swell(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(
+			mix(hash31(vec3(i, 71.0)), hash31(vec3(i + vec2(1.0, 0.0), 71.0)), f.x),
+			mix(hash31(vec3(i + vec2(0.0, 1.0), 71.0)), hash31(vec3(i + vec2(1.0, 1.0), 71.0)), f.x), f.y);
+}
+
+// The normal of a surface that's `high` metres higher here, from how that changes to the pixels
+// beside it.
+vec3 bumped(vec3 normal, vec3 spot, float high) {
+	vec3 across = dFdx(spot);
+	vec3 down = dFdy(spot);
+	vec3 one = cross(down, normal);
+	vec3 other = cross(normal, across);
+	float area = dot(across, one);
+	vec3 slope = sign(area) * (dFdx(high) * one + dFdy(high) * other);
+	return normalize(abs(area) * normal - slope);
+}
+
 void fragment() {
 	vec2 at = world.xz;
 	float away = -VERTEX.z;
+	float level = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;
 	stroke = strokes(vec3(at.x, 0.0, at.y), vec3(1.9, 1.0, 1.5), away);
 	vec2 marks = marks_at(at);
 	vec3 color = brushed(meadow_color(at, world.y, stroke, marks.g), stroke, 0.10);
@@ -93,11 +119,33 @@ void fragment() {
 	// Trodden bare, with grass coming through at the edges and small stones along them.
 	float wobble = patches(vec3(at.x, 0.0, at.y) * 1.7 + 11.0) - 0.5;
 	float trail = marks.r * (1.0 + wobble * 0.9) + (stroke - 0.5) * 0.10 * step(0.02, marks.r);
+	float near = relief * (1.0 - smoothstep(22.0, 60.0, away));
+	// The edge is ragged: grass pushes into the path in small tongues.
+	float ragged = noise3(vec3(at.x * 5.5, 21.0, at.y * 5.5)) - 0.5;
+	trail += ragged * 0.12 * relief * step(0.02, marks.r) * (1.0 - smoothstep(0.62, 0.95, trail));
 	float on_path = smoothstep(0.50, 0.57, trail);
+	// How high the surface lies. Feet have worn the path down between the grass, wheels have
+	// worn two ruts into it, and it's all clods and dips.
+	vec2 turned = vec2(at.x * 0.86 + at.y * 0.51, at.y * 0.86 - at.x * 0.51);
+	float clods = swell(at * 1.15) * 0.6 + swell(turned * 2.1) * 0.4;
+	float lumps = swell(turned * 5.5);
+	float grain = swell(at * 19.0);
+	float few = smoothstep(0.45, 0.75, swell(at * 0.4 + 9.0));
+	float rut = (1.0 - smoothstep(0.0, 0.10, abs(marks.r - 0.80))) * smoothstep(0.1, 0.4, clods);
+	float high = -0.09 * smoothstep(0.34, 0.74, marks.r + wobble * 0.12) - rut * 0.02;
+	high += (clods - 0.5) * mix(0.10, 0.12, on_path) + (lumps - 0.5) * mix(0.008, 0.010 + 0.020 * few, on_path);
+	high += (grain - 0.5) * 0.0045 * (1.0 - smoothstep(6.0, 16.0, away));
 	color = mix(color, path_color, 0.32 * smoothstep(0.26, 0.46, trail));
-	vec3 trodden = mix(path_color, path_color * vec3(0.62, 0.58, 0.56), max(wet, puddles * 0.75));
+	// Damp and dark where it's low and worn, pale and dusty where it's high.
+	float damp = smoothstep(0.42, 0.70, patches(vec3(at.x * 0.36, 61.0, at.y * 0.36)) + (0.5 - clods) * 0.30 + rut * 0.25);
+	vec3 earth = path_color * mix(vec3(1.03, 1.02, 1.0), vec3(0.66, 0.60, 0.55), damp * 0.75 * relief);
+	earth *= 1.0 + (lumps - 0.5) * 0.10 * near + (grain - 0.5) * 0.09 * relief * (1.0 - smoothstep(6.0, 16.0, away));
+	vec3 trodden = mix(earth, earth * vec3(0.62, 0.58, 0.56), max(wet, puddles * 0.75));
 	trodden = mix(trodden, snow_color.rgb, snow_cover * (0.35 + 0.5 * smoothstep(0.35, 0.65, wobble + 0.5)));
 	color = mix(color, brushed(trodden, stroke, 0.09), on_path);
+	// A dark lip of soil where the grass ends.
+	float lip = smoothstep(0.40, 0.49, trail) * (1.0 - smoothstep(0.53, 0.68, trail));
+	color *= mix(vec3(1.0), vec3(0.50, 0.44, 0.40), lip * 0.50 * relief * (1.0 - snow_cover * 0.6));
 	// Sand where the sea is close: dark where it has just been, a line of what it left, and
 	// grass that thins out in tongues.
 	float inland = (world.y - sea_level) * 5.0 + wobble * 1.1;
@@ -117,12 +165,12 @@ void fragment() {
 	float edge = smoothstep(0.22, 0.34, trail) * (1.0 - smoothstep(0.62, 0.80, trail));
 	float lies = stone.x * edge * (1.0 - smoothstep(14.0, 30.0, away)) * (1.0 - snow_cover);
 	color = mix(color, mix(stone_color, path_color, 0.45) * stone.y, lies * 0.85);
+	NORMAL = bumped(NORMAL, VERTEX, high * near * (1.0 - 0.6 * snow_cover));
 	color *= 1.0 - 0.14 * wet;
 	color += ripples(at) * wet * (1.0 - smoothstep(8.0, 26.0, away)) * 0.16;
 	color *= mix(vec3(1.0), vec3(0.42, 0.53, 0.64), pow(marks.g, 1.4));
 
 	vec3 look = normalize((INV_VIEW_MATRIX * vec4(VERTEX, 0.0)).xyz);
-	float level = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;
 	vec3 mirrored = day_light.rgb * vec3(0.62, 0.76, 0.88);
 	color = puddled(color, at, puddles * (1.0 - snow_cover) * (1.0 - shore), level, on_path, mirrored, look, wet, TIME, away);
 
