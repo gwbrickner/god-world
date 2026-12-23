@@ -956,6 +956,32 @@
           "description": "who sets one down, in this order. Boat number i comes i times 0.6 minutes later."
         }
       }
+    },
+    "farewell": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "villager_id",
+        "at_tick",
+        "is_inside"
+      ],
+      "description": "#533: somebody old is about to die, from about 15 game minutes before until it happens. They walk to `place` and sit down there, and at `at_tick` they die. One at a time.",
+      "properties": {
+        "villager_id": {
+          "$ref": "../common.schema.json#/$defs/id"
+        },
+        "at_tick": {
+          "$ref": "../common.schema.json#/$defs/tick"
+        },
+        "place": {
+          "$ref": "../common.schema.json#/$defs/id",
+          "description": "where they sit down: the well or their own home, in front of the door. Missing while `is_inside`"
+        },
+        "is_inside": {
+          "type": "boolean",
+          "description": "true when they stay in bed, in a storm, deep cold or at a festival. The light goes up from the house then"
+        }
+      }
     }
   }
 }
