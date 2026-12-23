@@ -176,6 +176,7 @@ func _process(delta: float) -> void:
 	_plants.follow(_camera)
 	fit_shadows(_daylight.sun(), _camera.position.y)
 	_big_days.go(_model, _crowd)
+	_make_room_for_a_feast()
 	_crowd.draw(delta, _camera, place_shapes.merged(project_shapes), _model.graves)
 	_alive.puddles = _daylight.puddles
 	_alive.go(delta, _model, _daylight.look, _crowd.seen_at(), _crowd.sizes())
@@ -738,6 +739,8 @@ func _plant() -> void:
 			Rect2(Vector2(shape.position.x, shape.position.z) - GRAVE_ROOM / 2.0, GRAVE_ROOM)
 		)
 	busy.append_array(_set_out_yards(busy, walls.values(), now[-1]))
+	_big_days.built = busy.slice(trodden.size())
+	_big_days.built.append_array(walls.values())
 	busy.append_array(_furnish_square(busy.slice(trodden.size()), walls.values()))
 	_plants.grow(walls, busy, fences, woods)
 	var built: Array[Rect2] = busy.slice(trodden.size())
@@ -791,6 +794,15 @@ func _furnish_square(built: Array[Rect2], walls: Array) -> Array[Rect2]:
 			var at := Square.spot_of(one, thing) + middle
 			taken.append(Rect2(at, Vector2.ZERO).grow(Square.room_of(one[0], thing)))
 	return taken
+
+
+## The arch and the benches of a wedding need the room, so what else stands there is put away.
+func _make_room_for_a_feast() -> void:
+	if _square == null:
+		return
+	for group: Node3D in _square.get_children():
+		var spot := _square.position + group.position
+		group.visible = not _big_days.covers(Vector2(spot.x, spot.z))
 
 
 ## Where people go in, or the middle of what has no door.

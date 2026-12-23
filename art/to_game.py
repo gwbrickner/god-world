@@ -85,6 +85,7 @@ LOOK = [
     "shaders/ray.gdshader",
     "shaders/healing.gdshader",
     "shaders/glimmer.gdshader",
+    "big_days.gd",
     "big_days.json",
     "lantern_boats.gd",
     "shaders/afloat.gdshader",

@@ -42,7 +42,7 @@ const SIZES := {"small_child": 0.6, "child": 0.78}
 const NAME := "name"
 const TALK := "talk"
 const MOURN := "mourn"
-const WATCH_BOATS := "watch_boats"
+const BIG_DAYS: Array[String] = ["watch_boats", "celebrate"]
 const PROPOSE := "propose"
 
 
@@ -86,7 +86,8 @@ var bodies: Dictionary[String, Node3D] = {}
 var _model: ViewModel
 var _library: ModelLibrary
 var _workplaces := Workplaces.new()
-var _shore: Dictionary[String, Workplaces.Stand] = {}  # where they kneel, by villager id
+## Their places on a big day, by villager id: at the shore, on a bench, under the arch.
+var _big_day: Dictionary[String, Workplaces.Stand] = {}
 var _poses: Dictionary[String, Pose] = {}
 var _drawn_snapshot := 0
 var _drawn_static := 0
@@ -121,9 +122,10 @@ func draw(delta: float, camera: Camera3D, shapes: Dictionary, graves: Array) -> 
 		_act(id, delta, camera)
 
 
-## Where people kneel at the water with their boats: villager id -> Workplaces.Stand.
-func kneel_at(places: Dictionary) -> void:
-	_shore.assign(places)
+## Where people have their places on a big day: villager id -> Workplaces.Stand. They count while
+## those people do what the day is for.
+func gather_at(places: Dictionary) -> void:
+	_big_day.assign(places)
 	_drawn_snapshot = 0  # they go there at once
 
 
@@ -201,11 +203,11 @@ func _send_to_work(shapes: Dictionary, graves: Array) -> void:
 		var pose := _poses[id]
 		pose.stand = null
 		var away := -1.0 if person == null else person.away(villager.doing)
-		if away < 0.0 or villager.is_inside:
+		if person != null and villager.doing in BIG_DAYS and id in _big_day:
 			_workplaces.leave(id)
-		elif villager.doing == WATCH_BOATS:
+			pose.stand = _big_day[id]
+		elif away < 0.0 or villager.is_inside:
 			_workplaces.leave(id)
-			pose.stand = _shore.get(id)
 		elif villager.doing == MOURN:
 			_workplaces.leave(id)
 			pose.stand = _at_a_grave(villager.to, graves, away)
@@ -378,7 +380,13 @@ func _act(id: String, delta: float, camera: Camera3D) -> void:
 		person.gesture(villager.gesture)
 	_do_together(id, person, delta)
 	var is_there := pose.trail.is_there()
-	person.act(villager.doing, villager.carrying if is_there else pose.trail.carrying(), pose.speed)
+	var doing := villager.doing
+	var seat := 0.0
+	if pose.stand != null and pose.trail.at == pose.stand.at and not pose.stand.doing.is_empty():
+		doing = pose.stand.doing
+		seat = pose.stand.seat
+	var carrying := villager.carrying if is_there else pose.trail.carrying()
+	person.act(doing, carrying, pose.speed, seat)
 	person.advance(delta, _distance(camera, feet))
 
 

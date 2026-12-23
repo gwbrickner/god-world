@@ -60,6 +60,7 @@ var _meshes: Array[Node]
 var _start: float
 var _word := ""
 var _item := ""
+var _seat := 0.0
 var _has_water := false
 var _hook: Node3D  # holds the item in their arms
 var _seen_gesture := ""
@@ -102,7 +103,8 @@ func dress(season: String, weather: String) -> void:
 
 
 ## `doing` and `carrying` are the sim's words, "" for none, and `speed` is in metres a second.
-func act(doing: String, carrying: String, speed: float) -> void:
+## `seat` is how high they sit, for those who do.
+func act(doing: String, carrying: String, speed: float, seat := 0.0) -> void:
 	var is_moving := speed > 0.0
 	var has_load := not carrying.is_empty() or doing == CARRY
 	var word := doing
@@ -113,6 +115,7 @@ func act(doing: String, carrying: String, speed: float) -> void:
 	word = _people.moves.known(word)
 	var item := carrying if word in [CARRY, HOLD] else ""
 	if word != _word or item != _item:
+		_seat = seat
 		_play(word, item)
 		_paced = 0.0
 	if is_moving and absf(speed - _paced) > _paced * SAME_PACE:
@@ -227,7 +230,7 @@ func _play(word: String, item: String) -> void:
 		_changed_for = 0.0
 		_is_on_ground = false
 		is_seated = _people.moves.data[word]["based"] == "sit"
-		_people.moves.play(_body, word, who["size"], _start, false, 0.0)
+		_people.moves.play(_body, word, who["size"], _start, false, _seat)
 	_has_water = word == FETCH_WATER or _has_water and word in [CARRY, HOLD]
 	_word = word
 	_item = item
