@@ -167,6 +167,7 @@ func test_someone_on_their_way_is_waited_for() -> void:
 
 func test_picks_are_the_same_after_a_save_and_load() -> void:
 	var world := _world()
+	world.ground.make(world)  # as in any real world, so that they tread trails in both
 	for id: String in ["a", "b", "c"]:
 		_add_villager(world, id)
 	_run(world, 47)
@@ -176,6 +177,7 @@ func test_picks_are_the_same_after_a_save_and_load() -> void:
 		var state: Dictionary = world.entities[id].save_state()
 		entities.append({"id": id, "kind": world.entities[id].kind, "state": state})
 	var saved := {"tick": world.tick, "world_id": world.world_id, "entities": entities}
+	saved["ground"] = world.ground.save_state()  # they walk where it's trodden
 	saved = JSON.parse_string(JSON.stringify(saved, "", true, true))
 	assert_eq(loaded.restore(saved), "")
 	for i in 400:
