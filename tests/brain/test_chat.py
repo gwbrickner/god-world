@@ -293,3 +293,18 @@ def test_nothing_is_dropped_for_a_chat_or_during_one():
         assert {status for _, status in answered} == {"ok"}
 
     with_queue(scenario, limit=2)
+
+
+def test_after_a_long_talk_the_queue_gets_short_again_at_once():
+    async def scenario(queue, llm, answered):
+        await queue.add(request(name="hello"))
+        for number in range(6):
+            await queue.add(plan(str(number)))
+        assert len(queue) >= 6, "nobody loses their plan while he talks"
+        await queue.add(request(HELLO, BACK, name="bye", ended=True))
+        await until(lambda: ("bye", "ok") in answered)
+        await queue.add(plan("one more"))
+        assert len(queue) == 2
+        assert sum(status == "dropped" for _, status in answered) == 4
+
+    with_queue(scenario, limit=2)
