@@ -464,6 +464,19 @@ def grove() -> str:
     return trees + ground + spark(8, 13, 6.5) + spark(56, 13, 6.5)
 
 
+def stream() -> str:
+    """Water that springs up on a hill and winds down to whoever looks."""
+    hill = "M4 60C3 34 15 13 32 13C49 13 61 34 60 60Z"
+    shade = flat("M58.500 58.500C59 36 49 16 35 14.500C46 24 50 40 49 58.500Z", "leaf-dark")
+    run = "M30 22C39 24 40 29 31 32C20 36 18 41 29 45C36 48 27 54 19 60"
+    run += "H48C52 50 47 44 38 40C33 37 47 36 47 29C47 23 39 19 32 19Z"
+    glint = flat(
+        "M25 37.500C22 39.500 23 41.500 29 43C35 45 38 48 37 52C40 47 36 42.500 30 41C26 40 25 39 25 37.500Z",
+        "clothes_cool-light",
+    )
+    return shape(hill, "leaf", shade) + shape(run, "clothes_cool", glint) + spark(32, 10, 7)
+
+
 def dreaming() -> str:
     moon = "M36 6C25 9 21 20 26 28C31 36 43 37 49 29C39 31 31 20 36 6Z"
     return shape(moon, "lamplight") + spark(53, 13, 8) + cloud("snow", "sky", 60)
@@ -494,6 +507,7 @@ ICONS = {
         "raise_land": raised,
         "lower_land": lowered,
         "plant_forest": grove,
+        "carve_stream": stream,
         "omen": bow,
         "dream": dreaming,
     },
