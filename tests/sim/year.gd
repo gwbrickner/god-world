@@ -6,6 +6,7 @@ extends SceneTree
 ##       [<any word, for other luck> [<villagers, 15 without it> [<days of food> [<fields>]]]]
 ## With the word `life` at the very end, they get older, die of old age, marry and have children as
 ## in the real config, with matchmaker.gd choosing in place of the model.
+## Then the first year also has a DAY line for each day (day_book.gd).
 ## With days of food to start with, they also have fields, as if they had been here for a while.
 ##
 ## The last line starts with DATA and has the result as JSON, for infra/phase75_check.py.
@@ -63,6 +64,8 @@ func _initialize() -> void:
 	)
 	var books: RefCounted = load(here.path_join("food_books.gd")).new(village.config)
 	books.take_over(world)
+	if lives:
+		books.day_book = load(here.path_join("day_book.gd")).new()
 	var society: RefCounted = load(here.path_join("society.gd")).new(world)
 	var matchmaker: RefCounted = load(here.path_join("matchmaker.gd")).new()
 	var life: RefCounted = load(here.path_join("life_books.gd")).new(world)
@@ -77,12 +80,15 @@ func _initialize() -> void:
 		var before := Time.get_ticks_usec()
 		world.step()
 		stepping += Time.get_ticks_usec() - before
+		if lives:
+			books.day_book.step(world)
 		if world.calendar.minute_of_day(world.tick) != 0:
 			continue
 		village.hold_ages()
 		books.end_day(world)
 		life.end_day(world, DAYS_PER_YEAR)
 		if lives:
+			books.day_book.end_day(world)
 			matchmaker.morning(world)
 		if world.calendar.days_elapsed(world.tick) % DAYS_PER_SEASON == 0:
 			var people: int = world.entities_of("villager").size()

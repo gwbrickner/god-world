@@ -28,6 +28,10 @@ const NEAR := 24.0
 const SEARCH_STEP := 2.0
 const SEARCH_DIRECTIONS := 16
 
+## The village's middle, with its square.
+const MIDDLE := "well"
+const ROUNDING := 0.01
+
 const MINUTES_PER_HOUR := 60.0
 
 ## A field may go this much further off for higher ground, in metres (#381).
@@ -102,13 +106,15 @@ static func problem_with(id: Variant, near: Variant, world: RefCounted) -> Strin
 
 
 ## Where one fits, as close as possible to a place, or to the middle of the island if
-## `near` is null. Vector2.INF if there's no room.
+## `near` is null, and outside the village's square. Vector2.INF if there's no room.
 static func find_site(id: String, near: Place, world: RefCounted) -> Vector2:
 	var radius := _radius(kind(id))
 	var center := Vector2.ZERO if near == null else near.position
 	var closest := 0.0 if near == null else near.radius + radius + GAP
 	# Starts on the side of the middle of the island.
 	var towards := (-center).angle()
+	if center == _middle(world):  # the square stays free
+		closest = maxf(closest, world.self_build.square + radius)
 	var distance := closest
 	var is_field: bool = "grows" in kind(id)["place"]
 	var low := Vector2.INF  # the closest spot for a field, if a flood could reach it
@@ -437,9 +443,16 @@ static func _radius(building: Dictionary) -> float:
 	return Vector2(building["footprint"]["w"], building["footprint"]["d"]).length() / 2.0
 
 
+## The middle of the village, with the square around it.
+static func _middle(world: RefCounted) -> Vector2:
+	var well := world.entities.get(MIDDLE) as Place
+	return Vector2.ZERO if well == null else well.position
+
+
 static func _fits(site: Vector2, radius: float, world: RefCounted) -> bool:
 	if (
 		site.length() + radius + GAP > world.island_radius
+		or site.distance_to(_middle(world)) < world.self_build.square + radius - ROUNDING
 		or world.terraform.has_stream(site, radius, world)
 	):
 		return false

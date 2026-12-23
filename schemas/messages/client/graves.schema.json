@@ -54,6 +54,14 @@
           },
           "z": {
             "type": "number"
+          },
+          "trade": {
+            "$ref": "../common.schema.json#/$defs/content_id",
+            "description": "#533: the trade they had when they died. Left out for those without one."
+          },
+          "partner": {
+            "$ref": "../common.schema.json#/$defs/id",
+            "description": "#533: whom they were married to when they died, or until that one died. Left out for everybody else."
           }
         }
       }

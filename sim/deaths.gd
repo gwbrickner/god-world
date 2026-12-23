@@ -5,9 +5,9 @@ extends RefCounted
 ##
 ## The dead aren't entities anymore, so that nothing in the world can be about them by
 ## mistake. Each is a Dictionary, and that's also how it's saved: `id`, `name`, `family`,
-## `parents`, `partner` ("" for none), `age`, `birth_tick`, `tick`, `cause`, `funeral_tick`,
-## and from the beginning of their funeral `x` and `z`, their grave. `is_open` is true until the
-## funeral is over (#470).
+## `parents`, `partner` ("" for none), `age`, `birth_tick`, `tick`, `cause`, `trade` (new in #533),
+## `funeral_tick`, and from the beginning of their funeral `x` and `z`, their grave. `is_open` is
+## true until the funeral is over (#470).
 
 const Ageing := preload("res://ageing.gd")
 const Families := preload("res://families.gd")
@@ -133,6 +133,17 @@ func find(id: String) -> Dictionary:
 	return {}
 
 
+## Whom one of the dead was married to when they died, or until that one died before them. "" for
+## nobody.
+func partner_of(one: Dictionary) -> String:
+	if not one["partner"].is_empty():
+		return one["partner"]
+	for i in range(dead.size() - 1, -1, -1):
+		if dead[i]["partner"] == one["id"]:
+			return dead[i]["id"]
+	return ""
+
+
 func save_rows() -> Array:
 	return dead.duplicate(true)
 
@@ -194,6 +205,7 @@ func die(villager: Villager, cause: String, world: RefCounted) -> void:
 		"birth_tick": villager.birth_tick,
 		"tick": world.tick,
 		"cause": cause,
+		"trade": villager.trade,
 		"funeral_tick": world.tick + wait,
 	}
 	if world.relationships.stage_of(villager.id) == world.relationships.MARRIED:
@@ -255,7 +267,8 @@ func _dig_grave(one: Dictionary, world: RefCounted) -> void:
 	var place := world.entities.get(MEETING_PLACE) as Place
 	var center := Vector2.ZERO if place == null else place.position
 	for circle in CIRCLES:
-		var radius := FIRST_CIRCLE + circle * GRAVE_GAP
+		var first := maxf(FIRST_CIRCLE, world.self_build.square + GRAVE_GAP)  # outside the square
+		var radius := first + circle * GRAVE_GAP
 		var count := floori(TAU * radius / GRAVE_GAP)
 		for i in count:
 			var at := center + Vector2.from_angle(TAU * i / count) * radius

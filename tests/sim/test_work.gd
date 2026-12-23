@@ -207,6 +207,7 @@ func test_the_same_on_every_tick_at_both_detail_levels_and_after_a_save() -> voi
 	var light := _new_world(slow)
 	light.world_id = full.world_id  # chance goes by it
 	light.set_light(true)
+	var at_first: Dictionary = full.stores.made.duplicate()
 	var store := SaveStore.new(DIR)
 	for i in 3 * DAY:
 		full.step()
@@ -233,7 +234,10 @@ func test_the_same_on_every_tick_at_both_detail_levels_and_after_a_save() -> voi
 			if not is_same:
 				fail_test("%s differs at tick %d" % [id, full.tick])
 				return
-	assert_gt(full.stores.totals(full).size(), 4)
+	# What's in the stores at one moment is chance: wood gets built away the day it comes.
+	for item: String in ["food", "wood", "stone", "clay", "fibre"]:
+		assert_gt(full.stores.made.get(item, 0), at_first.get(item, 0), "they worked for %s" % item)
+	assert_eq(full.stores.made, light.stores.made)
 
 
 static func _is_same(one: RefCounted, other: RefCounted) -> bool:
