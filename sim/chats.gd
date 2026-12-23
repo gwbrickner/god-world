@@ -27,6 +27,9 @@ const NOTE := "note"
 const MOST_LINES := 200
 const MOST_LETTERS := 240
 
+## How a talk went -> which way it moves their trust. A neutral one leaves it as it is.
+const TRUST_BY := {"warm": 1.0, "tense": -1.0}
+
 const TOOK_BACK := "The god took the request back."
 const NO_ANSWER := "No answer came."
 
@@ -270,6 +273,7 @@ func _end(why: String, world: World) -> void:
 
 func _on_summary(world: World, body: Dictionary, talk: Dictionary) -> void:
 	_remember(body.get("chat", {}).get("about", ""), talk, world)
+	_feel_it(body.get("chat", {}).get("tone", ""), talk["villager"], world)
 
 
 ## One line for them, which they may tell others. The village sees that the god talked with them.
@@ -284,6 +288,16 @@ func _remember(about: String, talk: Dictionary, world: World) -> void:
 		line += ": %s" % about
 	var more := {"where": talk["where"], "tick": talk["tick"], "cause": GOD}
 	world.happenings.tell("chat", line, [villager.id], world, more)
+
+
+## Kind words help a little and harsh ones hurt (decision 0061), but only the first talk of a day.
+## So nobody can be talked into loyalty.
+func _feel_it(tone: String, villager: Villager, world: World) -> void:
+	var today: int = world.calendar.days_elapsed(world.tick)
+	if tone not in TRUST_BY or villager.talked_day == today:
+		return
+	villager.talked_day = today
+	villager.set_trust(villager.trust + TRUST_BY[tone] * _rules["trust_step"])
 
 
 func _tell() -> void:

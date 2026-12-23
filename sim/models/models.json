@@ -63,6 +63,16 @@
         "building_site"
       ]
     },
+    "campfire": {
+      "files": [
+        "campfire"
+      ],
+      "states": [
+        "burning",
+        "glowing",
+        "cold"
+      ]
+    },
     "candles": {
       "files": [
         "candles"
@@ -509,6 +519,11 @@
         "washing"
       ]
     },
+    "waterhole": {
+      "files": [
+        "waterhole"
+      ]
+    },
     "well": {
       "files": [
         "well"
@@ -542,6 +557,17 @@
         "walls",
         "roof"
       ]
+    },
+    "wreck": {
+      "files": [
+        "wreck"
+      ],
+      "states": [
+        "full",
+        "half",
+        "low"
+      ],
+      "shore": -2.3
     }
   },
   "renaissance": {

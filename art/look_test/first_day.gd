@@ -56,9 +56,10 @@ func _ready() -> void:
 		var at := Vector2(thing[1][0], thing[1][1])
 		var model := _models.place(self, thing[0], _on_ground(at), thing[2])
 		if thing[0] == "wreck":
-			# The sun on her bow is only paint.
+			# The lantern under the sail burns at night, and the store is what lies on the sand.
 			for mesh: MeshInstance3D in ModelSet.meshes(model):
-				mesh.set_instance_shader_parameter("lit", 0.0)
+				mesh.set_instance_shader_parameter("lit", float(night))
+				mesh.visible = mesh.visible and not mesh.name.begins_with("goods")
 		if SHADE.has(thing[0]):
 			_add_marks([[at, thing[2], SHADE[thing[0]]]], Color(0.66, 0.64, 0.72), 0.75)
 	if night:
