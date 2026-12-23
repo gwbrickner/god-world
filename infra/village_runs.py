@@ -1,6 +1,6 @@
 """The two small steps of .github/workflows/village-runs.yml that aren't the village itself.
 
-    village_runs.py plan           # checks YEARS, PEOPLE, SEEDS, FOOD and CHANGES, prints the worlds
+    village_runs.py plan           # checks YEARS, PEOPLE, SEEDS, FOOD, CHANGES and LIFE
     village_runs.py table run.log  # turns one run's output into a Markdown table, exits 1 without a result
 
 Everything comes in through the environment and is checked here: numbers in a range, seeds that are
@@ -50,12 +50,21 @@ def plan(env: Mapping[str, str], sections: set[str]) -> list[dict]:
     seeds = env["SEEDS"].split()
     if not all(SEED_RE.fullmatch(seed) for seed in seeds):
         raise ValueError("seeds must be words of small letters and digits")
+    if env["LIFE"] not in ("true", "false"):
+        raise ValueError("life must be true or false")
     changes = json.loads(env["CHANGES"])
     check_changes(changes, sections)
     if len(set(people)) < len(people) or len(set(seeds)) < len(seeds):
         raise ValueError("the same world twice")
     worlds = [
-        {"years": years, "people": count, "seed": seed, "food": food, "changes": json.dumps(changes)}
+        {
+            "years": years,
+            "people": count,
+            "seed": seed,
+            "food": food,
+            "changes": json.dumps(changes),
+            "life": env["LIFE"],
+        }
         for count in people
         for seed in seeds
     ]
@@ -83,6 +92,7 @@ def table(log: str, env: Mapping[str, str]) -> tuple[str, bool]:
         "Deaths": found(r"deaths (\{.*\})", log),
         "Days of food": found(r"days of food: (.*)", log),
         "Lowest each year": found(r"lowest days of food in each year: (.*)", log),
+        "Life goes on": "yes" if env["LIFE"] == "true" else "no",
         "Script errors": str(errors),
     }
     lines = [
@@ -94,7 +104,9 @@ def table(log: str, env: Mapping[str, str]) -> tuple[str, bool]:
         "",
     ]
     if is_done:
-        lines += ["```", log[log.index("RESULT ") :].strip(), "```", ""]
+        life = [line for line in log.splitlines() if line.startswith("LIFE ")]
+        result = log[log.index("RESULT ") :].strip()
+        lines += ["```", *(line for line in life if line not in result), result, "```", ""]
     return "\n".join(lines), is_done and errors == 0
 
 

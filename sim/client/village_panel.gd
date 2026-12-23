@@ -1,23 +1,44 @@
-extends PanelContainer
-## What the village has and what it's building: the goods in each store, the sites with
-## how far they are, and what's left at the spots that can run out
-## (docs/contracts/sim-client.md, Buildings). All of it comes from the snapshots.
-## What villagers ask for is below it, in request_panel.gd.
+extends VBoxContainer
+## What the village has: a wooden board with how much of each item there is in all its stores.
+## Behind the button below it: the goods in each store, the sites with how far they are, and
+## what's left at the spots that can run out (docs/contracts/sim-client.md, Buildings). All of it
+## comes from the snapshots.
 
+const Cozy := preload("res://client/cozy.gd")
 const ViewModel := preload("res://client/view_model.gd")
 
-const WIDTH := 360.0
+const WIDTH := 330.0
+const ICON := 28.0
 
+var more := Button.new()
+
+var _counts_board := PanelContainer.new()
+var _rows := VBoxContainer.new()
+var _numbers: Dictionary[String, Label] = {}  # by item
+var _paper := PanelContainer.new()
 var _text := Label.new()
 
 
 func _init() -> void:
-	custom_minimum_size.x = WIDTH
+	_counts_board.theme_type_variation = Cozy.BOARD
+	_counts_board.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_counts_board.add_child(_rows)
+	_paper.visible = false
+	_paper.custom_minimum_size.x = WIDTH
 	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	add_child(_text)
+	_paper.add_child(_text)
+	more.text = "Village"
+	more.toggle_mode = true
+	more.tooltip_text = "Each store, building site and gathering place"
+	more.focus_mode = Control.FOCUS_NONE
+	more.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	more.toggled.connect(func(is_on: bool) -> void: _paper.visible = is_on)
+	for part: Control in [_counts_board, more, _paper]:
+		add_child(part)
 
 
 func show_village(model: ViewModel) -> void:
+	_show_totals(model.stores)
 	var lines := PackedStringArray()
 	for id: String in model.stores:
 		lines.append("%s: %s" % [_label_of(id, model), _counts(model.stores[id], "empty")])
@@ -31,7 +52,41 @@ func show_village(model: ViewModel) -> void:
 	_text.text = "\n".join(lines)
 
 
-## What's on the panel, for tests.
+## How much of an item the board says there is, or -1 when it isn't on it.
+func total(item: String) -> int:
+	return _numbers[item].text.to_int() if item in _numbers else -1
+
+
+func _show_totals(stores: Dictionary) -> void:
+	var totals := {}
+	for store: Dictionary in stores.values():
+		for item: String in store:
+			totals[item] = totals.get(item, 0) + int(store[item])
+	if _numbers.keys() != totals.keys():
+		_make_rows(totals.keys())
+	for item: String in totals:
+		_numbers[item].text = str(totals[item])
+	_counts_board.visible = not totals.is_empty()
+
+
+func _make_rows(items: Array) -> void:
+	for row in _rows.get_children():
+		_rows.remove_child(row)
+		row.queue_free()
+	_numbers.clear()
+	for item: String in items:
+		var row := HBoxContainer.new()
+		row.tooltip_text = item.replace("_", " ").capitalize()
+		row.mouse_filter = Control.MOUSE_FILTER_PASS
+		var number := Label.new()
+		number.theme_type_variation = Cozy.TITLE_ON_WOOD
+		row.add_child(Cozy.icon("items", item, ICON))
+		row.add_child(number)
+		_rows.add_child(row)
+		_numbers[item] = number
+
+
+## What's on the paper, for tests, also while it's folded away.
 func text() -> String:
 	return _text.text
 

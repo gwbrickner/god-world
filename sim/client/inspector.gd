@@ -5,12 +5,15 @@ extends PanelContainer
 
 signal person_chosen(id: String)
 
+const Cozy := preload("res://client/cozy.gd")
+const Frames := preload("res://client/look/frames.gd")
 const People := preload("res://client/people.gd")
+const Portraits := preload("res://client/portraits.gd")
 const ViewModel := preload("res://client/view_model.gd")
 
-const WIDTH := 320.0
+const WIDTH := 340.0
 const MARGIN := 16.0  # to the edge of the window
-const SMALL_FONT := 13
+const FACE := 92.0
 
 ## The most of the window's height it takes up. A placeholder.
 const MAX_HEIGHT := 0.7
@@ -20,9 +23,15 @@ const MAX_HEIGHT := 0.7
 const FRIEND_FROM := 0.2
 const RIVAL_BELOW := -0.2
 
-const NO_MIND := "What's on their mind isn't available right now."
+## Takes the pictures. Without one there's none on the card.
+var portraits: Portraits
+
+var close := Button.new()
 
 var _title := Label.new()
+var _face := MarginContainer.new()
+var _trade := Cozy.icon("jobs", "farmer")
+var _shown_face := []
 var _about := Label.new()
 var _activity := Label.new()
 var _needs := GridContainer.new()
@@ -47,25 +56,48 @@ func _init() -> void:
 	offset_left = -MARGIN - WIDTH
 	offset_top = MARGIN
 	add_child(_rows)
-	_title.add_theme_font_size_override("font_size", 22)
+	_title.theme_type_variation = Cozy.TITLE_ON_WOOD
+	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var ribbon := PanelContainer.new()
+	ribbon.theme_type_variation = Cozy.RIBBON
+	Cozy.give_icon(close, "answers", "no_light", "Close")
+	close.add_theme_constant_override("icon_max_width", 16)
+	for look: String in ["normal", "hover", "pressed"]:  # only the sign, so the ribbon stays low
+		close.add_theme_stylebox_override(look, StyleBoxEmpty.new())
+	close.focus_mode = Control.FOCUS_NONE
+	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var heading := HBoxContainer.new()
+	heading.add_child(_title)
+	heading.add_child(close)
+	ribbon.add_child(heading)
 	for label: Label in [_title, _about, _activity]:
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_needs.columns = 2
 	for label: Label in [_known, _people, _mind]:
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		label.add_theme_font_size_override("font_size", SMALL_FONT)
+		label.theme_type_variation = Cozy.SMALL
 		_scrolled.add_child(label)
 	_family.bbcode_enabled = true
 	_family.fit_content = true
 	_family.scroll_active = false
-	_family.add_theme_font_size_override("normal_font_size", SMALL_FONT)
+	_family.add_theme_font_size_override("normal_font_size", Cozy.SMALL_SIZE)
 	_family.meta_clicked.connect(func(id: Variant) -> void: person_chosen.emit(str(id)))
 	_scrolled.add_child(_family)
 	_scrolled.move_child(_family, 0)
 	_scrolled.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_scroll.add_child(_scrolled)
-	var parts := [_title, _about, _activity, HSeparator.new(), _needs]
+	var facts := VBoxContainer.new()
+	facts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	facts.alignment = BoxContainer.ALIGNMENT_CENTER
+	_trade.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	facts.add_child(_trade)
+	facts.add_child(_about)
+	var who := HBoxContainer.new()
+	who.add_theme_constant_override("separation", 12)
+	who.add_child(_face)
+	who.add_child(facts)
+	var parts := [ribbon, who, _activity, HSeparator.new(), _needs]
 	for row: Control in parts + [HSeparator.new(), _scroll]:
 		_rows.add_child(row)
 
@@ -92,6 +124,7 @@ func show_villager(model: ViewModel) -> void:
 		_show_the_dead(model.people[model.selected])
 		return
 	var villager := model.villagers[model.selected]
+	_show_face(villager)
 	_title.text = villager.name
 	_about.text = "%s family" % villager.family.capitalize()
 	if not model.details.is_empty():
@@ -113,7 +146,30 @@ func show_villager(model: ViewModel) -> void:
 	_fit()
 
 
+## Their picture and the sign of their trade. The picture is a new one when they look different.
+func _show_face(villager: ViewModel.Villager) -> void:
+	_trade.visible = not villager.trade.is_empty()
+	var now := [_shown_id, villager.trade, villager.looks]
+	if _shown_face == now:
+		return
+	_shown_face = now
+	if _trade.visible:
+		_trade.texture = Frames.icon("jobs", villager.trade)
+	_clear_face()
+	if portraits != null:
+		_face.add_child(portraits.face(_shown_id, FACE))
+
+
+func _clear_face() -> void:
+	for old in _face.get_children():
+		_face.remove_child(old)
+		old.queue_free()
+
+
 func _show_the_dead(person: Dictionary) -> void:
+	_trade.visible = false
+	_shown_face = []
+	_clear_face()
 	_title.text = person["name"]
 	_about.text = "%s family\n%s" % [person["family"].capitalize(), People.death_text(person)]
 	_fit()
@@ -222,7 +278,7 @@ func _mind_text(details: Dictionary) -> String:
 	if details.is_empty():
 		return ""
 	if "memories" not in details:
-		return NO_MIND
+		return ""  # the brain isn't there, and nothing is no news
 	var parts := PackedStringArray()
 	if "thought" in details:
 		parts.append('Thinking: "%s"' % details["thought"])
