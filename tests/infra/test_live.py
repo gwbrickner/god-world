@@ -1,6 +1,7 @@
 """infra/live.py, with real git repos and databases, a fake systemctl and a fake ping."""
 
 import os
+import re
 import shutil
 import sqlite3
 import subprocess
@@ -298,3 +299,11 @@ def test_the_real_world_never_idles():
     unit = (Path(__file__).resolve().parents[2] / "infra/systemd/godworld-live-world.service").read_text()
     start = next(line for line in unit.splitlines() if line.startswith("ExecStart="))
     assert "--never-idle" in start.split()
+
+
+def test_the_real_world_begins_as_a_shipwreck():
+    unit = (ROOT / "infra/systemd/godworld-live-world.service").read_text()
+    start = re.search(r"^ExecStart=.*--start (\w+)", unit, re.MULTILINE)
+    assert start is not None, "it would begin as the village that's there already"
+    assert start[1] == "shipwreck"
+    assert (ROOT / f"content/starts/{start[1]}.json").is_file()
