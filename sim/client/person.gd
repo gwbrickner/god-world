@@ -3,6 +3,7 @@ extends Node3D
 ## how fast they go, and this picks the movement, what's in their hands, and how much of it is
 ## worth working out for somebody that far away.
 
+const Farewell := preload("res://client/look/farewell.gd")
 const Gestures := preload("res://client/look/gestures.gd")
 const Moves := preload("res://client/look/moves.gd")
 const People := preload("res://client/look/people.gd")
@@ -214,6 +215,14 @@ func together(stance: String, other: Person) -> Array[float]:
 ## Once, because of something that happened, and not because the sim says so.
 func react(gesture_word: String) -> void:
 	_people.gestures.play(_body, gesture_word, who["size"])
+
+
+## They fall asleep where they sit, and `farewell` does the rest.
+func say_goodbye(farewell: Farewell, way: Vector3, seat: float) -> void:
+	hold("")
+	stop_gesture()
+	act("drift_off", "", 0.0, seat)
+	farewell.begin(_body, _dressed, way, seat)
 
 
 func takes_two(word: String) -> bool:

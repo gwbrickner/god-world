@@ -44,6 +44,9 @@ const SIZES := {"small_child": 0.6, "child": 0.78}
 const NAME := "name"
 const TALK := "talk"
 const SLEEP := "sleep"
+const SIT := "sit"
+const LOOK_UP := "look_up"
+const LOOKS_UP_FOR := 4.0
 const MOURN := "mourn"
 ## So many minutes before a wedding the couple and the guests set off.
 const SETS_OFF := 15
@@ -82,6 +85,8 @@ class Pose:
 	var beside := []  # where they stand with somebody, and which way they look, or []
 	var reaction := ""  # to something he did near, in so many seconds
 	var reacts_in := 0.0
+	var looks_at := Vector2.ZERO  # something that happens there, for so many seconds
+	var looks_for := 0.0
 	var tried := ""  # the gesture for two that's been dealt with
 	var is_still_for := STOPS_AFTER
 
@@ -97,6 +102,7 @@ var _workplaces := Workplaces.new()
 ## Their places on a big day, by villager id: at the shore, on a bench, under the arch.
 var _big_day: Dictionary[String, Workplaces.Stand] = {}
 var _on_bench: Dictionary[String, Workplaces.Stand] = {}
+var _last_seat: Dictionary[String, Workplaces.Stand] = {}
 var _blankets := Blankets.new()
 var _in_wreck := {}  # villager id -> where they are in it
 var _poses: Dictionary[String, Pose] = {}
@@ -138,6 +144,36 @@ func draw(delta: float, camera: Camera3D, shapes: Dictionary, graves: Array) -> 
 func sit_down(places: Dictionary) -> void:
 	_on_bench.assign(places)
 	_drawn_snapshot = 0
+
+
+## Where somebody sits down for the last time: villager id -> Workplaces.Stand.
+func seat_last(places: Dictionary) -> void:
+	if places.keys() != _last_seat.keys():
+		_drawn_snapshot = 0
+	_last_seat.assign(places)
+
+
+## Gives away somebody who's gone from the snapshot, as they are, or null if they aren't drawn.
+func release(id: String) -> Person:
+	var person := bodies.get(id) as Person
+	if person == null or not person.visible:
+		return null
+	bodies.erase(id)
+	_poses.erase(id)
+	_workplaces.leave(id)
+	return person
+
+
+## Whoever stands so near turns there and looks up.
+func look_up_at(spot: Vector3, near: float) -> void:
+	for id in bodies:
+		var pose := _poses[id]
+		var is_awake := _model.villagers[id].doing != SLEEP
+		if is_awake and pose.speed == 0.0 and pose.feet.distance_to(spot) < near:
+			pose.looks_at = Vector2(spot.x, spot.z)
+			pose.looks_for = LOOKS_UP_FOR
+			pose.reaction = LOOK_UP
+			pose.reacts_in = randf() * Company.NOTICES_AFTER
 
 
 ## Where people have their places on a big day: villager id -> Workplaces.Stand. They count while
@@ -229,6 +265,9 @@ func _send_to_work(shapes: Dictionary, graves: Array) -> void:
 		elif person != null and villager.doing in BIG_DAYS and id in _big_day:
 			_workplaces.leave(id)
 			pose.stand = _big_day[id]
+		elif person != null and id in _last_seat and villager.doing == SIT:
+			_workplaces.leave(id)
+			pose.stand = _last_seat[id]
 		elif person != null and id in _on_bench:
 			_workplaces.leave(id)
 			pose.stand = _on_bench[id]
@@ -565,7 +604,11 @@ func _is_in_place(id: String) -> bool:
 func _look_at_company(id: String, delta: float) -> void:
 	var pose := _poses[id]
 	var villager := _model.villagers[id]
-	if pose.pair != null:
+	pose.looks_for -= delta
+	if pose.looks_for > 0.0:
+		var way := pose.looks_at - Vector2(pose.feet.x, pose.feet.z)
+		pose.facing = _turned(pose.facing, atan2(way.x, way.y), delta)
+	elif pose.pair != null:
 		pose.facing = _turned(pose.facing, deg_to_rad(pose.pair.places[id][1]), delta)
 	elif not pose.beside.is_empty():
 		pose.facing = _turned(pose.facing, pose.beside[1], delta)

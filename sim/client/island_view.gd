@@ -15,6 +15,7 @@ const Gifts := preload("res://client/gifts.gd")
 const GodLooks := preload("res://client/god_looks.gd")
 const Growing := preload("res://client/look/growing.gd")
 const Hills := preload("res://client/hills.gd")
+const LastEvening := preload("res://client/last_evening.gd")
 const ModelLibrary := preload("res://client/model_library.gd")
 const Names := preload("res://client/names.gd")
 const OldWell := preload("res://client/old_well.gd")
@@ -99,6 +100,7 @@ var _library := ModelLibrary.new()
 var _ground: MeshInstance3D
 var _shipwreck := Shipwreck.new()
 var _bench := Bench.new()
+var _last_evening := LastEvening.new()
 var _old_well := OldWell.new()
 var _stars := Stars.new()
 var _surroundings: Surroundings
@@ -128,6 +130,7 @@ func _init(model: ViewModel) -> void:
 	_god_looks.use_library(_library)
 	_big_days.use_library(_library)
 	_stars.use_library(_library)
+	_last_evening.use_library(_library)
 	_creatures.use_library(_library)
 	_plants = Plants.new(model.hills)
 	_plants.settled.connect(func() -> void: _alive.settle(_plants))
@@ -147,6 +150,7 @@ func _ready() -> void:
 		_stars,
 		_god_looks,
 		_big_days,
+		_last_evening,
 		_surroundings,
 		_creatures,
 		_daylight,
@@ -199,6 +203,8 @@ func _process(delta: float) -> void:
 	_old_well.go(_model, place_shapes, _library)
 	_big_days.go(_model, _crowd, place_shapes)
 	_surroundings.make_room(_big_days.covers)
+	_last_evening.go(delta, _model, _crowd, place_shapes, _surroundings.square, _stars, _camera)
+	_bench.is_needed = _last_evening.needs_the_bench()
 	_bench.go(_model, _crowd, _surroundings.square)
 	_crowd.draw(delta, _camera, place_shapes.merged(project_shapes), _model.graves)
 	_alive.puddles = _daylight.puddles
@@ -277,6 +283,7 @@ func use_models(library: ModelLibrary) -> void:
 	_crowd.use_models(library)
 	_big_days.use_library(library)
 	_stars.use_library(library)
+	_last_evening.use_library(library)
 	_creatures.use_library(library)
 	_daylight.use_materials(library.materials())
 	_alive.use_library(library)
