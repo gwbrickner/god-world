@@ -83,6 +83,7 @@ Started without `--server`, the project is the PC client. It shows a server's wo
 - **How people stand with each other** (#532, `sim/client/company.gd`): friends and couples step closer, rivals keep a step apart, and whoever comforts somebody who mourns stands beside them. Whoever trusts you a lot looks up and smiles when you do something near, and whoever fears you ducks. Only close by, and not in fast speed.
 - **Cloaks** (#533): on cold days whoever has a cloak that was handed down to them wears it, with a patch in the colour of each family that had it before.
 
+- **Pictures** (F12, #533, `sim/client/photo_mode.gd`): all windows and names go, and the camera stays free. Enter or a click takes the picture. It gets a sheet of parchment with a line you type and the village's date, and is saved as a PNG in the folder `god-world` in your Pictures.
 - **The stars remember** (#533, `sim/client/stars.gd`): everybody who died has a few stars in the shape of what they did, next to those of the person they were married to. Point at them on a clear night to read who it was. On the day of the year that they died they're the brightest.
 - **The chronicle** (C) has the daily news and the village's history, newest first, with the people in it to click on.
 - **While you were away:** when you come back after more than 6 game hours, a box says what you missed, until you close it. This needs the brain running. The client keeps the last tick it saw of each server in its own settings.
