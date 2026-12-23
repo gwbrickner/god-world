@@ -53,6 +53,20 @@
       "goods"
     ]
   },
+  "clay_jars": {
+    "kind": "place",
+    "size": [
+      3,
+      2
+    ],
+    "spots": [
+      "work"
+    ],
+    "parts": [
+      "ground",
+      "jars"
+    ]
+  },
   "open_fire": {
     "kind": "place",
     "size": [

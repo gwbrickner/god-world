@@ -7,6 +7,7 @@ import math
 import sys
 from pathlib import Path
 
+import bmesh
 from mathutils import Matrix, Vector
 
 sys.path.insert(0, str(Path(__file__).parent))
@@ -302,6 +303,126 @@ def drying_rack(folder: str) -> None:
     rack.finish(folder, budget=(9000, 2500, 600), drop=(0.02, 0.05))
 
 
+# A jar's outline, for one that is 1 wide at its belly and 1 high: how wide it is at each height.
+JAR = [(0.52, 0.0), (0.60, 0.03), (0.84, 0.22), (0.98, 0.42), (1.0, 0.54), (0.93, 0.68), (0.72, 0.81), (0.55, 0.87)]
+JAR += [(0.53, 0.92), (0.62, 0.96), (0.64, 1.0)]
+
+
+def jar_width(high: float) -> float:
+    """How wide a jar is there, as a share of its belly."""
+    for (wide, low), (next_wide, top) in zip(JAR, JAR[1:], strict=False):
+        if low <= high <= top:
+            return wide + (next_wide - wide) * (high - low) / (top - low)
+    return JAR[-1][0]
+
+
+def jar(thing: kit.Building, at: Matrix, belly: float, high: float, paint: str, band: str) -> None:
+    """A big clay jar, open at the top, with two handles. `band` is what's painted round it."""
+    outline = [(wide * belly, up * high) for wide, up in JAR]
+    # Down into its neck, where it's dark.
+    outline += [(0.50 * belly, high), (0.44 * belly, 0.90 * high)]
+    thing.add(kit.turned(outline, 18), paint, at.copy(), lods=(0, 1, 2))
+    dark = kit.turned([(0.45 * belly, 0.905 * high), (0.45 * belly, 0.915 * high)], 14)
+    thing.add(dark, "timber-dark", at.copy(), tone=0.0, lods=(0, 1))
+
+    def on(angle: float, up: float, out: float = 0.0) -> Vector:
+        far = jar_width(up) * belly + out
+        return at @ Vector((far * math.cos(angle), far * math.sin(angle), up * high))
+
+    for up in (0.40, 0.66):
+        ring = [on(math.tau * i / 18, up, 0.001) for i in range(19)]
+        thing.add(kit.tube(ring, [0.011] * 19, 5), "wall_lit", tone=0.4, lods=(0, 1))
+    if band == "zigzag":
+        line = [on(math.tau * i / 24, 0.46 if i % 2 else 0.60, 0.001) for i in range(25)]
+        thing.add(kit.tube(line, [0.010] * 25, 5), "wall_lit", tone=0.4, lods=(0,))
+    elif band == "waves":
+        line = [on(math.tau * i / 48, 0.53 + 0.055 * math.sin(math.tau * i / 8), 0.001) for i in range(49)]
+        thing.add(kit.tube(line, [0.011] * 49, 5), "wall_lit", tone=0.4, lods=(0,))
+    else:
+        for i in range(12):
+            dot = kit.blob(0.026, 1.0, 0.0, 1)
+            thing.add(dot, "wall_lit", Matrix.Translation(on(math.tau * i / 12, 0.53)), tone=0.4, lods=(0,))
+    for angle in (0.0, math.pi):
+        grip = [on(angle, 0.88, -0.01), on(angle, 0.89, 0.075), on(angle, 0.80, 0.085), on(angle, 0.72, -0.01)]
+        thing.add(kit.tube(grip, [0.026, 0.024, 0.024, 0.028], 7), paint, lods=(0, 1))
+
+
+def clay_jars(folder: str) -> None:
+    """Three big jars on a low plank floor that keeps them off the damp ground, and one that lies
+    in front of them, still empty. Each has another lid: wood, cloth and clay."""
+    yard = kit.Building("clay_jars", seed=706, part="ground")
+    draw = yard.random
+    # Trodden earth, and the floor: planks across two logs.
+    edge = []
+    for i in range(22):
+        a = math.tau * i / 22
+        far = 1.0 + 0.045 * math.sin(a * 3 + 0.8) + 0.035 * math.sin(a * 5 + 2.0)
+        edge.append((1.36 * far * math.cos(a), 0.86 * far * math.sin(a)))
+    earth = bmesh.new()
+    top = [earth.verts.new((x, y, 0.018)) for x, y in edge]
+    rim = [earth.verts.new((x * 1.05, y * 1.05, -0.04)) for x, y in edge]
+    earth.faces.new(top)
+    for i in range(len(edge)):
+        j = (i + 1) % len(edge)
+        earth.faces.new((rim[i], rim[j], top[j], top[i]))
+    yard.add(earth, "path-dark", tone=0.5, closed=False, lods=(0, 1, 2))
+    for y in (0.06, 0.56):
+        log = [Vector((-1.30, y, 0.045)), Vector((0.86, y + 0.02, 0.05))]
+        yard.add(kit.tube(log, [0.070, 0.062], 8), "timber", lods=(0, 1, 2))
+    for i in range(8):
+        size = (0.245, 0.74 + draw.uniform(-0.05, 0.05), 0.045)
+        yard.block("timber-light", size, (-1.13 + i * 0.262, 0.31, 0.105), (0, 0, draw.uniform(-2, 2)), 0.012)
+    for x, y, size in ((-1.22, -0.36, 0.10), (-1.08, -0.47, 0.07), (1.16, 0.42, 0.11), (1.26, 0.28, 0.07)):
+        yard.add(kit.blob(size, 0.62, 0.2, 1, x), "stone", put(x, y, 0.02), lods=(0, 1))
+
+    yard.part("jars")
+    floor = 0.148
+    # Nobody's jars stand quite straight.
+    big = put(-0.86, 0.30, floor, 12) @ Matrix.Rotation(0.018, 4, "Y")
+    jar(yard, big, 0.40, 1.02, "clay", "zigzag")
+    # A lid of boards, with a stone on it against the rats.
+    lid = big @ Matrix.Translation((0, 0, 1.02))
+    yard.add(kit.turned([(0.285, 0.0), (0.295, 0.012), (0.295, 0.040), (0.285, 0.050)], 16), "timber-light", lid.copy())
+    for x in (-0.09, 0.09):
+        yard.box("timber", (0.045, 0.44, 0.035), lid @ Matrix.Translation((x, 0, 0.045)), 0.008, lods=(0, 1))
+    yard.add(kit.blob(0.105, 0.70, 0.18, 2, 3.0), "stone", lid @ Matrix.Translation((0.0, 0.02, 0.112)), lods=(0, 1))
+
+    middle = put(-0.05, 0.33, floor, -20) @ Matrix.Rotation(-0.022, 4, "X")
+    jar(yard, middle, 0.345, 0.84, "clay-light", "waves")
+    # Cloth, tied under the rim.
+    cap = kit.turned(
+        [(0.245, -0.120), (0.222, -0.070), (0.232, -0.030), (0.236, 0.008), (0.17, 0.034), (0.02, 0.042)], 20
+    )
+    cap.verts.ensure_lookup_table()
+    for i in range(20):
+        # Its hem hangs in folds.
+        cap.verts[i].co.xy *= 1.12 if i % 2 else 0.98
+        cap.verts[i].co.z += 0.018 if i % 4 == 0 else 0.0
+    neck = middle @ Matrix.Translation((0, 0, 0.84))
+    yard.add(cap, "clothes_cool-light", neck.copy(), tone=0.6, lods=(0, 1, 2))
+    string = [
+        neck @ Vector((0.226 * math.cos(a), 0.226 * math.sin(a), -0.070))
+        for a in (math.tau * i / 16 for i in range(17))
+    ]
+    yard.add(kit.tube(string, [0.013] * 17, 5), "path-light", lods=(0, 1))
+
+    small = put(0.62, 0.29, floor, 35) @ Matrix.Rotation(0.02, 4, "X")
+    jar(yard, small, 0.295, 0.68, "clay-dark", "dots")
+    lid = small @ Matrix.Translation((0, 0, 0.68))
+    shape = [(0.205, 0.0), (0.215, 0.016), (0.17, 0.048), (0.06, 0.072), (0.030, 0.084), (0.050, 0.112), (0.036, 0.136)]
+    yard.add(kit.turned(shape, 16), "clay", lid, lods=(0, 1, 2))
+
+    # The one that lies there, held by two stones, with its lid beside it.
+    lies = put(1.03, -0.15, 0.292, -32) @ Matrix.Rotation(math.radians(93), 4, "X") @ Matrix.Rotation(0.5, 4, "Z")
+    jar(yard, lies, 0.285, 0.66, "clay", "dots")
+    for x, y in ((1.05, -0.62), (0.63, -0.34)):
+        yard.add(kit.blob(0.075, 0.7, 0.2, 1, x), "stone-dark", put(x, y, 0.045), lods=(0, 1))
+    finished = put(0.10, -0.42, 0.026, 40) @ Matrix.Rotation(0.05, 4, "X")
+    yard.add(kit.turned(shape, 16), "clay-dark", finished, lods=(0, 1))
+    yard.spot("work", (-0.35, -0.95, 0.0), 180)
+    yard.finish(folder, budget=(9000, 2500, 600), drop=(0.02, 0.05))
+
+
 def anvil(folder: str) -> None:
     iron = kit.Building("anvil", seed=3)
     iron.add(kit.turned([(0.27, -0.02), (0.25, 0.10), (0.245, 0.46)], 11), "timber")
@@ -364,6 +485,6 @@ def workbench(folder: str) -> None:
 if __name__ == "__main__":
     into = kit.start()
     chosen = sys.argv[sys.argv.index("--") + 2 :]
-    for make in (storehouse, workshop, bakery, drying_rack, anvil, grindstone, workbench):
+    for make in (storehouse, workshop, bakery, drying_rack, clay_jars, anvil, grindstone, workbench):
         if not chosen or make.__name__ in chosen:
             make(into)
