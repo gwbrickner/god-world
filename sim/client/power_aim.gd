@@ -11,11 +11,13 @@ const SPOT := Vector3(2.4, 5.0, 2.4)
 const RING_AT := 0.83
 const PULSES := 2.6
 const PIXELS := 96
-## The answer stands on paper above the spot, for so many seconds, and then fades. Where the spot
-## isn't in the picture, it stands at the bottom.
+## The answer stands on paper above somebody or a place, for so many seconds, and then fades. For a
+## spot it stands beside it, so that one sees what falls there. Where the spot isn't in the picture,
+## it stands at the bottom.
 const SAYS_FOR := 7.0
 const FADES_FOR := 1.2
 const ABOVE := 1.9
+const BESIDE := 1.7
 const INK := Color("3b2f25")
 const FONT_SIZE := 18
 const WIDEST := 420.0
@@ -31,6 +33,7 @@ class Answer:
 	extends RefCounted
 	var label: Label
 	var where: Callable  # () -> Vector3, because people walk on
+	var is_beside := false
 	var seconds := 0.0
 	var is_waiting := true
 
@@ -89,9 +92,11 @@ func is_marking() -> bool:
 	return _ring.visible
 
 
-## A use is on its way to the sim. `where` gives the spot it's for.
-func wait_for(id: String, where: Callable) -> void:
+## A use is on its way to the sim. `where` gives the spot it's for, and the answer stands above
+## that or `beside` it.
+func wait_for(id: String, where: Callable, beside := false) -> void:
 	var answer := Answer.new()
+	answer.is_beside = beside
 	answer.where = where
 	answer.label = Label.new()
 	answer.label.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -137,7 +142,10 @@ func _show(id: String, delta: float) -> void:
 		return
 	var spot: Vector3 = answer.where.call()
 	answer.label.reset_size()
-	answer.label.position = _place_for(answer.label.size, spot + Vector3.UP * ABOVE)
+	if answer.is_beside:
+		answer.label.position = _place_beside(answer.label.size, spot)
+	else:
+		answer.label.position = _place_for(answer.label.size, spot + Vector3.UP * ABOVE)
 	var left := SAYS_FOR - answer.seconds
 	answer.label.modulate.a = 1.0 if answer.is_waiting else clampf(left / FADES_FOR, 0.0, 1.0)
 
@@ -166,6 +174,23 @@ func _place_for(size: Vector2, at: Vector3) -> Vector2:
 			below = there
 	var most := (screen - size - Vector2.ONE * EDGE).max(Vector2.ONE * EDGE)
 	return (below - Vector2(size.x / 2.0, size.y)).clamp(Vector2.ONE * EDGE, most)
+
+
+## Right of the spot, or left of it when there's no room. What falls comes from straight above.
+func _place_beside(size: Vector2, spot: Vector3) -> Vector2:
+	var screen := get_viewport().get_visible_rect().size
+	var camera := get_viewport().get_camera_3d()
+	if camera == null or camera.is_position_behind(spot):
+		return _place_for(size, spot)
+	var there := camera.unproject_position(spot)
+	if not Rect2(Vector2.ZERO, screen).has_point(there):
+		return _place_for(size, spot)
+	var off := camera.unproject_position(spot + camera.global_basis.x * BESIDE).x - there.x
+	var left := there.x + off
+	if left + size.x > screen.x - EDGE:
+		left = there.x - off - size.x
+	var most := (screen - size - Vector2.ONE * EDGE).max(Vector2.ONE * EDGE)
+	return Vector2(left, there.y - size.y / 2.0).clamp(Vector2.ONE * EDGE, most)
 
 
 ## A soft ring with a little light in it.
