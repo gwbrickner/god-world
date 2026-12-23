@@ -153,7 +153,7 @@ func test_what_a_request_says() -> void:
 	assert_eq(elsie["skills"], {})
 	assert_almost_eq(elsie["trust"], 0.5, 0.0001)
 	assert_almost_eq(elsie["fear"], 0.2, 0.0001)
-	assert_eq(elsie["place"], "the holt house")
+	assert_eq(elsie["place"], "the Holt house")
 	var situation: Dictionary = request["situation"]
 	assert_eq(situation["time_text"], "spring day 2, year 1, 06:00")
 	var stores: Dictionary = _world.stores.totals(_world)

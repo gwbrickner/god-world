@@ -74,6 +74,8 @@ func test_a_card_has_the_family_and_a_relative_opens_theirs() -> void:
 
 func test_only_what_the_server_sends_is_on_the_card() -> void:
 	assert_eq(Inspector._about_text({"age": 27}), ", age 27")
+	var stands_in := {"age": 44, "job": "stone cutter", "trade": "farmer"}
+	assert_eq(Inspector._about_text(stands_in), ", age 44, stone cutter today")
 	var all := {
 		"age": 41,
 		"job": "gatherer",

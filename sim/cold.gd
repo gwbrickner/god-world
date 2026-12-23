@@ -75,9 +75,8 @@ func _keep_fire(house: Place, world: RefCounted) -> void:
 		return
 	var today: int = world.calendar.days_elapsed(world.tick)
 	if house.cold_day < 0 or house.cold_day / DAYS_PER_SEASON != today / DAYS_PER_SEASON:
-		var name := house.label.to_lower().trim_prefix("the ")
 		var more := {"where": house.id, "cause": NATURE}
-		var line := "There's no wood left for a fire in the %s" % name
+		var line := "There's no wood left for a fire in the %s" % house.name_in_text()
 		world.happenings.tell("cold_house", line, [], world, more)
 	house.cold_day = today
 

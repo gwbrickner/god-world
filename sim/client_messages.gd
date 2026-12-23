@@ -623,7 +623,7 @@ static func _thinking_text(villager: Villager, world: RefCounted) -> String:
 
 static func place_text(place_id: String, world: RefCounted) -> String:
 	var place: Place = world.entities[place_id]
-	return "the %s" % place.label.to_lower().trim_prefix("the ")
+	return "the %s" % place.name_in_text()
 
 
 static func _current_state(villager: Villager, world: RefCounted) -> Dictionary:

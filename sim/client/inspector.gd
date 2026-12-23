@@ -196,7 +196,8 @@ func _show_family(model: ViewModel) -> void:
 static func _about_text(details: Dictionary) -> String:
 	var parts := PackedStringArray(["age %d" % details["age"]])
 	if "job" in details:
-		parts.append(details["job"])
+		var is_usual: bool = details.get("trade", details["job"]) == details["job"]
+		parts.append(details["job"] if is_usual else "%s today" % details["job"])
 	var text := ", " + ", ".join(parts)
 	if "health" in details:
 		var health: String = details["health"]
