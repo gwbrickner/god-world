@@ -20,5 +20,11 @@
       "stonecutter": 1.2
     }
   },
-  "line": "Iron axes and chisels cut faster and stay sharp longer."
+  "line": "Iron axes and chisels cut faster and stay sharp longer.",
+  "words": [
+    "iron axe",
+    "iron tool",
+    "iron chisel",
+    "iron blade"
+  ]
 }

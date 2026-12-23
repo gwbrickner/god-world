@@ -285,7 +285,8 @@ of its script. In short:
 
 A gesture is short, plays once on top of what somebody is doing, and then they go on. The words are
 the game's (issue 382): wave, nod, shake_head, laugh, shrug, point, argue, hug, hold_hands, propose,
-kiss, look_up, cheer, duck, sulk, shiver, cough, wipe_brow, yawn and stumble.
+kiss, look_up, cheer, duck, sulk, shiver, cough, wipe_brow, yawn and stumble. Two more are for when
+the god does something close by: `smile_up` for whoever trusts him, `flinch` for whoever fears him.
 
 ```gdscript
 _people.gestures.play(ann, "wave", "adult")
@@ -313,6 +314,40 @@ _people.gestures.play(tom, "hug", "elder", ann)
 legs, `pair` that two people stand face to `face` or `side` by side, `apart` how far, and `starts` how
 long the arms take to get there. `grown` keeps one from children. The same command as for the movements checks every gesture on every
 body: nothing jumps, feet stay on the ground, and heads aren't in each other.
+
+## How people stand by each other
+
+A stance lies on top of what somebody does for as long as it's so (issue 532). The words are friend,
+couple, rival, grief and comfort.
+
+```gdscript
+# Where they stand and which way they face, and then each holds it with the other.
+var places := _people.stances.places("friend", ann, tom)   # [[place, turn], [place, turn]]
+_people.stances.hold(ann, "friend", tom)
+_people.stances.hold(tom, "friend", ann)
+
+_people.stances.hold(ann, "")   # lets go of it
+```
+
+- **friend:** they look at each other now and then, while they talk, work, sit or walk.
+- **couple:** closer, longer looks and a blush. **Only for adults and elders with each other**: with a
+  child, `hold` does nothing.
+- **rival:** further apart, half turned away, arms folded, a look from the side when the other
+  isn't looking.
+- **grief:** a lowered head, with or without somebody. **comfort:** the hand of whoever stands by them
+  lies on their arm. So one holds `comfort` and the other `grief`.
+- **It may change at any moment**, also in the middle of a gesture or a step: everything goes there
+  slowly. Call `hold` as often as you like, only a change does something. When the other one is gone,
+  nobody keeps a hand in the air.
+- `places` is where they'd stand best. The game walks them there. They also hold it from where they
+  are, only a hand on an arm needs them that close.
+- Full hands stay where they are, and arms fold only when somebody stands still. Asleep, nobody looks.
+- Two on a bench sit at the model's own `seat` spots, with `doing: "sit"` and `seat: 0.42`, both
+  holding `friend`.
+- **Mouths are off** (`Stances.has_mouths`): the art bible has none, and Graeson decides about it.
+
+`stances.json` is explained at the top of `stances.gd`. The command for the movements checks stances
+too: nothing jumps, heads aren't in each other, the hand lies on the arm, and nothing stays behind.
 
 ## An open fire
 
