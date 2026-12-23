@@ -41,7 +41,7 @@
         "minLength": 1,
         "maxLength": 40
       },
-      "description": "other names for places as long as this start needs them, like \"The campfire\" for `well` until there's water there"
+      "description": "other names for places in this start, for good, like \"The campfire\" for `well`, where the village meets"
     },
     "stock": {
       "type": "object",
