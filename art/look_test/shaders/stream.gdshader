@@ -70,8 +70,8 @@ void fragment() {
 	float slow = noise3(vec3(across, UV.y * 0.30 - TIME * 0.42, 1.0 + TIME * 0.05));
 	float quick = noise3(vec3(across * 1.7, UV.y * 1.05 - TIME * 1.9, 9.0));
 	water *= mix(1.0, mix(0.88, 1.10, smoothstep(0.35, 0.65, slow)), 1.0 - calm * 0.7);
-	float thread = noise3(vec3(across * 3.4, UV.y * 0.42 - TIME * 0.60, 21.0)) * 0.6 + noise3(vec3(across * 5.6 + 4.0, UV.y * 0.55 - TIME * 0.95, 33.0)) * 0.4;
-	thread = smoothstep(0.66, 0.74, thread);
+	float thread = noise3(vec3(across * 3.0, UV.y * 0.75 - TIME * 1.05, 21.0)) * 0.6 + noise3(vec3(across * 4.7 + 4.0, UV.y * 1.10 - TIME * 1.75, 33.0)) * 0.4;
+	thread = smoothstep(0.65, 0.73, thread);
 	water = mix(water, foam, thread * (0.20 + 0.32 * glitter) * (1.0 - calm));
 	// Where it falls it breaks and turns white.
 	float steep = smoothstep(0.10, 0.34, UV2.y);

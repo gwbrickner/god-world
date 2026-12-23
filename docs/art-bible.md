@@ -108,6 +108,7 @@ A tint over the whole scene, on top of any season. It's never a separate set of 
 - At most two kinds of small life at once, and about ten animals in view: bees in the morning and butterflies later, with birds by day, a fish that jumps early and late, fireflies on summer nights, nothing in the rain.
 - Butterflies and bees are bigger than real ones, but always smaller than a villager's head is wide.
 - The sea is one calm blue with thin light lines and a white edge of foam. The lines are as thin near the camera as a finger, and never blots. It has no mirror and no shine like glass.
+- A stream is clear, quick and lighter than the sea, with white threads, stones and a few reeds. A flood is still, brown and never deeper than the smallest child's waist. It shows the sky, and it comes and goes slowly.
 - Rain and feet leave something behind: puddles in the low spots, prints in snow and mud. Both fade slowly.
 
 ## What the god does

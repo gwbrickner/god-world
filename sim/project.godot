@@ -71,6 +71,10 @@ weather_color={
 "type": "color",
 "value": Color(1, 1, 1, 1)
 }
+sky_light={
+"type": "color",
+"value": Color(1, 1, 1, 1)
+}
 day_light={
 "type": "color",
 "value": Color(1, 1, 1, 1)

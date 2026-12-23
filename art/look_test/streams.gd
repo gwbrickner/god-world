@@ -5,7 +5,8 @@ extends RefCounted
 ## into the ground. StreamWater draws what's in them.
 ##
 ##   var streams := Streams.new(cells, 2.0, height_at, island_radius)
-##   heights = streams.dig(heights, points_to_a_side, metres_between_them)
+##   height = streams.dug(Vector2(x, z), height)   # for every point of the ground
+##   if streams.off(Vector2(x, z)) < 0.5: ...      # nothing grows here
 ##
 ## `cells` are the middles of the cells, and `height_at` says how high the ground is before
 ## anything is dug: height_at.call(x, z).
@@ -68,8 +69,8 @@ var lines: Array[Line] = []
 var _cell := 2.0
 var _height_at: Callable
 var _radius := 0.0
-## Square of one metre -> how far its middle is from the water's edge.
-var _near := {}
+## Square of one metre -> the pieces of the lines around it, each a line's number and a point's.
+var _near: Dictionary[Vector2i, Array] = {}
 
 
 func _init(cells: Array[Vector2], cell: float, height_at: Callable, radius: float) -> void:
@@ -85,67 +86,53 @@ func _init(cells: Array[Vector2], cell: float, height_at: Callable, radius: floa
 				if into == null or line.off(mouth) < into.off(mouth):
 					into = line
 		lines.append(_line(way[0], way[1], into))
-	for line in lines:
-		for i in line.points.size():
-			_remember(line.points[i], line.half[i])
+	for number in lines.size():
+		for i in lines[number].points.size() - 1:
+			_remember(number, i)
 
 
-## How far it is from there to the water's edge, below 0 in the water. INF for more than about
-## three metres. Nothing grows and nobody sits closer than 0.5.
+## How far it is from there to the water's edge, below 0 in the water. INF for more than two metres.
+## Nothing grows and nobody sits closer than 0.5.
 func off(at: Vector2) -> float:
-	return _near.get(Vector2i(at.floor()), INF)
+	var found := _closest(at)
+	return found[0] if found else INF
 
 
-## The same heights with the beds in them. They're row by row, `size` to a side and `apart` metres
-## from each other, with the middle at 0, 0.
-func dig(heights: PackedFloat32Array, size: int, apart: float) -> PackedFloat32Array:
-	var dug := heights.duplicate()
-	var middle := (size - 1) / 2.0
-	var closest := {}  # point -> [how far off the middle, bank, half]
-	for line in lines:
-		for i in line.points.size() - 1:
-			_look_around(line, i, size, apart, middle, closest)
-	for point: int in closest:
-		var near: Array = closest[point]
-		var beyond: float = near[0] - near[2]
-		var natural := heights[point]
-		var share := smoothstep(LEVEL_TO, BLENDS_TO, beyond)
-		var bed: float = DEEP * (1.0 - smoothstep(-0.35 * near[2], LEVEL_TO, beyond))
-		dug[point] = lerpf(near[1], natural, share) - bed
-	return dug
+## How high the ground is there with the beds in it, if it's `natural` without.
+func dug(at: Vector2, natural: float) -> float:
+	var found := _closest(at)
+	if not found or found[0] >= BLENDS_TO:
+		return natural
+	var beyond: float = found[0]
+	var bed := DEEP * (1.0 - smoothstep(-0.35 * found[2], LEVEL_TO, beyond))
+	return lerpf(found[1] + BANK, natural, smoothstep(LEVEL_TO, BLENDS_TO, beyond)) - bed
 
 
-func _look_around(
-	line: Line, i: int, size: int, apart: float, middle: float, closest: Dictionary
-) -> void:
-	var from := Vector2(line.points[i].x, line.points[i].z)
-	var to := Vector2(line.points[i + 1].x, line.points[i + 1].z)
-	var reach := line.half[i] + BLENDS_TO + STEP
-	var low := ((from - Vector2.ONE * reach) / apart + Vector2.ONE * middle).ceil()
-	var high := ((from + Vector2.ONE * reach) / apart + Vector2.ONE * middle).floor()
-	for row in range(maxi(int(low.y), 0), mini(int(high.y), size - 1) + 1):
-		for column in range(maxi(int(low.x), 0), mini(int(high.x), size - 1) + 1):
-			var at := (Vector2(column, row) - Vector2.ONE * middle) * apart
-			var on_line := Geometry2D.get_closest_point_to_segment(at, from, to)
-			var away := at.distance_to(on_line)
-			if away > line.half[i] + BLENDS_TO:
-				continue
-			var point := row * size + column
-			if point in closest and closest[point][0] - closest[point][2] <= away - line.half[i]:
-				continue
-			var share := from.distance_to(on_line) / STEP
-			var bank := lerpf(line.points[i].y, line.points[i + 1].y, share) + BANK
-			closest[point] = [away, bank, line.half[i]]
+## The water that's closest: how far off its edge is, how high it lies and half of how wide it is.
+## Empty when there's none near.
+func _closest(at: Vector2) -> Array:
+	var best := []
+	for piece: Vector2i in _near.get(Vector2i(at.floor()), []):
+		var line := lines[piece.x]
+		var from := line.points[piece.y]
+		var to := line.points[piece.y + 1]
+		var flat := Vector2(from.x, from.z)
+		var spot := Geometry2D.get_closest_point_to_segment(at, flat, Vector2(to.x, to.z))
+		var half := line.half[piece.y]
+		var away := at.distance_to(spot) - half
+		if not best or away < best[0]:
+			best = [away, lerpf(from.y, to.y, flat.distance_to(spot) / STEP), half]
+	return best
 
 
-func _remember(at: Vector3, half: float) -> void:
-	var here := Vector2(at.x, at.z)
-	for z in range(-4, 5):
-		for x in range(-4, 5):
-			var square := Vector2i(here.floor()) + Vector2i(x, z)
-			var away := (Vector2(square) + Vector2(0.5, 0.5)).distance_to(here) - half
-			if away < 3.0:
-				_near[square] = minf(_near.get(square, INF), away)
+func _remember(line: int, i: int) -> void:
+	var reach := Vector2.ONE * (BLENDS_TO + lines[line].half[i] + STEP)
+	var at := Vector2(lines[line].points[i].x, lines[line].points[i].z)
+	var low := Vector2i((at - reach).floor())
+	var high := Vector2i((at + reach).floor())
+	for z in range(low.y, high.y + 1):
+		for x in range(low.x, high.x + 1):
+			_near.get_or_add(Vector2i(x, z), []).append(Vector2i(line, i))
 
 
 ## The cells in the order the water takes: [the cells, whether it ends in the sea, whether in
@@ -190,6 +177,9 @@ func _trace(cells: Array[Vector2]) -> Array:
 			way.append(next[way[-1]])
 		var joins: bool = way[-1] in is_taken
 		if joins and way.size() - 1 < LEAST_CELLS:
+			continue
+		# The last cells of a stream can all lie at the sea. It runs out only once.
+		if way.size() == 1 and _beside(spring).any(func(at: Vector2) -> bool: return at in is_taken):
 			continue
 		for at in way:
 			is_taken[at] = true

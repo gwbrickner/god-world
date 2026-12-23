@@ -5,7 +5,7 @@ extends Node3D
 ##
 ##   add_child(flood)
 ##   flood.show_flood(cells, 2.0, height_at, at_once)  # the wet cells' middles. None when it's over
-##   flood.pass_time(minutes)     # with every tick, or with every frame: minutes of the game
+##   flood.pass_time(minutes, delta)  # with every frame: minutes of the game, and real seconds
 ##   flood.recolor()              # the season has changed
 ##
 ## `height_at` is the ground as it's drawn: height_at.call(x, z). `at_once` is for somebody who
@@ -16,11 +16,15 @@ extends Node3D
 const RISES_IN := 180.0
 const FALLS_IN := 300.0
 const LEAST_SECONDS := 4.0
-## How deep it gets, in metres. The tips of the grass still look out.
-const DEEP := 0.24
-## How far it goes down until nothing is left.
-const DROP := 0.55
+## How deep it gets, in metres. The tips of the grass still look out, and the smallest children
+## can wade through it.
+const DEEP := 0.21
+## How far it goes down until nothing is left, even in the deepest hollow.
+const DROP := 0.25
+## How far under the ground the surface goes where nothing is wet.
+const UNDER := 0.55
 ## It fills up hollows by this much more, and hides bumps by this much less.
+const FILLS := 0.04
 const LEVELS := 0.20
 ## How far around it looks for how high the land is, in metres.
 const AROUND := 3
@@ -55,10 +59,9 @@ func _init(palette: Palette, models: ModelSet) -> void:
 
 func recolor() -> void:
 	# The brown of clay that the rain has washed out, not the grey that mud and blue make.
-	var earth := _palette.color("path-dark").lerp(_palette.color("timber"), 0.35)
+	var earth := _palette.color("path-dark").lerp(_palette.color("timber"), 0.42)
 	_paint.set_shader_parameter("shallow", _palette.color("path-dark").lerp(earth, 0.35))
 	_paint.set_shader_parameter("deep", earth)
-	_paint.set_shader_parameter("sky", _palette.color("sky"))
 	_paint.set_shader_parameter("foam", _palette.color("path-light"))
 
 
@@ -78,10 +81,9 @@ func show_flood(
 	_show_risen()
 
 
-func pass_time(minutes: float) -> void:
+func pass_time(minutes: float, seconds: float) -> void:
 	if _sheet.mesh == null or _risen == float(_rises):
 		return
-	var seconds := get_process_delta_time()
 	var share := minf(minutes / (RISES_IN if _rises else FALLS_IN), seconds / LEAST_SECONDS)
 	_risen = move_toward(_risen, float(_rises), share)
 	_show_risen()
@@ -135,8 +137,8 @@ func _lay(cells: Array[Vector2], cell: float, height_at: Callable) -> void:
 	var depths := PackedFloat32Array()
 	depths.resize(ground.size())
 	for i in ground.size():
-		var more := clampf(level[i] / maxf(share[i], 0.001) - ground[i], -LEVELS, LEVELS)
-		depths[i] = DEEP + more - (1.0 - smoothstep(0.2, 0.9, soft[i])) * DROP
+		var more := clampf(level[i] / maxf(share[i], 0.001) - ground[i], -LEVELS, FILLS)
+		depths[i] = DEEP + more - (1.0 - smoothstep(0.2, 0.9, soft[i])) * UNDER
 	_sheet.mesh = _mesh(from, size, ground, depths, near)
 	_set_afloat(from, size, ground, depths)
 
