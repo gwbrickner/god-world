@@ -709,6 +709,23 @@
   "garland": {
     "kind": "prop"
   },
+  "door_garland": {
+    "kind": "prop",
+    "parts": [
+      "year_0",
+      "year_1",
+      "year_2",
+      "year_3",
+      "year_4",
+      "year_5",
+      "year_6",
+      "year_7",
+      "year_8",
+      "year_9",
+      "year_10"
+    ],
+    "hangs": true
+  },
   "string": {
     "kind": "prop"
   },

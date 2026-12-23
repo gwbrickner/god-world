@@ -69,10 +69,11 @@ func place(parent: Node3D, name: String, at: Vector3, turn := 0.0, size := 1.0) 
 
 
 ## One mesh of a model, painted, for drawing many of them at once. `paint` is the material for
-## all of it, when it isn't the model's own.
-func shared_mesh(name: String, paint := "") -> Mesh:
+## all of it, when it isn't the model's own. `part` is one mesh by its name, like `red_lod0`.
+func shared_mesh(name: String, paint := "", part := "") -> Mesh:
 	var scene: Node = (load("res://models/medieval/%s.glb" % name) as PackedScene).instantiate()
-	var mesh := (meshes(scene)[0] as MeshInstance3D).mesh.duplicate() as Mesh
+	var one: Node = scene.find_child(part, true, false) if part else meshes(scene)[0]
+	var mesh := (one as MeshInstance3D).mesh.duplicate() as Mesh
 	scene.free()
 	_paint(mesh, func(i: int, m: Material) -> void: mesh.surface_set_material(i, m))
 	if paint:
