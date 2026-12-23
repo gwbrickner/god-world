@@ -48,6 +48,7 @@ OVERHANG = 0.6
 MEADOW = ["grass", "grass_02", "grass_03", "ground_tuft", "fern", "fern_02", "roots", "roots_02", "moss", "moss_02"]
 FLOWERS = ["daisy", "poppy", "buttercup", "daisies", "poppies", "buttercups", "cornflowers", "yarrow"]
 LITTER = ["leaf_drift", "fallen_branch", "toadstools"]
+BROOK = ["reeds", "reeds_02", "brook_stones", "brook_stones_02"]
 ALIVE = ["butterfly", "sparrow", "bee", "fish_jumping"]
 # How many columns a UV counts in, whatever the palette has by now: COLUMNS in kit.py.
 COLUMNS = 180
@@ -123,7 +124,7 @@ def model(request) -> tuple[str, dict, Model]:
     return name, KNOWN[base_name(name)], Model(request.param)
 
 
-@pytest.mark.parametrize("name", MEADOW + FLOWERS + LITTER + ALIVE)
+@pytest.mark.parametrize("name", MEADOW + FLOWERS + LITTER + BROOK + ALIVE)
 def test_what_grows_is_drawn_in_one_go(name):
     made = Model(MODELS / f"{name}.glb")
     assert [len(made.primitives(mesh)) for mesh in made.meshes] == [1]
