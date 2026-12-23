@@ -1393,6 +1393,97 @@
             "turn": 25
           }
         ]
+      ],
+      [
+        "let_go",
+        3.9,
+        0.32,
+        [
+          {
+            "who": {
+              "trade": "",
+              "cut": "dress",
+              "hair": "hair_long",
+              "skin": 2,
+              "hair_colour": "hair_4",
+              "top": "clothes_cool",
+              "with": "none",
+              "doing": "watch_boats",
+              "start": 0,
+              "still": true,
+              "gesture": "let_go",
+              "gesture_at": 0.12
+            },
+            "at": [
+              -1.08,
+              0
+            ],
+            "turn": 35
+          },
+          {
+            "who": {
+              "trade": "",
+              "cut": "dress",
+              "hair": "hair_long",
+              "skin": 2,
+              "hair_colour": "hair_4",
+              "top": "clothes_cool",
+              "with": "none",
+              "doing": "watch_boats",
+              "start": 0,
+              "still": true,
+              "gesture": "let_go",
+              "gesture_at": 0.34
+            },
+            "at": [
+              -0.36,
+              0
+            ],
+            "turn": 35
+          },
+          {
+            "who": {
+              "trade": "",
+              "cut": "dress",
+              "hair": "hair_long",
+              "skin": 2,
+              "hair_colour": "hair_4",
+              "top": "clothes_cool",
+              "with": "none",
+              "doing": "watch_boats",
+              "start": 0,
+              "still": true,
+              "gesture": "let_go",
+              "gesture_at": 0.55
+            },
+            "at": [
+              0.36,
+              0
+            ],
+            "turn": 35
+          },
+          {
+            "who": {
+              "trade": "",
+              "cut": "dress",
+              "hair": "hair_long",
+              "skin": 2,
+              "hair_colour": "hair_4",
+              "top": "clothes_cool",
+              "with": "none",
+              "doing": "watch_boats",
+              "start": 0,
+              "still": true,
+              "gesture": "let_go",
+              "gesture_at": 0.7
+            },
+            "at": [
+              1.08,
+              0
+            ],
+            "turn": 35
+          }
+        ]
       ]
     ]
   ],

@@ -475,8 +475,8 @@ func _check_slopes(model: Node3D, body: String) -> void:
 		_people.moves.stand_on(model, grounds[on])
 		for doing: String in _people.moves.data:
 			var move: Dictionary = _people.moves.data[doing]
-			# Nobody kneels across a step: a bed or a sick person is on one level.
-			var kneels: bool = on == "a step" and doing in ["plant", "tend"]
+			# Nobody kneels across a step: a bed, a sick person or a shore is on one level.
+			var kneels: bool = on == "a step" and doing in ["plant", "tend", "watch_boats"]
 			if kneels or not move.get("stands", true):
 				continue
 			_people.moves.play(model, doing, body)
