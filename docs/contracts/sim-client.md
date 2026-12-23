@@ -199,4 +199,6 @@ Adding an optional field isn't a breaking change. Removing or renaming a field, 
 
 #331. After a power that changes the land, the sim sends the changed cells as `ground` at once and as they change, and not only at the end of the day. A cell that's water inland is a stream. A forest he planted is a place like the others. A power for a spot can have `reach` in `world_static`: how far around the spot it goes, in metres, so that the ring shows it.
 
+#532. A villager in a snapshot can have `beside`: who's near and matters most to them, as `friend`, `couple`, `rival` or `comforts`. The sim picks one, a mourner first, then a partner, a rival and a friend, so that clients only show it. `mourns` is there while they mourn, and `feels` (`trust` or `fear`) for those who feel a lot of it, for how they look up when the god does something near.
+
 #341, decision 0046. Each of a snapshot's `houses` can say whether its `hearth` and its `lamp` are lit. The client draws chimney smoke and lit windows from them.
