@@ -136,6 +136,26 @@ func test_what_they_carry_is_in_their_arms_and_nothing_else() -> void:
 	assert_true(_person().is_showing("axe"))
 
 
+func test_the_old_keep_the_hat_of_their_trade_but_not_its_tool() -> void:
+	_introduce({"tom": {"body": "elder"}, "ana": {"body": "adult"}})
+	_snapshot({"trade": "fisher", "doing": "walk"}, {"trade": "fisher", "doing": "walk"})
+	_wait(0.1)
+	for i in 3:
+		var there := {"trade": "fisher", "doing": "walk", "x": 9.0 + i, "z": 5.0}
+		_snapshot(there, there.merged({"z": -5.0}, true))
+		_wait(0.3)
+	var people: Object = _person()._people
+	var trade: Dictionary = people.data["trades"]["fisher"]
+	var old := _person()._parts_for("walk")
+	assert_has(old, trade["hat"])
+	assert_has(old, "stick")
+	assert_does_not_have(old, trade["tool"])
+	assert_has(_person("ana")._parts_for("walk"), trade["tool"], "whoever still works has it")
+	for word: String in people.moves.data:
+		if people.moves.data[word].get("with", "") != trade["tool"]:
+			assert_does_not_have(_person()._parts_for(word), trade["tool"], word)
+
+
 func test_nobody_is_drawn_who_is_inside() -> void:
 	_introduce()
 	_snapshot({"inside": true, "place": "house"})

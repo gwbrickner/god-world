@@ -46,7 +46,7 @@ const TALK := "talk"
 const SLEEP := "sleep"
 const SIT := "sit"
 const LOOK_UP := "look_up"
-const LOOKS_UP_FOR := 4.0
+const LOOK_UP_LONG := "look_up_long"  # the same, for as long as there's something to see
 const MOURN := "mourn"
 ## So many minutes before a wedding the couple and the guests set off.
 const SETS_OFF := 15
@@ -164,15 +164,17 @@ func release(id: String) -> Person:
 	return person
 
 
-## Whoever stands so near turns there and looks up.
-func look_up_at(spot: Vector3, near: float) -> void:
+## Whoever stands so near turns there and looks up for so many seconds.
+func look_up_at(spot: Vector3, near: float, seconds: float) -> void:
+	var gestures := _library.people().gestures
+	gestures.data[LOOK_UP_LONG] = Company.lasting(gestures.data[LOOK_UP], seconds)
 	for id in bodies:
 		var pose := _poses[id]
 		var is_awake := _model.villagers[id].doing != SLEEP
 		if is_awake and pose.speed == 0.0 and pose.feet.distance_to(spot) < near:
 			pose.looks_at = Vector2(spot.x, spot.z)
-			pose.looks_for = LOOKS_UP_FOR
-			pose.reaction = LOOK_UP
+			pose.looks_for = seconds
+			pose.reaction = LOOK_UP_LONG
 			pose.reacts_in = randf() * Company.NOTICES_AFTER
 
 

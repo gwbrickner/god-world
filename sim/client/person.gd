@@ -312,14 +312,14 @@ func _play(word: String, item: String) -> void:
 
 
 ## The parts they show. With an item in their arms there's nothing in their hands, and an old
-## person without a trade walks with a stick.
+## person walks with a stick. They keep the hat of their trade, but not its tool.
 func _parts_for(word: String, item := "") -> Array[String]:
 	var now := _dressed.merged({"doing": word})
 	if not item.is_empty() and _has_model(item):
 		now["with"] = "none"
 	elif word in [CARRY, HOLD] and _has_water:
 		now["with"] = BUCKET
-	elif word == WALK and who["size"] == "elder" and who["trade"] not in _people.data["trades"]:
+	elif word == WALK and who["size"] == "elder":
 		now["with"] = "stick"
 	elif has_empty_hands:
 		now["with"] = "none"

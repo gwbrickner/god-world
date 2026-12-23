@@ -6,6 +6,7 @@ extends Node
 const Cozy := preload("res://client/cozy.gd")
 const Frames := preload("res://client/look/frames.gd")
 const IslandView := preload("res://client/island_view.gd")
+const Looks := preload("res://client/looks.gd")
 const Person := preload("res://client/person.gd")
 const Portrait := preload("res://client/look/portrait.gd")
 
@@ -38,7 +39,10 @@ func _fill(ring: Control, id: String) -> void:
 			_studio = Portrait.new(_view.palette())
 			add_child(_studio)
 		var kit := _view.kit()
-		var model := kit.place(_studio.stage, person.who.duplicate(), Vector3.ZERO)
+		var who := person.who.duplicate()
+		if who["size"] == Looks.ELDER:
+			who["with"] = "none"  # they no longer have the tool of their trade
+		var model := kit.place(_studio.stage, who, Vector3.ZERO)
 		var taken: Texture2D = await _studio.take(model, person.who["size"])
 		_faces[id] = taken
 	while id not in _faces:
