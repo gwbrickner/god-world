@@ -57,6 +57,7 @@ const TOGETHER := 2
 ## In a big village some find no gap. Then small ones come again, until there are so many things.
 const AGAIN: Array[int] = [1, 5, 2, 5, 1]
 const ENOUGH := 14
+const BIG_FROM := 4
 ## Half as wide as people need on their way.
 const WAY := 0.6
 ## Things of two groups keep this far from each other, so that one can walk around them.
@@ -73,7 +74,8 @@ static func lay_out(world: String, ways: Array[Vector2], is_free: Callable, home
 	var numbers: Array = range(GROUPS.size()) + AGAIN
 	for turn_number in numbers.size():
 		var number: int = numbers[turn_number]
-		if turn_number >= GROUPS.size() and taken.size() >= ENOUGH:
+		var is_full := taken.size() >= ENOUGH or homes < BIG_FROM
+		if turn_number >= GROUPS.size() and is_full:
 			break
 		if homes < HOMES_FOR[number]:
 			continue
