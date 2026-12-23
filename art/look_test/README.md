@@ -440,6 +440,7 @@ colours of the two families, from the well to the houses round it and from house
 - **It finds the places itself:** where a roof is high enough, nothing's in the way, no string crosses
   another, and the flags hang over everybody's head. Where the ground is too high, a pole with a cloth
   holds the string up halfway, a step beside the path. Where that doesn't help, there's no string.
+- **Round a campfire** nothing is tied to the middle: the strings go round it from house to house.
 - `show_share(share)` is how many of them hang, so they can go up and come down one by one.
 - `WeddingFlags.garland(models, house, years)` hangs the garland round a married couple's door. It gets
   a few more leaves and flowers in every year, and comes farther down both sides, up to ten years. The
