@@ -113,12 +113,24 @@ func test_birds_sing_by_day_and_only_near_trees() -> void:
 	assert_eq(_playing(Sounds.NATURE).size(), 0, "asleep")
 
 
+func test_the_trees_are_only_counted_when_a_bird_sings() -> void:
+	_snapshot("sit")
+	var asked := []
+	var trees := func() -> Array:
+		asked.append(true)
+		return [Vector2(8.0, 0.0)]
+	_sounds._bird_in = 1.0
+	for i in 21:
+		_sounds.go(0.05, _model, _view._daylight.look, _view._camera.position, _view.bodies, trees)
+	assert_eq(asked.size(), 1)
+
+
 func test_in_fast_speed_only_wind_and_sea() -> void:
 	_snapshot("chop", {"speed": FAST})
 	_view._camera.position = Vector3(2.0, 3.0, 12.0)
 	_sounds._bird_in = 0.0
 	for i in 100:
-		var trees := [Vector2(8.0, 0.0)]
+		var trees := func() -> Array: return [Vector2(8.0, 0.0)]
 		_sounds.go(0.05, _model, _view._daylight.look, _view._camera.position, _view.bodies, trees)
 		_view._crowd.draw(0.05, _view._camera, {}, [])
 	assert_eq(_playing(Sounds.VILLAGE).size() + _playing(Sounds.NATURE).size(), 0)

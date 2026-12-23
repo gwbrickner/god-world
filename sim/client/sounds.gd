@@ -83,14 +83,15 @@ static func set_volume(bus: String, share: float) -> void:
 	AudioServer.set_bus_volume_db(i, linear_to_db(maxf(share, 0.001)))
 
 
-## Once a frame. `trees` is where birds can sit.
+## Once a frame. `trees` gives where birds can sit: () -> Array of Vector2. It's only asked when
+## one is about to sing.
 func go(
 	delta: float,
 	model: ViewModel,
 	look: Dictionary,
 	camera: Vector3,
 	bodies: Dictionary,
-	trees: Array
+	trees: Callable
 ) -> void:
 	if look.is_empty() or model.tick < 0:
 		return
@@ -107,7 +108,7 @@ func go(
 	_bird_in -= delta
 	if _bird_in <= 0.0:
 		_bird_in = _random.randf_range(BIRD_EVERY.x, BIRD_EVERY.y)
-		_sing(model, camera, trees)
+		_sing(model, camera, trees.call())
 
 
 ## How loud the wind is, in decibels: as strong as it blows, and stronger high up.

@@ -177,7 +177,7 @@ func _process(delta: float) -> void:
 	_crowd.draw(delta, _camera, place_shapes.merged(project_shapes), _model.graves)
 	_alive.puddles = _daylight.puddles
 	_alive.go(delta, _model, _daylight.look, _crowd.seen_at(), _crowd.sizes())
-	_sounds.go(delta, _model, _daylight.look, _camera.position, bodies, _plants.trees_at())
+	_sounds.go(delta, _model, _daylight.look, _camera.position, bodies, _plants.trees_at)
 	if is_inside_tree():
 		var is_on_panel := get_viewport().gui_get_hovered_control() != null
 		var mouse := Vector2.INF if is_on_panel else get_viewport().get_mouse_position()
