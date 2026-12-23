@@ -38,8 +38,8 @@
           "text": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 240,
-            "description": "as spoken"
+            "maxLength": 400,
+            "description": "at most 240 for what's said. A letter that the talk began with can be longer (#333)."
           },
           "tick": {
             "$ref": "../common.schema.json#/$defs/tick"
