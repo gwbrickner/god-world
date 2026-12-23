@@ -49,6 +49,8 @@ const FRAMES := {0: 1, 1: 2, 2: 4}
 ## Who they are, as in Looks.of().
 var who: Dictionary
 var is_seated := false
+## Whether the camera saw them in the last frame. Nobody else moves, to save the time.
+var is_seen := false
 ## Whether they show nothing of what they carry, and no tool.
 var has_empty_hands := false
 
@@ -265,7 +267,8 @@ func stand_on(ground: Callable) -> void:
 func advance(delta: float, distance: float) -> void:
 	_changed_for += delta
 	_waiting += delta
-	if distance == INF:
+	is_seen = distance != INF
+	if not is_seen:
 		return
 	_set_detail(0 if distance < NEAR else 1 if distance < FAR else 2)
 	_find_ground()
