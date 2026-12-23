@@ -161,7 +161,7 @@ func go(
 	if is_fast:
 		_moments.clear()
 		return
-	for blow: Array in _blows(camera, bodies):
+	for blow: Array in _blows(camera, bodies, delta):
 		_say(blow[1], blow[2], VILLAGE, HEARS)
 	_bird_in -= delta
 	if _bird_in <= 0.0:
@@ -223,7 +223,9 @@ static func has_passed(time: float, before: float, now: float) -> bool:
 
 ## Who strikes in this frame and is near enough to be heard: [how far, the sound, where], the
 ## nearest first.
-func _blows(camera: Vector3, bodies: Dictionary) -> Array:
+## Whoever works behind the camera isn't animated, but one hears them all the same: for them the
+## time goes on here.
+func _blows(camera: Vector3, bodies: Dictionary, delta := 0.0) -> Array:
 	var found := []
 	for id: String in _moments.keys():
 		if id not in bodies:
@@ -236,6 +238,8 @@ func _blows(camera: Vector3, bodies: Dictionary) -> Array:
 		var word := person.word()
 		var now := person.moment()
 		var before: Array = _moments.get(id, [])
+		if not person.is_seen and not before.is_empty() and before[0] == word:
+			now = fposmod(before[1] + delta / person.move_data(word)["seconds"], 1.0)
 		_moments[id] = [word, now]
 		var far := person.position.distance_to(camera)
 		if far > HEARS or before.is_empty() or before[0] != word:

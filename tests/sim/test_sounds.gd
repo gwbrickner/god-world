@@ -212,12 +212,15 @@ func test_no_weather_in_fast_speed() -> void:
 
 
 ## Which sounds somebody makes who does this for some seconds, and how many of them.
-func _work(doing: String, where: String, seconds: float) -> Dictionary:
-	_view._camera.position = Vector3(2.0, 3.0, 12.0)
+func _work(doing: String, where: String, seconds: float, is_behind := false) -> Dictionary:
 	_snapshot(doing, {"villagers": [_worker(doing, where)]})
+	# Only now: in the very first frame the camera arrives somewhere by itself.
+	_view._camera.look_at_from_position(
+		Vector3(2.0, 3.0, 12.0), Vector3(2.0, 1.0, 21.0 if is_behind else 3.0)
+	)
 	var found := {}
 	for i in int(seconds / 0.05):
-		for blow: Array in _sounds._blows(_view._camera.position, _view.bodies):
+		for blow: Array in _sounds._blows(_view._camera.position, _view.bodies, 0.05):
 			found[blow[1]] = found.get(blow[1], 0) + 1
 		_view._crowd.draw(0.05, _view._camera, {}, [])
 	return found
@@ -268,3 +271,15 @@ func test_gulls_cry_over_the_sea_by_day() -> void:
 	_playing(Sounds.NATURE)[0].stop()
 	_snapshot("sit", {"time_text": "summer day 5, year 1, 23:30"})
 	assert_false("gull" in _hear(60.0), "they sleep")
+
+
+func test_one_also_hears_who_works_behind_him() -> void:
+	var heard := _work("chop", "", 13.0, true)
+	assert_false(_view.bodies["mira"].is_seen)
+	assert_almost_eq(heard.get("axe", 0), 8, 1, "as many blows as in front of the camera")
+	_view._camera.look_at_from_position(Vector3(2.0, 3.0, 12.0), Vector3(2.0, 1.0, 3.0))
+	var blows := 0
+	for i in 60:
+		_view._crowd.draw(0.05, _view._camera, {}, [])
+		blows += _sounds._blows(_view._camera.position, _view.bodies, 0.05).size()
+	assert_between(blows, 1, 3, "turning round to them makes no extra ones")
