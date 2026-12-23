@@ -30,7 +30,7 @@ var _look: BigDay
 var _all: Node3D
 var _things: Array[Node3D] = []
 var _strings: Array[Node3D] = []
-var _middle := Vector3.ZERO
+var _tween: Tween
 
 
 ## `at_once` is for somebody who comes when it's all there already. `turn` is in degrees.
@@ -43,7 +43,6 @@ func _init(
 	at_once: bool
 ) -> void:
 	day = which
-	_middle = middle
 	_look = BigDay.new(library.model_set())
 	_all = _look.put_up(self, day, middle, height_at, turn)
 	var count: int = _look.data[day]["things"].size()
@@ -103,9 +102,13 @@ func places(couple: Array, guests: Array) -> Dictionary:
 
 func _stand(thing: int, spot_name: String, doing: String) -> Workplaces.Stand:
 	# While they come up they're still small, so the spots are worked out from the whole ones.
-	var mark: Node3D = _things[thing].find_child(spot_name, true, false)
+	var mark := _things[thing].find_child(spot_name, true, false) as Node3D
 	var there := Transform3D(_things[thing].basis.orthonormalized(), _things[thing].position)
-	var place := _all.transform * there * mark.transform
+	var inside := Transform3D.IDENTITY
+	while mark != _things[thing]:
+		inside = mark.transform * inside
+		mark = mark.get_parent()
+	var place := _all.transform * there * inside
 	var stand := Workplaces.Stand.new()
 	stand.at = Vector2(place.origin.x, place.origin.z)
 	stand.level = place.origin.y
@@ -124,13 +127,15 @@ func take_down(at_once: bool) -> void:
 
 
 func _grow(is_up: bool) -> void:
-	var tween := create_tween().set_parallel()
+	if _tween != null:
+		_tween.kill()
+	_tween = create_tween().set_parallel()
 	for i in _things.size():
 		var small := Vector3.ONE * 0.01
 		if is_up:
 			_things[i].scale = small
 		(
-			tween
+			_tween
 			. tween_property(_things[i], "scale", Vector3.ONE if is_up else small, RISES)
 			. set_trans(Tween.TRANS_BACK if is_up else Tween.TRANS_CUBIC)
 			. set_ease(Tween.EASE_OUT if is_up else Tween.EASE_IN)
@@ -140,9 +145,9 @@ func _grow(is_up: bool) -> void:
 	for string in _strings:
 		string.visible = false
 	if is_up:
-		tween.chain().tween_callback(_hang_up)
+		_tween.chain().tween_callback(_hang_up)
 	else:
-		tween.chain().tween_callback(queue_free)
+		_tween.chain().tween_callback(queue_free)
 
 
 func _hang_up() -> void:

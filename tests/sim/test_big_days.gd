@@ -46,6 +46,7 @@ func test_everybody_kneels_at_the_water_with_a_place_of_their_own() -> void:
 
 func test_the_boats_come_from_the_minutes_alone() -> void:
 	_evening(60)
+	_view._process(0.05)  # the boats come once people are drawn, for their colours
 	assert_eq(_boats()._boats.size(), 2)
 	_wait(1.0)
 	var there := _boats().place_of(0, 60.0)
@@ -55,6 +56,21 @@ func test_the_boats_come_from_the_minutes_alone() -> void:
 	var before := _boats()
 	_evening(62)
 	assert_eq(_boats(), before, "not laid out again")
+
+
+func test_they_kneel_at_their_places_before_the_first_boat() -> void:
+	_evening(-20)
+	_wait(6.0)
+	var before := [_flat("tom"), _flat("ana")]
+	assert_gt(before[0].distance_to(before[1]), 0.5)
+	assert_true(_boats()._boats.all(func(boat: Node3D) -> bool: return not boat.visible))
+	_evening(0)
+	_wait(3.0)
+	assert_eq([_flat("tom"), _flat("ana")], before, "nobody gets up again")
+	_evening(1)
+	_wait(12.0)
+	assert_true(_boats()._boats[0].visible, "a minute later it's on the water")
+	assert_eq([_flat("tom"), _flat("ana")], before)
 
 
 func test_they_never_jump_between_two_snapshots() -> void:
@@ -93,7 +109,7 @@ func _wedding(couple: Array, more := {}) -> void:
 func test_a_wedding_has_an_arch_with_the_couple_under_it() -> void:
 	_introduce({}, [WELL.merged({"provides": []})])
 	_wedding(["tom", "ana"])
-	_wait(6.0)
+	_wait(9.0)
 	var feast: Node3D = _view._big_days._feast
 	assert_not_null(feast)
 	assert_almost_eq(_flat("tom").distance_to(_flat("ana")), 0.54, 0.05, "side by side")
@@ -106,7 +122,7 @@ func test_a_wedding_has_an_arch_with_the_couple_under_it() -> void:
 func test_guests_sit_on_the_benches() -> void:
 	_introduce({}, [WELL.merged({"provides": []})])
 	_wedding(["old", "older"])
-	_wait(8.0)
+	_wait(16.0)
 	for id: String in ["tom", "ana"]:
 		assert_eq(_person(id).word(), "sit", id)
 		var up: float = (
@@ -128,6 +144,36 @@ func test_nothing_comes_out_where_there_is_no_room() -> void:
 	_view._process(0.05)
 	_wedding(["tom", "ana"])
 	assert_null(_view._big_days._feast)
+
+
+func test_it_comes_up_softly_for_whoever_is_there_already() -> void:
+	_introduce({}, [WELL.merged({"provides": []})])
+	_snapshot({})
+	_wait(0.2)
+	_wedding(["tom", "ana"])
+	var feast: Node3D = _view._big_days._feast
+	assert_lt(feast._things[0].scale.x, 0.5)
+	assert_false(feast._strings[0].visible)
+	for i in 20:
+		feast._tween.custom_step(0.5)
+	assert_almost_eq(feast._things[0].scale, Vector3.ONE, Vector3.ONE * 0.01)
+	assert_true(feast._strings[0].visible, "garlands hang on what stands")
+
+
+func test_nobody_brings_a_basket_to_a_funeral() -> void:
+	var with_food := {"doing": "carry", "carrying": "food", "trade": "fisher"}
+	_snapshot(with_food)
+	_wait(0.5)
+	assert_eq(_person().item(), "food")
+	var funeral := {"funeral": {"villager_id": "old", "until_tick": 99}}
+	_snapshot(with_food.merged({"x": 9.0}, true), {}, funeral)
+	_wait(0.5)
+	assert_eq(_person().item(), "")
+	assert_ne(_person().word(), "carry")
+	assert_true(_person().has_empty_hands)
+	_snapshot(with_food.merged({"doing": "chop"}, true), {}, funeral)
+	_wait(0.5)
+	assert_false(_person().has_empty_hands, "whoever works meanwhile needs their tools")
 
 
 func test_after_the_wedding_everything_goes_away() -> void:

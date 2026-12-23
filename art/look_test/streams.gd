@@ -26,6 +26,8 @@ const BLENDS_TO := 2.0
 const STEP := 0.5
 ## A side arm of fewer cells is only a corner that the way cut.
 const LEAST_CELLS := 2
+## Less of a difference than this between two heights, in metres, is level.
+const LEVEL := 0.05
 ## How far it runs on into the sea, and how low the shore gets there.
 const INTO_SEA: Array[float] = [1.2, 2.6, 4.2, 6.0]
 const WANDERS := 0.75
@@ -41,6 +43,10 @@ class Line:
 	var ends_in_sea := false
 	## The stream that it runs into, if there is one.
 	var into: Line
+
+	## Whether a hill cuts it off from the sea: then it runs into a pool.
+	func is_cut_off() -> bool:
+		return not ends_in_sea and into == null
 
 	## How far that is from the water's edge, below 0 in the water.
 	func off(at: Vector2) -> float:
@@ -148,10 +154,12 @@ func _trace(cells: Array[Vector2]) -> Array:
 		cost[at] = 0.0
 	while not left.is_empty():
 		if left.keys().all(func(at: Vector2) -> bool: return at not in cost):
-			# Cut off from the sea, by a hill on top of it. It ends where it's lowest.
+			# Cut off from the sea, by a hill on top of it. It ends where it's lowest, and closest
+			# to the sea where it's level.
 			var lowest: Vector2 = left.keys()[0]
 			for at: Vector2 in left:
-				if _height(at) < _height(lowest):
+				var lower := _height(lowest) - _height(at)
+				if lower > LEVEL or (lower > -LEVEL and at.length() > lowest.length()):
 					lowest = at
 			cost[lowest] = 0.0
 		var here := Vector2.INF
@@ -183,6 +191,9 @@ func _trace(cells: Array[Vector2]) -> Array:
 			way.size() == 1
 			and _beside(spring).any(func(at: Vector2) -> bool: return at in is_taken)
 		):
+			continue
+		# One cell that a hill has left over is no stream.
+		if way.size() < LEAST_CELLS and way[-1] not in ends:
 			continue
 		for at in way:
 			is_taken[at] = true
@@ -239,7 +250,9 @@ func _line(way: Array[Vector2], ends_in_sea: bool, into: Line) -> Line:
 			banks[i] = lerpf(banks[i], meets.y + BANK, share)
 	for i in flat.size():
 		line.points.append(Vector3(flat[i].x, banks[i] - BANK, flat[i].y))
-		line.half.append(_half(i * STEP, (flat.size() - 1) * STEP))
+		var whole := (flat.size() - 1) * STEP
+		var along := i * STEP
+		line.half.append(_half(minf(along, whole - along) if line.is_cut_off() else along, whole))
 	return line
 
 

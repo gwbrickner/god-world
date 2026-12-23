@@ -31,6 +31,9 @@
       </section>
       <nav class="row screens" aria-label="Screens">
         <button id="open-village" class="quiet" type="button" aria-pressed="true">Village</button>
+        <button id="open-letters" class="quiet" type="button" aria-pressed="false">
+          Letters <span id="letters-badge" class="badge" hidden></span>
+        </button>
         <button id="open-powers" class="quiet" type="button" aria-pressed="false">Powers</button>
         <button id="open-map" class="quiet" type="button" aria-pressed="false">Map</button>
         <button id="open-requests" class="quiet" type="button" aria-pressed="false">
@@ -50,6 +53,18 @@
           <p id="updates-text"></p>
           <button id="updates-switch" class="quiet" type="button"></button>
         </div>
+      </section>
+      <section id="talk-screen" aria-labelledby="talk-name" hidden>
+        <h1 id="talk-name"></h1>
+        <ul id="talk-lines" class="talk" aria-live="polite"></ul>
+        <p id="talk-writing" class="said villager is-writing" hidden></p>
+        <button id="talk-leave" class="quiet" type="button">Say goodbye</button>
+        <div id="talk-end"></div>
+      </section>
+      <section id="letters-screen" hidden>
+        <h1>Letters</h1>
+        <p id="no-letters" class="note empty" hidden>Nobody has written to you yet.</p>
+        <ul id="letters" class="cards"></ul>
       </section>
       <section id="powers-screen" hidden>
         <h1>Powers</h1>
