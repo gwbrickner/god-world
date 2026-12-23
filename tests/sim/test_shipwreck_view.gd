@@ -183,12 +183,12 @@ func test_nothing_stands_around_until_the_second_house() -> void:
 	var homes := [{"place": "house_1", "beds": 4, "residents": ["tom"]}]
 	_places([FIRE, WRECK, _house(1, 14.0)])
 	_at("12:00", 1, {"houses": homes})
-	assert_eq(_view._square.get_child_count(), 0)
+	assert_eq(_view._surroundings.square.get_child_count(), 0)
 	for id: String in ["well", "house_1"]:
 		assert_null(_view.place_shapes[id].get_node_or_null("Yard"), id)
 	_places([FIRE, WRECK, _house(1, 14.0), _house(2, -14.0)])
 	_at("12:00", 2, {"houses": homes})
-	assert_gt(_view._square.get_child_count(), 0)
+	assert_gt(_view._surroundings.square.get_child_count(), 0)
 	assert_not_null(_view.place_shapes["house_1"].get_node_or_null("Yard"))
 
 

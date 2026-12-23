@@ -213,8 +213,8 @@ func test_things_around_a_house_and_the_well_go_up_and_down_with_the_land() -> v
 	var well := {"id": "well", "label": "The well", "x": 0.0, "z": 0.0, "radius": 2.0}
 	_show([well, _house("house_1", 30.0, 0.0)], {"villagers": [tom], "houses": homes}, who)
 	var yard: Node3D = _view.place_shapes["house_1"].get_node(Yard.YARD)
-	assert_gt(_view._square.get_child_count(), 3)
-	for around: Node3D in [yard, _view._square]:
+	assert_gt(_view._surroundings.square.get_child_count(), 3)
+	for around: Node3D in [yard, _view._surroundings.square]:
 		for mesh: MeshInstance3D in around.find_children("*", "MeshInstance3D", true, false):
 			assert_eq(mesh.get_instance_shader_parameter("follows_land"), 1.0, mesh.name)
 			assert_gte(mesh.extra_cull_margin, 4.0, "or it's gone at the edge of the picture")
