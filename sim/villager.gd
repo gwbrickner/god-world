@@ -2,6 +2,7 @@ extends "res://entity.gd"
 ## One villager: who they are, how they're doing and where they're going.
 
 const Entity := preload("res://entity.gd")
+const Trails := preload("res://trails.gd")
 
 var name := ""
 var family := ""
@@ -578,6 +579,7 @@ func _set_off(place_id: String, spot: Vector2, world: RefCounted) -> bool:
 	var path: PackedVector2Array = world.find_path(position, spot)
 	if path.is_empty():
 		return false
+	path = Trails.bend(position, path, world)
 	footing = world.ground.footing(position, path)
 	world.ground.tread(position, path)
 	place = ""
