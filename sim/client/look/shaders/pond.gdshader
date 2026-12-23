@@ -2,6 +2,7 @@ shader_type spatial;
 // Still water in a model: a pond with its wet bank. Each point knows how far it is from the water's
 // edge: COLOR.g is (metres + 0.7) / 1.4, and below 0.5 it's water (`pond` in models/nature.py).
 // The edge itself is drawn here, so it's never a line of corners. As in stream.gdshader.
+// The paint of its faces is the earth of its bank.
 render_mode specular_disabled;
 
 #include "paint.gdshaderinc"
@@ -11,9 +12,11 @@ render_mode specular_disabled;
 uniform vec3 shallow : source_color;
 uniform vec3 deep : source_color;
 uniform vec3 foam : source_color;
-uniform vec3 mud : source_color;
 uniform vec3 gravel : source_color;
+uniform sampler2D palette : filter_nearest, repeat_disable;
 
+// As in painted.gdshaderinc.
+const float COLUMNS = 180.0;
 const float DEEPEST = 0.7;
 const float EARTH = 0.44;
 // A ring spreads from somewhere in each square of so many metres, once in so many seconds.
@@ -70,6 +73,7 @@ void fragment() {
 	float calm = smoothstep(18.0, 60.0, away);
 
 	// Earth, wet and dark by the water, with gravel in it.
+	vec3 mud = texelFetch(palette, ivec2(int(UV.x * COLUMNS), 0), 0).rgb;
 	vec3 earth = mix(mud, gravel, pebbles(at) * 0.8 * (1.0 - calm));
 	earth *= mix(0.62, 0.94, smoothstep(0.0, 0.30, off));
 	earth = brushed(earth, stroke, 0.10);
