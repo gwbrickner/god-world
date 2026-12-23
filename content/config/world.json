@@ -325,7 +325,7 @@
     "hearth_per_hour": 25,
     "too_cold": 25,
     "warm_again": 60,
-    "hours_per_wood": 2,
+    "hours_per_wood": 4,
     "tired_per_hour": 0.02,
     "sick_factor": 2,
     "weak_sick_factor": 3,
