@@ -151,6 +151,10 @@
       "type": "string",
       "pattern": "^res://",
       "description": "3D model; until phase 9 the client draws a box"
+    },
+    "only_rebuilt": {
+      "const": true,
+      "description": "#535: nobody can build it on free ground, neither the villagers nor by a command. A family's home becomes it. Left out otherwise."
     }
   }
 }

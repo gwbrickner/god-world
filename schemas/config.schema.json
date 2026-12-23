@@ -69,7 +69,8 @@
     "punishment",
     "terraform",
     "chat",
-    "letters"
+    "letters",
+    "rebuilding"
   ],
   "properties": {
     "id": {
@@ -3966,6 +3967,88 @@
           "type": "integer",
           "minimum": 3,
           "maximum": 16
+        }
+      }
+    },
+    "rebuilding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "on",
+        "most_at_once",
+        "wealth_from",
+        "wish_from",
+        "costs",
+        "hours",
+        "grand_from",
+        "decay_days"
+      ],
+      "description": "#535, decision 0060: families rebuild their homes one by one, by rule and never by themselves when an era begins. All numbers are placeholders.",
+      "properties": {
+        "on": {
+          "type": "boolean"
+        },
+        "most_at_once": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 20,
+          "description": "families that rebuild at the same time"
+        },
+        "wealth_from": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000,
+          "description": "what a home owns, in points of `wealth`, from which a family can afford it"
+        },
+        "wish_from": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "a family begins when the one of them who wants it most is at least here: the average of driven and curious, less the older they are"
+        },
+        "costs": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000
+            },
+            "propertyNames": {
+              "pattern": "^[a-z][a-z0-9_]*$"
+            }
+          },
+          "minProperties": 1,
+          "propertyNames": {
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "description": "building id it becomes -> item -> count, from the stores"
+        },
+        "hours": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number",
+            "minimum": 0.5,
+            "maximum": 1000
+          },
+          "minProperties": 1,
+          "propertyNames": {
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "description": "building id it becomes -> builder-hours in all"
+        },
+        "grand_from": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 100,
+          "description": "how many times the middle home's wealth, for a grand house"
+        },
+        "decay_days": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000,
+          "description": "how long an empty home takes to become a ruin"
         }
       }
     }
