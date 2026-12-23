@@ -108,6 +108,27 @@ func test_a_village_with_a_rack_still_wants_jars() -> void:
 	assert_eq(wants.call(), ["clay_jars"])
 
 
+## In Graeson's village a new field won every morning, while 5 % of the food rotted each day.
+func test_a_rack_comes_before_yet_another_field() -> void:
+	_stock("food", 30)
+	var needs := func() -> Array:
+		return VillageNeeds.find(["field", "drying_rack", "clay_jars"], _world).map(
+			func(need: Dictionary) -> String: return need["building"]
+		)
+	var field := Construction.kind("field")
+	var fields := func() -> int: return _built("field").size()
+	assert_eq(needs.call()[0], "field", "the first fields come before everything")
+	while fields.call() * 2 < 8:
+		Construction.begin("field", Construction.find_site("field", null, _world), _world).finish(
+			field["place"]
+		)
+	assert_eq(needs.call(), ["drying_rack", "clay_jars", "field"])
+	Construction.begin("drying_rack", Vector2(25, 25), _world).finish(
+		Construction.kind("drying_rack")["place"]
+	)
+	assert_eq(needs.call(), ["field", "clay_jars"], "and then it's fields again")
+
+
 func test_it_is_kept_in_a_save() -> void:
 	_world.self_build.wanted.assign(["clay_jars"])
 	var store := SaveStore.new("user://test_wanted")
