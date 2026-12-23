@@ -40,6 +40,7 @@ const POINTS_TO := 500.0
 const POINTS_STEP := 0.6
 ## What's at least this high hides what lies behind it.
 const HIDES_FROM := 1.6
+const CROWN := 1.6  # half of how wide a tree is
 const GRAVE := Vector3(0.6, ViewModel.GRAVE_HEIGHT, 0.2)
 
 ## How far away shadows are drawn, in metres, for a camera at these two heights.
@@ -133,6 +134,7 @@ func _init(model: ViewModel) -> void:
 func _ready() -> void:
 	gifts.fell.connect(react_to)
 	_camera.ground = _model.hills.height_at
+	_big_days.in_the_way = _boxes_for_flags
 	_camera.under = _under
 	viewpoint = Viewpoint.new(_camera, _model, _high_boxes, _all_trees, _plants.trees_at)
 	for node: Node in [
@@ -163,8 +165,9 @@ func _process(delta: float) -> void:
 		_draw_projects()
 	if _drawn_worn_version != _model.worn.version or has_new_places:
 		_mark_ground()
-	if _drawn_graves != _model.graves:
-		_drawn_graves = _model.graves
+	var graves := _graves_with_a_stone()
+	if _drawn_graves != graves:
+		_drawn_graves = graves
 		_draw_graves()
 	if _drawn_snapshot_version != _model.snapshot_version or has_new_places:
 		_drawn_snapshot_version = _model.snapshot_version
@@ -177,7 +180,8 @@ func _process(delta: float) -> void:
 	_camera.stay_inside()
 	_plants.follow(_camera)
 	fit_shadows(_daylight.sun(), _camera.position.y)
-	_big_days.go(_model, _crowd)
+	_big_days.go(_model, _crowd, place_shapes)
+	_make_room_for_a_feast()
 	_crowd.draw(delta, _camera, place_shapes.merged(project_shapes), _model.graves)
 	_alive.puddles = _daylight.puddles
 	_alive.go(delta, _model, _daylight.look, _crowd.seen_at(), _crowd.sizes())
@@ -193,6 +197,15 @@ func _high_boxes() -> Array[AABB]:
 	for shape: Node3D in place_shapes.values() + project_shapes.values():
 		if shape is not Forest and box_of(shape).size.y > HIDES_FROM:
 			found.append(box_of(shape))
+	return found
+
+
+## What a string of flags has to go around: everything high, and the trees with their crowns.
+func _boxes_for_flags() -> Array[AABB]:
+	var found := _high_boxes()
+	for tree: Vector2 in _all_trees():
+		var foot := _model.on_ground(tree)
+		found.append(AABB(foot - Vector3(CROWN, 0.0, CROWN), Vector3(CROWN, 3.0, CROWN) * 2.0))
 	return found
 
 
@@ -450,6 +463,12 @@ func _can_be_seen(id: String) -> bool:
 func show_grave_text(pointed_at: String) -> void:
 	for id in grave_shapes:
 		grave_shapes[id].get_child(0).visible = id == pointed_at
+
+
+## While a funeral lasts there are only flowers and candles, and the stone stands afterwards.
+func _graves_with_a_stone() -> Array:
+	var buried: String = _model.funeral.get("villager_id", "")
+	return _model.graves.filter(func(grave: Dictionary) -> bool: return grave["id"] != buried)
 
 
 func _draw_graves() -> void:
@@ -761,6 +780,9 @@ func _plant() -> void:
 			Rect2(Vector2(shape.position.x, shape.position.z) - GRAVE_ROOM / 2.0, GRAVE_ROOM)
 		)
 	busy.append_array(_set_out_yards(busy, walls.values(), now[-2]))
+	_big_days.built = busy.slice(trodden.size())
+	_big_days.built.append_array(walls.values())
+	_big_days.knows_what_is_built = true
 	busy.append_array(_furnish_square(busy.slice(trodden.size()), walls.values()))
 	_plants.grow(walls, busy, fences, woods)
 	var built: Array[Rect2] = busy.slice(trodden.size())
@@ -822,6 +844,15 @@ func _furnish_square(built: Array[Rect2], walls: Array) -> Array[Rect2]:
 			var at := Square.spot_of(one, thing) + middle
 			taken.append(Rect2(at, Vector2.ZERO).grow(Square.room_of(one[0], thing)))
 	return taken
+
+
+## The arch and the benches of a wedding need the room, so what else stands there is put away.
+func _make_room_for_a_feast() -> void:
+	if _square == null:
+		return
+	for group: Node3D in _square.get_children():
+		var spot := _square.position + group.position
+		group.visible = not _big_days.covers(Vector2(spot.x, spot.z))
 
 
 ## Where people go in, or the middle of what has no door.

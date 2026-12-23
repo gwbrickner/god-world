@@ -95,12 +95,25 @@
       "cold"
     ]
   },
+  "well_marks": {
+    "kind": "prop",
+    "parts": [
+      "birth",
+      "wedding"
+    ]
+  },
   "well": {
     "kind": "place",
     "content": "places/well",
+    "parts": [
+      "body",
+      "rim"
+    ],
     "spots": [
       "work",
-      "light"
+      "light",
+      "groove",
+      "mark"
     ]
   },
   "waterhole": {
@@ -496,6 +509,9 @@
       2,
       3
     ]
+  },
+  "fresh_grave": {
+    "kind": "prop"
   },
   "monument": {
     "kind": "place",

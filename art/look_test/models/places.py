@@ -7,6 +7,7 @@ import math
 import sys
 from pathlib import Path
 
+import bmesh
 from mathutils import Matrix, Vector
 
 sys.path.insert(0, str(Path(__file__).parent))
@@ -34,6 +35,44 @@ def bucket(thing: kit.Building, at: Matrix, full: bool = True) -> None:
     thing.add(kit.tube(loop, [0.012] * 9, 5), "path-dark", at.copy(), lods=(0,))
 
 
+def rim_stone(place: kit.Building, paint: str, size, at: Matrix, is_grooved: bool) -> None:
+    """A flat stone with cuts across it, so that dips and a groove can be worn into it."""
+    tone = place.random.random()
+    half = size[0] / 2
+    fine = [half * x for x in (-0.6, -0.3, 0.0, 0.3, 0.6)]
+    if is_grooved:
+        fine = [half * -0.6, -0.045, -0.024, 0.0, 0.024, 0.045, half * 0.6]
+    for bevel, cuts, levels in ((0.05, fine, (0,)), (0.0, [0.0], (1, 2))):
+        stone = kit.rounded(size, bevel, 1.0)
+        for x in cuts:
+            shape = stone.verts[:] + stone.edges[:] + stone.faces[:]
+            bmesh.ops.bisect_plane(stone, geom=shape, plane_co=(x, 0, 0), plane_no=(1, 0, 0))
+        place.add(stone, paint, at.copy(), tone=tone, within=levels)
+
+
+def well_marks(folder: str) -> None:
+    """What is carved into the well, 7 cm high: a sprout for a birth and two rings for a wedding.
+    Their front is +y in here, so that they lie flat, and they're as deep as a chisel goes."""
+    signs = kit.Building("well_marks", seed=71, part="birth")
+
+    def line(points: list, thick: float = 0.0052) -> None:
+        way = [Vector((x, 0.0, y)) for x, y in points]
+        # Almost flat: a cut has no thickness, only a dark bottom.
+        flat = Matrix.Diagonal((1.0, 0.22, 1.0, 1.0))
+        signs.add(kit.tube(way, [thick] * len(way), 4), "stone-dark", flat, tone=0.0, lods=(0, 1, 2))
+
+    line([(0.0, -0.034), (0.002, -0.012), (-0.001, 0.010)])
+    for side in (-1, 1):
+        leaf = [(0.0, 0.002), (0.012, 0.022), (0.027, 0.031), (0.027, 0.014), (0.0, 0.002)]
+        line([(side * x, y) for x, y in leaf])
+    line([(-0.012, -0.034), (0.012, -0.034)])
+    signs.part("wedding")
+    for x, y in ((-0.012, -0.004), (0.012, 0.004)):
+        ring = [(x + 0.021 * math.cos(a), y + 0.021 * math.sin(a)) for a in (math.tau * i / 10 for i in range(11))]
+        line(ring)
+    signs.finish(folder, budget={"birth": (200, 120, 90), "wedding": (200, 120, 90)}, drop=(0.0, 0.0))
+
+
 def well(folder: str) -> None:
     """A ring of old stones with a windlass, a small thatched roof and a lantern."""
     place = kit.Building("well", seed=61)
@@ -48,7 +87,9 @@ def well(folder: str) -> None:
             far = radius + draw.uniform(-0.04, 0.05)
             at = Matrix.Rotation(math.radians(angle), 4, "Z") @ put(0, -far, -0.09, draw.uniform(-9, 9))
             place.box(draw.choice(["stone-light", "stone", "stone-dark"]), size, at, 0.045)
-    # The wall: three rows of rough stones and a flatter one on top.
+    # The wall: three rows of rough stones and a flatter one on top. That one is a part of its
+    # own, because the years wear it down (worn_well.gd).
+    faces = []
     for row in range(4):
         count, top = 12, row == 3
         for i in range(count):
@@ -58,7 +99,19 @@ def well(folder: str) -> None:
             at = Matrix.Rotation(math.radians(angle), 4, "Z")
             at = at @ put(0, -0.79 - draw.uniform(-0.02, 0.03), row * 0.215 - 0.02, draw.uniform(-3, 3))
             paint = "stone-light" if top else draw.choice(["stone", "stone", "stone-light", "stone-dark"])
+            if top:
+                place.part("rim")
+                rim_stone(place, paint, size, at, is_grooved=i == 0)
+                place.part("body")
+                if i == 0:
+                    place.spot("groove", at @ Vector((0, 0, size[2])), angle)
+                continue
             place.box(paint, size, at, 0.05)
+            turn = math.degrees(at.to_euler().z)
+            faces.append((-row, angle, at @ Vector((0, -size[1] / 2, size[2] / 2)), turn))
+    # Where a sign can be carved: stone after stone, the row that one sees best first.
+    for _, _, at, turn in sorted(faces, key=lambda face: (face[0], face[1])):
+        place.spot("mark", at, turn)
     place.add(kit.turned([(0.67, -0.02), (0.67, 0.40)], 20), "clothes_cool-dark", tone=0.3)
     for i in range(9):
         angle = draw.uniform(0, math.tau)
@@ -133,19 +186,47 @@ def well(folder: str) -> None:
     place.finish(folder, bend, budget=(12000, 3000, 800), drop=(0.03, 0.09))
 
 
-def mound(place: kit.Building) -> None:
+def mound(place: kit.Building, paint: str = "grass") -> None:
     """The bed of a grave, edged with small stones."""
     draw = place.random
     bed = kit.blob(1.0, 0.16, 0.06, 2, 2.0)
     for vert in bed.verts:
         vert.co.x *= 0.40
         vert.co.y = vert.co.y * 0.80 - 0.10
-    place.add(bed, "grass", lods=(0, 1, 2))
+    place.add(bed, paint, lods=(0, 1, 2))
     for i in range(16):
         angle = math.tau * (i + draw.uniform(-0.2, 0.2)) / 16
         at = put(0.47 * math.cos(angle), 0.88 * math.sin(angle) - 0.10, -0.02, math.degrees(angle))
         size = (0.13, draw.uniform(0.17, 0.25), draw.uniform(0.09, 0.14))
         place.box(draw.choice(["stone", "stone-light", "stone-dark"]), size, at, 0.035)
+
+
+def fresh_grave(folder: str) -> None:
+    """The grave while the funeral goes on: fresh earth and a spade, with no stone yet. The stones
+    round it are the ones that `grave` has, so only the grass and the stone come afterwards."""
+    place = kit.Building("fresh_grave", seed=111)
+    mound(place, "timber-dark")
+    draw = place.random
+    for i in range(26):
+        angle, far = draw.uniform(0, math.tau), math.sqrt(draw.random())
+        x, y = 0.33 * far * math.cos(angle), 0.70 * far * math.sin(angle) - 0.10
+        at = put(x, y, 0.155 * math.sqrt(1.0 - 0.8 * far * far), draw.uniform(0, 360))
+        clod = kit.blob(draw.uniform(0.035, 0.075), 0.65, 0.22, 1, i)
+        place.add(clod, draw.choice(["timber-dark", "timber", "timber-dark"]), at, lods=(0, 1) if i < 9 else (0,))
+    # What was left over lies beside it, and the spade stands in it.
+    heap = put(1.12, 0.12, -0.02, 20)
+    for i, (x, y, size) in enumerate(((0, 0, 0.24), (0.17, 0.10, 0.16), (-0.13, 0.13, 0.15), (0.05, -0.17, 0.13))):
+        place.add(kit.blob(size, 0.62, 0.14, 2, i * 3.0), "timber-dark", heap @ put(x, y, 0.02), lods=(0, 1, 2))
+    spade = heap @ put(0.02, 0.02, 0.05, 30) @ Matrix.Rotation(0.20, 4, "X")
+    place.box("stone-dark", (0.17, 0.03, 0.22), spade, 0.012, lods=(0, 1))
+    place.add(
+        kit.tube([spade @ Vector((0, 0, 0.18)), spade @ Vector((0, 0, 0.84))], [0.02, 0.017], 6),
+        "timber-light",
+        lods=(0, 1, 2),
+    )
+    grip = [spade @ Vector((-0.075, 0, 0.85)), spade @ Vector((0.075, 0, 0.85))]
+    place.add(kit.tube(grip, [0.019, 0.019], 6), "timber-light", lods=(0, 1))
+    place.finish(folder)
 
 
 def posy(place: kit.Building, at: Vector, count: int = 9) -> None:
@@ -500,6 +581,6 @@ def waterhole(folder: str) -> None:
 if __name__ == "__main__":
     into = kit.start()
     chosen = sys.argv[sys.argv.index("--") + 2 :]
-    for make in (well, graves, monument, open_fire, campfire, waterhole):
+    for make in (well, well_marks, graves, fresh_grave, monument, open_fire, campfire, waterhole):
         if not chosen or make.__name__ in chosen:
             make(into)
