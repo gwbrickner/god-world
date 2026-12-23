@@ -68,6 +68,7 @@ export function shownCommand(world) {
         id,
         text: commandText(command, isAnswered),
         canAnswer: command.status === "planned" && !isAnswered,
+        confirm: command.confirm ?? "Confirm", // what can't be undone says what happens
         canClose: OVER.includes(command.status),
       };
     }

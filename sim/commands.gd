@@ -111,7 +111,11 @@ func _on_brain_message(world: World, type: String, body: Dictionary) -> void:
 		return
 	_open[body["re"]].status = "planned"
 	_open[body["re"]].summary = body["summary"]
-	_tell(body["re"], "planned", {"summary": body["summary"]})
+	var said := {"summary": body["summary"]}
+	var confirm := TypedPowers.confirm_text(body.get("powers", []), world)
+	if not confirm.is_empty():
+		said["confirm"] = confirm
+	_tell(body["re"], "planned", said)
 
 
 func _on_orders(world: World, body: Dictionary) -> void:

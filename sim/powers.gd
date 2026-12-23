@@ -106,6 +106,11 @@ func describe() -> Array:
 	)
 
 
+## What the button says that uses it, with {name} in it, or "" for a harmless one.
+func confirm_text(id: String) -> String:
+	return _kinds.get(id, {}).get("confirm", "")
+
+
 ## Uses a power. `wish` is the body of a use_power message. Returns {done, text}: what happened,
 ## or why it couldn't.
 func use(wish: Dictionary, world: RefCounted) -> Dictionary:

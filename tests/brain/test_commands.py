@@ -435,7 +435,13 @@ POWERS = [
     | {"dangerous": False, "asks": ["text"]},
     {"id": "omen", "label": "Lights in the sky", "line": "Everyone sees them.", "needs": "nothing"}
     | {"dangerous": False, "asks": ["hour"]},
-    {"id": "strike", "label": "Strike down", "line": "They die.", "needs": "villager", "dangerous": True},
+    {
+        "id": "strike",
+        "label": "Strike down",
+        "line": "They die. Only as the last step.",
+        "needs": "villager",
+        "dangerous": True,
+    },
 ]
 
 

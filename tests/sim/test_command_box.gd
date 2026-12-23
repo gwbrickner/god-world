@@ -148,6 +148,21 @@ func test_a_plan_shows_in_both_clients_and_one_confirms() -> void:
 		assert_false(client.command_box.confirm.visible)
 
 
+## Something that can't be undone: the button says what, and Enter never presses it.
+func test_a_dangerous_plan_needs_a_click() -> void:
+	var box: Object = _clients[0].command_box
+	await _tell("planned", {"summary": "Strike down: Tom", "confirm": "Yes, Tom dies"})
+	assert_eq(box.confirm.text, "Yes, Tom dies")
+	assert_eq(box.confirm.focus_mode, Control.FOCUS_NONE)
+	box.submit("")
+	for i in 5:
+		await get_tree().process_frame
+	assert_eq(_answers, [])
+	assert_true(box.confirm.visible, "it still waits")
+	await _tell("planned", {"summary": SUMMARY})
+	assert_eq(box.confirm.text, "Confirm")
+
+
 func test_cancelling() -> void:
 	await _tell("planned", {"summary": SUMMARY})
 	_clients[0].command_box.cancel.pressed.emit()

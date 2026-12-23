@@ -6,10 +6,15 @@ extends RefCounted
 const Construction := preload("res://construction.gd")
 const Farming := preload("res://farming.gd")
 const Place := preload("res://place.gd")
+const Villager := preload("res://villager.gd")
+const Wording := preload("res://wording.gd")
 
 const SPOT := "spot"
 const PLACE := "place"
 const SITE := "site"
+
+## Several that can't be undone, in one command.
+const ALL_OF_IT := "Yes, all of it, for good"
 
 ## Beside a place: so many ways to go, and so far from its edge at first and at most, in metres.
 const WAYS := 16
@@ -46,6 +51,18 @@ static func _places_for(power: Dictionary, world: RefCounted) -> Array:
 	return Construction.sites(world) if power.get("on", "") == SITE else Farming.fields(world)
 
 
+## What the button says that confirms these, or "" when nothing in it is dangerous.
+static func confirm_text(wishes: Array, world: RefCounted) -> String:
+	var texts := PackedStringArray()
+	for wish: Dictionary in wishes:
+		var text: String = world.powers.confirm_text(wish["power"])
+		var whom := world.entities.get(wish.get("target", "")) as Villager
+		if not text.is_empty():
+			var name := "somebody" if whom == null else Wording.name_of(whom, world)
+			texts.append(text.replace("{name}", name))
+	return ALL_OF_IT if texts.size() > 1 else "".join(texts)
+
+
 ## Uses one of god_orders' `powers`. Returns "" or why it couldn't.
 static func use(wish: Dictionary, world: RefCounted) -> String:
 	var kind := {}
@@ -69,9 +86,7 @@ static func use(wish: Dictionary, world: RefCounted) -> String:
 
 ## At the nearest spot beside a place where it works, on the side of the village first. `reach` is
 ## how far the power goes, so that a hill has room.
-static func _use_beside(
-	beside: Place, tap: Dictionary, reach: float, world: RefCounted
-) -> String:
+static func _use_beside(beside: Place, tap: Dictionary, reach: float, world: RefCounted) -> String:
 	var why_not := ""
 	var inward := (-beside.position).angle() if beside.position != Vector2.ZERO else 0.0
 	var off := NEAREST + reach

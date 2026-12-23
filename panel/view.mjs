@@ -36,6 +36,7 @@ function showCommand(command) {
   if (command === null) return;
   write(find("plan-text"), command.text);
   find("plan-answers").hidden = !command.canAnswer;
+  write(find("confirm"), command.confirm);
   find("close").hidden = !command.canClose;
 }
 

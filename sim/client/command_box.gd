@@ -89,6 +89,7 @@ func show_commands(model: ViewModel) -> void:
 	_text.text = _text_for(command, is_answered)
 	_text.visible = not command.is_empty()
 	confirm.visible = status == "planned" and not is_answered
+	confirm.text = command.get("confirm", "Confirm")
 	cancel.visible = confirm.visible
 	close.visible = status in ["failed", "carried_out"]
 	say.visible = input.visible

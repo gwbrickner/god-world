@@ -66,10 +66,22 @@ func test_the_others_do_the_same_as_a_tap() -> void:
 	assert_eq(TypedPowers.use(dream, _world), "")
 	assert_eq(tom.dream, "a boat")
 	assert_eq(TypedPowers.use({"power": "bring_rain", "target": null}, _world), "")
-	_world.step()
+	for i in 90:
+		_world.step()
 	assert_eq(_world.weather.kind(), "rain")
 	assert_eq(TypedPowers.use({"power": "raise_land", "target": "forest_1"}, _world), "")
 	assert_eq(
 		TypedPowers.use({"power": "gift_wood", "target": "moon"}, _world), "There's no such place."
 	)
 	assert_eq(TypedPowers.use({"power": "flood"}, _world), "There's no such power.")
+
+
+func test_what_cannot_be_undone_says_so_on_the_button() -> void:
+	var strike := {"power": "strike", "target": "tom"}
+	assert_eq(TypedPowers.confirm_text([strike], _world), "Yes, Tom dies")
+	assert_eq(TypedPowers.confirm_text([{"power": "heal", "target": "tom"}], _world), "")
+	var both := [strike, {"power": "strike", "target": "ana"}]
+	assert_eq(TypedPowers.confirm_text(both, _world), "Yes, all of it, for good")
+	for id: String in ["warn", "sign", "hardship", "strike"]:
+		var is_dangerous: bool = _entry(id)["dangerous"]
+		assert_eq(_world.powers.confirm_text(id).is_empty(), not is_dangerous, id)

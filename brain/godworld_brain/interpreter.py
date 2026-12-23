@@ -132,11 +132,12 @@ class Interpreter:
         cannot = {"anyOf": [{"type": "null"}, {"type": "string", "minLength": 1, "maxLength": 160}]}
         orders = {"type": "array", "maxItems": MAX_ORDERS, "items": {"anyOf": options}}
         # In this order, so that the model settles what can't be done before it picks orders.
-        fields = {"cannot": cannot, "orders": orders}
-        if command.get("powers"):
-            kinds = [_power_schema(power, command) for power in command["powers"]]
-            fields["powers"] = {"type": "array", "maxItems": MAX_POWERS, "items": {"anyOf": kinds}}
-        return _object(fields)
+        if not command.get("powers"):
+            return _object({"cannot": cannot, "orders": orders})
+        kinds = [_power_schema(power, command) for power in command["powers"]]
+        powers = {"type": "array", "maxItems": MAX_POWERS, "items": {"anyOf": kinds}}
+        # And powers before orders: the other way round, it added an order for what a power does already.
+        return _object({"cannot": cannot, "powers": powers, "orders": orders})
 
     def _can_wait(self, action: str) -> bool:
         return action in self._orders and self._orders[action].can_wait
@@ -281,7 +282,8 @@ def _power_text(power: dict, command: dict) -> str:
         text += f', "{" ".join(power["text"].split())}"'
     if "hour" in power:
         text += f" at {power['hour']:02d}:00"
-    return f"{text}. {kind['line'].rstrip('.')}, and nothing can undo it" if kind["dangerous"] else text
+    what = kind["line"].split(". ")[0].rstrip(".")
+    return f"{text}. {what}, and nothing can undo it" if kind["dangerous"] else text
 
 
 def _together(orders: list[dict], command: dict) -> list[dict]:
