@@ -371,6 +371,12 @@ func heal(id: String) -> void:
 		_god_looks.bless(shape, box_of(shape))
 
 
+## He did something there, and those who feel a lot about him show it.
+func react_to(spot: Vector3) -> void:
+	if spot.is_finite() and not _model.is_fast():
+		_crowd.react_to(spot)
+
+
 ## The god has just used a power over the sky: the weather that comes now is his.
 func expect_his_weather() -> void:
 	_daylight.expect_his_weather()
@@ -742,6 +748,7 @@ func _plant() -> void:
 	busy.append_array(_set_out_yards(busy, walls.values(), now[-2]))
 	_big_days.built = busy.slice(trodden.size())
 	_big_days.built.append_array(walls.values())
+	_big_days.knows_what_is_built = true
 	busy.append_array(_furnish_square(busy.slice(trodden.size()), walls.values()))
 	_plants.grow(walls, busy, fences, woods)
 	var built: Array[Rect2] = busy.slice(trodden.size())

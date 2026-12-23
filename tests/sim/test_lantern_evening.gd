@@ -42,6 +42,11 @@ func test_who_was_there_sets_a_boat_on_the_water_in_the_evening() -> void:
 	assert_does_not_have(_snapshot(), "funeral")
 	var by: Array = _world.lantern_boats.save_state()["by"]
 	assert_gt(by.size(), 3)
+	assert_does_not_have(_snapshot(), "lantern_boats", "not before the evening")
+	_until(20 * 60 + 16)
+	assert_eq(
+		_snapshot()["lantern_boats"]["since_tick"], _world.tick + 29, "they know their places"
+	)
 	_until(20 * 60 + 45)
 	var boats: Dictionary = _snapshot()["lantern_boats"]
 	assert_eq([boats["villager_id"], boats["since_tick"]], ["hanne", _world.tick])

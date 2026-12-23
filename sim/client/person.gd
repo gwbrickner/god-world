@@ -48,6 +48,8 @@ const FRAMES := {0: 1, 1: 2, 2: 4}
 ## Who they are, as in Looks.of().
 var who: Dictionary
 var is_seated := false
+## Whether they show nothing of what they carry, and no tool.
+var has_empty_hands := false
 
 var _dressed: Dictionary  # the same, in clothes for the weather
 
@@ -60,10 +62,12 @@ var _meshes: Array[Node]
 var _start: float
 var _word := ""
 var _item := ""
+var _came_empty := false
 var _seat := 0.0
 var _has_water := false
 var _hook: Node3D  # holds the item in their arms
 var _seen_gesture := ""
+var _stance := []  # the one they hold, and with whom
 var _paced := 0.0  # the speed that their steps are set to
 var _gait := WALK
 var _top_speeds := {}  # movement -> metres a second
@@ -105,6 +109,9 @@ func dress(season: String, weather: String) -> void:
 ## `doing` and `carrying` are the sim's words, "" for none, and `speed` is in metres a second.
 ## `seat` is how high they sit, for those who do.
 func act(doing: String, carrying: String, speed: float, seat := 0.0) -> void:
+	if has_empty_hands:
+		carrying = ""
+		doing = WALK if doing == CARRY else doing
 	var is_moving := speed > 0.0
 	var has_load := not carrying.is_empty() or doing == CARRY
 	var word := doing
@@ -114,8 +121,9 @@ func act(doing: String, carrying: String, speed: float, seat := 0.0) -> void:
 		word = HOLD if has_load else Moves.QUIET
 	word = _people.moves.known(word)
 	var item := carrying if word in [CARRY, HOLD] else ""
-	if word != _word or item != _item:
+	if word != _word or item != _item or has_empty_hands != _came_empty:
 		_seat = seat
+		_came_empty = has_empty_hands
 		_play(word, item)
 		_paced = 0.0
 	if is_moving and absf(speed - _paced) > _paced * SAME_PACE:
@@ -128,7 +136,7 @@ func act(doing: String, carrying: String, speed: float, seat := 0.0) -> void:
 func set_gait(doing: String, carrying: String, may_run: bool) -> float:
 	var can_run: bool = RUN in _people.moves.data and who["size"] != "elder"
 	_gait = RUN if may_run and can_run else WALK
-	if not carrying.is_empty() or doing == CARRY:
+	if not has_empty_hands and (not carrying.is_empty() or doing == CARRY):
 		return _top_speed(CARRY)
 	return _top_speed(_own_walk(doing))
 
@@ -159,6 +167,26 @@ func gesture(word: String, other: Person = null) -> void:
 
 func stop_gesture() -> void:
 	_people.gestures.stop(_body)
+
+
+## How they stand with somebody for as long as it's so, on top of what they do. "" lets go of it.
+func hold(stance: String, other: Person = null) -> void:
+	var now := [stance, other]
+	if now != _stance:
+		_stance = now
+		_people.stances.hold(_body, stance, null if other == null else other._body)
+
+
+## For two people who hold a stance: how far from each other, in metres, and how far each turns
+## from the other one's face, in radians.
+func together(stance: String, other: Person) -> Array[float]:
+	var open: float = _people.stances.data[stance].get("turn", 0.0)
+	return [_people.stances.apart(stance, _body, other._body), deg_to_rad(open)]
+
+
+## Once, because of something that happened, and not because the sim says so.
+func react(gesture_word: String) -> void:
+	_people.gestures.play(_body, gesture_word, who["size"])
 
 
 func takes_two(word: String) -> bool:
@@ -261,6 +289,8 @@ func _parts_for(word: String, item := "") -> Array[String]:
 		now["with"] = BUCKET
 	elif word == WALK and who["size"] == "elder" and who["trade"] not in _people.data["trades"]:
 		now["with"] = "stick"
+	elif has_empty_hands:
+		now["with"] = "none"
 	return _people.parts(now)
 
 

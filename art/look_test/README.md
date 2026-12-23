@@ -307,6 +307,8 @@ flood.pass_time(minutes, delta)                                    # with every 
 
 - **A stream** is about 1.1 m wide at its spring and 1.9 m at the sea. It never runs uphill, wanders a
   little inside its cells, and a second one flows into it. The steeper it is, the whiter it gets.
+- **Where a hill cuts it off**, it ends in a small pool, and goes on from a new spring on the other side. A
+  single cell between two hills isn't drawn.
 - **Its bed is part of the ground.** Whoever stands on the dug ground wades, without anything else to do.
 - **A flood** follows the land, a hand or two deep, so that the smallest children can wade and the tips of
   the grass look out. It takes 3 hours of the game to rise and 5 to fall, and at least 4 seconds.

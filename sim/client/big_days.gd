@@ -30,13 +30,15 @@ const BANDS := {
 
 ## What's built on the island. Nothing comes out where something stands already.
 var built: Array[Rect2] = []
+## Whether that's known yet. In the first frame it isn't.
+var knows_what_is_built := false
 
 var _library: ModelLibrary
 var _boats: LanternBoats
 var _feast: Feast
 var _feast_for := []  # the day that it's for
 var _seated := []  # who has a place there
-var _visit := -1
+var _quiet_visit := -1  # the connection in which there was a day without anything
 var _drawn := []  # the evening that the boats are for, and the land that they were laid out on
 
 
@@ -50,7 +52,6 @@ func use_library(library: ModelLibrary) -> void:
 func go(model: ViewModel, crowd: Crowd) -> void:
 	_go_to_the_shore(model, crowd)
 	_celebrate(model, crowd)
-	_visit = model.visit
 
 
 ## Whether something at that spot would stand in the middle of a wedding.
@@ -64,11 +65,14 @@ func _celebrate(model: ViewModel, crowd: Crowd) -> void:
 		now = [Feast.WEDDING, model.wedding["place"], model.wedding["start_tick"]]
 	elif not model.funeral.is_empty():
 		now = [Feast.FUNERAL, model.funeral["villager_id"], model.funeral["until_tick"]]
-	if now != _feast_for and _library.people() != null:
+	if now.is_empty():
+		_quiet_visit = model.visit
+	var can_begin := knows_what_is_built and _library.people() != null
+	if now != _feast_for and (can_begin or now.is_empty()):
 		_feast_for = now
 		_seated = []
 		if _feast != null:
-			_feast.take_down(model.is_fast() or _visit != model.visit)
+			_feast.take_down(model.is_fast())
 			_feast = null
 			crowd.gather_at({})
 		if not now.is_empty():
@@ -95,7 +99,7 @@ func _put_up(day: String, where: String, model: ViewModel) -> void:
 		turn = Feast.turn_for(middle, _is_free.bind(model))
 		if is_nan(turn):
 			return  # it's a wedding all the same, just with nothing in anybody's way
-	var is_there_already := _visit != model.visit or model.is_fast()
+	var is_there_already := _quiet_visit != model.visit or model.is_fast()
 	var on_ground := model.on_ground(middle)
 	_feast = Feast.new(day, _library, on_ground, model.hills.height_at, turn, is_there_already)
 	add_child(_feast)
