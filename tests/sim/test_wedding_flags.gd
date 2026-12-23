@@ -140,3 +140,16 @@ func test_the_garland_hangs_at_the_door() -> void:
 		assert_between(top.y, 1.5, 2.0)
 		assert_lt(Vector2(top.x, top.z).length(), 0.6)
 	assert_null(WeddingFlags.garland(_models, _well, 3), "a well has no door")
+
+
+func test_no_string_is_tied_over_a_campfire() -> void:
+	_well.free()
+	_well = _models.place(_village, "campfire", Vector3.ZERO)
+	# The ground between them is a metre lower, so also a low string would be over every head.
+	var flags := _flags(_boxes(), func(_x: float, _z: float) -> float: return -1.0)
+	assert_gt(flags.strings.size(), 3, "from house to house")
+	for ends: Array in flags.strings:
+		var near := Geometry2D.get_closest_point_to_segment(
+			Vector2.ZERO, Vector2(ends[0].x, ends[0].z), Vector2(ends[1].x, ends[1].z)
+		)
+		assert_gt(near.length(), 1.5, "a string over the fire")

@@ -26,6 +26,9 @@ const AT_THE_WELL := 7
 const AROUND := 28.0
 ## The tips of the flags stay so high above the ground: over everybody's head.
 const HEAD_ROOM := 1.65
+## A village without a well has a campfire in its middle. That's lower than this, and nothing is
+## tied to it: the strings go round it from house to house.
+const LOWEST_WELL := 2.6
 ## How long and how far apart the flags are. They're bigger than at a festival, so that one sees
 ## them from above.
 const FLAG := 0.55
@@ -133,7 +136,9 @@ static func _find(
 	well: Node3D, houses: Array[Node3D], in_the_way: Array[AABB], height_at: Callable
 ) -> Array:
 	var middle := well.global_position
-	var near: Array[Node3D] = [well]
+	var near: Array[Node3D] = []
+	if ModelSet.box(well).end.y > LOWEST_WELL:
+		near.append(well)
 	for house in houses:
 		if house.global_position.distance_to(middle) < AROUND:
 			near.append(house)
@@ -142,7 +147,7 @@ static func _find(
 		for k in range(i + 1, near.size()):
 			var far := near[i].global_position.distance_to(near[k].global_position)
 			if far < LONGEST + 6.0:
-				pairs.append([mini(i, 1), far, i, k])
+				pairs.append([0 if near[i] == well else 1, far, i, k])
 	pairs.sort()
 	var found := []
 	var used := {}
