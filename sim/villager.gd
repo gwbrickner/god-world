@@ -206,6 +206,10 @@ var hours_cold := 0
 ## Strange things they found and kept, the newest last (tide.gd).
 var treasures: Array = []
 
+## The god talks with them (chats.gd). They stand still, and everything they were at waits as it is.
+## Not saved: after a restart they just go on.
+var is_listening := false
+
 ## The tick `position` was right at, while arrival_tick is set.
 var _position_tick := 0
 
@@ -235,6 +239,8 @@ func life_stage(stages: Dictionary) -> String:
 
 
 func step(world: RefCounted) -> void:
+	if is_listening:
+		return
 	if not reserved.is_empty() and world.tick >= reserved["until_tick"]:
 		reserved = {}
 	if arrival_tick == 0:
@@ -249,6 +255,8 @@ func step(world: RefCounted) -> void:
 ## world's detail level: step by step, or in one hop to the tick they'd arrive.
 ## Both use _walk(), so the two levels can't drift apart.
 func settle(world: RefCounted) -> void:
+	if is_listening:
+		return
 	if arrival_tick != 0:
 		arrival_tick = 0
 		for i in world.tick - _position_tick:
@@ -285,7 +293,7 @@ func set_pace(value: float, world: RefCounted) -> void:
 
 ## The activity they're busy with right now, or "" while walking to it.
 func doing() -> String:
-	return "" if is_walking() else activity
+	return "" if is_walking() or is_listening else activity
 
 
 func start_talking(partner: Entity, until_tick: int) -> void:

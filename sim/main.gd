@@ -33,6 +33,7 @@ extends Node
 const BrainLink := preload("res://brain_link.gd")
 const Client := preload("res://client/client.gd")
 const ClientSelfTest := preload("res://client/self_test.gd")
+const Chats := preload("res://chats.gd")
 const ClientServer := preload("res://client_server.gd")
 const Commands := preload("res://commands.gd")
 const Content := preload("res://content.gd")
@@ -94,6 +95,7 @@ var _recaps: Recaps
 var _news: News
 var _ideas: Ideas
 var _minds: Minds
+var _chats: Chats
 var _fulfilments: Array[Dictionary] = []  # until the requests they're for are closed
 var _client_port := ""  # "" = the one in the world settings
 
@@ -144,6 +146,7 @@ func _process(delta: float) -> void:
 	_client_server.poll(_world)
 	_brain.poll(delta, _world)
 	_minds.poll()
+	_chats.poll(_world)
 	_close_made_requests()
 	_clock.set_seconds_per_tick(_speed.seconds_per_tick())
 	if not _stop_file.is_empty() and FileAccess.file_exists(_stop_file):
@@ -194,6 +197,7 @@ func _start_server(save_dir: String) -> void:
 	_news = News.new(_world, _thoughts)
 	_ideas = Ideas.new(_world, _thoughts)
 	_minds = Minds.new(_brain)
+	_chats = Chats.new(_world, _client_server, _brain, _thoughts, _commands, _config)
 	_client_server.minds = _minds
 	_fulfilments = Content.load_all_if_any("fulfilments")
 	# A new world is saved right away, so its id lasts from the first start.

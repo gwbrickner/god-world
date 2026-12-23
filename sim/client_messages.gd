@@ -349,9 +349,11 @@ static func villager_detail(
 ## A short line for a label, such as "sleeping", "walking to the food store",
 ## "wandering to the well" or "at the well".
 static func activity_text(villager: Villager, world: RefCounted) -> String:
-	if not villager.order.is_empty() or villager.activity in [Work.WORK, Meals.FORAGE]:
+	var has_duty: bool = not villager.order.is_empty()
+	has_duty = has_duty or villager.activity in [Work.WORK, Meals.FORAGE]
+	if has_duty and not villager.is_listening:
 		return _duty_text(villager, world)
-	if villager.is_unwell or villager.activity in ["funeral", "wedding"]:
+	if villager.is_listening or villager.is_unwell or villager.activity in ["funeral", "wedding"]:
 		return _special_text(villager, world)
 	if villager.activity == "wander" and not villager.goals.is_empty():
 		return _goal_text(villager, world)
@@ -362,8 +364,10 @@ static func activity_text(villager: Villager, world: RefCounted) -> String:
 	return _standing_text(villager, world)
 
 
-## For who's in bed, and for who's at a funeral or a wedding.
+## For who's in bed, who's at a funeral or a wedding, and whom the god talks with.
 static func _special_text(villager: Villager, world: RefCounted) -> String:
+	if villager.is_listening:
+		return "talking with the god"
 	if villager.activity == "funeral":
 		return _funeral_text(villager, world)
 	if villager.activity == "wedding":
