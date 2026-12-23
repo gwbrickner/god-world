@@ -3,6 +3,7 @@ extends PanelContainer
 
 signal person_chosen(id: String)
 
+const Cozy := preload("res://client/cozy.gd")
 const People := preload("res://client/people.gd")
 const ViewModel := preload("res://client/view_model.gd")
 
@@ -35,6 +36,10 @@ func _init() -> void:
 		text_box.meta_clicked.connect(func(id: Variant) -> void: person_chosen.emit(str(id)))
 		_texts[title] = text_box
 		tabs.add_child(text_box)
+	var title := Label.new()
+	title.text = "The chronicle"
+	title.theme_type_variation = Cozy.TITLE
+	rows.add_child(title)
 	rows.add_child(tabs)
 	rows.add_child(close)
 	add_child(rows)
@@ -70,7 +75,7 @@ func _write(title: String, entries: Array, model: ViewModel) -> void:
 		var entry: Dictionary = entries[i]
 		var date: String = entry["date"]
 		var part := (
-			"[color=gray]%s[/color]\n%s"
+			"[color=#6a4f38]%s[/color]\n%s"
 			% [People.plain(date.left(1).to_upper() + date.substr(1)), People.plain(entry["text"])]
 		)
 		var about: Array = entry.get("villager_ids", [])

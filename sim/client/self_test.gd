@@ -11,6 +11,7 @@ const Client := preload("res://client/client.gd")
 const ModelLibrary := preload("res://client/model_library.gd")
 const PlacedModel := preload("res://client/placed_model.gd")
 const Person := preload("res://client/person.gd")
+const Names := preload("res://client/names.gd")
 const ViewModel := preload("res://client/view_model.gd")
 
 const GIVE_UP_SECONDS := 30.0
@@ -162,7 +163,8 @@ func village_problem() -> String:
 		if text.to_lower() not in shown.to_lower():
 			return "the village panel doesn't show: %s" % text
 	for request: Dictionary in _village.get("requests", []):
-		for text: String in [request["askers"][0]["name"], request["reason"], request["title"]]:
+		var title := Names.capital(request["title"])
+		for text: String in [request["askers"][0]["name"], request["reason"], title]:
 			if text not in client.village_column.requests.text():
 				return "the requests don't show: %s" % text
 	return ""
@@ -172,7 +174,7 @@ func village_problem() -> String:
 func mind_problem() -> String:
 	var details := client.model.details
 	var shown := client.inspector.text()
-	var expected := [] if "memories" in details else [client.Inspector.NO_MIND]
+	var expected := []
 	for field: String in ["thought", "reflection"]:
 		if field in details:
 			expected.append(details[field])
@@ -218,6 +220,7 @@ func fit_problem() -> String:
 	window.size = SMALL_WINDOW
 	add_child(window)
 	var inspector := Client.Inspector.new()
+	inspector.theme = Client.Cozy.theme()
 	window.add_child(inspector)
 	var model := longest_model()
 	for i in LAYOUT_FRAMES:
