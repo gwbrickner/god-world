@@ -1041,6 +1041,11 @@ def tools(person: kit.Building, kinds: tuple) -> None:
         person.part("rod")
         line = [Vector((0, 0.05, -0.11)), Vector((0, 0, 0)), Vector((0, -0.24, 0.50)), Vector((0, -0.62, 0.96))]
         person.add(kit.tube([right + at for at in line], [0.018, 0.016, 0.011, 0.005], 6), "path-dark")
+        # The line that isn't out is wound round the rod, above the hand.
+        wound = [right + Vector((0, -0.24, 0.50)) * share for share in (0.20, 0.23, 0.30, 0.33)]
+        person.add(kit.tube(wound, [0.015, 0.024, 0.024, 0.014], 6), "snow")
+    if "rod_line" in kinds:  # only while they fish: `parts` in people.gd
+        person.part("rod_line")
         string = [right + Vector((0, -0.62, 0.96)), right + Vector((0, -0.70, 0.52)), right + Vector((0, -0.70, 0.20))]
         person.add(kit.tube(string, [0.004] * 3, 3), "snow")
         person.add(kit.blob(0.026, 1.2, 0.0, 1), "clothes_warm", Matrix.Translation(right + Vector((0, -0.70, 0.18))))
@@ -1406,6 +1411,7 @@ OWN_BUDGETS = {
     "cloak": (370, 90, 40),
     **{f"patch_{i + 1}": (36, 12, 0) for i in range(4)},
     "fur_hat": (500, 120, 48),
+    "rod_line": (100, 40, 0),
     "scarf": (400, 70, 20),
     "mittens": (240, 56, 20),
     "sleeves": (130, 44, 20),
@@ -1432,6 +1438,7 @@ TOOLS = (
     "hammer",
     "mallet",
     "rod",
+    "rod_line",
     "herbs",
     "basket",
     "stick",
