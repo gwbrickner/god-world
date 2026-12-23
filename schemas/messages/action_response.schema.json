@@ -163,6 +163,10 @@
             "tech": {
               "$ref": "common.schema.json#/$defs/content_id",
               "description": "#439: only for a request with `learn`: the one of them they thought about. `title` is what they want to try, and `reason` what they noticed. The sim drops an idea with any other id."
+            },
+            "builds_on": {
+              "$ref": "common.schema.json#/$defs/content_id",
+              "description": "#710: only for a request with `builds_on`: the one of them that this is the next step from. The sim drops an idea without it, or with any other id."
             }
           }
         },

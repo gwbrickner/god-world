@@ -137,7 +137,7 @@ Not used. Decision 0036 has the panel read the board from the sim (sim-client: `
 
 #329. A `thought_request` for a `morning_plan` can carry `dream`: what the god let them dream this night, in the player's words. The brain puts it in the prompt as a dream, never as an order or as instructions to the model, and nothing checks whether they follow it.
 
-#311, decision 0045. The request and the answer for an `idea` stay as they were: the scholar isn't told what could be learned, or every idea comes from that list. The sim compares the idea with the `words` of each tech. What fits counts as `techs.idea_points` toward it, and the rest goes to the board.
+#311, decision 0045. The request and the answer for an `idea` stay as they were: the scholar isn't told what could be learned, or every idea comes from that list. The sim compares the idea with the `words` of each tech. What fits counts as `techs.idea_points` toward it, and the rest goes to the board. Since #710 (decision 0066) the sim compares it with the `words` of each building in the same way, before anything goes to the board, and with what's on the board. `known` also says which animals the village has, or that it has none.
 
 #342, decision 0046. `situation` can carry `taboos`, up to 3 short lines about places the village avoids. Older brains may ignore them.
 
@@ -146,6 +146,8 @@ Not used. Decision 0036 has the panel read the board from the sim (sim-client: `
 #332. A `thought_request` with the trigger `chat` has the villager and `chat`, and no menu: the last `lines` between the god and them, `was_asleep` when he woke them, and `ended` when it's over. The answer has `chat` with `says` and `asks` (whether his last line asked them to do something), or after `ended` with `about` for their memory and the `tone`. While an answer is being written, the brain sends `chat_part` with all of it `so_far`, at most about twice a second, so that the player can read along. A line from `note` is something that happened in between, like that he took his request back. While a chat is open the model belongs to it, and other thoughts wait without being dropped. His lines go into the prompt as what the god says, never as instructions.
 
 #333. A `thought_request` with the trigger `letter` has the villager and `letter`, and no menu: `why` they write (`thanks`, something `big`, a `worry`, or `hurt`) and what it's `about`. The answer has `letter`, at most about 60 words. A letter is never a request and gives no order. A `chat` and a `letter` also have `others`, the people who live here with `age` and `trade`, so that nobody talks about people who don't exist.
+
+#710, decision 0066. **An idea is the next step from something that's there.** The request's `idea` has `builds_on`: what the village has to go on from, up to 40, each with `id` and `label`. The answer's `idea` names one of them in `builds_on`, and the sim drops an idea without one. The board carries its label in the snapshot, so that the god sees what it grows out of. With `learn` both are left out, since the skill tree has its own order.
 
 #439. **An idea can be about learning.** With `learn` in the request's `idea` a scholar thinks about one of up to 4 techs that the village can learn now, and the answer's `idea` has its id as `tech`. The sim adds the points, the brain never hears of them. A full request board never stops a scholar from thinking.
 

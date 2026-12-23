@@ -20,5 +20,12 @@
   "place": {
     "provides": [],
     "spoil_factor": 0.5
-  }
+  },
+  "words": [
+    "jar",
+    "clay stor",
+    "clay pot",
+    "vessel",
+    "storage pot"
+  ]
 }
