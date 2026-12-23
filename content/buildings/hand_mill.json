@@ -1,0 +1,35 @@
+{
+  "id": "hand_mill",
+  "label": "hand mill",
+  "era": "medieval",
+  "requires_tech": [],
+  "cost": {
+    "stone": 15,
+    "wood": 10
+  },
+  "build_hours": 8,
+  "workers": 2,
+  "footprint": {
+    "w": 3,
+    "d": 3
+  },
+  "stages": [
+    "block",
+    "stones",
+    "roof"
+  ],
+  "place": {
+    "provides": [],
+    "harvest_factor": 1.1,
+    "teaches": {
+      "milling": 1
+    }
+  },
+  "words": [
+    "grinder",
+    "grinding stone",
+    "grindstone",
+    "hand mill",
+    "quern"
+  ]
+}
