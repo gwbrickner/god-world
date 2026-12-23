@@ -199,9 +199,16 @@ func test_smoke_and_lamplight_follow_the_hearth_and_the_lamp() -> void:
 
 func test_an_empty_store_looks_empty() -> void:
 	_show([_place("food_store", {"provides": ["eat"]})], {"stores": {"food_store": {"food": 0}}})
-	assert_false(_drawn("food_store").is_showing("goods"))
+	var food: PlacedModel = _view._stocks._stacks["food_store/stock_food"]
+	assert_eq(food.get_parent(), _drawn("food_store"))
+	var shows := func() -> bool:
+		return ["low", "half", "full"].any(
+			func(state: String) -> bool: return food.is_showing(state)
+		)
+	assert_false(shows.call())
 	_snapshot({"stores": {"food_store": {"food": 3}}})
-	assert_true(_drawn("food_store").is_showing("goods"))
+	assert_true(shows.call())
+	assert_false(_drawn("food_store").is_showing("goods"), "only one heap")
 
 
 func test_every_model_has_its_levels_of_detail() -> void:

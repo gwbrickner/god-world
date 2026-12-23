@@ -78,6 +78,8 @@ const FILLERS: Array[String] = ["barrel", "bench", "crate", "crate_02"]
 const SPOTS := [
 	["right", -1.0], ["left", -1.0], ["back", 1.1], ["back", -1.1], ["right", 1.0], ["left", 1.0]
 ]
+## At a store both sides belong to its stacks (stocks.gd).
+const BEHIND := [["back", 1.1], ["back", -1.1]]
 const TURNS := {"right": 0.0, "back": 90.0, "left": 180.0}
 ## The same for what needs ground: which side, and how far along.
 const PLOTS := [
@@ -100,7 +102,9 @@ const WELL := "well"
 static func things_for(id: String, model: ViewModel, season: String, days := INF) -> Array[String]:
 	var found: Array[String] = []
 	if id not in model.homes:
-		return _by_luck(id).slice(0, AT_PLACES) if id in model.stores or id == WELL else found
+		if id in model.stores:
+			return _at_a_store(id)
+		return _by_luck(id).slice(0, AT_PLACES) if id == WELL else found
 	var residents: Array = model.homes[id].get("residents", [])
 	if residents.is_empty():
 		for i in WEEDS:
@@ -170,6 +174,15 @@ static func _filled(id: String, telling: Array[String]) -> Array[String]:
 	return found.slice(0, MOST)
 
 
+## There's room for two behind it, and the cats want a crate to lie on (cats.gd).
+static func _at_a_store(id: String) -> Array[String]:
+	var found := _by_luck(id)
+	var crates := found.filter(func(thing: String) -> bool: return thing.begins_with("crate"))
+	found.erase(crates[0])
+	found.push_front(crates[0])
+	return found.slice(0, BEHIND.size())
+
+
 ## The fillers in another order for each house.
 static func _by_luck(id: String) -> Array[String]:
 	var found := FILLERS.duplicate()
@@ -187,7 +200,12 @@ static func _luck(id: String, what: String) -> int:
 ## whether ground on the island, a Rect2, belongs to nobody. What finds no ground is left out.
 ## Returns the ground that's taken, where no plants should grow.
 static func set_out(
-	house: PlacedModel, id: String, things: Array[String], models: ModelSet, is_free: Callable
+	house: PlacedModel,
+	id: String,
+	things: Array[String],
+	models: ModelSet,
+	is_free: Callable,
+	spots := SPOTS
 ) -> Array[Rect2]:
 	var walls := _walls_of(house)
 	var plots := _plots(house, id, things, is_free)
@@ -205,7 +223,7 @@ static func set_out(
 	yard.set_meta("things", things)
 	yard.set_meta("plots", plots)
 	house.add_child(yard)
-	var first := id.hash() % SPOTS.size()
+	var first := id.hash() % spots.size()
 	var small := 0
 	for i in things.size():
 		if things[i] == WEED:
@@ -216,8 +234,8 @@ static func set_out(
 			_put_candles(yard, house, walls, models)
 		elif things[i] in plots:
 			_put_big(yard, things[i], plots[things[i]], models)
-		elif things[i] in THINGS and small < SPOTS.size():
-			var spot: Array = SPOTS[(first + small) % SPOTS.size()]
+		elif things[i] in THINGS and small < spots.size():
+			var spot: Array = spots[(first + small) % spots.size()]
 			var about: Array = THINGS[things[i]]
 			var name: String = about[2] if about.size() > 2 else things[i]
 			var thing := models.place(yard, name, _at(walls, spot), about[1] + TURNS[spot[0]])

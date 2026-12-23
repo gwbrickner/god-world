@@ -198,6 +198,15 @@ func seen_at() -> Dictionary:
 	return found
 
 
+## Whether somebody who the sim has at a place already is still walking there.
+func awaits(place: String) -> bool:
+	return _poses.keys().any(
+		func(id: String) -> bool:
+			var is_at_it: bool = id in _model.villagers and _model.villagers[id].place == place
+			return is_at_it and not _poses[id].trail.is_there()
+	)
+
+
 ## How big everybody is next to an adult, for the prints of their feet.
 func sizes() -> Dictionary:
 	var found := {}
