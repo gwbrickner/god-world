@@ -42,6 +42,9 @@ const DOING_TEXT := {
 	"boats": "watching the lantern boats",
 }
 
+## As many as fit in a message.
+const MOST_TODAY := 20
+
 ## What someone in bed is doing, by their health.
 const IN_BED := {
 	"starving": "sick from hunger",
@@ -301,6 +304,14 @@ static func _describe_happening(one: Dictionary, world: RefCounted) -> Dictionar
 			described["z"] = spot.position.y
 			break
 	return described
+
+
+## What has happened since midnight, until the news of the day is written (#646).
+static func today(world: RefCounted) -> Array:
+	var midnight: int = world.tick - world.calendar.minute_of_day(world.tick)
+	return world.chronicle.rows_between(midnight, world.tick + 1, MOST_TODAY).map(
+		func(row: Array) -> Dictionary: return {"tick": row[0], "text": row[1]}
+	)
 
 
 ## The news from after a tick.
