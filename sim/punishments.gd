@@ -120,6 +120,8 @@ func use(kind: Dictionary, villager: Villager, text: String, world: RefCounted) 
 			line = "The god struck %s down with lightning" % name
 	if not was_fair and step_number > WITHHOLDING:
 		line += ", and nobody knows what for"
+	if not was_fair:
+		world.letters.was_hurt(villager, line, world)
 	_remember(villager, step_number, world)
 	_feel_it(villager, step_number, was_fair, line, world)
 	return {"done": true, "text": line if line.ends_with('"') else line + "."}
