@@ -42,6 +42,8 @@ func _step_until(is_done: Callable) -> void:
 
 
 func _give(request: Dictionary, idea: Variant) -> void:
+	if idea != null and "tech" not in idea:
+		idea = {"builds_on": "well"}.merged(idea, true)
 	var body := {"re": request["request_id"], "villager_id": request["villager"]["id"]}
 	body.merge({"status": "ok", "idea": idea, "reason": "I looked at the hill."})
 	_brain.received.emit(_world, "action_response", body)

@@ -310,7 +310,10 @@ def answer_schema(request: dict) -> dict:
         tried = _object({"tech": techs, "title": LINE | {"maxLength": MAX_IDEA_TITLE}})
         return _object({"reason": LINE, "idea": tried})
     if request["trigger"]["kind"] == "idea":
-        idea = _object({"title": LINE | {"maxLength": MAX_IDEA_TITLE}, "reason": LINE})
+        steps = [step["id"] for step in request["idea"].get("builds_on", [])]  # none from an older sim
+        # What it grows out of comes before the title, so that the idea follows from it.
+        step = {"builds_on": {"enum": steps}} if steps else {}
+        idea = _object(step | {"title": LINE | {"maxLength": MAX_IDEA_TITLE}, "reason": LINE})
         # What they noticed comes first, so that the idea follows from it.
         return _object({"reason": LINE, "idea": {"anyOf": [idea, {"type": "null"}]}})
     options = []
@@ -472,7 +475,8 @@ def _idea_prompt(request: dict, memories: Mapping[str, list[str]]) -> str:
         own = {"learn": "\n".join(f"- {tech['id']}: {tech['label']}. {tech['line']}" for tech in about["learn"])}
     else:
         known = [f"- {known}" for known in about["known"] if not known.startswith(ON_THE_BOARD)]
-        own = {"known": "\n".join(known), "asked": _asked_section(about["known"])}
+        steps = "\n".join(f"- {step['id']}: {step['label']}" for step in about.get("builds_on", []))
+        own = {"known": "\n".join(known), "asked": _asked_section(about["known"]), "steps": steps or "Anything"}
     return (LEARN_TEMPLATE if "learn" in about else IDEA_TEMPLATE).substitute(
         **era(request),
         name=villager["name"],

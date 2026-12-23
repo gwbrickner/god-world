@@ -1,7 +1,7 @@
 extends RefCounted
 ## What a scholar's idea is about (#311, #710): a rule compares its words with the `words` of each
-## building and tech. The scholar isn't told what could be learned, because then every idea came from
-## that list, and though it knows the names of all buildings, it gives them other names.
+## building and tech. The scholar isn't told what could be learned, because then every idea came
+## from that list, and though it knows the names of all buildings, it gives them other names.
 
 const Construction := preload("res://construction.gd")
 const Techs := preload("res://techs.gd")
