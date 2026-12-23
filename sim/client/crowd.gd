@@ -2,6 +2,7 @@ extends Node3D
 ## Everybody on the island: who they are, where they are between two snapshots, what they turn
 ## to and who they're with. Each one is a Person, or a capsule while the kit isn't there.
 
+const Company := preload("res://client/company.gd")
 const Gate := preload("res://client/gate.gd")
 const Looks := preload("res://client/looks.gd")
 const ModelLibrary := preload("res://client/model_library.gd")
@@ -41,6 +42,7 @@ const GETS_WET: Array[String] = ["rain", "storm"]
 const SIZES := {"small_child": 0.6, "child": 0.78}
 const NAME := "name"
 const TALK := "talk"
+const SLEEP := "sleep"
 const MOURN := "mourn"
 const PROPOSE := "propose"
 
@@ -73,6 +75,9 @@ class Pose:
 	var company := ""  # who they're with, or ""
 	var looks_again_in := 0.0  # seconds until they look for company
 	var pair: Pair  # what they do together with somebody, or null
+	var beside := []  # where they stand with somebody, and which way they look, or []
+	var reaction := ""  # to something he did near, in so many seconds
+	var reacts_in := 0.0
 	var tried := ""  # the gesture for two that's been dealt with
 	var is_still_for := STOPS_AFTER
 
@@ -111,6 +116,7 @@ func draw(delta: float, camera: Camera3D, shapes: Dictionary, graves: Array) -> 
 		_drawn_static = _model.static_version
 		_meet_everyone()
 		_send_to_work(shapes, graves)
+		_stand_together()
 	for id in bodies:
 		_move(id, delta)
 	for id in bodies:
@@ -203,6 +209,31 @@ func _send_to_work(shapes: Dictionary, graves: Array) -> void:
 			pose.stand = _workplaces.stand_at(id, villager.to, place, shapes[villager.place], away)
 
 
+## Friends step closer, and rivals apart. In fast time nobody has the time.
+func _stand_together() -> void:
+	var at_work := {}
+	for id in _poses:
+		_poses[id].beside = []
+		if _poses[id].stand != null:
+			at_work[id] = _poses[id].stand.at
+	if _model.is_fast():
+		return
+	var places := Company.places(_model, bodies, at_work)
+	for id: String in places:
+		_poses[id].beside = places[id]
+
+
+## He did something there. Whoever trusts him a lot looks up and smiles, and whoever fears him
+## ducks, one a little after the other.
+func react_to(spot: Vector3) -> void:
+	for id in bodies:
+		var pose := _poses[id]
+		var word: String = Company.REACTIONS.get(_model.villagers[id].feels, "")
+		if not word.is_empty() and pose.feet.distance_to(spot) < Company.NOTICES:
+			pose.reaction = word
+			pose.reacts_in = randf() * Company.NOTICES_AFTER
+
+
 func _at_a_grave(from: Vector2, graves: Array, away: float) -> Workplaces.Stand:
 	var closest := Vector2.INF
 	for grave: Dictionary in graves:
@@ -271,6 +302,8 @@ func _goal_of(id: String) -> Vector2:
 		return Vector2(place.x, place.z)
 	if pose.trail.is_there() and pose.stand != null:
 		return pose.stand.at
+	if pose.trail.is_there() and not pose.beside.is_empty():
+		return pose.beside[0]
 	return pose.trail.last
 
 
@@ -368,7 +401,34 @@ func _act(id: String, delta: float, camera: Camera3D) -> void:
 	_do_together(id, person, delta)
 	var is_there := pose.trail.is_there()
 	person.act(villager.doing, villager.carrying if is_there else pose.trail.carrying(), pose.speed)
-	person.advance(delta, _distance(camera, feet))
+	var distance := _distance(camera, feet)
+	_hold_stance(villager, person, distance)
+	_react(pose, villager, person, delta)
+	person.advance(delta, distance)
+
+
+## Only close by, where one can see it.
+func _hold_stance(villager: ViewModel.Villager, person: Person, distance: float) -> void:
+	var stance := Company.stance(villager)
+	var other := bodies.get(stance[1]) as Person
+	if other != null:
+		var is_near := person.position.distance_to(other.position) < Company.REACH + 1.0
+		other = other if other.visible and is_near else null
+	var is_seen := distance < Person.NEAR and not _model.is_fast()
+	if not is_seen or other == null and stance[0] != Company.GRIEF:
+		person.hold("")
+	else:
+		person.hold(stance[0], other)
+
+
+func _react(pose: Pose, villager: ViewModel.Villager, person: Person, delta: float) -> void:
+	if pose.reaction.is_empty():
+		return
+	pose.reacts_in -= delta
+	if pose.reacts_in <= 0.0:
+		if pose.pair == null and villager.gesture.is_empty() and villager.doing != SLEEP:
+			person.react(pose.reaction)
+		pose.reaction = ""
 
 
 ## A new gesture for two needs somebody who stands close by. Both go to their places for it.
@@ -438,6 +498,8 @@ func _look_at_company(id: String, delta: float) -> void:
 	var villager := _model.villagers[id]
 	if pose.pair != null:
 		pose.facing = _turned(pose.facing, deg_to_rad(pose.pair.places[id][1]), delta)
+	elif not pose.beside.is_empty():
+		pose.facing = _turned(pose.facing, pose.beside[1], delta)
 	elif villager.doing == TALK:
 		pose.looks_again_in -= delta
 		if not _is_company(pose, pose.company, TALK_REACH):
