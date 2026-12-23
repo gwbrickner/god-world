@@ -135,12 +135,10 @@ func test_in_fast_speed_the_land_is_there_at_once() -> void:
 	var spot := 30 * 60 + 30
 	_model.apply("ground", {"changed": [[spot, 350, 0, false]]}, 2)
 	_view._process(0.1)
-	var drawn := _view._land.get_image()
-	var highest := 0.0
-	for x in drawn.get_width():
-		for y in drawn.get_height():
-			highest = maxf(highest, drawn.get_pixel(x, y).r)
-	assert_gt(highest, 2.5, "the shaders have it, and not only the numbers")
+	assert_almost_eq(_model.hills.height_at(1.0, 1.0), 3.5, 0.001)
+	assert_eq(_model.hills.settled, 1)
+	# Without a graphics card a picture never changes, so this only sees that the view drew it.
+	assert_eq(_view._drawn_settled, 1)
 
 
 func test_one_dream_over_the_house_until_they_wake_up() -> void:
