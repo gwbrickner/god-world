@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/gwbrickner/god-world/schemas/messages/client/chat_state.schema.json",
+  "title": "chat_state (sim -> client)",
+  "description": "phase 7.6 (#332): the chat as it is now, to all clients, after each change. There's one at a time.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "villager_id",
+    "lines",
+    "is_thinking"
+  ],
+  "properties": {
+    "villager_id": {
+      "$ref": "../common.schema.json#/$defs/id"
+    },
+    "lines": {
+      "type": "array",
+      "maxItems": 200,
+      "description": "the oldest first",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "from",
+          "text",
+          "tick"
+        ],
+        "properties": {
+          "from": {
+            "enum": [
+              "god",
+              "villager"
+            ]
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 240,
+            "description": "as spoken"
+          },
+          "tick": {
+            "$ref": "../common.schema.json#/$defs/tick"
+          },
+          "asks": {
+            "const": true,
+            "description": "on a line of his: it sounded like a request, and a command_status with its read-back follows. Left out otherwise."
+          }
+        }
+      }
+    },
+    "is_thinking": {
+      "type": "boolean",
+      "description": "an answer is on its way"
+    },
+    "so_far": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 240,
+      "description": "what's written of that answer already, for reading along. Left out before the first word."
+    },
+    "ended": {
+      "$ref": "../common.schema.json#/$defs/line",
+      "description": "it's over, or couldn't begin, and why, in plain words"
+    }
+  }
+}

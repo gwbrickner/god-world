@@ -31,7 +31,8 @@
             "evening_reflection",
             "recap",
             "news",
-            "idea"
+            "idea",
+            "chat"
           ]
         },
         "detail": {
@@ -616,6 +617,51 @@
       "minLength": 1,
       "maxLength": 200,
       "description": "phase 7.6 (#329), only for the trigger morning_plan: what the god let them dream this night, in the player's words. A wish at most, never an order."
+    },
+    "chat": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "lines"
+      ],
+      "description": "phase 7.6 (#332), only for the trigger chat: the god talks with them. The answer is `chat` with what they say. With `ended`, it's what the chat was about and how it went.",
+      "properties": {
+        "lines": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 8,
+          "description": "the last lines, the oldest first",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "from",
+              "text"
+            ],
+            "properties": {
+              "from": {
+                "enum": [
+                  "god",
+                  "villager"
+                ]
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 240
+              }
+            }
+          }
+        },
+        "was_asleep": {
+          "const": true,
+          "description": "he woke them for it. Left out otherwise."
+        },
+        "ended": {
+          "const": true,
+          "description": "it's over: sum it up. Left out before that."
+        }
+      }
     }
   },
   "allOf": [
@@ -636,23 +682,42 @@
       },
       "then": {
         "not": {
-          "anyOf": [
-            {
-              "required": [
-                "villager"
-              ]
-            },
-            {
-              "required": [
-                "menu"
-              ]
-            }
+          "required": [
+            "villager"
           ]
         }
       },
       "else": {
         "required": [
-          "villager",
+          "villager"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "trigger": {
+            "properties": {
+              "kind": {
+                "enum": [
+                  "recap",
+                  "news",
+                  "chat"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "required": [
+            "menu"
+          ]
+        }
+      },
+      "else": {
+        "required": [
           "menu"
         ]
       }
@@ -794,6 +859,33 @@
               }
             }
           }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "trigger": {
+            "properties": {
+              "kind": {
+                "enum": [
+                  "chat"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "chat"
+        ]
+      },
+      "else": {
+        "not": {
+          "required": [
+            "chat"
+          ]
         }
       }
     }

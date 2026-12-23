@@ -67,7 +67,8 @@
     "favor",
     "food_year",
     "punishment",
-    "terraform"
+    "terraform",
+    "chat"
   ],
   "properties": {
     "id": {
@@ -3818,6 +3819,50 @@
           "minimum": 0,
           "maximum": 1,
           "description": "#331: how much of what a dry summer costs is left for a field beside a stream"
+        }
+      }
+    },
+    "chat": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "quiet_seconds",
+        "end_seconds",
+        "lines",
+        "importance",
+        "from_age"
+      ],
+      "description": "phase 7.6 (#332): talking with one villager",
+      "properties": {
+        "quiet_seconds": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 36000,
+          "description": "after so many real seconds without a line from him the others get the model back"
+        },
+        "end_seconds": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 86400,
+          "description": "and after so many the chat ends"
+        },
+        "lines": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 8,
+          "description": "how many of the last lines the model gets"
+        },
+        "importance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "how important the memory of a chat is"
+        },
+        "from_age": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "nobody younger can talk with him"
         }
       }
     }
