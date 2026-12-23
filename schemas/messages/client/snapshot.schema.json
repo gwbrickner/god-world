@@ -364,6 +364,10 @@
           "blessed": {
             "const": true,
             "description": "phase 7.6 (#509): the god's blessing is on it right now. Left out otherwise."
+          },
+          "era": {
+            "$ref": "../common.schema.json#/$defs/content_id",
+            "description": "#535: as in world_static. The finished place keeps it."
           }
         }
       }
@@ -516,6 +520,36 @@
             "minimum": 0,
             "maximum": 1000,
             "description": "phase 7.5 (#348): baskets kept at home. Left out by older sims."
+          },
+          "rebuilding": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "era",
+              "building",
+              "progress"
+            ],
+            "description": "#535: the family is rebuilding it and lives in it meanwhile. When it's done, world_static has the new look.",
+            "properties": {
+              "era": {
+                "$ref": "../common.schema.json#/$defs/content_id"
+              },
+              "building": {
+                "$ref": "../common.schema.json#/$defs/content_id",
+                "description": "what it becomes: `house`, or `grand_house` for the few who got rich"
+              },
+              "progress": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          },
+          "decay": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "description": "#535: nobody lives there any more and it falls apart: 0 as it was, 1 a ruin. Left out while it's in order."
           }
         }
       }

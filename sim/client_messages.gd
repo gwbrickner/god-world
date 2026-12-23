@@ -83,6 +83,8 @@ static func world_static(world: RefCounted) -> Dictionary:
 			known["amount"] = int(place.resource["amount"])
 		if not place.building.is_empty():
 			known.merge({"building": place.building, "w": place.w, "d": place.d})
+		if place.era != Place.FIRST_ERA:
+			known["era"] = place.era
 		if place.building == Mistakes.MONUMENT:
 			known["lines"] = world.mistakes.describe(world)
 		places.append(known)

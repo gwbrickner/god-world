@@ -194,16 +194,16 @@ func _process(delta: float) -> bool:
 	return false
 
 
-## The view builds in the era it's told, so the old homes are there first, and then the new ones.
+## The old homes are there first, and then the new ones.
 func _build_new() -> void:
 	while _view.place_shapes.is_empty():
 		await process_frame
-	_model.era = "renaissance"
 	_model.places = _model.places.duplicate(true)
 	for place: Dictionary in _model.places:
 		if place.get("building") == "house" and place["look"] in REBUILT + NEW.keys():
 			place["building"] = NEW.get(place["look"], "house")
 			place["rebuilt"] = true
+			place["era"] = "renaissance"
 	_model.static_version += 1
 
 
