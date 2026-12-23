@@ -139,6 +139,21 @@ def test_meadow_keeps_its_colours(name):
     assert not used & {"leaves", "second_leaf", "lamplight"}
 
 
+@pytest.mark.parametrize("name", ["tree", "old_oak", "bush", "nut_trees", "berry_bushes"])
+def test_a_crown_has_painted_leaves(name):
+    """Every leaf of a crown is on the surface whose shader paints small leaves and blossoms on it."""
+    order = json.loads(PALETTE.read_text(encoding="utf-8"))["order"]
+    made = Model(MODELS / f"{name}.glb")
+    leaf = [material["name"] for material in made.gltf["materials"]].index("leaf")
+    on = {"leaf": set(), "paint": set()}
+    for mesh in made.meshes:
+        for part in made.primitives(mesh):
+            used = {order[int(u * COLUMNS) // 6] for u, _ in made.numbers(part, "TEXCOORD_0")}
+            on["leaf" if part["material"] == leaf else "paint"] |= used
+    assert "leaves" in on["leaf"]
+    assert "second_leaf" not in on["paint"]
+
+
 def test_every_known_model_exists():
     assert {base_name(path.stem) for path in FILES} == set(KNOWN)
 
