@@ -404,7 +404,7 @@ static func _health(villager: Villager) -> String:
 
 
 static func _funeral_text(villager: Villager, world: RefCounted) -> String:
-	var names: Array = world.deaths.funeral_of(world).map(
+	var names: Array = world.deaths.funeral_of(world, world.deaths.COMES_EARLY).map(
 		func(one: Dictionary) -> String: return one["name"]
 	)
 	var whose := " and ".join(names)

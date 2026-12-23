@@ -252,6 +252,10 @@ func test_everyone_comes_to_the_funeral_the_next_morning() -> void:
 	_die(_hanne)
 	assert_eq(_world.deaths.funeral_of(_world), [])
 	assert_eq(Messages.graves(_world), {"graves": []})
+	_run_to_clock(7 * 60 + 50)
+	assert_eq(_tom.activity, "funeral", "they set off early")
+	assert_eq(_world.deaths.funeral_of(_world), [], "and nobody's late")
+	assert_eq(_world.deaths.describe_funeral(_world)["villager_id"], "hanne")
 	_run_to_clock(8 * 60 + 30)
 	var grave: Dictionary = Messages.graves(_world)["graves"][0]
 	var at := Vector2(grave["x"], grave["z"])

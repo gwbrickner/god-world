@@ -341,7 +341,7 @@ func _finds_food_while_sick(villager: Villager, world: RefCounted) -> bool:
 
 
 static func _event_now(world: RefCounted) -> String:
-	if not world.deaths.funeral_of(world).is_empty():
+	if not world.deaths.funeral_of(world, Deaths.COMES_EARLY).is_empty():
 		return FUNERAL
 	var soon: Array = world.courting.weddings(world, Courting.COMES_EARLY)
 	return "" if soon.is_empty() else Courting.WEDDING
