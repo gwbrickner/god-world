@@ -1,6 +1,7 @@
 extends GutTest
 ## The village panel and the requests in a real window size, with little and a lot.
 
+const Cozy := preload("res://client/cozy.gd")
 const ViewModel := preload("res://client/view_model.gd")
 const VillageColumn := preload("res://client/village_column.gd")
 
@@ -17,11 +18,14 @@ func before_each() -> void:
 	var top := VBoxContainer.new()
 	top.position = Vector2(16.0, TOP)
 	_column = VillageColumn.new()
+	_column.theme = Cozy.theme()
 	top.add_child(_column)
 	_window.add_child(top)
 
 
-func _show(sites: int, requests: int) -> void:
+func _show(sites: int, requests: int, is_open := true) -> void:
+	_column.village.more.button_pressed = is_open
+	_column.ask.button_pressed = is_open
 	var model := ViewModel.new()
 	model.stores = {"food_store": {"food": 90, "wood": 12}}
 	for i in sites:
@@ -50,9 +54,21 @@ func _wheel_down() -> void:
 
 
 func test_a_little_needs_no_scrolling() -> void:
-	await _show(1, 0)
-	assert_lt(_column.size.y, 150.0)
+	await _show(1, 0, false)
+	assert_lt(_column.size.y, 230.0)
 	assert_gt(_column.size.y, 20.0)
+	assert_lt(_column.size.x, 200.0, "the world beside it stays free")
+	assert_eq(_column.village.total("food"), 90)
+
+
+func test_requests_wait_behind_a_button() -> void:
+	await _show(1, 2, false)
+	assert_false(_column.requests.visible)
+	assert_eq(_column.ask.text, "2 requests")
+	_column.ask.button_pressed = true
+	assert_true(_column.requests.visible)
+	await _show(1, 0)
+	assert_false(_column.ask.visible)
 
 
 func test_a_lot_stays_in_the_window_and_scrolls() -> void:

@@ -123,6 +123,11 @@ func _maybe_start(a: Villager, b: Villager, world: RefCounted) -> void:
 	world.happenings.tell("expecting", line, [a.id, b.id], world)
 
 
+## Whether these two could still have a child, going by their age.
+func are_young_enough(a: Villager, b: Villager) -> bool:
+	return maxf(a.age, b.age) < _rules["max_parent_age"]
+
+
 func _can_start(a: Villager, b: Villager, world: RefCounted) -> bool:
 	if a.house != b.house or a.house not in world.entities or world.routine == null:
 		return false

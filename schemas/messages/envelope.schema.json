@@ -28,7 +28,8 @@
         "request_post",
         "memory_event",
         "mind_request",
-        "mind_reply"
+        "mind_reply",
+        "chat_part"
       ]
     },
     "id": {

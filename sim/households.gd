@@ -66,6 +66,8 @@ static func step(world: RefCounted) -> void:
 		var turn: int = (couple[0].id + couple[1].id).hash() + today
 		var asks: bool = is_new_day and turn % world.requests.expire_days == 0
 		move_in(couple[0], couple[1], asks, world)
+		if is_new_day:
+			_make_room(couple[0], couple[1], world)
 
 
 ## Finds the two a house, if they don't share one yet. If there's none, `asks` says whether
@@ -87,6 +89,26 @@ static func move_in(a: Villager, b: Villager, asks: bool, world: RefCounted) -> 
 	for mover: Villager in movers:
 		mover.house = house.id
 	world.moved_in.emit(world, a, b, house)
+
+
+## A couple in a full house can't have a child there. If another house has room for them and one
+## more, they move, with their children who are still small. Whoever is grown up stays.
+static func _make_room(a: Villager, b: Villager, world: RefCounted) -> void:
+	if a.house != b.house or not world.births.are_young_enough(a, b):
+		return
+	if world.births.free_beds(world.entities[a.house], world) > 0:
+		return
+	var movers := [a, b]
+	for child: Villager in residents(world.entities[a.house], world):
+		var is_theirs := a.id in child.parents or b.id in child.parents
+		if is_theirs and world.ageing.stage_of(child) == "child":
+			movers.append(child)
+	for house: Place in houses(world):
+		if world.births.free_beds(house, world) > movers.size():
+			for mover: Villager in movers:
+				mover.house = house.id
+			world.moved_in.emit(world, a, b, house)
+			return
 
 
 ## A house that one of the couple lives in comes first. Otherwise it's the one with room

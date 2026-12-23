@@ -3,15 +3,19 @@ extends Node
 ## Click a villager to inspect them, click elsewhere to close the inspector.
 
 const ChronicleWindow := preload("res://client/chronicle_window.gd")
+const ClockSign := preload("res://client/clock_sign.gd")
 const CommandBox := preload("res://client/command_box.gd")
+const Cozy := preload("res://client/cozy.gd")
 const Connection := preload("res://client/connection.gd")
 const Graphics := preload("res://client/graphics.gd")
 const Inspector := preload("res://client/inspector.gd")
 const IslandView := preload("res://client/island_view.gd")
 const People := preload("res://client/people.gd")
+const Portraits := preload("res://client/portraits.gd")
 const PowerMenu := preload("res://client/power_menu.gd")
 const RecapBox := preload("res://client/recap_box.gd")
 const RequestPanel := preload("res://client/request_panel.gd")
+const Screen := preload("res://client/screen.gd")
 const SpeedPanel := preload("res://client/speed_panel.gd")
 const VillageColumn := preload("res://client/village_column.gd")
 const ViewModel := preload("res://client/view_model.gd")
@@ -31,14 +35,23 @@ const SECOND_CLICK := 450
 const AROUND := 1.5
 const LEAST_ROOM := 1.7
 
+## From every window to the edge of the app's.
+const EDGE := 14.0
+
+## How much larger all text gets with each press on the "Aa" button.
+const TEXT_SIZES: Array[float] = [1.0, 1.2, 1.4]
+
 const HELP := (
 	"WASD fly · Q/E down, up · Shift faster · right-drag look · wheel zoom\n"
-	+ "click a villager or a grave · Enter to give a command · C for the chronicle · P for powers"
+	+ "click a villager or a grave · Enter to give a command · C for the chronicle\n"
+	+ "P for the powers · F11 for a window or the whole screen\n"
+	+ "Home for the village · double-click somebody to go along with them"
 )
 
 var model := ViewModel.new()
 var connection := Connection.new()
 var inspector := Inspector.new()
+var clock := ClockSign.new()
 var speed_panel := SpeedPanel.new()
 var command_box := CommandBox.new()
 var village_column := VillageColumn.new()
@@ -46,11 +59,18 @@ var chronicle := ChronicleWindow.new()
 var recap_box := RecapBox.new()
 var power_menu := PowerMenu.new()
 var view := IslandView.new(model)
+var portraits := Portraits.new(view)
 
 ## Opens a web page. A test puts its own here.
 var open_page: Callable = OS.shell_open
 
 var _settings_path: String
+var _windows: Array[Control] = []  # everything that wears the theme
+var _bigger := 1.0
+var _detail := Graphics.FULL
+var _detail_button := Button.new()
+var _chronicle_button := Button.new()
+var _keys := PanelContainer.new()
 var _status := Label.new()
 var _address := LineEdit.new()
 var _address_row := HBoxContainer.new()
@@ -74,6 +94,7 @@ func _init(address := "", settings_path := SETTINGS_PATH) -> void:
 	speed_panel.chosen.connect(_on_speed_chosen)
 	village_column.requests.answered.connect(_on_request_answered)
 	inspector.person_chosen.connect(select)
+	inspector.close.pressed.connect(select.bind(""))
 	chronicle.person_chosen.connect(select)
 	recap_box.close.pressed.connect(func() -> void: model.recap = "")
 	power_menu.used.connect(_on_power_used)
@@ -87,11 +108,13 @@ func _init(address := "", settings_path := SETTINGS_PATH) -> void:
 
 
 func _ready() -> void:
-	var detail := Graphics.picked(OS.get_cmdline_user_args(), _settings_path)
-	Graphics.use(detail)
-	view.thin_plants(Graphics.PLANTS[detail])
-	view.thin_effects(Graphics.EFFECTS[detail])
+	show_detail(Graphics.picked(OS.get_cmdline_user_args(), _settings_path))
+	if _has_own_window():
+		Screen.open(get_window(), _settings_path)
 	add_child(view)
+	add_child(portraits)
+	village_column.requests.portraits = portraits
+	inspector.portraits = portraits
 	add_child(_build_panels())
 
 
@@ -105,8 +128,10 @@ func _process(delta: float) -> void:
 	inspector.show_villager(model)
 	chronicle.show_chronicle(model)
 	recap_box.show_recap(model)
+	clock.show_time(model)
 	speed_panel.show_speed(model)
-	speed_panel.visible = connection.is_open()
+	for part: Control in [clock, speed_panel]:
+		part.visible = connection.is_open()
 	village_column.visible = connection.is_open()
 	village_column.show_village(model)
 	command_box.show_commands(model)
@@ -115,7 +140,9 @@ func _process(delta: float) -> void:
 	var is_over_panel := get_viewport().gui_get_hovered_control() != null
 	aim_at(Vector2.INF if is_over_panel else get_viewport().get_mouse_position())
 	command_box.visible = connection.is_open() and not power_menu.is_open()
+	_chronicle_button.visible = connection.is_open()
 	_address_row.visible = not connection.is_open()
+	_status.visible = not connection.is_open()  # the sign has the time
 	if not connection.address.is_empty():
 		_status.text = status_text()
 
@@ -137,6 +164,8 @@ func _input(event: InputEvent) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	_watch_right_button(event)
 	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == KEY_F11 and DisplayServer.get_name() != "headless":
+			Screen.switch(get_window(), _settings_path)
 		if event.keycode == KEY_P and connection.is_open() and not power_menu.is_holding():
 			power_menu.button.pressed.emit()
 		elif power_menu.is_open():
@@ -146,6 +175,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 		elif event.keycode == KEY_C and connection.is_open():
 			chronicle.toggle()
+		elif event.keycode == KEY_HOME and connection.is_open():
+			view.viewpoint.go_home()
 	if event is InputEventMouseButton and event.pressed:
 		get_viewport().gui_release_focus()  # so the keys fly the camera again
 		if event.button_index == MOUSE_BUTTON_LEFT and power_menu.is_open():
@@ -155,6 +186,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif event.button_index == MOUSE_BUTTON_LEFT:
 			var id := view.villager_at(event.position)
 			select(view.grave_at(event.position) if id.is_empty() else id)
+			if event.double_click and not id.is_empty():
+				view.viewpoint.follow(id, view.bodies)
 
 
 ## A right click puts the power away, and dragging with it looks around.
@@ -242,6 +275,18 @@ func use_address(address: String) -> void:
 func _notification(what: int) -> void:
 	if what in [NOTIFICATION_WM_CLOSE_REQUEST, NOTIFICATION_EXIT_TREE]:
 		_write_down_seen_tick()
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and _has_own_window():
+		Screen.remember(get_window(), _settings_path)
+
+
+## Only the real app has its window the way it was left. Tests and shows have settings of their
+## own, and whoever asks for a size on the command line gets that.
+func _has_own_window() -> bool:
+	return (
+		_settings_path == SETTINGS_PATH
+		and DisplayServer.get_name() != "headless"
+		and not Screen.is_chosen_by(OS.get_cmdline_args())
+	)
 
 
 ## The last tick this PC saw of the world at an address, or -1.
@@ -257,13 +302,20 @@ func _write_down_seen_tick() -> void:
 		return
 	var settings := ConfigFile.new()
 	settings.load(_settings_path)
-	settings.set_value("seen", Connection.url_of(_shown_address).uri_encode(), model.tick)
+	var server := Connection.url_of(_shown_address).uri_encode()
+	settings.set_value("seen", server, model.tick)
+	if view.viewpoint != null and view.viewpoint.now() != Transform3D.IDENTITY:
+		settings.set_value("camera", server, view.viewpoint.now())
 	settings.save(_settings_path)
 
 
 func _on_received(type: String, body: Dictionary, tick: int) -> void:
 	if type == "welcome":
 		_asked_at_tick = -1
+		var settings := ConfigFile.new()
+		settings.load(_settings_path)
+		var server := Connection.url_of(connection.address).uri_encode()
+		view.viewpoint.left_at = settings.get_value("camera", server, Transform3D.IDENTITY)
 		_wishes.clear()
 		view.aim.forget()
 	elif type == "power_result":
@@ -377,8 +429,10 @@ func _ask_for_details() -> void:
 func _build_panels() -> CanvasLayer:
 	var layer := CanvasLayer.new()
 	var top := VBoxContainer.new()
-	top.position = Vector2(16.0, 12.0)
-	_status.add_theme_font_size_override("font_size", 20)
+	top.position = Vector2(EDGE, EDGE)
+	_status.theme_type_variation = Cozy.TITLE_ON_WOOD
+	_status.add_theme_color_override("font_outline_color", Cozy.INK)
+	_status.add_theme_constant_override("outline_size", 6)
 	_address.custom_minimum_size.x = 260.0
 	_address.text_submitted.connect(use_address)
 	var button := Button.new()
@@ -387,28 +441,90 @@ func _build_panels() -> CanvasLayer:
 	button.pressed.connect(func() -> void: use_address(_address.text))
 	_address_row.add_child(_address)
 	_address_row.add_child(button)
-	top.add_child(_status)
-	top.add_child(_address_row)
-	top.add_child(speed_panel)
-	top.add_child(village_column)
+	for part: Control in [_status, _address_row, village_column]:
+		top.add_child(part)
 
-	var help := Label.new()
-	help.text = HELP
-	help.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
-	help.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	help.offset_left = 16.0
-	help.offset_bottom = -12.0
+	var middle := VBoxContainer.new()
+	middle.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	middle.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	middle.offset_top = EDGE
+	clock.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	middle.add_child(clock)
+	middle.add_child(speed_panel)
+
 	command_box.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	command_box.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	command_box.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	command_box.offset_left = -CommandBox.WIDTH / 2.0
-	command_box.offset_right = CommandBox.WIDTH / 2.0
-	command_box.offset_top = -76.0
-	command_box.offset_bottom = -76.0  # above the help, which it could overlap
-
-	for text: Label in [_status, help]:
-		text.add_theme_color_override("font_outline_color", Color.BLACK)
-		text.add_theme_constant_override("outline_size", 6)
-	for panel: Control in [top, inspector, command_box, help, chronicle, recap_box, power_menu]:
+	command_box.offset_bottom = -EDGE
+	for panel: Control in [
+		top, middle, inspector, command_box, _build_corner(), chronicle, recap_box, power_menu
+	]:
+		_windows.append(panel)
 		layer.add_child(panel)
+	var settings := ConfigFile.new()
+	settings.load(_settings_path)
+	show_text_bigger(settings.get_value("text", "bigger", TEXT_SIZES[0]))
 	return layer
+
+
+## Makes all text that much larger, until somebody changes it again.
+func show_text_bigger(bigger: float) -> void:
+	_bigger = bigger if bigger in TEXT_SIZES else TEXT_SIZES[0]
+	var theme := Cozy.theme(_bigger)
+	for window in _windows:
+		window.theme = theme
+
+
+func _on_text_size_pressed() -> void:
+	show_text_bigger(TEXT_SIZES[(TEXT_SIZES.find(_bigger) + 1) % TEXT_SIZES.size()])
+	var settings := ConfigFile.new()
+	settings.load(_settings_path)
+	settings.set_value("text", "bigger", _bigger)
+	settings.save(_settings_path)
+
+
+## Small buttons in the corner: the keys, how things look, and the chronicle.
+func _build_corner() -> Control:
+	var rows := VBoxContainer.new()
+	rows.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	rows.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	rows.offset_left = EDGE
+	rows.offset_bottom = -EDGE
+	var help := Label.new()
+	help.text = HELP
+	_detail_button.tooltip_text = "Light is for weaker graphics cards"
+	_detail_button.focus_mode = Control.FOCUS_NONE
+	_detail_button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_detail_button.pressed.connect(_on_detail_pressed)
+	var page := VBoxContainer.new()
+	page.add_child(help)
+	page.add_child(_detail_button)
+	_keys.visible = false
+	_keys.add_child(page)
+	var buttons := HBoxContainer.new()
+	for one: Array in [
+		[Button.new(), "?", "Keys and graphics", func() -> void: _keys.visible = not _keys.visible],
+		[Button.new(), "Aa", "Bigger text", _on_text_size_pressed],
+		[_chronicle_button, "Chronicle", "What has happened (C)", chronicle.toggle],
+	]:
+		var button: Button = one[0]
+		button.text = one[1]
+		button.tooltip_text = one[2]
+		button.focus_mode = Control.FOCUS_NONE
+		button.pressed.connect(one[3])
+		buttons.add_child(button)
+	rows.add_child(_keys)
+	rows.add_child(buttons)
+	return rows
+
+
+func show_detail(detail: String) -> void:
+	_detail = detail
+	_detail_button.text = "Graphics: %s" % detail
+	Graphics.use(detail)
+	view.thin_plants(Graphics.PLANTS[detail])
+	view.thin_effects(Graphics.EFFECTS[detail])
+
+
+func _on_detail_pressed() -> void:
+	show_detail(Graphics.switch(_detail, _settings_path))

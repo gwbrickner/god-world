@@ -6,7 +6,7 @@ Description=god-world: the panel of the real world
 [Service]
 # Every address, so that a phone can reach it. The page has no login, which is
 # fine only because this server is reached over Tailscale alone.
-ExecStart=%h/godworld-live/current/infra/panel-server.py --port 8771 --bind 0.0.0.0
+ExecStart=%h/godworld-live/current/infra/panel-server.py --port 8771 --bind 0.0.0.0 --live %h/godworld-live
 Restart=on-failure
 RestartSec=5
 CPUAffinity=11

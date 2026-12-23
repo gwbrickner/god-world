@@ -1,0 +1,27 @@
+{
+  "id": "village",
+  "label": "A village",
+  "places": [
+    "berry_bushes",
+    "clay_pit",
+    "fenn_house",
+    "fishing_spot",
+    "food_store",
+    "forest_1",
+    "holt_house",
+    "mushroom_glade",
+    "nut_trees",
+    "ore_outcrop",
+    "quarry_1",
+    "reed_bed",
+    "reed_house",
+    "shell_beach",
+    "well"
+  ],
+  "stock": {
+    "place": "food_store",
+    "items": {
+      "food": 90
+    }
+  }
+}

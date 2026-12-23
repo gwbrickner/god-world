@@ -36,6 +36,8 @@ class RandomLLM(LLM):
                 return CLOCK_TIME if "pattern" in schema else TEXT[: schema.get("maxLength")]
             case "integer":
                 return schema["minimum"]
+            case "boolean":
+                return self._random.random() < 0.5
             case "null":
                 return None
         raise ValueError(f"can't make up a {schema['type']}")

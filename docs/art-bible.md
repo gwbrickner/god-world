@@ -139,7 +139,7 @@ People and doors are the same size everywhere, because that's how the eye judges
 ## Villagers
 
 - A big round head, a short rounded body, simple arms with no fingers, small feet.
-- Two dot eyes and a little colour in the cheeks. No nose or mouth detail. The richness is in the clothes: folds, belts, aprons, rolled sleeves, hoods and boots.
+- Two dot eyes and a little colour in the cheeks. No nose, and a small mouth only while they smile (decision 0061). The richness is in the clothes: folds, belts, aprons, rolled sleeves, hoods and boots.
 - Clothes and one prop show the trade: a basket, an axe, an apron. Families share a colour accent.
 - Children are smaller with an even bigger head. Elders stoop a little and have grey hair.
 

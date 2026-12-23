@@ -12,6 +12,7 @@ import { pressed, withAim, withoutPower, withPower, withSentPower } from "./powe
 import { showPowers } from "./powers-view.mjs";
 import { withoutQuestion, withQuestion, withReply } from "./requests.mjs";
 import { showRequests } from "./requests-view.mjs";
+import { askUpdates, updatesCard } from "./updates.mjs";
 import { show, showLink } from "./view.mjs";
 import { apply, emptyWorld, withoutRecap } from "./world.mjs";
 
@@ -123,3 +124,16 @@ document.addEventListener("visibilitychange", () => {
 });
 
 connection.connect();
+
+/** Null keeps what's there after a press that didn't get through, so the button stays. */
+async function showUpdates(frozen = null) {
+  const card = updatesCard(await askUpdates((...what) => window.fetch(...what), frozen));
+  if (card === null) return;
+  const button = document.getElementById("updates-switch");
+  document.getElementById("updates").hidden = false;
+  document.getElementById("updates-text").textContent = card.text;
+  button.textContent = card.button;
+  button.onclick = () => showUpdates(card.next);
+}
+
+showUpdates();

@@ -26,13 +26,19 @@ on:
       changes:
         description: changes to the config, as JSON
         default: "{}"
+      life:
+        description: people age, die of old age, marry and have children (a branch with matchmaker.gd)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
-# One set at a time, so that PR checks still get runners. GitHub keeps only one more waiting.
+# One set at a time for each branch, so that a change can be compared with main while both run.
+# GitHub keeps only one more waiting for each. Not more than two branches at once, please: PR checks
+# need runners too.
 concurrency:
-  group: village-runs
+  group: village-runs-${{ inputs.branch }}
 
 env:
   # Keep in step with ci.yml.
@@ -55,6 +61,7 @@ jobs:
           SEEDS: ${{ inputs.seeds }}
           FOOD: ${{ inputs.food }}
           CHANGES: ${{ inputs.changes }}
+          LIFE: ${{ inputs.life }}
         run: python3 infra/village_runs.py plan >> "$GITHUB_OUTPUT"
 
   run:
@@ -73,6 +80,7 @@ jobs:
       SEED: ${{ matrix.world.seed }}
       FOOD: ${{ matrix.world.food }}
       CHANGES: ${{ matrix.world.changes }}
+      LIFE: ${{ matrix.world.life }}
     steps:
       # refs/heads/ so that it's always a branch of this repo, never a commit from a fork.
       - uses: actions/checkout@v7.0.1
@@ -113,8 +121,12 @@ jobs:
         run: |
           set -o pipefail
           ~/godot/godot --headless --path sim --import > /dev/null 2>&1 || true
+          world=("$YEARS" "$CHANGES" "$SEED" "$PEOPLE")
+          # A village in which life goes on begins like a new one, unless food is given.
+          if [ "$LIFE" != true ] || [ "$FOOD" != 0 ]; then world+=("$FOOD"); fi
+          if [ "$LIFE" = true ]; then world+=(life); fi
           ~/godot/godot --headless --path sim -s "$PWD/tests/sim/year.gd" -- \
-            "$YEARS" "$CHANGES" "$SEED" "$PEOPLE" "$FOOD" 2>&1 | tee ../run.log
+            "${world[@]}" 2>&1 | tee ../run.log
 
       - name: Table
         if: always()

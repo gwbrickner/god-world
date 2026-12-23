@@ -202,3 +202,7 @@ Adding an optional field isn't a breaking change. Removing or renaming a field, 
 #532. A villager in a snapshot can have `beside`: who's near and matters most to them, as `friend`, `couple`, `rival` or `comforts`. The sim picks one, a mourner first, then a partner, a rival and a friend, so that clients only show it. `mourns` is there while they mourn, and `feels` (`trust` or `fear`) for those who feel a lot of it, for how they look up when the god does something near.
 
 #341, decision 0046. Each of a snapshot's `houses` can say whether its `hearth` and its `lamp` are lit. The client draws chimney smoke and lit windows from them.
+
+#332. **A chat with one villager.** A client sends `chat` with `do`: `start`, `say` with a `text`, or `end`. The sim sends `chat_state` to all clients after each change: the `lines` so far, `is_thinking` while an answer is on its way, `so_far` with what's written of it already, and `ended` with the reason when it's over or couldn't begin. There's one chat at a time. When a line of his sounded like a request, it has `asks`, and a `command_status` with the read-back follows as for a typed command. What a villager says never does anything by itself.
+
+#541. `streams` in `ground` says which water is a stream that stays. The rest is a flood.

@@ -279,6 +279,10 @@ func could_marry(a: Villager, b: Villager, world: RefCounted) -> bool:
 	)
 
 
+func most_years_apart() -> float:
+	return _rules["max_age_gap"]
+
+
 func _is_asked(from: Villager, to: Villager) -> bool:
 	return _asked.any(
 		func(one: Dictionary) -> bool: return one["from"] == from.id and one["to"] == to.id
