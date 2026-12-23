@@ -13,7 +13,7 @@ from godworld_brain.config import Config
 from godworld_brain.content import Order
 from godworld_brain.fake_llm import FakeLLM
 from godworld_brain.interpreter import CannotDo, Interpreter
-from godworld_brain.llm import Failure
+from godworld_brain.llm import Failure, check_answer
 from godworld_brain.thought_queue import ThoughtQueue
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -58,7 +58,9 @@ def answer(*orders: dict, cannot=None) -> dict:
 
 
 def plan(reply: dict | Failure, body: dict | None = None, tick=SEVEN, orders=ORDERS) -> tuple[str, list[dict]]:
-    summary, planned = asyncio.run(Interpreter(FakeLLM([reply]), orders, START_MINUTE).plan(body or command(), tick))
+    interpreter = Interpreter(FakeLLM([reply]), orders, START_MINUTE)
+    summary, planned, powers = asyncio.run(interpreter.plan(body or command(), tick))
+    assert powers == []
     message = {"re": "cmd-1", "summary": summary, "orders": planned}
     messages.check({"v": 1, "type": "command_plan", "id": "b", "tick": 0, "body": message}, messages.FROM_BRAIN)
     return summary, planned
@@ -423,3 +425,66 @@ def test_the_whole_way_over_the_socket():
         sim.send_json({"v": 1, "type": "command_confirm", "id": "sim-3", "tick": 121, "body": confirm()})
         orders = sim.receive_json()
         assert (orders["type"], orders["body"]["orders"]) == ("god_orders", made["body"]["orders"])
+
+
+POWERS = [
+    {"id": "gift_wood", "label": "Gift of wood", "line": "Leaves logs at a spot.", "needs": "spot"}
+    | {"dangerous": False, "count": 40, "targets": PLACES},
+    {"id": "heal", "label": "Heal", "line": "Someone sick gets well.", "needs": "villager", "dangerous": False},
+    {"id": "dream", "label": "Send a dream", "line": "Someone dreams it.", "needs": "villager"}
+    | {"dangerous": False, "asks": ["text"]},
+    {"id": "omen", "label": "Lights in the sky", "line": "Everyone sees them.", "needs": "nothing"}
+    | {"dangerous": False, "asks": ["hour"]},
+    {"id": "strike", "label": "Strike down", "line": "They die.", "needs": "villager", "dangerous": True},
+]
+
+
+def plan_powers(*powers, orders=(), body=None):
+    interpreter = Interpreter(FakeLLM([answer(*orders) | {"powers": list(powers)}]), ORDERS, START_MINUTE)
+    summary, planned, used = asyncio.run(interpreter.plan((body or command()) | {"powers": POWERS}, SEVEN))
+    message = {"re": "cmd-1", "summary": summary, "orders": planned, "powers": used}
+    messages.check({"v": 1, "type": "command_plan", "id": "b", "tick": 0, "body": message}, messages.FROM_BRAIN)
+    return summary, planned, used
+
+
+def test_powers_are_read_back_in_the_words_of_their_content():
+    who = command()["villagers"][0]
+    name = who["name"].split()[0]
+    for power, said, sent in [
+        ({"power": "gift_wood", "target": "well", "count": 60}, "Gift of wood by the well, 60", None),
+        ({"power": "gift_wood", "target": "holt_house", "count": None}, "Gift of wood by the Holt house, 40", "count"),
+        ({"power": "heal", "target": who["id"]}, f"Heal: {name}", None),
+        ({"power": "dream", "target": who["id"], "text": "a  boat"}, f'Send a dream: {name}, "a boat"', None),
+        ({"power": "omen", "target": None, "hour": 21}, "Lights in the sky at 21:00", "target"),
+        ({"power": "strike", "target": who["id"]}, f"Strike down: {name}. They die, and nothing can undo it", None),
+    ]:
+        summary, orders, powers = plan_powers(power)
+        assert (summary, orders) == (said, [])
+        assert powers == [{k: v for k, v in power.items() if k != sent}]
+
+
+def test_one_command_can_have_orders_and_powers():
+    gift = {"power": "gift_wood", "target": "well", "count": None}
+    summary, orders, powers = plan_powers(gift, orders=[order()])
+    assert summary.endswith("Gift of wood by the well, 40") and len(orders) == len(powers) == 1
+
+
+def test_the_model_can_only_pick_powers_that_there_are():
+    schema = Interpreter(FakeLLM([]), ORDERS, START_MINUTE).answer_schema(command() | {"powers": POWERS})
+    for bad in [
+        {"power": "flood", "target": None},
+        {"power": "heal", "target": "well"},
+        {"power": "heal", "target": "nobody"},
+        {"power": "gift_wood", "target": "moon", "count": 1},
+        {"power": "strike", "target": None},
+    ]:
+        assert isinstance(check_answer(json.dumps(answer() | {"powers": [bad]}), schema), Failure), bad
+
+
+def test_a_sim_without_powers_gets_the_prompt_and_the_answers_as_before():
+    interpreter = Interpreter(FakeLLM([]), ORDERS, START_MINUTE)
+    assert "powers" not in interpreter.answer_schema(command())["properties"]
+    assert "What the god does himself" not in interpreter.build_prompt(command(), SEVEN)
+    prompt = interpreter.build_prompt(command() | {"powers": POWERS}, SEVEN)
+    assert "- gift_wood: Gift of wood. Leaves logs at a spot. target: one of the ids below; count: usually 40" in prompt
+    assert "Beside a place, as target: well, food_store, holt_house" in prompt and "$" not in prompt
