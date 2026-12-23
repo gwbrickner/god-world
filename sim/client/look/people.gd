@@ -13,6 +13,8 @@ extends RefCounted
 ## `seat` is the height of what they sit on, 0 for the ground.
 ## `cloak` is the one that was handed down to them, for those who wear it now: the colours of the
 ## patches on it, the first one first.
+## `era` is the one whose clothes they wear, and `fine` is for those who are well off in it. With
+## `half_cape` they wear that in place of the striped shoulders. dressed() puts all of it on.
 
 const Palette := preload("res://client/look/palette.gd")
 const ModelSet := preload("res://client/look/model_set.gd")
@@ -27,7 +29,9 @@ const ARMS := Vector3(0.0, 0.445, 0.275)
 const BROW := Vector3(0.0, 0.985, 0.0)
 ## How many patches there's room for, and what a cloak is worn instead of.
 const PATCHES := 4
-const UNDER_A_CLOAK: Array[String] = ["fur", "cape", "shawl", "straps"]
+const UNDER_A_CLOAK: Array[String] = [
+	"fur", "cape", "shawl", "straps", "puffs", "ruff", "half_cape"
+]
 
 var data: Dictionary
 var moves: Moves
@@ -152,10 +156,42 @@ func someone(random: RandomNumberGenerator) -> Dictionary:
 	return who
 
 
-## The same person, dressed for the season and the weather by the table in people.json: first
-## the season's clothes, then what the weather adds. Snow is rain in winter, and needs nothing
-## more than winter does. A wreath stays on, except under a hood.
+## The same person in the clothes of their era, by the table in people.json. The fine ones take the
+## place of what a trade wears on top, and of its hat. What they hold still shows the trade.
+func of_era(who: Dictionary) -> Dictionary:
+	if not data["eras"].has(who.get("era", "")):
+		return who
+	var clothes: Dictionary = data["eras"][who["era"]][
+		"fine" if who.get("fine", false) else "plain"
+	]
+	var trade: Dictionary = data["trades"].get(who.get("trade", ""), {})
+	var found := who.duplicate()
+	var cut: String = who.get("cut", "tunic")
+	cut = clothes["cuts"].get(cut, cut)
+	found["cut"] = cut
+	var hat: String = who.get("hat", trade.get("hat", ""))
+	if hat and clothes["hats"].has(cut):
+		# The round hood is only for grown-ups.
+		hat = "beret" if "child" in who.get("size", "adult") else clothes["hats"][cut]
+	found["hat"] = hat
+	var wears: Array = who.get("wears", trade.get("wears", [])).filter(
+		func(part: String) -> bool: return part not in clothes["without"]
+	)
+	for part: String in clothes["wears"].get(cut, []):
+		wears.append("half_cape" if part == "puffs" and who.get("half_cape", false) else part)
+	found["wears"] = wears
+	# So that nobody is dressed twice.
+	found.erase("era")
+	return found
+
+
+## The same person, dressed by the tables in people.json: for their era, then the season, then what
+## the weather adds. Snow is rain in winter, and needs nothing more than winter does. A wreath
+## stays on, except under a hood.
 func dressed(who: Dictionary, season: String, weather := "clear") -> Dictionary:
+	# A wreath takes the place of a hat, except one that was asked for.
+	var chosen: String = who.get("hat", "")
+	who = of_era(who)
 	var trade: Dictionary = data["trades"].get(who.get("trade", ""), {})
 	var found := who.duplicate()
 	var hat: String = who.get("hat", trade.get("hat", ""))
@@ -174,7 +210,7 @@ func dressed(who: Dictionary, season: String, weather := "clear") -> Dictionary:
 		if hat == "hood":
 			found.erase("wreath")
 		else:
-			hat = who.get("hat", "")
+			hat = chosen
 	found["hat"] = hat
 	found["wears"] = wears
 	return found
