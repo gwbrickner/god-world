@@ -19,7 +19,8 @@ const MINUTES_PER_HOUR := 60
 ## Every finished house, in the order they came to be.
 static func houses(world: RefCounted) -> Array:
 	return world.entities_of("place").filter(
-		func(place: Place) -> bool: return "sleep" in place.provides and place.is_built()
+		func(place: Place) -> bool:
+			return "sleep" in place.provides and place.is_built() and place.shelter.is_empty()
 	)
 
 

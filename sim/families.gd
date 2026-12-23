@@ -121,6 +121,8 @@ static func _ancestors(id: String, generations: int, world: RefCounted) -> Array
 
 ## The houses that were always there have as many as one that villagers build.
 static func beds_in(house: RefCounted) -> int:
+	if not house.shelter.is_empty():
+		return house.shelter["beds"]
 	var id: String = "house" if house.building.is_empty() else house.building
 	return int(Construction.kind(id)["place"].get("beds", 0))
 

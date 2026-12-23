@@ -12,6 +12,7 @@ const Gathering := preload("res://gathering.gd")
 const Jobs := preload("res://jobs.gd")
 const Meals := preload("res://meals.gd")
 const Place := preload("res://place.gd")
+const Shelter := preload("res://shelter.gd")
 const Villager := preload("res://villager.gd")
 const Work := preload("res://work.gd")
 
@@ -138,6 +139,8 @@ func _change_needs(villager: Villager, world: RefCounted) -> void:
 			per_hour = need["refill_per_hour"]
 			if doing == EAT:
 				per_hour = _eat(villager, need, world)
+			elif doing == SLEEP:
+				per_hour *= Shelter.rest_share(villager, world)
 		elif doing != SLEEP or need["decays_while_asleep"]:
 			per_hour = -need["decay_per_hour"]
 		var before: float = villager.needs[id]

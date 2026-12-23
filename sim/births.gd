@@ -157,6 +157,8 @@ func unused_name(about: String, world: RefCounted) -> String:
 
 ## How many more people a house has room for, with the children on the way.
 func free_beds(house: Place, world: RefCounted) -> int:
+	if not house.shelter.is_empty():
+		return 0  # nobody moves into a wreck, and no child is born there
 	var taken := Households.residents(house, world).size()
 	for child in on_the_way:
 		taken += int(child["house"] == house.id)
