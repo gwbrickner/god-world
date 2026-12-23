@@ -2,6 +2,7 @@ extends Node3D
 ## Everybody on the island: who they are, where they are between two snapshots, what they turn
 ## to and who they're with. Each one is a Person, or a capsule while the kit isn't there.
 
+const Blankets := preload("res://client/blankets.gd")
 const Company := preload("res://client/company.gd")
 const Gate := preload("res://client/gate.gd")
 const Looks := preload("res://client/looks.gd")
@@ -93,6 +94,8 @@ var _library: ModelLibrary
 var _workplaces := Workplaces.new()
 ## Their places on a big day, by villager id: at the shore, on a bench, under the arch.
 var _big_day: Dictionary[String, Workplaces.Stand] = {}
+var _blankets := Blankets.new()
+var _in_wreck := {}  # villager id -> where they are in it
 var _poses: Dictionary[String, Pose] = {}
 var _drawn_snapshot := 0
 var _drawn_static := 0
@@ -204,13 +207,17 @@ func _send_to_work(shapes: Dictionary, graves: Array) -> void:
 	var places := {}
 	for place: Dictionary in _model.places + _model.projects:
 		places[place["id"]] = place
+	_in_wreck = _blankets.places(_model, shapes)
 	for id in _model.villagers:
 		var villager := _model.villagers[id]
 		var person := bodies[id] as Person
 		var pose := _poses[id]
 		pose.stand = null
 		var away := -1.0 if person == null else person.away(villager.doing)
-		if person != null and villager.doing in BIG_DAYS and id in _big_day:
+		if id in _in_wreck:
+			_workplaces.leave(id)
+			pose.stand = _in_wreck[id]
+		elif person != null and villager.doing in BIG_DAYS and id in _big_day:
 			_workplaces.leave(id)
 			pose.stand = _big_day[id]
 		elif away < 0.0 or villager.is_inside:
@@ -300,7 +307,7 @@ func _move(id: String, delta: float) -> void:
 	elif trail.next() == pose.strayed_from and trail.at != trail.next():
 		villager.strays = true
 	# Whoever goes inside is seen until they get there.
-	villager.is_drawn = not villager.is_inside or not trail.is_there()
+	villager.is_drawn = not villager.is_inside or not trail.is_there() or id in _in_wreck
 	bodies[id].visible = villager.is_drawn
 	pose.feet = _model.drawn_at(id)
 	var is_person := bodies[id] is Person
@@ -421,6 +428,8 @@ func _act(id: String, delta: float, camera: Camera3D) -> void:
 	if pose.stand != null and pose.trail.at == pose.stand.at and not pose.stand.doing.is_empty():
 		doing = pose.stand.doing
 		seat = pose.stand.seat
+	if id in _in_wreck and not _is_ready_for_bed(pose):
+		doing = ""  # nobody lies down before they're at their blanket
 	person.has_empty_hands = _comes_with_empty_hands(id)
 	var carrying := villager.carrying if is_there else pose.trail.carrying()
 	person.act(doing, carrying, pose.speed, seat)
@@ -464,6 +473,11 @@ func _react(pose: Pose, villager: ViewModel.Villager, person: Person, delta: flo
 		if pose.pair == null and villager.gesture.is_empty() and villager.doing != SLEEP:
 			person.react(pose.reaction)
 		pose.reaction = ""
+
+
+func _is_ready_for_bed(pose: Pose) -> bool:
+	var is_turned := absf(angle_difference(pose.facing, pose.stand.facing)) < 0.1
+	return pose.trail.at == pose.stand.at and is_turned
 
 
 ## A new gesture for two needs somebody who stands close by. Both go to their places for it.

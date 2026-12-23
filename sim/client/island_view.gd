@@ -104,6 +104,7 @@ var _square_for := []  # the houses and ways it was laid out for
 var _land: ImageTexture  # the heights, for the shaders
 var _alive: Alive
 var _drawn_places := {}  # place id -> its entry in world_static
+var _drawn_landings := []
 var _drawn_static_version := 0
 var _built_visit := -1
 var _drawn_snapshot_version := 0
@@ -580,14 +581,27 @@ func _open_bays() -> void:
 	var bays: Array[Hills.Bay] = []
 	for shape: Node3D in place_shapes.values():
 		if _is_on_shore(shape):
-			var bay := Hills.Bay.new()
-			bay.at = Vector2(shape.position.x, shape.position.z)
-			bay.out = -Vector2(sin(shape.rotation.y), cos(shape.rotation.y))
-			bay.line = -shape.shore
-			bay.half = shape.size().size.x / 2.0
-			bay.inland = shape.size().end.z
-			bays.append(bay)
+			bays.append(_bay_of(shape as PlacedModel))
+	for landing: Dictionary in _model.landings:
+		# The beach stays as the ship made it, also for somebody who never saw the ship.
+		var ship := _library.of_place(landing.merged({"looks_like": Shipwreck.WRECK}, true))
+		if ship is PlacedModel:
+			bays.append(_bay_of(ship as PlacedModel))
+		if ship != null:
+			ship.free()
+	# Always in the same order, so the ground is only made again when a bay is another one.
+	bays.sort_custom(func(one: Hills.Bay, other: Hills.Bay) -> bool: return one.at < other.at)
 	_model.hills.set_bays(bays)
+
+
+static func _bay_of(shape: PlacedModel) -> Hills.Bay:
+	var bay := Hills.Bay.new()
+	bay.at = Vector2(shape.position.x, shape.position.z)
+	bay.out = -Vector2(sin(shape.rotation.y), cos(shape.rotation.y))
+	bay.line = -shape.shore
+	bay.half = shape.size().size.x / 2.0
+	bay.inland = shape.size().end.z
+	return bay
 
 
 ## The sea goes around the posts of whatever stands in it.
@@ -634,7 +648,8 @@ func _build_places() -> void:
 	for shape: Node3D in place_shapes.values():
 		if shape is PlacedModel and not _daylight.look.is_empty():
 			(shape as PlacedModel).grow_dark(_daylight.look["lamps"])
-	if not changed.is_empty() or is_new:
+	if not changed.is_empty() or is_new or _drawn_landings != _model.landings:
+		_drawn_landings = _model.landings
 		_open_bays()
 		_ring_jetties()
 

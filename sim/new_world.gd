@@ -111,7 +111,9 @@ static func add_new_places(world: World, content_dir := Content.default_dir()) -
 	for data in Starts.places(world.start, content_dir):
 		var id: String = data["id"]
 		if id not in world.entities and id == Starts.shelter(world.start, content_dir):
-			continue  # they took it apart. A wreck only comes when the world begins
+			# They took it apart. A wreck only comes when the world begins, and its beach stays (#593).
+			Shelter.leave_landing(Vector2(data["x"], data["z"]), data["radius"], world)
+			continue
 		if id not in world.entities:
 			world.spawn("place", id).setup(data)
 			added.append(id)
