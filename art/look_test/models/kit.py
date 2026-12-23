@@ -100,6 +100,7 @@ class Building:
         closed=True,
         lods=None,
         within=(0, 1, 2),
+        leafy=False,
     ) -> None:
         """Adds a piece. It gets a tone of its own, unless its vertices already have one. A face's
         `blush` and `smile` are written on the vertices too: mark_bevels() says what they do.
@@ -107,7 +108,8 @@ class Building:
         `puff` is the middle of a leafy crown: its leaves are lit as one soft ball. A piece
         that isn't `closed` must already face the right way. `lods` are the levels it's in.
         Without them, small pieces are left out of the far levels, and
-        `within` says which levels it may be in at all.
+        `within` says which levels it may be in at all. `leafy` is for the crown of a tree or a
+        bush: the shader paints small leaves on it, of both leaf colours.
         """
         paint_index(paint)
         if place is not None:
@@ -130,6 +132,7 @@ class Building:
                 "faces": [[vert.index for vert in face.verts] for face in part.faces],
                 "boxy": 1.0 if part.verts.layers.float.get("boxy") else 0.0,
                 "puff": puff or Vector(),
+                "leafy": 1.0 if leafy else 0.0,
                 "lods": lods,
                 "kept": self.keep,
                 "within": within,
@@ -328,6 +331,7 @@ class Building:
         mesh = bmesh.new()
         layers = mesh.verts.layers
         tone, boxy = layers.float.new("tone"), layers.float.new("boxy")
+        leafy = layers.float.new("leafy")
         blush, smile = layers.float.new("blush"), layers.float.new("smile")
         puff = layers.float_vector.new("puff")
         # One for each bone, so that thinning out blends how much, and never which.
@@ -337,6 +341,7 @@ class Building:
             for i, (at, shade) in enumerate(piece["verts"]):
                 vert = mesh.verts.new(at)
                 vert[tone], vert[boxy], vert[puff] = shade, piece["boxy"], piece["puff"]
+                vert[leafy] = piece["leafy"]
                 vert[blush] = piece["blush"][i] if piece["blush"] else 0.0
                 vert[smile] = piece["smile"][i] if piece["smile"] else 0.0
                 for bone, share in (piece["bones"][i] if piece["bones"] else {}).items():
@@ -365,17 +370,19 @@ def spread(points) -> float:
 
 def paint_faces(data: bpy.types.Mesh) -> None:
     """Writes each face's paint into its UV, as a place in the palette texture. Everything
-    then shares one material, but for the leaves that can drop."""
+    then shares one material, but for the crowns, whose second leaf can drop."""
     uv = data.uv_layers.new(name="paint")
     falls = {paint_index(f"{leaf}-{end}".strip("-")) for leaf in ("second_leaf", "near_hills") for end in SUFFIXES}
+    crown = [item.value > 0.5 for item in data.attributes["leafy"].data]
     leafy = False
     for face in data.polygons:
         index = face.material_index
+        on_top = index in falls or crown[face.vertices[0]]
         for loop in face.loop_indices:
             slot, place = divmod(index, PAINT_COUNT)
             uv.data[loop].uv = ((place + 0.5) / COLUMNS, 0.5 - slot / 16)
-        leafy = leafy or index in falls
-        face.material_index = 1 if index in falls else 0
+        leafy = leafy or on_top
+        face.material_index = 1 if on_top else 0
     kinds = [face.material_index for face in data.polygons]
     data.materials.clear()
     for name in ("paint", "leaf") if leafy else ("paint",):

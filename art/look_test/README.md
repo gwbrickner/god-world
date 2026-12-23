@@ -55,7 +55,7 @@ godot --path art/look_test res://photo_show.tscn                   # shots/sheet
 The sheets are `buildings`, `houses`, `land`, `places`, `worn_well`, `cloak`, `town`, `finery`, `gather`, `dig`, `memory`, `people`,
 `people_any`, `people_at_work`, `moves`, `more_moves`, `walks`, `gestures`, `pairs`, `animals`,
 `animal_moves`, `ages`, `stores`, `scaffold`, `fire`, `weather`, `weather_trades`, `big_days`, `gifts`,
-`blessings`, `shore`, `ground` and `items`.
+`blessings`, `shore`, `ground`, `leaves` and `items`.
 
 Keys: 1 to 7 change the view, S the season, W the weather, T the time of day, and Space
 steps through all of them. More arguments: `--look=winter,storm,night`,

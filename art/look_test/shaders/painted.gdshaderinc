@@ -141,6 +141,10 @@ void vertex() {
 #endif
 }
 
+#ifdef LEAF
+#include "foliage.gdshaderinc"
+#endif
+
 void fragment() {
 #ifdef GROWING
 	if (local.y > built) {
@@ -155,11 +159,14 @@ void fragment() {
 	}
 #endif
 #ifdef LEAF
-	if (noise3(local * 3.1 + 3.0) < bare * 1.01) {
+	if ((column < leaf_columns.x || column >= leaf_columns.x + SUFFIXES) && noise3(local * 3.1 + 3.0) < bare * 1.01) {
 		discard;
 	}
 #endif
 	vec4 base = texelFetch(palette, ivec2(column, 0), 0);
+#ifdef LEAF
+	base.rgb = foliage(base.rgb, normalize(cross(dFdx(local), dFdy(local))), -VERTEX.z);
+#endif
 	if (column >= leaf_columns.x && column < leaf_columns.y) {
 		base.rgb = mix(base.rgb, still_green, late * turning);
 	}
