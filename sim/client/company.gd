@@ -16,6 +16,8 @@ const NOTICES := 14.0
 const NOTICES_AFTER := 0.9
 ## Farther apart than this they aren't together, in metres.
 const REACH := 3.5
+## And farther apart than this one doesn't see it, however they feel about each other.
+const SEEN_WITHIN := 2.0
 ## While they do these they can take a step toward each other. "" is just standing there.
 const FREE: Array[String] = ["", "talk", "think", "stand", "mourn"]
 

@@ -54,7 +54,7 @@ func go(model: ViewModel, crowd: Crowd) -> void:
 	_celebrate(model, crowd)
 
 
-## Whether something at that spot would stand in the middle of a wedding.
+## Whether something at that spot would stand in the way of a wedding or a funeral.
 func covers(spot: Vector2) -> bool:
 	return _feast != null and _feast.covers(spot)
 

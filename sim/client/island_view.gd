@@ -131,6 +131,7 @@ func _init(model: ViewModel) -> void:
 
 
 func _ready() -> void:
+	gifts.fell.connect(react_to)
 	_camera.ground = _model.hills.height_at
 	_camera.under = _under
 	viewpoint = Viewpoint.new(_camera, _model, _high_boxes, _all_trees, _plants.trees_at)

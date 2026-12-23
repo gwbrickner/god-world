@@ -17,6 +17,7 @@ const SEATS: Array[String] = ["seat", "seat_2", "seat_3"]
 const STAND := "stand"
 const SIT := "sit"
 const BENCH_HEIGHT := 0.42
+const AROUND_A_GRAVE := 3.2
 
 ## Where more guests can stand at a big wedding, beside the benches and behind them, seen from the
 ## well. The small one has its own places in big_days.json.
@@ -112,10 +113,11 @@ func is_wedding() -> bool:
 	return day in [WEDDING, SMALL_WEDDING]
 
 
-## Whether something at a spot on the island would stand in the middle of a wedding.
+## Whether something at a spot on the island would stand in the middle of a wedding, or among the
+## people around a grave.
 func covers(spot: Vector2) -> bool:
-	if not is_wedding():
-		return false
+	if day == FUNERAL:
+		return spot.distance_to(Vector2(_all.position.x, _all.position.z)) < AROUND_A_GRAVE
 	var at := _all.transform.affine_inverse() * Vector3(spot.x, 0.0, spot.y)
 	return room_of(day).grow(0.5).has_point(Vector2(at.x, at.z))
 

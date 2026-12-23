@@ -251,7 +251,7 @@ func test_the_stone_stands_once_the_funeral_is_over() -> void:
 	grave.merge({"cause": "old_age", "age": 70})
 	var other := grave.merged({"id": "older", "x": 24.0}, true)
 	var funeral := {"funeral": {"villager_id": "old", "until_tick": 99}}
-	var tom := {"x": 18.0, "z": 5.0, "doing": "mourn"}
+	var tom := {"x": 22.6, "z": 5.0, "doing": "mourn"}  # nearer to the other grave
 	_model.graves = [other]
 	_snapshot(tom, {}, funeral)
 	_view._process(0.05)
@@ -261,8 +261,10 @@ func test_the_stone_stands_once_the_funeral_is_over() -> void:
 	_wait(4.0)
 	assert_eq(_view.grave_shapes.keys(), ["older"], "no stone and no mound yet")
 	assert_not_null(_view._big_days._feast, "but flowers and candles")
-	assert_lt(_flat().distance_to(Vector2(20.0, 5.0)), 2.0)
-	assert_true(_looks_at("tom", Vector2(20.0, 5.0)), "they stand around it")
+	assert_almost_eq(_flat(), Vector2(22.6, 5.0), Vector2(0.02, 0.02), "where the sim put them")
+	assert_true(_looks_at("tom", Vector2(20.0, 5.0)), "and they turn to it")
+	assert_true(_view._big_days.covers(Vector2(20.0, 8.0)), "nothing else stands there")
+	assert_false(_view._big_days.covers(Vector2(20.0, 8.5)))
 	_snapshot(tom)
 	_view._process(0.05)
 	assert_eq(_view.grave_shapes.size(), 2)

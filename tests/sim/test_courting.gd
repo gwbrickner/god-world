@@ -80,6 +80,8 @@ func test_from_close_friends_to_married() -> void:
 	assert_eq(_world.courting.weddings(_world), [])
 	_run_to_wedding()
 	assert_eq(_world.tick / DAY, 5, "two days later")
+	for villager: Villager in [_tom, _mira, _ana]:
+		assert_eq([villager.activity, villager.is_walking()], ["wedding", false], "there in time")
 	_run(30)
 	for villager: Villager in _world.entities_of("villager"):
 		if not _world.ageing.stays_home(villager):

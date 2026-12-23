@@ -459,7 +459,7 @@ func _send_updates(client: Client, world: RefCounted) -> void:
 	if static_text != client.static_text:
 		client.static_text = static_text
 		send(client, "world_static", static_body)
-	var graves: int = world.deaths.count_buried()
+	var graves: int = world.deaths.buried().size()
 	if graves != client.graves:
 		client.graves = graves
 		send(client, "graves", Messages.graves(world))
