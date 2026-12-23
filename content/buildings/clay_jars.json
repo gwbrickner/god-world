@@ -1,0 +1,24 @@
+{
+  "id": "clay_jars",
+  "label": "clay jars",
+  "era": "medieval",
+  "requires_tech": [],
+  "cost": {
+    "clay": 40,
+    "wood": 5
+  },
+  "build_hours": 6,
+  "workers": 2,
+  "footprint": {
+    "w": 3,
+    "d": 2
+  },
+  "stages": [
+    "ground",
+    "jars"
+  ],
+  "place": {
+    "provides": [],
+    "spoil_factor": 0.5
+  }
+}

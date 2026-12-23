@@ -202,6 +202,7 @@ func test_save_format_v6() -> void:
 			{"key": "terraform", "value": '{"growing":[]}', "type": "text"},
 			{"key": "things", "value": "[]", "type": "text"},
 			{"key": "tick", "value": "5", "type": "text"},
+			{"key": "wanted_buildings", "value": "[]", "type": "text"},
 			{
 				"key": "water",
 				"value": '{"dry":{},"fetching":{},"level":0.7,"low":false}',
