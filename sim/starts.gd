@@ -68,6 +68,11 @@ static func has_other_name(id: String, place_id: String) -> bool:
 	return place_id in _all().get(id, {}).get("names", {})
 
 
+## What a place looks like in this start if not like itself, or "".
+static func looks_like(id: String, place_id: String) -> String:
+	return _all().get(id, {}).get("looks", {}).get(place_id, "")
+
+
 ## Asked for all the time, so they're read once.
 static func _all() -> Dictionary:
 	if _kept.is_empty():

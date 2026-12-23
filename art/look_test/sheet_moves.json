@@ -1638,6 +1638,70 @@
         ]
       ],
       [
+        "watch_boats",
+        3.9,
+        0.32,
+        [
+          {
+            "who": {
+              "trade": "",
+              "cut": "dress",
+              "hair": "hair_long",
+              "skin": 2,
+              "hair_colour": "hair_4",
+              "top": "clothes_cool",
+              "with": "none",
+              "doing": "watch_boats",
+              "start": 0,
+              "still": true
+            },
+            "at": [
+              -0.78,
+              0
+            ],
+            "turn": 35
+          },
+          {
+            "who": {
+              "trade": "",
+              "cut": "dress",
+              "hair": "hair_long",
+              "skin": 2,
+              "hair_colour": "hair_4",
+              "top": "clothes_cool",
+              "with": "none",
+              "doing": "watch_boats",
+              "start": 0.45,
+              "still": true
+            },
+            "at": [
+              0.0,
+              0
+            ],
+            "turn": 35
+          },
+          {
+            "who": {
+              "trade": "",
+              "cut": "dress",
+              "hair": "hair_long",
+              "skin": 2,
+              "hair_colour": "hair_4",
+              "top": "clothes_cool",
+              "with": "none",
+              "doing": "watch_boats",
+              "start": 0.7,
+              "still": true
+            },
+            "at": [
+              0.78,
+              0
+            ],
+            "turn": 35
+          }
+        ]
+      ],
+      [
         "fetch_water",
         3.9,
         0.5,

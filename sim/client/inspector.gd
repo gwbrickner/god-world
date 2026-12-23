@@ -13,7 +13,7 @@ const Portraits := preload("res://client/portraits.gd")
 const ViewModel := preload("res://client/view_model.gd")
 
 const WIDTH := 340.0
-const MARGIN := 16.0  # to the edge of the window
+const MARGIN := 12.0  # to the edge of the window
 const FACE := 92.0
 
 ## The most of the window's height it takes up. A placeholder.
@@ -84,7 +84,7 @@ func _init() -> void:
 	_family.bbcode_enabled = true
 	_family.fit_content = true
 	_family.scroll_active = false
-	_family.add_theme_font_size_override("normal_font_size", Cozy.SMALL_SIZE)
+	_family.theme_type_variation = Cozy.SMALL_LINKS
 	_family.meta_clicked.connect(func(id: Variant) -> void: person_chosen.emit(str(id)))
 	_scrolled.add_child(_family)
 	_scrolled.move_child(_family, 0)
