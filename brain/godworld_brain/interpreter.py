@@ -1,7 +1,7 @@
-"""Reads a typed command into orders, and writes the line that Graeson confirms.
+"""Reads a typed command into orders and powers, and writes the line that Graeson confirms.
 
-The model only picks from what the command's own menu and villagers allow. The
-line is written from the orders, so it always says what will really happen.
+The model only picks from what the command's own menus and villagers allow. The
+line is written from the orders and powers, so it always says what will really happen.
 """
 
 from pathlib import Path
@@ -18,9 +18,13 @@ MAX_AMOUNT = 1000
 CLOCK_TIME = {"type": "string", "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"}
 
 MAX_ORDERS = 8
+MAX_POWERS = 8
+MAX_GIFT = 1000
+MAX_WORDS = 200  # as in use_power.schema.json
 MAX_SUMMARY = 300
 
 TEMPLATE = Template((Path(__file__).parent / "command_prompt.txt").read_text())
+POWERS = Template((Path(__file__).parent / "command_powers.txt").read_text())
 
 
 # For everyone, the sim picks the one who goes: a healer, or else the family.
@@ -44,8 +48,8 @@ class Interpreter:
         self._orders = orders
         self._start_minute = start_minute
 
-    async def plan(self, command: dict, tick: int) -> tuple[str, list[dict]]:
-        """The summary and orders of a command given at `tick`, or CannotDo.
+    async def plan(self, command: dict, tick: int) -> tuple[str, list[dict], list[dict]]:
+        """The summary, orders and powers of a command given at `tick`, or CannotDo.
 
         Costs one model call, which goes in the log.
         """
@@ -53,8 +57,8 @@ class Interpreter:
         reply = await self._llm.ask(messages, self.answer_schema(command))
         read_back = None  # stays that way if there's a bug
         try:
-            read_back, orders = self._read(reply.answer, command, tick)
-            return read_back, orders
+            read_back, orders, powers = self._read(reply.answer, command, tick)
+            return read_back, orders, powers
         except CannotDo as e:
             read_back = str(e)
             raise
@@ -62,21 +66,23 @@ class Interpreter:
             if self._thought_log is not None:
                 self._thought_log.write_command(command, tick, messages, reply, read_back)
 
-    def _read(self, answer: dict | Failure, command: dict, tick: int) -> tuple[str, list[dict]]:
+    def _read(self, answer: dict | Failure, command: dict, tick: int) -> tuple[str, list[dict], list[dict]]:
         if isinstance(answer, Failure):
             raise CannotDo(f"I couldn't work that out: {answer.reason}", is_failure=True)
         cannot = " ".join((answer["cannot"] or "").split()).rstrip(".")
-        if not answer["orders"]:
+        powers = [_power(p) for p in answer.get("powers", [])]
+        if not answer["orders"] and not powers:
             raise CannotDo(f"I can't do that yet: {cannot}" if cannot else "I couldn't tell what you want them to do")
         orders = _together([self._order(o, command, tick) for o in answer["orders"]], command)
         self._check_one_each(orders, command)
-        summary = ". ".join(self._sentence(o, command, tick) for o in orders)
+        said = [self._sentence(o, command, tick) for o in orders] + [_power_text(p, command) for p in powers]
+        summary = ". ".join(said)
         if cannot:
             summary += f". Left out: {cannot}"
         if len(summary) > MAX_SUMMARY:
             # Cutting it short would hide part of what gets confirmed.
             raise CannotDo("That's too much for one command. Try fewer orders at once")
-        return summary, orders
+        return summary, orders, powers
 
     def build_prompt(self, command: dict, tick: int) -> str:
         families: dict[str, list[str]] = {}
@@ -91,6 +97,7 @@ class Interpreter:
         return TEMPLATE.substitute(
             villagers="\n".join(f"- The {name} family: {', '.join(them)}" for name, them in families.items()),
             orders="\n".join(menu),
+            powers=_powers_section(command),
             time=_clock_text(self._minute_of_day(tick)),
             text=command["text"],
         )
@@ -125,7 +132,12 @@ class Interpreter:
         cannot = {"anyOf": [{"type": "null"}, {"type": "string", "minLength": 1, "maxLength": 160}]}
         orders = {"type": "array", "maxItems": MAX_ORDERS, "items": {"anyOf": options}}
         # In this order, so that the model settles what can't be done before it picks orders.
-        return _object({"cannot": cannot, "orders": orders})
+        if not command.get("powers"):
+            return _object({"cannot": cannot, "orders": orders})
+        kinds = [_power_schema(power, command) for power in command["powers"]]
+        powers = {"type": "array", "maxItems": MAX_POWERS, "items": {"anyOf": kinds}}
+        # And powers before orders: the other way round, it added an order for what a power does already.
+        return _object({"cannot": cannot, "powers": powers, "orders": orders})
 
     def _can_wait(self, action: str) -> bool:
         return action in self._orders and self._orders[action].can_wait
@@ -213,6 +225,65 @@ class Interpreter:
         elif days > 1:
             text += f" in {days} days"
         return text
+
+
+def _powers_section(command: dict) -> str:
+    """What the god can do himself, or nothing for a sim that doesn't send it."""
+    if not command.get("powers"):
+        return ""
+    lines = []
+    for power in command["powers"]:
+        wants = {"villager": "a villager's id", "nothing": "null"}.get(power["needs"], "one of the ids below")
+        extra = [f"count: usually {power['count']}"] if "count" in power else []
+        extra += [f"{ask}: from the command" for ask in power.get("asks", [])]
+        lines.append(
+            f"- {power['id']}: {power['label']}. {power['line']} target: {wants}{''.join(f'; {e}' for e in extra)}"
+        )
+        if power["needs"] == "place":
+            lines += [f"  - target {t['id']}: {t['label']}" for t in power.get("targets", [])]
+    # The places to do something beside are the same for all of these, so they're listed once.
+    beside = next((p["targets"] for p in command["powers"] if p["needs"] == "spot"), [])
+    lines.append(f"\nBeside a place, as target: {', '.join(t['id'] for t in beside)}")
+    return POWERS.substitute(powers="\n".join(lines))
+
+
+def _power_schema(power: dict, command: dict) -> dict:
+    """In the scope of a command are those who get orders. A power can be for anybody."""
+    ids = [t["id"] for t in power.get("targets", [])]
+    if power["needs"] == "villager":
+        ids = [v["id"] for v in command["villagers"]]
+    count = {"anyOf": [{"type": "null"}, {"type": "integer", "minimum": 1, "maximum": MAX_GIFT}]}
+    words = {"type": "string", "minLength": 1, "maxLength": MAX_WORDS}
+    hour = {"anyOf": [{"type": "null"}, {"type": "integer", "minimum": 0, "maximum": 23}]}
+    fields = {"power": {"const": power["id"]}, "target": {"enum": ids} if ids else {"type": "null"}}
+    fields |= {"count": count} if "count" in power else {}
+    fields |= {"text": words} if "text" in power.get("asks", []) else {}
+    fields |= {"hour": hour} if "hour" in power.get("asks", []) else {}
+    return _object(fields)
+
+
+def _power(answer: dict) -> dict:
+    """As the contract writes it: what isn't said is left out."""
+    return {name: value for name, value in answer.items() if value is not None}
+
+
+def _power_text(power: dict, command: dict) -> str:
+    """For example "Gift of wood by the well, 40" or "Heal: Hanne"."""
+    kind = next(p for p in command["powers"] if p["id"] == power["power"])
+    text = kind["label"]
+    if kind["needs"] == "villager":
+        text += f": {_names([v for v in command['villagers'] if v['id'] == power['target']], command)}"
+    elif "target" in power:
+        label = next(t["label"] for t in kind["targets"] if t["id"] == power["target"])
+        text += f"{' by' if kind['needs'] == 'spot' else ':'} {_place_text(label, command)}"
+    if "count" in kind:
+        text += f", {power.get('count', kind['count'])}"
+    if "text" in power:
+        text += f', "{" ".join(power["text"].split())}"'
+    if "hour" in power:
+        text += f" at {power['hour']:02d}:00"
+    what = kind["line"].split(". ")[0].rstrip(".")
+    return f"{text}. {what}, and nothing can undo it" if kind["dangerous"] else text
 
 
 def _together(orders: list[dict], command: dict) -> list[dict]:

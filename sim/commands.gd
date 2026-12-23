@@ -1,7 +1,7 @@
 extends RefCounted
 ## Relays Graeson's commands between the clients and the brain, and tells every
 ## client where each one stands (the command sections of both contracts). Only
-## confirmed orders change the world, through orders.gd.
+## confirmed orders and powers change the world, through orders.gd and typed_powers.gd.
 
 ## One is over: "carried_out", "failed" or "cancelled". `re` is as in command_given.
 signal finished(re: String, status: String)
@@ -11,6 +11,7 @@ const ClientServer := preload("res://client_server.gd")
 const OrderReport := preload("res://order_report.gd")
 const Orders := preload("res://orders.gd")
 const Thoughts := preload("res://thoughts.gd")
+const TypedPowers := preload("res://typed_powers.gd")
 const Villager := preload("res://villager.gd")
 const World := preload("res://world.gd")
 
@@ -72,6 +73,7 @@ func _on_command(world: World, re: String, text: String, scope: Dictionary) -> v
 		"scope": scope,
 		"villagers": _villagers(world),
 		"menu": _orders.menu(world),
+		"powers": TypedPowers.menu(world),
 	}
 	_brain.send("god_command", body)
 
@@ -99,7 +101,8 @@ func _on_brain_message(world: World, type: String, body: Dictionary) -> void:
 	if type != "command_plan":
 		return
 	# The brain can give up at any time, such as when a plan was confirmed too late.
-	if body["orders"].is_empty() and body["re"] in _open:
+	var is_empty: bool = body["orders"].is_empty() and body.get("powers", []).is_empty()
+	if is_empty and body["re"] in _open:
 		if _open[body["re"]].status == "deciding":
 			return
 		_finish(body["re"], "failed", body["summary"])
@@ -108,7 +111,11 @@ func _on_brain_message(world: World, type: String, body: Dictionary) -> void:
 		return
 	_open[body["re"]].status = "planned"
 	_open[body["re"]].summary = body["summary"]
-	_tell(body["re"], "planned", {"summary": body["summary"]})
+	var said := {"summary": body["summary"]}
+	var confirm := TypedPowers.confirm_text(body.get("powers", []), world)
+	if not confirm.is_empty():
+		said["confirm"] = confirm
+	_tell(body["re"], "planned", said)
 
 
 func _on_orders(world: World, body: Dictionary) -> void:
@@ -121,7 +128,12 @@ func _on_orders(world: World, body: Dictionary) -> void:
 		if not problem.is_empty():
 			print("command: dropped an order of %s: %s" % [id, problem])
 			report.problems.append(problem)
-	if report.problems.size() >= body["orders"].size():
+	var powers: Array = body.get("powers", [])
+	for wish: Dictionary in powers:
+		var why_not := TypedPowers.use(wish, world)
+		if not why_not.is_empty():
+			report.problems.append(why_not)
+	if report.problems.size() >= body["orders"].size() + powers.size():
 		_finish(id, "failed", report.detail(world))
 	elif report.thinking == 0:
 		_carried_out(id, world)

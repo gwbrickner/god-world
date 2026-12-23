@@ -1,0 +1,13 @@
+{
+  "v": 1,
+  "type": "command_status",
+  "id": "sim-000500",
+  "tick": 1500,
+  "body": {
+    "re": "client-000010",
+    "command_id": "cmd-000003",
+    "status": "planned",
+    "summary": "Tom Holt dies. This can't be undone",
+    "confirm": "Yes, Tom Holt dies"
+  }
+}

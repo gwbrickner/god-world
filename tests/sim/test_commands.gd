@@ -304,12 +304,19 @@ func _confirmed_plan() -> String:
 	return id
 
 
-func test_confirmed_orders_are_carried_out() -> void:
+func test_confirmed_orders_and_powers_are_carried_out() -> void:
 	var id := _confirmed_plan()
-	_brain_says("god_orders", {"command_id": id, "orders": [ORDER]})
-	assert_eq(_status(3), {"re": _statuses[0][0]["re"], "command_id": id, "status": "carried_out"})
+	assert_eq(_world.powers.gifts, [])
+	var gift := {"power": "gift_wood", "target": "well", "count": 30}
+	var heal := {"power": "heal", "target": "tom"}
+	var said := {"command_id": id, "orders": [ORDER], "powers": [gift, heal]}
+	_brain_says("god_orders", said)
+	var status := _status(3)
+	assert_eq([status["command_id"], status["status"]], [id, "carried_out"])
+	assert_eq(status["detail"], "Not everything worked: Tom is well already.")
 	for villager in _world.entities_of("villager"):
 		assert_eq(villager.order["id"], "go_to")
+	assert_eq(_world.powers.gifts.size(), 1)
 	assert_eq(_commands._open.size(), 0)
 
 
