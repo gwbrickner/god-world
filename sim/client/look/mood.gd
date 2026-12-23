@@ -105,6 +105,7 @@ const BY_SEASON := {
 	{"snow": 1.0, "bare": 1.0, "flowers": 0.0, "tufts": 0.12, "litter": 0.0, "drift": 1.0},
 }
 
+static var trial := {}
 var season := "summer"
 var weather := "clear"
 var time := "noon"
@@ -325,7 +326,38 @@ func toward_sun() -> Vector3:
 	return _sun.basis.z
 
 
+func _try(now: Dictionary) -> Dictionary:
+	var v := trial
+	var n := now.duplicate()
+	var night: float = now["stars_behind"]
+	var dusk: float = now["sky_tint"] * (1.0 - night)
+	var noon := (1.0 - night) * (1.0 - dusk)
+	var at := func(key: String) -> float: return v[key][0] * noon + v[key][1] * dusk + v[key][2] * night
+	n["overcast"] = maxf(now["overcast"], at.call("overcast"))
+	n["sun"] = now["sun"] * at.call("sun")
+	n["shade"] = now["shade"] * at.call("shade")
+	n["shadow"] = lerpf(now["shadow"], 1.0, 0.8 * (1.0 - n["overcast"]))
+	n["lamps"] = maxf(now["lamps"], at.call("lamps"))
+	n["moonlit"] = now["moonlit"] * at.call("moonlit")
+	var cool := _constant.color("rain")
+	var blue: Color = _constant.color("clothes_cool").lerp(cool, 0.4)
+	n["light_above"] = (now["light_above"] as Color).lerp(blue, at.call("cool"))
+	n["light_below"] = (now["light_below"] as Color).lerp(blue, at.call("cool"))
+	n["light_sun"] = (now["light_sun"] as Color).lerp(_constant.color("lamplight-light"), at.call("warm"))
+	_environment.tonemap_mode = int(v["tone"])
+	_environment.tonemap_exposure = at.call("exposure")
+	_environment.tonemap_white = v["white"]
+	_environment.adjustment_enabled = true
+	_environment.adjustment_saturation = at.call("saturation")
+	_environment.adjustment_contrast = v["contrast"]
+	_environment.ssao_intensity = v["ssao"]
+	_environment.ssao_radius = v["ssao_radius"]
+	return n
+
+
 func _show(now: Dictionary) -> void:
+	if not trial.is_empty():
+		now = _try(now)
 	_shown = now
 	var rain_color := _constant.color("rain")
 	_sun.rotation_degrees = Vector3(-now["sun_height"], now["sun_turn"], 0.0)
@@ -376,6 +408,24 @@ func _show(now: Dictionary) -> void:
 	_environment.fog_depth_begin = lerpf(40.0, 14.0, now["haze"])
 	_environment.fog_depth_end = lerpf(420.0, 170.0, now["haze"])
 
+	if not trial.is_empty():
+		var far: float = now["sky_tint"] * (1.0 - now["stars_behind"])
+		var k: float = lerpf(lerpf(trial["sky"][0], trial["sky"][1], far), trial["sky"][2], now["stars_behind"])
+		var grey := rain_color.lightened(0.25) * (0.35 + 0.65 * (now["light_sky"] as Color).get_luminance() if now["sky_tint"] > 0.01 else 1.0)
+		sky = sky.lerp(grey, trial["grey"]) * k
+		sky.a = 1.0
+		_sky.set_shader_parameter("sky_color", sky)
+		_sky.set_shader_parameter("top_color", (top.lerp(grey, trial["grey"]) as Color) * k)
+		_environment.fog_light_color = sky.lerp(now["light_above"], 0.25)
+		_environment.fog_depth_begin = trial["fog"][0]
+		_environment.fog_depth_end = trial["fog"][1]
+		_environment.fog_density = trial["fog"][2]
+		_environment.fog_depth_curve = trial["fog"][3]
+		var strong: float = now["shade"]
+		_sky.set_shader_parameter("shade_from_above", Color(above.r * strong, above.g * strong, above.b * strong))
+		_sky.set_shader_parameter("shade_from_below", Color(below.r * strong, below.g * strong, below.b * strong))
+	else:
+		_environment.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 	var day: Color = (now["light_sun"] as Color) * now["sun"] + above * now["shade"] * 0.5
 	RenderingServer.global_shader_parameter_set("day_light", day)
 	RenderingServer.global_shader_parameter_set("snow_cover", now["snow"])
