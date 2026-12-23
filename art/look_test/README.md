@@ -430,7 +430,8 @@ fire.show_state("glowing")
 
 It's `burning`, `glowing` or `cold`. `fire.gd` changes the model's parts itself, and adds what moves:
 flames, coals, a little smoke and a light that flickers. `bright` is 1 by day and about 2 in the dark:
-next to the sun more would bleach white clothes. Whoever does `warm_up` stands at a `work` spot, and
+next to the sun more would bleach white clothes. In the dark the big one (`Fire.CAMP`) lights the
+ground for about 14 metres, from above its tripod, and people around it throw shadows. Whoever does `warm_up` stands at a `work` spot, and
 nobody, also no child, nearer than 0.75 metres to the middle, because the stones are there. Two fires
 side by side don't flicker together.
 
