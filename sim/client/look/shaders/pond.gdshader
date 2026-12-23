@@ -31,6 +31,15 @@ float luck(vec2 at) {
 	return fract(sin(dot(at, vec2(127.1, 311.7))) * 43758.5453);
 }
 
+// Small round pebbles, a few together and then none: one in a square of 9 cm at most.
+float pebbles(vec2 at) {
+	vec2 square = floor(at / 0.09);
+	float size = 0.012 + 0.020 * luck(square + 5.0);
+	vec2 middle = (square + 0.35 + 0.3 * vec2(luck(square), luck(square + 1.0))) * 0.09;
+	float here = step(0.45, luck(square + 9.0)) * smoothstep(0.45, 0.60, noise3(vec3(at.x * 2.0, 17.0, at.y * 2.0)));
+	return here * (1.0 - smoothstep(size - 0.004, size + 0.003, length(at - middle)));
+}
+
 // Something came up for air, or a fly touched the water.
 float rings(vec2 at) {
 	vec2 square = floor(at / SQUARE);
@@ -61,8 +70,7 @@ void fragment() {
 	float calm = smoothstep(18.0, 60.0, away);
 
 	// Earth, wet and dark by the water, with gravel in it.
-	float stones = smoothstep(0.66, 0.70, noise3(vec3(at.x * 15.0, 17.0, at.y * 15.0)));
-	vec3 earth = mix(mud, gravel, stones * 0.7 * (1.0 - calm));
+	vec3 earth = mix(mud, gravel, pebbles(at) * 0.8 * (1.0 - calm));
 	earth *= mix(0.62, 0.94, smoothstep(0.0, 0.30, off));
 	earth = brushed(earth, stroke, 0.10);
 	earth = mix(earth, snow_color.rgb, snow_cover * 0.6 * smoothstep(0.05, 0.25, off));

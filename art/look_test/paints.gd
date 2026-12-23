@@ -66,7 +66,7 @@ func _color_pond(made: ShaderMaterial) -> void:
 	made.set_shader_parameter("shallow", sea.lerp(_palette.color("sky"), 0.45))
 	made.set_shader_parameter("foam", _palette.color("snow"))
 	made.set_shader_parameter("mud", _palette.color("path-dark"))
-	made.set_shader_parameter("gravel", _palette.color("stone"))
+	made.set_shader_parameter("gravel", _palette.color("stone").lerp(_palette.color("path"), 0.6))
 
 
 func _image() -> Image:
