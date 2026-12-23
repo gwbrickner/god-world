@@ -5,6 +5,7 @@ extends VBoxContainer
 ## A `set_speed` body to send.
 signal chosen(body: Dictionary)
 
+const Cozy := preload("res://client/cozy.gd")
 const ViewModel := preload("res://client/view_model.gd")
 
 const MAX_DAYS := 40
@@ -13,20 +14,25 @@ var normal := Button.new()
 var fast := Button.new()
 var morning := Button.new()
 var season := Button.new()
+## Opens a slip of paper with the days, so that nothing up here looks like a form.
+var calendar := Button.new()
 var days := SpinBox.new()
 var for_days := Button.new()
 
+var _slip := PanelContainer.new()
 var _label := Label.new()
 var _is_fast_toggled := false
 
 
 func _init() -> void:
-	normal.text = "Normal"
-	fast.text = "Fast-forward"
-	fast.tooltip_text = "Stays on until you turn it off"
-	morning.text = "Until morning"
-	season.text = "Until next season"
-	for_days.text = "Days"
+	Cozy.give_icon(normal, "speeds", "normal", "Normal speed")
+	Cozy.give_icon(fast, "speeds", "fast", "Fast-forward, until you turn it off")
+	Cozy.give_icon(morning, "speeds", "until_morning", "Fast-forward until morning")
+	Cozy.give_icon(season, "speeds", "until_season", "Fast-forward until the next season")
+	Cozy.give_icon(calendar, "speeds", "days", "Fast-forward for some days")
+	calendar.toggle_mode = true
+	calendar.toggled.connect(func(is_on: bool) -> void: _slip.visible = is_on)
+	for_days.text = "days, go"
 	days.min_value = 1
 	days.max_value = MAX_DAYS
 	days.value = 1
@@ -38,14 +44,24 @@ func _init() -> void:
 	season.pressed.connect(_choose_until.bind({"next": "season"}))
 	for_days.pressed.connect(_on_days_pressed)
 	var buttons := HBoxContainer.new()
-	for control: Control in [normal, fast, morning, season, days, for_days]:
-		if control is Button:
-			control.focus_mode = Control.FOCUS_NONE
+	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
+	for control: Button in [normal, fast, morning, season, calendar]:
+		control.focus_mode = Control.FOCUS_NONE
 		buttons.add_child(control)
-	_label.add_theme_color_override("font_outline_color", Color.BLACK)
+	for_days.focus_mode = Control.FOCUS_NONE
+	var row := HBoxContainer.new()
+	row.add_child(days)
+	row.add_child(for_days)
+	_slip.add_child(row)
+	_slip.visible = false
+	_slip.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_label.theme_type_variation = Cozy.ON_WOOD
+	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_label.add_theme_color_override("font_outline_color", Cozy.INK)
 	_label.add_theme_constant_override("outline_size", 6)
-	add_child(_label)
 	add_child(buttons)
+	add_child(_slip)
+	add_child(_label)
 
 
 func show_speed(model: ViewModel) -> void:
@@ -53,6 +69,8 @@ func show_speed(model: ViewModel) -> void:
 	normal.set_pressed_no_signal(model.speed["mode"] == "normal")
 	fast.set_pressed_no_signal(_is_fast_toggled)
 	_label.text = text_for(model)
+	# At normal speed the buttons say enough.
+	_label.visible = model.speed["mode"] != "normal" or not model.requested_speed.is_empty()
 
 
 ## For example "Fast-forward until spring day 2, year 1, 06:00".
@@ -78,6 +96,7 @@ func _on_fast_pressed() -> void:
 func _on_days_pressed() -> void:
 	days.apply()  # what's typed counts, even without pressing Enter
 	_choose_until({"days": int(days.value)})
+	calendar.button_pressed = false
 
 
 func _choose_until(until: Dictionary) -> void:
