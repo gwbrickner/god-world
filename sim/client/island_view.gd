@@ -213,6 +213,7 @@ func _process(delta: float) -> void:
 	_crowd.draw(delta, _camera, place_shapes.merged(project_shapes), _model.graves)
 	_alive.puddles = _daylight.puddles
 	var people := _crowd.seen_at()
+	_creatures.bodies = bodies
 	_creatures.go(delta, _model, _camera, place_shapes, people)
 	_alive.go(delta, _model, _daylight.look, people, _crowd.sizes())
 	_sounds.go(delta, _model, _daylight.look, _camera.position, bodies, _plants.trees_at)
