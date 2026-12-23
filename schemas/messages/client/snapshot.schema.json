@@ -224,6 +224,10 @@
                 "description": "a family id for each generation that has had it, the oldest first and at most the last four. Each is a patch in that family's colour."
               }
             }
+          },
+          "cart": {
+            "const": true,
+            "description": "#709: they pull the village's cart, loaded with what they're `carrying` or empty. Its shelter is empty meanwhile. At most one villager for each cart shelter. Left out otherwise."
           }
         }
       }
