@@ -266,7 +266,7 @@ func _choose(villager: Villager, villagers: Array, world: RefCounted) -> void:
 		return
 	if _is_under_orders(villager, world):
 		return
-	if _attends(villager, world):
+	if _attends(villager, world) or world.lantern_boats.takes(villager, world):
 		return
 	if villager.activity == TALK and world.tick >= villager.talk_until:
 		villager.end_talk(world)

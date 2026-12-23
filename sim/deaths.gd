@@ -82,6 +82,14 @@ func funeral_of(world: RefCounted) -> Array:
 	return _waiting.filter(func(one: Dictionary) -> bool: return world.tick >= one["funeral_tick"])
 
 
+## As `funeral` in a snapshot, or {}.
+func describe_funeral(world: RefCounted) -> Dictionary:
+	for one: Dictionary in funeral_of(world):
+		var until: int = one["funeral_tick"] + int(_rules["funeral_minutes"])
+		return {"villager_id": one["id"], "until_tick": until}
+	return {}
+
+
 func count_buried() -> int:
 	return dead.size() - _waiting.size()
 

@@ -124,7 +124,8 @@
               "walk_cane",
               "limp",
               "walk_tired",
-              "walk_grumpy"
+              "walk_grumpy",
+              "watch_boats"
             ],
             "description": "#382: what they're doing, for the app to pick a movement. `activity` is for reading only and may change any time. Left out by older sims and when they just stand. A client that doesn't know a word lets them stand. The four after comb_beach are other ways to walk, instead of `walk`: an elder, someone hurt, someone tired, and someone on an order they don't like."
           },
@@ -149,7 +150,8 @@
               "cough",
               "wipe_brow",
               "yawn",
-              "stumble"
+              "stumble",
+              "let_go"
             ],
             "description": "#382, #444: a short movement on top of `doing`, once. In at least one snapshot, and gone after a few game minutes."
           },
@@ -848,6 +850,93 @@
         "$ref": "../common.schema.json#/$defs/id"
       },
       "description": "phase 7.6 (#329): ids of those who are asleep and dreaming what the god sent them right now. Never what the dream is about. Left out without any."
+    },
+    "wedding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "place",
+        "villager_ids",
+        "start_tick",
+        "until_tick"
+      ],
+      "description": "#470: from the hour before a wedding until it's over. The arch stands at `place`.",
+      "properties": {
+        "place": {
+          "$ref": "../common.schema.json#/$defs/id"
+        },
+        "villager_ids": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "../common.schema.json#/$defs/id"
+          }
+        },
+        "start_tick": {
+          "$ref": "../common.schema.json#/$defs/tick"
+        },
+        "until_tick": {
+          "$ref": "../common.schema.json#/$defs/tick"
+        }
+      }
+    },
+    "funeral": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "villager_id",
+        "until_tick"
+      ],
+      "description": "#470: while a funeral lasts. `villager_id` is who died, as in `graves`.",
+      "properties": {
+        "villager_id": {
+          "$ref": "../common.schema.json#/$defs/id"
+        },
+        "until_tick": {
+          "$ref": "../common.schema.json#/$defs/tick"
+        }
+      }
+    },
+    "lantern_boats": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "villager_id",
+        "since_tick",
+        "x",
+        "z",
+        "by"
+      ],
+      "description": "#470, decision 0060: on the evening after a funeral, while the boats are out. All of it comes from the minutes since `since_tick`, so it looks the same on every device.",
+      "properties": {
+        "villager_id": {
+          "$ref": "../common.schema.json#/$defs/id",
+          "description": "who died"
+        },
+        "since_tick": {
+          "$ref": "../common.schema.json#/$defs/tick",
+          "description": "when the first boat is set down"
+        },
+        "x": {
+          "type": "number",
+          "description": "the middle of the row, near the shore"
+        },
+        "z": {
+          "type": "number"
+        },
+        "by": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 40,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "../common.schema.json#/$defs/id"
+          },
+          "description": "who sets one down, in this order. Boat number i comes i times 0.6 minutes later."
+        }
+      }
     }
   }
 }
