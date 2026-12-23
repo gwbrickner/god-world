@@ -158,6 +158,7 @@ func _process(delta: float) -> void:
 	_god_looks.show_all(_model, _shape_of, box_of)
 	_plant()
 	viewpoint.arrive()
+	_camera.stay_inside()
 	_plants.follow(_camera.position)
 	fit_shadows(_daylight.sun(), _camera.position.y)
 	_crowd.draw(delta, _camera, place_shapes.merged(project_shapes), _model.graves)

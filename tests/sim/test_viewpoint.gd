@@ -105,10 +105,10 @@ func test_a_hill_that_grows_under_it_lifts_it() -> void:
 	var hill := [0.0]
 	camera.ground = func(_x: float, _z: float) -> float: return hill[0]
 	camera.position = Vector3(5.0, 2.0, 5.0)
-	camera._process(0.1)
+	camera.stay_inside()
 	assert_eq(camera.position.y, 2.0)
 	hill[0] = 6.0
-	camera._process(0.1)
+	camera.stay_inside()
 	assert_almost_eq(camera.position.y, 6.0 + FlyCamera.MIN_HEIGHT, 0.001)
 
 
