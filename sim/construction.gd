@@ -445,7 +445,7 @@ static func _fits(site: Vector2, radius: float, world: RefCounted) -> bool:
 		return false
 	return world.entities_of("place").all(
 		func(place: Place) -> bool:
-			return site.distance_to(place.position) >= place.radius + radius + GAP
+			return site.distance_to(place.position) >= place.room() + radius + GAP
 	)
 
 

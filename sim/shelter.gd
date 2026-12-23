@@ -2,7 +2,8 @@ extends RefCounted
 ## Where shipwrecked people sleep until they have a home (#385, decision 0063): the wreck on the
 ## beach, with poor beds under the sail and a small store. Families move out as soon as a house has
 ## room for them. Once nobody sleeps there and the village has a store of its own, they take the
-## ship apart. The numbers are `shelter` in content/starts/.
+## ship apart. The beach stays for good as a place without a use, "The landing", since the story
+## began there. The numbers are `shelter` in content/starts/.
 
 const Clearing := preload("res://clearing.gd")
 const Families := preload("res://families.gd")
@@ -10,6 +11,7 @@ const Households := preload("res://households.gd")
 const Place := preload("res://place.gd")
 const Villager := preload("res://villager.gd")
 
+const LANDING := "landing"
 const MINUTES_PER_HOUR := 60
 
 
@@ -88,9 +90,20 @@ static func _move_out(wreck: Place, world: RefCounted) -> void:
 			break
 
 
+## Where the wreck lay. It has no footprint, so people walk right across, but nothing gets built or
+## dug there: the app keeps the bay in front of it open.
+static func leave_landing(at: Vector2, open_ground: float, world: RefCounted) -> void:
+	if LANDING in world.entities:
+		return
+	var landing: Place = world.spawn("place", LANDING)
+	landing.setup({"label": "The landing", "x": at.x, "z": at.y, "radius": 0.0, "provides": []})
+	landing.open_ground = open_ground
+
+
 ## What's left in it goes to the nearest store, and the ship itself is good wood.
 static func _take_apart(wreck: Place, world: RefCounted) -> void:
 	Clearing.empty(wreck, wreck.shelter["gives"], world)
 	Clearing.remove(wreck, world)
+	leave_landing(wreck.position, wreck.radius, world)
 	var line := "They took the ship apart. Nobody is leaving"
 	world.happenings.tell("ship_gone", line, [], world)

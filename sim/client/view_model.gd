@@ -17,6 +17,8 @@ const MAX_SLIDE_SECONDS := 15.0
 ## The first one may have been on its way when the request was sent.
 const MAX_REQUEST_SNAPSHOTS := 2
 
+const LANDING := "landing"
+
 ## The sim calls messages like this that come out of a talk.
 const FROM_CHAT := "chat-"
 
@@ -72,7 +74,10 @@ class Villager:
 var time_text := ""
 var world_id := ""  # the same world has the same plants
 var island_radius := 0.0
-var places: Array = []  # as in world_static
+var places: Array = []  # as in world_static, without the landings
+## Where a ship once lay. Nothing stands there and nobody can do anything with it, but the beach is
+## still the same (#593).
+var landings: Array = []
 var powers: Array = []  # what the god can do, as in world_static. Older sims have none.
 var blessed := {}  # ids of fields and building sites that are blessed right now -> true
 var dreaming: Array = []  # who dreams what the god sent them right now
@@ -396,7 +401,9 @@ func _apply_command_status(body: Dictionary) -> void:
 
 func _apply_static(body: Dictionary) -> void:
 	island_radius = body["island_radius"]
-	places = body["places"]
+	var is_landing := func(place: Dictionary) -> bool: return place.get("looks_like", "") == LANDING
+	landings = body["places"].filter(is_landing)
+	places = body["places"].filter(func(place: Dictionary) -> bool: return place not in landings)
 	powers = body.get("powers", [])
 	era = body.get("era", {}).get("id", "")
 	_who.clear()
