@@ -8,6 +8,10 @@ const BACK := 11.5
 const UP := 6.4
 const DOWN := deg_to_rad(21.0)
 
+## A ship is bigger than a well. And how far from straight inland, in radians, the best first.
+const WRECK_BACK := 15.0
+const WRECK_SIDES: Array[float] = [0.5, -0.5, 0.25, -0.25, 0.0, 0.8, -0.8, 1.1, -1.1]
+
 const WAYS := 24
 ## If no side is free it's tried again so much higher.
 const HIGHER := 3.0
@@ -54,6 +58,20 @@ static func view(
 	return _from(middle, 0.0, UP + HIGHER * TRIES, height_at)
 
 
+## The wreck on the beach with the sea behind it, a little from the side: that's what one sees until
+## the first house stands. `at` is where it lies, on an island around (0, 0).
+static func wreck_view(
+	at: Vector2, buildings: Array[AABB], trees: Array, height_at: Callable
+) -> Transform3D:
+	var inland := (-at).angle()
+	for i in TRIES:
+		for aside in WRECK_SIDES:
+			var from := _from(at, inland + aside, UP + HIGHER * i, height_at, WRECK_BACK)
+			if is_free(from.origin, buildings, trees) and _sees(from, at, buildings, height_at):
+				return from
+	return _from(at, inland, UP + HIGHER * TRIES, height_at, WRECK_BACK)
+
+
 ## Whether a camera has room there.
 static func is_free(at: Vector3, buildings: Array[AABB], trees: Array) -> bool:
 	for box in buildings:
@@ -64,9 +82,11 @@ static func is_free(at: Vector3, buildings: Array[AABB], trees: Array) -> bool:
 	)
 
 
-static func _from(middle: Vector2, way: float, up: float, height_at: Callable) -> Transform3D:
+static func _from(
+	middle: Vector2, way: float, up: float, height_at: Callable, back := BACK
+) -> Transform3D:
 	var out := Vector2.from_angle(way)
-	var at := middle + out * BACK
+	var at := middle + out * back
 	var ground: float = maxf(height_at.call(at.x, at.y), height_at.call(middle.x, middle.y))
 	var turned := Basis.from_euler(Vector3(-DOWN, atan2(out.x, out.y), 0.0))
 	return Transform3D(turned, Vector3(at.x, ground + up, at.y))

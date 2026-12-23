@@ -1,7 +1,10 @@
 extends RefCounted
 ## The heights of the ground, from the sim's `ground` message. Everything that's drawn stands
 ## on `height_at`, and `mesh` is exactly that surface, so nothing floats or sinks. Flat until
-## the message comes, and with an older sim.
+## the message comes, and with an older sim. It also knows which ground inland is under water,
+## and digs the beds of the streams.
+
+const Streams := preload("res://client/look/streams.gd")
 
 ## How high the sea is that the app draws.
 const SEA_LEVEL := -0.6
@@ -35,6 +38,11 @@ const BAY_ROUNDS := 0.07
 ## Farther out than this is only sea.
 const BAY_REACH := 24.0
 
+## So many points around the middle of a stream's cell the bed can reach, and so close to a stream
+## the land has to change, in metres, for its bed to be another.
+const BED_REACH := 8
+const BED_ROOM := 4.0
+
 
 ## A place that has the sea in front of it: `out` is the way to the sea, `line` how far along it
 ## the water begins, and `half` half of how wide it is there.
@@ -55,6 +63,13 @@ var version := 0
 var settled := 0
 var settled_at := Rect2()
 
+## The streams with their beds, or null without any, and their cells: number of the sim's -> true.
+var streams: Streams
+var stream_cells := {}
+
+## Goes up when other cells are a stream or flooded.
+var water_version := 0
+
 ## Where the land is moving right now. Empty when it isn't.
 var moving := Rect2()
 
@@ -63,6 +78,7 @@ var _cell := 1.0
 var _radius := 0.0
 var _sent := PackedFloat32Array()  # in metres, one in the middle of each cell
 var _bays: Array[Bay] = []
+var _flooded := {}  # number of a cell of the sim's -> true
 
 ## What's drawn, on a finer grid.
 var _fine := PackedFloat32Array()
@@ -88,13 +104,15 @@ func apply(body: Dictionary, island_radius: float, seconds := 0.0) -> void:
 			_sent[i] = _shore(i)
 		for i: int in body["heights"].size():
 			_set_height(i, body["heights"][i])
+		_set_water(body.get("water", []), body.get("streams", []))
 		_refine()
 	var changed: Array[int] = []
 	for one: Array in body.get("changed", []):
 		if _set_height(int(one[0]), one[1]):
 			changed.append(_inner_to_sent(int(one[0])))
-	if not changed.is_empty():
-		_set_off(changed, seconds)
+	var beds := _change_water(body.get("changed", []), body.get("streams", []), changed)
+	if not changed.is_empty() or not beds.is_empty():
+		_set_off(changed, seconds, beds)
 
 
 ## The land goes on toward its new heights. Returns whether anything has moved.
@@ -114,9 +132,112 @@ func go(seconds: float) -> bool:
 	return true
 
 
-## Only the points around these cells of the sim's grid. Those that were on their way already go
-## on from where they are.
-func _set_off(cells: Array[int], seconds: float) -> void:
+## All of the water, as the sim's numbers. The sea around the island isn't water inland.
+func _set_water(wet: Array, running: Array) -> void:
+	var is_inland := func(cell: int) -> bool: return _middle_of(cell).length() < _radius
+	stream_cells = {}
+	_flooded = {}
+	for cell: int in running:
+		if is_inland.call(cell):
+			stream_cells[cell] = true
+	for cell: int in wet:
+		if cell not in stream_cells and is_inland.call(cell):
+			_flooded[cell] = true
+	water_version += 1
+
+
+## Some of the cells, as in a message's `changed`. `running` says which of them are a stream now,
+## and `moved` which got another height. Returns the points whose bed is another now.
+func _change_water(changed: Array, running: Array, moved: Array[int]) -> Array[int]:
+	var before := stream_cells.duplicate()
+	var flooded_before := _flooded.duplicate()
+	var runs := {}
+	for cell: int in running:
+		runs[cell] = true
+	for one: Array in changed:
+		var cell := int(one[0])
+		stream_cells.erase(cell)
+		_flooded.erase(cell)
+		if one[3] and _middle_of(cell).length() < _radius:
+			(stream_cells if cell in runs else _flooded)[cell] = true
+	if stream_cells != before or _flooded != flooded_before:
+		water_version += 1
+	var is_beside := func(i: int) -> bool:
+		return streams != null and streams.off(_spot_of(i)) < BED_ROOM
+	if stream_cells == before and not moved.any(is_beside):
+		return []
+	_lay_streams()
+	var beds := {}
+	for cell: int in before.merged(stream_cells):
+		var i := _inner_to_sent(cell)
+		var middle := Vector2i(i % _size, i / _size) * FINER
+		for row in range(maxi(middle.y - BED_REACH, 0), mini(middle.y + BED_REACH, _fine_size)):
+			for column in range(
+				maxi(middle.x - BED_REACH, 0), mini(middle.x + BED_REACH, _fine_size)
+			):
+				beds[row * _fine_size + column] = true
+	var found: Array[int] = []
+	found.assign(beds.keys())
+	return found
+
+
+func _lay_streams() -> void:
+	streams = null
+	if stream_cells.is_empty():
+		return
+	var middles: Array[Vector2] = []
+	for cell_number: int in stream_cells:
+		middles.append(_middle_of(cell_number))
+	var before_digging := func(x: float, z: float) -> float: return _natural(Vector2(x, z))
+	streams = Streams.new(middles, _cell, before_digging, _radius)
+
+
+## The middles of the flooded cells.
+func flooded() -> Array[Vector2]:
+	var found: Array[Vector2] = []
+	for cell: int in _flooded:
+		found.append(_middle_of(cell))
+	return found
+
+
+## How wide a cell of the sim's is, in metres.
+func cell() -> float:
+	return _cell
+
+
+## How far it is to the water of a stream, below 0 in it. INF when there's none near.
+func off_stream(at: Vector2) -> float:
+	return streams.off(at) if streams != null else INF
+
+
+## Whether a stream runs through that ground, or right beside it.
+func has_stream_in(ground: Rect2) -> bool:
+	if streams == null:
+		return false
+	var room := ground.grow(_cell / 2.0)
+	return stream_cells.keys().any(func(one: int) -> bool: return room.has_point(_middle_of(one)))
+
+
+## Whether somebody there stands in water.
+func is_wet(at: Vector2) -> bool:
+	if off_stream(at) < 0.0:
+		return true
+	var inner := _size - 2 * MARGIN
+	var place := Vector2i((at / _cell + Vector2.ONE * inner / 2.0).floor())
+	return not _flooded.is_empty() and place.y * inner + place.x in _flooded
+
+
+## How high the ground is where it's going to be, without the beds.
+func _natural(spot: Vector2) -> float:
+	var height := _between(_sent, _size, _cell, spot.x, spot.y)
+	for bay in _bays:
+		height = _cut_at(bay, spot, height)
+	return height
+
+
+## Only the points around these cells of the sim's grid, and `more` of the points. Those that were
+## on their way already go on from where they are.
+func _set_off(cells: Array[int], seconds: float, more: Array[int] = []) -> void:
 	var half := (_fine_size - 1) / 2.0
 	for i in cells:
 		var middle := Vector2i(i % _size, i / _size) * FINER
@@ -125,13 +246,13 @@ func _set_off(cells: Array[int], seconds: float) -> void:
 				maxi(middle.x - FINER, 0), mini(middle.x + FINER, _fine_size - 1) + 1
 			):
 				_to[row * _fine_size + column] = 0.0
+	for i in more:
+		_to[i] = 0.0
 	for i in _to:
 		var spot := Vector2(i % _fine_size - half, i / _fine_size - half) * _fine_cell
-		var height := _between(_sent, _size, _cell, spot.x, spot.y)
-		for bay in _bays:
-			height = _cut_at(bay, spot, height)
+		var height := _natural(spot)
 		_from[i] = _fine[i]
-		_to[i] = height
+		_to[i] = streams.dug(spot, height) if streams != null else height
 		var point := Rect2(spot, Vector2.ZERO).grow(_fine_cell)
 		moving = moving.merge(point) if moving.has_area() else point
 	_takes = seconds
@@ -144,6 +265,10 @@ func clear() -> void:
 	_size = 0
 	_sent.clear()
 	_fine.clear()
+	streams = null
+	stream_cells = {}
+	_flooded = {}
+	water_version += 1
 	version += 1
 
 
@@ -246,6 +371,11 @@ func _refine() -> void:
 		_fine[i] = _between(_sent, _size, _cell, x, z)
 	for bay in _bays:
 		_cut(bay)
+	_lay_streams()
+	if streams != null:
+		for i in _fine.size():
+			var spot := Vector2(i % _fine_size - half, i / _fine_size - half) * _fine_cell
+			_fine[i] = streams.dug(spot, _fine[i])
 	_from.clear()
 	_to.clear()
 	moving = Rect2()
@@ -318,6 +448,11 @@ func _set_height(cell: int, centimetres: float) -> bool:
 ## How high the ground is outside the island.
 func _shore(i: int) -> float:
 	return maxf((_radius - _spot_of(i).length()) * SHORE_SLOPE, DEEPEST)
+
+
+## Of a cell by the sim's number.
+func _middle_of(cell: int) -> Vector2:
+	return _spot_of(_inner_to_sent(cell))
 
 
 func _spot_of(i: int) -> Vector2:

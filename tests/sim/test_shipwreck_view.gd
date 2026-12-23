@@ -128,6 +128,39 @@ func test_a_waterhole_goes_up_in_its_stages() -> void:
 	model.free()
 
 
+func _house(number: int, x: float) -> Dictionary:
+	var house := {"id": "house_%d" % number, "label": "A house", "x": x, "z": 14.0, "radius": 4.0}
+	return house.merged({"building": "house", "w": 6, "d": 5})
+
+
+func test_nothing_stands_around_until_the_second_house() -> void:
+	var homes := [{"place": "house_1", "beds": 4, "residents": ["tom"]}]
+	_places([FIRE, WRECK, _house(1, 14.0)])
+	_at("12:00", 1, {"houses": homes})
+	assert_eq(_view._square.get_child_count(), 0)
+	for id: String in ["well", "house_1"]:
+		assert_null(_view.place_shapes[id].get_node_or_null("Yard"), id)
+	_places([FIRE, WRECK, _house(1, 14.0), _house(2, -14.0)])
+	_at("12:00", 2, {"houses": homes})
+	assert_gt(_view._square.get_child_count(), 0)
+	assert_not_null(_view.place_shapes["house_1"].get_node_or_null("Yard"))
+
+
+func test_the_app_opens_at_the_wreck_until_the_first_house() -> void:
+	_places([FIRE, WRECK])
+	_at("08:00", 1)
+	var wreck := Vector2(WRECK["x"], WRECK["z"])
+	var camera := _view._camera
+	var from := Vector2(camera.position.x, camera.position.z)
+	assert_lt(from.distance_to(wreck), 16.0)
+	assert_lt(from.length(), wreck.length(), "from inland, so the sea is behind it")
+	var ahead := Vector2(-camera.basis.z.x, -camera.basis.z.z)
+	assert_lt(absf(ahead.angle_to(wreck - from)), 0.05)
+	_places([FIRE, WRECK, _house(1, 14.0)])
+	var village := _view.viewpoint.village().origin
+	assert_lt(Vector2(village.x, village.z).length(), 13.0, "then by the fire")
+
+
 func test_people_with_nothing_have_next_to_nothing_around_the_fire() -> void:
 	var ways: Array[Vector2] = [Vector2(20.0, 0.0)]
 	var is_free := func(_room: Rect2) -> bool: return true
