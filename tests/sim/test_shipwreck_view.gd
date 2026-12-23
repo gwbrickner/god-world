@@ -8,7 +8,14 @@ const Square := preload("res://client/square.gd")
 const ViewModel := preload("res://client/view_model.gd")
 
 const SPEED := {"mode": "normal", "until_tick": null}
-const FIRE := {"id": "well", "label": "The campfire", "x": 0.0, "z": 0.0, "radius": 2.0}
+const FIRE := {
+	"id": "well",
+	"label": "The campfire",
+	"looks_like": "campfire",
+	"x": 0.0,
+	"z": 0.0,
+	"radius": 2.0
+}
 const WRECK := {"id": "wreck", "label": "The wreck", "x": -16.0, "z": 47.0, "radius": 4.0}
 
 var _model: ViewModel
@@ -62,9 +69,14 @@ func test_a_campfire_stands_in_the_middle_and_burns_as_it_should() -> void:
 
 
 func test_a_village_with_a_well_has_no_fire_in_the_middle() -> void:
-	_places([FIRE.merged({"label": "The well"}, true)])
+	var well := FIRE.duplicate()
+	well.erase("looks_like")
+	_places([well])
 	_at("12:00", 1)
 	assert_false(Shipwreck.is_campfire(_view.place_shapes["well"]))
+	_places([FIRE.merged({"looks_like": "something new"}, true)])
+	_at("12:00", 2)
+	assert_true(_view.place_shapes["well"] is PlacedModel, "a well, if there's no such model")
 
 
 func test_a_lantern_hangs_in_the_wreck_while_somebody_sleeps_there() -> void:

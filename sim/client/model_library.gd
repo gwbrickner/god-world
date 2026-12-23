@@ -24,9 +24,6 @@ const STANDS_FOR := {"sleep": "house", "eat": "storehouse"}
 ## Buildings that look like something else that has a model.
 const LOOKS_LIKE := {"dug_well": "well"}
 
-## People from a shipwreck have a fire in the middle, and no well. The sim only calls it that.
-const CALLED := {"The campfire": "campfire"}
-
 const FORESTS := "forest_"
 const FIRST_FOREST := "forest_1"
 
@@ -152,7 +149,9 @@ static func _ids_of(place: Dictionary) -> Array[String]:
 	if "building" in place:
 		var building: String = place["building"]
 		return [building, LOOKS_LIKE[building]] if building in LOOKS_LIKE else [building]
-	var ids: Array[String] = [CALLED.get(place.get("label", ""), place["id"])]
+	var ids: Array[String] = [place["id"]]
+	if "looks_like" in place:  # a campfire, where people from a shipwreck have no well
+		ids.push_front(place["looks_like"])
 	for activity: String in STANDS_FOR:
 		if activity in place.get("provides", []):
 			ids.append(STANDS_FOR[activity])
