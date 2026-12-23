@@ -1102,5 +1102,50 @@
     "parts": [
       "flowers"
     ]
+  },
+  "toys": {
+    "kind": "prop"
+  },
+  "family_cloth": {
+    "kind": "prop",
+    "hangs": true
+  },
+  "net": {
+    "kind": "prop"
+  },
+  "drying_fish": {
+    "kind": "prop"
+  },
+  "books": {
+    "kind": "prop"
+  },
+  "herbs": {
+    "kind": "prop",
+    "hangs": true
+  },
+  "clothesline": {
+    "kind": "big_prop",
+    "parts": [
+      "body",
+      "cloth_1",
+      "cloth_2",
+      "cloth_3",
+      "cloth_4",
+      "cloth_5",
+      "cloth_6"
+    ]
+  },
+  "farm_tools": {
+    "kind": "prop"
+  },
+  "bread_basket": {
+    "kind": "prop"
+  },
+  "cart": {
+    "kind": "big_prop",
+    "parts": [
+      "body",
+      "load"
+    ]
   }
 }

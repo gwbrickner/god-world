@@ -122,6 +122,8 @@ OTHERS += ["door_garland", "fresh_grave", "well_marks"]
 # What stands around a house.
 OTHERS += ["chopping_block", "barrel", "bench"]
 OTHERS += ["washing", "vegetables", "fence", "crate", "crate_02"]
+OTHERS += ["toys", "family_cloth", "net", "drying_fish", "books", "herbs"]
+OTHERS += ["clothesline", "farm_tools", "bread_basket", "cart"]
 # They walk about, in their pens and with their people.
 OTHERS += ["sheep", "chicken", "chick", "dog", "goose", "cat"]
 # What grows by itself. It's drawn many at a time, so the app needs to know nothing about it.

@@ -157,6 +157,45 @@ def test_reeds_follow_the_seasons(name):
     assert "green" not in used
 
 
+AT_THE_WALL = ["toys", "net", "drying_fish", "books", "farm_tools", "bread_basket"]
+
+
+@pytest.mark.parametrize("name", AT_THE_WALL)
+def test_things_at_the_wall_fit_there(name):
+    """The app puts their middle 0.45 m from the wall, and people walk about a metre from it."""
+    made = Model(MODELS / f"{name}.glb")
+    low, high = made.bounds(["body_lod0"])
+    assert low[2] > -0.45
+    assert high[2] < 0.55
+    assert max(-low[0], high[0]) < 0.85
+
+
+def test_a_family_knows_its_cloth():
+    """It's woven in the colour that each family has of its own."""
+    made = Model(MODELS / "family_cloth.glb")
+    for level in range(3):
+        places = [spot for part in made.primitives(f"body_lod{level}") for spot in made.numbers(part, "TEXCOORD_0")]
+        assert sum(abs(v - 0.5) > 0.01 for _, v in places) > len(places) / 4
+
+
+def test_what_is_sewn_on_the_cloth_faces_the_street():
+    """The game doesn't draw a face from behind, and nobody sees that in Blender."""
+    order = json.loads(PALETTE.read_text(encoding="utf-8"))["order"]
+    made = Model(MODELS / "family_cloth.glb")
+    seen = set()
+    for part in made.primitives("body_lod0"):
+        points, paints = made.numbers(part, "POSITION"), made.numbers(part, "TEXCOORD_0")
+        corners = made.corners(part)
+        for a, b, c in zip(corners[::3], corners[1::3], corners[2::3], strict=True):
+            paint = order[int(paints[a][0] * COLUMNS) // 6]
+            if paint not in ("wall_lit", "roof"):
+                continue
+            (ax, ay, _), (bx, by, _), (cx, cy, _) = points[a], points[b], points[c]
+            assert (bx - ax) * (cy - ay) - (by - ay) * (cx - ax) > 0
+            seen.add(paint)
+    assert seen == {"wall_lit", "roof"}
+
+
 @pytest.mark.parametrize("name", ["tree", "old_oak", "bush", "nut_trees", "berry_bushes"])
 def test_a_crown_has_painted_leaves(name):
     """Every leaf of a crown is on the surface whose shader paints small leaves and blossoms on it."""
