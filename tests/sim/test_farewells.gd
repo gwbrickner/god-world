@@ -6,6 +6,7 @@ const Farewells := preload("res://farewells.gd")
 const Looks := preload("res://looks.gd")
 const Messages := preload("res://client_messages.gd")
 const NewWorld := preload("res://new_world.gd")
+const Orders := preload("res://orders.gd")
 const Speed := preload("res://speed.gd")
 const Villager := preload("res://villager.gd")
 const World := preload("res://world.gd")
@@ -127,6 +128,8 @@ func test_nobody_has_to_stay_at_their_bedside() -> void:
 	_world.step()
 	assert_true(_world.farewells.has("hanne"))
 	assert_eq(oskar.order, {})
+	var order := {"scope": {"villagers": ["oskar"]}, "action": "care_for", "target": "hanne"}
+	assert_eq(Orders.new().hand_out(order, _world), "nobody can help Hanne Fenn any more")
 
 
 func test_two_never_go_at_the_same_time() -> void:
