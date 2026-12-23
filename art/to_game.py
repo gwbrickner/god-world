@@ -63,11 +63,16 @@ LOOK = [
     "shaders/footprint.gdshader",
     "shaders/water.gdshader",
     "shaders/ring.gdshader",
+    "shaders/stream.gdshader",
+    "shaders/flood.gdshader",
     "shaders/traces.gdshaderinc",
     "small_life.gd",
     "flock.gd",
     "footprints.gd",
     "water.gd",
+    "streams.gd",
+    "stream_water.gd",
+    "flood_water.gd",
     "fire.gd",
     "blessing.gd",
     "landing.gd",
@@ -99,6 +104,8 @@ COVER += ["grass_02", "grass_03", "ground_tuft", "fern", "fern_02", "roots", "ro
 COVER += ["daisies", "poppies", "buttercups", "cornflowers", "yarrow"]
 COVER += ["leaf_drift", "fallen_branch", "toadstools"]
 COVER += ["dune_grass", "pebbles"]
+# Along a stream (stream_water.gd).
+COVER += ["reeds", "reeds_02", "brook_stones", "brook_stones_02"]
 # Small animals, drawn the same way (small_life.gd and flock.gd).
 COVER += ["butterfly", "sparrow", "bee", "fish_jumping"]
 # What hangs over the roof of somebody who dreams (dream.gd).
@@ -126,6 +133,9 @@ CLASSES = {
     "Flock": "flock",
     "Footprints": "footprints",
     "Water": "water",
+    "Streams": "streams",
+    "StreamWater": "stream_water",
+    "FloodWater": "flood_water",
     "Ray": "ray",
 }
 # What the god sends down.
