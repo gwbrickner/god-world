@@ -122,7 +122,7 @@ void fragment() {
 	float away = -VERTEX.z;
 	float level = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;
 	stroke = strokes(vec3(at.x, 0.0, at.y), vec3(1.9, 1.0, 1.5), away);
-	vec2 marks = marks_at(at);
+	vec2 marks = even_marks_at(at);
 	vec3 color = brushed(meadow_color(at, world.y, stroke, marks.g), stroke, 0.10);
 	// Single blades of light and dark, only close by.
 	float blades = noise3(vec3(at.x * 17.0, 1.0, at.y * 11.0)) - 0.5;
