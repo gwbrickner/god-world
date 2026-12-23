@@ -1,6 +1,6 @@
 extends RefCounted
-## Finds the model for what the sim sends, by its content id: in the world's era, then in the
-## era before. Without one it gives null, and the island view draws a box. So art can arrive
+## Finds the model for what the sim sends, by its content id: in the era it was built in, then in
+## the one before. Without one it gives null, and the island view draws a box. So art can arrive
 ## one model at a time. models.json is written by art/to_game.py.
 
 const Forest := preload("res://client/forest.gd")
@@ -29,9 +29,6 @@ const FIRST_FOREST := "forest_1"
 
 const GRAVE := "grave"
 const BODIES: Array[String] = ["adult", "elder", "child", "small_child"]
-
-## The world's era. The sim doesn't say yet which one it is.
-var era := ERAS[0]
 
 var _folder: String
 var _known := {}  # era -> content id -> what models.json says
@@ -119,7 +116,9 @@ func works_for(model: PlacedModel) -> SiteWorks:
 
 ## A model of this kind for one `thing` of the world, which has an `id`, `x` and `z`.
 func make(id: String, thing: Dictionary) -> PlacedModel:
-	for i in range(ERAS.find(era), -1, -1):
+	# An era that's newer than this app has no models here, so it's the newest that has.
+	var newest := ERAS.find(thing.get("era", ERAS[0]))
+	for i in range(newest if newest >= 0 else ERAS.size() - 1, -1, -1):
 		var about: Dictionary = _known.get(ERAS[i], {}).get(id, {})
 		if "files" not in about:
 			continue

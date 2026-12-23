@@ -151,6 +151,7 @@ static func begin(id: String, site: Vector2, world: RefCounted) -> Place:
 				"radius": _radius(building),
 				"provides": [],
 				"building": id,
+				"era": world.eras.current,
 				"w": building["footprint"]["w"],
 				"d": building["footprint"]["d"],
 				"project": {"delivered": {}, "minutes": 0.0},
@@ -279,6 +280,8 @@ static func describe(site: Place, world: RefCounted) -> Dictionary:
 		"delivered": site.project["delivered"],
 		"builders": builders_of(site, world).map(func(v: Villager) -> String: return v.id),
 	}
+	if site.era != Place.FIRST_ERA:
+		about["era"] = site.era
 	if site.project.get("self_started", false):
 		about["self_started"] = true
 	if not missing(site).is_empty():

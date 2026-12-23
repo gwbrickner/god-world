@@ -230,6 +230,29 @@ func test_a_building_keeps_its_look() -> void:
 		assert_eq(copy.look % models, site.id.hash() % models, "the same face as before")
 
 
+## A new era changes nothing that stands (decision 0060).
+func test_what_stands_keeps_the_era_it_was_built_in() -> void:
+	var old := Construction.begin("house", Vector2(20, 20), _world)
+	old.finish(Construction.kind("house")["place"])
+	_world.eras.current = "renaissance"
+	var new := Construction.begin("house", Vector2(-20, 20), _world)
+	assert_does_not_have(Construction.describe(old, _world), "era")
+	assert_eq(Construction.describe(new, _world)["era"], "renaissance")
+	new.finish(Construction.kind("house")["place"])
+	var shown := {}
+	for place: Dictionary in Messages.world_static(_world)["places"]:
+		shown[place["id"]] = place.get("era", "medieval")
+	assert_eq([shown[old.id], shown[new.id]], ["medieval", "renaissance"])
+	assert_eq(shown["well"], "medieval")
+	var state: Dictionary = JSON.parse_string(JSON.stringify(new.save_state()))
+	var copy := Place.new()
+	copy.load_state(state)
+	assert_eq(copy.era, "renaissance")
+	state.erase("era")
+	copy.load_state(state)
+	assert_eq(copy.era, "medieval", "an older save")
+
+
 func test_clients_know_how_much_a_gathering_place_holds() -> void:
 	for place: Dictionary in Messages.world_static(_world)["places"]:
 		assert_eq("amount" in place, "amount" in _world.entities[place["id"]].resource)
