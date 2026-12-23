@@ -203,7 +203,11 @@ def check_references(content_dir: Path) -> list[str]:
                 errors.append(f"{where}: {pid!r} is not in content/places/")
         if "well" not in listed:
             errors.append(f"{where}: places needs 'well', where the village meets")
-        named = {"names": start.get("names", {}), "stock": [start.get("stock", {}).get("place")]}
+        named = {
+            "names": start.get("names", {}),
+            "looks": start.get("looks", {}),
+            "stock": [start.get("stock", {}).get("place")],
+        }
         if "shelter" in start:
             named["shelter"] = [start["shelter"].get("place")]
         for field, ids in named.items():

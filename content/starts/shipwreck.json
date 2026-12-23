@@ -18,6 +18,9 @@
   "names": {
     "well": "The campfire"
   },
+  "looks": {
+    "well": "campfire"
+  },
   "stock": {
     "place": "wreck",
     "items": {

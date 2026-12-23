@@ -119,6 +119,17 @@
         "pattern": "^[a-z][a-z0-9_]*$"
       },
       "description": "buildings this start may build one time without the tech they need"
+    },
+    "looks": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^[a-z][a-z0-9_]*$"
+      },
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_]*$"
+      },
+      "description": "places that look like something else in this start, like `well` like a `campfire`. The app gets it as `looks_like`."
     }
   }
 }
