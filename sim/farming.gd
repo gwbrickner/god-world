@@ -330,11 +330,17 @@ func step_work(villager: Villager, task: Dictionary, is_time_up: bool, world: Re
 	var is_done := is_time_up or not has_work(field, world)
 	var in_hands: int = villager.carrying.get(field.grows, 0)
 	var has_other := villager.carrying.size() > int(in_hands > 0)
-	if has_other or in_hands >= Items.carry(field.grows) or (is_done and in_hands > 0):
+	if (
+		has_other
+		or in_hands >= world.carts.load_of(villager, field.grows, world)
+		or (is_done and in_hands > 0)
+	):
 		return world.stores.put_away(villager, world)
 	if is_done:
 		return false
 	if villager.place != field.id:
+		if field.crop["state"] == RIPE:
+			world.carts.take(villager, field, world)
 		return villager.walk_to(field.id, world)
 	_work_a_minute(villager, task, field, world)
 	return true

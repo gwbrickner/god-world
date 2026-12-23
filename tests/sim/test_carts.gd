@@ -1,0 +1,135 @@
+extends "board_test.gd"
+## The hand cart that Mira's covered path begins with (#709): one villager at a time carries twice
+## as much with it.
+
+const Items := preload("res://items.gd")
+const Place := preload("res://place.gd")
+
+const LOG := "wood"
+
+var _shelter: Place
+
+
+## Beside the food store, and a forest that's far enough from there.
+func before_each() -> void:
+	super()
+	var store: Place = _world.entities["food_store"]
+	var site := Construction.find_site("cart_shelter", store, _world)
+	_shelter = Construction.begin("cart_shelter", site, _world)
+	_shelter.finish(Construction.kind("cart_shelter")["place"])
+
+
+func _forest() -> Place:
+	return _world.entities["forest_1"]
+
+
+## Somebody at the food store who is told to gather wood.
+func _sent(id: String) -> Villager:
+	var villager := _villager(id)
+	villager.arrive_at("food_store", _world)
+	var order := {"id": "gather", "target": "forest_1", "until_tick": 0}
+	assert_true(_world.orders._carry_out(order, villager, _world, "obey"))
+	return villager
+
+
+func _total(item: String) -> int:
+	var total: int = _world.stores.totals(_world).get(item, 0)
+	for villager: Villager in _world.entities_of("villager"):
+		total += villager.carrying.get(item, 0)
+	return total
+
+
+func _step_until(is_done: Callable, minutes := DAY) -> bool:
+	for i in minutes:
+		if is_done.call():
+			return true
+		_world.step()
+	return is_done.call()
+
+
+func test_who_sets_off_beside_it_takes_it_and_carries_twice_as_much() -> void:
+	var tom := _sent("tom")
+	assert_true(_step_until(func() -> bool: return _world.carts.has_one(tom), 5))
+	assert_eq(_world.carts.load_of(tom, LOG, _world), 2 * Items.carry(LOG))
+	var most := [0]
+	var is_home := func() -> bool:
+		most[0] = maxi(most[0], tom.carrying.get(LOG, 0))
+		return most[0] > 0 and tom.carrying.is_empty()
+	assert_true(_step_until(is_home))
+	assert_eq(most[0], 2 * Items.carry(LOG))
+	assert_false(_world.carts.has_one(tom), "back under its roof")
+
+
+func test_two_never_have_it_at_once() -> void:
+	var tom := _sent("tom")
+	var mira := _sent("mira")
+	for i in 600:
+		_world.step()
+		assert_lt(_world.carts.in_use.size(), 2)
+		if _world.carts.has_one(tom) and _world.carts.has_one(mira):
+			fail_test("both have it")
+			return
+
+
+func test_near_or_far_away_from_it_they_go_without() -> void:
+	var tom := _villager("tom")
+	tom.position = _shelter.position
+	_world.carts.take(tom, _world.entities["food_store"], _world)
+	assert_false(_world.carts.has_one(tom), "it's just next door")
+	tom.position = _forest().position
+	_world.carts.take(tom, _world.entities["well"], _world)
+	assert_false(_world.carts.has_one(tom), "nobody goes to get it")
+
+
+func test_who_is_interrupted_keeps_the_load_and_the_cart_until_they_unload() -> void:
+	var tom := _sent("tom")
+	var wood := _total(LOG)
+	assert_true(_step_until(func() -> bool: return tom.carrying.get(LOG, 0) > Items.carry(LOG)))
+	var in_hands: int = tom.carrying[LOG]
+	tom.order = {}
+	tom.activity = "idle"
+	_world.carts.step(_world)
+	assert_true(_world.carts.has_one(tom), "it doesn't vanish in the forest")
+	assert_eq(tom.carrying[LOG], in_hands)
+	assert_gte(_total(LOG), wood + in_hands, "nothing is lost")
+	tom.activity = "sleep"
+	_world.carts.step(_world)
+	assert_eq(_world.carts.in_use, {}, "by the morning it's back")
+	assert_eq(tom.carrying[LOG], in_hands)
+
+
+func test_it_is_free_when_they_come_by_with_empty_hands() -> void:
+	var tom := _sent("tom")
+	assert_true(_step_until(func() -> bool: return _world.carts.has_one(tom), 5))
+	tom.order = {}
+	tom.activity = "idle"
+	tom.position = _forest().position
+	_world.carts.step(_world)
+	assert_true(_world.carts.has_one(tom))
+	tom.position = _shelter.position
+	_world.carts.step(_world)
+	assert_false(_world.carts.has_one(tom))
+
+
+func test_a_save_on_the_way_loads_the_same() -> void:
+	var tom := _sent("tom")
+	assert_true(_step_until(func() -> bool: return tom.carrying.get(LOG, 0) > 0))
+	var store := SaveStore.new("user://test_carts")
+	assert_true(store.write(_world), store.error)
+	var saved := store.read(store.path_for(_world.world_id))
+	var loaded := NewWorld.create(Content.load_object("config", "world"))
+	assert_eq(loaded.restore(saved), "")
+	assert_eq(loaded.carts.in_use, _world.carts.in_use)
+	assert_true(loaded.carts.has_one(loaded.entities["tom"]))
+	saved.erase("carts")
+	assert_eq(loaded.restore(saved), "")
+	assert_eq(loaded.carts.in_use, {}, "an older save")
+
+
+func test_only_for_goods_that_come_back_to_it() -> void:
+	var tom := _villager("tom")
+	tom.position = _shelter.position
+	var store := Construction.begin("storehouse", _forest().position + Vector2(9, 9), _world)
+	store.finish(Construction.kind("storehouse")["place"])
+	_world.carts.take(tom, _forest(), _world)
+	assert_false(_world.carts.has_one(tom), "the wood goes to the store at the forest")
