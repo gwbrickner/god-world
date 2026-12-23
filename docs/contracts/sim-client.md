@@ -206,3 +206,5 @@ Adding an optional field isn't a breaking change. Removing or renaming a field, 
 #332. **A chat with one villager.** A client sends `chat` with `do`: `start`, `say` with a `text`, or `end`. The sim sends `chat_state` to all clients after each change: the `lines` so far, `is_thinking` while an answer is on its way, `so_far` with what's written of it already, and `ended` with the reason when it's over or couldn't begin. There's one chat at a time. When a line of his sounded like a request, it has `asks`, and a `command_status` with the read-back follows as for a typed command. What a villager says never does anything by itself.
 
 #541. `streams` in `ground` says which water is a stream that stays. The rest is a flood.
+
+#470. **Big days.** A snapshot has `wedding` from the hour before until it's over, `funeral` while people stand at the grave, and `lantern_boats` on the evening after a funeral: whoever was there kneels at the shore (`doing` `watch_boats`) and sets a boat down (`gesture` `let_go`). The app works out where each boat is from the minutes since `since_tick`, also when it was closed in between. No boats in a storm: then it's the next evening.
