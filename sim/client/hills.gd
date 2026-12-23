@@ -82,6 +82,7 @@ var _cell := 1.0
 var _radius := 0.0
 var _sent := PackedFloat32Array()  # in metres, one in the middle of each cell
 var _bays: Array[Bay] = []
+var _floors: Array[Rect2] = []  # under buildings
 var _flooded := {}  # number of a cell of the sim's -> true
 
 ## What's drawn, on a finer grid.
@@ -254,6 +255,54 @@ func _natural(spot: Vector2) -> float:
 	return height
 
 
+## The same with level ground under every building.
+func _natural_or_floor(spot: Vector2) -> float:
+	for floor_under in _floors:
+		if _is_on(floor_under, spot):
+			return _natural(floor_under.get_center())
+	return _natural(spot)
+
+
+## The ground is only known at the points of the finer grid, and hangs from one to the next. So a
+## floor has every point around whatever square its building stands in.
+func _is_on(floor_under: Rect2, spot: Vector2) -> bool:
+	var off := (spot - floor_under.get_center()).abs()
+	var half := floor_under.size / 2.0 + Vector2.ONE * _fine_cell
+	return off.x < half.x and off.y < half.y
+
+
+func _points_of(floor_under: Rect2) -> Array[int]:
+	var found: Array[int] = []
+	var half := (_fine_size - 1) / 2.0
+	var first := ((floor_under.position / _fine_cell).floor() + Vector2(half, half)).floor()
+	var last := ((floor_under.end / _fine_cell).ceil() + Vector2(half, half)).ceil()
+	for row in range(maxi(int(first.y) - 1, 0), mini(int(last.y) + 2, _fine_size)):
+		for column in range(maxi(int(first.x) - 1, 0), mini(int(last.x) + 2, _fine_size)):
+			if _is_on(floor_under, Vector2(column - half, row - half) * _fine_cell):
+				found.append(row * _fine_size + column)
+	return found
+
+
+## The sim's own points are two metres apart. Two buildings beside each other share some, and can't
+## both be level with them. Here every building has level ground up to its corners (#716), at the
+## height of its middle. Only what's under a new or a former one changes.
+func set_floors(floors: Array[Rect2]) -> void:
+	if floors == _floors:
+		return
+	var before := _floors
+	_floors = floors
+	if is_flat():
+		return
+	var points := {}
+	for one: Rect2 in before + floors:
+		if one not in before or one not in floors:
+			for i in _points_of(one):
+				points[i] = true
+	var changed: Array[int] = []
+	changed.assign(points.keys())
+	_set_off([], maxf(_takes - _gone, 0.0) if moving.has_area() else 0.0, changed)
+
+
 ## Only the points around these cells of the sim's grid, and `more` of the points. Those that were
 ## on their way already go on from where they are.
 func _set_off(cells: Array[int], seconds: float, more: Array[int] = []) -> void:
@@ -267,9 +316,14 @@ func _set_off(cells: Array[int], seconds: float, more: Array[int] = []) -> void:
 				_to[row * _fine_size + column] = 0.0
 	for i in more:
 		_to[i] = 0.0
+	for floor_under in _floors:  # when its middle moves, all of it does
+		var middle := Vector2i((floor_under.get_center() / _fine_cell).round())
+		if (middle.y + int(half)) * _fine_size + middle.x + int(half) in _to:
+			for i in _points_of(floor_under):
+				_to[i] = 0.0
 	for i in _to:
 		var spot := Vector2(i % _fine_size - half, i / _fine_size - half) * _fine_cell
-		var height := _natural(spot)
+		var height := _natural_or_floor(spot)
 		_from[i] = _fine[i]
 		_to[i] = streams.dug(spot, height) if streams != null else height
 		var point := Rect2(spot, Vector2.ZERO).grow(_fine_cell)
@@ -390,6 +444,9 @@ func _refine() -> void:
 		_fine[i] = _between(_sent, _size, _cell, x, z)
 	for bay in _bays:
 		_cut(bay)
+	for floor_under in _floors:
+		for i in _points_of(floor_under):
+			_fine[i] = _natural(floor_under.get_center())
 	_lay_streams()
 	if streams != null:
 		for i in _fine.size():
