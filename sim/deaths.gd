@@ -232,6 +232,8 @@ func _bury(one: Dictionary, world: RefCounted) -> void:
 
 
 func _is_free(at: Vector2, world: RefCounted) -> bool:
+	if world.terraform.has_stream(at, GRAVE_GAP, world):
+		return false
 	return world.can_stand_on(at) and not has_grave(at, GRAVE_GAP * 0.9)
 
 

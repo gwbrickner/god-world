@@ -1,0 +1,9 @@
+{
+  "id": "carve_stream",
+  "label": "Carve a stream",
+  "line": "Water springs up and runs to the sea. Raising the land over it fills it again.",
+  "needs": "spot",
+  "reach": 1.5,
+  "dangerous": false,
+  "does": "carve_stream"
+}
