@@ -1,6 +1,7 @@
 extends RefCounted
 ## Villagers put up the buildings they need themselves (decision 0043), by the rules in
-## village_needs.gd and without a thought. Every morning they start at most one. What they
+## village_needs.gd and without a thought. Every morning they start at most one,
+## and after a shipwreck two, the first of them right when the world begins. What they
 ## can't build themselves they ask their god for, see requests.gd. The numbers are
 ## `self_build` in the config.
 
@@ -30,6 +31,7 @@ const SHARE_AT_IT := 0.6
 const PATIENCE := 2
 const MINUTES_PER_DAY := 1440
 
+const HOME := "house"
 const WELL := "well"
 const STORE := "food_store"
 
@@ -60,10 +62,13 @@ func _init(config: Dictionary) -> void:
 func step(world: RefCounted) -> void:
 	if world.routine == null:
 		return
-	if world.calendar.minute_of_day(world.tick) == world.calendar.MORNING_MINUTE:
+	var has_no_home := Shelter.of(world) != null
+	var is_morning: bool = world.calendar.minute_of_day(world.tick) == world.calendar.MORNING_MINUTE
+	var is_beginning: bool = has_no_home and world.tick == 1  # the first morning is over by then
+	if is_morning or is_beginning:
 		_start_one(world)
-		if Shelter.of(world) != null:
-			_start_one(world)  # people without a home don't wait until tomorrow
+		if has_no_home:  # they don't wait until tomorrow, and on the first day a home is next
+			_start_one(world, HOME if is_beginning else "")
 
 
 ## The god canceled a building like this. They don't start another for a season, but may ask
@@ -135,8 +140,9 @@ static func _comes_back(place: Place) -> bool:
 	return place.has_some() or place.resource.get("regrow_per_day", 0.0) > 0.0
 
 
-## For the first need that a building of theirs answers.
-func _start_one(world: RefCounted) -> void:
+## For the first need that a building of theirs answers. With `before_others`, one for that
+## building comes first.
+func _start_one(world: RefCounted, before_others := "") -> void:
 	var going_up := Construction.sites(world)
 	var his := going_up.filter(Construction.is_from_god)
 	if his.any(_goes_on.bind(world)):
@@ -157,10 +163,13 @@ func _start_one(world: RefCounted) -> void:
 			if _start(extra[0], extra[2] as Place, world):
 				return
 	var coming := going_up.map(func(site: Place) -> String: return site.building)
-	for need: Dictionary in VillageNeeds.find(Construction.known(world), world):
+	var needs := VillageNeeds.find(Construction.known(world), world)
+	var is_first := func(need: Dictionary) -> bool: return need["building"] == before_others
+	for need: Dictionary in needs.filter(is_first) + needs:
 		if need["building"] in coming or not is_theirs(need["building"], world):
 			continue
-		if not _can_afford(need["building"], world):
+		# For that one they gather while it goes up.
+		if need["building"] != before_others and not _can_afford(need["building"], world):
 			continue
 		var cost: Dictionary = Construction.kind(need["building"])["cost"]
 		if cost.keys().any(func(item: String) -> bool: return item in for_him):

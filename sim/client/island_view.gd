@@ -164,8 +164,6 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	if _model.era in ModelLibrary.ERAS:
-		_library.era = _model.era  # for what's built from now on
 	var has_new_places := _drawn_static_version != _model.static_version
 	if has_new_places:
 		_drawn_static_version = _model.static_version

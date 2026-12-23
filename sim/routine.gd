@@ -14,6 +14,7 @@ const Meals := preload("res://meals.gd")
 const Place := preload("res://place.gd")
 const Shelter := preload("res://shelter.gd")
 const Villager := preload("res://villager.gd")
+const WashedAshore := preload("res://washed_ashore.gd")
 const Work := preload("res://work.gd")
 
 ## Free time: strolling between places near home (decision 0021), or, for two
@@ -258,6 +259,13 @@ func _has_urgent_need(villager: Villager) -> bool:
 	)
 
 
+## A funeral, a wedding, the lantern boats, or the first morning by the wreck.
+func _takes_part(villager: Villager, world: RefCounted) -> bool:
+	if _attends(villager, world) or world.lantern_boats.takes(villager, world):
+		return true
+	return not _has_urgent_need(villager) and WashedAshore.takes(villager, world)
+
+
 func _choose(villager: Villager, villagers: Array, world: RefCounted) -> void:
 	if world.ageing.stays_home(villager):
 		if not world.farewells.takes(villager, world):
@@ -267,7 +275,7 @@ func _choose(villager: Villager, villagers: Array, world: RefCounted) -> void:
 		return
 	if _is_under_orders(villager, world):
 		return
-	if _attends(villager, world) or world.lantern_boats.takes(villager, world):
+	if _takes_part(villager, world):
 		return
 	if villager.activity == TALK and world.tick >= villager.talk_until:
 		villager.end_talk(world)

@@ -46,6 +46,11 @@ func around(from: Vector2, to: Vector2) -> Array[Vector2]:
 	var best: Array[Vector2] = []
 	if not _crosses(from, to):
 		return best
+	var clear := _clear_of_it(from)
+	if clear != from:  # right beside the fence, where every way seems to cross it
+		best.append(clear)
+		best.append_array(around(clear, to))
+		return best
 	var room := _fence.grow(AROUND)
 	var corners: Array[Vector2] = [
 		room.position,
@@ -64,6 +69,24 @@ func around(from: Vector2, to: Vector2) -> Array[Vector2]:
 				if length < shortest:
 					shortest = length
 					best = way
+	return best
+
+
+## The closest spot that's far enough from the fence to walk around it.
+func _clear_of_it(at: Vector2) -> Vector2:
+	if not _fence.grow(CLOSE).has_point(at):
+		return at
+	var room := _fence.grow(AROUND)
+	var sides: Array[Vector2] = [
+		Vector2(room.position.x, at.y),
+		Vector2(room.end.x, at.y),
+		Vector2(at.x, room.position.y),
+		Vector2(at.x, room.end.y),
+	]
+	var best := sides[0]
+	for side in sides:
+		if at.distance_to(side) < at.distance_to(best):
+			best = side
 	return best
 
 

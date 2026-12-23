@@ -1,0 +1,78 @@
+extends "people_case.gd"
+## People who work on a field, or make one (#646).
+
+const Gate := preload("res://client/gate.gd")
+
+
+func _field() -> Dictionary:
+	var field := {"id": "f", "label": "", "x": 0, "z": -20, "radius": 5, "provides": []}
+	return field.merged({"building": "field", "w": 8, "d": 6})
+
+
+func test_two_in_a_field_go_along_rows_of_their_own() -> void:
+	_introduce({}, [_field()])
+	var there := {"x": 0.0, "z": -14.5, "place": "f", "doing": "plant"}
+	for i in 6:
+		_snapshot(there, there.merged({"x": 0.4}, true))
+		_wait(5.0)
+	var seen := {"tom": {}, "ana": {}}
+	var before := {"tom": _flat("tom"), "ana": _flat("ana")}
+	for i in 40:
+		_snapshot(there, there.merged({"x": 0.4}, true))
+		_wait(5.0)
+		for id: String in seen:
+			var at := _flat(id)
+			assert_true(Rect2(-4, -23, 8, 6).has_point(at), "inside")
+			assert_almost_eq(at.y, before[id].y, 0.05, "in their row")
+			seen[id][snappedf(at.x, 0.1)] = true
+			assert_eq(_person(id).word(), "plant")
+	assert_gt(absf(before["tom"].y - before["ana"].y), 0.9)
+	for id: String in seen:
+		assert_between(seen[id].size(), 4, 8, "along it and back")
+
+
+func test_a_field_is_made_with_a_hoe_and_its_fence_with_a_hammer() -> void:
+	_introduce({"tom": {"skin": 1, "hair": 1, "body": "adult"}})
+	var site := _field().merged({"stage": 2, "progress": 0.8, "missing": {}, "builders": ["tom"]})
+	site.merge({"stage_label": "turned soil", "look": 0})
+	var there := {"x": 0.0, "z": -14.5, "place": "f", "doing": "build"}
+	for i in 7:
+		_snapshot(there, {}, {"projects": [site]})
+		_wait(5.0)
+	assert_eq(_person().word(), Person.HOE)
+	assert_has(_person()._parts_for(Person.HOE), "hoe")
+	assert_does_not_have(_person()._parts_for(Person.HOE), "mallet")
+	site.merge({"stage": 1, "stage_label": "fence"}, true)
+	for i in 3:
+		_snapshot(there, {}, {"projects": [site]})
+		_wait(5.0)
+	assert_eq(_person().word(), "build")
+
+
+func test_in_fast_speed_nobody_wanders_in_a_field() -> void:
+	_introduce({}, [_field()])
+	var there := {"x": 0.0, "z": -14.5, "place": "f", "doing": "plant"}
+	var fast := {"speed": {"mode": "fast", "until_tick": null, "until_text": null}}
+	for i in 12:
+		_snapshot(there, {}, fast)
+		_wait(1.0)
+	var at := _flat()
+	for i in 12:
+		_snapshot(there, {}, fast)
+		_wait(1.0)
+	assert_almost_eq(_flat(), at, Vector2(0.01, 0.01))
+
+
+## He was sent home just when he had stepped out of the gap, and went straight through the field.
+func test_from_right_beside_the_fence_the_way_goes_around_it() -> void:
+	_introduce({}, [_field()])
+	_snapshot({})
+	_wait(0.1)
+	var gate := Gate.new(_view.place_shapes["f"], Vector2(8.0, 6.0))
+	var fence := Rect2(-4, -23, 8, 6)
+	for from: Vector2 in [Vector2(0.0, -16.8), Vector2(4.2, -20.0), Vector2(-4.1, -22.0)]:
+		var at := from
+		for step: Vector2 in gate.around(from, Vector2(0.0, -30.0)) + [Vector2(0.0, -30.0)]:
+			for i in range(1, 21):
+				assert_false(fence.has_point(at.lerp(step, i / 20.0)), "%s to %s" % [at, step])
+			at = step

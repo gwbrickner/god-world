@@ -104,7 +104,7 @@ func test_every_power_of_the_sim_is_a_card() -> void:
 	assert_true(_menu.button.visible)
 	assert_eq(_client.model.powers.size(), Content.load_all("powers").size())
 	for power: Dictionary in _client.model.powers:
-		assert_not_null(_menu._grid.get_node_or_null("card_%s" % power["id"]), power["id"])
+		assert_has(_menu._cards, power["id"])
 	_menu.button.pressed.emit()
 	assert_true(_menu.cards.visible)
 	_click(Vector2(5.0, 5.0))
@@ -119,7 +119,7 @@ func test_an_older_sim_has_no_button_and_a_new_power_needs_no_code() -> void:
 	model.powers = [DREAM, COMET]
 	menu.show_powers(model)
 	assert_true(menu.button.visible)
-	assert_eq(menu._grid.get_child_count(), 2)
+	assert_eq(menu._cards.keys(), ["comet", "dream"])
 
 
 func test_a_power_has_its_own_icon_or_one_from_the_words_of_its_id() -> void:

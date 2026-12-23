@@ -7,6 +7,8 @@ const Entity := preload("res://entity.gd")
 ## How the name of a house that belongs to a family ends, as in "Holt house".
 const FAMILY_HOUSE := " house"
 
+const FIRST_ERA := "medieval"
+
 var label := ""
 var position := Vector2.ZERO
 var radius := 0.0
@@ -18,6 +20,10 @@ var open_ground := 0.0
 ## What villagers built here, an id from content/buildings/, and its footprint in
 ## meters. "" for a place that was always there.
 var building := ""
+
+## The era it was built or rebuilt in, and so what it looks like. A new era changes nothing that
+## stands (decision 0060).
+var era := FIRST_ERA
 var w := 0.0
 var d := 0.0
 
@@ -116,6 +122,7 @@ func setup(content: Dictionary) -> void:
 	is_store = content.get("stores", false)
 	_set_field(content.get("grows", ""), content.get("crop", {}))
 	building = content.get("building", "")
+	era = content.get("era", FIRST_ERA)  # new in #535, and before it all of them were medieval
 	w = content.get("w", 0.0)
 	d = content.get("d", 0.0)
 	project = content.get("project", {}).duplicate(true)
@@ -217,6 +224,7 @@ func save_state() -> Dictionary:
 		"has_many_rats": has_many_rats,
 		"gnawed": gnawed,
 		"building": building,
+		"era": era,
 		"w": w,
 		"d": d,
 		"project": project,

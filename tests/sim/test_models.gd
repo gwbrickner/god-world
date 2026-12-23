@@ -81,8 +81,7 @@ func test_the_same_place_always_gets_the_same_variant() -> void:
 
 func test_an_era_without_its_own_model_has_the_one_before() -> void:
 	var library := ModelLibrary.new()
-	library.era = "renaissance"
-	var model := library.of_place(_building("house_1", "house"))
+	var model := library.of_place(_building("well_1", "well").merged({"era": "renaissance"}))
 	assert_not_null(model)
 	model.free()
 	assert_null(library.of_place(_building("windmill_1", "windmill")), "a newer server's")

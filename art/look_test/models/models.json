@@ -1006,6 +1006,18 @@
   "toadstools": {
     "kind": "cover"
   },
+  "tide_shells": {
+    "kind": "cover"
+  },
+  "tide_weed": {
+    "kind": "cover"
+  },
+  "tide_stick": {
+    "kind": "cover"
+  },
+  "sea_star": {
+    "kind": "cover"
+  },
   "house_tiled": {
     "kind": "building",
     "content": "buildings/house",
