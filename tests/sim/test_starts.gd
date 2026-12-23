@@ -58,7 +58,7 @@ func test_the_save_keeps_the_start_and_an_old_one_is_a_village() -> void:
 	world.start = "shipwreck"
 	var store := SaveStore.new(DIR)
 	assert_true(store.write(world), store.error)
-	var saved := store.read(world.world_id)
+	var saved := store.read(store.find_saves()[0])
 	var again := _new_world()
 	assert_eq(again.restore(saved), "")
 	assert_eq(again.start, "shipwreck")
