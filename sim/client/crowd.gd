@@ -45,6 +45,8 @@ const NAME := "name"
 const TALK := "talk"
 const SLEEP := "sleep"
 const SIT := "sit"
+const BUILD := "build"
+const FENCE := "fence"  # what they build of a field with a hammer
 const LOOK_UP := "look_up"
 const LOOK_UP_LONG := "look_up_long"  # the same, for as long as there's something to see
 const MOURN := "mourn"
@@ -280,7 +282,14 @@ func _send_to_work(shapes: Dictionary, graves: Array) -> void:
 			pose.stand = _at_a_grave(villager.to, graves, away)
 		elif villager.place in places and villager.place in shapes:
 			var place: Dictionary = places[villager.place]
-			pose.stand = _workplaces.stand_at(id, villager.to, place, shapes[villager.place], away)
+			var shape: Node3D = shapes[villager.place]
+			if Workplaces.is_field(shape):
+				var tick := 0 if _model.is_fast() else _model.tick
+				pose.stand = _workplaces.in_a_field(id, villager.to, place, shape, tick)
+				if villager.doing == BUILD and place.get("stage_label", "") != FENCE:
+					pose.stand.doing = Person.HOE
+			else:
+				pose.stand = _workplaces.stand_at(id, villager.to, place, shape, away)
 
 
 ## Friends step closer, and rivals apart. In fast time nobody has the time.
