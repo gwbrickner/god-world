@@ -23,7 +23,7 @@ func _stance(id := "tom") -> String:
 
 ## The sim has Tom and Ana 2.4 metres from each other.
 func _two(tom: Dictionary, ana := {}, seconds := 4.0) -> void:
-	_snapshot(tom, {"x": 10.4}.merged(ana))
+	_snapshot(tom, {"x": 10.4}.merged(ana, true))
 	_view._process(0.0)
 	_look_from(CLOSE)
 	_wait(seconds)
