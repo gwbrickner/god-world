@@ -21,6 +21,8 @@ const Trades := preload("res://trades.gd")
 const Villager := preload("res://villager.gd")
 
 const WORK := "work"
+## Minutes: they start 0 to 9 of them late (see late_by).
+const LATEST_START := 10
 
 ## Everyone's trade, and how good they are at it.
 var trades: Trades
@@ -52,6 +54,12 @@ func _init(config: Dictionary) -> void:
 ## Has a job of their own. Older children only help with a parent's.
 func is_worker(villager: Villager) -> bool:
 	return _ageing.stage_of(villager) == "adult"
+
+
+## Everybody begins a little after the hour, not all in the same minute: 0 to 9 minutes by their
+## id, the same every day. It also keeps every choosing of a first task out of one tick.
+static func late_by(villager: Villager) -> int:
+	return absi(villager.id.hash()) % LATEST_START
 
 
 func is_time(world: RefCounted) -> bool:
@@ -169,9 +177,21 @@ func has_work(villager: Villager, world: RefCounted) -> bool:
 	var has_job := _ageing.is_helper(villager) and not villager.job.is_empty()
 	if not has_job and not is_worker(villager) or world.debts.has_day_off(villager, world):
 		return false
-	if villager.task.is_empty() and is_time(world):
+	if villager.task.is_empty() and is_time(world) and _has_begun(villager, world):
 		villager.task = _next_task(villager, world)
 	return not villager.task.is_empty()
+
+
+## Their work has started, but not for them yet: they wait where they are.
+func is_waiting_to_begin(villager: Villager, world: RefCounted) -> bool:
+	if not villager.task.is_empty() or not is_time(world) or _has_begun(villager, world):
+		return false
+	var has_job := _ageing.is_helper(villager) and not villager.job.is_empty()
+	return (has_job or is_worker(villager)) and not world.debts.has_day_off(villager, world)
+
+
+func _has_begun(villager: Villager, world: RefCounted) -> bool:
+	return world.calendar.minute_of_day(world.tick) >= _start + late_by(villager)
 
 
 ## One tick of work. Returns false when there's nothing left to do.

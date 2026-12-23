@@ -4,7 +4,9 @@ extends GutTest
 
 const Connection := preload("res://client/connection.gd")
 const FlyCamera := preload("res://client/fly_camera.gd")
+const Content := preload("res://content.gd")
 const Inspector := preload("res://client/inspector.gd")
+const NeedWords := preload("res://client/need_words.gd")
 const ViewModel := preload("res://client/view_model.gd")
 
 const NEEDS := {
@@ -98,6 +100,29 @@ func test_a_click_finds_the_villager_in_front() -> void:
 	assert_eq(
 		_model.villager_on_line(from + Vector3.UP * 5.0, Vector3.RIGHT), "", "over their heads"
 	)
+
+
+func test_a_full_bar_reads_as_good() -> void:
+	var inspector: Inspector = autofree(Inspector.new())
+	_snapshot(1, Vector2.ZERO, "eating")
+	_model.select("tom")
+	var wanted := {
+		94.0: "Well fed", 60.0: "Fed", 33.0: "Hungry", 5.0: "Very hungry", 0.0: "Very hungry"
+	}
+	for value: float in wanted:
+		_model.villagers["tom"].needs["hunger"] = value
+		inspector.show_villager(_model)
+		assert_eq(inspector._words["hunger"].text, wanted[value])
+		assert_almost_eq(inspector._bars["hunger"].value, value, 0.1)
+	assert_eq(inspector._words["rest"].text, "Rested")
+	assert_eq(NeedWords.of("fresh_air", 3.0), "Fresh Air", "one that nobody has words for")
+
+
+func test_every_need_has_words() -> void:
+	for file in DirAccess.get_files_at(Content.default_dir().path_join("needs")):
+		var need := file.get_basename()
+		assert_has(NeedWords.WORDS, need)
+		assert_eq(NeedWords.WORDS[need].size(), NeedWords.FROM.size())
 
 
 func test_the_inspector_follows_the_messages() -> void:

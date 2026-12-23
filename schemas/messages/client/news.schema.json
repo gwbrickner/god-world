@@ -37,6 +37,29 @@
         }
       },
       "description": "oldest first"
+    },
+    "today": {
+      "type": "array",
+      "maxItems": 20,
+      "description": "#646: what the chronicle has had since midnight, the oldest first, so that there's something to read before the day's news is written. The whole list each time: it takes the place of the one before. Sent again whenever it has a new line, and to whoever connects. Empty from midnight on. Left out by older sims.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "tick",
+          "text"
+        ],
+        "properties": {
+          "tick": {
+            "$ref": "../common.schema.json#/$defs/tick"
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 240
+          }
+        }
+      }
     }
   }
 }

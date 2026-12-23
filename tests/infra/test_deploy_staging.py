@@ -36,7 +36,13 @@ class Staging:
             '*restart*panel*) exit "${FAKE_PANEL:-0}" ;;\nesac\n'
         )
         systemctl.chmod(0o755)
-        self.env = {"PATH": f"{fake_bin}:/usr/bin:/bin", "HOME": str(self.home), "GODWORLD_DEPLOY_WAIT": "0", **GIT_ENV}
+        self.env = {
+            "PATH": f"{fake_bin}:/usr/bin:/bin",
+            "HOME": str(self.home),
+            "GODWORLD_DEPLOY_WAIT": "0",
+            "GODWORLD_STAGING_BRANCH": "main",
+            **GIT_ENV,
+        }
 
         for script in ("deploy-staging.sh", "backup-staging.sh"):
             shutil.copy(ROOT / "infra" / script, self.origin / "infra")
@@ -154,3 +160,17 @@ def test_the_panel_unit_says_where_it_listens():
     command = next(line for line in unit if line.startswith("ExecStart="))
     assert command == "ExecStart=%h/godworld-staging/repo/infra/panel-server.py --port 8771 --bind 0.0.0.0"
     assert os.access(ROOT / "infra/panel-server.py", os.X_OK)
+
+
+def test_it_runs_what_graeson_plays_and_not_main(staging):
+    del staging.env["GODWORLD_STAGING_BRANCH"]
+    staging.git(staging.origin, "branch", "stable")
+    assert staging.deploy().returncode == 0
+    staging.commit("not for him yet")
+    assert staging.deploy().returncode == 0
+    head = staging.git(staging.repo, "rev-parse", "HEAD")
+    assert head == staging.git(staging.origin, "rev-parse", "stable")
+    assert head != staging.git(staging.origin, "rev-parse", "main")
+    staging.git(staging.origin, "branch", "-f", "stable", "main")
+    assert staging.deploy().returncode == 0
+    assert staging.git(staging.repo, "rev-parse", "HEAD") == staging.git(staging.origin, "rev-parse", "main")

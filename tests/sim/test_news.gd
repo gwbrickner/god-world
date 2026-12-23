@@ -194,3 +194,36 @@ func test_the_entries_have_their_date() -> void:
 		"villager_ids": ["pip"],
 	}
 	assert_eq_deep(ClientMessages.history(_world, 0, 99)["entries"], [expected])
+
+
+## Whoever connects at noon can read what the morning brought (#646).
+func test_today_can_be_read_today() -> void:
+	_run_to(MIDNIGHT + 60)
+	_world.chronicle.load_rows([])
+	_world.chronicle.add(_world.tick - 61, "yesterday")
+	_world.chronicle.add(_world.tick - 60, "at midnight")
+	var client := _open_client()
+	assert_eq(_today_to(client), [["at midnight"]])
+	assert_eq(_today_to(client), [], "only when there's something new")
+	_world._tick += 1
+	_world.chronicle.add(_world.tick, "just now")
+	assert_eq(_today_to(client), [["at midnight", "just now"]])
+	_world._tick = MIDNIGHT + DAY
+	assert_eq(_today_to(client), [[]], "a new day")
+
+
+func _today_to(client: WebSocketPeer) -> Array:
+	var found := []
+	for i in 60:
+		_server.poll(_world)
+		client.poll()
+		while client.get_available_packet_count() > 0:
+			var message: Dictionary = JSON.parse_string(client.get_packet().get_string_from_utf8())
+			if message["type"] == "news":
+				found.append(
+					message["body"]["today"].map(
+						func(one: Dictionary) -> String: return one["text"]
+					)
+				)
+		OS.delay_msec(1)
+	return found

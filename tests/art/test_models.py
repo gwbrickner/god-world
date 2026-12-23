@@ -97,6 +97,13 @@ class Model:
         start = view.get("byteOffset", 0) + accessor.get("byteOffset", 0)
         return [struct.unpack_from(f"<{count}{size}", self.blob, start + step * i) for i in range(accessor["count"])]
 
+    def corners(self, part: dict) -> tuple[int, ...]:
+        """Which points its triangles use, three for each."""
+        accessor = self.gltf["accessors"][part["indices"]]
+        start = self.gltf["bufferViews"][accessor["bufferView"]].get("byteOffset", 0) + accessor.get("byteOffset", 0)
+        size = {5123: "H", 5125: "I"}[accessor["componentType"]]
+        return struct.unpack_from(f"<{accessor['count']}{size}", self.blob, start)
+
     def joints(self, name: str) -> set[int]:
         """The bones that move a part."""
         found = set()
@@ -270,6 +277,30 @@ def test_a_fire_can_burn_glow_and_be_cold():
 def test_the_sea_can_be_hidden():
     for name in ("fishing_spot", "shell_beach"):
         assert "water" in KNOWN[name]["parts"]
+
+
+def test_the_beach_has_no_sand_of_its_own():
+    """The land is the sand. A sheet of it on top had an edge that threw a shadow (#646)."""
+    beach = Model(MODELS / "shell_beach.glb")
+    for part in beach.primitives("sand_lod0"):
+        spots = beach.numbers(part, "POSITION")
+        corners = beach.corners(part)
+        for at in range(0, len(corners), 3):
+            one, two, three = (spots[i] for i in corners[at : at + 3])
+            assert max(math.dist(one, two), math.dist(two, three), math.dist(three, one)) < 1.0
+    for node in beach.nodes:
+        if node["name"].startswith("work"):
+            assert 0 <= 1.25 + node["translation"][2] < 0.2, "dry, and the line still reaches the water"
+
+
+def test_cut_reeds_leave_clumps_and_open_water():
+    """Their stubble stood in rings, evenly spread, like something planted."""
+    bed = Model(MODELS / "reed_bed.glb")
+    spots = [at for part in bed.primitives("bank_lod0") for at in bed.numbers(part, "POSITION")]
+    stalks = {(round(x, 1), round(z, 1)) for x, y, z in spots if 0.06 < y < 0.30 and math.hypot(x, z) < 2.3}
+    steps = [0.1 * i for i in range(-15, 16)]
+    open_water = max(min(math.dist((x, z), stalk) for stalk in stalks) for x in steps for z in steps)
+    assert open_water > 0.35
 
 
 def test_whoever_fishes_looks_at_the_sea():

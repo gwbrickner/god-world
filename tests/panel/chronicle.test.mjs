@@ -34,6 +34,19 @@ test("new entries are added, and a welcome starts over", () => {
   assert.deepEqual([historyItems(world), newsItems(world)], [[], []], "the sim sends everything again");
 });
 
+test("today comes first, until its news is written", () => {
+  const news = (entries, today) => ({ type: "news", tick: 1, body: { entries, today } });
+  let world = [example("welcome"), news([entry(1, "yesterday")], [{ tick: 2, text: "one" }])].reduce(apply, emptyWorld());
+  world = apply(world, news([], [{ tick: 2, text: "one" }, { tick: 3, text: "two" }]));
+  assert.deepEqual(newsItems(world).map((item) => [item.date, item.text]), [
+    ["Today", "two\none"],
+    ["Spring day 2, year 1", "yesterday"],
+  ]);
+  world = apply(world, news([entry(4, "the day's news")], []));
+  assert.deepEqual(newsItems(world).map((item) => item.text), ["the day's news", "yesterday"]);
+  assert.deepEqual(newsItems(apply(world, { type: "news", tick: 5, body: { entries: [] } })).length, 2, "an older sim");
+});
+
 test("every kind in the history has an icon that's drawn", () => {
   for (const kind of ["birth", "wedding", "death", "first", "made"]) {
     const world = apply(emptyWorld(), { type: "history", tick: 1, body: { entries: [entry(1, "x", kind)] } });

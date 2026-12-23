@@ -141,7 +141,9 @@ func test_the_chronicle_has_the_news_and_the_history_newest_first() -> void:
 	var history := _client.chronicle.text("History")
 	assert_lt(history.find("Pip Holt was born"), history.find("Mira and Tom got married"))
 	assert_string_contains(history, "Mira Holt, Tom Holt")
-	assert_string_contains(_client.chronicle.text("News"), "A [b]wedding[/b] by the well.")
+	var news := _client.chronicle.text("News")
+	assert_string_contains(news, "A [b]wedding[/b] by the well.")
+	assert_string_starts_with(news, "Today\nPip Holt was born\n", "until its news is written")
 	_client.chronicle.person_chosen.emit("tom")
 	assert_eq(_client.model.selected, "tom")
 
