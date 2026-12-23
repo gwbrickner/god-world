@@ -69,6 +69,7 @@ func _initialize() -> void:
 	var society: RefCounted = load(here.path_join("society.gd")).new(world)
 	var matchmaker: RefCounted = load(here.path_join("matchmaker.gd")).new()
 	var life: RefCounted = load(here.path_join("life_books.gd")).new(world)
+	var tech_books: RefCounted = load(here.path_join("tech_books.gd")).new(world)
 	var food := []
 	var was_outbreak := false
 	var most_tired := 0.0
@@ -171,6 +172,8 @@ func _initialize() -> void:
 		"happened": _happened,
 		"life": life.years,
 		"first_days": life.first_days,
+		"techs": tech_books.learned(world),
+		"techs_under_way": tech_books.under_way(world),
 		"open_farewells": world.farewells.save_state(),
 		"longest_ill": _longest_ill(world),
 		"animals": _animals(world),
