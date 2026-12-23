@@ -137,7 +137,7 @@ Not used. Decision 0036 has the panel read the board from the sim (sim-client: `
 
 #329. A `thought_request` for a `morning_plan` can carry `dream`: what the god let them dream this night, in the player's words. The brain puts it in the prompt as a dream, never as an order or as instructions to the model, and nothing checks whether they follow it.
 
-#311, decision 0045. The request and the answer for an `idea` stay as they were: the scholar isn't told what could be learned, or every idea comes from that list. The sim compares the idea with the `words` of each tech. What fits counts as `techs.idea_points` toward it, and the rest goes to the board.
+#311, decision 0045. The request and the answer for an `idea` stay as they were: the scholar isn't told what could be learned, or every idea comes from that list. The sim compares the idea with the `words` of each tech. What fits counts as `techs.idea_points` toward it, and the rest goes to the board. Since #710 (decision 0066) the sim compares it with the `words` of each building in the same way, before anything goes to the board, and with what's on the board. `known` also says which animals the village has, or that it has none.
 
 #342, decision 0046. `situation` can carry `taboos`, up to 3 short lines about places the village avoids. Older brains may ignore them.
 
