@@ -7,6 +7,8 @@ const DAYS_PER_YEAR := 40
 ## One for each year: what -> how much.
 var years: Array[Dictionary] = []
 
+var day_book: RefCounted = null  # day_book.gd, for the first year
+
 var _is_spoiling := false
 var _states: Dictionary = {}  # field id -> its state yesterday
 var _left_over: Dictionary = {}  # field id -> what was still on it yesterday
@@ -37,6 +39,8 @@ func make(villager: Villager, item: String, count: int, source := "") -> void:
 	super(villager, item, count, source)
 	if item in Items.foods():
 		_count("from %s" % ("elsewhere" if source.is_empty() else source), count)
+		if day_book != null:
+			day_book.came(villager, source, count)
 
 
 ## Only people eat what they hold. What goes out of a store at once is spoiled, eaten by rats, or
@@ -45,7 +49,10 @@ func use(holder: RefCounted, item: String, count: int) -> int:
 	var gone := super(holder, item, count)
 	if item in Items.foods() and gone > 0:
 		var where := "eaten" if holder is Villager else "rats and geese"
-		_count("spoiled" if _is_spoiling else where, gone)
+		where = "spoiled" if _is_spoiling else where
+		_count(where, gone)
+		if day_book != null:
+			day_book.went(where, gone)
 	return gone
 
 
