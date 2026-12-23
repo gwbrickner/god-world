@@ -4,6 +4,7 @@ extends Node3D
 ## placeholders until there's a model.
 
 const Alive := preload("res://client/alive.gd")
+const BigDays := preload("res://client/big_days.gd")
 const Crowd := preload("res://client/crowd.gd")
 const Daylight := preload("res://client/daylight.gd")
 const Forest := preload("res://client/forest.gd")
@@ -85,6 +86,7 @@ var gifts := Gifts.new()
 var viewpoint: Viewpoint
 
 var _god_looks := GodLooks.new()
+var _big_days := BigDays.new()
 
 var _crowd: Crowd
 var _daylight: Daylight
@@ -122,6 +124,7 @@ func _init(model: ViewModel) -> void:
 	_alive = Alive.new(model.hills)
 	_alive.use_library(_library)
 	_god_looks.use_library(_library)
+	_big_days.use_library(_library)
 	_plants = Plants.new(model.hills)
 	_plants.settled.connect(func() -> void: _alive.settle(_plants))
 	_plants.trees_changed.connect(func() -> void: _drawn_worn_version = -1)
@@ -132,7 +135,7 @@ func _ready() -> void:
 	_camera.under = _under
 	viewpoint = Viewpoint.new(_camera, _model, _high_boxes, _all_trees, _plants.trees_at)
 	for node: Node in [
-		aim, gifts, _shipwreck, _god_looks, _daylight, _plants, _camera, _crowd, _alive
+		aim, gifts, _shipwreck, _god_looks, _big_days, _daylight, _plants, _camera, _crowd, _alive
 	]:
 		add_child(node)
 
@@ -173,6 +176,7 @@ func _process(delta: float) -> void:
 	_camera.stay_inside()
 	_plants.follow(_camera)
 	fit_shadows(_daylight.sun(), _camera.position.y)
+	_big_days.go(_model, _crowd)
 	_crowd.draw(delta, _camera, place_shapes.merged(project_shapes), _model.graves)
 	_alive.puddles = _daylight.puddles
 	_alive.go(delta, _model, _daylight.look, _crowd.seen_at(), _crowd.sizes())
@@ -231,6 +235,7 @@ func use_models(library: ModelLibrary) -> void:
 	library.materials().thin(_library.materials().less)
 	_library = library
 	_crowd.use_models(library)
+	_big_days.use_library(library)
 	_daylight.use_materials(library.materials())
 	_alive.use_library(library)
 	_god_looks.use_library(library)

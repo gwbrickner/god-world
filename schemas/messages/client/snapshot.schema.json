@@ -909,7 +909,7 @@
         "z",
         "by"
       ],
-      "description": "#470, decision 0060: on the evening after a funeral, while the boats are out. All of it comes from the minutes since `since_tick`, so it looks the same on every device.",
+      "description": "#470, decision 0060: on the evening after a funeral, from when people set off for the shore until the last lantern is out. All of it comes from the minutes since `since_tick`, so it looks the same on every device.",
       "properties": {
         "villager_id": {
           "$ref": "../common.schema.json#/$defs/id",
@@ -917,7 +917,7 @@
         },
         "since_tick": {
           "$ref": "../common.schema.json#/$defs/tick",
-          "description": "when the first boat is set down"
+          "description": "when the first boat is set down. At first that's still to come: people walk to their places and wait."
         },
         "x": {
           "type": "number",

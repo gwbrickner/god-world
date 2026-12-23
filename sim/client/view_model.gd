@@ -82,6 +82,7 @@ var powers: Array = []  # what the god can do, as in world_static. Older sims ha
 var blessed := {}  # ids of fields and building sites that are blessed right now -> true
 var dreaming: Array = []  # who dreams what the god sent them right now
 var has_omen := false
+var lantern_boats := {}  # as in a snapshot, or {} on any other evening
 var gifts: Array = []  # of his that still lie about, as in a snapshot
 var visit := 0  # goes up with every welcome
 var stores := {}  # place id -> item -> count, as in a snapshot
@@ -452,6 +453,7 @@ func _apply_snapshot(body: Dictionary, message_tick: int) -> void:
 	gifts = body.get("gifts", [])
 	dreaming = body.get("dreaming", [])
 	has_omen = "omen" in body
+	lantern_boats = body.get("lantern_boats", {})
 	blessed = {}
 	for site: Dictionary in projects:
 		if site.get("blessed", false):
