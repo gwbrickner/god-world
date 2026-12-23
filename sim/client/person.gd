@@ -101,8 +101,12 @@ func _init(id: String, looks: Dictionary, people: People, wardrobe: Wardrobe) ->
 
 
 ## In clothes for the season and the weather. An older sim says nothing about the weather.
-func dress(season: String, weather: String, has_wreath := false) -> void:
+## `cloak` has the colours of the patches on the one that was handed down to them, the oldest
+## first, and nothing if they don't wear one today.
+func dress(season: String, weather: String, has_wreath := false, cloak := []) -> void:
 	var looks := who.merged({"wreath": WREATH}) if has_wreath else who
+	if not cloak.is_empty():
+		looks = looks.merged({"cloak": cloak})
 	var now := _people.dressed(looks, season, weather)
 	if has_wreath and "wreath" not in now:  # a hood hides it, but not on their own wedding
 		now.merge({"wreath": WREATH, "hat": ""}, true)
@@ -283,6 +287,8 @@ func _play(word: String, item: String) -> void:
 		missing.erase(mesh.name.left(-5))
 	for part: String in missing:
 		_meshes.append_array(_wardrobe.put_on(_bones, who["size"], part, _meshes))
+	if _dressed.has("cloak"):
+		_people.sew_on(_meshes, _dressed)
 	if _hook != null:
 		_hook.free()  # at once, because gestures ask whether hands are full
 		_hook = null
