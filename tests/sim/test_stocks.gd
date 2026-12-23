@@ -146,7 +146,10 @@ func test_nothing_of_the_yard_stands_in_the_stacks() -> void:
 	var yard := _shape("store_1").get_node_or_null(Yard.YARD)
 	assert_not_null(yard)
 	for thing: Node3D in yard.get_children():
-		assert_lt(thing.position.z, walls.position.z, "behind it")
+		if thing.has_meta("kind"):
+			assert_lt(thing.position.z, walls.position.z, "behind it")
+		else:  # the cart has ground of its own, farther out
+			assert_gt(absf(thing.position.x), walls.end.x + 1.2)
 
 
 func test_a_store_that_is_drawn_again_has_its_stacks() -> void:

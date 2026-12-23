@@ -5,6 +5,7 @@ extends Node3D
 
 const Calendar := preload("res://calendar.gd")
 const Forest := preload("res://client/forest.gd")
+const Looks := preload("res://client/looks.gd")
 const ModelLibrary := preload("res://client/model_library.gd")
 const PlacedModel := preload("res://client/placed_model.gd")
 const Shipwreck := preload("res://client/shipwreck.gd")
@@ -65,13 +66,17 @@ func _days() -> Dictionary:
 	return found
 
 
-## With each snapshot.
-func show_weather() -> void:
+## With each snapshot: the washing, and the cloth in the family's colour.
+func show_washing() -> void:
 	var is_dry: bool = _model.weather.get("kind", "") not in WET
-	for shape: Node3D in _shapes.values():
-		var yard := shape.get_node_or_null(Yard.YARD)
-		if yard != null:
-			Yard.hang_washing(yard, is_dry)
+	for id in _shapes:
+		var yard := _shapes[id].get_node_or_null(Yard.YARD)
+		var residents: Array = _model.homes.get(id, {}).get("residents", [])
+		if yard == null or residents.is_empty():
+			continue
+		Yard.hang_washing(yard, residents.size() if is_dry else 0)
+		var colour := Looks.colour_of(Yard.family_of(residents, _model), _model)
+		Yard.colour_cloth(yard, _library.materials().palette.order.find(colour))
 
 
 ## The square around the well. `built` is everything there but paths: the whole square is trodden,
@@ -160,4 +165,5 @@ func set_out_yards(busy: Array[Rect2], walls: Array, wanted: Dictionary) -> Arra
 					_shapes[id], id, wanted[id], _library.model_set(), is_free, _spots_at(id)
 				)
 			)
+	show_washing()  # a new yard has all of it
 	return yards

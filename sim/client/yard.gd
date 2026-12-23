@@ -41,17 +41,30 @@ const THINGS := {
 	"fibre": ["stack", 0.0],
 	"yarrow": ["", 0.0],
 	"fern": ["", 40.0],
+	"toys": ["", 90.0],
+	"net": ["", 90.0],
+	"drying_fish": ["", 90.0],
+	"books": ["", 90.0],
+	"farm_tools": ["", 90.0],
+	"bread_basket": ["", 90.0],
 	"barrel": ["", 0.0],
 	"bench": ["", 90.0],
 	"crate": ["", 12.0],
 	"crate_02": ["", 0.0],
 }
 ## What needs ground of its own: how wide and how deep that is, in metres, with room around it.
-const WASHING := "washing"
-const CLOTHES := "clothes"
+const WASHING := "clothesline"
+const CLOTHES := "cloth_"  # and the number of the piece
 const PATCH := "vegetables"
 const BIG_PATCH := "big vegetables"  # with a fence, for a family with children
-const GROUND := {WASHING: Vector2(4.2, 1.8), PATCH: Vector2(3.2, 2.6), BIG_PATCH: Vector2(4.4, 4.2)}
+const CART := "cart"  # beside a store
+const CART_LOAD := "load"
+const GROUND := {
+	CART: Vector2(2.4, 1.6),
+	WASHING: Vector2(4.2, 1.8),
+	PATCH: Vector2(3.2, 2.6),
+	BIG_PATCH: Vector2(4.4, 4.2)
+}
 ## Between that ground and the wall.
 const WALK := 0.9
 ## What somebody's trade leaves by their wall, the most telling first.
@@ -60,9 +73,11 @@ const BY_TRADE := {
 	"builder": ["chopping_block"],
 	"stonecutter": ["stone"],
 	"toolmaker": ["tool"],
-	"fisher": ["fish", "barrel"],
-	"farmer": ["crops", "fibre"],
+	"fisher": ["net", "drying_fish"],
+	"farmer": ["farm_tools", "crops"],
 	"healer": ["yarrow", "fern"],
+	"scholar": ["books"],
+	"baker": ["bread_basket"],
 }
 ## And what a gatherer has brought home.
 const GATHERED := {
@@ -71,6 +86,12 @@ const GATHERED := {
 ## In front of the door while somebody there mourns, so far to its side, in metres.
 const CANDLES := "candles"
 const BY_THE_DOOR := 0.85
+## What hangs on the walls: a cloth in the family's colour beside the door, and a healer's herbs
+## under the eaves. So high up, in metres.
+const CLOTH := "family_cloth"
+const HERBS := "herbs"
+const CLOTH_UP := 1.55
+const HERBS_UP := 1.75
 ## What anybody may have, when their life doesn't say enough.
 const FILLERS: Array[String] = ["barrel", "bench", "crate", "crate_02"]
 
@@ -89,6 +110,7 @@ const PLOTS := [
 const FLOWERS: Array[String] = ["daisies", "clover", "yarrow", "cornflowers"]
 const FLOWER_IN: Array[String] = ["spring", "summer"]
 const CORNER := 0.35
+const WINDOW := 0.5  # so far behind the front its windows are at most
 ## At the door of a house where nobody lives.
 const WEEDS := 9
 const WEED := "tall_grass"
@@ -102,7 +124,10 @@ const WELL := "well"
 static func things_for(id: String, model: ViewModel, season: String, days := INF) -> Array[String]:
 	var found: Array[String] = []
 	if id not in model.homes:
-		return _by_luck(id).slice(0, AT_PLACES) if id in model.stores or id == WELL else found
+		found = _by_luck(id).slice(0, AT_PLACES) if id in model.stores or id == WELL else found
+		if id in model.stores:
+			found.append(CART)
+		return found
 	var residents: Array = model.homes[id].get("residents", [])
 	if residents.is_empty():
 		for i in WEEDS:
@@ -135,6 +160,8 @@ static func things_for(id: String, model: ViewModel, season: String, days := INF
 		found.append(GATHERED.get(season, "food"))
 	if "healer" in trades or model.homes[id].get("food", 0) > 0:
 		found.append("food")
+	if has_children:
+		found.append("toys")
 	if "elder" in bodies:
 		found.append("bench")
 	found = _filled(id, found)
@@ -142,14 +169,18 @@ static func things_for(id: String, model: ViewModel, season: String, days := INF
 		found = found.slice(0, 1 + int(days))
 	if season in FLOWER_IN:
 		# A family has the same ones wherever they live.
-		var family: String = _family_of(residents, model)
+		var family: String = family_of(residents, model)
 		found.append(FLOWERS[_luck(family, "flowers") % FLOWERS.size()])
+	if days >= 1.0:
+		found.append(CLOTH)
+	if "healer" in trades:
+		found.append(HERBS)
 	if mourns:
 		found.append(CANDLES)
 	return found
 
 
-static func _family_of(residents: Array, model: ViewModel) -> String:
+static func family_of(residents: Array, model: ViewModel) -> String:
 	for resident: String in residents:
 		if resident in model.villagers:
 			return model.villagers[resident].family
@@ -221,6 +252,14 @@ static func set_out(
 			_put_flowers(yard, walls, things[i], models)
 		elif things[i] == CANDLES:
 			_put_candles(yard, house, walls, models)
+		elif things[i] == CLOTH:
+			var beside := _door_of(house, walls) + _side_without_windows(house, walls) * BY_THE_DOOR
+			var cloth := models.place(yard, CLOTH, Vector3(beside, CLOTH_UP, walls.end.z))
+			cloth.name = CLOTH
+			show_only(cloth, "")
+		elif things[i] == HERBS:
+			var there := Vector3(walls.position.x, HERBS_UP, walls.get_center().z)
+			show_only(models.place(yard, HERBS, there, -90.0), "")
 		elif things[i] in plots:
 			_put_big(yard, things[i], plots[things[i]], models)
 		elif things[i] in THINGS and small < spots.size():
@@ -284,6 +323,11 @@ static func _ground_of(house: PlacedModel, at: Transform3D, room: Vector2) -> Re
 
 static func _put_big(yard: Node3D, thing: String, at: Transform3D, models: ModelSet) -> void:
 	var turn := rad_to_deg(at.basis.get_euler().y)
+	if thing == CART:
+		var cart := models.place(yard, thing, at.origin, turn)
+		show_only(cart, "")
+		_show_part(cart, CART_LOAD, false)  # nobody has loaded it
+		return
 	if thing == WASHING:
 		var line := models.place(yard, thing, at.origin, turn)
 		line.name = WASHING
@@ -305,14 +349,21 @@ static func _put_big(yard: Node3D, thing: String, at: Transform3D, models: Model
 			show_only(fence, "whole")
 
 
-## Nobody leaves the washing out in the rain or the snow. `around` is a yard.
-static func hang_washing(around: Node, is_dry: bool) -> void:
+## As many pieces as people live there. Nobody leaves them out in the rain or the snow, and then
+## it's none. `around` is a yard.
+static func hang_washing(around: Node, pieces: int) -> void:
 	var line := around.get_node_or_null(WASHING) as Node3D
 	if line == null:
 		return
 	for mesh: MeshInstance3D in ModelSet.meshes(line):
-		if mesh.name.left(-5) == CLOTHES:
-			mesh.visible = is_dry
+		if mesh.name.begins_with(CLOTHES):
+			mesh.visible = mesh.name.left(-5).trim_prefix(CLOTHES).to_int() <= pieces
+
+
+static func _show_part(thing: Node3D, part: String, is_shown: bool) -> void:
+	for mesh: MeshInstance3D in ModelSet.meshes(thing):
+		if mesh.name.left(-5) == part:
+			mesh.visible = is_shown
 
 
 ## Only one of its parts, or all of them for "". Small things end sooner than houses do, and only
@@ -347,10 +398,34 @@ static func _put_flowers(yard: Node3D, walls: AABB, flower: String, models: Mode
 
 
 static func _put_candles(yard: Node3D, house: PlacedModel, walls: AABB, models: ModelSet) -> void:
-	var door := house.door()
-	var middle := walls.get_center().x if door == null else door.position.x
-	var at := Vector3(middle + BY_THE_DOOR, 0.0, walls.end.z + CORNER)
+	var at := Vector3(_door_of(house, walls) + BY_THE_DOOR, 0.0, walls.end.z + CORNER)
 	show_only(models.place(yard, CANDLES, at), "")
+
+
+static func _door_of(house: PlacedModel, walls: AABB) -> float:
+	var door := house.door()
+	return walls.get_center().x if door == null else door.position.x
+
+
+## -1 or 1: on which side of the door the next window in front is farther away.
+static func _side_without_windows(house: PlacedModel, walls: AABB) -> float:
+	var middle := _door_of(house, walls)
+	var back := house.global_transform.affine_inverse()
+	var nearest := {-1.0: INF, 1.0: INF}
+	for window in house.work_spots("light"):
+		var at := back * window.origin
+		if at.z > walls.end.z - WINDOW:
+			var side := signf(at.x - middle)
+			nearest[side] = minf(nearest.get(side, INF), absf(at.x - middle))
+	return -1.0 if nearest[-1.0] >= nearest[1.0] else 1.0
+
+
+## In the family's colour, by its number in the palette. `around` is a yard.
+static func colour_cloth(around: Node, colour: int) -> void:
+	var cloth := around.get_node_or_null(CLOTH) as Node3D
+	if cloth != null:
+		for mesh: MeshInstance3D in ModelSet.meshes(cloth):
+			mesh.set_instance_shader_parameter("own_accent", colour)
 
 
 static func _put_weed(yard: Node3D, walls: AABB, i: int, models: ModelSet) -> void:
