@@ -196,7 +196,7 @@ func test_the_words_fit_what_a_power_is_for_and_a_card_gets_stronger() -> void:
 	assert_eq(menu.hint(), "Click a field.")
 	_model.powers = [power]
 	menu.show_powers(_model)
-	var card: Control = menu._grid.get_child(0)
+	var card: Control = menu._cards.values()[0]
 	var button: Button = card.get_child(1)
 	button.mouse_entered.emit()
 	assert_lt(card.self_modulate.get_luminance(), 1.0)

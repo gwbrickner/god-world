@@ -9,6 +9,7 @@ signal used(wish: Dictionary)
 const Cozy := preload("res://client/cozy.gd")
 const Frames := preload("res://client/look/frames.gd")
 const Names := preload("res://client/names.gd")
+const PowerOrder := preload("res://client/power_order.gd")
 const ViewModel := preload("res://client/view_model.gd")
 
 const SPOT := "spot"
@@ -71,7 +72,10 @@ var yes := Button.new()
 var no := Button.new()
 var away := Button.new()
 
-var _grid := GridContainer.new()
+var _model: ViewModel
+var _sections := VBoxContainer.new()
+var _cards: Dictionary[String, Control] = {}  # by power
+var _shown_order := []
 var _shown_powers := []
 var _shown_names: Variant = null  # not looked for yet
 var _wish := {}  # what waits for a yes
@@ -94,7 +98,7 @@ func _init() -> void:
 	button.icon = Frames.part("seal")
 	button.add_theme_constant_override("icon_max_width", 26)
 	button.focus_mode = Control.FOCUS_NONE
-	button.pressed.connect(func() -> void: cards.visible = not cards.visible)
+	button.pressed.connect(_on_button_pressed)
 	add_child(button)
 	button.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE)
 	button.grow_horizontal = Control.GROW_DIRECTION_BEGIN
@@ -123,10 +127,11 @@ func _process(delta: float) -> void:
 
 ## Once a frame, with what the sim has right now.
 func show_powers(model: ViewModel) -> void:
+	_model = model
 	button.visible = not model.powers.is_empty() and power.is_empty()
 	if cards.visible:  # as high as the cards, until there are too many
-		var scroll: ScrollContainer = _grid.get_parent()
-		scroll.custom_minimum_size.y = minf(_grid.get_combined_minimum_size().y, CARDS_HEIGHT)
+		var scroll: ScrollContainer = _sections.get_parent()
+		scroll.custom_minimum_size.y = minf(_sections.get_combined_minimum_size().y, CARDS_HEIGHT)
 	if _shown_powers != model.powers:
 		_shown_powers = model.powers.duplicate(true)
 		put_away()
@@ -318,21 +323,42 @@ static func places_for(one: Dictionary, model: ViewModel) -> Array:
 func _build_cards() -> void:
 	cards.hide()
 	cards.theme_type_variation = Cozy.BOARD
-	_grid.columns = COLUMNS
-	_grid.add_theme_constant_override("h_separation", 8)
-	_grid.add_theme_constant_override("v_separation", 8)
+	_sections.add_theme_constant_override("separation", 8)
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.add_child(_grid)
+	scroll.add_child(_sections)
 	cards.add_child(scroll)
 
 
+## Their order is made when he opens them. While he looks at them, nothing moves.
+func _on_button_pressed() -> void:
+	cards.visible = not cards.visible
+	if cards.visible and _model != null:
+		_fill_cards()
+		(_sections.get_parent() as ScrollContainer).scroll_vertical = 0
+
+
 func _fill_cards() -> void:
-	for old in _grid.get_children():
-		_grid.remove_child(old)
+	var order := PowerOrder.sections(_shown_powers, _model)
+	if order == _shown_order:
+		return
+	_shown_order = order
+	_cards.clear()
+	for old in _sections.get_children():
+		_sections.remove_child(old)
 		old.queue_free()
-	for one: Dictionary in _shown_powers:
-		_grid.add_child(_card(one))
+	for section: Array in order:
+		var heading := _label(Cozy.TITLE)
+		heading.text = section[0]
+		_sections.add_child(heading)
+		var grid := GridContainer.new()
+		grid.columns = COLUMNS
+		grid.add_theme_constant_override("h_separation", 8)
+		grid.add_theme_constant_override("v_separation", 8)
+		_sections.add_child(grid)
+		for one: Dictionary in section[1]:
+			_cards[one["id"]] = _card(one)
+			grid.add_child(_cards[one["id"]])
 
 
 ## The whole card is a button that lies over what's written on it.
