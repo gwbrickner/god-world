@@ -324,6 +324,23 @@
         "empty"
       ]
     },
+    "house_rebuild": {
+      "files": [
+        "house_rebuild",
+        "house_rebuild_02",
+        "house_rebuild_03",
+        "house_rebuild_04",
+        "house_rebuild_05",
+        "house_rebuild_06",
+        "house_rebuild_07",
+        "house_rebuild_08"
+      ],
+      "states": [
+        "begun",
+        "half",
+        "nearly"
+      ]
+    },
     "lamp_oil": {
       "files": [
         "oil"
@@ -655,6 +672,22 @@
         "foundation",
         "walls",
         "roof"
+      ]
+    },
+    "house_age": {
+      "files": [
+        "house_tiled_age",
+        "house_tiled_age_02",
+        "house_tiled_age_03",
+        "house_tiled_age_04",
+        "house_tiled_age_05",
+        "house_tiled_age_06",
+        "house_tiled_age_07",
+        "house_tiled_age_08"
+      ],
+      "states": [
+        "old",
+        "empty"
       ]
     },
     "grand_house": {

@@ -1,0 +1,8 @@
+{
+  "id": "shipwreck",
+  "keep": true,
+  "memory": "did",
+  "hears": {
+    "everyone": 1.0
+  }
+}

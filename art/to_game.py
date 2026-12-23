@@ -177,7 +177,7 @@ CLASSES = {
 # What the god sends down.
 OTHERS += ["gift_crate", "gift_sack", "gift_bundle"]
 # What lies over a house as the years go by, and what a store has piled up around it.
-OTHERS += ["house_age", "stock_wood", "stock_stone", "stock_food", "woodpile"]
+OTHERS += ["house_age", "house_rebuild", "stock_wood", "stock_stone", "stock_food", "woodpile"]
 # What a place where people cut wood is drawn with: single trees, and what's left of them.
 WOODS = {"trees": ["tree", "old_oak"], "stumps": ["stump"], "bushes": ["bush"]}
 # In front of these lies the sea: in the model's own metres, how far along z it begins.
@@ -189,6 +189,7 @@ STAGES = ["foundation", "walls", "roof"]
 LATER = {
     "renaissance": {
         "house": "house_tiled",
+        "house_age": "house_tiled_age",
         "grand_house": "grand_house",
         "print_shop": "print_shop",
         "school": "school",
@@ -255,8 +256,11 @@ def index() -> dict[str, dict[str, dict]]:
         eras.setdefault(content.get("era", FIRST_ERA), {})[name] = entry
     for era, looks in LATER.items():
         for name, model in looks.items():
-            stages = things.get(name, {}).get("stages", STAGES)
-            eras.setdefault(era, {})[name] = {"files": variants(model), "stages": stages}
+            if name in OTHERS:
+                shape = {"states": about[model]["states"]}
+            else:
+                shape = {"stages": things.get(name, {}).get("stages", STAGES)}
+            eras.setdefault(era, {})[name] = {"files": variants(model), **shape}
     return eras
 
 

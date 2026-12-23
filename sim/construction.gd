@@ -172,17 +172,54 @@ static func cancel(site: Place, world: RefCounted) -> void:
 	Clearing.remove(site, world)
 
 
-## How much of the work on a site is done, 0 to 1.
-static func share_done(site: Place) -> float:
-	return site.project.get("minutes", 0.0) / _minutes(site)
-
-
-## The god's come first (#372), and then the oldest.
-static func sites(world: RefCounted) -> Array:
+## The god's come first (#372), and then the oldest. `with_homes` also has the homes that families
+## rebuild (#535), after all the others.
+static func sites(world: RefCounted, with_homes := false) -> Array:
 	var all: Array = world.entities_of("place").filter(
 		func(p: Place) -> bool: return not p.is_built()
 	)
-	return all.filter(is_from_god) + all.filter(func(p: Place) -> bool: return not is_from_god(p))
+	all = all.filter(is_from_god) + all.filter(func(p: Place) -> bool: return not is_from_god(p))
+	if with_homes:
+		for place: Place in world.entities_of("place"):
+			if not place.rebuild.is_empty():
+				all.append(_home_as_site(place))
+	return all
+
+
+## A home that's being rebuilt, as a site that only looks like one: people live in it. What's
+## brought and done there is kept in the home's own `rebuild`.
+static func _home_as_site(house: Place) -> Place:
+	var site := Place.new()
+	site.id = house.id
+	site.label = house.label
+	site.position = house.position
+	site.building = house.rebuild["building"]
+	site.project = house.rebuild
+	return site
+
+
+static func _is_home(site: Place) -> bool:
+	return "cost" in site.project
+
+
+## The site a task is at, or null when it's done.
+static func _site_at(id: String, world: RefCounted) -> Place:
+	var place := world.entities.get(id) as Place
+	if place == null or place.is_built() and place.rebuild.is_empty():
+		return null
+	return _home_as_site(place) if place.is_built() else place
+
+
+## How much of an item the stores have beyond what sites are waiting for, what tools take, and
+## the firewood for the winter.
+static func spare(item: String, world: RefCounted) -> int:
+	var left: int = world.stores.totals(world).get(item, 0) - KEPT.get(item, 0)
+	left -= missing_everywhere(world).get(item, 0)
+	return left - ceili(world.cold.firewood_wanted(world)) if item == "wood" else left
+
+
+static func _cost(site: Place) -> Dictionary:
+	return site.project["cost"] if _is_home(site) else kind(site.building)["cost"]
 
 
 ## Whether he ordered it or granted it, instead of villagers starting it themselves.
@@ -199,6 +236,8 @@ static func has_material(site: Place, world: RefCounted) -> bool:
 ## Which of these missing items there are in the stores for this site. What a building of the
 ## god's is waiting for doesn't go to another one.
 static func _fetchable(site: Place, items: Dictionary, world: RefCounted) -> Array:
+	if _is_home(site):
+		return items.keys().filter(func(item: String) -> bool: return spare(item, world) > 0)
 	var stock: Dictionary = world.stores.totals(world)
 	var kept := {}
 	if not is_from_god(site):
@@ -228,7 +267,7 @@ static func _kept_for_tools(stock: Dictionary, world: RefCounted) -> Dictionary:
 ## Item id -> how many still have to be brought to a site.
 static func missing(site: Place) -> Dictionary:
 	var left := {}
-	var cost: Dictionary = kind(site.building)["cost"]
+	var cost := _cost(site)
 	for item: String in cost:
 		var count: int = int(cost[item]) - site.project["delivered"].get(item, 0)
 		if count > 0:
@@ -294,7 +333,7 @@ static func describe(site: Place, world: RefCounted) -> Dictionary:
 ## Something to do for a builder at work, at the first site that needs them. {} if there's
 ## nothing.
 static func task_for(villager: Villager, world: RefCounted) -> Dictionary:
-	for site: Place in sites(world):
+	for site: Place in sites(world, true):
 		var others := builders_of(site, world)
 		others.erase(villager)
 		if others.size() < kind(site.building)["workers"] and _needs(site, villager, world):
@@ -308,8 +347,8 @@ static func task_for(villager: Villager, world: RefCounted) -> Dictionary:
 static func step(
 	villager: Villager, task: Dictionary, is_time_up: bool, is_interrupted: bool, world: RefCounted
 ) -> bool:
-	var site: Place = world.entities[task["target"]]
-	if site.is_built() or is_interrupted:
+	var site := _site_at(task["target"], world)
+	if site == null or is_interrupted:
 		villager.reserved = {}
 		return false
 	if villager.place == villager.reserved.get("place", "") and not is_time_up:
@@ -359,6 +398,9 @@ static func _build(villager: Villager, site: Place, world: RefCounted) -> bool:
 		world.tools.wear(villager, pace / MINUTES_PER_HOUR, world)
 	if site.project["minutes"] < _minutes(site):
 		return true
+	if _is_home(site):
+		world.rebuilding.finish(world.entities[site.id], world)
+		return false
 	var is_first := _is_first(site, world)
 	site.finish(kind(site.building)["place"])
 	var what: String = "first %s" % kind(site.building)["label"] if is_first else site.label
@@ -396,7 +438,7 @@ static func _needs(site: Place, villager: Villager, world: RefCounted) -> bool:
 ## Whether what's there is enough to go on.
 static func _can_build(site: Place) -> bool:
 	var share := 1.0
-	var cost: Dictionary = kind(site.building)["cost"]
+	var cost := _cost(site)
 	for item: String in cost:
 		share = minf(share, site.project["delivered"].get(item, 0) / float(cost[item]))
 	return site.project["minutes"] < share * _minutes(site)
@@ -439,7 +481,8 @@ static func _job_at(villager: Villager) -> String:
 
 
 static func _minutes(site: Place) -> float:
-	return kind(site.building)["build_hours"] * MINUTES_PER_HOUR
+	var hours: float = site.project.get("hours", kind(site.building)["build_hours"])
+	return hours * MINUTES_PER_HOUR
 
 
 ## Of the circle around the footprint, which is what villagers walk around.

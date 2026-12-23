@@ -597,8 +597,9 @@ input::placeholder {
   color: var(--ink-soft);
 }
 
-/* Today has a line for each thing that happened. */
-.entry .about p {
+/* These have a line for each thing. */
+.entry .about p,
+#village-says {
   white-space: pre-line;
 }
 

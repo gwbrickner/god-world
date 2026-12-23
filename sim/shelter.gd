@@ -14,6 +14,9 @@ const Villager := preload("res://villager.gd")
 const LANDING := "landing"
 const MINUTES_PER_HOUR := 60
 
+## As many as a line in the history can be about.
+const MOST_NAMED := 10
+
 
 ## The wreck, as long as it's there, or null.
 static func of(world: RefCounted) -> Place:
@@ -40,6 +43,18 @@ static func begin(start: Dictionary, world: RefCounted) -> void:
 	}
 	for item: String in about["gives"]:
 		place.shelter["gives"][item] = int(about["gives"][item])
+
+
+## The first line of their history, once everybody is there.
+static func tell(world: RefCounted) -> void:
+	var wreck := of(world)
+	if wreck == null:
+		return
+	var people: Array = world.entities_of("villager")
+	var ids := people.map(func(villager: Villager) -> String: return villager.id)
+	var line := "A storm threw their ship onto the beach. All %d came ashore alive" % ids.size()
+	var more := {"where": wreck.id, "cause": world.happenings.NATURE}
+	world.happenings.tell("shipwreck", line, ids.slice(0, MOST_NAMED), world, more)
 
 
 ## How much an hour of sleep gives back there, as a share of that in a house.

@@ -218,6 +218,11 @@ def test_every_house_can_grow_old():
     houses = {path.stem for path in FILES if base_name(path.stem) == "house"}
     ages = {path.stem.replace("house_age", "house") for path in FILES if base_name(path.stem) == "house_age"}
     assert houses == ages
+    tiled = {path.stem for path in FILES if base_name(path.stem) == "house_tiled"}
+    ages = {path.stem.replace("_age", "") for path in FILES if base_name(path.stem) == "house_tiled_age"}
+    assert tiled == ages
+    rebuilt = {path.stem.replace("_rebuild", "") for path in FILES if base_name(path.stem) == "house_rebuild"}
+    assert houses == rebuilt
 
 
 @pytest.mark.parametrize("name", [*(f"house_0{i}" for i in range(2, 9)), "house", "workshop", "bakery"])

@@ -163,6 +163,7 @@ var history: Array = []  # what the village keeps for good, oldest first
 var is_history_whole := false
 var news: Array = []  # the daily news of the last days, oldest first
 var today: Array = []  # what happened since midnight, oldest first
+var village_says: Array = []  # how the village sees its god right now, in plain words
 
 ## What happened while this viewer was away, until it's closed. "" without any.
 var recap := ""
@@ -511,6 +512,7 @@ func _apply_snapshot(body: Dictionary, message_tick: int) -> void:
 	_date = body
 	weather = body.get("weather", {})
 	is_tide_low = body.get("tide", "") == "low"
+	village_says = body.get("village_says", [])
 	minute_of_day = int(body.get("minute_of_day", -1))
 	_apply_speed(body["speed"])
 	# The first one after connecting says nothing about it.

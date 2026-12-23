@@ -12,6 +12,7 @@ const Jobs := preload("res://jobs.gd")
 const Place := preload("res://place.gd")
 const Relationships := preload("res://relationships.gd")
 const Villager := preload("res://villager.gd")
+const WashedAshore := preload("res://washed_ashore.gd")
 
 const CARE := "care_for"
 const SLEEP := "sleep"
@@ -30,6 +31,7 @@ const BY_ACTIVITY := {
 	"funeral": "mourn",
 	"wedding": "celebrate",
 	"boats": "watch_boats",
+	WashedAshore.ACTIVITY: "comb_beach",
 	CARE: "tend",
 }
 
@@ -95,6 +97,8 @@ static func trade_of(villager: Villager, world: RefCounted) -> String:
 static func is_inside(villager: Villager, world: RefCounted) -> bool:
 	if villager.is_walking():
 		return false
+	if villager.task.get("id") == Construction.BUILD and villager.activity == "work":
+		return false  # at their own home, while they rebuild it
 	var place := world.entities.get(villager.place) as Place
 	var is_caring: bool = villager.order.get("id") == CARE or villager.activity == CARE
 	return place != null and (place.id == villager.house or is_caring and SLEEP in place.provides)

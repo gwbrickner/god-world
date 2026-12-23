@@ -3,6 +3,7 @@ extends PanelContainer
 ## when the mouse is on it.
 
 const Cozy := preload("res://client/cozy.gd")
+const Daylight := preload("res://client/daylight.gd")
 const Frames := preload("res://client/look/frames.gd")
 const ViewModel := preload("res://client/view_model.gd")
 
@@ -14,6 +15,9 @@ const WEATHER := {
 	"snow": "Snow",
 	"drought": "Drought",
 }
+
+## Those with a sun in their picture have one with a moon.
+const AT_NIGHT := {"clear": "clear_night", "cloudy": "cloudy_night"}
 
 var _season := Cozy.icon("seasons", "summer")
 var _day := Label.new()
@@ -44,12 +48,17 @@ func show_time(model: ViewModel) -> void:
 	_shown = now
 	_season.texture = Frames.icon("seasons", date["season"])
 	_day.text = "%s, day %d" % [String(date["season"]).capitalize(), date["day"]]
-	_weather.texture = Frames.icon("weather", kind)
+	_weather.texture = Frames.icon("weather", picture_of(kind, model.hour()))
 	_weather.visible = not kind.is_empty()
 	_hour.text = "%02d:%02d" % [minutes / 60, minutes % 60]
 	tooltip_text = model.time_text
 	if not kind.is_empty():
 		tooltip_text += "\n%s, %d °C" % [WEATHER.get(kind, kind.capitalize()), now[4]]
+
+
+static func picture_of(weather: String, hour: float) -> String:
+	var is_night := hour < Daylight.SUNRISE or hour >= Daylight.SUNSET
+	return AT_NIGHT.get(weather, weather) if is_night else weather
 
 
 ## What's on it, for tests.
