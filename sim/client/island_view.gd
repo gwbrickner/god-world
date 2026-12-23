@@ -22,18 +22,12 @@ const PowerAim := preload("res://client/power_aim.gd")
 const Shipwreck := preload("res://client/shipwreck.gd")
 const Square := preload("res://client/square.gd")
 const SiteWorks := preload("res://client/site_works.gd")
+const StandIns := preload("res://client/stand_ins.gd")
+const Stars := preload("res://client/stars.gd")
 const Viewpoint := preload("res://client/viewpoint.gd")
 const Yard := preload("res://client/yard.gd")
 const ViewModel := preload("res://client/view_model.gd")
 
-const GRASS := Color("7fb069")
-const HOUSE := Color("c98b5e")
-const SITE := Color("d9c7a0")
-const OTHER_PLACE := Color("9aa0a6")
-
-const PLACE_HEIGHT := 3.0
-const LOW_PLACE_HEIGHT := 1.0
-const SITE_HEIGHT := 0.2  # with nothing built yet
 const STONE := Color("b8b8b0")
 ## How far he can point, and in what steps it's looked for, in metres.
 const POINTS_TO := 500.0
@@ -67,6 +61,7 @@ const FLOWERS_FROM := 0.06
 const GRAVE_ROOM := Vector2(1.3, 2.2)
 const WORN_MOST := 0.4
 const HEAD := 0.9
+const SKY_FROM := 0.15  # how steeply up one looks, as a share of straight up
 const HILL_STEPS := 16
 
 ## What's drawn, by place id: a PlacedModel, or a MeshInstance3D without one.
@@ -99,6 +94,7 @@ var _camera := FlyCamera.new()
 var _library := ModelLibrary.new()
 var _ground: MeshInstance3D
 var _shipwreck := Shipwreck.new()
+var _stars := Stars.new()
 var _square: Node3D  # what stands around the well
 var _square_layout := []
 var _square_for := []  # the houses and ways it was laid out for
@@ -126,6 +122,7 @@ func _init(model: ViewModel) -> void:
 	_alive.use_library(_library)
 	_god_looks.use_library(_library)
 	_big_days.use_library(_library)
+	_stars.use_library(_library)
 	_plants = Plants.new(model.hills)
 	_plants.settled.connect(func() -> void: _alive.settle(_plants))
 	_plants.trees_changed.connect(func() -> void: _drawn_worn_version = -1)
@@ -138,7 +135,17 @@ func _ready() -> void:
 	_camera.under = _under
 	viewpoint = Viewpoint.new(_camera, _model, _high_boxes, _all_trees, _plants.trees_at)
 	for node: Node in [
-		aim, gifts, _shipwreck, _god_looks, _big_days, _daylight, _plants, _camera, _crowd, _alive
+		aim,
+		gifts,
+		_shipwreck,
+		_stars,
+		_god_looks,
+		_big_days,
+		_daylight,
+		_plants,
+		_camera,
+		_crowd,
+		_alive
 	]:
 		add_child(node)
 
@@ -190,6 +197,7 @@ func _process(delta: float) -> void:
 		var mouse := Vector2.INF if is_on_panel else get_viewport().get_mouse_position()
 		show_names(mouse)
 		gifts.show_names(mouse, _camera)
+		_stars.go(_model, _camera, mouse if _is_sky_at(mouse) else Vector2.INF)
 
 
 func _high_boxes() -> Array[AABB]:
@@ -250,6 +258,7 @@ func use_models(library: ModelLibrary) -> void:
 	_library = library
 	_crowd.use_models(library)
 	_big_days.use_library(library)
+	_stars.use_library(library)
 	_daylight.use_materials(library.materials())
 	_alive.use_library(library)
 	_god_looks.use_library(library)
@@ -430,6 +439,16 @@ func show_names(mouse: Vector2) -> void:
 		bodies[id].get_child(0).visible = id == villager
 
 
+## Whether he points at the sky at night, where the stars are: over the hills, and past every
+## house and person.
+func _is_sky_at(mouse: Vector2) -> bool:
+	if not mouse.is_finite() or not _stars.are_out():
+		return false
+	if _camera.project_ray_normal(mouse).y < SKY_FROM:
+		return false
+	return _closest_to(mouse).is_empty() and place_at(mouse).is_empty()
+
+
 func _closest_to(mouse: Vector2) -> String:
 	var closest := ""
 	var shortest := get_viewport().get_visible_rect().size.y * Names.NEAR_MOUSE
@@ -478,7 +497,7 @@ func _draw_graves() -> void:
 		if shape == null:
 			var mesh := BoxMesh.new()
 			mesh.size = GRAVE
-			shape = _shape(mesh, STONE, Vector3(grave["x"], GRAVE.y / 2.0, grave["z"]))
+			shape = StandIns.shape(mesh, STONE, Vector3(grave["x"], GRAVE.y / 2.0, grave["z"]))
 		_add_label(shape, People.grave_text(grave, _model), 0.4)
 		grave_shapes[grave["id"]] = shape
 		_stand_on_ground(shape)
@@ -495,9 +514,9 @@ func _build_ground() -> void:
 		disc.bottom_radius = _model.island_radius
 		disc.height = 1.0
 		disc.radial_segments = 96
-		_ground = _shape(disc, GRASS, Vector3(0.0, -0.5, 0.0))
+		_ground = StandIns.shape(disc, StandIns.GRASS, Vector3(0.0, -0.5, 0.0))
 	else:
-		_ground = _shape(_model.hills.mesh(), GRASS, Vector3.ZERO)
+		_ground = StandIns.shape(_model.hills.mesh(), StandIns.GRASS, Vector3.ZERO)
 		_ground.material_override = _library.materials().ground()
 		_ground.extra_cull_margin = Forest.LAND_MOVES
 	add_child(_ground)
@@ -652,7 +671,7 @@ func _build_places() -> void:
 			is_new = true
 			var shape: Node3D = _library.of_place(places[id])
 			if shape == null:
-				shape = _shape_of_place(places[id])
+				shape = StandIns.of_place(places[id])
 			_add_label(shape, places[id]["label"], 0.5)
 			place_shapes[id] = shape
 			_stand_on_ground(shape)
@@ -716,6 +735,7 @@ func _show_states() -> void:
 func _on_light_changed(look: Dictionary) -> void:
 	_plants.show_season(look)
 	_alive.show_light(look, _daylight.sun().basis.z)
+	_stars.set_night(look["stars"])
 	_show_flower_boxes()
 	for shape: Node3D in place_shapes.values():
 		if shape is PlacedModel:
@@ -887,30 +907,6 @@ static func _ground_of(box: AABB) -> Rect2:
 	return Rect2(box.position.x, box.position.z, box.size.x, box.size.z)
 
 
-## Houses are boxes and everything else is round. Both stay inside the circle
-## that villagers walk around.
-func _shape_of_place(place: Dictionary) -> MeshInstance3D:
-	var radius: float = place["radius"]
-	var provides: Array = place["provides"]
-	var height := LOW_PLACE_HEIGHT if provides.is_empty() else PLACE_HEIGHT
-	var is_house := "sleep" in provides
-	var mesh: PrimitiveMesh
-	if "building" in place:
-		height = PLACE_HEIGHT
-		mesh = BoxMesh.new()
-		mesh.size = Vector3(place["w"], height, place["d"])
-	elif is_house:
-		mesh = BoxMesh.new()
-		mesh.size = Vector3(radius * sqrt(2.0), height, radius * sqrt(2.0))
-	else:
-		mesh = CylinderMesh.new()
-		mesh.top_radius = radius
-		mesh.bottom_radius = radius
-		mesh.height = height
-	var spot := Vector3(place["x"], height / 2.0, place["z"])
-	return _shape(mesh, HOUSE if is_house else OTHER_PLACE, spot)
-
-
 ## A model goes up stage by stage. A box gets taller as the work goes on.
 func _draw_projects() -> void:
 	var projects := {}
@@ -942,27 +938,16 @@ func _shape_of_project(project: Dictionary) -> Node3D:
 		works.name = "Works"
 		model.add_child(works)
 		return model
-	var height := maxf(PLACE_HEIGHT * project["progress"], SITE_HEIGHT)
+	var height := maxf(StandIns.PLACE_HEIGHT * project["progress"], StandIns.SITE_HEIGHT)
 	var mesh := BoxMesh.new()
 	mesh.size = Vector3(project["w"], height, project["d"])
-	return _shape(mesh, SITE, Vector3(project["x"], height / 2.0, project["z"]))
+	return StandIns.shape(mesh, StandIns.SITE, Vector3(project["x"], height / 2.0, project["z"]))
 
 
 func _remove(shapes: Dictionary, ids: Array) -> void:
 	for id: String in ids:
 		shapes[id].queue_free()
 		shapes.erase(id)
-
-
-func _shape(mesh: Mesh, color: Color, at: Vector3) -> MeshInstance3D:
-	var material := StandardMaterial3D.new()
-	material.albedo_color = color
-	material.roughness = 1.0
-	var shape := MeshInstance3D.new()
-	shape.mesh = mesh
-	shape.material_override = material
-	shape.position = at
-	return shape
 
 
 ## `above` is how far over the top of the shape.
