@@ -306,7 +306,7 @@
     "per_rain_hour": 0.12,
     "dry_per_hour": 0.03,
     "slowest": 0.6,
-    "trodden_from": 40
+    "trodden_from": 27
   },
   "flood": {
     "on": true,
