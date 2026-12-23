@@ -677,6 +677,7 @@ _animals.stand_on(rex, "dog", _ground_at, 40.0)      # at its height, facing 40 
 - A change takes a fifth of a second, and half a second to lie down or get up. It may be cut off at
   any moment: `Paws` keeps the feet out of the ground. Asleep, their eyes shut by themselves.
 - An unknown word makes it `stand`, and the log says so once. `start` is like a villager's.
+- At night they get half the moonlight people get (`MOONLIT`): one finds them, but they don't glow.
 - `animal_moves.json` has a list for all with `four` legs and one for all with `two`. Under a kind's own
   name is only what's different, or what only that kind does.
 

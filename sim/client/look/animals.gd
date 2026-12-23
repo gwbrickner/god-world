@@ -19,6 +19,9 @@ const LONG := {
 }
 ## The most an animal leans, in degrees.
 const STEEPEST := 25.0
+## How much of the moonlight they get that people have, so that one finds them at night but they
+## don't glow. Under 0.5 the shader takes them for things, and their feet get damp like a wall.
+const MOONLIT := 0.5
 
 ## Each kind's coats.
 var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(FILE))
@@ -48,7 +51,8 @@ func place(parent: Node3D, which: Dictionary, at: Vector3, turn := 0.0) -> Node3
 		if mesh.name.left(-5) == hidden:
 			mesh.free()
 			continue
-		mesh.set_instance_shader_parameter("person", 1.0)
+		mesh.set_instance_shader_parameter("person", MOONLIT)
+		mesh.set_instance_shader_parameter("catches_snow", 0.0)
 		mesh.set_instance_shader_parameter("own", Vector4i(-1, _order.find(coat[0]), -1, -1))
 		mesh.set_instance_shader_parameter("own_accent", _order.find(coat[1]))
 	for lids: MeshInstance3D in model.find_children("lids_lod*", "MeshInstance3D", true, false):
