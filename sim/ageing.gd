@@ -32,7 +32,8 @@ func _init(config: Dictionary) -> void:
 ## Once a tick, after everyone has moved.
 func step(world: RefCounted) -> void:
 	for villager: Villager in world.entities_of("villager"):
-		if villager.ill_until > 0 and world.tick >= villager.ill_until:
+		var is_over: bool = villager.ill_until > 0 and world.tick >= villager.ill_until
+		if is_over and not world.farewells.has(villager.id):
 			_end_illness(villager, world)
 	if world.calendar.seasons_elapsed(world.tick) == world.calendar.seasons_elapsed(world.tick - 1):
 		return
@@ -133,7 +134,7 @@ func _end_illness(villager: Villager, world: RefCounted) -> void:
 	if carer != null and world.routine != null:
 		chance += world.routine.work.trades.healer_bonus(carer)
 	if carer == null or luck >= chance:
-		villager.is_dying = true
+		world.farewells.begin(villager, world)
 		return
 	villager.ill_until = 0
 	world.requests.close_help(villager.id, world.requests.CARE)

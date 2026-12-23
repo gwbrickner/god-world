@@ -63,6 +63,7 @@ const Cold := preload("res://cold.gd")
 const Courting := preload("res://courting.gd")
 const Entity := preload("res://entity.gd")
 const Families := preload("res://families.gd")
+const Farewells := preload("res://farewells.gd")
 const Farming := preload("res://farming.gd")
 const Favor := preload("res://favor.gd")
 const FoodYear := preload("res://food_year.gd")
@@ -184,6 +185,7 @@ var punishments: Punishments
 var terraform: Terraform
 var planting: Planting
 var lantern_boats := LanternBoats.new()
+var farewells := Farewells.new()
 
 ## Family id -> its number for good, see families.gd.
 var family_numbers: Dictionary[String, int] = {}
@@ -317,6 +319,7 @@ func step() -> void:
 	for id in entities:
 		entities[id].step(self)
 	ageing.step(self)
+	farewells.step(self)
 	lantern_boats.step(self)
 	deaths.step(self)
 	courting.step(self)
@@ -529,6 +532,7 @@ func restore(saved: Dictionary) -> String:
 	water.load_state(saved.get("water", {}))  # new in #350
 	powers.load_state(saved.get("powers", {}))  # new in #326
 	omens.load_state(saved.get("omens", {}))  # new in #329
+	farewells.load_state(saved.get("farewells", []))  # new in #533
 	lantern_boats.load_state(saved.get("lantern_boats", {}))  # new in #470
 	letters.load_state(saved.get("letters", {}))  # new in #333
 	planting.load_state(saved.get("planting", {}))  # new in #351
