@@ -168,7 +168,8 @@ func _start_one(world: RefCounted, before_others := "") -> void:
 	for need: Dictionary in needs.filter(is_first) + needs:
 		if need["building"] in coming or not is_theirs(need["building"], world):
 			continue
-		if not _can_afford(need["building"], world):
+		# For that one they gather while it goes up.
+		if need["building"] != before_others and not _can_afford(need["building"], world):
 			continue
 		var cost: Dictionary = Construction.kind(need["building"])["cost"]
 		if cost.keys().any(func(item: String) -> bool: return item in for_him):
