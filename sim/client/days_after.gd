@@ -77,7 +77,10 @@ static func _newest(kind: String, model: ViewModel) -> Dictionary:
 
 ## The year in "spring day 2, year 1, 12:00", or 1.
 static func year_in(date: String) -> int:
-	return maxi(date.get_slice("year ", 1).to_int(), 1) if "year " in date else 1
+	if "year " not in date:
+		return 1
+	# Only up to the comma: to_int() would take the digits of the clock along.
+	return maxi(date.get_slice("year ", 1).get_slice(",", 0).to_int(), 1)
 
 
 ## Where each of the couples lives together: couple -> house. Whoever lost the other one, or

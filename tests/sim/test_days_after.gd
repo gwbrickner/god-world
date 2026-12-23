@@ -53,11 +53,13 @@ func test_the_garland_gets_fuller_with_the_years() -> void:
 	var couple := ["ana", "tom"]
 	assert_eq(DaysAfter.homes_of([couple], {"h": ["tom", "elsie", "ana"]}), {couple: "h"})
 	assert_eq(DaysAfter.year_in("summer day 3, year 12, 21:30"), 12)
+	assert_eq(DaysAfter.year_in("spring day 2, year 3"), 3, "as in the history")
 	assert_eq(DaysAfter.year_in("something else"), 1)
 
 
 func test_flowers_on_a_new_grave() -> void:
-	_model.graves = [{"id": "old", "name": "Old", "family": "a", "x": -20.0, "z": 5.0}]
+	var grave := {"id": "old", "name": "Old", "family": "a", "x": -20.0, "z": 5.0}
+	_model.graves = [grave.merged({"cause": "old_age", "age": 70})]
 	_village(DAY, [_entry("death", ["old"], 100)])
 	var flowers := _count()
 	assert_gt(flowers, 1)
@@ -72,6 +74,18 @@ func test_strings_go_from_wall_to_wall_and_never_through_a_house() -> void:
 	assert_eq([strings[0][2], strings[0][3]], [Vector2(4, 2), Vector2(10, 2)])
 	var far := [Rect2(0, 0, 4, 4), Rect2(40, 0, 4, 4)]
 	assert_eq(DaysAfter.strings_between(far), [])
+
+
+func test_every_model_for_a_big_day_is_in_the_game() -> void:
+	var models := ["wreath", "garland", "pennant", "string", "banner_cloth", "lantern_boat"]
+	var days: Dictionary = JSON.parse_string(
+		FileAccess.get_file_as_string("res://client/look/big_days.json")
+	)
+	for day: String in ["wedding", "funeral"]:
+		for thing: Array in days[day]["things"]:
+			models.append(thing[0])
+	for model: String in models:
+		assert_true(ResourceLoader.exists("res://models/medieval/%s.glb" % model), model)
 
 
 func test_the_couple_wears_wreaths_on_their_day() -> void:
