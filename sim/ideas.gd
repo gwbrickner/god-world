@@ -25,6 +25,9 @@ const MAX_PROBLEMS := 4
 const MOST_TO_LEARN := 4
 const SHARE_LEARNING := 0.5
 
+## The news has the first idea about each tech, and after that one in so many days (#439).
+const DAYS_BETWEEN := 5
+
 var _thoughts: Thoughts
 var _building_ids := []
 var _building_names := []
@@ -119,8 +122,12 @@ func _on_answer(world: World, body: Dictionary, villager_id: String) -> void:
 		print("idea: %s can't post %s" % [villager_id, idea["title"]])
 
 
-## The idea is a step towards something they can learn. The news has it, and not the board.
+## The idea is a step towards something they can learn. The news has it now and then, and the
+## board never.
 static func _think_ahead(villager: Villager, id: String, title: String, world: World) -> void:
+	world.techs.add_idea(id, world)
+	if not _is_news(id, world):
+		return
 	var name := villager.name.get_slice(" ", 0)
 	var what := [name, _name_of(id), title]
 	var line := "%s has an idea that could lead to %s: %s" % what
@@ -128,7 +135,15 @@ static func _think_ahead(villager: Villager, id: String, title: String, world: W
 	if first != id:
 		line += ". First they need %s" % _name_of(first)
 	world.happenings.tell("idea", line, [villager.id], world)
-	world.techs.add_idea(id, world)
+
+
+static func _is_news(id: String, world: World) -> bool:
+	var told: Dictionary = world.techs.ideas_told
+	var today: int = world.calendar.days_elapsed(world.tick)
+	if id in told and told.values().max() > today - DAYS_BETWEEN:
+		return false
+	told[id] = today
+	return true
 
 
 static func _name_of(id: String) -> String:
