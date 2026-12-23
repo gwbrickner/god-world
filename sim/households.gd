@@ -32,17 +32,19 @@ static func residents(house: Place, world: RefCounted) -> Array:
 
 ## As `houses` in a snapshot.
 static func describe(world: RefCounted) -> Array:
-	return houses(world).map(
+	return (houses(world) + world.ruins.all(world)).map(
 		func(house: Place) -> Dictionary:
 			var ids := residents(house, world).map(func(v: Villager) -> String: return v.id)
 			var about := {
 				"place": house.id,
-				"beds": Families.beds_in(house),
+				"beds": Families.beds_in(house) if "sleep" in house.provides else 0,
 				"residents": ids,
 				"hearth": world.light.is_hearth_lit(house, world),
 				"lamp": Light.is_lamp_lit(house, world),
 				"food": house.stock.get("food", 0),
 			}
+			if house.empty_days > 0:
+				about["decay"] = world.ruins.share(house)
 			var rebuilding: Dictionary = world.rebuilding.describe(house)
 			return about if rebuilding.is_empty() else about.merged({"rebuilding": rebuilding})
 	)

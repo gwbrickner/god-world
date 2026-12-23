@@ -1,0 +1,29 @@
+{
+  "id": "grand_house",
+  "label": "grand house",
+  "era": "renaissance",
+  "requires_tech": [],
+  "only_rebuilt": true,
+  "cost": {
+    "wood": 40,
+    "stone": 60,
+    "clay": 40
+  },
+  "build_hours": 40,
+  "workers": 3,
+  "footprint": {
+    "w": 6,
+    "d": 6
+  },
+  "stages": [
+    "foundation",
+    "walls",
+    "roof"
+  ],
+  "place": {
+    "provides": [
+      "sleep"
+    ],
+    "beds": 6
+  }
+}
