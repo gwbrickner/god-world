@@ -1,0 +1,9 @@
+{
+  "id": "baker",
+  "label": "baker",
+  "kind": "craft",
+  "recipes": [
+    "bread"
+  ],
+  "trait": "kind"
+}
