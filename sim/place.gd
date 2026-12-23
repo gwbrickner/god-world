@@ -4,6 +4,9 @@ extends "res://entity.gd"
 
 const Entity := preload("res://entity.gd")
 
+## How the name of a house that belongs to a family ends, as in "Holt house".
+const FAMILY_HOUSE := " house"
+
 var label := ""
 var position := Vector2.ZERO
 var radius := 0.0
@@ -94,6 +97,14 @@ var left := 0.0
 
 ## Whether the village took too much here, and it hasn't recovered yet. See overuse.gd.
 var is_overused := false
+
+
+## Inside a sentence, after "the": "food store", but "Holt house", since a family's name keeps its
+## capital (#646).
+func name_in_text() -> String:
+	if label.ends_with(FAMILY_HOUSE):
+		return label
+	return label.to_lower().trim_prefix("the ")
 
 
 func setup(content: Dictionary) -> void:

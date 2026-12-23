@@ -118,7 +118,7 @@ func test_without_wood_it_stays_cold_and_that_is_told_once() -> void:
 	assert_lt(_tom.needs["warmth"], 40.0)
 	assert_false(_world.light.is_hearth_lit(_house, _world))
 	var lines: Array = _world.chronicle.lines_since(-1, 99)
-	assert_eq(lines.count("There's no wood left for a fire in the holt house"), 1)
+	assert_eq(lines.count("There's no wood left for a fire in the Holt house"), 1)
 	assert_false(_world.cold.goes_home(_tom, _world), "it's no warmer there")
 
 

@@ -61,6 +61,15 @@ func test_nobody_says_the_the_wreck() -> void:
 	assert_eq(Wording.place(_wreck.id, _world), "the wreck", "it's called The wreck")
 
 
+func test_a_familys_house_keeps_its_capital_in_a_sentence() -> void:
+	_wreck.label = "Holt house"
+	assert_eq(_wreck.name_in_text(), "Holt house")
+	_wreck.label = "Food store"
+	assert_eq(_wreck.name_in_text(), "food store")
+	_wreck.label = "The well"
+	assert_eq(_wreck.name_in_text(), "well")
+
+
 func test_everyone_sleeps_in_the_wreck_and_everything_is_in_it() -> void:
 	assert_eq(_wreck.id, "wreck")
 	assert_eq(_living_in("wreck"), 8)
