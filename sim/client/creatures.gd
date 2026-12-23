@@ -28,6 +28,7 @@ const BEFORE := 0.6
 ## What a path needs to know of a place.
 class Round:
 	extends RefCounted
+	var id := ""  # the path finder tells places apart by it
 	var position := Vector2.ZERO
 	var radius := 0.0
 
@@ -257,6 +258,7 @@ func _around_everything(from: Vector2, to: Vector2) -> Array[Vector2]:
 		var all := []
 		for place: Dictionary in _model.places:
 			var one := Round.new()
+			one.id = place["id"]
 			one.position = Vector2(place["x"], place["z"])
 			one.radius = place["radius"]
 			all.append(one)
