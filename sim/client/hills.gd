@@ -285,8 +285,9 @@ func _points_of(floor_under: Rect2) -> Array[int]:
 
 ## The sim's own points are two metres apart. Two buildings beside each other share some, and can't
 ## both be level with them. Here every building has level ground up to its corners (#716), at the
-## height of its middle. Only what's under a new or a former one changes.
-func set_floors(floors: Array[Rect2]) -> void:
+## height of its middle. Only what's under a new or a former one changes. `is_drawn` is false while
+## nobody has seen this land yet.
+func set_floors(floors: Array[Rect2], is_drawn := true) -> void:
 	if floors == _floors:
 		return
 	var before := _floors
@@ -300,6 +301,13 @@ func set_floors(floors: Array[Rect2]) -> void:
 				points[i] = true
 	var changed: Array[int] = []
 	changed.assign(points.keys())
+	if not is_drawn:
+		var half := (_fine_size - 1) / 2.0
+		for i in changed:
+			var spot := Vector2(i % _fine_size - half, i / _fine_size - half) * _fine_cell
+			var height := _natural_or_floor(spot)
+			_fine[i] = streams.dug(spot, height) if streams != null else height
+		return
 	_set_off([], maxf(_takes - _gone, 0.0) if moving.has_area() else 0.0, changed)
 
 

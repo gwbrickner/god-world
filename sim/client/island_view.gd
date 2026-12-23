@@ -176,6 +176,12 @@ func _process(delta: float) -> void:
 		if _model.hills.is_flat():
 			_build_ground()
 		_build_places()
+	if _drawn_projects != _model.projects:
+		_drawn_projects = _model.projects
+		_draw_projects()
+		_lay_floors()
+	elif has_new_places:
+		_lay_floors()  # before the land is drawn, so that it's only drawn once
 	if _drawn_hills_version != _model.hills.version:
 		_drawn_hills_version = _model.hills.version
 		_build_ground()
@@ -184,9 +190,6 @@ func _process(delta: float) -> void:
 				_stand_on_ground(shape)
 	elif _model.hills.go(delta) or _drawn_settled != _model.hills.settled:  # at once in fast speed
 		_follow_land()
-	if _drawn_projects != _model.projects:
-		_drawn_projects = _model.projects
-		_draw_projects()
 	if _drawn_worn_version != _model.worn.version or has_new_places:
 		_mark_ground()
 	var graves := _graves_with_a_stone()
@@ -687,7 +690,7 @@ func _lay_floors() -> void:
 			floors.append(Rect2(at - size / 2.0, size))
 		elif WALLS in model.parts():  # a home from the first day
 			floors.append(_ground_of(model.transform * model.walls()))
-	_model.hills.set_floors(floors)
+	_model.hills.set_floors(floors, _drawn_hills_version == _model.hills.version)
 
 
 ## Tells the ground where places want the sea right in front of them.
@@ -822,7 +825,6 @@ func _show_states() -> void:
 			)
 	_shipwreck.show_all(_model, place_shapes, _daylight.look.get("lamps", 0.0))
 	_house_years.show(_model, place_shapes, _library)
-	_lay_floors()
 	_surroundings.show_weather()
 
 
