@@ -55,6 +55,10 @@ var _normal := 0
 var _harvested := 0
 var _bad_years := 0
 
+## Whether they plant another field, as of that tick. Not saved.
+var _wants_more := false
+var _counted_tick := -1
+
 
 ## Takes the parsed content/config/world.json.
 func _init(config: Dictionary) -> void:
@@ -225,7 +229,11 @@ func has_work(field: Place, world: RefCounted) -> bool:
 	var crop := field.crop
 	match crop["state"]:
 		EMPTY:
-			return world.calendar.season(world.tick) == SPRING and _has_seed(field, world)
+			return (
+				world.calendar.season(world.tick) == SPRING
+				and _has_seed(field, world)
+				and _is_wanted(field, world)
+			)
 		GROWING:
 			return crop["minutes"] < _rules["tend_minutes"]
 		RIPE:
@@ -233,14 +241,24 @@ func has_work(field: Place, world: RefCounted) -> bool:
 	return false
 
 
-## How many the village needs today: one for every few fields. They only plant while
-## they need crops, but look after whatever is in the ground.
+## Whether this empty field is one of those they plant this spring. Counted once a tick, because
+## everyone who looks for work asks it for every field.
+func _is_wanted(field: Place, world: RefCounted) -> bool:
+	if field.crop["minutes"] > 0.0:
+		return true
+	if _counted_tick != world.tick:
+		_counted_tick = world.tick
+		var planted := fields(world).filter(
+			func(other: Place) -> bool:
+				return other.crop["state"] != EMPTY or other.crop["minutes"] > 0.0
+		)
+		_wants_more = planted.size() < world.food_year.fields_to_plant(world)
+	return _wants_more
+
+
+## How many the village needs today: one for every few fields with something to do.
 func farmers_needed(world: RefCounted) -> int:
-	var needs_more := needs_crops(world)
-	var busy := fields(world).filter(
-		func(field: Place) -> bool:
-			return has_work(field, world) and (needs_more or field.crop["state"] != EMPTY)
-	)
+	var busy := fields(world).filter(has_work.bind(world))
 	var pens: int = world.animals.pens(world).filter(world.animals.has_work.bind(world)).size()
 	return ceili((busy.size() + pens) / float(FIELDS_PER_FARMER))
 
