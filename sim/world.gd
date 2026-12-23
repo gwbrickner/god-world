@@ -69,6 +69,7 @@ const Households := preload("res://households.gd")
 const PathFinder := preload("res://path_finder.gd")
 const Omens := preload("res://omens.gd")
 const Punishments := preload("res://punishments.gd")
+const Planting := preload("res://planting.gd")
 const Terraform := preload("res://terraform.gd")
 const Powers := preload("res://powers.gd")
 const Mistakes := preload("res://mistakes.gd")
@@ -177,6 +178,7 @@ var powers: Powers
 var omens := Omens.new()
 var punishments: Punishments
 var terraform: Terraform
+var planting: Planting
 var favor: Favor
 var food_year: FoodYear
 var tiredness: Tiredness
@@ -265,6 +267,7 @@ func _init(config: Dictionary) -> void:
 	day_started.connect(omens.on_day_started)
 	punishments = Punishments.new(config)
 	terraform = Terraform.new(config)
+	planting = Planting.new(config)
 	ground.wade = config["terraform"]["wade"]
 	order_answered.connect(punishments.on_order_answered)
 	favor = Favor.new(config)
@@ -323,6 +326,7 @@ func step() -> void:
 	omens.step(self)
 	punishments.step(self)
 	terraform.step(self)
+	planting.step(self)
 	food_year.step(self)
 	belongings.step(self)
 	debts.step(self)
@@ -511,6 +515,7 @@ func restore(saved: Dictionary) -> String:
 	water.load_state(saved.get("water", {}))  # new in #350
 	powers.load_state(saved.get("powers", {}))  # new in #326
 	omens.load_state(saved.get("omens", {}))  # new in #329
+	planting.load_state(saved.get("planting", {}))  # new in #351
 	terraform.load_state(saved.get("terraform", {}))  # new in #331
 	favor.load_state(saved.get("favor", {}))  # new in #327
 	food_year.load_state(saved.get("food_year", {}))  # new in #351
