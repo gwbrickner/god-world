@@ -89,6 +89,7 @@ LOOK = [
     "big_days.json",
     "lantern_boats.gd",
     "wedding_flags.gd",
+    "worn_well.gd",
     "shaders/afloat.gdshader",
     "frames.gd",
     "portrait.gd",
@@ -102,7 +103,7 @@ OTHERS = ["building_site", "grave", "scaffold", "open_fire", "lead", "adult", "e
 OTHERS += ["wreck", "campfire", "waterhole"]
 # What comes out on a big day. big_days.json says what stands where.
 OTHERS += ["flower_arch", "garland", "string", "paper_lantern", "lantern_boat", "pennant", "banner", "banner_cloth"]
-OTHERS += ["door_garland", "fresh_grave"]
+OTHERS += ["door_garland", "fresh_grave", "well_marks"]
 # What stands around a house.
 OTHERS += ["chopping_block", "barrel", "bench"]
 OTHERS += ["washing", "vegetables", "fence", "crate", "crate_02"]
