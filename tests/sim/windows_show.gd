@@ -19,6 +19,8 @@ const Screen := preload("res://client/screen.gd")
 const Speed := preload("res://speed.gd")
 const World := preload("res://world.gd")
 
+## Game minutes from where it begins to the evening.
+const EVENING := 620
 const SETTINGS := "user://windows_show.cfg"
 const RECAP := "Mira and Tom finished the storehouse, and Elsie learned to fish. It rained a lot."
 
@@ -76,6 +78,11 @@ func _take(folder: String) -> void:
 		one.peer.heartbeat_interval = 0.0
 	_client.view._plants.finish()
 	await _shot(folder, "opening")
+	if "opening_evening" in _wanted:
+		for i in EVENING:
+			_world.step()
+		_until_step = 0.0
+		await _shot(folder, "opening_evening")
 	_client.village_column.ask.button_pressed = true
 	_client.select("mira")
 	await _shot(folder, "note_and_card")

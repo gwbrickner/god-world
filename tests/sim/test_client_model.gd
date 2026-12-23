@@ -203,5 +203,7 @@ func test_the_camera_flies_level_and_stays_above_the_ground() -> void:
 	assert_eq(camera.position.y, FlyCamera.MIN_HEIGHT)
 	camera.look(Vector2(0.0, -100000.0))
 	assert_almost_eq(camera.rotation.x, FlyCamera.MAX_PITCH, 0.001)
-	camera.zoom(-100000.0)
+	for i in 200:
+		camera.zoom(-1, Vector2.ZERO)
+		camera._process(0.1)
 	assert_lte(camera.position.length(), FlyCamera.MAX_DISTANCE + 1.0)
