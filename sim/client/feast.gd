@@ -7,6 +7,8 @@ const ModelLibrary := preload("res://client/model_library.gd")
 const Workplaces := preload("res://client/workplaces.gd")
 
 const WEDDING := "wedding"
+## For a square that has got narrow: no benches, and the guests stand.
+const SMALL_WEDDING := "small_wedding"
 const FUNERAL := "funeral"
 const ARCH := "flower_arch"
 const BENCH := "long_bench"
@@ -16,13 +18,31 @@ const STAND := "stand"
 const SIT := "sit"
 const BENCH_HEIGHT := 0.42
 
-## The ground that a wedding needs, seen from the well, and which ways it's tried.
-const ROOM := Rect2(-5.0, 2.6, 10.0, 5.6)
+## Where more guests can stand at a big wedding, beside the benches and behind them, seen from the
+## well. The small one has its own places in big_days.json.
+const MORE_PLACES: Array[Vector2] = [
+	Vector2(-3.2, 4.7),
+	Vector2(3.2, 4.7),
+	Vector2(-3.2, 5.6),
+	Vector2(3.2, 5.6),
+	Vector2(-3.2, 6.5),
+	Vector2(3.2, 6.5),
+	Vector2(0.0, 7.9),
+	Vector2(-0.8, 7.9),
+	Vector2(0.8, 7.9),
+	Vector2(-1.6, 7.9),
+	Vector2(1.6, 7.9),
+]
+
+## Which ways a wedding is tried around the well, and how far apart the spots are that must be free.
 const WAYS := 24
-const GRID := 1.0
+const GRID := 0.8
 ## How long everything takes to come up or to go, in seconds, and one thing after the other.
 const RISES := 1.6
 const ONE_BY_ONE := 0.25
+
+## What big_days.json says, for the day that's asked for.
+static var _days := {}
 
 var day := ""
 
@@ -45,7 +65,7 @@ func _init(
 	day = which
 	_look = BigDay.new(library.model_set())
 	_all = _look.put_up(self, day, middle, height_at, turn)
-	var count: int = _look.data[day]["things"].size()
+	var count: int = about(day)["things"].size()
 	for i in _all.get_child_count():
 		var one := _all.get_child(i) as Node3D
 		(_things if i < count else _strings).append(one)
@@ -53,50 +73,90 @@ func _init(
 		_grow(true)
 
 
-## Which way a wedding looks from the well, in degrees, or NAN if there's no room on any side.
+static func about(which: String) -> Dictionary:
+	if _days.is_empty():
+		_days = JSON.parse_string(FileAccess.get_file_as_string(BigDay.FILE))
+	return _days[which]
+
+
+## The ground that a wedding needs, seen from the well.
+static func room_of(which: String) -> Rect2:
+	var room: Array = about(which)["room"]
+	return Rect2(room[0], room[1], room[2], room[3])
+
+
+## The wedding that finds room around the well and which way it looks, in degrees: [day, turn]. The
+## big one if there's any side for it, then the small one, and [] if there's none for either.
 ## `is_free` says whether a spot on the island has nothing built on it.
-static func turn_for(middle: Vector2, is_free: Callable) -> float:
-	for i in WAYS:
-		var turn := TAU * i / WAYS
-		if _has_room(middle, turn, is_free):
-			return rad_to_deg(turn)
-	return NAN
+static func wedding_for(middle: Vector2, is_free: Callable) -> Array:
+	for which: String in [WEDDING, SMALL_WEDDING]:
+		for i in WAYS:
+			var turn := TAU * i / WAYS
+			if _has_room(room_of(which), middle, turn, is_free):
+				return [which, rad_to_deg(turn)]
+	return []
 
 
-static func _has_room(middle: Vector2, turn: float, is_free: Callable) -> bool:
-	for x in int(ROOM.size.x / GRID) + 1:
-		for z in ceili(ROOM.size.y / GRID) + 1:
-			var at := ROOM.position + Vector2(x, z) * GRID
+static func _has_room(room: Rect2, middle: Vector2, turn: float, is_free: Callable) -> bool:
+	var steps := (room.size / GRID).ceil()
+	for x in int(steps.x) + 1:
+		for z in int(steps.y) + 1:
+			var at := room.position + room.size * Vector2(x, z) / steps
 			# Turned like a node: from z to x.
 			if not is_free.call(middle + at.rotated(-turn)):
 				return false
 	return true
 
 
+func is_wedding() -> bool:
+	return day in [WEDDING, SMALL_WEDDING]
+
+
 ## Whether something at a spot on the island would stand in the middle of a wedding.
 func covers(spot: Vector2) -> bool:
-	if day != WEDDING:
+	if not is_wedding():
 		return false
 	var at := _all.transform.affine_inverse() * Vector3(spot.x, 0.0, spot.y)
-	return ROOM.grow(0.5).has_point(Vector2(at.x, at.z))
+	return room_of(day).grow(0.5).has_point(Vector2(at.x, at.z))
 
 
-## Where everybody has their place at a wedding: the couple under the arch, and as many `guests`
-## as there are seats on the benches. Villager id -> Workplaces.Stand.
+## Where everybody has their place at a wedding: the couple under the arch, and the `guests` on the
+## benches, then beside and behind them. Whoever is left has none and stays where they are.
+## Villager id -> Workplaces.Stand.
 func places(couple: Array, guests: Array) -> Dictionary:
 	var found := {}
-	if day != WEDDING:
+	if not is_wedding():
 		return found
 	var left := guests.duplicate()
+	var arch := Vector2.ZERO
 	for i in _things.size():
-		var kind: String = _look.data[day]["things"][i][0]
-		if kind == ARCH:
+		var thing: Array = about(day)["things"][i]
+		if thing[0] == ARCH:
+			arch = Vector2(thing[1][0], thing[1][1])
 			for k in mini(couple.size(), COUPLE.size()):
 				found[couple[k]] = _stand(i, COUPLE[k], STAND)
-		elif kind == BENCH:
+		elif thing[0] == BENCH:
 			for seat in SEATS:
 				if not left.is_empty():
 					found[left.pop_front()] = _stand(i, seat, SIT)
+	for spot in _standing_places():
+		if left.is_empty():
+			break
+		var there := _all.transform * Vector3(spot.x, 0.0, spot.y)
+		var way := _all.transform * Vector3(arch.x, 0.0, arch.y) - there
+		var stand := Workplaces.Stand.new()
+		stand.at = Vector2(there.x, there.z)
+		stand.facing = atan2(way.x, way.z)
+		found[left.pop_front()] = stand
+	return found
+
+
+func _standing_places() -> Array[Vector2]:
+	var found: Array[Vector2] = []
+	for spot: Array in about(day).get("stands", []):
+		found.append(Vector2(spot[0], spot[1]))
+	if day == WEDDING and found.is_empty():
+		found = MORE_PLACES
 	return found
 
 
