@@ -15,7 +15,7 @@ uniform vec3 mud : source_color;
 uniform vec3 gravel : source_color;
 
 const float DEEPEST = 0.7;
-const float EARTH = 0.52;
+const float EARTH = 0.44;
 // A ring spreads from somewhere in each square of so many metres, once in so many seconds.
 const float SQUARE = 1.7;
 const float EVERY = 9.0;
@@ -61,9 +61,9 @@ void fragment() {
 	float calm = smoothstep(18.0, 60.0, away);
 
 	// Earth, wet and dark by the water, with gravel in it.
-	float stones = smoothstep(0.62, 0.70, noise3(vec3(at.x * 7.0, 17.0, at.y * 7.0)));
-	vec3 earth = mix(mud, gravel, stones * 0.6 * (1.0 - calm));
-	earth *= mix(0.68, 1.0, smoothstep(0.0, 0.30, off));
+	float stones = smoothstep(0.66, 0.70, noise3(vec3(at.x * 15.0, 17.0, at.y * 15.0)));
+	vec3 earth = mix(mud, gravel, stones * 0.7 * (1.0 - calm));
+	earth *= mix(0.62, 0.94, smoothstep(0.0, 0.30, off));
 	earth = brushed(earth, stroke, 0.10);
 	earth = mix(earth, snow_color.rgb, snow_cover * 0.6 * smoothstep(0.05, 0.25, off));
 

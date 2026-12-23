@@ -504,8 +504,8 @@ def reed_bed(folder: str) -> None:
         thick = math.sin(i * 0.52 + 0.8) + 0.5 * math.sin(i * 1.27)
         if spot.y < -1.5 and abs(spot.x) < 1.0 or spot.x < -1.9 and -1.6 < spot.y < -0.3:
             continue
-        for _ in range(2 if thick > 0.75 else 1 if thick > -0.45 else 0):
-            foot = spot + way * draw.uniform(0.16, 0.46) + Vector((-way.y, way.x, 0)) * draw.uniform(-0.14, 0.14)
+        for _ in range(2 if thick > 0.6 else 1 if thick > -0.7 else 0):
+            foot = spot + way * draw.uniform(0.12, 0.40) + Vector((-way.y, way.x, 0)) * draw.uniform(-0.14, 0.14)
             grow(place, foot, draw.uniform(0.16, 0.44))
         if thick < 0.1 and draw.random() < 0.55:
             stone = kit.blob(draw.uniform(0.07, 0.17), 0.55, 0.15, 1, i * 0.7)
@@ -545,7 +545,7 @@ def reed_bed(folder: str) -> None:
     for _ in range(900):
         at = Vector((draw.uniform(-2.2, 2.2), draw.uniform(-1.9, 2.0), 0.032))
         wide = draw.uniform(0.11, 0.19)
-        inside = (at.x / 2.35) ** 2 + ((at.y - 0.1) / 2.1) ** 2 < 1.0
+        inside = (at.x / 1.95) ** 2 + ((at.y - 0.1) / 1.75) ** 2 < 1.0
         free = all((Vector((at.x, at.y, 0)) - spot).length > wide + 0.13 for spot in spots)
         if len(pads) < 11 and inside and free and all((at - pad).length > wide + far for pad, far in pads):
             pads.append((at, wide))
