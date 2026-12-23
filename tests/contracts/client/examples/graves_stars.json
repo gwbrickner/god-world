@@ -1,0 +1,21 @@
+{
+  "v": 1,
+  "type": "graves",
+  "id": "sim-000500",
+  "tick": 90000,
+  "body": {
+    "graves": [
+      {
+        "id": "grave-hanne",
+        "name": "Hanne Fenn",
+        "age": 74,
+        "tick": 88000,
+        "cause": "old_age",
+        "x": 41.5,
+        "z": -12.0,
+        "trade": "farmer",
+        "partner": "jory"
+      }
+    ]
+  }
+}
