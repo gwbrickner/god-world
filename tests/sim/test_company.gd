@@ -69,7 +69,13 @@ func test_whoever_is_busy_stays_where_they_are() -> void:
 	_two(_beside("ana", "friend").merged({"doing": "chop"}), _beside("tom", "friend"))
 	assert_almost_eq(_flat("tom"), Vector2(8.0, 0.0), Vector2(0.01, 0.01))
 	assert_almost_eq(_flat("ana"), Vector2(10.4, 0.0), Vector2(0.01, 0.01))
-	assert_eq(_stance(), "friend", "but they look at each other")
+	assert_eq(_stance(), "", "too far away to look at each other")
+	_two(
+		_beside("ana", "friend").merged({"doing": "chop"}),
+		{"x": 9.6}.merged(_beside("tom", "friend"))
+	)
+	assert_almost_eq(_flat("tom"), Vector2(8.0, 0.0), Vector2(0.01, 0.01))
+	assert_eq(_stance(), "friend", "but now they do")
 
 
 func test_it_ends_when_it_is_over() -> void:
@@ -87,6 +93,15 @@ func test_far_away_nobody_works_it_out() -> void:
 	_look_from(CLOSE)
 	_wait(0.2)
 	assert_eq(_stance(), "friend")
+
+
+func test_they_look_up_when_a_gift_falls() -> void:
+	_two({"feels": "trust"}, {}, 0.5)
+	assert_eq(_view._crowd._poses["tom"].reaction, "")
+	var gift := {"id": "gift-1", "item": "wood", "count": 5, "x": 6.0, "z": 3.0}
+	_snapshot({"feels": "trust"}, {"x": 10.4}, {"gifts": [gift]})
+	_view._process(0.01)
+	assert_eq(_view._crowd._poses["tom"].reaction, "smile_up")
 
 
 func test_trust_and_fear_show_when_he_does_something_near() -> void:
