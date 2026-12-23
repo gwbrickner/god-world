@@ -21,6 +21,8 @@ const World := preload("res://world.gd")
 
 ## Game minutes from where it begins to the evening.
 const EVENING := 620
+## With this argument it's the first morning after a shipwreck, `opening` alone.
+const BEACH := "beach"
 const SETTINGS := "user://windows_show.cfg"
 const RECAP := "Mira and Tom finished the storehouse, and Elsie learned to fish. It rained a lot."
 
@@ -34,18 +36,12 @@ var _wanted: Array = []  # only these pictures, or all of them
 
 func _init() -> void:
 	_world = NewWorld.create(Content.load_object("config", "world"))
-	NewWorld.populate(_world)
+	var start := "shipwreck" if BEACH in OS.get_cmdline_user_args() else "village"
+	NewWorld.populate(_world, Content.default_dir(), start)
 	for i in 180:
 		_world.step()
-	var site := Construction.begin(
-		"storehouse", Construction.find_site("storehouse", null, _world), _world
-	)
-	site.project["minutes"] = 480.0
-	var asked := {"building": "house", "near": null, "reason": "We sleep on top of each other."}
-	_world.requests.ask_for(_world.entities["mira"], asked, _world)
-	_world.requests.post_idea(_world.entities["ana"], "a windmill", "My arms hurt.", _world)
-	_world.chronicle.keep(1, "wedding", "Mira and Tom got married", ["mira", "tom"])
-	_world.chronicle.add_news(1, "A wedding by the well, and everybody danced.")
+	if start == "village":
+		_fill_the_windows()
 	_server = ClientServer.new(4.0, Speed.new({"idle": 15, "normal": 5, "fast": 0.8}))
 	_server.listen(0)
 	_commands = Commands.new(_server, BrainLink.new())
@@ -58,6 +54,18 @@ func _init() -> void:
 	if "--shots" in arguments:
 		_wanted = arguments.slice(arguments.find("--shots") + 2)
 		_take(arguments[arguments.find("--shots") + 1])
+
+
+func _fill_the_windows() -> void:
+	var site := Construction.begin(
+		"storehouse", Construction.find_site("storehouse", null, _world), _world
+	)
+	site.project["minutes"] = 480.0
+	var asked := {"building": "house", "near": null, "reason": "We sleep on top of each other."}
+	_world.requests.ask_for(_world.entities["mira"], asked, _world)
+	_world.requests.post_idea(_world.entities["ana"], "a windmill", "My arms hurt.", _world)
+	_world.chronicle.keep(1, "wedding", "Mira and Tom got married", ["mira", "tom"])
+	_world.chronicle.add_news(1, "A wedding by the well, and everybody danced.")
 
 
 func _process(delta: float) -> bool:

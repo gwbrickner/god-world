@@ -4,6 +4,7 @@ extends GutTest
 const Construction := preload("res://construction.gd")
 const Content := preload("res://content.gd")
 const Households := preload("res://households.gd")
+const Messages := preload("res://client_messages.gd")
 const NewWorld := preload("res://new_world.gd")
 const Place := preload("res://place.gd")
 const SaveStore := preload("res://save_store.gd")
@@ -63,6 +64,15 @@ func test_everyone_sleeps_in_the_wreck_and_everything_is_in_it() -> void:
 	for id: String in ["food_store", "holt_house", "fenn_house", "reed_house"]:
 		assert_does_not_have(_world.entities, id)
 	assert_eq(_world.births.free_beds(_wreck, _world), 0, "no children under a sail")
+
+
+func test_the_app_hears_that_the_well_looks_like_a_campfire() -> void:
+	var village := _new_world()
+	assert_eq(NewWorld.populate(village), "")
+	for case: Array in [[_world, "campfire"], [village, null]]:
+		for place: Dictionary in Messages.world_static(case[0])["places"]:
+			var expected: Variant = case[1] if place["id"] == "well" else null
+			assert_eq(place.get("looks_like"), expected, place["id"])
 
 
 func test_a_night_there_gives_back_less() -> void:

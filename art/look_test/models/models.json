@@ -712,6 +712,22 @@
   "string": {
     "kind": "prop"
   },
+  "lantern_boat": {
+    "kind": "prop",
+    "spots": [
+      "light"
+    ],
+    "parts": [
+      "boat",
+      "light"
+    ],
+    "states": [
+      "red",
+      "blue",
+      "yellow",
+      "green"
+    ]
+  },
   "paper_lantern": {
     "kind": "prop",
     "spots": [

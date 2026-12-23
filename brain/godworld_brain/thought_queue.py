@@ -9,7 +9,7 @@ import time
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 
-from godworld_brain import chat, content, news, recaps, thoughts
+from godworld_brain import chat, content, letters, news, recaps, thoughts
 from godworld_brain.config import DEFAULT_QUEUE_LIMIT
 from godworld_brain.llm import LLM
 from godworld_brain.minds import NO_MINDS, Minds
@@ -22,10 +22,18 @@ log = logging.getLogger(__name__)
 PRIORITY = ("command", "emergency", "event", "morning_plan", "meeting", "evening_reflection", "idea")
 
 # Kinds that wait in line with another. Someone is waiting for a recap, but nobody for the news.
-AS_IMPORTANT_AS = {"recap": "command", chat.KIND: "command", "news": "evening_reflection"}
+AS_IMPORTANT_AS = {
+    "recap": "command",
+    chat.KIND: "command",
+    "news": "evening_reflection",
+    "letter": "evening_reflection",
+}
 
 # The others are a villager's own.
 ABOUT_THE_VILLAGE = {"recap": recaps.think, "news": news.think}
+
+# A villager's own too, but with a prompt and an answer of their own.
+IN_THEIR_WORDS = {"letter": letters.think}
 
 
 @dataclass(frozen=True)
@@ -165,7 +173,11 @@ class ThoughtQueue:
     async def _think(self, request: dict, minds: Minds) -> str:
         try:
             kind = request["trigger"]["kind"]
-            think = self._chats.think if kind == chat.KIND else ABOUT_THE_VILLAGE.get(kind, thoughts.think)
+            think = (
+                self._chats.think
+                if kind == chat.KIND
+                else (ABOUT_THE_VILLAGE | IN_THEIR_WORDS).get(kind, thoughts.think)
+            )
             response = await think(request, self._llm, self._thought_log, minds)
         except Exception:
             # One bad thought mustn't stop all the others.

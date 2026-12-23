@@ -150,6 +150,8 @@ static func _ids_of(place: Dictionary) -> Array[String]:
 		var building: String = place["building"]
 		return [building, LOOKS_LIKE[building]] if building in LOOKS_LIKE else [building]
 	var ids: Array[String] = [place["id"]]
+	if "looks_like" in place:  # a campfire, where people from a shipwreck have no well
+		ids.push_front(place["looks_like"])
 	for activity: String in STANDS_FOR:
 		if activity in place.get("provides", []):
 			ids.append(STANDS_FOR[activity])

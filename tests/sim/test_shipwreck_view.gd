@@ -1,0 +1,137 @@
+extends GutTest
+## The beginning on the beach as the app shows it (#385).
+
+const IslandView := preload("res://client/island_view.gd")
+const PlacedModel := preload("res://client/placed_model.gd")
+const Shipwreck := preload("res://client/shipwreck.gd")
+const Square := preload("res://client/square.gd")
+const ViewModel := preload("res://client/view_model.gd")
+
+const SPEED := {"mode": "normal", "until_tick": null}
+const FIRE := {
+	"id": "well",
+	"label": "The campfire",
+	"looks_like": "campfire",
+	"x": 0.0,
+	"z": 0.0,
+	"radius": 2.0
+}
+const WRECK := {"id": "wreck", "label": "The wreck", "x": -16.0, "z": 47.0, "radius": 4.0}
+
+var _model: ViewModel
+var _view: IslandView
+
+
+func before_each() -> void:
+	_model = ViewModel.new()
+	_view = add_child_autofree(IslandView.new(_model))
+	_view.set_process(false)
+	_view._daylight.set_process(false)
+	_model.apply("welcome", {"world_id": "beach", "time_text": "", "speed": SPEED}, 0)
+
+
+func _places(places: Array) -> void:
+	var all := places.map(
+		func(place: Dictionary) -> Dictionary: return place.merged({"provides": []})
+	)
+	var who := [{"id": "tom", "name": "Tom", "family": "a"}]
+	_model.apply("world_static", {"island_radius": 60.0, "places": all, "villagers": who}, 0)
+
+
+func _at(clock: String, tick: int, more := {}, doing := "") -> void:
+	var tom := {"id": "tom", "x": -16.0, "z": 44.0, "activity": "", "needs": {}, "place": "wreck"}
+	if not doing.is_empty():
+		tom["doing"] = doing
+	var time := "spring day 1, year 1, %s" % clock
+	var body := {"time_text": time, "speed": SPEED, "villagers": [tom]}
+	body["minute_of_day"] = clock.left(2).to_int() * 60
+	_model.apply("snapshot", body.merged(more, true), tick)
+	_view._daylight.skip()
+	_view._process(0.1)
+
+
+func test_a_campfire_stands_in_the_middle_and_burns_as_it_should() -> void:
+	_places([FIRE, WRECK])
+	_at("12:00", 1)
+	var campfire: PlacedModel = _view.place_shapes["well"]
+	assert_true(Shipwreck.is_campfire(campfire))
+	assert_true(campfire.is_showing("burning"))
+	var fire: Node3D = campfire.get_node("Fire")
+	var by_day: float = fire.bright
+	_at("22:00", 2)
+	assert_gt(fire.bright, by_day)
+	assert_true(campfire.is_showing("burning"))
+	_at("03:00", 3)
+	assert_true(campfire.is_showing("glowing"), "it's let down for the night")
+	assert_false(campfire.is_showing("burning"))
+	_at("12:00", 4, {"weather": {"kind": "rain"}})
+	assert_true(campfire.is_showing("glowing"))
+
+
+func test_a_village_with_a_well_has_no_fire_in_the_middle() -> void:
+	var well := FIRE.duplicate()
+	well.erase("looks_like")
+	_places([well])
+	_at("12:00", 1)
+	assert_false(Shipwreck.is_campfire(_view.place_shapes["well"]))
+	_places([FIRE.merged({"looks_like": "something new"}, true)])
+	_at("12:00", 2)
+	assert_true(_view.place_shapes["well"] is PlacedModel, "a well, if there's no such model")
+
+
+func test_a_lantern_hangs_in_the_wreck_while_somebody_sleeps_there() -> void:
+	_places([FIRE, WRECK])
+	var wreck := func() -> bool: return _view.place_shapes["wreck"]._is_lit
+	_at("23:00", 1, {}, "sleep")
+	assert_true(wreck.call())
+	_at("23:00", 2, {}, "think")
+	assert_false(wreck.call())
+	_at("12:00", 3, {}, "sleep")
+	assert_false(wreck.call(), "nobody needs it by day")
+
+
+func test_the_wreck_comes_apart_over_some_hours() -> void:
+	_places([FIRE, WRECK])
+	_at("08:00", 100, {"stores": {"wreck": {"food": 5}}})
+	var wreck: PlacedModel = _view.place_shapes["wreck"]
+	assert_true(wreck.is_showing("full"))
+	assert_true(wreck.is_showing(PlacedModel.GOODS))
+	_places([FIRE])
+	_at("08:00", 101)
+	assert_false("wreck" in _view.place_shapes, "nobody clicks on it any more")
+	assert_true(wreck.is_showing("full"))
+	assert_false(wreck.is_showing(PlacedModel.GOODS), "they've taken those along")
+	_at("11:00", 281)
+	assert_true(wreck.is_showing("half"))
+	_at("15:00", 521)
+	assert_true(wreck.is_showing("low"))
+	_at("19:00", 761)
+	assert_true(wreck.is_queued_for_deletion())
+	assert_null(_view._shipwreck._remains)
+
+
+func test_who_connects_again_finds_the_beach_as_it_is() -> void:
+	_places([FIRE, WRECK])
+	_at("08:00", 100)
+	_model.apply("welcome", {"world_id": "beach", "time_text": "", "speed": SPEED}, 0)
+	_places([FIRE])
+	_at("08:00", 101)
+	assert_null(_view._shipwreck._remains)
+
+
+func test_a_waterhole_goes_up_in_its_stages() -> void:
+	var model := _view._library.make("waterhole", {"id": "h", "x": 0.0, "z": 0.0})
+	assert_eq(model.stages(), ["shaft", "rim"])
+	model.show_stage(0, 0.2)
+	assert_true(model.is_showing("shaft"))
+	assert_false(model.is_showing("rim"))
+	model.free()
+
+
+func test_people_with_nothing_have_next_to_nothing_around_the_fire() -> void:
+	var ways: Array[Vector2] = [Vector2(20.0, 0.0)]
+	var is_free := func(_room: Rect2) -> bool: return true
+	var few := Square.lay_out("w", ways, is_free, 0).size()
+	assert_eq(few, 1)
+	assert_gt(Square.lay_out("w", ways, is_free, 1).size(), few)
+	assert_eq(Square.lay_out("w", ways, is_free, 5).size(), Square.GROUPS.size())

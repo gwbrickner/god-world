@@ -68,7 +68,8 @@
     "food_year",
     "punishment",
     "terraform",
-    "chat"
+    "chat",
+    "letters"
   ],
   "properties": {
     "id": {
@@ -3905,6 +3906,59 @@
           "minimum": 0,
           "maximum": 0.1,
           "description": "How much a talk moves the villager's trust, up for a kind tone and down for a harsh one, at most once a day (decision 0061). 0 turns it off."
+        }
+      }
+    },
+    "letters": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "on",
+        "days_apart",
+        "most_a_real_day",
+        "fades_after_days",
+        "keep",
+        "worry_days",
+        "from_age"
+      ],
+      "description": "phase 7.6 (#333, decision 0049): villagers write to the god. Placeholders.",
+      "properties": {
+        "on": {
+          "type": "boolean"
+        },
+        "days_apart": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 40,
+          "description": "game days between two letters, at least"
+        },
+        "most_a_real_day": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "fades_after_days": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 40,
+          "description": "game days until nobody writes about it anymore"
+        },
+        "keep": {
+          "type": "integer",
+          "minimum": 5,
+          "maximum": 200,
+          "description": "how many stay, the newest"
+        },
+        "worry_days": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 20,
+          "description": "days of being very hungry or cold until it's worth a letter"
+        },
+        "from_age": {
+          "type": "integer",
+          "minimum": 3,
+          "maximum": 16
         }
       }
     }

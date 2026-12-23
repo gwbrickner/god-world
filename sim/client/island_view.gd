@@ -18,6 +18,7 @@ const People := preload("res://client/people.gd")
 const PlacedModel := preload("res://client/placed_model.gd")
 const Plants := preload("res://client/plants.gd")
 const PowerAim := preload("res://client/power_aim.gd")
+const Shipwreck := preload("res://client/shipwreck.gd")
 const Square := preload("res://client/square.gd")
 const SiteWorks := preload("res://client/site_works.gd")
 const Viewpoint := preload("res://client/viewpoint.gd")
@@ -94,6 +95,7 @@ var _model: ViewModel
 var _camera := FlyCamera.new()
 var _library := ModelLibrary.new()
 var _ground: MeshInstance3D
+var _shipwreck := Shipwreck.new()
 var _square: Node3D  # what stands around the well
 var _square_layout := []
 var _square_for := []  # the houses and ways it was laid out for
@@ -128,7 +130,9 @@ func _ready() -> void:
 	_camera.ground = _model.hills.height_at
 	_camera.under = _under
 	viewpoint = Viewpoint.new(_camera, _model, _high_boxes, _all_trees, _plants.trees_at)
-	for node: Node in [aim, gifts, _god_looks, _daylight, _plants, _camera, _crowd, _alive]:
+	for node: Node in [
+		aim, gifts, _shipwreck, _god_looks, _daylight, _plants, _camera, _crowd, _alive
+	]:
 		add_child(node)
 
 
@@ -591,6 +595,11 @@ func _build_places() -> void:
 	var changed := place_shapes.keys().filter(
 		func(id: String) -> bool: return _drawn_places[id] != places.get(id)
 	)
+	var wreck := place_shapes.get(Shipwreck.WRECK) as PlacedModel
+	if wreck != null and Shipwreck.WRECK not in places and _built_visit == _model.visit:
+		_shipwreck.take_apart(wreck, _model)
+		place_shapes.erase(Shipwreck.WRECK)
+		changed.erase(Shipwreck.WRECK)
 	_remove(place_shapes, changed)
 	var is_new := false
 	for id: String in places:
@@ -603,6 +612,8 @@ func _build_places() -> void:
 			place_shapes[id] = shape
 			_stand_on_ground(shape)
 			add_child(shape)
+			if Shipwreck.is_campfire(shape):
+				Shipwreck.light(shape, _library)
 			# Only one that turns up now. The others were there before anybody looked.
 			if shape is Forest and _built_visit == _model.visit and not _model.is_fast():
 				shape.add_child(Growing.new(_library.materials().palette, shape.plants()))
@@ -652,6 +663,7 @@ func _show_states() -> void:
 			model.show_part(
 				PlacedModel.GOODS, counts.any(func(count: float) -> bool: return count > 0)
 			)
+	_shipwreck.show_all(_model, place_shapes, _daylight.look.get("lamps", 0.0))
 
 
 ## Lamplight is only as strong as it's dark.
@@ -662,6 +674,7 @@ func _on_light_changed(look: Dictionary) -> void:
 	for shape: Node3D in place_shapes.values():
 		if shape is PlacedModel:
 			(shape as PlacedModel).grow_dark(look["lamps"])
+	_shipwreck.show_all(_model, place_shapes, look["lamps"])
 
 
 ## Empty in winter, like the meadows.
@@ -751,7 +764,10 @@ func _furnish_square(built: Array[Rect2], walls: Array) -> Array[Rect2]:
 		if place_shapes[id] != well:
 			ways.append(_door_of(place_shapes[id]) - middle)
 	var streams := _model.hills.stream_cells.keys()
-	var now := [_model.world_id, middle, ways, built, walls, streams]
+	var homes := 0
+	for shape: Node3D in place_shapes.values():
+		homes += int(shape is PlacedModel and WALLS in (shape as PlacedModel).parts())
+	var now := [_model.world_id, middle, ways, built, walls, homes, streams]
 	if now != _square_for:  # looking for gaps takes a while
 		_square_for = now
 		var is_free := func(room: Rect2) -> bool:
@@ -761,7 +777,7 @@ func _furnish_square(built: Array[Rect2], walls: Array) -> Array[Rect2]:
 				and there.get_center().length() < _model.island_radius - SHORE_ROOM
 				and not _model.hills.has_stream_in(there)
 			)
-		_square_layout = Square.lay_out(_model.world_id, ways, is_free)
+		_square_layout = Square.lay_out(_model.world_id, ways, is_free, homes)
 		if _square != null:
 			_square.queue_free()
 		_square = Square.build(_square_layout, _library.model_set())

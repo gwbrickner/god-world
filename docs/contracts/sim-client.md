@@ -206,3 +206,5 @@ Adding an optional field isn't a breaking change. Removing or renaming a field, 
 #332. **A chat with one villager.** A client sends `chat` with `do`: `start`, `say` with a `text`, or `end`. The sim sends `chat_state` to all clients after each change: the `lines` so far, `is_thinking` while an answer is on its way, `so_far` with what's written of it already, and `ended` with the reason when it's over or couldn't begin. There's one chat at a time. When a line of his sounded like a request, it has `asks`, and a `command_status` with the read-back follows as for a typed command. What a villager says never does anything by itself.
 
 #541. `streams` in `ground` says which water is a stream that stays. The rest is a flood.
+
+#333. **Letters.** After connecting a client gets `letters` with all that are kept, and later each one that's new or has changed. `letter_answer` says that he has read one, or carries one line back, which they remember. `chat` with `do` `start` can have a `letter_id`: then the letter is their first line in the talk.

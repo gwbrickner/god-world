@@ -25,7 +25,7 @@ const PRESSED := Color(0.92, 0.78, 0.52)
 const CARDS_HEIGHT := 400.0
 const SHEET_WIDTH := 470.0
 const NAMES_HEIGHT := 96.0
-const EDGE := 14.0
+const EDGE := 12.0
 const ICON := 34.0
 ## As in the use_power schema.
 const MOST := 1000
@@ -425,7 +425,7 @@ static func _small_button(words: String) -> Button:
 	var made := Button.new()
 	made.text = words
 	made.focus_mode = Control.FOCUS_NONE
-	made.add_theme_font_size_override("font_size", 14)
+	made.theme_type_variation = Cozy.SMALL_BUTTON
 	return made
 
 

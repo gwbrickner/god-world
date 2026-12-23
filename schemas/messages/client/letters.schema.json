@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/gwbrickner/god-world/schemas/messages/client/letters.schema.json",
+  "title": "letters (sim -> client)",
+  "description": "phase 7.6 (#333): letters to the god. All that are kept once after connecting, then each one that's new or has changed.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "entries"
+  ],
+  "properties": {
+    "entries": {
+      "type": "array",
+      "maxItems": 200,
+      "description": "the oldest first",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "villager_id",
+          "name",
+          "tick",
+          "why",
+          "text",
+          "is_read"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^letter-[0-9]+$"
+          },
+          "villager_id": {
+            "$ref": "../common.schema.json#/$defs/id"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60,
+            "description": "who wrote it, also when they have died since"
+          },
+          "tick": {
+            "$ref": "../common.schema.json#/$defs/tick"
+          },
+          "why": {
+            "enum": [
+              "thanks",
+              "big",
+              "worry",
+              "hurt"
+            ]
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 400
+          },
+          "is_read": {
+            "type": "boolean"
+          },
+          "answer": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 240,
+            "description": "the line he wrote back. Left out before that."
+          }
+        }
+      }
+    }
+  }
+}

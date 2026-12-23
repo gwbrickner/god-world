@@ -17,6 +17,7 @@ from godworld_brain.thought_log import ThoughtLog
 KIND = "chat"
 
 TEMPLATE = thoughts.template("chat_prompt.txt")
+ABOUT_YOU = thoughts.template("about_you.txt")
 
 MAX_SAYS = 240
 MAX_ABOUT = 120
@@ -144,15 +145,19 @@ def words_so_far(raw: str) -> str:
 
 
 def build_head(request: dict, memories: list[str], reflection: str | None) -> str:
+    doing = f"You were busy: {request['villager']['activity']}. You stopped for the god."
+    if request["chat"].get("was_asleep"):
+        doing = "You were asleep, and the god woke you up just now. You're still sleepy."
+    return TEMPLATE.substitute(**thoughts.era(request), about_you=about_you(request, doing, memories, reflection))
+
+
+def about_you(request: dict, doing: str, memories: list[str], reflection: str | None) -> str:
+    """Who they are, told to them. For everything they say to the god themselves."""
     villager = request["villager"]
     situation = request["situation"]
     is_child = villager["life_stage"] == "child"
-    doing = f"You were busy: {villager['activity']}. You stopped for the god."
-    if request["chat"].get("was_asleep"):
-        doing = "You were asleep, and the god woke you up just now. You're still sleepy."
     remembered = "".join(f"- {text}\n" for text in memories)
-    return TEMPLATE.substitute(
-        **thoughts.era(request),
+    return ABOUT_YOU.substitute(
         name=villager["name"],
         age=villager["age"],
         child="- You're a child and talk like one: short, simple words, about what you see and like.\n"

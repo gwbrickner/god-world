@@ -8,8 +8,10 @@ has its origin where it's tied, and hangs down from there.
 
 import math
 import sys
+from itertools import pairwise
 from pathlib import Path
 
+import bmesh
 from mathutils import Matrix, Vector
 
 sys.path.insert(0, str(Path(__file__).parent))
@@ -133,6 +135,70 @@ def paper_lantern(folder: str) -> None:
         lamp.add(kit.tube([Vector((0, 0, -0.41)), Vector((0, 0, -0.53))], [0.010, 0.022], 5), paint, lods=(0,))
     lamp.spot("light", (0, 0, -0.25))
     lamp.finish(folder, budget={"light": (300, 160, 60), **dict.fromkeys(CLOTHS, (300, 130, 50))}, drop=(0.0, 0.0))
+
+
+# A folded paper boat, from end to end: x, how wide it is, how high its rim and its bottom are.
+# The water is at z = 0.
+FOLDS = [(-0.27, 0.0, 0.205, 0.05), (-0.17, 0.085, 0.120, -0.03), (0.0, 0.125, 0.092, -0.045)]
+FOLDS += [(-x, wide, rim, low) for x, wide, rim, low in reversed(FOLDS[:2])]
+
+
+def paper_side(way: int, low: float, high: float, out: float):
+    """One side of the boat, from `low` to `high` of its height, `out` metres from the paper."""
+    part = bmesh.new()
+    rows = []
+    for x, wide, rim, bottom in FOLDS:
+        row = []
+        for share in (low, high):
+            y = way * (wide * (0.50 + 0.50 * share) + out)
+            row.append(part.verts.new((x, y, bottom + (rim - bottom) * share)))
+        rows.append(row)
+    for a, b in pairwise(rows):
+        corners = (a[0], b[0], b[1], a[1])
+        part.faces.new(corners if (way < 0) == (out >= 0) else corners[::-1])
+    return part
+
+
+def lantern_boat(folder: str) -> None:
+    """A paper boat with a small lantern, for the evening after a funeral. The band around it
+    has the colour of a family. `light` is what glows, so it can go out by itself."""
+    boat = kit.Building("lantern_boat", seed=757, part="boat")
+    for way in (-1, 1):
+        boat.add(paper_side(way, 0.0, 1.0, 0.0), "wall_lit-light", closed=False, tone=0.55, lods=(0, 1, 2))
+        boat.add(paper_side(way, 0.12, 1.0, -0.006), "wall_lit", closed=False, tone=0.4, lods=(0, 1))
+    floor = bmesh.new()
+    left, right = (
+        [floor.verts.new((x, s * wide * 0.6, low + 0.03)) for x, wide, _, low in FOLDS[1:-1]] for s in (-1, 1)
+    )
+    ends = [floor.verts.new((x, 0.0, low)) for x, _, _, low in (FOLDS[0], FOLDS[-1])]
+    for i in range(2):
+        floor.faces.new((left[i], left[i + 1], right[i + 1], right[i]))
+    floor.faces.new((ends[0], left[0], right[0]))
+    floor.faces.new((left[-1], ends[1], right[-1]))
+    boat.add(floor, "wall_lit", closed=False, tone=0.35, lods=(0, 1, 2))
+    low, high = 0.0, 0.215
+    posts = [(x * 0.062, y * 0.062) for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+    for x, y in posts:
+        stick = [Vector((x, y, low - 0.005)), Vector((x * 0.92, y * 0.92, high + 0.012))]
+        boat.add(kit.tube(stick, [0.0085, 0.0075], 5), "dark_wood", lods=(0, 1))
+    for z, wide in ((low + 0.008, 0.136), (high, 0.128)):
+        for k in range(4):
+            turn = Matrix.Rotation(k * math.pi / 2, 4, "Z") @ Matrix.Translation((0, -wide / 2, z))
+            boat.add(kit.rounded((wide, 0.013, 0.013), 0.003, 1.0), "dark_wood", turn, lods=(0,))
+    boat.part("light")
+    boat.add(
+        kit.rounded((0.116, 0.116, high - low - 0.006), 0.012, 0.94),
+        "lamplight",
+        Matrix.Translation((0, 0, low)),
+        tone=0.65,
+    )
+    for name, paint in CLOTHS.items():
+        boat.part(name)
+        for way in (-1, 1):
+            boat.add(paper_side(way, 0.60, 0.86, 0.004), paint, closed=False, tone=0.5, lods=(0, 1, 2))
+    boat.spot("light", (0, 0, 0.12))
+    budget = {"boat": (900, 260, 60), "light": (200, 60, 24), **dict.fromkeys(CLOTHS, (40, 30, 20))}
+    boat.finish(folder, budget=budget, drop=(0.0, 0.0))
 
 
 def cloth(outline: list[tuple[float, float]], thick: float, wave: float, step: float = 0.16):
@@ -396,6 +462,7 @@ MAKE = (
     garland,
     string,
     paper_lantern,
+    lantern_boat,
     pennant,
     banner,
     banner_cloth,

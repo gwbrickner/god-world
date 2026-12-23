@@ -21,6 +21,8 @@ const TREE_TOPS := 10.0
 ## picture, the nearer the more.
 const SEES := 48.0
 const HALF_WIDE := deg_to_rad(44.0)
+## And those farther away only when there's nothing else, like a wreck on the beach.
+const FAR_AWAY := 0.01
 const TOO_NEAR := 9.0
 ## A roof right in front of the camera hides more than it shows.
 const IN_THE_WAY := 0.8
@@ -89,7 +91,10 @@ static func _worth(from: Transform3D, buildings: Array[AABB]) -> float:
 		var center := box.get_center()
 		var way := Vector2(center.x - from.origin.x, center.z - from.origin.z)
 		var far := way.length()
-		if far > SEES or absf(way.angle_to(ahead)) > HALF_WIDE:
+		if absf(way.angle_to(ahead)) > HALF_WIDE:
+			continue
+		if far > SEES:
+			worth += FAR_AWAY
 			continue
 		worth += 1.0 - 0.6 * far / SEES if far > TOO_NEAR else -IN_THE_WAY
 	return worth

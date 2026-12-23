@@ -761,5 +761,14 @@
     "importance": 0.7,
     "from_age": 6,
     "trust_step": 0.01
+  },
+  "letters": {
+    "on": true,
+    "days_apart": 4,
+    "most_a_real_day": 3,
+    "fades_after_days": 4,
+    "keep": 50,
+    "worry_days": 3,
+    "from_age": 6
   }
 }
