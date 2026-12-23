@@ -1,6 +1,7 @@
 extends GutTest
 ## Bakers and their bread (#304).
 
+const BrainLink := preload("res://brain_link.gd")
 const Construction := preload("res://construction.gd")
 const Content := preload("res://content.gd")
 const Items := preload("res://items.gd")
@@ -8,6 +9,7 @@ const Jobs := preload("res://jobs.gd")
 const Meals := preload("res://meals.gd")
 const NewWorld := preload("res://new_world.gd")
 const Place := preload("res://place.gd")
+const Thoughts := preload("res://thoughts.gd")
 const Villager := preload("res://villager.gd")
 const World := preload("res://world.gd")
 
@@ -111,3 +113,22 @@ func test_what_is_made_comes_first_at_a_meal() -> void:
 	tom.carrying = {"bread": 1}
 	Meals.bite(tom, 5.0, _world)
 	assert_eq(_world.diet.eaten(tom, _world), {"bread": 1})
+
+
+func test_a_household_keeps_no_more_because_there_is_bread() -> void:
+	_store.stock = {"food": 500, "bread": 500}
+	var house: Place = _world.entities["holt_house"]
+	house.stock = {}
+	_world.belongings._fill(house, _world)
+	assert_eq(house.stock, {"bread": 6}, "two for each of the three Holts")
+	house.stock = {"food": 5}
+	_world.belongings._fill(house, _world)
+	assert_eq(house.stock, {"food": 5, "bread": 1})
+
+
+func test_nobody_reads_about_bread_that_nobody_knows() -> void:
+	_store.stock = {}
+	var thoughts := Thoughts.new(BrainLink.new(), Content.load_object("config", "world"))
+	assert_eq(thoughts._stores(_world), {"food": 0})
+	_store.stock = {"bread": 3}
+	assert_eq(thoughts._stores(_world), {"food": 0, "bread": 3})

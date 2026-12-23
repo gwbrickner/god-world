@@ -105,11 +105,10 @@ func ask_about_village(
 	return true
 
 
-## What the village has. Food is always in it, so they know when there's none.
+## What the village has. A plain basket is always in it, so they know when there's none, and bread
+## only when there's some.
 func _stores(world: World) -> Dictionary:
-	var counts := {}
-	for item: String in Items.foods():
-		counts[item] = 0
+	var counts := {Items.BASKET: 0}
 	counts.merge(world.stores.totals(world), true)
 	return counts
 
