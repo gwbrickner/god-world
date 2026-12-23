@@ -137,6 +137,7 @@ func _planted_in_spring() -> int:
 	for field: Place in fields:
 		field.crop = {"state": "empty", "minutes": 0.0, "tended": 0, "left": 0}
 	for field: Place in fields:
+		_world._tick += 1
 		if _world.farming.has_work(field, _world):
 			field.crop["state"] = "growing"
 	return fields.filter(func(f: Place) -> bool: return f.crop["state"] == "growing").size()

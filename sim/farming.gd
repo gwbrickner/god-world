@@ -55,6 +55,10 @@ var _normal := 0
 var _harvested := 0
 var _bad_years := 0
 
+## Whether they plant another field, as of that tick. Not saved.
+var _wants_more := false
+var _counted_tick := -1
+
 
 ## Takes the parsed content/config/world.json.
 func _init(config: Dictionary) -> void:
@@ -237,15 +241,19 @@ func has_work(field: Place, world: RefCounted) -> bool:
 	return false
 
 
-## Whether this empty field is one of those they plant this spring.
+## Whether this empty field is one of those they plant this spring. Counted once a tick, because
+## everyone who looks for work asks it for every field.
 func _is_wanted(field: Place, world: RefCounted) -> bool:
 	if field.crop["minutes"] > 0.0:
 		return true
-	var planted := fields(world).filter(
-		func(other: Place) -> bool:
-			return other.crop["state"] != EMPTY or other.crop["minutes"] > 0.0
-	)
-	return planted.size() < world.food_year.fields_to_plant(world)
+	if _counted_tick != world.tick:
+		_counted_tick = world.tick
+		var planted := fields(world).filter(
+			func(other: Place) -> bool:
+				return other.crop["state"] != EMPTY or other.crop["minutes"] > 0.0
+		)
+		_wants_more = planted.size() < world.food_year.fields_to_plant(world)
+	return _wants_more
 
 
 ## How many the village needs today: one for every few fields with something to do.
