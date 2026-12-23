@@ -214,6 +214,8 @@ The world stands still for about a minute. Only commits of `main` are taken, and
 
 **A second home for the backups.** Every day `pull-live-backups.sh` copies them to the dev server (`~/godworld-live-copies`), where the weekly and monthly ones stay for good. On Mondays it loads the newest one into a throwaway folder and lets the world run for a game hour, so we know that a backup really opens. Both servers are virtual machines on the same computer, so **this doesn't help if that computer breaks**: for that, a copy has to go somewhere else too (#386).
 
+**How it begins:** as a shipwreck on the shore (decision 0063). The service says `--start shipwreck`, and that only counts while there's no save.
+
 **The first time**, as `lead` on the live server: put Godot (the version in `ci.yml`) and `uv` into `~/.local/bin`, build llama.cpp in `~/src/llama.cpp` and put the model in `/srv/models` (as on the dev server), then:
 
 ```bash

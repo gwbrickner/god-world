@@ -63,6 +63,7 @@ These four are the look test's (#323) and may still move a little.
 
 - Seasons blend into each other over a day or two. They never snap.
 - Only trees, bushes and ferns turn orange. Grass gets paler and straw-coloured, and so do the leaves of flowers.
+- Crowns show small leaves up close, and in spring five-petalled blossoms between them (`foliage.gdshaderinc`). No clump of a crown is one flat colour when somebody stands beside it. From afar it may be.
 - Spring has blossom and small flowers, autumn has falling leaves, and winter has snow on the ground, roofs and evergreens.
 
 ### Weather and time of day

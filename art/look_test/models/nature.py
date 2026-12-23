@@ -131,14 +131,14 @@ def shrub(place: kit.Building, x: float, y: float, size: float) -> None:
     middle = Vector((x, y, 0.2 * size))
     # Something to hold it together when the lighter leaves have fallen.
     heart = kit.blob(0.40 * size, 0.85, 0.22, 2, x)
-    place.add(heart, "leaves", Matrix.Translation((x, y, 0.30 * size)), puff=middle, tone=0.15)
+    place.add(heart, "leaves", Matrix.Translation((x, y, 0.30 * size)), puff=middle, tone=0.15, leafy=True)
     for i in range(17):
         angle, high = i * 2.4, (i + 0.5) / 17
         far = 0.40 * math.sqrt(1 - high * high) * size
         at = Vector((x + far * math.cos(angle), y + far * math.sin(angle), (0.10 + high * 0.46) * size))
         clump = kit.blob(draw.uniform(0.15, 0.21) * size, 0.85, 0.28, 2, i + x)
         tone = 0.2 + high * 0.6
-        place.add(clump, "leaves", Matrix.Translation(at), puff=middle, tone=tone)
+        place.add(clump, "leaves", Matrix.Translation(at), puff=middle, tone=tone, leafy=True)
 
 
 def berry_bushes(folder: str) -> None:

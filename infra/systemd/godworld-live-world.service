@@ -7,8 +7,9 @@ StartLimitIntervalSec=300
 StartLimitBurst=5
 
 [Service]
+# --start only counts for a world that isn't there yet: it begins on the shore (decision 0063).
 Environment=GODOT=%h/.local/bin/godot
-ExecStart=%h/godworld-live/current/infra/run-server.sh --save-dir %h/godworld-live/saves --never-idle
+ExecStart=%h/godworld-live/current/infra/run-server.sh --save-dir %h/godworld-live/saves --never-idle --start shipwreck
 Restart=on-failure
 RestartSec=5
 # The model has the other cores.
