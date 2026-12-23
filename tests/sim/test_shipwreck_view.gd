@@ -133,8 +133,8 @@ func test_the_beach_is_the_same_before_during_and_after() -> void:
 	landing.merge({"x": WRECK["x"], "z": WRECK["z"], "radius": 4.0})
 	var heights := range(3600).map(func(i: int) -> int: return 150 + i % 60)
 	var ground := {"size": 60, "cell": 2.0, "heights": heights, "trodden": [], "water": []}
-	_model.apply("ground", ground, 0)
 	_places([FIRE])
+	_model.apply("ground", ground, 0)  # the island comes first, as the sim sends it
 	_at("08:00", 99)
 	var without := _beach()
 	_places([FIRE, WRECK])
