@@ -102,6 +102,12 @@ func test_the_same_idea_under_another_name_backs_the_one_that_is_there() -> void
 	assert_eq(_open().size(), 2)
 
 
+func test_one_word_in_common_is_not_the_same_idea() -> void:
+	assert_false(IdeaWords.is_same("Stone bridge", "Stone path"))
+	assert_false(IdeaWords.is_same("The new one", "A bigger one for us all"))
+	assert_true(IdeaWords.is_same("A tall stone tower", "Tall tower of stone"))
+
+
 func test_an_idea_grows_out_of_something_that_is_there() -> void:
 	_think(_idea("A tall lookout"), "field")
 	var shown: Dictionary = _world.requests.describe(_world)[0]

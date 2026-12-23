@@ -14,7 +14,7 @@ const ENOUGH := 2
 ## Words that say nothing about what an idea is, for comparing two titles.
 const SMALL := ["a", "an", "the", "of", "for", "to", "and", "in", "on", "by", "with", "our", "new"]
 const SMALLER := ["better", "bigger", "small", "large", "shared", "communal", "village", "area"]
-## Two titles are the same idea when they share so much of the words that matter.
+## Two titles are the same idea when they share more than this much of the words that matter.
 const SAME := 0.5
 
 
@@ -51,7 +51,7 @@ static func is_same(title: String, other: String) -> bool:
 	var here := _words_that_matter(title)
 	var there := _words_that_matter(other)
 	var both := here.filter(func(word: String) -> bool: return word in there)
-	return not both.is_empty() and both.size() >= SAME * maxi(here.size(), there.size())
+	return both.size() > SAME * maxi(here.size(), there.size())
 
 
 static func _words_that_matter(title: String) -> Array:
