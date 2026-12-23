@@ -39,6 +39,22 @@ def request(*lines, name="tr-1", **more) -> dict:
     }
 
 
+def test_they_are_told_who_lives_here_and_make_nobody_up():
+    asked = request()
+    asked["villager"]["kin"] = [{"villager_id": "tom", "name": "Tom Holt", "relation": "partner"}]
+    asked["others"] = [
+        {"id": "tom", "name": "Tom Holt", "traits": {}, "relationship": 0.7, "age": 31, "trade": "fisher"},
+        {"id": "hanne", "name": "Hanne Fenn", "traits": {}, "relationship": -0.4, "age": 62, "feud": True},
+    ]
+    head = chat.build_head(asked, [], None)
+    assert "- Tom Holt, 31, fisher: your partner, you are close friends\n" in head
+    assert "- Hanne Fenn, 62: you don't like each other, and your families are feuding\n" in head
+    assert "Never make anybody up." in head
+    assert "hardly know" not in head
+    asked["others"] *= 6
+    assert "A few more live here whom you hardly know." in chat.build_head(asked, [], None)
+
+
 def plan(name: str) -> dict:
     plan = request(name=name)
     del plan["chat"]

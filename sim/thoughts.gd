@@ -7,6 +7,7 @@ const BrainLink := preload("res://brain_link.gd")
 const Families := preload("res://families.gd")
 const Habits := preload("res://habits.gd")
 const Items := preload("res://items.gd")
+const Jobs := preload("res://jobs.gd")
 const Messages := preload("res://client_messages.gd")
 const Villager := preload("res://villager.gd")
 const World := preload("res://world.gd")
@@ -63,6 +64,7 @@ func can_ask() -> bool:
 ## An answer in a chat with the god, or with `ended` what it was about. As ask(), without a menu.
 func ask_in_chat(world: World, villager: Villager, chat: Dictionary, on_answer: Callable) -> bool:
 	var body := {"villager": _describe(villager, world), "chat": chat}
+	_add_neighbours(body, villager, world)
 	return ask_about_village(world, {"kind": "chat"}, on_answer, body)
 
 
@@ -71,7 +73,31 @@ func ask_for_letter(
 	world: World, villager: Villager, letter: Dictionary, on_answer: Callable
 ) -> bool:
 	var body := {"villager": _describe(villager, world), "letter": letter}
+	_add_neighbours(body, villager, world)
 	return ask_about_village(world, {"kind": "letter"}, on_answer, body)
+
+
+## Who lives here, so that they never have to make anybody up (#641): the family first, then those
+## they feel most strongly about.
+func _add_neighbours(body: Dictionary, villager: Villager, world: World) -> void:
+	var kin: Array = Families.kin(villager, world).map(
+		func(one: Dictionary) -> String: return one["villager_id"]
+	)
+	var family := []
+	var others := []
+	for other: Villager in world.entities_of("villager"):
+		if other != villager:
+			(family if other.id in kin else others).append(other)
+	var ranked := _by_feeling(family, villager, world) + _by_feeling(others, villager, world)
+	var found := []
+	for other: Villager in ranked.slice(0, MAX_OTHERS):
+		var described := _describe_other(other, villager, world, false)
+		described["age"] = floori(other.age)
+		if Jobs.exists(other.trade):
+			described["trade"] = Jobs.label(other.trade)
+		found.append(described)
+	if not found.is_empty():
+		body["others"] = found
 
 
 ## As ask(), for a thought that's nobody's in particular.
@@ -174,12 +200,17 @@ func _describe(villager: Villager, world: World) -> Dictionary:
 func _most_important(others: Array, villager: Villager, world: World) -> Array:
 	if others.size() <= MAX_OTHERS:
 		return others
+	return _by_feeling(others, villager, world).slice(0, MAX_OTHERS)
+
+
+## Those they feel most strongly about first, whether they like them or not.
+func _by_feeling(others: Array, villager: Villager, world: World) -> Array:
 	var ranked := others.map(
 		func(other: Villager) -> Array:
 			return [-absf(world.relationships.score(villager, other)), other.id, other]
 	)
 	ranked.sort_custom(func(a: Array, b: Array) -> bool: return a.slice(0, 2) < b.slice(0, 2))
-	return ranked.slice(0, MAX_OTHERS).map(func(row: Array) -> Villager: return row[2])
+	return ranked.map(func(row: Array) -> Villager: return row[2])
 
 
 func _describe_other(

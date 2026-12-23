@@ -20,6 +20,8 @@ TEMPLATE = thoughts.template("chat_prompt.txt")
 ABOUT_YOU = thoughts.template("about_you.txt")
 
 MAX_SAYS = 240
+# The sim never lists more people than this, so there may be others.
+MANY = 12
 MAX_ABOUT = 120
 MAX_TOKENS = 120
 TONES = ("warm", "neutral", "tense")
@@ -174,9 +176,30 @@ def about_you(request: dict, doing: str, memories: list[str], reflection: str | 
         weather=f"- Weather: {situation['weather']}\n" if "weather" in situation else "",
         place=villager["place"],
         doing=doing,
+        others=_others(request),
         memories=f"\n## What you remember, newest first\n\n{remembered}" if memories else "",
         reflection=f"\n## What you thought at the end of an earlier day\n\n{reflection}\n" if reflection else "",
     )
+
+
+def _others(request: dict) -> str:
+    """Who lives here, as they see them. Without it the model makes up a neighbor when it's asked for one."""
+    others = request.get("others", [])
+    if not others:
+        return ""
+    relations = {one["villager_id"]: one["relation"] for one in request["villager"].get("kin", [])}
+    told = ""
+    for other in others:
+        about = [other["name"]]
+        if "age" in other:
+            about.append(str(other["age"]))
+        if "trade" in other:
+            about.append(other["trade"])
+        theirs = f"your {relations[other['id']]}, " if other["id"] in relations else ""
+        feud = ", and your families are feuding" if other.get("feud") else ""
+        told += f"- {', '.join(about)}: {theirs}you {thoughts.feeling(other['relationship'])}{feud}\n"
+    more = "- A few more live here whom you hardly know. You don't name them.\n" if len(others) >= MANY else ""
+    return f"\n## The people who live here\n\n{told}{more}"
 
 
 def _talk(lines: list[dict], name: str, has_ended: bool) -> str:

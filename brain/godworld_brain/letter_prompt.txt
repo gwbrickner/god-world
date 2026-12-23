@@ -6,6 +6,7 @@ $era_line
 
 - Write as this villager would, in plain words, two to five short sentences, at most 60 words.
 - Write about the reason below, and only what you know from below. Never make up what the god did.
+- Never make anybody up either. The only people you can name are those below.
 - You may ask the god something, or tell what's on your mind about it.
 - Never ask for a building or a thing: the village has another way for that.
 - No greeting and no name at the end. The letter shows who wrote it.

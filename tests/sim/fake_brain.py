@@ -27,6 +27,10 @@ async def main() -> None:
             print(json.dumps(message), flush=True)
             if message["type"] == "god_command":
                 await sim.send(json.dumps(plan(message["body"])))
+            if message["type"] == "thought_request" and message["body"]["trigger"]["kind"] == "chat":
+                for one in talk_in_parts(message["body"]):
+                    await sim.send(json.dumps(one))
+                    await asyncio.sleep(0.3)
             if message["type"] == "mind_request":
                 await sim.send(json.dumps(mind(message["body"])))
             if message["type"] == "command_confirm" and message["body"]["confirmed"]:
@@ -41,6 +45,18 @@ async def main() -> None:
 def plan(command: dict) -> dict:
     body = {"re": command["command_id"], "summary": "All 8 villagers walk to the well", "orders": [ORDER]}
     return {"v": 1, "type": "command_plan", "id": "brain-1", "tick": 0, "body": body}
+
+
+def talk_in_parts(request: dict) -> list[dict]:
+    """What they say so far, twice, and then the whole of it. A talk that's over gets what it was about."""
+    re, who = request["request_id"], request["villager"]["id"]
+    if request["chat"].get("ended"):
+        parts, chat = [], {"about": "the well", "tone": "neutral"}
+    else:
+        parts, chat = ["The well", "The well is"], {"says": "The well is fine.", "asks": False}
+    messages = [("chat_part", {"re": re, "villager_id": who, "so_far": part}) for part in parts]
+    messages.append(("action_response", {"re": re, "status": "ok", "chat": chat}))
+    return [{"v": 1, "type": t, "id": f"brain-4{i}", "tick": 0, "body": b} for i, (t, b) in enumerate(messages)]
 
 
 def mind(request: dict) -> dict:
