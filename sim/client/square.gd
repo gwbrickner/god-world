@@ -45,6 +45,9 @@ const GROUPS := [
 		["buttercups", "", -0.7, 0.4, 10.0, 1.1],
 	],
 ]
+## With so many houses each of them comes. People who have just been shipwrecked have next to
+## nothing.
+const HOMES_FOR: Array[int] = [1, 1, 0, 2, 3, 1]
 ## How far from the well they can be, in metres. The well needs room itself.
 const NEAREST := 4.6
 const FARTHEST := 11.0
@@ -54,6 +57,7 @@ const TOGETHER := 2
 ## In a big village some find no gap. Then small ones come again, until there are so many things.
 const AGAIN: Array[int] = [1, 5, 2, 5, 1]
 const ENOUGH := 14
+const BIG_FROM := 4
 ## Half as wide as people need on their way.
 const WAY := 0.6
 ## Things of two groups keep this far from each other, so that one can walk around them.
@@ -64,14 +68,17 @@ const APART := 1.2
 ## numbers of the things that have room]. `ways` is where people go from there, and `is_free`
 ## says whether a Rect2, also seen from the well, has nothing built in it. With many houses the
 ## gaps are narrow, so each thing is looked at by itself.
-static func lay_out(world: String, ways: Array[Vector2], is_free: Callable) -> Array:
+static func lay_out(world: String, ways: Array[Vector2], is_free: Callable, homes := 9) -> Array:
 	var found := []
 	var taken := []  # [place, room] of every thing
 	var numbers: Array = range(GROUPS.size()) + AGAIN
 	for turn_number in numbers.size():
 		var number: int = numbers[turn_number]
-		if turn_number >= GROUPS.size() and taken.size() >= ENOUGH:
+		var is_full := taken.size() >= ENOUGH or homes < BIG_FROM
+		if turn_number >= GROUPS.size() and is_full:
 			break
+		if homes < HOMES_FOR[number]:
+			continue
 		var random := RandomNumberGenerator.new()
 		random.seed = ("square %s %d" % [world, turn_number]).hash()
 		var best := []
