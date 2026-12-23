@@ -8,7 +8,7 @@ on:
     # edited: re-check the PR title and body. labeled/unlabeled: the `hold` gate.
     types: [opened, synchronize, reopened, edited, labeled, unlabeled]
   push:
-    branches: [main]
+    branches: [main, stable]  # stable: what Graeson plays (decision 0065)
 
 permissions:
   contents: read
@@ -258,7 +258,7 @@ jobs:
   # anyone can download without signing in (decision 0038). Never on pull requests.
   publish:
     needs: ci
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.ci.result == 'success'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/stable' && needs.ci.result == 'success'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -284,5 +284,5 @@ jobs:
           gh release delete latest --repo "$REPO" --cleanup-tag --yes || true
           gh release create latest --repo "$REPO" --prerelease --target "$GITHUB_SHA" \
             --title "Latest build ($short)" \
-            --notes "The Windows client from main at $short, built by CI. The launcher fetches it." \
+            --notes "The Windows client from stable at $short, built by CI. The launcher fetches it." \
             god-world-windows.zip version.txt

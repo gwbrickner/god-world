@@ -9,6 +9,7 @@ const Orders := preload("res://orders.gd")
 const Place := preload("res://place.gd")
 const SaveStore := preload("res://save_store.gd")
 const Villager := preload("res://villager.gd")
+const Work := preload("res://work.gd")
 const World := preload("res://world.gd")
 
 const DIR := "user://gut_work_saves"
@@ -17,6 +18,8 @@ const DIR := "user://gut_work_saves"
 const START := 2 * 60
 const MEAL := 6 * 60
 const END := 10 * 60
+## The last of them to begin, 9 minutes late.
+const BEGUN := START + 9
 const DAY := 1440
 
 var _world: World
@@ -71,11 +74,12 @@ func _ids(villagers: Array) -> Array:
 func test_adults_work_from_eight_to_four() -> void:
 	_run_well_to(START - 1)
 	assert_eq(_workers(), [])
-	_run_well_to(START)
+	_run_well_to(START + Work.late_by(_tom))
+	assert_string_contains(Messages.activity_text(_tom, _world), "going to the ")
+	_run_well_to(BEGUN)
 	assert_eq(
 		_ids(_workers()), ["ana", "jory", "lise", "mira", "oskar", "tom"], "not a child or an elder"
 	)
-	assert_string_contains(Messages.activity_text(_tom, _world), "going to the ")
 	_run_well_to(END - 1)
 	assert_eq(_workers().size(), 6)
 	_run_well_to(END + 20)
@@ -98,8 +102,28 @@ func test_they_all_go_and_eat_at_noon_and_then_work_on() -> void:
 	assert_gt(_tom.needs["hunger"], 80.0)
 
 
+func test_they_begin_work_up_to_nine_minutes_late_by_their_id_every_day() -> void:
+	var late := {}
+	for villager: Villager in _world.entities_of("villager"):
+		late[villager.id] = Work.late_by(villager)
+	assert_eq(late.values().all(func(minutes: int) -> bool: return minutes in range(10)), true)
+	assert_gt(late.values().filter(func(minutes: int) -> bool: return minutes > 0).size(), 0)
+	var began := {}
+	for day in 2:
+		for minute in range(START - 1, START + 10):
+			_run_well_to(day * DAY + minute)
+			for villager: Villager in _workers():
+				if villager.id not in began.get(day, {}):
+					began[day] = began.get(day, {})
+					began[day][villager.id] = minute - START
+	for id: String in began[0]:
+		assert_eq(began[0][id], late[id], "%s begins by their id" % id)
+	assert_eq(began[1], began[0], "the same the next day")
+	assert_eq(began[0].size(), 6)
+
+
 func test_the_lowest_stock_first_and_not_everyone_for_the_same() -> void:
-	_run_well_to(START)
+	_run_well_to(BEGUN)
 	var targets := {}
 	for villager: Villager in _gatherers():
 		targets[_world.entities[villager.task["target"]].resource["item"]] = true
@@ -111,7 +135,7 @@ func test_the_lowest_stock_first_and_not_everyone_for_the_same() -> void:
 		stock[item] = 1000
 	for villager: Villager in _world.entities_of("villager"):
 		villager.trade = "gatherer"
-	_run_well_to(START)
+	_run_well_to(BEGUN)
 	for villager: Villager in _gatherers():
 		assert_eq(villager.task["target"], "reed_bed", "fibre is what's missing")
 
@@ -120,7 +144,7 @@ func test_what_the_village_has_plenty_of_is_still_gathered() -> void:
 	var stock: Dictionary = _world.entities["food_store"].stock
 	for item: String in ["food", "wood", "stone", "clay", "fibre"]:
 		stock[item] = 1000
-	_run_well_to(START)
+	_run_well_to(BEGUN)
 	assert_eq(_workers().size(), 6)
 
 

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Update the staging world to the latest main and restart it.
+# Update the staging world to the latest `stable` and restart it. That's the version Graeson
+# plays: a commit of main that lead has chosen (set-stable.sh, decision 0065).
 #
 #   infra/deploy-staging.sh [--dry-run]
 #
@@ -13,6 +14,7 @@ BRAIN=godworld-brain.service # the world dials it; started first
 PANEL=godworld-panel.service
 STAGING="$HOME/godworld-staging"
 REPO="$STAGING/repo"
+BRANCH="${GODWORLD_STAGING_BRANCH:-stable}"
 UNIT_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
 
 fail() { echo "deploy-staging: $*" >&2; exit 1; }
@@ -29,18 +31,18 @@ esac
 
 if [ -d "$REPO/.git" ]; then
   [ -z "$(git -C "$REPO" status --porcelain)" ] || fail "$REPO has local changes; not deploying"
-  [ "$(git -C "$REPO" branch --show-current)" = main ] || fail "$REPO isn't on main; not deploying"
-  run git -C "$REPO" fetch --quiet origin main
-  # Fast-forward only: stops if the checkout has commits that main doesn't.
-  git -C "$REPO" merge-base --is-ancestor HEAD origin/main || fail "$REPO has commits that main doesn't; not deploying"
+  [ "$(git -C "$REPO" branch --show-current)" = "$BRANCH" ] || fail "$REPO isn't on $BRANCH; not deploying"
+  run git -C "$REPO" fetch --quiet origin "$BRANCH"
+  # Fast-forward only: stops if the checkout has commits that the branch doesn't.
+  git -C "$REPO" merge-base --is-ancestor HEAD "origin/$BRANCH" || fail "$REPO has commits that $BRANCH doesn't; not deploying"
   # The new version may change the save format, which older ones can't read. Made
   # before the checkout moves, so that a deploy without a backup is tried again.
   run "$(dirname "$0")/backup-staging.sh" pre-deploy
-  run git -C "$REPO" merge --quiet --ff-only origin/main
+  run git -C "$REPO" merge --quiet --ff-only "origin/$BRANCH"
 else
   source_url="$(git -C "$(dirname "$0")" remote get-url origin)"
   run mkdir -p "$STAGING"
-  run git clone --quiet --branch main "$source_url" "$REPO"
+  run git clone --quiet --branch "$BRANCH" "$source_url" "$REPO"
 fi
 
 run mkdir -p "$STAGING/saves" "$STAGING/memory" "$STAGING/thoughts" "$UNIT_DIR"

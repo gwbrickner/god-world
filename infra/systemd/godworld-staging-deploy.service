@@ -1,7 +1,7 @@
 # Deploys main to the staging world if it has moved. Started by
 # godworld-staging-deploy.timer; see infra/README.md.
 [Unit]
-Description=Deploy main to the god-world staging world
+Description=Deploy stable to the god-world staging world
 
 [Service]
 Type=oneshot

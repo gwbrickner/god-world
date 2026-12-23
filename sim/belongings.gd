@@ -74,9 +74,12 @@ func _fill(house: Place, world: RefCounted) -> void:
 	)
 	var most := mini(people.size() * int(_rules["home_per_person"]), int(_rules["home_most"]))
 	for item: String in Items.foods():
-		var count: int = most - house.stock.get(item, 0)
+		# Bread and baskets together are no more than that.
+		var count := most
+		for food: String in Items.foods():
+			count -= house.stock.get(food, 0)
 		if count <= 0:
-			continue
+			return
 		var store := Light.nearest_with(house, item, count, world)
 		if store != null:
 			world.stores.bring(house, store, item, count, world)

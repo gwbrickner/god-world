@@ -255,8 +255,8 @@ def test_tech_era_and_jobs_must_exist(repo):
 def test_requires_tech_must_be_a_tech_once_techs_exist(repo):
     content, schemas = repo
     tech(content, "writing", [])
-    (content / "techs/milling.json").unlink(missing_ok=True)  # the real tree has it since #309
-    assert any("requires_tech 'milling'" in e for e in validate(content, schemas))
+    (content / "techs/baking.json").unlink(missing_ok=True)  # the real tree has it since #309, and the bakery needs it
+    assert any("requires_tech 'baking'" in e for e in validate(content, schemas))
 
 
 def test_era_next_must_exist(repo):

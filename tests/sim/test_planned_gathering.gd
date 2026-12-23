@@ -6,6 +6,7 @@ const Goals := preload("res://goals.gd")
 const Messages := preload("res://client_messages.gd")
 const NewWorld := preload("res://new_world.gd")
 const Villager := preload("res://villager.gd")
+const Work := preload("res://work.gd")
 const World := preload("res://world.gd")
 
 const DAY := 1440
@@ -107,6 +108,14 @@ func test_work_comes_first() -> void:
 	_plan(_world, "tom", [{"action": "gather", "target": "reed_bed"}])
 	var tom: Villager = _world.entities["tom"]
 	_step_until(func() -> bool: return _world.calendar.minute_of_day(_world.tick) == 8 * 60)
+	# Until his own first minute he only ends the walk that he's on, and starts nothing new.
+	var was_going := tom.destination
+	var begins := 8 * 60 + Work.late_by(tom)
+	while _world.calendar.minute_of_day(_world.tick) < begins:
+		assert_has([was_going, ""], tom.destination)
+		var gathers := tom.goals.any(func(goal: Dictionary) -> bool: return "work_until" in goal)
+		assert_false(gathers, "he doesn't begin to gather either")
+		_step(_world)
 	assert_eq(tom.activity, "work")
 
 

@@ -353,7 +353,7 @@ func make_way(world: RefCounted) -> void:
 	settle(world)
 	var places: Array = world.entities_of("place")
 	var goal: Vector2 = world.spots_at(places[0].id)[0]
-	if not world.can_stand_on(position) or world.find_path(position, goal).is_empty():
+	if not world.can_stand_on(position) or not world.has_path(position, goal):
 		var is_at_place: bool = not is_walking() and place in world.entities
 		var ids: Array = [place] if is_at_place else places.map(_id_of)
 		position = world.free_spot_near(ids, self, goal)

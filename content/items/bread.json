@@ -1,0 +1,8 @@
+{
+  "id": "bread",
+  "label": "loaf of bread",
+  "plural": "loaves of bread",
+  "carry": 5,
+  "food": 40,
+  "spoil_factor": 0.4
+}
