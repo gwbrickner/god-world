@@ -382,6 +382,10 @@ func _on_power_result(body: Dictionary) -> void:
 		power_menu.say(body["text"])
 	if not body["done"]:
 		return
+	if "at" in wish:
+		view.react_to(model.on_ground(Vector2(wish["at"]["x"], wish["at"]["z"])))
+	elif "target" in wish:
+		view.react_to(view.room_of(wish["target"]).position)
 	if wish.get("was_ill", false):
 		view.heal(wish["target"])
 	elif _is_over_the_sky(wish):
