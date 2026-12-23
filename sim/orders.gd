@@ -281,7 +281,7 @@ func _rule_on_building(order: Dictionary, world: RefCounted) -> void:
 			villager.considering = {}
 	var site: Place = world.entities[order["target"]]
 	world.self_build.stop(site.building, world)
-	world.mistakes.stopped(site, Construction.share_done(site), world)
+	world.mistakes.stopped(site, Construction.progress(site), world)
 	var askers: Array = site.project.get("askers", [])
 	if askers.is_empty():
 		var line := "Work on the %s was stopped" % site.label

@@ -75,6 +75,7 @@ const Punishments := preload("res://punishments.gd")
 const LanternBoats := preload("res://lantern_boats.gd")
 const Letters := preload("res://letters.gd")
 const Planting := preload("res://planting.gd")
+const Rebuilding := preload("res://rebuilding.gd")
 const Terraform := preload("res://terraform.gd")
 const Powers := preload("res://powers.gd")
 const Mistakes := preload("res://mistakes.gd")
@@ -152,6 +153,7 @@ var deaths: Deaths
 var courting: Courting
 var births: Births
 var farming: Farming
+var rebuilding: Rebuilding
 var self_build: SelfBuild
 var techs: Techs
 var eras := Eras.new()
@@ -247,6 +249,7 @@ func _init(config: Dictionary) -> void:
 	courting = Courting.new(config)
 	births = Births.new(config)
 	farming = Farming.new(config)
+	rebuilding = Rebuilding.new(config)
 	self_build = SelfBuild.new(config)
 	techs = Techs.new(config)
 	overuse = Overuse.new(config)
@@ -336,6 +339,7 @@ func step() -> void:
 	geese.step(self)
 	overuse.step(self)
 	self_build.step(self)
+	rebuilding.step(self)
 	requests.step(self)
 	light.step(self)
 	water.step(self)

@@ -189,6 +189,7 @@ STAGES = ["foundation", "walls", "roof"]
 LATER = {
     "renaissance": {
         "house": "house_tiled",
+        "house_age": "house_tiled_age",
         "grand_house": "grand_house",
         "print_shop": "print_shop",
         "school": "school",
@@ -255,8 +256,11 @@ def index() -> dict[str, dict[str, dict]]:
         eras.setdefault(content.get("era", FIRST_ERA), {})[name] = entry
     for era, looks in LATER.items():
         for name, model in looks.items():
-            stages = things.get(name, {}).get("stages", STAGES)
-            eras.setdefault(era, {})[name] = {"files": variants(model), "stages": stages}
+            if name in OTHERS:
+                shape = {"states": about[model]["states"]}
+            else:
+                shape = {"stages": things.get(name, {}).get("stages", STAGES)}
+            eras.setdefault(era, {})[name] = {"files": variants(model), **shape}
     return eras
 
 

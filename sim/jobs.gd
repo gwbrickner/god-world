@@ -288,7 +288,7 @@ func scholars_wanted(world: RefCounted) -> int:
 ## to work with: until then, whoever gets that is worth more at their own work (#372).
 func _builders_needed(workers: Array, world: RefCounted) -> int:
 	var places := 0
-	for site: Place in Construction.sites(world):
+	for site: Place in Construction.sites(world, true):
 		if Construction.has_material(site, world):
 			places += int(Construction.kind(site.building)["workers"])
 	return mini(places, int(workers.size() * _max_builder_share))
