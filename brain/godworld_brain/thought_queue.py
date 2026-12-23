@@ -21,6 +21,9 @@ log = logging.getLogger(__name__)
 # Trigger kinds, the most important first (docs/contracts/sim-brain.md).
 PRIORITY = ("command", "emergency", "event", "morning_plan", "meeting", "evening_reflection", "idea")
 
+# No thought of anybody's: work for the model when nothing else waits. It isn't in the stats.
+WHEN_IDLE = "when idle"
+
 # Kinds that wait in line with another. Someone is waiting for a recap, but nobody for the news.
 AS_IMPORTANT_AS = {
     "recap": "command",
@@ -115,6 +118,15 @@ class ThoughtQueue:
             self.stats.add("dropped", kind=least.kind)
             await least.drop()
 
+    def put_when_idle(self, work: Callable[[], Awaitable[str]]) -> None:
+        """Queues something for the model that everything else goes before."""
+
+        async def drop() -> None:
+            pass
+
+        self._waiting.append(_Job(len(PRIORITY), next(self._numbers), work, drop, WHEN_IDLE))
+        self._has_work.set()
+
     def clear(self) -> None:
         """Drops everything that's waiting, with nobody left to tell."""
         for job in self._waiting:
@@ -168,7 +180,8 @@ class ThoughtQueue:
             if thinking.cancelled():
                 self._waiting.append(first)  # its number is still the old one
                 continue
-            self.stats.add(thinking.result(), self._clock() - started)
+            if first.kind != WHEN_IDLE:
+                self.stats.add(thinking.result(), self._clock() - started)
 
     async def _think(self, request: dict, minds: Minds) -> str:
         try:

@@ -68,6 +68,11 @@ class LLM(ABC):
             await on_text(reply.raw)
         return reply
 
+    async def read_ahead(self, beginning: str) -> bool:
+        """Reads what later prompts begin with, so that those are faster. Only worth something with a real server, which
+        keeps such a beginning, also when it thinks about something else in between."""
+        return True
+
 
 class LlamaServer(LLM):
     """llama.cpp's llama-server. One request at a time, since it runs on the CPU."""
@@ -104,6 +109,11 @@ class LlamaServer(LLM):
         max_tokens: int = MAX_TOKENS,
     ) -> Reply:
         return await self._take_turn(messages, schema, max_tokens, False, on_text)
+
+    async def read_ahead(self, beginning: str) -> bool:
+        schema = {"type": "object", "properties": {"ok": {"const": True}}, "required": ["ok"]}
+        reply = await self.ask([{"role": "user", "content": beginning}], schema, 16, can_wait=True)
+        return not isinstance(reply.answer, Failure)
 
     async def _take_turn(
         self,

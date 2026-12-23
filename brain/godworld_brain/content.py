@@ -63,6 +63,17 @@ def load_orders() -> dict[str, Order]:
     return {o["id"]: Order(o["label"], o["can_wait"], o.get("readback", {}), o["target"]) for o in orders}
 
 
+def load_powers() -> list[dict]:
+    """What the god can do himself, as in a god_command, without what it can be done to right now."""
+    powers = [json.loads(path.read_text()) for path in sorted((CONTENT / "powers").glob("*.json"))]
+    fields = ("id", "label", "line", "needs", "dangerous", "asks")
+    return [
+        {name: power[name] for name in fields if name in power}
+        | ({"count": int(next(iter(power["gives"].values())))} if "gives" in power else {})
+        for power in powers
+    ]
+
+
 def load_start_minute() -> int:
     """The minute of the day at tick 0."""
     return json.loads((CONTENT / "config/world.json").read_text())["start_minute_of_day"]
