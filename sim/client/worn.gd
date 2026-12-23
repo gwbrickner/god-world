@@ -26,7 +26,8 @@ var _trees: Array[Vector2] = []
 
 
 func apply(body: Dictionary) -> void:
-	if "trodden" in body:
+	var is_other := "trodden" in body
+	if is_other:
 		_size = int(body["size"])
 		_cell = body["cell"]
 		_trodden.resize(_size * _size)
@@ -34,9 +35,12 @@ func apply(body: Dictionary) -> void:
 		for i: int in body["trodden"].size():
 			_trodden[i] = int(body["trodden"][i])
 	for one: Array in body.get("changed", []):
-		if int(one[0]) < _trodden.size():
-			_trodden[int(one[0])] = int(one[2])
-	version += 1
+		var i := int(one[0])
+		if i < _trodden.size() and _trodden[i] != int(one[2]):
+			_trodden[i] = int(one[2])
+			is_other = true
+	if is_other:  # only the heights are no reason to mark the paths again
+		version += 1
 
 
 func clear() -> void:

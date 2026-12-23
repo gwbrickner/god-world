@@ -9,6 +9,8 @@ const Daylight := preload("res://client/daylight.gd")
 const Forest := preload("res://client/forest.gd")
 const FlyCamera := preload("res://client/fly_camera.gd")
 const Gifts := preload("res://client/gifts.gd")
+const GodLooks := preload("res://client/god_looks.gd")
+const Growing := preload("res://client/look/growing.gd")
 const Hills := preload("res://client/hills.gd")
 const ModelLibrary := preload("res://client/model_library.gd")
 const Names := preload("res://client/names.gd")
@@ -32,6 +34,8 @@ const STONE := Color("b8b8b0")
 ## How far he can point, and in what steps it's looked for, in metres.
 const POINTS_TO := 500.0
 const POINTS_STEP := 0.6
+## What's at least this high hides what lies behind it.
+const HIDES_FROM := 1.6
 const GRAVE := Vector3(0.6, ViewModel.GRAVE_HEIGHT, 0.2)
 
 ## How far away shadows are drawn, in metres, for a camera at these two heights.
@@ -72,6 +76,8 @@ var bodies: Dictionary[String, Node3D]:
 var aim := PowerAim.new()
 var gifts := Gifts.new()
 
+var _god_looks := GodLooks.new()
+
 var _crowd: Crowd
 var _daylight: Daylight
 var _plants: Plants
@@ -81,11 +87,14 @@ var _model: ViewModel
 var _camera := FlyCamera.new()
 var _library := ModelLibrary.new()
 var _ground: MeshInstance3D
+var _land: ImageTexture  # the heights, for the shaders
 var _alive: Alive
 var _drawn_places := {}  # place id -> its entry in world_static
 var _drawn_static_version := 0
+var _built_visit := -1
 var _drawn_snapshot_version := 0
 var _drawn_hills_version := 0
+var _drawn_settled := 0
 var _drawn_worn_version := -1
 var _drawn_projects := []
 var _drawn_graves := []
@@ -99,13 +108,14 @@ func _init(model: ViewModel) -> void:
 	_daylight.changed.connect(_on_light_changed)
 	_alive = Alive.new(model.hills)
 	_alive.use_library(_library)
+	_god_looks.use_library(_library)
 	_plants = Plants.new(model.hills)
 	_plants.settled.connect(func() -> void: _alive.settle(_plants))
 	_plants.trees_changed.connect(func() -> void: _drawn_worn_version = -1)
 
 
 func _ready() -> void:
-	for node: Node in [aim, gifts, _daylight, _plants, _camera, _crowd, _alive]:
+	for node: Node in [aim, gifts, _god_looks, _daylight, _plants, _camera, _crowd, _alive]:
 		add_child(node)
 
 
@@ -124,6 +134,8 @@ func _process(delta: float) -> void:
 		for shapes: Dictionary in [place_shapes, project_shapes, grave_shapes]:
 			for shape: Node3D in shapes.values():
 				_stand_on_ground(shape)
+	elif _model.hills.go(delta) or _drawn_settled != _model.hills.settled:  # at once in fast speed
+		_follow_land()
 	if _drawn_projects != _model.projects:
 		_drawn_projects = _model.projects
 		_draw_projects()
@@ -137,6 +149,7 @@ func _process(delta: float) -> void:
 		_show_states()
 		_show_flower_boxes()
 	gifts.show_gifts(_model, _library)
+	_god_looks.show_all(_model, _shape_of, box_of)
 	_plant()
 	_plants.follow(_camera.position)
 	fit_shadows(_daylight.sun(), _camera.position.y)
@@ -171,6 +184,7 @@ func use_models(library: ModelLibrary) -> void:
 	_crowd.use_models(library)
 	_daylight.use_materials(library.materials())
 	_alive.use_library(library)
+	_god_looks.use_library(library)
 	_drawn_hills_version = -1  # the ground has the paint of the old one
 	_planted_world = []
 	for shapes: Dictionary in [place_shapes, project_shapes, grave_shapes]:
@@ -179,6 +193,15 @@ func use_models(library: ModelLibrary) -> void:
 	_drawn_static_version = 0
 	_drawn_projects = []
 	_drawn_graves = []
+
+
+## For portraits: the kit that people are made from, or null, and the colours.
+func kit() -> ModelLibrary.People:
+	return _library.people()
+
+
+func palette() -> ModelLibrary.Materials.Palette:
+	return _library.materials().palette
 
 
 ## The villager drawn at a point on the screen, or "".
@@ -232,10 +255,13 @@ func ground_at(screen_position: Vector2) -> Vector3:
 	return Vector3.INF
 
 
+## Behind anything high, with walls or only a roof. There's plenty of open ground in the box of a
+## quarry, so what people gather at hides nothing.
 func _is_behind_a_house(from: Vector3, way: Vector3, at: Vector3) -> bool:
-	for shape: Node3D in place_shapes.values():
-		var model := shape as PlacedModel
-		if model == null or WALLS not in model.parts():
+	var shapes := place_shapes.merged(project_shapes)
+	for id: String in shapes:
+		var model := shapes[id] as PlacedModel
+		if model == null or id in _model.resources or model.size().size.y < HIDES_FROM:
 			continue
 		var hit: Variant = box_of(model).intersects_ray(from, way)
 		if hit != null and from.distance_to(hit) < from.distance_to(at):
@@ -274,11 +300,20 @@ func room_of(id: String) -> AABB:
 	return AABB(_model.on_ground(Vector2(middle.x, middle.z)), box.size)
 
 
-## The light of a blessing on somebody or on a place.
-func bless(id: String) -> void:
+## Somebody gets well. For somebody in bed indoors, the light falls on the house.
+func heal(id: String) -> void:
 	var shape := _shape_of(id)
-	if shape != null:
-		Gifts.bless(shape, room_of(id).size, _library)
+	if shape == null or _model.is_fast():
+		return
+	if shape == bodies.get(id):
+		_god_looks.heal(shape)
+	else:
+		_god_looks.bless(shape, box_of(shape))
+
+
+## The god has just used a power over the sky: the weather that comes now is his.
+func expect_his_weather() -> void:
+	_daylight.expect_his_weather()
 
 
 func _shape_of(id: String) -> Node3D:
@@ -378,21 +413,63 @@ func _build_ground() -> void:
 	else:
 		_ground = _shape(_model.hills.mesh(), GRASS, Vector3.ZERO)
 		_ground.material_override = _library.materials().ground()
+		_ground.extra_cull_margin = Forest.LAND_MOVES
 	add_child(_ground)
-	_alive.follow_coast()
+	_show_land()
 	_ring_jetties()
+
+
+## Gives the heights to every shader that stands something on the land.
+func _show_land() -> void:
+	var hills := _model.hills
+	var heights := hills.picture()
+	var points := heights.get_width()
+	_land = ImageTexture.create_from_image(heights)
+	_library.materials().show_land(_land, points, maxf(hills.reach(), 1.0))
+	RenderingServer.global_shader_parameter_set("land_map", _land)
+	var size := Vector2.ZERO if hills.is_flat() else Vector2(hills.reach(), points)
+	RenderingServer.global_shader_parameter_set("land_size", size)
+	if not hills.is_flat():
+		_alive.follow_coast(_land, points, hills.reach())
+
+
+## The land has moved a little. Its picture is all that the ground, the plants, the sea and the
+## prints need. Only what's a model of its own there has to be put on it again.
+func _follow_land() -> void:
+	var hills := _model.hills
+	_drawn_settled = hills.settled
+	_land.update(hills.picture())
+	var area := hills.moving if hills.moving.has_area() else hills.settled_at
+	for shapes: Dictionary in [place_shapes, project_shapes, grave_shapes]:
+		for shape: Node3D in shapes.values():
+			if area.has_point(Vector2(shape.position.x, shape.position.z)):
+				_stand_on_ground(shape)
+	gifts.stand(_model)
+	if hills.moving.has_area():
+		return
+	if _plants.look_for_water(area):
+		_planted = []
+	if _alive.is_at(area):
+		_alive.settle(_plants)
 
 
 ## From 0 to 1, for weaker graphics cards.
 func thin_plants(share: float) -> void:
 	_plants.thickness = share
+	if not _daylight.look.is_empty():
+		_plants.show_season(_daylight.look)
 
 
 ## By the names in effects.json, for weaker graphics cards.
 func thin_effects(less: Dictionary) -> void:
 	_library.materials().thin(less)
 	_alive.use_library(_library)
-	_planted = []  # everything that's alive needs its places again
+	_planted = []  # birds need their places again
+	_show_land()
+	_ring_jetties()
+	_alive.settle(_plants)
+	if not _daylight.look.is_empty():
+		_alive.show_light(_daylight.look, _daylight.sun().basis.z)
 
 
 ## Paths where people walk, and shade beside the walls.
@@ -476,6 +553,10 @@ func _build_places() -> void:
 			place_shapes[id] = shape
 			_stand_on_ground(shape)
 			add_child(shape)
+			# Only one that turns up now. The others were there before anybody looked.
+			if shape is Forest and _built_visit == _model.visit and not _model.is_fast():
+				shape.add_child(Growing.new(_library.materials().palette, shape.plants()))
+	_built_visit = _model.visit
 	_drawn_places = places
 	for shape: Node3D in place_shapes.values():
 		if shape is PlacedModel and not _daylight.look.is_empty():
@@ -483,6 +564,19 @@ func _build_places() -> void:
 	if not changed.is_empty() or is_new:
 		_open_bays()
 		_ring_jetties()
+
+
+static func _is_growing(shape: Node3D) -> bool:
+	return shape.get_children().any(func(child: Node) -> bool: return child is Growing)
+
+
+func _growing() -> int:
+	return (
+		place_shapes
+		. values()
+		. filter(func(shape: Node3D) -> bool: return shape is Forest and _is_growing(shape))
+		. size()
+	)
 
 
 ## Lets every model look the way its place is right now. What an older sim doesn't send stays
@@ -542,6 +636,7 @@ func _plant() -> void:
 		_model.static_version,
 		_model.hills.version,
 		_model.worn.version,
+		_growing(),
 		project_shapes.keys(),
 		grave_shapes.keys()
 	]
@@ -554,7 +649,7 @@ func _plant() -> void:
 	var busy := _model.worn.cells_above(WORN_MOST)
 	var trodden := busy.duplicate()
 	for id in place_shapes:
-		if place_shapes[id] is Forest:
+		if place_shapes[id] is Forest and not _is_growing(place_shapes[id]):  # roots come last
 			woods[id] = (place_shapes[id] as Forest).spots()
 		var model := place_shapes[id] as PlacedModel
 		if model == null:

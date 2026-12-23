@@ -5,6 +5,7 @@
 #include "paint.gdshaderinc"
 #include "world.gdshaderinc"
 #include "wind.gdshaderinc"
+#include "land.gdshaderinc"
 
 global uniform float lamps;
 global uniform float moonlit;
@@ -30,6 +31,8 @@ const float COLUMNS = 180.0;
 // 1 on people, who get a little moonlight so their faces can be found at night.
 instance uniform float person = 0.0;
 instance uniform float catches_snow = 1.0;
+// 1 on plants, which go up and down with the land they stand on.
+instance uniform float follows_land = 0.0;
 // How far it leans in a storm, per metre of height.
 instance uniform float sways = 0.0;
 // How much of a tree is still green in autumn.
@@ -115,6 +118,9 @@ void vertex() {
 	vec3 lean = vec3(0.0);
 	if (sways > 0.0) {
 		lean.xz = WIND_WAY * wind * leaning(at.xz, gust(at.xz)) * sways * abs(VERTEX.y);
+	}
+	if (follows_land > 0.0 && land_size.x > 0.0) {
+		lean.y += land_at(origin.xz) - origin.y;
 	}
 	VERTEX += transpose(mat3(MODEL_MATRIX)) * lean / dot(MODEL_MATRIX[0].xyz, MODEL_MATRIX[0].xyz);
 	up = normalize(mat3(MODEL_MATRIX) * NORMAL).y;

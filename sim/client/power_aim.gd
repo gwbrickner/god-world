@@ -7,6 +7,8 @@ const Frames := preload("res://client/look/frames.gd")
 const WARM := Color("ffd267")
 ## The ring of a gift, and the room around a person, in metres.
 const SPOT := Vector3(2.4, 5.0, 2.4)
+## Where the ring is in its picture, as a share of the way from the middle to the edge.
+const RING_AT := 0.83
 const PULSES := 2.6
 const PIXELS := 96
 ## The answer stands on paper above the spot, for so many seconds, and then fades. Where the spot
@@ -67,6 +69,16 @@ func mark(at: Vector3, room := SPOT) -> void:
 	_ring.position = at
 	_ring.size = room
 	_ring.visible = true
+
+
+## Around a spot, as far as the power goes: `reach` in metres, or 0 for one that only drops
+## something there.
+func mark_spot(at: Vector3, reach: float) -> void:
+	if reach <= 0.0:
+		mark(at)
+		return
+	var wide := reach * 2.0 / RING_AT
+	mark(at, Vector3(wide, maxf(SPOT.y, wide), wide))  # high enough for a hill in it
 
 
 func clear() -> void:

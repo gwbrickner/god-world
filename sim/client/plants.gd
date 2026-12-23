@@ -83,6 +83,8 @@ const LOW_FADES_AT := 52.0
 ## Never closer to the water's level than this.
 ## The picture of the flower drifts, in pixels to a side.
 const BLOOM_WIDE := 128
+## Plants go along with the land in the shader, so far from where the engine has them.
+const LAND_MOVES := 8.0
 const ABOVE_SEA := 0.35
 const SHORE_FROM := 0.65
 
@@ -588,7 +590,7 @@ func _mark_taken(walls: Dictionary, busy: Array[Rect2]) -> Dictionary:
 	for area: Rect2 in walls.values():
 		_mark(_taken, area)
 	for carpet in _carpets:
-		carpet.set_land(_hills, _taken, WIDE * CELL)
+		carpet.set_land(_taken, WIDE * CELL)
 	return squares
 
 
@@ -607,9 +609,30 @@ func _find_low_ground() -> void:
 		var at := (Vector2(i % WIDE, i / WIDE) + Vector2(0.5, 0.5)) * CELL - _half()
 		var out := at.length()
 		if out > _radius * SHORE_FROM:  # only bays and the beach are low
-			_low[i] = int(
-				out > _radius or _hills.height_at(at.x, at.y) < Hills.SEA_LEVEL + ABOVE_SEA
-			)
+			_low[i] = int(_is_low(at))
+
+
+func _is_low(at: Vector2) -> bool:
+	return at.length() > _radius or _hills.height_at(at.x, at.y) < Hills.SEA_LEVEL + ABOVE_SEA
+
+
+## The land has come to rest there. The plants went along by themselves, but some may stand in
+## water now, or water has become land. Returns whether that's so, and then grow() is needed.
+func look_for_water(area: Rect2) -> bool:
+	if _low.is_empty():
+		return false
+	var squares := {}
+	var low := _cell_of(area.position)
+	var high := _cell_of(area.end)
+	for row in range(maxi(low.y, 0), mini(high.y + 1, WIDE)):
+		for column in range(maxi(low.x, 0), mini(high.x + 1, WIDE)):
+			var at := (Vector2(column, row) + Vector2(0.5, 0.5)) * CELL - _half()
+			var is_low := int(_is_low(at))
+			if _low[row * WIDE + column] != is_low:
+				_low[row * WIDE + column] = is_low
+				squares[_square_of(at)] = true
+	_to_do.merge(squares)
+	return not squares.is_empty()
 
 
 static func _half() -> Vector2:
@@ -660,6 +683,8 @@ func _draw_square(square: Vector2i, plants: Array) -> void:
 			drawn.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			drawn.visibility_range_end = LOW_FADES_AT
 		drawn.set_instance_shader_parameter("lit", 0.0)
+		drawn.set_instance_shader_parameter("follows_land", 1.0)
+		drawn.extra_cull_margin = LAND_MOVES
 		drawn.set_instance_shader_parameter("sways", ModelSet.sway(kind))
 		drawn.set_instance_shader_parameter("late", LATE.get(kind, 0.0))
 		add_child(drawn)
@@ -687,6 +712,9 @@ func _draw_tree(tree: Plant) -> void:
 	var thick: float = Forest.TRUNKS[tree.kind] / Forest.TRUNK
 	var roots := ROOTS[tree.kind.length() % 2]
 	_library.model_set().place(_drawn_trees[tree], roots, Vector3.ZERO, 0.0, thick)
+	for mesh: MeshInstance3D in ModelSet.meshes(_drawn_trees[tree]):
+		mesh.set_instance_shader_parameter("follows_land", 1.0)
+		mesh.extra_cull_margin = LAND_MOVES
 
 
 func _clear_square(square: Vector2i) -> void:

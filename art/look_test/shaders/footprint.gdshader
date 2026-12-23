@@ -6,6 +6,7 @@ render_mode unshaded, blend_mul, depth_draw_never, shadows_disabled, fog_disable
 
 #include "noise.gdshaderinc"
 #include "traces.gdshaderinc"
+#include "land.gdshaderinc"
 
 // How much rain stands on the ground, as for the ground itself: in water there are no prints.
 uniform float puddles = 0.0;
@@ -13,6 +14,9 @@ uniform float puddles = 0.0;
 uniform float now = 0.0;
 // How long a print lasts.
 uniform float lasts = 90.0;
+
+// How far above the ground a print lies: LIFTS in footprints.gd.
+const float LIFTS = 0.012;
 
 varying float strength;
 varying float snowy;
@@ -24,6 +28,11 @@ void vertex() {
 	snowy = INSTANCE_CUSTOM.z;
 	VERTEX *= step(0.01, strength);
 	world_at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
+	if (land_size.x > 0.0) {  // the ground may have moved since then
+		vec2 middle = MODEL_MATRIX[3].xz;
+		float moved = land_at(middle) + LIFTS - MODEL_MATRIX[3].y;
+		VERTEX += transpose(mat3(MODEL_MATRIX)) * vec3(0.0, moved, 0.0) / dot(MODEL_MATRIX[1].xyz, MODEL_MATRIX[1].xyz);
+	}
 }
 
 // Below 0 inside: a sole and a heel.

@@ -21,8 +21,44 @@ func test_a_path_that_gets_more_worn_does_not_draw_the_ground_again() -> void:
 	var drawn := hills.version
 	hills.apply({"changed": [[1800, _ground()["heights"][1800], 90, false]]}, 60.0)
 	assert_eq(hills.version, drawn)
+	assert_eq(hills.settled, 0)
 	hills.apply({"changed": [[1800, 390, 90, false]]}, 60.0)
-	assert_eq(hills.version, drawn + 1)
+	assert_eq(hills.version, drawn, "also a new height is no reason for a new mesh")
+	assert_eq(hills.settled, 1)
+
+
+func test_a_hill_rises_softly_and_only_where_it_does() -> void:
+	var hills := Hills.new()
+	hills.apply(_ground(), 60.0)
+	var at := Vector2(1.0, 1.0)  # in the middle of cell 30 * 60 + 30
+	var from := hills.height_at(at.x, at.y)
+	var beside := hills.height_at(9.0, 1.0)
+	hills.apply({"changed": [[1830, 900, 0, false]]}, 60.0, 5.0)
+	assert_eq(hills.height_at(at.x, at.y), from, "not at once")
+	assert_true(hills.moving.has_point(at))
+	assert_lt(hills.moving.get_area(), 40.0)
+	var last := from
+	for i in 5:
+		assert_true(hills.go(1.0))
+		assert_almost_eq(hills.height_at(at.x, at.y) - last, (9.0 - from) / 5.0, 0.01)
+		last = hills.height_at(at.x, at.y)
+	assert_almost_eq(last, 9.0, 0.001)
+	assert_eq(hills.height_at(9.0, 1.0), beside)
+	assert_false(hills.go(1.0), "it rests")
+	assert_eq(hills.settled, 1)
+
+
+func test_new_heights_on_the_way_go_on_from_there() -> void:
+	var hills := Hills.new()
+	hills.apply(_ground(), 60.0)
+	hills.apply({"changed": [[1830, 900, 0, false]]}, 60.0, 5.0)
+	hills.go(2.5)
+	var half := hills.height_at(1.0, 1.0)
+	hills.apply({"changed": [[1830, 1000, 0, false], [1831, 1000, 0, false]]}, 60.0, 5.0)
+	assert_eq(hills.height_at(1.0, 1.0), half, "no jump")
+	hills.go(5.0)
+	assert_almost_eq(hills.height_at(1.0, 1.0), 10.0, 0.001)
+	assert_almost_eq(hills.height_at(3.0, 1.0), 10.0, 0.001)
 
 
 ## How far out the ground dips under the sea, that way.
