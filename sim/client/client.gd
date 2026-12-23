@@ -11,6 +11,7 @@ const Graphics := preload("res://client/graphics.gd")
 const Inspector := preload("res://client/inspector.gd")
 const IslandView := preload("res://client/island_view.gd")
 const People := preload("res://client/people.gd")
+const NewsSign := preload("res://client/news_sign.gd")
 const PhotoMode := preload("res://client/photo_mode.gd")
 const Portraits := preload("res://client/portraits.gd")
 const PowerMenu := preload("res://client/power_menu.gd")
@@ -67,6 +68,7 @@ var command_box := CommandBox.new()
 var village_column := VillageColumn.new()
 var chronicle := ChronicleWindow.new()
 var recap_box := RecapBox.new()
+var news_sign := NewsSign.new()
 var power_menu := PowerMenu.new()
 var view := IslandView.new(model)
 var photo := PhotoMode.new(model)
@@ -110,6 +112,7 @@ func _init(address := "", settings_path := SETTINGS_PATH) -> void:
 	village_column.village.people.chosen.connect(_on_person_listed)
 	village_column.village.people.followed.connect(_on_listed_followed)
 	inspector.person_chosen.connect(select)
+	news_sign.clicked.connect(_on_news_clicked)
 	inspector.close.pressed.connect(_on_card_closed)
 	inspector.chat.wanted.connect(_talk.bind("start"))
 	inspector.chat.left.connect(_on_talk_left)
@@ -155,6 +158,8 @@ func _process(delta: float) -> void:
 	inspector.show_villager(model)
 	chronicle.show_chronicle(model)
 	recap_box.show_recap(model)
+	# The recap stands in the same place.
+	news_sign.show_news(model, delta, connection.is_open() and not recap_box.visible)
 	clock.show_time(model)
 	speed_panel.show_speed(model)
 	for part: Control in [clock, speed_panel]:
@@ -248,6 +253,18 @@ func _is_second_click(event: InputEvent) -> bool:
 func _on_person_listed(id: String) -> void:
 	select(id)
 	view.viewpoint.go_to(view.room_of(id), id, view.bodies)
+
+
+## To whoever asks, with what they ask for, or to where it happened.
+func _on_news_clicked(entry: Dictionary) -> void:
+	if entry.get("asker", "") in model.villagers:
+		village_column.ask.button_pressed = true
+		_on_person_listed(entry["asker"])
+	elif view.room_of(entry.get("where", "")).size != Vector3.ZERO:
+		view.viewpoint.go_to(view.room_of(entry["where"]), "", view.bodies)
+	elif "x" in entry:
+		var spot := model.on_ground(Vector2(entry["x"], entry["z"]))
+		view.viewpoint.go_to(AABB(spot, Vector3.UP), "", view.bodies)
 
 
 func _on_listed_followed(id: String) -> void:
@@ -577,6 +594,7 @@ func _build_panels() -> CanvasLayer:
 	clock.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	middle.add_child(clock)
 	middle.add_child(speed_panel)
+	middle.add_child(news_sign)
 
 	command_box.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	command_box.grow_horizontal = Control.GROW_DIRECTION_BOTH

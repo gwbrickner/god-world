@@ -77,6 +77,7 @@ class Client:
 	var history := -1  # up to which entry they have it, or -1 before the first message
 	var history_from := 0  # and from which one, while older parts still have to follow
 	var happened := 0  # how many happenings there had been, last time
+	var today := []  # the lines about today that they have
 	var news_tick := -1  # up to when they have the news, or -1 before the first message
 	var snapshot_tick := -1
 	var next_snapshot_msec := 0
@@ -522,7 +523,9 @@ func _send_chronicle(client: Client, world: RefCounted) -> void:
 	if not is_first:
 		since = client.news_tick
 	var news := Messages.news(world, since)
-	if is_first or not news["entries"].is_empty():
+	news["today"] = Messages.today(world)
+	if is_first or not news["entries"].is_empty() or news["today"] != client.today:
+		client.today = news["today"]
 		send(client, "news", news)
 		client.news_tick = (
 			0 if world.chronicle.news.is_empty() else world.chronicle.news[-1]["tick"]
