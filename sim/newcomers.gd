@@ -5,6 +5,7 @@ extends RefCounted
 ## `newcomers` in the config.
 
 const Ageing := preload("res://ageing.gd")
+const Families := preload("res://families.gd")
 const Farming := preload("res://farming.gd")
 const Households := preload("res://households.gd")
 const Jobs := preload("res://jobs.gd")
@@ -165,6 +166,7 @@ func _welcome(number: int, today: int, for_whom: Villager, world: RefCounted) ->
 	var surname := _surname(about, world)
 	newcomer.name = "%s %s" % [first, surname]
 	newcomer.family = surname.to_lower()
+	Families.number_all(world)
 	Looks.give(newcomer, world)
 	var ages: Array = _rules["ages"].duplicate()
 	if for_whom != null:
