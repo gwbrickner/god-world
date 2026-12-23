@@ -43,12 +43,13 @@ var _plan := PanelContainer.new()
 var _plan_text := Label.new()
 var _villager_id := ""
 var _command_id := ""
+var _wants_to_write := false  # since he pressed Talk, until there's something to write in
 var _shown := []  # the lines that are there, to make new ones only when they change
 
 
 func _init() -> void:
 	talk.text = TALK
-	talk.pressed.connect(func() -> void: wanted.emit(_villager_id))
+	talk.pressed.connect(_on_talk_pressed)
 	leave.pressed.connect(func() -> void: left.emit(_villager_id))
 	input.max_length = MAX_LENGTH
 	input.keep_editing_on_text_submit = true
@@ -102,6 +103,7 @@ func is_open() -> bool:
 func show_chat(model: ViewModel) -> void:
 	if _villager_id != model.selected:
 		_villager_id = model.selected
+		_wants_to_write = false
 		input.clear()
 		if input.has_focus():
 			input.release_focus()
@@ -117,6 +119,9 @@ func show_chat(model: ViewModel) -> void:
 	_show_plan(model, is_theirs)
 	if not is_theirs:
 		return
+	if _wants_to_write and input.is_visible_in_tree():
+		_wants_to_write = false
+		input.edit()  # or what he types would fly the camera
 	var first_name := model.villagers[_villager_id].name.get_slice(" ", 0)
 	input.placeholder_text = "Say something to %s" % first_name
 	_show_lines(model)
@@ -124,6 +129,11 @@ func show_chat(model: ViewModel) -> void:
 	_writing_row.visible = model.chat["is_thinking"]
 	_writing.text = "%s is thinking…" % first_name if so_far.is_empty() else so_far + " …"
 	_writing.theme_type_variation = Cozy.SMALL if so_far.is_empty() else ""
+
+
+func _on_talk_pressed() -> void:
+	_wants_to_write = true
+	wanted.emit(_villager_id)
 
 
 func _show_lines(model: ViewModel) -> void:
