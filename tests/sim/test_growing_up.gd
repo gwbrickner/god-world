@@ -113,9 +113,10 @@ func test_the_adult_thinks_about_a_talk_with_a_child() -> void:
 	var brain := PretendBrain.new()
 	var thoughts := Thoughts.new(brain, _config)
 	var memories := Memories.new(_world, brain)
-	var meetings := Meetings.new(_world, thoughts, memories)
+	var meetings := Meetings.new(_world, thoughts, memories, _config)
 	assert_not_null(meetings)
 	var tom: Villager = _world.entities["tom"]
+	tom.traits.merge({"curious": 1.0, "driven": 1.0}, true)  # who thinks about every talk
 	_world.talk_started.emit(_world, _elsie, tom)
 	assert_eq([brain.got.size(), brain.got[0]["villager"]["id"]], [1, "tom"])
 	tom.age = 9.0

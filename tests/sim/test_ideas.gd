@@ -92,7 +92,14 @@ func test_the_thoughts_are_spread_over_the_day() -> void:
 	assert_eq(Thinking.times(0, 480, 960), [] as Array[int])
 	for i in DAY:
 		_world.step()
-	assert_eq(_requests().size(), 2)
+	assert_eq(_requests().size(), 3, "Mira is curious and driven, so one more than the usual 2")
+
+
+func test_a_scholar_who_is_lazy_and_set_in_their_ways_gets_fewer() -> void:
+	_villager("mira").traits.merge({"curious": 0.0, "driven": 0.0}, true)
+	for i in DAY:
+		_world.step()
+	assert_eq(_requests().size(), 1)
 
 
 func test_the_request_says_what_is_wrong_and_what_is_known() -> void:

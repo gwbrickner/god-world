@@ -60,7 +60,7 @@ func _watch(world: World, brain: BrainLink) -> Memories:
 	var memories := Memories.new(world, brain)
 	var nobody := PretendBrain.new()
 	nobody.is_there = false
-	_meetings.append(Meetings.new(world, Thoughts.new(nobody, config), memories))
+	_meetings.append(Meetings.new(world, Thoughts.new(nobody, config), memories, config))
 	return memories
 
 
