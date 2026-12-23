@@ -56,11 +56,11 @@ func toggle() -> void:
 
 
 func show_chronicle(model: ViewModel) -> void:
-	var now := [model.news.size(), model.history.size(), model.people_version]
+	var now := [model.news.size(), model.history.size(), model.people_version, model.today]
 	if not visible or now == _shown:
 		return
 	_shown = now
-	_write("News", model.news, model)
+	_write("News", model.news, model, _today(model))
 	_write("History", model.history, model)
 
 
@@ -69,8 +69,17 @@ func text(title: String) -> String:
 	return _texts[title].get_parsed_text()
 
 
-func _write(title: String, entries: Array, model: ViewModel) -> void:
-	var parts := PackedStringArray()
+## Until the news of a day is written, the night after, there are only the lines about it.
+func _today(model: ViewModel) -> PackedStringArray:
+	if model.today.is_empty():
+		return []
+	var lines := PackedStringArray()
+	for one: Dictionary in model.today:
+		lines.insert(0, People.plain(one["text"]))
+	return ["[color=#6a4f38]Today[/color]\n%s" % "\n".join(lines)]
+
+
+func _write(title: String, entries: Array, model: ViewModel, parts := PackedStringArray()) -> void:
 	for i in range(entries.size() - 1, -1, -1):
 		var entry: Dictionary = entries[i]
 		var date: String = entry["date"]
