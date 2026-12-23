@@ -18,6 +18,7 @@ const People := preload("res://client/people.gd")
 const PlacedModel := preload("res://client/placed_model.gd")
 const Plants := preload("res://client/plants.gd")
 const PowerAim := preload("res://client/power_aim.gd")
+const Sounds := preload("res://client/sounds.gd")
 const SiteWorks := preload("res://client/site_works.gd")
 const Yard := preload("res://client/yard.gd")
 const ViewModel := preload("res://client/view_model.gd")
@@ -77,6 +78,7 @@ var aim := PowerAim.new()
 var gifts := Gifts.new()
 
 var _god_looks := GodLooks.new()
+var _sounds := Sounds.new()
 
 var _crowd: Crowd
 var _daylight: Daylight
@@ -115,7 +117,9 @@ func _init(model: ViewModel) -> void:
 
 
 func _ready() -> void:
-	for node: Node in [aim, gifts, _god_looks, _daylight, _plants, _camera, _crowd, _alive]:
+	for node: Node in [
+		aim, gifts, _god_looks, _daylight, _plants, _camera, _crowd, _alive, _sounds
+	]:
 		add_child(node)
 
 
@@ -158,6 +162,7 @@ func _process(delta: float) -> void:
 	_crowd.draw(delta, _camera, place_shapes.merged(project_shapes), _model.graves)
 	_alive.puddles = _daylight.puddles
 	_alive.go(delta, _model, _daylight.look, _crowd.seen_at(), _crowd.sizes())
+	_sounds.go(delta, _model, _daylight.look, _camera.position, bodies, _plants.trees_at())
 	if is_inside_tree():
 		var is_on_panel := get_viewport().gui_get_hovered_control() != null
 		var mouse := Vector2.INF if is_on_panel else get_viewport().get_mouse_position()

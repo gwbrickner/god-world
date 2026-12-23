@@ -1,0 +1,135 @@
+extends GutTest
+## What plays where and when (#529). Nobody here can hear it.
+
+const IslandView := preload("res://client/island_view.gd")
+const Person := preload("res://client/person.gd")
+const Sounds := preload("res://client/sounds.gd")
+const ViewModel := preload("res://client/view_model.gd")
+
+const NORMAL := {"mode": "normal", "until_tick": null, "until_text": null}
+const FAST := {"mode": "fast", "until_tick": null, "until_text": null}
+const NOON := "summer day 5, year 1, 12:00"
+
+var _model: ViewModel
+var _view: IslandView
+var _sounds: Sounds
+
+
+func before_each() -> void:
+	_model = ViewModel.new()
+	_view = add_child_autofree(IslandView.new(_model))
+	_view.set_process(false)
+	_view._daylight.set_process(false)
+	_sounds = _view._sounds
+	_model.apply("welcome", {"world_id": "sounds", "time_text": NOON, "speed": NORMAL}, 0)
+	var mira := {"id": "mira", "name": "Mira Holt", "family": "holt"}
+	var body := {"island_radius": 60.0, "places": [], "villagers": [mira]}
+	_model.apply("world_static", body, 0)
+
+
+func _snapshot(doing: String, more := {}) -> void:
+	var mira := {"id": "mira", "x": 2.0, "z": 3.0, "activity": "", "needs": {}, "doing": doing}
+	var body := {"time_text": NOON, "speed": NORMAL, "villagers": [mira]}
+	_model.apply("snapshot", body.merged(more, true), _model.tick + 1)
+	_view._daylight.skip()
+	_view._process(0.05)
+
+
+## What's playing on a bus.
+func _playing(bus: String) -> Array:
+	return _sounds._voices.filter(
+		func(voice: AudioStreamPlayer3D) -> bool: return voice.playing and voice.bus == bus
+	)
+
+
+func _go(seconds: float) -> int:
+	var blows := 0
+	for i in int(seconds / 0.05):
+		blows += _sounds._blows(_view._camera.position, _view.bodies).size()
+		_view._crowd.draw(0.05, _view._camera, {}, [])
+	return blows
+
+
+func test_every_sound_is_there_and_loops_go_on() -> void:
+	for file: String in ["wind", "waves"]:
+		var loop := load("res://sounds/%s.wav" % file) as AudioStreamWAV
+		assert_eq(loop.loop_mode, AudioStreamWAV.LOOP_FORWARD, file)
+	for sound: String in ["bird"] + Sounds.BLOWS.values():
+		for i in Sounds.VERSIONS:
+			assert_not_null(_sounds._stream("%s_%d" % [sound, i + 1]), sound)
+
+
+func test_an_axe_sounds_just_when_it_strikes() -> void:
+	_snapshot("chop")
+	_view._camera.position = Vector3(2.0, 3.0, 12.0)
+	var person := _view.bodies["mira"] as Person
+	assert_eq(Sounds.blow_times(person.move_data("chop")).size(), 1)
+	assert_eq(Sounds.blow_times(person.move_data("build")).size(), 3)
+	var seconds: float = person.move_data("chop")["seconds"]
+	assert_between(_go(seconds * 4.0), 3, 5, "once in each swing")
+	_view._camera.position.y = 80.0
+	assert_eq(_go(seconds * 3.0), 0, "nobody hears it from up there")
+	_snapshot("sit")
+	_view._camera.position.y = 3.0
+	assert_eq(_go(3.0), 0)
+
+
+func test_it_comes_from_where_they_work() -> void:
+	_sounds._say("axe", Vector3(2.0, 1.0, 3.0), Sounds.VILLAGE, Sounds.HEARS)
+	assert_eq(_playing(Sounds.VILLAGE).size(), 1)
+	assert_eq(_playing(Sounds.VILLAGE)[0].position, Vector3(2.0, 1.0, 3.0))
+
+
+func test_never_a_wall_of_noise_and_never_twice_the_same() -> void:
+	for i in 30:
+		_sounds._say("hammer", Vector3.ZERO, Sounds.VILLAGE, Sounds.HEARS)
+	assert_eq(_playing(Sounds.VILLAGE).size(), Sounds.VOICES)
+	var last := 0
+	for i in 40:
+		var version := _sounds._version_of("hammer")
+		assert_ne(version, last)
+		assert_between(version, 1, Sounds.VERSIONS)
+		last = version
+
+
+func test_the_sea_is_loud_at_the_shore_and_the_wind_in_a_storm() -> void:
+	var shore := Sounds.sea_at(1.0, 2.0, 0.25)
+	assert_gt(shore, Sounds.sea_at(25.0, 2.0, 0.25))
+	assert_eq(Sounds.sea_at(60.0, 2.0, 0.25), Sounds.SILENT, "in the middle of the island")
+	assert_gt(Sounds.sea_at(60.0, 45.0, 0.25), -25.0, "softly from high up")
+	assert_gt(Sounds.wind_at(1.0, 2.0), Sounds.wind_at(0.25, 2.0) + 5.0)
+	assert_eq(Sounds.wind_at(0.0, 2.0), Sounds.SILENT, "switched off in effects.json")
+
+
+func test_birds_sing_by_day_and_only_near_trees() -> void:
+	_snapshot("sit")
+	_sounds._sing(_model, Vector3.ZERO, [Vector2(80.0, 0.0)])
+	assert_eq(_playing(Sounds.NATURE).size(), 0, "too far")
+	_sounds._sing(_model, Vector3.ZERO, [Vector2(8.0, 0.0)])
+	assert_eq(_playing(Sounds.NATURE).size(), 1)
+	_playing(Sounds.NATURE)[0].stop()
+	_snapshot("sit", {"time_text": "summer day 5, year 1, 23:30"})
+	_sounds._sing(_model, Vector3.ZERO, [Vector2(8.0, 0.0)])
+	assert_eq(_playing(Sounds.NATURE).size(), 0, "asleep")
+
+
+func test_in_fast_speed_only_wind_and_sea() -> void:
+	_snapshot("chop", {"speed": FAST})
+	_view._camera.position = Vector3(2.0, 3.0, 12.0)
+	_sounds._bird_in = 0.0
+	for i in 100:
+		var trees := [Vector2(8.0, 0.0)]
+		_sounds.go(0.05, _model, _view._daylight.look, _view._camera.position, _view.bodies, trees)
+		_view._crowd.draw(0.05, _view._camera, {}, [])
+	assert_eq(_playing(Sounds.VILLAGE).size() + _playing(Sounds.NATURE).size(), 0)
+	assert_gt(_sounds._wind.volume_db, Sounds.SILENT)
+
+
+func test_each_part_has_a_volume() -> void:
+	var bus := AudioServer.get_bus_index(Sounds.VILLAGE)
+	Sounds.set_volume(Sounds.VILLAGE, 0.5)
+	assert_almost_eq(AudioServer.get_bus_volume_db(bus), -6.0, 0.1)
+	Sounds.set_volume(Sounds.VILLAGE, 0.0)
+	assert_true(AudioServer.is_bus_mute(bus))
+	Sounds.set_volume(Sounds.VILLAGE, 1.0)
+	assert_false(AudioServer.is_bus_mute(bus))
