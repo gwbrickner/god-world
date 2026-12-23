@@ -194,6 +194,28 @@ def test_a_store_has_room_for_all_stocks():
     assert full["food"][0][2] > max(full["wood"][1][2], full["stone"][1][2]) - 0.45
 
 
+def test_the_wreck_has_a_bed_for_everybody():
+    """Eight people wash ashore, and until they have homes they sleep under the sail."""
+    made = Model(MODELS / "wreck.glb")
+    beds = {node["name"]: node["translation"] for node in made.nodes if node["name"].startswith("sleep")}
+    assert len(beds) == 8
+    across = sorted(at[0] for at in beds.values())
+    assert min(b - a for a, b in zip(across, across[1:], strict=False)) > 0.5
+
+
+def test_the_wreck_gets_less_as_they_take_it_apart():
+    made = Model(MODELS / "wreck.glb")
+    for level in range(3):
+        counts = [made.triangles(f"{state}_lod{level}") for state in ("low", "half", "full")]
+        assert counts[0] * 1.3 < counts[1] and counts[1] * 1.3 < counts[2], f"level {level}"
+
+
+def test_a_fire_can_burn_glow_and_be_cold():
+    """fire.gd shows one of these three, and puts the flames in the middle."""
+    for name in ("open_fire", "campfire"):
+        assert KNOWN[name]["states"] == ["burning", "glowing", "cold"]
+
+
 def test_the_sea_can_be_hidden():
     for name in ("fishing_spot", "shell_beach"):
         assert "water" in KNOWN[name]["parts"]

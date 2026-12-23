@@ -4,6 +4,7 @@ extends Node3D
 ##   var fire := Fire.new(palette)
 ##   model.add_child(fire)
 ##   fire.show_state("glowing")
+## The model `campfire` is bigger: it wants Fire.new(palette, Fire.CAMP).
 ## It changes the parts of the model it's added to, so the caller only says the state.
 
 const Palette := preload("res://client/look/palette.gd")
@@ -20,6 +21,8 @@ const LIGHT_FROM := 0.55
 const REACH := 6.5
 const BRIGHT := {"burning": 0.8, "glowing": 0.3, "cold": 0.0}
 const SMOKE := {"burning": 0.42, "glowing": 0.24}
+## How much bigger the fire is in the middle of a village.
+const CAMP := 1.7
 
 ## How much light it gives. Next to the sun a little is enough; in the dark, 2 is right.
 var bright := 1.0
@@ -32,8 +35,9 @@ var _light := OmniLight3D.new()
 var _time := 0.0
 
 
-func _init(palette: Palette) -> void:
+func _init(palette: Palette, size := 1.0) -> void:
 	_palette = palette
+	scale = Vector3.ONE * size
 	name = "Fire"
 
 
@@ -58,7 +62,8 @@ func _ready() -> void:
 	_smoke.position.y = SMOKE_FROM
 	_smoke.custom_aabb = AABB(Vector3(-7.0, -1.0, -3.0), Vector3(9.0, 6.0, 5.0))
 	_smoke.set_instance_shader_parameter("start", fposmod(_time * 0.21, 1.0))
-	_light.omni_range = REACH
+	# A light doesn't grow with its node.
+	_light.omni_range = REACH * scale.x
 	_light.omni_attenuation = 1.2
 	_light.light_color = _palette.color("lamplight").lerp(_palette.color("orange"), 0.7)
 	_light.position.y = LIGHT_FROM
@@ -71,7 +76,7 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	_time += delta
 	var flicker := 0.9 + 0.07 * sin(_time * 9.1) + 0.05 * sin(_time * 14.7 + 1.3)
-	_light.light_energy = float(BRIGHT[state]) * bright * flicker
+	_light.light_energy = float(BRIGHT[state]) * bright * scale.x * flicker
 
 
 ## Burning, glowing or cold. An unknown word leaves it cold, and the log says so.
@@ -93,7 +98,7 @@ func show_state(wanted: String) -> void:
 	_smoke.scale = Vector3.ONE * float(SMOKE.get(state, 1.0))
 	_light.visible = state != "cold"
 	set_process(state != "cold")
-	_light.light_energy = float(BRIGHT[state]) * bright
+	_light.light_energy = float(BRIGHT[state]) * bright * scale.x
 
 
 func _many(mesh: Mesh, count: int, shader: String) -> MultiMeshInstance3D:
