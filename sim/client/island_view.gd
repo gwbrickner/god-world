@@ -24,12 +24,11 @@ const Plants := preload("res://client/plants.gd")
 const PowerAim := preload("res://client/power_aim.gd")
 const Shipwreck := preload("res://client/shipwreck.gd")
 const Sounds := preload("res://client/sounds.gd")
-const Square := preload("res://client/square.gd")
 const SiteWorks := preload("res://client/site_works.gd")
 const StandIns := preload("res://client/stand_ins.gd")
 const Stars := preload("res://client/stars.gd")
+const Surroundings := preload("res://client/surroundings.gd")
 const Viewpoint := preload("res://client/viewpoint.gd")
-const Yard := preload("res://client/yard.gd")
 const ViewModel := preload("res://client/view_model.gd")
 
 const STONE := Color("b8b8b0")
@@ -47,9 +46,6 @@ const SHADOWS_FAR := 240.0
 const LOW_CAMERA := 14.0
 const HIGH_CAMERA := 50.0
 const PEN := "pen"
-## A yard keeps so far from paths and other houses, and from the shore, in metres.
-const YARD_ROOM := 0.3
-const SHORE_ROOM := 6.0
 const SAND := "sand"
 
 ## Whoever stands behind a place is hidden. Its box reaches out as far as the roof, but at the
@@ -105,9 +101,7 @@ var _shipwreck := Shipwreck.new()
 var _bench := Bench.new()
 var _old_well := OldWell.new()
 var _stars := Stars.new()
-var _square: Node3D  # what stands around the well
-var _square_layout := []
-var _square_for := []  # the houses and ways it was laid out for
+var _surroundings: Surroundings
 var _land: ImageTexture  # the heights, for the shaders
 var _alive: Alive
 var _drawn_places := {}  # place id -> its entry in world_static
@@ -125,6 +119,7 @@ var _drawn_graves := []
 func _init(model: ViewModel) -> void:
 	_model = model
 	_crowd = Crowd.new(model, _library)
+	_surroundings = Surroundings.new(model, _library, place_shapes)
 	_daylight = Daylight.new(model)
 	_daylight.use_materials(_library.materials())
 	_daylight.changed.connect(_on_light_changed)
@@ -152,6 +147,7 @@ func _ready() -> void:
 		_stars,
 		_god_looks,
 		_big_days,
+		_surroundings,
 		_creatures,
 		_daylight,
 		_plants,
@@ -202,8 +198,8 @@ func _process(delta: float) -> void:
 	fit_shadows(_daylight.sun(), _camera.position.y)
 	_old_well.go(_model, place_shapes, _library)
 	_big_days.go(_model, _crowd, place_shapes)
-	_make_room_for_a_feast()
-	_bench.go(_model, _crowd, _square)
+	_surroundings.make_room(_big_days.covers)
+	_bench.go(_model, _crowd, _surroundings.square)
 	_crowd.draw(delta, _camera, place_shapes.merged(project_shapes), _model.graves)
 	_alive.puddles = _daylight.puddles
 	var people := _crowd.seen_at()
@@ -278,6 +274,7 @@ static func fit_shadows(sun: DirectionalLight3D, height: float) -> void:
 func use_models(library: ModelLibrary) -> void:
 	library.materials().thin(_library.materials().less)
 	_library = library
+	_surroundings.use_library(library)
 	_crowd.use_models(library)
 	_big_days.use_library(library)
 	_stars.use_library(library)
@@ -805,7 +802,7 @@ func _plant() -> void:
 		_growing(),
 		project_shapes.keys(),
 		_model.graves.map(func(grave: Dictionary) -> String: return grave["id"]),
-		_yard_things(),
+		_surroundings.things(),
 		_model.hills.stream_cells.keys()
 	]
 	if _planted == now:
@@ -837,110 +834,16 @@ func _plant() -> void:
 		busy.append(_ground_of(box_of(shape)).grow(SITE_ROOM))
 	for grave: Dictionary in _model.graves:  # also the open one, which has no stone yet
 		busy.append(Rect2(Vector2(grave["x"], grave["z"]) - GRAVE_ROOM / 2.0, GRAVE_ROOM))
-	busy.append_array(_set_out_yards(busy, walls.values(), now[-2]))
+	busy.append_array(_surroundings.set_out_yards(busy, walls.values(), now[-2]))
 	_big_days.built = busy.slice(trodden.size())
 	_big_days.built.append_array(walls.values())
 	_big_days.knows_what_is_built = true
-	busy.append_array(_furnish_square(busy.slice(trodden.size()), walls.values()))
+	busy.append_array(_surroundings.furnish_square(busy.slice(trodden.size()), walls.values()))
 	_plants.grow(walls, busy, fences, woods)
 	var built: Array[Rect2] = busy.slice(trodden.size())
 	for area: Rect2 in walls.values():
 		built.append(area)
 	_alive.set_ground(_model.world_id, trodden, built)
-
-
-## What each house, store and well has around it, by place id.
-func _yard_things() -> Dictionary:
-	var found := {}
-	var season: String = _model.date()["season"]
-	var none: Array[String] = []
-	var is_bare := Shipwreck.has_nothing(place_shapes)
-	for id in place_shapes:
-		if place_shapes[id] is PlacedModel:
-			found[id] = none if is_bare else Yard.things_for(id, _model, season)
-	return found
-
-
-## The square around the well. `built` is everything there but paths: the whole square is trodden,
-## so what counts are the ways from the well to every door. Returns what it takes.
-func _furnish_square(built: Array[Rect2], walls: Array) -> Array[Rect2]:
-	var well := place_shapes.get(Viewpoint.WELL) as PlacedModel
-	if well == null or _library.people() == null:  # the models aren't there
-		return []
-	var middle := Vector2(well.position.x, well.position.z)
-	var ways: Array[Vector2] = []
-	for id in place_shapes:
-		if place_shapes[id] != well:
-			ways.append(_door_of(place_shapes[id]) - middle)
-	var streams := _model.hills.stream_cells.keys()
-	var homes := 0
-	for shape: Node3D in place_shapes.values():
-		homes += int(shape is PlacedModel and WALLS in (shape as PlacedModel).parts())
-	var now := [_model.world_id, middle, ways, built, walls, homes, streams]
-	if now != _square_for:  # looking for gaps takes a while
-		_square_for = now
-		var is_free := func(room: Rect2) -> bool:
-			var there := Rect2(room.position + middle, room.size)
-			return (
-				not (walls + built).any(func(it: Rect2) -> bool: return it.intersects(there))
-				and there.get_center().length() < _model.island_radius - SHORE_ROOM
-				and not _model.hills.has_stream_in(there)
-			)
-		_square_layout = (
-			[]
-			if Shipwreck.has_nothing(place_shapes)
-			else Square.lay_out(_model.world_id, ways, is_free, homes)
-		)
-		if _square != null:
-			_square.queue_free()
-		_square = Square.build(_square_layout, _library.model_set())
-		_square.position = well.position
-		add_child(_square)
-	var taken: Array[Rect2] = []
-	for one: Array in _square_layout:
-		for thing: int in one[3]:
-			var at := Square.spot_of(one, thing) + middle
-			taken.append(Rect2(at, Vector2.ZERO).grow(Square.room_of(one[0], thing)))
-	return taken
-
-
-## The arch and the benches of a wedding need the room, so what else stands there is put away.
-func _make_room_for_a_feast() -> void:
-	if _square == null:
-		return
-	for group: Node3D in _square.get_children():
-		var spot := _square.position + group.position
-		group.visible = not _big_days.covers(Vector2(spot.x, spot.z))
-
-
-## Where people go in, or the middle of what has no door.
-static func _door_of(shape: Node3D) -> Vector2:
-	var door: Node3D = (shape as PlacedModel).door() if shape is PlacedModel else null
-	var at := shape.transform * door.position if door != null else shape.position
-	return Vector2(at.x, at.z)
-
-
-## `busy` and `walls` are taken already. Returns what the yards take on top of that.
-func _set_out_yards(busy: Array[Rect2], walls: Array, things: Dictionary) -> Array[Rect2]:
-	var trees := []
-	for shape: Node3D in place_shapes.values():
-		if shape is Forest:
-			trees.append_array((shape as Forest).trees().values())
-	var yards: Array[Rect2] = []
-	var is_free := func(ground: Rect2) -> bool:
-		var room := ground.grow(YARD_ROOM)
-		return (
-			ground.get_center().length() < _model.island_radius - SHORE_ROOM
-			and not _model.hills.has_stream_in(room)
-			and not (busy + walls + yards).any(func(it: Rect2) -> bool: return it.intersects(room))
-			and not trees.any(func(tree: Vector2) -> bool: return room.has_point(tree))
-		)
-	for id: String in things:
-		if place_shapes[id].get_node_or_null(Yard.YARD) != null or not things[id].is_empty():
-			yards.append_array(
-				Yard.set_out(place_shapes[id], id, things[id], _library.model_set(), is_free)
-			)
-	return yards
 
 
 static func _ground_of(box: AABB) -> Rect2:

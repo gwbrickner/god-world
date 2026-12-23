@@ -110,9 +110,9 @@ func test_nobody_sits_on_a_bench_that_is_put_away() -> void:
 	_at_the_well()
 	_at_the_well()
 	assert_not_null(_view._bench._bench)
-	for group: Node3D in _view._square.get_children():
+	for group: Node3D in _view._surroundings.square.get_children():
 		group.visible = false
-	_view._bench.go(_model, _view._crowd, _view._square)
+	_view._bench.go(_model, _view._crowd, _view._surroundings.square)
 	assert_eq(_view._bench._pair, [])
 	assert_eq(_view._crowd._on_bench.size(), 0)
 	_view._bench.go(_model, _view._crowd, null)
