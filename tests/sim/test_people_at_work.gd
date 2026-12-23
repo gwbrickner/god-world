@@ -207,6 +207,8 @@ func _slope() -> Dictionary:
 func test_feet_find_the_ground_again_after_a_seat() -> void:
 	_introduce({"tom": {"skin": 1, "hair": 1, "body": "adult"}})
 	_model.apply("ground", _slope(), 0)
+	_snapshot({})
+	_wait(0.05)  # the app opens by the well first (#555)
 	_view._camera.look_at_from_position(Vector3(8, 20, 10), Vector3(8, 14, 0))
 	var feet: SkeletonModifier3D = null
 	for word: String in ["think", "sit", "think"]:

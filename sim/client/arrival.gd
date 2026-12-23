@@ -15,6 +15,8 @@ const TRIES := 6
 ## Room to a wall, and to the middle of a tree, in metres.
 const ROOM := 1.2
 const TREE_ROOM := 3.4
+## So high up the camera is over the trees.
+const TREE_TOPS := 10.0
 ## Houses count that are this far from the camera and inside this angle from the middle of the
 ## picture, the nearer the more.
 const SEES := 48.0
@@ -34,9 +36,13 @@ static func view(
 	for i in TRIES:
 		var best := Transform3D()
 		var most := -INF
+		var in_the_way := trees if UP + HIGHER * i < TREE_TOPS else []
 		for way in WAYS:
 			var from := _from(middle, TAU * way / WAYS, UP + HIGHER * i, height_at)
-			if is_free(from.origin, buildings, trees) and _sees(from, middle, buildings, height_at):
+			if (
+				is_free(from.origin, buildings, in_the_way)
+				and _sees(from, middle, buildings, height_at)
+			):
 				var worth := _worth(from, buildings)
 				if worth > most:
 					best = from

@@ -64,12 +64,16 @@ func test_never_in_a_house_or_a_tree() -> void:
 	var trees := []
 	for way in Arrival.WAYS:
 		var at := Vector2.from_angle(TAU * way / Arrival.WAYS) * Arrival.BACK
-		if way != 7:
+		if absi(way - 7) > 1:  # a gap wide enough for the room it keeps to a tree
 			trees.append(at)
 	var flat := func(_x: float, _z: float) -> float: return 0.0
 	var none: Array[AABB] = []
 	var free := Arrival.view(Vector2.ZERO, none, trees, flat)
 	assert_almost_eq(Vector2(free.origin.x, free.origin.z).angle(), TAU * 7 / Arrival.WAYS, 0.01)
+	for way in range(6, 9):
+		trees.append(Vector2.from_angle(TAU * way / Arrival.WAYS) * Arrival.BACK)
+	var over := Arrival.view(Vector2.ZERO, none, trees, flat)
+	assert_gt(over.origin.y, Arrival.TREE_TOPS, "over the trees, if they're on every side")
 	houses = [AABB(Vector3(-30, 0, -30), Vector3(60, 10, 60))] as Array[AABB]
 	var above := Arrival.view(Vector2.ZERO, houses, [], flat)
 	assert_gt(above.origin.y, 10.0, "over the roofs, if there's no room beside them")
