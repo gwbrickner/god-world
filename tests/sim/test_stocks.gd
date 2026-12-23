@@ -113,9 +113,11 @@ func test_the_rack_and_the_jars_keep_what_the_store_next_to_them_has() -> void:
 
 func test_a_bakery_shows_the_bread_there_is() -> void:
 	_hold({"food": 200})
-	assert_false(_shape("bakery").is_showing("goods"))
+	assert_eq(_pieces("bakery"), 0)
 	_hold({}, {"bread": 3})
-	assert_true(_shape("bakery").is_showing("goods"))
+	assert_eq(_pieces("bakery"), 1)
+	_hold({}, {"bread": 40})
+	assert_eq(_pieces("bakery"), 6)
 
 
 func test_a_rack_fills_one_by_one() -> void:
