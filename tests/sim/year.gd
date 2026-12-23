@@ -171,11 +171,22 @@ func _initialize() -> void:
 		"happened": _happened,
 		"life": life.years,
 		"first_days": life.first_days,
+		"open_farewells": world.farewells.save_state(),
+		"longest_ill": _longest_ill(world),
 		"animals": _animals(world),
 		"ms_per_tick": snappedf(stepping / 1000.0 / world.tick, 0.001),
 	}
 	print("DATA %s" % JSON.stringify(data))
 	quit()
+
+
+## For how many minutes the one who's been ill the longest should have been well or gone.
+static func _longest_ill(world: RefCounted) -> int:
+	var longest := 0
+	for villager: RefCounted in world.entities_of("villager"):
+		if villager.ill_until > 0:
+			longest = maxi(longest, world.tick - villager.ill_until)
+	return longest
 
 
 static func _most_wealth(world: RefCounted) -> float:

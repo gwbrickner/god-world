@@ -183,7 +183,7 @@ func is_valid(villager: Villager, world: RefCounted) -> bool:
 ## Whether an order of this kind can be about this place or villager right now.
 func _is_possible(kind: Dictionary, target: RefCounted, world: RefCounted) -> bool:
 	if kind["id"] == Ageing.CARE_FOR:
-		return target.ill_until > 0
+		return target.ill_until > 0 and not world.farewells.has(target.id)
 	if kind["id"] == Courting.ALLOW:
 		return world.courting.has_forbidden_match(target)
 	return kind["id"] != Gathering.GATHER or Gathering.problem_with(target, world).is_empty()
@@ -227,8 +227,9 @@ func _problem_with_target(id: String, target_id: Variant, world: RefCounted) -> 
 	var is_site: bool = target is Place and not target.is_built()
 	if target == null or target.kind != kind or is_site:
 		return "%s needs a %s to go to" % [id, kind]
-	if id == Ageing.CARE_FOR and target.ill_until == 0:
-		return "%s isn't ill" % target.name
+	if id == Ageing.CARE_FOR and not _is_possible({"id": id}, target, world):
+		var is_too_late: bool = world.farewells.has(target.id)
+		return ("nobody can help %s any more" if is_too_late else "%s isn't ill") % target.name
 	return Gathering.problem_with(target as Place, world) if id == Gathering.GATHER else ""
 
 

@@ -156,6 +156,7 @@ static func snapshot(world: RefCounted, speed: Speed) -> Dictionary:
 		"wedding": world.courting.describe_wedding(world),
 		"funeral": world.deaths.describe_funeral(world),
 		"lantern_boats": world.lantern_boats.describe(world),
+		"farewell": world.farewells.describe(world),
 	}
 	for day: String in big_days:
 		if not big_days[day].is_empty():
@@ -394,6 +395,8 @@ static func activity_text(villager: Villager, world: RefCounted) -> String:
 static func _special_text(villager: Villager, world: RefCounted) -> String:
 	if villager.is_listening:
 		return "talking with the god"
+	if villager.activity == "farewell":
+		return "going out once more" if villager.is_walking() else "watching the evening"
 	if villager.activity == "funeral":
 		return _funeral_text(villager, world)
 	if villager.activity == "wedding":

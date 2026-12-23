@@ -98,7 +98,7 @@ static func doing(villager: Villager, world: RefCounted) -> String:
 	if villager.is_walking():
 		return _walking(villager, world) if villager.carrying.is_empty() else "carry"
 	if villager.is_unwell and villager.activity != "eat":
-		return "rest_ill"
+		return "sit" if world.farewells.is_final(villager) else "rest_ill"
 	if villager.activity == "forage":
 		return gathering(world.entities.get(villager.place) as Place)
 	if world.eras.is_celebrating(villager, world):

@@ -260,7 +260,8 @@ func _has_urgent_need(villager: Villager) -> bool:
 
 func _choose(villager: Villager, villagers: Array, world: RefCounted) -> void:
 	if world.ageing.stays_home(villager):
-		_stay_home(villager, world)
+		if not world.farewells.takes(villager, world):
+			_stay_home(villager, world)
 		return
 	if _is_caring(villager, world):
 		return

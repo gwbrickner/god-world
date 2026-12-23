@@ -292,6 +292,8 @@ func _heal(villager: Villager, world: RefCounted) -> Dictionary:
 	var name := villager.name.get_slice(" ", 0)
 	if maxi(maxi(villager.sick_until, villager.injured_until), villager.ill_until) == 0:
 		return _no("%s is well already." % name)
+	if world.farewells.is_final(villager):
+		return _no("%s is at peace, and it's their time." % name)
 	if villager.sick_until > 0:
 		world.sickness.get_well(villager, world)
 	villager.injured_until = 0

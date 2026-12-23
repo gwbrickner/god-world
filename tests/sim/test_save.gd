@@ -129,6 +129,7 @@ func test_save_format_v6() -> void:
 				"type": "text"
 			},
 			{"key": "family_numbers", "value": "{}", "type": "text"},
+			{"key": "farewells", "value": "[]", "type": "text"},
 			{
 				"key": "favor",
 				"value": '{"disaster":-99999,"families":{},"favorite":"","help":0.0,"told":false}',

@@ -191,8 +191,9 @@ func test_an_ill_elder_can_be_saved_by_someone_at_their_side() -> void:
 		_run(61)
 		assert_eq(carer.order, {}, "over either way")
 		assert_eq(_world.requests.board, [])
-		saved += int("hanne" in _world.entities)
-		if "hanne" in _world.entities:
+		var is_saved: bool = not _world.farewells.has("hanne")  # or she has until the evening
+		saved += int(is_saved)
+		if is_saved:
 			assert_false(_hanne.is_ill)
 			assert_string_contains(_world.chronicle.lines_since(-1, 9)[-1], "Oskar")
 	assert_between(saved, 2, 10, "about half the time")
@@ -202,8 +203,10 @@ func test_without_care_they_die() -> void:
 	_no_healers()
 	_world.ageing._fall_ill(_hanne, _world)
 	_run(DAY + 1)
-	assert_does_not_have(_world.entities, "hanne")
 	assert_eq(_world.requests.board, [])
+	assert_true(_world.farewells.has("hanne"), "she has until the evening")
+	_run(DAY)
+	assert_does_not_have(_world.entities, "hanne")
 
 
 func test_only_the_ill_can_be_cared_for() -> void:

@@ -155,6 +155,7 @@ func _write_rows(db: Object, world: RefCounted) -> bool:
 	meta["tech_ideas"] = JSON.stringify(world.techs.idea_seasons, "", true, true)
 	meta["omens"] = JSON.stringify(world.omens.save_state(), "", true, true)
 	meta["family_numbers"] = JSON.stringify(world.family_numbers, "", true, true)
+	meta["farewells"] = JSON.stringify(world.farewells.save_state(), "", true, true)
 	meta["lantern_boats"] = JSON.stringify(world.lantern_boats.save_state(), "", true, true)
 	meta["letters"] = JSON.stringify(world.letters.save_state(), "", true, true)
 	meta["planting"] = JSON.stringify(world.planting.save_state(), "", true, true)
@@ -328,6 +329,7 @@ func _read_rows(db: Object) -> Dictionary:
 	saved["tech_ideas"] = JSON.parse_string(meta.get("tech_ideas", "{}"))  # new in #311
 	saved["omens"] = JSON.parse_string(meta.get("omens", "{}"))  # new in #329
 	saved["family_numbers"] = JSON.parse_string(meta.get("family_numbers", "{}"))  # new in #533
+	saved["farewells"] = JSON.parse_string(meta.get("farewells", "[]"))  # new in #533
 	saved["lantern_boats"] = JSON.parse_string(meta.get("lantern_boats", "{}"))  # new in #470
 	saved["letters"] = JSON.parse_string(meta.get("letters", "{}"))  # new in #333
 	saved["planting"] = JSON.parse_string(meta.get("planting", "{}"))  # new in #351
