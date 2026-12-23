@@ -32,7 +32,7 @@ const ABOUT := [
 	"baking",
 	"drying_rack",
 	"animal_husbandry",
-	"milling",
+	"hand_mill",
 	"clay_jars",
 	"clay_jars",
 	"the_wheel"
