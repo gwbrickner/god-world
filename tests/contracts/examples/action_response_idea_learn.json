@@ -1,0 +1,17 @@
+{
+  "v": 1,
+  "type": "action_response",
+  "id": "brain-000077",
+  "tick": 18262,
+  "body": {
+    "re": "tr-000045",
+    "villager_id": "v-mira",
+    "status": "ok",
+    "idea": {
+      "title": "A clay pot that's fired twice",
+      "reason": "Grinding by hand takes half the day; the wind on the hill could do it for us.",
+      "tech": "pottery"
+    },
+    "reason": "the wind never stops on the hill"
+  }
+}
