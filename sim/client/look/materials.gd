@@ -119,6 +119,12 @@ func mark_ground(marks: Texture2D, reach: float) -> void:
 		paint.set_shader_parameter("marks_area", Vector3(0.0, 0.0, reach))
 
 
+## How much lower than usual the sea stands, in metres: the ground it leaves is wet, with ribs and
+## small pools (low_tide.gd).
+func lay_bare(drop: float) -> void:
+	ground().set_shader_parameter("low_tide", drop)
+
+
 ## What the weather leaves behind, from 0 to 1: water on the paths, and yellow grass.
 func leave_behind(puddles: float, parched: float) -> void:
 	_puddles = puddles * strength("puddles")
