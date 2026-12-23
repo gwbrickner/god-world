@@ -6,6 +6,8 @@ const WALKS := 2.95
 const TURNS := 0.45
 ## This close to it somebody is in their place.
 const THERE := 0.4
+## And from here on they know their way.
+const CLOSE := 5.0
 
 var _middle: Vector2
 
@@ -14,6 +16,10 @@ func _init(middle: Vector2, place: Vector2) -> void:
 	_middle = middle
 	inside = place
 	outside = middle + middle.direction_to(place) * WALKS
+
+
+func takes_over(at: Vector2) -> bool:
+	return at.distance_to(_middle) < CLOSE
 
 
 func encloses(at: Vector2) -> bool:

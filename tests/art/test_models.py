@@ -148,6 +148,18 @@ def test_meadow_keeps_its_colours(name):
     assert not used & {"leaves", "second_leaf", "lamplight"}
 
 
+@pytest.mark.parametrize("name, bank", [("reed_bed", "path"), ("clay_pit", "skin_4")])
+def test_still_water_lies_in_its_own_earth(name, bank):
+    """The pond's shader takes the colour of the bank from the paint of the water's faces."""
+    order = json.loads(PALETTE.read_text(encoding="utf-8"))["order"]
+    made = Model(MODELS / f"{name}.glb")
+    pond = [material["name"] for material in made.gltf["materials"]].index("pond")
+    for level in range(3):
+        for part in made.primitives(f"water_lod{level}"):
+            assert part["material"] == pond
+            assert {order[int(u * COLUMNS) // 6] for u, _ in made.numbers(part, "TEXCOORD_0")} == {bank}
+
+
 @pytest.mark.parametrize("name", ["reed_bed", "reeds", "reeds_02"])
 def test_reeds_follow_the_seasons(name):
     """They have a paint of their own. "green" stays the same all year, and stood bright in the snow."""

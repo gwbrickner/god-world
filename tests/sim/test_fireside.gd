@@ -166,6 +166,33 @@ func test_nobody_walks_through_the_fire() -> void:
 	assert_gt(closest[0], 1.3)
 
 
+## The sim's way from one snapshot to the next may lead right through the fire then.
+func test_nor_after_fast_speed_from_across_the_ring() -> void:
+	var ids := _meet()
+	var fast := {"speed": {"mode": "fast", "until_tick": null, "until_text": null}}
+	var closest := [INF]
+	for side: float in [1.0, -1.0, 1.0]:
+		var there := {}
+		for i in ids.size():
+			var turn := -0.8 + i * 0.25
+			there[ids[i]] = {"x": sin(turn) * 2.04 * side, "z": cos(turn) * 2.04 * side}
+		var away := {}
+		for id: String in ids:
+			away[id] = {"x": there[id]["x"] * -1.9, "z": there[id]["z"] * -1.9, "doing": "walk"}
+			away[id]["place"] = null
+		_come(ids, fast, away)
+		_wait(2.0)
+		_come(ids, {}, there)  # it stops, and they've just come from the other side
+		for i in 7:
+			for k in 100:
+				_wait(1.0 / 30.0)
+				for id: String in ids:
+					closest[0] = minf(closest[0], _flat(id).length())
+			_come(ids, {}, there)
+		assert_eq(_sitting(ids).size(), 8)
+	assert_gt(closest[0], 1.8)
+
+
 func _all(ids: Array, change: Dictionary) -> Dictionary:
 	var found := {}
 	for id: String in ids:
