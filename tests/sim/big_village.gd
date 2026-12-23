@@ -18,17 +18,23 @@ var world: World
 var config: Dictionary
 
 var _ages: Dictionary[String, float] = {}
+var _lives := false
 
 
 ## `changes` go over content/config/world.json, like {"accidents": {"on": false}}. Another `luck`
 ## is another world: the same one is as lucky with a hazard on as off.
-func _init(changes: Dictionary, luck := "big village", villagers := VILLAGERS) -> void:
+## With `lives` they get older, die of old age and marry, all as in the real config.
+func _init(
+	changes: Dictionary, luck := "big village", villagers := VILLAGERS, lives := false
+) -> void:
 	config = Content.load_object("config", "world").duplicate(true)
 	for block: String in changes:
 		config[block].merge(changes[block], true)
-	if "max_villagers" not in changes.get("births", {}):
+	_lives = lives
+	if not lives and "max_villagers" not in changes.get("births", {}):
 		config["births"]["max_villagers"] = 0
-	config["ageing"]["death_chance_per_year"] = 0.0
+	if not lives:
+		config["ageing"]["death_chance_per_year"] = 0.0
 	world = NewWorld.create(config)
 	world.world_id = luck
 	NewWorld.populate(world)
@@ -45,5 +51,7 @@ func _init(changes: Dictionary, luck := "big village", villagers := VILLAGERS) -
 
 ## At least once a season.
 func hold_ages() -> void:
+	if _lives:
+		return
 	for villager: Villager in world.entities_of("villager"):
 		villager.age = _ages.get_or_add(villager.id, villager.age)
