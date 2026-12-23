@@ -29,7 +29,8 @@ const VILLAGE_ARG := "--village"
 const SMALL_ARG := "--small-village"
 ## A big day in the small village: `--day=wedding`, `small_wedding`, `festival` or `funeral`. Its
 ## picture has the same name: `--day=festival --shots=festival`. `--day=gifts` is what the god
-## sends, and `--day=after` the days after a wedding.
+## sends, and `--day=after` the days after a wedding. `--day=farewell` is somebody old on their last
+## evening, and with `--shots=farewell_page` every moment of it on one page.
 const DAY_ARG := "--day="
 const GIFTS := "res://gifts.json"
 ## Makes the ground round the well roll, to see that everything still stands on it.
@@ -63,6 +64,8 @@ const VIEWS := {
 	"festival": [Vector3(-5.6, 6.6, 15.4), Vector3(0.1, 0.9, 0.2), 45.0],
 	"stars": [Vector3(1.5, 1.4, 11.5), Vector3(0.4, 5.6, 0.0), 58.0],
 	"stars_pointed": [Vector3(1.5, 1.4, 11.5), Vector3(0.4, 5.6, 0.0), 58.0],
+	"farewell": [Vector3(-9.3, 1.45, 15.6), Vector3(-9.7, 1.0, 11.4), 40.0],
+	"farewell_up": [Vector3(-9.2, 1.5, 17.4), Vector3(-9.0, 4.3, 11.2), 66.0],
 	"funeral": [Vector3(-7.7, 2.0, 7.7), Vector3(-9.25, 0.62, 12.2), 42.0],
 }
 
@@ -240,6 +243,7 @@ var _small := false
 var _evening := false
 var _village := false
 var _day := ""
+var _farewell: FarewellShow
 var _remembered: Remembered
 var _name_tag: Label
 var _rolling := false
@@ -575,6 +579,8 @@ func _add_small_village() -> void:
 		_add_flags(well, made)
 	if _day == "stars":
 		_add_stars()
+	elif _day == "farewell":
+		_add_farewell()
 	elif _day not in ["", "gifts", "after"]:
 		_add_day()
 	else:
@@ -614,7 +620,18 @@ func _add_stars() -> void:
 			one["partner"] = "villager_%d" % (i - 1)
 		one["is_their_day"] = i == 39
 		dead.append(one)
+	if _day == "farewell":
+		dead.append(FarewellShow.star(_remembered))
 	_remembered.show_dead(dead)
+
+
+## An old man on a bench by himself, and two who come by and see it.
+func _add_farewell() -> void:
+	_place("bench", GRAVE, -14.0)
+	_add_stars()
+	_farewell = FarewellShow.new(_people, _palette, _camera, _remembered)
+	add_child(_farewell)
+	_farewell.position = Vector3(GRAVE.x, _height_at(GRAVE), GRAVE.y)
 
 
 ## As the app would do it: the lines of the group under the mouse, and the name below it.
@@ -889,6 +906,13 @@ func _take_shots(wanted: PackedStringArray) -> void:
 		var named := view + ("_%s_%s" % [_mood.season, _mood.time] if _evening else "")
 		_save(viewport.get_texture().get_image(), named)
 		await _time(viewport, view)
+	if "farewell_page" in wanted:
+		var pictures: Array[Image] = []
+		for moment: Array in FarewellShow.MOMENTS:
+			await _shoot(moment[0], "summer,clear," + moment[2])
+			await _farewell.show_at(moment[1])
+			pictures.append(viewport.get_texture().get_image())
+		_save(FarewellShow.page(pictures, SHOT_SIZE / 2), "farewell")
 	for sheet: String in SHEETS:
 		if sheet not in wanted:
 			continue

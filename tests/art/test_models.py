@@ -380,6 +380,8 @@ DOING += "run walk_cane limp walk_tired walk_grumpy".split()
 DOING += "comb_beach fetch_water row".split()
 # The evening after a funeral (#470).
 DOING += ["watch_boats"]
+# Only the app says this one: how somebody old goes, who sat down for the sim (#533).
+DOING += ["drift_off"]
 
 
 # What they do when the game says a word that nobody knows here.

@@ -9,6 +9,8 @@ extends Node3D
 ##   stars.set_night(1.0)                                # the look's `stars`: 0 by day or in clouds
 ##   var id := stars.at(camera, mouse)                   # "" for nobody
 ##   stars.point_at(id)
+## For somebody whose light is still on its way (farewell.gd): `stars.expect(id)` before
+## `show_dead`, and `stars.welcome(id)` when it's there.
 
 const SHADER := "res://shaders/remembered.gdshader"
 ## How far a group reaches from its middle, and how far apart two of them are, in degrees.
@@ -29,6 +31,9 @@ const ALWAYS := 0.72
 const THEIR_DAY := 1.55
 const POINTED_AT := 1.7
 const LINES := 0.36
+## How new stars light up: how bright they get, and for how long.
+const WELCOME := 2.6
+const WELCOME_SECONDS := 5.0
 const LINES_ON_THEIR_DAY := 0.17
 
 ## Each is its stars, from -1 to 1 with y up, and which of them are joined.
@@ -148,6 +153,7 @@ var _first: Dictionary[String, Vector2i] = {}  # id -> its first star and its fi
 var _stars := MultiMeshInstance3D.new()
 var _lines := MultiMeshInstance3D.new()
 var _paint := ShaderMaterial.new()
+var _expected: Dictionary[String, float] = {}  # id -> seconds since its light came, or -1
 var _figures := []  # [stars, lines] as they were put up: a MultiMesh can't be read without a screen
 
 
@@ -167,6 +173,29 @@ func _init(palette: Palette) -> void:
 		many.custom_aabb = AABB(-Vector3.ONE * 1e5, Vector3.ONE * 2e5)
 		add_child(many)
 	set_night(0.0)
+	set_process(false)
+
+
+func _process(delta: float) -> void:
+	for id: String in _expected.keys():
+		if _expected[id] >= 0.0:
+			_expected[id] += delta
+			if _expected[id] >= WELCOME_SECONDS:
+				_expected.erase(id)
+	_shine()
+	set_process(_expected.values().any(func(since: float) -> bool: return since >= 0.0))
+
+
+## Their stars stay dark until `welcome`.
+func expect(id: String) -> void:
+	_expected[id] = -1.0
+	_shine()
+
+
+## Their light has come: their stars flare up, with the lines between them, and calm down.
+func welcome(id: String) -> void:
+	_expected[id] = 0.0
+	set_process(true)
 
 
 ## Everybody who died, the oldest death first. Each has an `id`, and may have a `partner`, a
@@ -321,22 +350,41 @@ static func _between(a: Vector3, b: Vector3) -> Transform3D:
 	return Transform3D(Basis(along.normalized() * long, across, -middle * 0.01), middle)
 
 
+## How bright somebody's stars are right now.
+func brightness(id: String) -> float:
+	for one: Dictionary in _dead:
+		if one["id"] == id:
+			return _glow(one).x
+	return 0.0
+
+
+## How bright their stars are, and the lines between them.
+func _glow(one: Dictionary) -> Vector2:
+	var id: String = one["id"]
+	var glow := Vector2(ALWAYS, 0.0)
+	if one.get("is_their_day", false):
+		glow = Vector2(THEIR_DAY, LINES_ON_THEIR_DAY)
+	if id == _pointed_at:
+		glow = Vector2(POINTED_AT, LINES)
+	if id in _expected:
+		var since := _expected[id]
+		var flares := smoothstep(0.0, 0.5, since)
+		var new := Vector2(WELCOME * flares, LINES * smoothstep(0.2, 1.4, since))
+		glow = new.lerp(glow, smoothstep(0.8, WELCOME_SECONDS, since))
+	return glow
+
+
 func _shine() -> void:
 	for one: Dictionary in _dead:
 		var id: String = one["id"]
-		var is_their_day: bool = one.get("is_their_day", false)
-		var bright := THEIR_DAY if is_their_day else ALWAYS
-		var joined := LINES_ON_THEIR_DAY if is_their_day else 0.0
-		if id == _pointed_at:
-			bright = POINTED_AT
-			joined = LINES
+		var glow := _glow(one)
 		var shape: Array = SHAPES[shape_of(one)]
 		for i in shape[0].size():
 			var twinkle := fposmod(hash(id) * 0.001 + i * 0.37, 1.0)
 			_stars.multimesh.set_instance_custom_data(
-				_first[id].x + i, Color(bright, twinkle, 0.0, 0.0)
+				_first[id].x + i, Color(glow.x, twinkle, 0.0, 0.0)
 			)
 		for i in shape[1].size():
 			_lines.multimesh.set_instance_custom_data(
-				_first[id].y + i, Color(joined, 0.0, 1.0, 0.0)
+				_first[id].y + i, Color(glow.y, 0.0, 1.0, 0.0)
 			)
