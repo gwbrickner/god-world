@@ -1,0 +1,10 @@
+{
+  "v": 1,
+  "type": "chat",
+  "id": "pc-31",
+  "tick": 2400,
+  "body": {
+    "villager_id": "mira",
+    "do": "say"
+  }
+}

@@ -748,5 +748,12 @@
     "forest_wood": 200,
     "wade": 0.5,
     "stream_helps": 0.5
+  },
+  "chat": {
+    "quiet_seconds": 120,
+    "end_seconds": 600,
+    "lines": 8,
+    "importance": 0.7,
+    "from_age": 6
   }
 }

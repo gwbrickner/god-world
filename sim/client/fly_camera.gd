@@ -101,7 +101,7 @@ func look(pixels: Vector2) -> void:
 	rotation.x = clampf(rotation.x - pixels.y * RADIANS_PER_PIXEL, -MAX_PITCH, MAX_PITCH)
 	if far > 0.0:
 		position = face + basis.z * far
-		_stay_inside()
+		stay_inside()
 
 
 ## One step of the wheel, in with 1 and out with -1, toward what's at a point on the screen.
@@ -190,7 +190,7 @@ func _go_along() -> void:
 	if _glide == null or not _glide.is_running():
 		position += feet - _was_at
 		_was_at = feet
-		_stay_inside()
+		stay_inside()
 
 
 func _face() -> Vector3:
@@ -217,10 +217,12 @@ func _move(offset: Vector3) -> void:
 		var home := Basis.looking_at(-position)
 		rotation.x = lerp_angle(rotation.x, home.get_euler().x, share)
 		rotation.y = lerp_angle(rotation.y, home.get_euler().y, share)
-	_stay_inside()
+	stay_inside()
 
 
-func _stay_inside() -> void:
+## Above the ground, and where the island can still be seen. Also once a frame, because the land can
+## rise under it while it stands still.
+func stay_inside() -> void:
 	position = position.limit_length(farthest())
 	var low: float = ground.call(position.x, position.z) if ground.is_valid() else 0.0
 	position.y = maxf(position.y, low + MIN_HEIGHT)

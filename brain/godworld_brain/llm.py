@@ -5,7 +5,7 @@ import json
 import logging
 import time
 from abc import ABC, abstractmethod
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field, replace
 
 import httpx2
@@ -20,6 +20,8 @@ DEFAULT_PATIENT_SECONDS = 120.0
 # Placeholders until real prompts exist. The benchmark's thoughts took about 47 tokens.
 MAX_TOKENS = 320
 TEMPERATURE = 0.7
+
+ANSWERS = "/v1/chat/completions"
 
 
 @dataclass(frozen=True)
@@ -53,6 +55,19 @@ class LLM(ABC):
         the messages have to describe the answer too.
         """
 
+    async def ask_aloud(
+        self,
+        messages: list[dict],
+        schema: dict,
+        on_text: Callable[[str], Awaitable[None]],
+        max_tokens: int = MAX_TOKENS,
+    ) -> Reply:
+        """Like ask(), and `on_text` hears everything written so far, again and again."""
+        reply = await self.ask(messages, schema, max_tokens)
+        if reply.raw:
+            await on_text(reply.raw)
+        return reply
+
 
 class LlamaServer(LLM):
     """llama.cpp's llama-server. One request at a time, since it runs on the CPU."""
@@ -79,16 +94,42 @@ class LlamaServer(LLM):
     async def ask(
         self, messages: list[dict], schema: dict, max_tokens: int = MAX_TOKENS, can_wait: bool = False
     ) -> Reply:
+        return await self._take_turn(messages, schema, max_tokens, can_wait, None)
+
+    async def ask_aloud(
+        self,
+        messages: list[dict],
+        schema: dict,
+        on_text: Callable[[str], Awaitable[None]],
+        max_tokens: int = MAX_TOKENS,
+    ) -> Reply:
+        return await self._take_turn(messages, schema, max_tokens, False, on_text)
+
+    async def _take_turn(
+        self,
+        messages: list[dict],
+        schema: dict,
+        max_tokens: int,
+        can_wait: bool,
+        on_text: Callable[[str], Awaitable[None]] | None,
+    ) -> Reply:
         async with self._turn:
             started = time.monotonic()
             seconds = self._patient_seconds if can_wait else self._timeout_seconds
-            reply = await self._ask(messages, schema, max_tokens, seconds)
+            reply = await self._ask(messages, schema, max_tokens, seconds, on_text)
             reply = replace(reply, seconds=time.monotonic() - started)
         if isinstance(reply.answer, Failure):
             log.warning("no answer from the model: %s", reply.answer.reason)
         return reply
 
-    async def _ask(self, messages: list[dict], schema: dict, max_tokens: int, seconds: float) -> Reply:
+    async def _ask(
+        self,
+        messages: list[dict],
+        schema: dict,
+        max_tokens: int,
+        seconds: float,
+        on_text: Callable[[str], Awaitable[None]] | None,
+    ) -> Reply:
         body = {
             "messages": messages,
             "temperature": TEMPERATURE,
@@ -98,7 +139,10 @@ class LlamaServer(LLM):
         }
         try:
             async with asyncio.timeout(seconds):
-                response = await self._client.post("/v1/chat/completions", json=body)
+                if on_text is None:
+                    response = await self._client.post(ANSWERS, json=body)
+                else:
+                    response = await self._read_along(body, on_text)
         except TimeoutError:
             return Reply(Failure(f"no answer within {seconds:g} s"))
         except httpx2.HTTPError as e:
@@ -118,6 +162,28 @@ class LlamaServer(LLM):
         if was_cut_off:
             return Reply(Failure(f"the answer was cut off at {max_tokens} tokens"), text, timings)
         return Reply(check_answer(text, schema), text, timings)
+
+    async def _read_along(self, body: dict, on_text: Callable[[str], Awaitable[None]]) -> httpx2.Response:
+        """The whole reply at the end, as if it had come at once."""
+        text, finish_reason, timings = "", None, None
+        async with self._client.stream("POST", ANSWERS, json=body | {"stream": True}) as response:
+            if response.status_code != 200:
+                return httpx2.Response(response.status_code, content=await response.aread())
+            async for line in response.aiter_lines():
+                part = line.removeprefix("data: ")
+                if part == line or part == "[DONE]":
+                    continue
+                try:
+                    piece = json.loads(part)
+                    timings = piece.get("timings", timings)
+                    for choice in piece["choices"]:
+                        text += choice["delta"].get("content") or ""
+                        finish_reason = choice.get("finish_reason") or finish_reason
+                except (ValueError, LookupError, TypeError, AttributeError):
+                    return httpx2.Response(200, text=part)  # not what a reply looks like
+                await on_text(text)
+        choice = {"message": {"content": text}, "finish_reason": finish_reason}
+        return httpx2.Response(200, json={"choices": [choice], "timings": timings})
 
     def _report_prompt(self, timings: dict) -> None:
         reused, read = timings.get("cache_n"), timings.get("prompt_n")

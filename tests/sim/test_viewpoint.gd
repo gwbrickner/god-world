@@ -64,12 +64,16 @@ func test_never_in_a_house_or_a_tree() -> void:
 	var trees := []
 	for way in Arrival.WAYS:
 		var at := Vector2.from_angle(TAU * way / Arrival.WAYS) * Arrival.BACK
-		if way != 7:
+		if absi(way - 7) > 1:  # a gap wide enough for the room it keeps to a tree
 			trees.append(at)
 	var flat := func(_x: float, _z: float) -> float: return 0.0
 	var none: Array[AABB] = []
 	var free := Arrival.view(Vector2.ZERO, none, trees, flat)
 	assert_almost_eq(Vector2(free.origin.x, free.origin.z).angle(), TAU * 7 / Arrival.WAYS, 0.01)
+	for way in range(6, 9):
+		trees.append(Vector2.from_angle(TAU * way / Arrival.WAYS) * Arrival.BACK)
+	var over := Arrival.view(Vector2.ZERO, none, trees, flat)
+	assert_gt(over.origin.y, Arrival.TREE_TOPS, "over the trees, if they're on every side")
 	houses = [AABB(Vector3(-30, 0, -30), Vector3(60, 10, 60))] as Array[AABB]
 	var above := Arrival.view(Vector2.ZERO, houses, [], flat)
 	assert_gt(above.origin.y, 10.0, "over the roofs, if there's no room beside them")
@@ -94,6 +98,18 @@ func test_but_not_in_a_house_that_was_built_there() -> void:
 	_view.viewpoint.left_at = Transform3D(Basis(), Vector3(20.0, 2.0, 10.0))
 	_show([_house("new", 20.0, 10.0)])
 	assert_gt(_view._camera.position.distance_to(Vector3(20.0, 2.0, 10.0)), 8.0)
+
+
+func test_a_hill_that_grows_under_it_lifts_it() -> void:
+	var camera: FlyCamera = add_child_autofree(FlyCamera.new())
+	var hill := [0.0]
+	camera.ground = func(_x: float, _z: float) -> float: return hill[0]
+	camera.position = Vector3(5.0, 2.0, 5.0)
+	camera.stay_inside()
+	assert_eq(camera.position.y, 2.0)
+	hill[0] = 6.0
+	camera.stay_inside()
+	assert_almost_eq(camera.position.y, 6.0 + FlyCamera.MIN_HEIGHT, 0.001)
 
 
 func test_the_wheel_goes_to_the_mouse_in_steps_that_get_smaller() -> void:
