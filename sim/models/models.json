@@ -492,6 +492,10 @@
     "waterhole": {
       "files": [
         "waterhole"
+      ],
+      "stages": [
+        "shaft",
+        "rim"
       ]
     },
     "well": {
