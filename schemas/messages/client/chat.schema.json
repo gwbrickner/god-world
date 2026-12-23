@@ -25,6 +25,11 @@
       "minLength": 1,
       "maxLength": 240,
       "description": "with `say` only: what he says"
+    },
+    "letter_id": {
+      "type": "string",
+      "pattern": "^letter-[0-9]+$",
+      "description": "phase 7.6 (#333), with `start` only: he opens the talk from this letter, so it's their first line"
     }
   },
   "if": {
