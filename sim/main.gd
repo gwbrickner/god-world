@@ -46,6 +46,7 @@ const Minds := preload("res://minds.gd")
 const NewWorld := preload("res://new_world.gd")
 const Plans := preload("res://plans.gd")
 const News := preload("res://news.gd")
+const Postman := preload("res://postman.gd")
 const Recaps := preload("res://recaps.gd")
 const Drift := preload("res://drift.gd")
 const Reflections := preload("res://reflections.gd")
@@ -100,6 +101,7 @@ var _news: News
 var _ideas: Ideas
 var _minds: Minds
 var _chats: Chats
+var _postman: Postman
 var _fulfilments: Array[Dictionary] = []  # until the requests they're for are closed
 var _client_port := ""  # "" = the one in the world settings
 
@@ -201,6 +203,7 @@ func _start_server(save_dir: String) -> void:
 	_news = News.new(_world, _thoughts)
 	_ideas = Ideas.new(_world, _thoughts)
 	_minds = Minds.new(_brain)
+	_postman = Postman.new(_world, _client_server, _thoughts, _config)
 	_chats = Chats.new(_world, _client_server, _brain, _thoughts, _commands, _config)
 	_client_server.minds = _minds
 	_fulfilments = Content.load_all_if_any("fulfilments")

@@ -302,7 +302,7 @@ def test_after_a_long_talk_the_queue_gets_short_again_at_once():
             await queue.add(plan(str(number)))
         assert len(queue) >= 6, "nobody loses their plan while he talks"
         await queue.add(request(HELLO, BACK, name="bye", ended=True))
-        await until(lambda: ("bye", "ok") in answered)
+        await until(lambda: ("bye", "ok") in answered and llm.begun)  # one plan is being thought about again
         await queue.add(plan("one more"))
         assert len(queue) == 2
         assert sum(status == "dropped" for _, status in answered) == 4
