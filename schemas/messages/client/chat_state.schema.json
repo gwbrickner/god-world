@@ -30,8 +30,10 @@
           "from": {
             "enum": [
               "god",
-              "villager"
-            ]
+              "villager",
+              "note"
+            ],
+            "description": "`note` is something that happened in between, like \"He took his request back.\""
           },
           "text": {
             "type": "string",
