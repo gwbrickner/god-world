@@ -166,10 +166,10 @@ func test_villagers_notice_when_food_is_short_and_there_are_few_fields() -> void
 
 
 func test_a_bigger_village_wants_more_food_in_the_stores() -> void:
-	assert_eq(_world.stores.target("food", _world), 60.0)
+	assert_eq(_world.stores.target("food", _world), 150.0, "five days")
 	for i in 8:
 		_world.spawn("villager", "extra_%d" % i)
-	assert_eq(_world.stores.target("food", _world), 120.0)
+	assert_eq(_world.stores.target("food", _world), 300.0)
 	assert_eq(_world.stores.target("wood", _world), 40.0)
 	assert_eq(_world.stores.target("feathers", _world), 0.0)
 

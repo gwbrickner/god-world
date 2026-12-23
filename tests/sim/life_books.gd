@@ -83,9 +83,12 @@ func _end_year(people: Array, couples: int, world: RefCounted) -> void:
 	year["days of food"] = snappedf(world.farming.days_of_food(world), 0.1)
 	year["fields"] = world.farming.fields(world).size()
 	year["trees"] = 0  # wood that still stands
+	year["wild food"] = 0  # berries, nuts, mushrooms, fish and shells that nobody took
 	for place: RefCounted in world.entities_of("place"):
 		if place.resource.get("item") == "wood":
 			year["trees"] += int(place.left)
+		elif place.resource.get("item") == "food":
+			year["wild food"] += int(place.left)
 	for kind: String in ["birth", "wedding", "arrival", "cold_house"]:
 		year[kind] = _happened.get(kind, 0)
 	_happened.clear()
