@@ -78,6 +78,11 @@ func feet() -> Vector3:
 	return _feet
 
 
+## The artist's model of it, for a rope around its neck.
+func model() -> Node3D:
+	return _model
+
+
 ## What it does right now, for tests.
 func word() -> String:
 	return _word
