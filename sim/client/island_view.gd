@@ -31,6 +31,8 @@ const Stars := preload("res://client/stars.gd")
 const Surroundings := preload("res://client/surroundings.gd")
 const Viewpoint := preload("res://client/viewpoint.gd")
 const ViewModel := preload("res://client/view_model.gd")
+const Workplaces := preload("res://client/workplaces.gd")
+const Water := preload("res://client/look/water.gd")
 
 const STONE := Color("b8b8b0")
 ## How far he can point, and in what steps it's looked for, in metres.
@@ -199,6 +201,8 @@ func _process(delta: float) -> void:
 	_plants.follow(_camera)
 	fit_shadows(_daylight.sun(), _camera.position.y)
 	_old_well.go(_model, place_shapes, _library)
+	_big_days.sea_is_down = _alive.tide.drop()
+	_crowd.sea_is_down = _alive.tide.drop()
 	_big_days.go(_model, _crowd, place_shapes)
 	_surroundings.make_room(_big_days.covers)
 	_last_evening.go(delta, _model, _crowd, place_shapes, _surroundings.square, _stars, _camera)
@@ -594,6 +598,7 @@ func _follow_land() -> void:
 	gifts.stand(_model)
 	if hills.moving.has_area():
 		return
+	_find_beaches()
 	if _plants.look_for_water(area):
 		_planted = []
 	if _alive.is_at(area):
@@ -659,9 +664,10 @@ static func _is_on_shore(shape: Node3D) -> bool:
 ## Tells the ground where places want the sea right in front of them.
 func _open_bays() -> void:
 	var bays: Array[Hills.Bay] = []
-	for shape: Node3D in place_shapes.values():
-		if _is_on_shore(shape):
-			bays.append(_bay_of(shape as PlacedModel))
+	for id in place_shapes:
+		if _is_on_shore(place_shapes[id]):
+			bays.append(_bay_of(place_shapes[id] as PlacedModel))
+			bays[-1].is_deep = id in Water.POSTS
 	for landing: Dictionary in _model.landings:
 		# The beach stays as the ship made it, also for somebody who never saw the ship.
 		var ship := _library.of_place(landing.merged({"looks_like": Shipwreck.WRECK}, true))
@@ -691,6 +697,15 @@ func _ring_jetties() -> void:
 		if not _model.hills.is_flat() and _is_on_shore(place_shapes[id]):
 			jetties.append([id, place_shapes[id].transform])
 	_alive.set_jetties(jetties)
+	_find_beaches()
+
+
+func _find_beaches() -> void:
+	var beaches: Array[Vector2] = []
+	if Workplaces.BEACH in place_shapes:
+		var at: Vector3 = place_shapes[Workplaces.BEACH].position
+		beaches.append(Vector2(at.x, at.z))
+	_alive.set_beaches(beaches)
 
 
 ## Places that are still the same stay as they are: this comes with every birth too.

@@ -108,7 +108,7 @@ func test_butterflies_are_over_flowers_and_not_too_many() -> void:
 	assert_between(places[1].size(), 3, 9)
 	assert_between(places[2][0].size(), 3, 5, "fish")
 	for at: Vector3 in places[2][0]:
-		assert_lt(_model.hills.height_at(at.x, at.z), at.y - 0.3)
+		assert_lt(_model.hills.height_at(at.x, at.z), at.y - 0.8, "also at low tide")
 	var nodes := _view._alive._nodes.duplicate()
 	_view._alive.settle(_view._plants)
 	assert_eq(_view._alive._nodes, nodes, "nothing starts again for no reason")

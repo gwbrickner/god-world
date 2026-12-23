@@ -95,6 +95,7 @@ var gifts: Array = []  # of his that still lie about, as in a snapshot
 var visit := 0  # goes up with every welcome
 var stores := {}  # place id -> item -> count, as in a snapshot
 var resources := {}  # place id -> how many are left there, as in a snapshot
+var is_tide_low := false  # the sea has gone out for some hours
 var weather := {}  # as in a snapshot, or {} from an older sim
 var minute_of_day := -1  # -1 from an older sim
 var era := ""  # the id of the village's era, or "" from an older sim
@@ -510,6 +511,7 @@ func _apply_snapshot(body: Dictionary, message_tick: int) -> void:
 	time_text = body["time_text"]
 	_date = body
 	weather = body.get("weather", {})
+	is_tide_low = body.get("tide", "") == "low"
 	village_says = body.get("village_says", [])
 	minute_of_day = int(body.get("minute_of_day", -1))
 	_apply_speed(body["speed"])
