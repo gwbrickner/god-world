@@ -63,7 +63,10 @@ func step(world: RefCounted) -> void:
 			in_use.erase(id)
 		elif not villager.carrying.is_empty():
 			use["loaded"] = true
-		elif _is_beside(shelter, villager) and (use["loaded"] or not _is_for(use["target"], villager)):
+		elif (
+			_is_beside(shelter, villager)
+			and (use["loaded"] or not _is_for(use["target"], villager))
+		):
 			in_use.erase(id)
 
 

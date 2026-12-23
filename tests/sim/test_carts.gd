@@ -3,6 +3,7 @@ extends "board_test.gd"
 ## as much with it.
 
 const Items := preload("res://items.gd")
+const Looks := preload("res://looks.gd")
 const Place := preload("res://place.gd")
 
 const LOG := "wood"
@@ -51,6 +52,7 @@ func test_who_sets_off_beside_it_takes_it_and_carries_twice_as_much() -> void:
 	var tom := _sent("tom")
 	assert_true(_step_until(func() -> bool: return _world.carts.has_one(tom), 5))
 	assert_eq(_world.carts.load_of(tom, LOG, _world), 2 * Items.carry(LOG))
+	assert_true(Looks.now(tom, _world).get("cart", false), "one sees it")
 	var most := [0]
 	var is_home := func() -> bool:
 		most[0] = maxi(most[0], tom.carrying.get(LOG, 0))
