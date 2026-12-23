@@ -118,6 +118,17 @@ func test_at_a_festival_they_stay_in_bed() -> void:
 	assert_does_not_have(_world.entities, "hanne")
 
 
+func test_nobody_has_to_stay_at_their_bedside() -> void:
+	_run_to(9 * 60 - 1)
+	_world.ageing._fall_ill(_hanne, _world)
+	var oskar: Villager = _world.entities["oskar"]
+	oskar.order = {"id": "care_for", "target": "hanne", "until_tick": 0}
+	_hanne.ill_until = _world.tick + 1
+	_world.step()
+	assert_true(_world.farewells.has("hanne"))
+	assert_eq(oskar.order, {})
+
+
 func test_two_never_go_at_the_same_time() -> void:
 	var people: Array = _world.entities_of("villager")
 	for villager: Villager in people:

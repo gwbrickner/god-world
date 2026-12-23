@@ -10,6 +10,7 @@ const Villager := preload("res://villager.gd")
 
 const FAREWELL := "farewell"
 const WELL := Deaths.MEETING_PLACE
+const CARE := "care_for"
 const DAY := 1440
 
 ## Placeholders. They die in this hour of the evening, at least so many minutes apart, and set off
@@ -35,6 +36,15 @@ func begin(villager: Villager, world: RefCounted) -> void:
 			func(a: Dictionary, b: Dictionary) -> bool: return a["at_tick"] < b["at_tick"]
 		)
 		world.requests.close_help(villager.id, world.requests.CARE)
+		_let_carers_go(villager.id, world)
+
+
+## Nobody has to stay at their bedside any more.
+static func _let_carers_go(id: String, world: RefCounted) -> void:
+	for other: Villager in world.entities_of("villager"):
+		if other.order.get("id") == CARE and other.order["target"] == id:
+			other.order = {}
+			other.activity = "idle"
 
 
 func has(id: String) -> bool:

@@ -187,7 +187,10 @@ func has_healer(patient: Villager, world: RefCounted) -> bool:
 ## gravely ill first.
 func _send_healers(world: RefCounted) -> void:
 	var everyone: Array = world.entities_of("villager")
-	var in_need: Array = everyone.filter(func(v: Villager) -> bool: return v.ill_until > 0)
+	# Not those who can't be helped any more (farewells.gd).
+	var in_need: Array = everyone.filter(
+		func(v: Villager) -> bool: return v.ill_until > 0 and not world.farewells.has(v.id)
+	)
 	in_need += everyone.filter(func(v: Villager) -> bool: return v.ill_until == 0 and v.needs_care)
 	for ill: Villager in _own_first(in_need, everyone, world):
 		if ill.is_walking() or _has_carer(ill, world):
