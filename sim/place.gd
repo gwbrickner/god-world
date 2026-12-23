@@ -28,6 +28,9 @@ var w := 0.0
 var d := 0.0
 
 ## While it's being built, how far that is (see construction.gd). {} once it's done.
+## For how many days nobody has lived in this house. See ruins.gd.
+var empty_days := 0
+
 ## What a home becomes while its family rebuilds it, or {}. See rebuilding.gd.
 var rebuild := {}
 
@@ -229,6 +232,7 @@ func save_state() -> Dictionary:
 		"building": building,
 		"era": era,
 		"rebuild": rebuild,
+		"empty_days": empty_days,
 		"w": w,
 		"d": d,
 		"project": project,
@@ -247,7 +251,8 @@ func load_state(state: Dictionary) -> void:
 	setup(state)
 	for item: String in project.get("delivered", {}):  # new in #199
 		project["delivered"][item] = int(project["delivered"][item])
-	rebuild = state.get("rebuild", {}).duplicate(true)  # new in #535
+	empty_days = int(state.get("empty_days", 0))  # these two: new in #535
+	rebuild = state.get("rebuild", {}).duplicate(true)
 	for item: String in rebuild.get("delivered", {}):
 		rebuild["delivered"][item] = int(rebuild["delivered"][item])
 	if "blessed_until" in project:  # new in #326
