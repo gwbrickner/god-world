@@ -112,6 +112,7 @@ A tint over the whole scene, on top of any season. It's never a separate set of 
 - Butterflies and bees are bigger than real ones, but always smaller than a villager's head is wide.
 - The sea is one calm blue with thin light lines and a white edge of foam. The lines are as thin near the camera as a finger, and never blots. It has no mirror and no shine like glass.
 - A stream is clear, quick and lighter than the sea, with white threads, stones and a few reeds. A flood is still, brown and never deeper than the smallest child's waist. It shows the sky, and it comes and goes slowly.
+- At low tide the sea goes back a few steps and leaves darker sand with soft ribs, small pools, weed, shells and now and then a star. It lies loose, never in heaps, and there's nothing dead in it.
 - Rain and feet leave something behind: puddles in the low spots, prints in snow and mud. Both fade slowly.
 
 ## What the god does

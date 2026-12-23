@@ -71,6 +71,15 @@ func strew(beaches: Array[Vector2], edge: float, height_at: Callable, sea: float
 	for node in _lying:
 		node.queue_free()
 	_lying.clear()
+	var places := places_for(beaches, edge, height_at, sea)
+	for kind: String in KINDS:
+		_lay(kind, places[kind])
+
+
+## Where each kind lies, always the same for the same coast.
+static func places_for(
+	beaches: Array[Vector2], edge: float, height_at: Callable, sea: float
+) -> Dictionary:
 	var random := RandomNumberGenerator.new()
 	random.seed = 11
 	var spots: Array[Vector2] = []
@@ -91,11 +100,10 @@ func strew(beaches: Array[Vector2], edge: float, height_at: Callable, sea: float
 		var size := random.randf_range(0.8, 1.25)
 		var where := Vector3(at.x, sea - deep, at.y)
 		places[_pick(random.randf())].append(Transform3D(turned.scaled(Vector3.ONE * size), where))
-	for kind: String in KINDS:
-		_lay(kind, places[kind])
+	return places
 
 
-func _try(beaches: Array[Vector2], edge: float, random: RandomNumberGenerator) -> Vector2:
+static func _try(beaches: Array[Vector2], edge: float, random: RandomNumberGenerator) -> Vector2:
 	if beaches.is_empty() or random.randf() < ELSEWHERE:
 		var far := edge + random.randf_range(COAST.x, COAST.y)
 		return Vector2.from_angle(random.randf() * TAU) * far

@@ -51,6 +51,9 @@ void fragment() {
 		float land = texture(height_map, on_map).r;
 		// A post or a rock isn't on the map, and stands out of it.
 		ground = mix(land, ground, smoothstep(0.15, 0.30, ground - land));
+		// The land ends with its map, under water. Nobody should see where, least of all at low tide.
+		float to_end = height_area * 0.5 - length(at) + 0.7 * sin(at.x * 0.31 + 1.0) * sin(at.y * 0.27) - 0.7;
+		ground = mix(min(ground, -4.0), ground, smoothstep(0.0, 2.0, to_end));
 	}
 	float still = max(world.y - ground, 0.0);
 	float breath = 0.034 * sin(TIME * 0.55 + at.x * 0.07 + at.y * 0.05) + 0.016 * sin(TIME * 0.83 - at.x * 0.21 + at.y * 0.17);
