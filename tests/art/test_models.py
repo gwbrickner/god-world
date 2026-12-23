@@ -26,6 +26,8 @@ FILES = sorted(MODELS.glob("*.glb"))
 # The most triangles at each level of detail.
 BUDGETS = {
     "building": (25000, 6000, 1500),
+    # There is one of each in a village.
+    "landmark": (50000, 12000, 2800),
     "place": (12000, 3000, 900),
     "land": (25000, 6000, 1500),
     "person": (6000, 1500, 300),
@@ -46,7 +48,7 @@ OVERHANG = 0.6
 MEADOW = ["grass", "grass_02", "grass_03", "ground_tuft", "fern", "fern_02", "roots", "roots_02", "moss", "moss_02"]
 FLOWERS = ["daisy", "poppy", "buttercup", "daisies", "poppies", "buttercups", "cornflowers", "yarrow"]
 LITTER = ["leaf_drift", "fallen_branch", "toadstools"]
-ALIVE = ["butterfly", "sparrow"]
+ALIVE = ["butterfly", "sparrow", "bee", "fish_jumping"]
 # How many columns a UV counts in, whatever the palette has by now: COLUMNS in kit.py.
 COLUMNS = 180
 

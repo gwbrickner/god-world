@@ -5,13 +5,14 @@ extends SceneTree
 ##   godot --path sim -s "$PWD/tests/sim/village_show.gd"
 ##   godot --path sim -s "$PWD/tests/sim/village_show.gd" -- --times
 ##   godot --path sim -s "$PWD/tests/sim/village_show.gd" -- --shots <folder> noon night
+##   godot --path sim -s "$PWD/tests/sim/village_show.gd" -- --half-new
 ##
 ## The first one lets a day go by every minute, and a season with each. S, T and W go on to the
 ## next season, hour and weather and stay there. P takes the people away and brings them back,
 ## and G does it with everything that grows. It prints the milliseconds a frame takes.
 ## `--times` measures all of it by itself, with and without people and plants, and quits.
 ## `--shots` takes pictures, all of LOOKS or only these. It needs a project that was imported
-## once.
+## once. With `--half-new`, half of the homes are already from the Renaissance.
 
 const Content := preload("res://content.gd")
 const IslandView := preload("res://client/island_view.gd")
@@ -28,6 +29,9 @@ const DAY_SECONDS := 60.0
 const SNAPSHOT_SECONDS := 2.0
 const TRADES := ["woodcutter", "gatherer", "farmer", "stonecutter", "fisher", "builder"]
 const BODIES := ["adult", "adult", "adult", "child", "elder"]
+## With `--half-new`: the homes that are rebuilt, and what else is new.
+const REBUILT := [1, 7, 9, 11, 12, 14, 15, 18, 20, 21, 23, 26, 28]
+const NEW := {2: "print_shop", 4: "grand_house"}
 const GRID := 60
 const CELL := 2.0
 
@@ -45,6 +49,7 @@ const PATH := [Vector3(6, 2.2, 16), Vector3(0, 0, 6)]
 const WOOD := [Vector3(14, 1.9, 44), Vector3(22, 0.8, 49)]
 const FIREFLIES := [Vector3(30, 1.2, 30), Vector3.ZERO]
 const JETTY := [Vector3(30, 1.2, 30), Vector3.ONE]
+const HILL := [Vector3(37, 3.2, 40), Vector3(27, 1.2, 27)]
 const LOOKS := {
 	"morning": ["summer", 390, "clear", VILLAGE],
 	"noon": ["summer", 720, "clear", VILLAGE],
@@ -73,6 +78,7 @@ const LOOKS := {
 	"wood_autumn": ["autumn", 900, "storm", WOOD],
 	"fireflies": ["summer", 1330, "clear", FIREFLIES],
 	"jetty": ["summer", 960, "clear", JETTY],
+	"hill": ["summer", 900, "clear", HILL],
 	"lawn": ["summer", 900, "clear", LAWN],
 	"lawn_night": ["summer", 1400, "clear", LAWN],
 	"above": ["summer", 720, "clear", ABOVE],
@@ -127,6 +133,8 @@ func _init() -> void:
 	layer.add_child(_title)
 	root.add_child(layer)
 	var arguments := OS.get_cmdline_user_args()
+	if "--half-new" in arguments:
+		_build_new()
 	_is_driven = "--shots" in arguments or "--times" in arguments
 	if "--shots" in arguments:
 		var at := arguments.find("--shots")
@@ -168,6 +176,19 @@ func _process(delta: float) -> bool:
 	return false
 
 
+## The view builds in the era it's told, so the old homes are there first, and then the new ones.
+func _build_new() -> void:
+	while _view.place_shapes.is_empty():
+		await process_frame
+	_model.era = "renaissance"
+	_model.places = _model.places.duplicate(true)
+	for place: Dictionary in _model.places:
+		if place.get("building") == "house" and place["look"] in REBUILT + NEW.keys():
+			place["building"] = NEW.get(place["look"], "house")
+			place["rebuilt"] = true
+	_model.static_version += 1
+
+
 func _was_pressed(key: Key) -> bool:
 	var is_down := Input.is_physical_key_pressed(key)
 	var is_new: bool = is_down and not _keys.get(key, false)
@@ -188,6 +209,8 @@ func _show(look: Array) -> void:
 		step.y = _model.hills.height_at(step.x, step.z)
 		_view._alive.puddles = _view._daylight.puddles
 		_view._alive.go(0.1, _model, _view._daylight.look, {"walker": step}, {})
+	if look[3] == HILL:
+		_raise(Vector2(27.0, 27.0), 8.0, 3.0)
 	if look[3] == BIRDS:  # wherever they are
 		var bird: Vector3 = _view._alive.flocks[0].birds[0].at
 		root.get_camera_3d().look_at_from_position(bird + Vector3(1.6, 1.1, 2.4), bird)
@@ -198,9 +221,23 @@ func _show(look: Array) -> void:
 		root.get_camera_3d().look_at_from_position(from, jetty + out * 1.2)
 	elif look[3] in [BUTTERFLIES, FIREFLIES]:
 		var places: Array = _view._alive._places
-		var one: Vector2 = places[0][0][0] if look[3] == BUTTERFLIES else places[1][0]
-		var at := Vector3(one.x, _model.hills.height_at(one.x, one.y) + 0.4, one.y)
+		var one: Vector3 = places[0][0][0] if look[3] == BUTTERFLIES else places[1][0][0]
+		var at := one + Vector3.UP * 0.4
 		root.get_camera_3d().look_at_from_position(at + Vector3(1.0, 0.7, 2.6), at)
+
+
+## A hill, as when the god raises the land there. It's there at once.
+func _raise(middle: Vector2, reach: float, high: float) -> void:
+	var changed := []
+	for i in GRID * GRID:
+		var at := (Vector2(i % GRID, i / GRID) - Vector2.ONE * (GRID - 1) / 2.0) * CELL
+		var share := 1.0 - smoothstep(0.0, reach, at.distance_to(middle))
+		if share > 0.0:
+			var now := _model.hills.height_at(at.x, at.y)
+			changed.append([i, roundi((now + share * high) * 100.0), 0, false])
+	_model.apply("ground", {"changed": changed}, _model.tick)
+	_model.hills.go(INF)
+	_view._follow_land()
 
 
 func _take_shots(folder: String, wanted: Array) -> void:

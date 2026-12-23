@@ -129,16 +129,11 @@ static func _add_buttons(made: Theme) -> void:
 		made.set_color("font_disabled_color", kind[0], Color(kind[2], 0.5))
 
 
-## A card is a paper with a button over all of it, which only shows under the mouse.
+## A card is a paper with a button over all of it that nobody sees.
 static func _add_cards(made: Theme) -> void:
 	made.set_type_variation(CARD, "Button")
-	var over := _flat(Color(1.0, 0.9, 0.6, 0.22), 6)
-	over.set_border_width_all(2)
-	over.border_color = Color(INK, 0.6)
-	for look: String in ["normal", "disabled", "focus"]:
+	for look: String in ["normal", "hover", "pressed", "disabled", "focus"]:
 		made.set_stylebox(look, CARD, StyleBoxEmpty.new())
-	for look: String in ["hover", "pressed"]:
-		made.set_stylebox(look, CARD, over)
 	made.set_type_variation(ANSWER, "Label")
 	made.set_stylebox("normal", ANSWER, _box("paper"))
 	made.set_color("font_color", ANSWER, INK)

@@ -1,12 +1,15 @@
 extends Node3D
 ## Everything small that lives and moves by itself: butterflies over flowers, birds that fly up
 ## when somebody comes near, prints in the mud, puddles, and a shore with waves and rings.
-##   godot --path art/look_test res://life.tscn             # R rain, N night, W winter
+##   godot --path art/look_test res://life.tscn             # R rain, N next hour, W winter
+## Bees are there in the morning, and fish jump in the evening.
 ## Without a window it checks that birds never jump or go into the ground, that they get away
 ## from people, and that there are never more than two kinds of small life at once.
 
 const WEATHERS := ["clear", "cloudy", "fog", "rain", "storm", "snow"]
 const SEASON_WINTER := "winter"
+## Hours to look at: the minute of the day, and the light.
+const HOURS := [[720.0, "noon"], [1140.0, "dusk"], [1300.0, "night"], [600.0, "noon"]]
 const SEA_LEVEL := -0.6
 const BIRD_PLACES: Array[Vector3] = [
 	Vector3(1.6, 0.0, 2.0), Vector3(-4.0, 0.0, -2.0), Vector3(4.6, 0.0, -4.0)
@@ -17,6 +20,8 @@ const FLOWERS: Array[Vector3] = [
 	Vector3(-1.1, 0.0, 3.3),
 	Vector3(-2.3, 0.0, 3.5)
 ]
+## Where fish jump, off the jetty.
+const FISH: Array[Vector3] = [Vector3(-7.0, SEA_LEVEL, -19.0), Vector3(6.0, SEA_LEVEL, -20.0)]
 const WALK := 3.1
 const PACE := 0.6
 const STEP := 1.0 / 60.0
@@ -36,7 +41,7 @@ var _ground := ShaderMaterial.new()
 var _walker: Node3D
 var _season := "summer"
 var _weather := "clear"
-var _hour := "noon"
+var _hour := 0
 var _time := 0.0
 var _keys := {}
 
@@ -58,7 +63,7 @@ func _ready() -> void:
 	add_child(sea)
 	var jetty := _models.place(self, "fishing_spot", Vector3(0.0, SEA_LEVEL, -10.2))
 	for part: MeshInstance3D in ModelSet.meshes(jetty):
-		part.visible = not part.name.begins_with("sea")
+		part.visible = not part.name.begins_with("water")
 	add_child(_water.rings_of("fishing_spot", jetty.global_transform, SEA_LEVEL))
 	for i in 34:
 		var at := (
@@ -66,6 +71,8 @@ func _ready() -> void:
 		)
 		_models.place(self, ["daisy", "poppy", "buttercup", "grass"][i % 4], at, i * 50.0)
 	add_child(_life.butterflies(FLOWERS))
+	add_child(_life.bees(FLOWERS))
+	add_child(_life.fish(FISH))
 	add_child(_life.fireflies(FLOWERS.slice(0, 2)))
 	_flock.ground = func(x: float, z: float) -> float: return _height(Vector2(x, z))
 	add_child(_flock)
@@ -92,13 +99,13 @@ func _process(delta: float) -> void:
 		_weather = "rain" if _weather == "clear" else "clear"
 		_change()
 	if _was_pressed(KEY_N):
-		_hour = "night" if _hour == "noon" else "noon"
+		_hour = (_hour + 1) % HOURS.size()
 		_change()
 	if _was_pressed(KEY_W):
 		_season = SEASON_WINTER if _season == "summer" else "summer"
 		_change()
 	_walk()
-	var out := SmallLife.who(_season, 720.0 if _hour == "noon" else 1300.0, _weather)
+	var out := SmallLife.who(_season, HOURS[_hour][0], _weather)
 	_life.show(out, delta)
 	_flock.is_out = out["birds"] > 0.0
 
@@ -114,9 +121,9 @@ func _walk() -> void:
 
 
 func _change() -> void:
-	_mood.change(_season, _weather, _hour)
+	_mood.change(_season, _weather, HOURS[_hour][1])
 	_ground.set_shader_parameter("puddles", 1.0 if _weather == "rain" else 0.0)
-	_water.shine(Vector3(0.6, 0.5, -0.6), 1.0 if _hour == "noon" and _weather == "clear" else 0.0)
+	_water.shine(Vector3(0.6, 0.5, -0.6), float(HOURS[_hour][1] != "night" and _weather == "clear"))
 
 
 func _was_pressed(key: Key) -> bool:

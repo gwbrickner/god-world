@@ -169,6 +169,7 @@ def workshop(folder: str) -> None:
     parts.roof(house, shell, reach=0.38)
     parts.moss(house, shell, 40)
     parts.chimney(house, shell, -1.25, 1.35, 0.8)
+    house.dry = 1.75
     house.finish(folder, shell.bend, BUDGET, DROP)
 
 
@@ -239,6 +240,7 @@ def bakery(folder: str) -> None:
     def bend(at: Vector) -> Vector:
         return shell.bend(at) + Vector((-0.70, 0.0, 0.0))
 
+    house.dry = 1.75
     house.finish(folder, bend, BUDGET, DROP)
 
 

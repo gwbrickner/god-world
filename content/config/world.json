@@ -722,5 +722,30 @@
     "spare": 1.1,
     "ahead": 3,
     "average_summer": 0.8
+  },
+  "punishment": {
+    "withhold_days": 10,
+    "remembered_days": 40,
+    "fair_days": 10,
+    "see_within": 40,
+    "trust_fair": 0.02,
+    "trust_unfair": 0.08,
+    "trust_seen_unfair": 0.04,
+    "fear": 0.05,
+    "fear_seen": 0.02,
+    "fear_fades": 0.01,
+    "crop_loss": 0.5,
+    "idea_factor": 0.5
+  },
+  "terraform": {
+    "radius": 8,
+    "raise_by": 150,
+    "highest": 600,
+    "lowest": 50,
+    "minutes": 10,
+    "keep_off": 2,
+    "forest_wood": 200,
+    "wade": 0.5,
+    "stream_helps": 0.5
   }
 }

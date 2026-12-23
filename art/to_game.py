@@ -45,6 +45,7 @@ LOOK = [
     "shaders/painted.gdshaderinc",
     "shaders/world.gdshaderinc",
     "shaders/wind.gdshaderinc",
+    "shaders/land.gdshaderinc",
     "shaders/painted.gdshader",
     "shaders/leaf.gdshader",
     "shaders/smoke.gdshader",
@@ -52,6 +53,10 @@ LOOK = [
     "shaders/motes.gdshader",
     "shaders/butterfly.gdshader",
     "shaders/bird.gdshader",
+    "shaders/bee.gdshader",
+    "shaders/fish.gdshader",
+    "shaders/splash.gdshader",
+    "shaders/leap.gdshaderinc",
     "shaders/firefly.gdshader",
     "shaders/footprint.gdshader",
     "shaders/water.gdshader",
@@ -64,6 +69,7 @@ LOOK = [
     "fire.gd",
     "blessing.gd",
     "landing.gd",
+    "growing.gd",
     "ray.gd",
     "healing.gd",
     "glimmer.gd",
@@ -92,7 +98,7 @@ COVER += ["daisies", "poppies", "buttercups", "cornflowers", "yarrow"]
 COVER += ["leaf_drift", "fallen_branch", "toadstools"]
 COVER += ["dune_grass", "pebbles"]
 # Small animals, drawn the same way (small_life.gd and flock.gd).
-COVER += ["butterfly", "sparrow"]
+COVER += ["butterfly", "sparrow", "bee", "fish_jumping"]
 # What hangs over the roof of somebody who dreams (dream.gd).
 COVER += ["dream_cloud", "dream_star"]
 OTHERS += ["long_table", "long_bench", "stage", "candles", "bouquet"]
@@ -129,6 +135,11 @@ WOODS = {"trees": ["tree", "old_oak"], "stumps": ["stump"], "bushes": ["bush"]}
 SHORES = {"fishing_spot": 0.85, "shell_beach": -1.25}
 # What has no era is there from the first one on.
 FIRST_ERA = "medieval"
+# What is built in a later era: how a thing from before looks then, or something new.
+STAGES = ["foundation", "walls", "roof"]
+LATER = {
+    "renaissance": {"house": "house_tiled", "grand_house": "grand_house", "print_shop": "print_shop"},
+}
 
 
 def for_sim(text: str) -> str:
@@ -187,6 +198,10 @@ def index() -> dict[str, dict[str, dict]]:
         if name in SHORES:
             entry["shore"] = SHORES[name]
         eras.setdefault(content.get("era", FIRST_ERA), {})[name] = entry
+    for era, looks in LATER.items():
+        for name, model in looks.items():
+            stages = things.get(name, {}).get("stages", STAGES)
+            eras.setdefault(era, {})[name] = {"files": variants(model), "stages": stages}
     return eras
 
 
