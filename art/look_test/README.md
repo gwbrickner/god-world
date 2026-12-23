@@ -49,6 +49,7 @@ godot --path art/look_test -- --small-village --evening --look=winter,clear,dusk
 godot --path art/look_test res://sheet.tscn -- --sheet=buildings   # shots/sheet_buildings.jpg
 godot --path art/look_test -s icon_sheet.gd                        # shots/sheet_icons.jpg
 godot --path art/look_test res://windows.tscn -- --shots           # shots/windows.jpg and sheet_portraits.jpg
+godot --path art/look_test res://photo_show.tscn                   # shots/sheet_photos.jpg
 ```
 
 The sheets are `buildings`, `houses`, `land`, `places`, `gather`, `dig`, `memory`, `people`,
@@ -100,6 +101,7 @@ With 30 different houses, an earlier version of this village took the same time.
 | `frames.gd` | Gives the app a window, a button, an icon or a portrait in its ring |
 | `portrait.gd` | Takes a small round picture of any villager |
 | `windows.gd`, `icon_sheet.gd` | A mock-up of the app's windows, and all the icons |
+| `photo_frame.gd`, `photo_show.gd` | The parchment round a photo of the village, and four examples |
 | `people.gd`, `people.json` | Puts together a villager: size, trade, clothes, hair, colours and pose |
 | `animals.gd`, `animals.json` | Puts an animal in the scene: its coat, what it's doing, hen or rooster. Leans it with a slope |
 | `sheet.gd`, `sheet_*.json` | The contact sheets |
@@ -603,6 +605,21 @@ picture.texture = Frames.icon("items", "food")
   the panel's five and `days`, and `answers` has yes and no, dark for paper and light for a button.
   Something new without an icon gets a plain sack.
 - On `board`, text goes in the `snow` colour, and on `paper` in dark brown.
+
+**A photo** (`photo_frame.gd`) lies on a torn sheet of parchment. What grows in the season climbs round its
+corners, his line and the date stand under it, and the god's seal is on it.
+
+```gdscript
+var frame := PhotoFrame.new(title_font)
+frame.show_photo(photo, "autumn")                      # an Image of any size, wide or upright
+frame.write("The first bread", "Autumn, day 4, year 2")
+var whole: Image = await frame.picture(self)           # see-through round the edges, so save a PNG
+```
+
+- The photo keeps its own size, and the border comes on top: 1920x1080 becomes 2128x1400.
+- A long line gets smaller letters, then a second row, and at last it's cut with "…". Without a line there's
+  only the date.
+- It's a `Control`, so it can also be shown in a window while he types. `write` draws it anew.
 
 A portrait comes from the villager's own model, so it always has their clothes and hair:
 
