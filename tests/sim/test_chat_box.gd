@@ -82,6 +82,21 @@ func test_a_button_first_and_then_the_talk_in_place_of_the_facts() -> void:
 	assert_true(_inspector._needs.visible)
 
 
+func test_he_can_write_as_soon_as_the_talk_is_open() -> void:
+	_inspector.show_villager(_model)
+	_inspector.chat.talk.pressed.emit()
+	_state([])
+	assert_true(_inspector.chat.input.has_focus(), "or his letters would fly the camera")
+	_inspector.chat.input.release_focus()
+	_state([_line("god", "Hello!")])
+	assert_false(_inspector.chat.input.has_focus(), "only once")
+
+
+func test_a_talk_from_another_device_takes_no_cursor() -> void:
+	_state([_line("god", "Hello!")])
+	assert_false(_inspector.chat.input.has_focus())
+
+
 func test_the_answer_can_be_read_while_its_written() -> void:
 	var lines := [_line("god", "How are you?")]
 	_state(lines, {"is_thinking": true})
