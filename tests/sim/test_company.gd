@@ -1,0 +1,101 @@
+extends "people_case.gd"
+## How people stand with each other, and how they look up when he does something (#532).
+
+const Stances := preload("res://client/look/stances.gd")
+
+const CLOSE := Vector3(9.0, 2.0, 6.0)
+
+
+func before_each() -> void:
+	super()
+	_introduce()
+
+
+func _look_from(at: Vector3) -> void:
+	_view._camera.was_moved = true
+	_view._camera.look_at_from_position(at, Vector3(9.0, 0.5, 0.0))
+
+
+func _stance(id := "tom") -> String:
+	var layer := Stances.layer_of(_person(id)._body)
+	return "" if layer == null else layer.word
+
+
+## The sim has Tom and Ana 2.4 metres from each other.
+func _two(tom: Dictionary, ana := {}, seconds := 4.0) -> void:
+	_snapshot(tom, {"x": 10.4}.merged(ana))
+	_view._process(0.0)
+	_look_from(CLOSE)
+	_wait(seconds)
+
+
+func _beside(id: String, how: String) -> Dictionary:
+	return {"beside": {"id": id, "how": how}}
+
+
+func test_friends_step_closer_and_turn_to_each_other() -> void:
+	_two(_beside("ana", "friend"), _beside("tom", "friend"))
+	assert_between(_flat("tom").distance_to(_flat("ana")), 0.5, 1.1)
+	for one: Array in [["tom", "ana"], ["ana", "tom"]]:
+		assert_eq(_stance(one[0]), "friend")
+		var way := _flat(one[1]) - _flat(one[0])
+		var off := angle_difference(_view.bodies[one[0]].rotation.y, atan2(way.x, way.y))
+		assert_lt(absf(off), deg_to_rad(30.0))
+	var there := _flat("tom")
+	_two(_beside("ana", "friend"), _beside("tom", "friend"), 1.0)
+	assert_almost_eq(_flat("tom"), there, Vector2(0.01, 0.01), "they don't creep")
+
+
+func test_rivals_keep_a_step_apart() -> void:
+	_two(_beside("ana", "rival"), _beside("tom", "rival"))
+	assert_gt(_flat("tom").distance_to(_flat("ana")), 1.2)
+	assert_eq(_stance(), "rival")
+
+
+func test_somebody_comforts_whoever_mourns() -> void:
+	_two({"mourns": true, "doing": "think"}, _beside("tom", "comforts"))
+	assert_eq(_stance("tom"), "grief")
+	assert_eq(_stance("ana"), "comfort")
+	assert_lt(_flat("tom").distance_to(_flat("ana")), 0.9)
+
+
+func test_who_mourns_alone_does_so_too() -> void:
+	_two({"mourns": true}, {}, 0.5)
+	assert_eq(_stance(), "grief")
+	assert_eq(_stance("ana"), "")
+
+
+func test_whoever_is_busy_stays_where_they_are() -> void:
+	_two(_beside("ana", "friend").merged({"doing": "chop"}), _beside("tom", "friend"))
+	assert_almost_eq(_flat("tom"), Vector2(8.0, 0.0), Vector2(0.01, 0.01))
+	assert_almost_eq(_flat("ana"), Vector2(10.4, 0.0), Vector2(0.01, 0.01))
+	assert_eq(_stance(), "friend", "but they look at each other")
+
+
+func test_it_ends_when_it_is_over() -> void:
+	_two(_beside("ana", "friend"), _beside("tom", "friend"))
+	_two({}, {}, 3.0)
+	assert_eq(_stance(), "")
+	assert_almost_eq(_flat("tom"), Vector2(8.0, 0.0), Vector2(0.01, 0.01), "back to their place")
+
+
+func test_far_away_nobody_works_it_out() -> void:
+	_two(_beside("ana", "friend"), _beside("tom", "friend"))
+	_look_from(Vector3(9.0, 60.0, 60.0))
+	_wait(0.2)
+	assert_eq(_stance(), "")
+	_look_from(CLOSE)
+	_wait(0.2)
+	assert_eq(_stance(), "friend")
+
+
+func test_trust_and_fear_show_when_he_does_something_near() -> void:
+	_two({"feels": "trust"}, {"feels": "fear"}, 0.5)
+	_view.react_to(Vector3(40.0, 0.0, 0.0))
+	assert_eq(_view._crowd._poses["tom"].reaction, "", "too far away")
+	_view.react_to(Vector3(8.0, 0.0, 3.0))
+	assert_eq(_view._crowd._poses["tom"].reaction, "smile_up")
+	assert_eq(_view._crowd._poses["ana"].reaction, "flinch")
+	_wait(1.2)
+	assert_eq(_view._crowd._poses["tom"].reaction, "")
+	assert_ne(_person("ana")._people.gestures.holds(_person("ana")._body), "", "her hands are up")
