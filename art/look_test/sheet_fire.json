@@ -130,5 +130,129 @@
         14.0
       ]
     ]
+  ],
+  "camp": [
+    3,
+    [
+      [
+        "campfire, burning",
+        8.2,
+        0.7,
+        [
+          [
+            "campfire",
+            [
+              0,
+              0
+            ],
+            0.0,
+            [
+              "stones",
+              "burning"
+            ]
+          ]
+        ],
+        22.0
+      ],
+      [
+        "campfire, glowing",
+        8.2,
+        0.7,
+        [
+          [
+            "campfire",
+            [
+              0,
+              0
+            ],
+            0.0,
+            [
+              "stones",
+              "glowing"
+            ]
+          ]
+        ],
+        22.0
+      ],
+      [
+        "campfire, cold",
+        8.2,
+        0.7,
+        [
+          [
+            "campfire",
+            [
+              0,
+              0
+            ],
+            0.0,
+            [
+              "stones",
+              "cold"
+            ]
+          ]
+        ],
+        50.0
+      ],
+      [
+        "waterhole: shaft",
+        5.0,
+        0.3,
+        [
+          [
+            "waterhole",
+            [
+              0,
+              0
+            ],
+            0.0,
+            [
+              "shaft"
+            ]
+          ]
+        ],
+        30.0
+      ],
+      [
+        "waterhole: shaft, rim",
+        5.0,
+        0.3,
+        [
+          [
+            "waterhole",
+            [
+              0,
+              0
+            ],
+            0.0,
+            [
+              "shaft",
+              "rim"
+            ]
+          ]
+        ],
+        30.0
+      ],
+      [
+        "waterhole, from above",
+        5.0,
+        0.3,
+        [
+          [
+            "waterhole",
+            [
+              0,
+              0
+            ],
+            25.0,
+            [
+              "shaft",
+              "rim"
+            ]
+          ]
+        ],
+        55.0
+      ]
+    ]
   ]
 }
