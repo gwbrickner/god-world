@@ -1,0 +1,748 @@
+{
+  "town": [
+    2,
+    [
+      [
+        "school",
+        17.0,
+        2.5,
+        [
+          [
+            "school",
+            [
+              0,
+              0
+            ],
+            -32,
+            []
+          ],
+          {
+            "who": {
+              "size": "child",
+              "skin": 1,
+              "hair_colour": "hair_1",
+              "top": "clothes_warm",
+              "legs": "timber",
+              "family": "green",
+              "cut": "tunic",
+              "hair": "hair_short",
+              "with": "none",
+              "doing": "sit",
+              "start": 0.85,
+              "seat": 0.29
+            },
+            "at": [
+              1.92,
+              0.55
+            ],
+            "turn": 148,
+            "up": 0.18
+          },
+          {
+            "who": {
+              "size": "child",
+              "skin": 3,
+              "hair_colour": "hair_4",
+              "top": "path",
+              "legs": "timber",
+              "family": "orange",
+              "cut": "dress",
+              "hair": "hair_long",
+              "with": "none",
+              "doing": "sit",
+              "start": 0.85,
+              "seat": 0.29
+            },
+            "at": [
+              2.49,
+              0.91
+            ],
+            "turn": 148,
+            "up": 0.18
+          },
+          {
+            "who": {
+              "size": "child",
+              "skin": 2,
+              "hair_colour": "hair_2",
+              "top": "clothes_cool",
+              "legs": "timber",
+              "family": "clothes_warm",
+              "cut": "dress",
+              "hair": "hair_bun",
+              "with": "none",
+              "doing": "sit",
+              "start": 1.75,
+              "seat": 0.29
+            },
+            "at": [
+              1.44,
+              1.31
+            ],
+            "turn": 148,
+            "up": 0.18
+          },
+          {
+            "who": {
+              "size": "child",
+              "skin": 4,
+              "hair_colour": "hair_3",
+              "top": "lamplight",
+              "legs": "timber",
+              "family": "green",
+              "cut": "tunic",
+              "hair": "hair_short",
+              "with": "none",
+              "doing": "sit",
+              "start": 1.75,
+              "seat": 0.29
+            },
+            "at": [
+              2.01,
+              1.67
+            ],
+            "turn": 148,
+            "up": 0.18
+          },
+          {
+            "who": {
+              "size": "child",
+              "skin": 1,
+              "hair_colour": "hair_2",
+              "top": "green",
+              "legs": "timber",
+              "family": "clothes_cool",
+              "cut": "tunic",
+              "hair": "hair_short",
+              "with": "none",
+              "doing": "sit",
+              "start": 2.65,
+              "seat": 0.29
+            },
+            "at": [
+              1.54,
+              2.43
+            ],
+            "turn": 148,
+            "up": 0.18
+          },
+          {
+            "who": {
+              "size": "adult",
+              "skin": 2,
+              "hair_colour": "hair_3",
+              "top": "clothes_cool",
+              "legs": "timber",
+              "family": "orange",
+              "cut": "dress",
+              "hair": "hair_bun",
+              "with": "none",
+              "doing": "talk",
+              "start": 0.8
+            },
+            "at": [
+              2.76,
+              -0.35
+            ],
+            "turn": -32,
+            "up": 0.18
+          }
+        ]
+      ],
+      [
+        "school: the porch",
+        8.6,
+        0.95,
+        [
+          [
+            "school",
+            [
+              -1.293063233170918,
+              -1.8521575189550084
+            ],
+            -50,
+            []
+          ],
+          {
+            "who": {
+              "size": "child",
+              "skin": 1,
+              "hair_colour": "hair_1",
+              "top": "clothes_warm",
+              "legs": "timber",
+              "family": "green",
+              "cut": "tunic",
+              "hair": "hair_short",
+              "with": "none",
+              "doing": "sit",
+              "start": 0.85,
+              "seat": 0.29
+            },
+            "at": [
+              0.36,
+              -0.73
+            ],
+            "turn": 130,
+            "up": 0.18
+          },
+          {
+            "who": {
+              "size": "child",
+              "skin": 3,
+              "hair_colour": "hair_4",
+              "top": "path",
+              "legs": "timber",
+              "family": "orange",
+              "cut": "dress",
+              "hair": "hair_long",
+              "with": "none",
+              "doing": "sit",
+              "start": 0.85,
+              "seat": 0.29
+            },
+            "at": [
+              0.79,
+              -0.22
+            ],
+            "turn": 130,
+            "up": 0.18
+          },
+          {
+            "who": {
+              "size": "child",
+              "skin": 2,
+              "hair_colour": "hair_2",
+              "top": "clothes_cool",
+              "legs": "timber",
+              "family": "clothes_warm",
+              "cut": "dress",
+              "hair": "hair_bun",
+              "with": "none",
+              "doing": "sit",
+              "start": 1.75,
+              "seat": 0.29
+            },
+            "at": [
+              -0.33,
+              -0.16
+            ],
+            "turn": 130,
+            "up": 0.18
+          },
+          {
+            "who": {
+              "size": "child",
+              "skin": 4,
+              "hair_colour": "hair_3",
+              "top": "lamplight",
+              "legs": "timber",
+              "family": "green",
+              "cut": "tunic",
+              "hair": "hair_short",
+              "with": "none",
+              "doing": "sit",
+              "start": 1.75,
+              "seat": 0.29
+            },
+            "at": [
+              0.1,
+              0.36
+            ],
+            "turn": 130,
+            "up": 0.18
+          },
+          {
+            "who": {
+              "size": "child",
+              "skin": 1,
+              "hair_colour": "hair_2",
+              "top": "green",
+              "legs": "timber",
+              "family": "clothes_cool",
+              "cut": "tunic",
+              "hair": "hair_short",
+              "with": "none",
+              "doing": "sit",
+              "start": 2.65,
+              "seat": 0.29
+            },
+            "at": [
+              -0.59,
+              0.94
+            ],
+            "turn": 130,
+            "up": 0.18
+          },
+          {
+            "who": {
+              "size": "adult",
+              "skin": 2,
+              "hair_colour": "hair_3",
+              "top": "clothes_cool",
+              "legs": "timber",
+              "family": "orange",
+              "cut": "dress",
+              "hair": "hair_bun",
+              "with": "none",
+              "doing": "talk",
+              "start": 0.8
+            },
+            "at": [
+              1.44,
+              -1.34
+            ],
+            "turn": -50,
+            "up": 0.18
+          }
+        ]
+      ],
+      [
+        "market_hall",
+        20.0,
+        3.5,
+        [
+          [
+            "market_hall",
+            [
+              0,
+              0
+            ],
+            -24,
+            []
+          ],
+          {
+            "who": {
+              "size": "adult",
+              "skin": 3,
+              "hair_colour": "hair_4",
+              "top": "green",
+              "legs": "timber",
+              "family": "clothes_warm",
+              "cut": "tunic",
+              "hair": "hair_short",
+              "with": "none",
+              "doing": "talk",
+              "start": 0.5
+            },
+            "at": [
+              -2.1074812807230323,
+              -0.5770811480216702
+            ],
+            "turn": -24,
+            "up": 0.2
+          },
+          {
+            "who": {
+              "size": "adult",
+              "skin": 1,
+              "hair_colour": "hair_1",
+              "top": "path",
+              "legs": "timber",
+              "family": "clothes_cool",
+              "cut": "dress",
+              "hair": "hair_bun",
+              "with": "none",
+              "doing": "stand",
+              "start": 0.5
+            },
+            "at": [
+              1.839035096293004,
+              1.180021150065787
+            ],
+            "turn": -24,
+            "up": 0.2
+          },
+          {
+            "who": {
+              "size": "elder",
+              "skin": 2,
+              "hair_colour": "hair_1",
+              "top": "clothes_cool",
+              "legs": "timber",
+              "family": "green",
+              "cut": "dress",
+              "hair": "hair_bun",
+              "with": "none",
+              "doing": "stand",
+              "start": 1.0
+            },
+            "at": [
+              -2.4109836765978883,
+              0.842174394753563
+            ],
+            "turn": 156,
+            "up": 0.2
+          },
+          {
+            "who": {
+              "size": "adult",
+              "skin": 4,
+              "hair_colour": "hair_4",
+              "top": "orange",
+              "legs": "timber",
+              "family": "green",
+              "cut": "tunic",
+              "hair": "hair_short",
+              "with": "none",
+              "doing": "stand",
+              "start": 2.0
+            },
+            "at": [
+              1.0584231394430574,
+              2.44158564418525
+            ],
+            "turn": 156,
+            "up": 0.2
+          }
+        ]
+      ],
+      [
+        "market_hall: under the arches",
+        9.0,
+        1.2,
+        [
+          [
+            "market_hall",
+            [
+              0,
+              0
+            ],
+            -10,
+            []
+          ],
+          {
+            "who": {
+              "size": "adult",
+              "skin": 3,
+              "hair_colour": "hair_4",
+              "top": "green",
+              "legs": "timber",
+              "family": "clothes_warm",
+              "cut": "tunic",
+              "hair": "hair_short",
+              "with": "none",
+              "doing": "talk",
+              "start": 0.5
+            },
+            "at": [
+              -2.1844886451364562,
+              -0.05009350526654083
+            ],
+            "turn": -10,
+            "up": 0.2
+          },
+          {
+            "who": {
+              "size": "adult",
+              "skin": 1,
+              "hair_colour": "hair_1",
+              "top": "path",
+              "legs": "timber",
+              "family": "clothes_cool",
+              "cut": "dress",
+              "hair": "hair_bun",
+              "with": "none",
+              "doing": "stand",
+              "start": 0.5
+            },
+            "at": [
+              2.0698808478762825,
+              0.7000666222545981
+            ],
+            "turn": -10,
+            "up": 0.2
+          },
+          {
+            "who": {
+              "size": "elder",
+              "skin": 2,
+              "hair_colour": "hair_1",
+              "top": "clothes_cool",
+              "legs": "timber",
+              "family": "green",
+              "cut": "dress",
+              "hair": "hair_bun",
+              "with": "none",
+              "doing": "stand",
+              "start": 1.0
+            },
+            "at": [
+              -2.135626731519835,
+              1.4004279573108736
+            ],
+            "turn": 170,
+            "up": 0.2
+          },
+          {
+            "who": {
+              "size": "adult",
+              "skin": 4,
+              "hair_colour": "hair_4",
+              "top": "orange",
+              "legs": "timber",
+              "family": "green",
+              "cut": "tunic",
+              "hair": "hair_short",
+              "with": "none",
+              "doing": "stand",
+              "start": 2.0
+            },
+            "at": [
+              1.6176564761034533,
+              2.113004383649158
+            ],
+            "turn": 170,
+            "up": 0.2
+          }
+        ]
+      ],
+      [
+        "school, from behind",
+        15.5,
+        2.5,
+        [
+          [
+            "school",
+            [
+              0,
+              0
+            ],
+            150,
+            []
+          ],
+          {
+            "who": {
+              "size": "child",
+              "skin": 1,
+              "hair_colour": "hair_1",
+              "top": "clothes_warm",
+              "legs": "timber",
+              "family": "green",
+              "cut": "tunic",
+              "hair": "hair_short",
+              "with": "none",
+              "doing": "sit",
+              "start": 0.85,
+              "seat": 0.29
+            },
+            "at": [
+              -1.93,
+              -0.48
+            ],
+            "turn": 330,
+            "up": 0.18
+          },
+          {
+            "who": {
+              "size": "child",
+              "skin": 3,
+              "hair_colour": "hair_4",
+              "top": "path",
+              "legs": "timber",
+              "family": "orange",
+              "cut": "dress",
+              "hair": "hair_long",
+              "with": "none",
+              "doing": "sit",
+              "start": 0.85,
+              "seat": 0.29
+            },
+            "at": [
+              -2.52,
+              -0.82
+            ],
+            "turn": 330,
+            "up": 0.18
+          },
+          {
+            "who": {
+              "size": "child",
+              "skin": 2,
+              "hair_colour": "hair_2",
+              "top": "clothes_cool",
+              "legs": "timber",
+              "family": "clothes_warm",
+              "cut": "dress",
+              "hair": "hair_bun",
+              "with": "none",
+              "doing": "sit",
+              "start": 1.75,
+              "seat": 0.29
+            },
+            "at": [
+              -1.48,
+              -1.26
+            ],
+            "turn": 330,
+            "up": 0.18
+          },
+          {
+            "who": {
+              "size": "child",
+              "skin": 4,
+              "hair_colour": "hair_3",
+              "top": "lamplight",
+              "legs": "timber",
+              "family": "green",
+              "cut": "tunic",
+              "hair": "hair_short",
+              "with": "none",
+              "doing": "sit",
+              "start": 1.75,
+              "seat": 0.29
+            },
+            "at": [
+              -2.07,
+              -1.6
+            ],
+            "turn": 330,
+            "up": 0.18
+          },
+          {
+            "who": {
+              "size": "child",
+              "skin": 1,
+              "hair_colour": "hair_2",
+              "top": "green",
+              "legs": "timber",
+              "family": "clothes_cool",
+              "cut": "tunic",
+              "hair": "hair_short",
+              "with": "none",
+              "doing": "sit",
+              "start": 2.65,
+              "seat": 0.29
+            },
+            "at": [
+              -1.62,
+              -2.38
+            ],
+            "turn": 330,
+            "up": 0.18
+          },
+          {
+            "who": {
+              "size": "adult",
+              "skin": 2,
+              "hair_colour": "hair_3",
+              "top": "clothes_cool",
+              "legs": "timber",
+              "family": "orange",
+              "cut": "dress",
+              "hair": "hair_bun",
+              "with": "none",
+              "doing": "talk",
+              "start": 0.8
+            },
+            "at": [
+              -2.74,
+              0.45
+            ],
+            "turn": 150,
+            "up": 0.18
+          }
+        ]
+      ],
+      [
+        "market_hall, from the side",
+        20.0,
+        3.5,
+        [
+          [
+            "market_hall",
+            [
+              0,
+              0
+            ],
+            62,
+            []
+          ],
+          {
+            "who": {
+              "size": "adult",
+              "skin": 3,
+              "hair_colour": "hair_4",
+              "top": "green",
+              "legs": "timber",
+              "family": "clothes_warm",
+              "cut": "tunic",
+              "hair": "hair_short",
+              "with": "none",
+              "doing": "talk",
+              "start": 0.5
+            },
+            "at": [
+              -0.7226858699740786,
+              2.062092416294626
+            ],
+            "turn": 62,
+            "up": 0.2
+          },
+          {
+            "who": {
+              "size": "adult",
+              "skin": 1,
+              "hair_colour": "hair_1",
+              "top": "path",
+              "legs": "timber",
+              "family": "clothes_cool",
+              "cut": "dress",
+              "hair": "hair_bun",
+              "with": "none",
+              "doing": "stand",
+              "start": 0.5
+            },
+            "at": [
+              1.3054312812609703,
+              -1.7522411848559383
+            ],
+            "turn": 62,
+            "up": 0.2
+          },
+          {
+            "who": {
+              "size": "elder",
+              "skin": 2,
+              "hair_colour": "hair_1",
+              "top": "clothes_cool",
+              "legs": "timber",
+              "family": "green",
+              "cut": "dress",
+              "hair": "hair_bun",
+              "with": "none",
+              "doing": "stand",
+              "start": 1.0
+            },
+            "at": [
+              0.671941180721365,
+              2.4638577575929133
+            ],
+            "turn": 242,
+            "up": 0.2
+          },
+          {
+            "who": {
+              "size": "adult",
+              "skin": 4,
+              "hair_colour": "hair_4",
+              "top": "orange",
+              "legs": "timber",
+              "family": "green",
+              "cut": "tunic",
+              "hair": "hair_short",
+              "with": "none",
+              "doing": "stand",
+              "start": 2.0
+            },
+            "at": [
+              2.5094699302064143,
+              -0.8855284689888933
+            ],
+            "turn": 242,
+            "up": 0.2
+          }
+        ]
+      ]
+    ]
+  ]
+}

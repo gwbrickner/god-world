@@ -76,8 +76,10 @@ func test_they_work_at_their_trade_and_help_where_hands_are_missing() -> void:
 	assert_eq(_trades().values().count("woodcutter"), 6)
 	_world.stores._change(_world.entities["food_store"].stock, "food", -2000)
 	_next_morning()
-	assert_eq(_jobs().count("gatherer"), 1, "at most half of them help out")
-	assert_eq(_jobs().count("woodcutter"), 3)
+	assert_between(_world.farming.days_of_food(_world), 3.0, 5.0)
+	assert_eq(_jobs().count("gatherer"), 2, "food comes before building")
+	assert_eq(_jobs().count("builder"), 1)
+	assert_eq(_jobs().count("woodcutter"), 3, "at most half of them help out")
 
 
 func test_a_trade_without_work_does_something_else() -> void:
