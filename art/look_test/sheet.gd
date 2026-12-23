@@ -160,6 +160,7 @@ const FILES: Array[String] = [
 	"res://sheet_worn_well.json",
 	"res://sheet_cloak.json",
 	"res://sheet_town.json",
+	"res://sheet_finery.json",
 	"res://sheet_animals.json",
 	"res://sheet_animal_moves.json",
 	"res://sheet_scaffold.json",

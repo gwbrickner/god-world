@@ -96,6 +96,7 @@ var _library: ModelLibrary
 var _workplaces := Workplaces.new()
 ## Their places on a big day, by villager id: at the shore, on a bench, under the arch.
 var _big_day: Dictionary[String, Workplaces.Stand] = {}
+var _on_bench: Dictionary[String, Workplaces.Stand] = {}
 var _blankets := Blankets.new()
 var _in_wreck := {}  # villager id -> where they are in it
 var _poses: Dictionary[String, Pose] = {}
@@ -131,6 +132,12 @@ func draw(delta: float, camera: Camera3D, shapes: Dictionary, graves: Array) -> 
 		_find_a_pair(id)
 	for id in bodies:
 		_act(id, delta, camera)
+
+
+## Who sits down on the bench by the well, and where: villager id -> Workplaces.Stand.
+func sit_down(places: Dictionary) -> void:
+	_on_bench.assign(places)
+	_drawn_snapshot = 0
 
 
 ## Where people have their places on a big day: villager id -> Workplaces.Stand. They count while
@@ -223,6 +230,9 @@ func _send_to_work(shapes: Dictionary, graves: Array) -> void:
 		elif person != null and villager.doing in BIG_DAYS and id in _big_day:
 			_workplaces.leave(id)
 			pose.stand = _big_day[id]
+		elif person != null and id in _on_bench:
+			_workplaces.leave(id)
+			pose.stand = _on_bench[id]
 		elif away < 0.0 or villager.is_inside:
 			_workplaces.leave(id)
 		elif villager.doing == MOURN:
@@ -560,6 +570,8 @@ func _look_at_company(id: String, delta: float) -> void:
 		pose.facing = _turned(pose.facing, deg_to_rad(pose.pair.places[id][1]), delta)
 	elif not pose.beside.is_empty():
 		pose.facing = _turned(pose.facing, pose.beside[1], delta)
+	elif pose.stand != null and pose.stand.seat > 0.0:  # nobody turns round on a bench to talk
+		pose.facing = _turned(pose.facing, pose.stand.facing, delta)
 	elif villager.doing == TALK:
 		pose.looks_again_in -= delta
 		if not _is_company(pose, pose.company, TALK_REACH):

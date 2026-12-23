@@ -1314,6 +1314,9 @@ def from_afar(person: kit.Building, parts: list) -> None:
         "scholar_cap": [([(0.225, 0.95), (0.27, 1.00), (0.10, 1.08)], "own_top-dark", "neck")],
         "linen_cap": [([(0.235, 0.89), (0.23, 1.01), (0.09, 1.10)], "snow", "neck")],
     }
+    import finery
+
+    simple |= finery.from_afar(parts)
     for name, shapes in simple.items():
         if name in parts:
             person.part(name)
@@ -1322,10 +1325,11 @@ def from_afar(person: kit.Building, parts: list) -> None:
                     Vector(at[0])
                     if at
                     else behind
-                    if name.startswith("hair") or name in ("hood", "headscarf")
+                    if name.startswith("hair") or name in ("hood", "headscarf", "round_hood")
                     else Vector()
                 )
-                ring(shape, paint, bone, 4 if at and "hair" in name else 7, back)
+                sides = 4 if at and "hair" in name else finery.FEWER.get(name, 7)
+                ring(shape, paint, bone, sides, back)
     boxes = {
         "apron": ("wall_lit", (0.24, 0.03, 0.32), (0, -0.185, 0.27), cloth_bone),
         "leather": ("timber-light", (0.30, 0.03, 0.33), (0, -0.180, 0.26), cloth_bone),
@@ -1405,8 +1409,21 @@ OWN_BUDGETS = {
     "scarf": (400, 70, 20),
     "mittens": (240, 56, 20),
     "sleeves": (130, 44, 20),
+    # Renaissance. Together with a beard, a hat and a full basket it's still within the budget.
+    "doublet": (750, 250, 60),
+    "coat": (750, 250, 60),
+    "gown": (1080, 260, 70),
+    "jerkin": (832, 254, 52),
+    "kirtle": (950, 254, 70),
+    "puffs": (200, 48, 0),
+    "ruff": (250, 64, 20),
+    "half_cape": (200, 48, 24),
+    "beret": (580, 90, 60),
+    "round_hood": (560, 130, 60),
 }
+CUTS = ("tunic", "dress", "robe", "gown", "coat", "jerkin", "kirtle")
 HATS = ("straw_hat", "cap", "flat_cap", "hood", "fur_hat", "headscarf", "brim_hat", "scholar_cap", "linen_cap")
+FINE_HATS = ("beret", "round_hood")
 HAIR = ("hair_fringe", "hair_short", "hair_long", "hair_bun", "hair_braids", "hair_ring", "hair_top", "beard")
 TOOLS = (
     "axe",
@@ -1435,14 +1452,26 @@ SIZES = {
     "child": (
         0.60,
         0.80,
-        ("beard", "hair_ring", "robe", "scholar_cap", "linen_cap", "leather", "quill", "flour", *LOADS),
+        (
+            *("beard", "hair_ring", "robe", "scholar_cap", "linen_cap", "leather", "quill", "flour", *LOADS),
+            *("coat", "half_cape", "round_hood"),
+        ),
     ),
-    "small_child": (0.44, 0.70, ("stick", "beard", "hair_ring", "robe", "straw_hat", "leather", *LOADS)),
+    "small_child": (
+        0.44,
+        0.70,
+        (
+            *("stick", "beard", "hair_ring", "robe", "straw_hat", "leather", *LOADS),
+            *("coat", "half_cape", "round_hood"),
+        ),
+    ),
 }
 FOR_CHILDREN = ("basket", "toy", "bread", "cap", "straw_hat", "headscarf", "hood", "fur_hat")
 
 
 def person(folder: str, size: str) -> None:
+    import finery  # it builds on what's in here
+
     body_size, head_size, without = SIZES[size]
     who = kit.Building(size, seed=7)
     who.bones = {name: (Vector(at), parent) for name, (at, parent) in BONES.items()}
@@ -1462,8 +1491,12 @@ def person(folder: str, size: str) -> None:
     weather_clothes(who)
     if not small:  # it goes to children who are grown
         cloak(who)
+    finery.finer_cuts(who)
+    finery.plainer_cuts(who)
+    finery.finer_extras(who)
     haircuts(who, has(HAIR))
     hats(who, has(HATS))
+    finery.finer_hats(who, tuple(hat for hat in FINE_HATS if hat not in without))
     tools(who, has(TOOLS))
     carried(who, has(LOADS))
     gone = [*without, *(("vest", "straps", "satchel") if small else ())]
@@ -1486,7 +1519,7 @@ def person(folder: str, size: str) -> None:
     def budget(part: str) -> tuple:
         if part in OWN_BUDGETS:
             return OWN_BUDGETS[part]
-        for names, kind in ((("body",), "body"), (HATS, "hat"), (("tunic", "dress", "robe"), "garment")):
+        for names, kind in ((("body",), "body"), (HATS, "hat"), (CUTS, "garment")):
             if part in names:
                 return BUDGETS[kind]
         return BUDGETS["hair"] if part.startswith("hair") else SMALL
