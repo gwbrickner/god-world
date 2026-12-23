@@ -31,6 +31,7 @@ const SHEETS := {
 			],
 			["bakery", 13.6, 1.7, [["bakery", Vector2.ZERO, 0.0, []]]],
 			["drying_rack", 7.4, 0.9, [["drying_rack", Vector2.ZERO, 0.0, []]]],
+			["clay_jars", 5.6, 0.5, [["clay_jars", Vector2.ZERO, 0.0, []]]],
 			[
 				"animal_pen (posts)",
 				13.0,

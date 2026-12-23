@@ -139,9 +139,12 @@ func test_an_idea_goes_on_the_board_once() -> void:
 
 
 func test_an_idea_that_leads_somewhere_helps_with_that_and_stays_off_the_board() -> void:
-	for i in DAY:
+	for i in 3 * DAY:
 		_world.step()
-	var requests := _requests()
+	# The others are about learning, and can only be answered with a tech.
+	var requests := _requests().filter(
+		func(request: Dictionary) -> bool: return "builds_on" in request["idea"]
+	)
 	assert_does_not_have(requests[0]["idea"], "techs", "nobody tells the scholar")
 	var before: float = _world.techs.progress.get("tanning", 0.0)
 	_give(requests[0], {"title": "A tannery by the well", "reason": "Our shoes fall apart."})
