@@ -3,6 +3,7 @@ extends RefCounted
 ## top, what they carry, whether they're indoors, and their colours. Fixed words, unlike the
 ## activity text, which is only for reading. Nothing in the world depends on any of this.
 
+const Animals := preload("res://animals.gd")
 const Construction := preload("res://construction.gd")
 const Crafting := preload("res://crafting.gd")
 const Families := preload("res://families.gd")
@@ -121,6 +122,8 @@ static func doing(villager: Villager, world: RefCounted) -> String:
 
 ## With empty hands. What slows them most comes first.
 static func _walking(villager: Villager, world: RefCounted) -> String:
+	if Animals.is_leading(villager):
+		return "lead_animal"
 	if villager.injured_until > 0:
 		return "limp"
 	if not villager.order.is_empty() and villager.pace < 1.0:

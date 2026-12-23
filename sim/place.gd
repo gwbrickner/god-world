@@ -27,6 +27,10 @@ var era := FIRST_ERA
 var w := 0.0
 var d := 0.0
 
+## The tick when it was built or last rebuilt, so that one sees its years (#445). 0 for what was
+## there at the beginning.
+var since := 0
+
 ## While it's being built, how far that is (see construction.gd). {} once it's done.
 ## What a home becomes while its family rebuilds it, or {}. See rebuilding.gd.
 var rebuild := {}
@@ -228,6 +232,7 @@ func save_state() -> Dictionary:
 		"gnawed": gnawed,
 		"building": building,
 		"era": era,
+		"since": since,
 		"rebuild": rebuild,
 		"w": w,
 		"d": d,
@@ -247,6 +252,7 @@ func load_state(state: Dictionary) -> void:
 	setup(state)
 	for item: String in project.get("delivered", {}):  # new in #199
 		project["delivered"][item] = int(project["delivered"][item])
+	since = int(state.get("since", 0))  # new in #445, and before it nobody knows
 	rebuild = state.get("rebuild", {}).duplicate(true)  # new in #535
 	for item: String in rebuild.get("delivered", {}):
 		rebuild["delivered"][item] = int(rebuild["delivered"][item])

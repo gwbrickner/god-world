@@ -35,7 +35,8 @@ const STEP := 1.0 / 1024.0
 ## The fence is mended from here down, with a piece of wood.
 const MEND_BELOW := 0.6
 const MEND_MINUTES := 40
-const BRING_BACK_MINUTES := 30
+const BRING_BACK_MINUTES := 30  # to catch them. After that they're led home.
+const LEADS := "leads"
 
 ## Someone comes to gather once there's this much.
 const WORTH_IT := {"eggs": 6.0, "wool": 4.0, "meat": 1.0}
@@ -336,6 +337,8 @@ static func _is_taken(pen: Place, villager: Villager, world: RefCounted) -> bool
 ## there's nothing left for them to do.
 func step_work(villager: Villager, task: Dictionary, is_time_up: bool, world: RefCounted) -> bool:
 	var pen: Place = world.entities[task["target"]]
+	if task.get(LEADS, false):
+		return _lead_home(villager, task, pen, world)  # also when their day is over
 	var is_mending: bool = (
 		pen.herd["fence"] < MEND_BELOW
 		and (villager.carrying.get(WOOD, 0) > 0 or villager.reserved.get("item") == WOOD)
@@ -361,8 +364,22 @@ func _drive_back(villager: Villager, task: Dictionary, pen: Place, world: RefCou
 	task["minutes"] = task.get("minutes", 0) + 1
 	if task["minutes"] >= BRING_BACK_MINUTES:
 		task.erase("minutes")
-		_bring_back(pen)
+		task[LEADS] = true
 	return true
+
+
+## All of them go along to the pen: a sheep on a rope, and the others with it (#630).
+func _lead_home(villager: Villager, task: Dictionary, pen: Place, world: RefCounted) -> bool:
+	if loose_from(pen) > 0:
+		if villager.place != pen.id and villager.walk_to(pen.id, world):
+			return true
+		_bring_back(pen)
+	task.erase(LEADS)
+	return true
+
+
+static func is_leading(villager: Villager) -> bool:
+	return villager.task.get("id") == HERD and villager.task.get(LEADS, false)
 
 
 func _mend(villager: Villager, task: Dictionary, pen: Place, world: RefCounted) -> bool:

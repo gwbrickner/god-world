@@ -7,6 +7,7 @@ const Flock := preload("res://client/look/flock.gd")
 const Footprints := preload("res://client/look/footprints.gd")
 const Hills := preload("res://client/hills.gd")
 const Inland := preload("res://client/inland.gd")
+const LowTide := preload("res://client/look/low_tide.gd")
 const ModelLibrary := preload("res://client/model_library.gd")
 const Plants := preload("res://client/plants.gd")
 const SmallLife := preload("res://client/look/small_life.gd")
@@ -25,9 +26,10 @@ const MOST_LIGHTS := 9
 const IN_A_DRIFT := 3
 ## Fish, how far out from the island's edge, and how deep it is that far around them.
 const FISH := 5
-const FISH_OUT := 9.0
+const FISH_OUT := 11.5
 const SHORE_ROOM := 3.6
-const FISH_DEPTH := 0.3
+const FISH_DEPTH := 0.3  # also at low tide
+const IN_SEA := "in_sea"
 const FLOCKS := 2
 const BIRDS := 5
 const PLACES := 4
@@ -51,6 +53,7 @@ var water: Water
 var inland: Inland
 var prints := Footprints.new()
 var life: SmallLife
+var tide: LowTide
 var flocks: Array[Flock] = []
 
 ## How much rain stands on the ground, from 0 to 1.
@@ -67,6 +70,10 @@ var _trodden: Array[Rect2] = []
 var _built: Array[Rect2] = []
 var _wait := 0.0
 var _known := {}  # whose prints there are
+var _beaches: Array[Vector2] = []
+var _is_strewn := false  # what lies on the ground of the sea, for the coast as it is
+var _seen_snapshot := -1
+var _visit := -1
 
 
 func _init(hills: Hills) -> void:
@@ -99,6 +106,13 @@ func use_library(library: ModelLibrary) -> void:
 	flocks.clear()
 	_places = []
 	life = SmallLife.new(library.model_set(), library.materials().palette)
+	if tide != null:
+		tide.queue_free()
+	tide = LowTide.new(library.model_set())
+	add_child(tide)
+	_is_strewn = false
+	_seen_snapshot = -1  # the new one is as low as the old one at once
+	_visit = -1
 
 
 ## The season, the hour or the weather has changed.
@@ -115,6 +129,40 @@ func follow_coast(heights: Texture2D, points: int, wide: float) -> void:
 	water.follow(heights, points, wide)
 
 
+## The land at the shore is another one now, or the beaches.
+func set_beaches(beaches: Array[Vector2]) -> void:
+	_beaches = beaches
+	_is_strewn = false
+
+
+## The sea goes out and comes back within a minute (#665). In fast speed, and for somebody who has
+## just connected, it's there at once.
+func _go_with_the_tide(delta: float, model: ViewModel) -> void:
+	var is_new := _seen_snapshot != model.snapshot_version
+	if is_new:
+		_seen_snapshot = model.snapshot_version
+		var is_low := model.is_tide_low and not _hills.is_flat()
+		if is_low and not _is_strewn:  # some milliseconds, so not before it's needed
+			_is_strewn = true
+			tide.strew(_beaches, _hills.radius(), _hills.height_at, Hills.SEA_LEVEL)
+		tide.show_tide(is_low, _visit != model.visit or model.is_fast())
+		_visit = model.visit
+	if tide.pass_time(delta) or is_new:
+		_sink()
+
+
+## Everything that floats stands lower with the sea.
+func _sink() -> void:
+	var drop := tide.drop()
+	_sea.position.y = Hills.SEA_LEVEL - SEA_DEPTH / 2.0 - drop
+	for node: Node3D in _rings:
+		node.position.y = -drop
+	for node: Node3D in _nodes:
+		if node.has_meta(IN_SEA):
+			node.position.y = -drop
+	_library.materials().lay_bare(drop)
+
+
 ## Rings around the posts of every place that stands in the sea: [kind, where it is].
 func set_jetties(jetties: Array) -> void:
 	for ring in _rings:
@@ -125,6 +173,7 @@ func set_jetties(jetties: Array) -> void:
 		if ring != null:
 			_rings.append(ring)
 			add_child(ring)
+	_sink()
 
 
 ## Birds sit on `trodden` ground, where grass doesn't hide them, and never in something `built`.
@@ -176,8 +225,10 @@ func settle(plants: Plants) -> void:
 		_nodes.append(life.fireflies(glows[i], i + 1))
 	if not fish.is_empty():
 		_nodes.append(life.fish(fish))
+		_nodes[-1].set_meta(IN_SEA, true)
 	for node in _nodes:
 		add_child(node)
+	_sink()
 
 
 ## Whether any small life has its place there.
@@ -194,6 +245,7 @@ func is_at(area: Rect2) -> bool:
 func go(
 	delta: float, model: ViewModel, look: Dictionary, people: Dictionary, sizes: Dictionary
 ) -> void:
+	_go_with_the_tide(delta, model)
 	var is_fast := model.is_fast()
 	var weather: String = model.weather.get("kind", "clear")
 	if weather == "drought":
@@ -259,7 +311,7 @@ func _sea_spots(number: int) -> Array[Vector3]:
 		var out := way * (_hills.radius() + FISH_OUT)
 		var is_deep := func(turn: int) -> bool:
 			var at := out + Vector2.from_angle(TAU * turn / 8.0) * SHORE_ROOM
-			return _hills.height_at(at.x, at.y) < Hills.SEA_LEVEL - FISH_DEPTH
+			return _hills.height_at(at.x, at.y) < Hills.SEA_LEVEL - LowTide.DROP - FISH_DEPTH
 		if range(8).all(is_deep):
 			found.append(Vector3(out.x, Hills.SEA_LEVEL, out.y))
 	return found

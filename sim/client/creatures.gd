@@ -11,7 +11,9 @@ const PathFinder := preload("res://path_finder.gd")
 const PenLife := preload("res://client/pen_life.gd")
 const PlacedModel := preload("res://client/placed_model.gd")
 const Roamers := preload("res://client/roamers.gd")
+const Person := preload("res://client/person.gd")
 const ViewModel := preload("res://client/view_model.gd")
+const WayHome := preload("res://client/way_home.gd")
 
 const STORM := "storm"
 const STAND := "stand"
@@ -52,11 +54,15 @@ var beasts: Dictionary[String, Beast] = {}
 var roamers := Roamers.new()
 var cats := Cats.new()
 
+## Everybody who's drawn, by villager id.
+var bodies: Dictionary[String, Node3D] = {}
+
 var _model: ViewModel
 var _animals: Animals
 var _library: ModelLibrary
 var _pens: Dictionary[String, PlacedModel] = {}
 var _homes: Dictionary[String, String] = {}  # beast -> the pen it belongs to
+var _ways_home: Dictionary[String, WayHome] = {}  # pen -> its loose ones, with somebody
 var _seen_snapshot := -1
 var _visit := -1
 var _paths: PathFinder
@@ -73,6 +79,9 @@ func use_library(library: ModelLibrary) -> void:
 	cats.forget()
 	_library = library
 	_animals = null
+	for pen in _ways_home:
+		_ways_home[pen].end()
+	_ways_home.clear()
 	for beast: Beast in beasts.values():
 		beast.queue_free()
 	beasts.clear()
@@ -98,6 +107,8 @@ func go(delta: float, model: ViewModel, camera: Camera3D, shapes: Dictionary, pe
 	for pen in _pens:
 		if is_instance_valid(_pens[pen]):
 			grounds[pen] = _ground_around(_pens[pen])
+	for pen in _ways_home:
+		_lead_home(pen, people)
 	for id in beasts:
 		beasts[id].go(delta, grounds.get(_homes[id], model.hills.height_at), camera)
 
@@ -122,6 +133,7 @@ func _tell_them(shapes: Dictionary) -> void:
 		if shapes.get(id) is PlacedModel:
 			_pens[id] = shapes[id]
 			_plan_a_pen(_model.pens[id], shapes, plans)
+	_find_who_leads(plans)
 	_keep_who_moves(plans)
 	for id: String in beasts.keys():
 		if id not in plans:
@@ -211,6 +223,8 @@ func _tell(id: String, plan: Plan) -> void:
 	beast.doing = plan.doing
 	if _visit != _model.visit:
 		beast.put(plan.at, beast.facing)  # they've been there all the time
+	elif not plan.field.is_empty() and plan.pen in _ways_home:
+		pass  # it goes along with somebody
 	elif _model.is_fast():
 		beast.route.clear()  # they stand where they are
 		beast.doing = STAND
@@ -219,6 +233,52 @@ func _tell(id: String, plan: Plan) -> void:
 		beast.speed = SPEEDS[plan.kind]
 		if not plan.field.is_empty() or not _is_inside(beast.at, _pens[plan.pen]):
 			beast.speed = RUNS
+
+
+## Whoever takes animals home: the one closest to where they were. In fast speed they only stand.
+func _find_who_leads(plans: Dictionary[String, Plan]) -> void:
+	var free := _model.villagers.keys().filter(
+		func(id: String) -> bool: return _model.villagers[id].leads and not _model.is_fast()
+	)
+	var found := {}
+	for plan: Plan in plans.values():
+		if plan.field.is_empty() or plan.pen in found:
+			continue
+		var best := ""
+		for id: String in free:
+			var at := _model.villagers[id].to
+			if (
+				best.is_empty()
+				or at.distance_to(plan.at) < _model.villagers[best].to.distance_to(plan.at)
+			):
+				best = id
+		if plan.pen in _ways_home and _ways_home[plan.pen].person in free:
+			best = _ways_home[plan.pen].person
+		if not best.is_empty():
+			found[plan.pen] = best
+			free.erase(best)
+	for pen: String in _ways_home.keys():
+		if found.get(pen, "") != _ways_home[pen].person:
+			_ways_home[pen].end()
+			_ways_home.erase(pen)
+	for pen: String in found:
+		if pen not in _ways_home:
+			_ways_home[pen] = WayHome.new(found[pen])
+		var before := _on_island(Vector2(0.0, _radius_of(pen) + BEFORE), _pens[pen])
+		_ways_home[pen].set_way(_around_everything(_model.villagers[found[pen]].to, before))
+
+
+func _lead_home(pen: String, people: Dictionary) -> void:
+	var way := _ways_home[pen]
+	if way.person not in people:
+		return
+	var sheep: Array[Beast] = []
+	var hens: Array[Beast] = []
+	for id in beasts:
+		if id.begins_with("%s/" % pen) and "/loose/" in id:
+			(sheep if beasts[id].kind == PenLife.SHEEP else hens).append(beasts[id])
+	var body := bodies.get(way.person) as Person
+	way.go(body, people[way.person], sheep, hens, _library.model_set())
 
 
 func _looks_of(id: String, plan: Plan) -> Dictionary:
