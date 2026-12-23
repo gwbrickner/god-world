@@ -15,6 +15,9 @@ const CLEARANCE := 0.5
 
 const RING_POINTS := 16
 
+## How many ends of paths to remember at most.
+const MOST_ENDS := 4000
+
 ## Lines along a ring touch the clearance exactly, so allow for rounding.
 const ROUNDING := 0.01
 
@@ -42,6 +45,9 @@ var _rings: Dictionary[String, Array] = {}  # place id -> RING_POINTS RingPoints
 var _points: Dictionary[int, RingPoint] = {}
 var _graph := AStar2D.new()
 var _next_id := TO_ID + 1
+## Where a path starts or ends -> the ids of the points it links to. Villagers set off from and
+## walk to the same few spots over and over. Forgotten when a place is added.
+var _links_from: Dictionary[Vector2, Array] = {}
 ## Point id -> which stretch of the map it's in (points linked to each other share one). Made when
 ## first asked for, forgotten when a place is added.
 var _stretch_of: Dictionary[int, int] = {}
@@ -58,6 +64,7 @@ func _init(island_radius: float, places: Array) -> void:
 ## Changes only what the place affects. The result is the same as starting over
 ## with all the places in the same order.
 func add_place(place: RefCounted) -> void:
+	_links_from.clear()
 	_stretch_of.clear()
 	_reached_from.clear()
 	var reach: float = place.radius + CLEARANCE
@@ -230,10 +237,17 @@ func _link(point: RingPoint) -> void:
 
 func _add_end(id: int, position: Vector2) -> void:
 	_graph.add_point(id, position)
-	for other_id in _points:
-		var other := _points[other_id]
-		if _can_turn_at(other, position) and is_clear(position, other.position):
-			_graph.connect_points(id, other_id)
+	if position not in _links_from:
+		if _links_from.size() >= MOST_ENDS:
+			_links_from.clear()
+		var links := []
+		for other_id in _points:
+			var other := _points[other_id]
+			if _can_turn_at(other, position) and is_clear(position, other.position):
+				links.append(other_id)
+		_links_from[position] = links
+	for other_id: int in _links_from[position]:
+		_graph.connect_points(id, other_id)
 
 
 ## Whether a shortest path that comes from somewhere could turn at this point:
