@@ -18,6 +18,7 @@ const FOLDER := "god-world"
 ## The sheet takes this much of the window while he writes, and the note stays so long.
 const SHARE := 0.76
 const NOTE_SECONDS := 8.0
+const NOTE_UP := 96.0
 
 ## Where pictures go. A test puts its own here.
 var folder := OS.get_system_dir(OS.SYSTEM_DIR_PICTURES).path_join(FOLDER)
@@ -57,6 +58,7 @@ func _init(model: ViewModel) -> void:
 		label.offset_bottom = -18.0
 		label.visible = false
 		page.add_child(label)
+	_note.offset_bottom = -NOTE_UP  # the buttons at the bottom are back by then
 	_hint.text = HINT
 	_desk.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_desk.visible = false
