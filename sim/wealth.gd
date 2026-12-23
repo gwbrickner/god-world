@@ -56,7 +56,7 @@ func of(house: Place, world: RefCounted) -> float:
 			ids.append(villager.id)
 			sum += villager.treasures.size() * _rules["treasure"]
 	for thing: Dictionary in world.belongings.things:
-		if thing["owner"] in ids:
+		if thing["owner"] in ids and thing["kind"] != "cloak":  # a memory, and worth nothing
 			sum += _rules["heirloom" if thing["is_heirloom"] else thing["kind"]]
 	for pen: Place in world.animals.pens(world):
 		if pen.herd.get("family", "") == _family_of(house, world):
