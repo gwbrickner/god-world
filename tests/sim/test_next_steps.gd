@@ -27,7 +27,16 @@ const HIS_BOARD := [
 	],
 	["A covered cart path", "We need a way to move the food from the store to the houses."],
 ]
-const ABOUT := ["workshop", "bakery", "drying_rack", "pen", "milling", "clay_jars", "clay_jars"]
+const ABOUT := [
+	"workshop",
+	"baking",
+	"drying_rack",
+	"animal_husbandry",
+	"milling",
+	"clay_jars",
+	"clay_jars",
+	"the_wheel"
+]
 
 var _ideas: Ideas
 
