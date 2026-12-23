@@ -23,6 +23,7 @@ const PlacedModel := preload("res://client/placed_model.gd")
 const Plants := preload("res://client/plants.gd")
 const PowerAim := preload("res://client/power_aim.gd")
 const Shipwreck := preload("res://client/shipwreck.gd")
+const Sounds := preload("res://client/sounds.gd")
 const Square := preload("res://client/square.gd")
 const SiteWorks := preload("res://client/site_works.gd")
 const StandIns := preload("res://client/stand_ins.gd")
@@ -87,6 +88,7 @@ var gifts := Gifts.new()
 var viewpoint: Viewpoint
 
 var _god_looks := GodLooks.new()
+var _sounds := Sounds.new()
 var _big_days := BigDays.new()
 var _creatures := Creatures.new()
 
@@ -155,7 +157,8 @@ func _ready() -> void:
 		_plants,
 		_camera,
 		_crowd,
-		_alive
+		_alive,
+		_sounds
 	]:
 		add_child(node)
 
@@ -206,6 +209,7 @@ func _process(delta: float) -> void:
 	var people := _crowd.seen_at()
 	_creatures.go(delta, _model, _camera, place_shapes, people)
 	_alive.go(delta, _model, _daylight.look, people, _crowd.sizes())
+	_sounds.go(delta, _model, _daylight.look, _camera.position, bodies, _plants.trees_at)
 	if is_inside_tree():
 		var is_on_panel := get_viewport().gui_get_hovered_control() != null
 		var mouse := (

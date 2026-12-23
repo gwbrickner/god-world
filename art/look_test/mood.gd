@@ -16,47 +16,51 @@ const CLOUD_SECONDS := 10.0
 const OMEN_SECONDS := 8.0
 
 ## Height and compass angle of the sun, or of the moon at night. `sun` and `shade` are
-## how bright light and shade are, `sky_tint` how far the sky takes the hour's colour,
+## how bright light and shade are, and how far apart they are makes things look round or flat.
+## `cool` is how blue the shade is, `sky_tint` how far the sky takes the hour's colour,
 ## `lamps` how strongly windows glow, and `moonlit` a little light of its own on people.
 const BY_TIME := {
 	"noon":
 	{
 		"sun_height": 29.0,
 		"sun_turn": 71.0,
-		"sun": 0.86,
-		"shade": 0.78,
+		"sun": 1.04,
+		"shade": 0.35,
+		"cool": 0.18,
 		"sky_tint": 0.0,
 		"tint": 0.0,
 		"stars": 0.0,
 		"lamps": 0.0,
 		"moonlit": 0.0,
-		"shadow": 0.92,
+		"shadow": 0.98,
 	},
 	"dusk":
 	{
 		"sun_height": 13.0,
 		"sun_turn": 58.0,
-		"sun": 0.80,
-		"shade": 0.56,
+		"sun": 1.22,
+		"shade": 0.35,
+		"cool": 0.45,
 		"sky_tint": 0.86,
-		"tint": 0.10,
+		"tint": 0.06,
 		"stars": 0.0,
 		"lamps": 0.75,
-		"moonlit": 0.05,
-		"shadow": 0.85,
+		"moonlit": 0.12,
+		"shadow": 0.97,
 	},
 	"night":
 	{
 		"sun_height": 38.0,
 		"sun_turn": 28.0,
-		"sun": 0.30,
-		"shade": 0.40,
+		"sun": 0.21,
+		"shade": 0.165,
+		"cool": 0.60,
 		"sky_tint": 0.94,
-		"tint": 0.42,
+		"tint": 0.30,
 		"stars": 1.0,
 		"lamps": 1.0,
-		"moonlit": 0.20,
-		"shadow": 0.80,
+		"moonlit": 0.32,
+		"shadow": 0.94,
 	},
 }
 ## `fade` pulls every colour toward the rain's grey blue, and `gloom` dims the light.
@@ -142,8 +146,8 @@ func _init() -> void:
 	_environment.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 	_environment.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 	_environment.ssao_enabled = true
-	_environment.ssao_radius = 1.1
-	_environment.ssao_intensity = 3.0
+	_environment.ssao_radius = 1.3
+	_environment.ssao_intensity = 4.0
 	_environment.ssao_power = 1.4
 	_environment.ssao_light_affect = 0.4
 	_environment.fog_enabled = true
@@ -195,7 +199,9 @@ static func look(of_season: String, of_weather: String, of_time: String) -> Dict
 	# Snow throws so much light back that it needs a little less of it.
 	var snow_light := 1.0 - 0.14 * float(found["snow"])
 	found["sun"] = float(hour["sun"]) * lerpf(1.0, light, 1.15) * snow_light
-	found["shade"] = float(hour["shade"]) * lerpf(1.0, light, 0.62)
+	# A lid of cloud takes the sun away, but it's bright itself, so light comes from everywhere.
+	var from_clouds := 1.0 + 1.0 * float(sky["overcast"])
+	found["shade"] = float(hour["shade"]) * lerpf(1.0, light, 0.62) * from_clouds
 	# Clouds soften shadows until there are hardly any.
 	found["shadow"] = float(hour["shadow"]) * (1.0 - 0.75 * float(sky["overcast"]))
 	found["sky_tint"] = hour["sky_tint"]
@@ -226,6 +232,10 @@ static func look(of_season: String, of_weather: String, of_time: String) -> Dict
 		if key != "sky":
 			color = color.lerp(Color(grey, grey, grey), 0.45 * moon_snow)
 		found["light_" + key] = color
+	# Where the sun doesn't reach there's the light of a blue sky.
+	var cool: Color = palette.color("clothes_cool").lerp(palette.color("rain"), 0.4)
+	for key: String in ["light_above", "light_below"]:
+		found[key] = (found[key] as Color).lerp(cool, hour["cool"])
 	if of_time == "dusk":
 		# On snow the shade is blue grey, not violet, and the last sun is gold.
 		var blue := Palette.new(of_season).color("rain").lightened(0.38)
@@ -253,8 +263,8 @@ static func after_the_storm() -> Dictionary:
 		found[key] = (found[key] as Color).lerp(dusk[key], 0.40 if key == "light_sun" else 0.25)
 	found["sun_height"] = 17.0
 	found["sun_turn"] = 82.0
-	found["sun"] = 0.98
-	found["shade"] = 0.66
+	found["sun"] = 1.36
+	found["shade"] = 0.46
 	# Pale gold where the sky meets the sea, and washed blue higher up.
 	found["light_sky"] = palette.color("snow").lerp(palette.color("skin_1"), 0.75)
 	found["sky_top"] = palette.color("clothes_cool").lerp(palette.color("snow"), 0.52)
@@ -333,7 +343,6 @@ func _show(now: Dictionary) -> void:
 	)
 	_sun.light_energy = now["sun"]
 	_sun.shadow_opacity = now["shadow"]
-	_environment.ambient_light_energy = now["shade"]
 
 	var sky: Color = (now["sky"] as Color).lerp(now["light_sky"], now["sky_tint"])
 	var dimmed := rain_color * (0.35 + 0.65 * (now["light_sky"] as Color).get_luminance())
@@ -357,6 +366,9 @@ func _show(now: Dictionary) -> void:
 	_sky.set_shader_parameter(
 		"cloud_color", sky.lerp(now["light_sun"], 0.8 * (1.0 - now["stars"] * 0.85))
 	)
+	# The sky itself lights the shade, so it's what has to be dimmed: with the light coming from
+	# there, Godot doesn't look at ambient_light_energy.
+	_sky.set_shader_parameter("shade_strength", now["shade"])
 	_sky.set_shader_parameter("shade_from_above", above)
 	_sky.set_shader_parameter("shade_from_below", below)
 	_sky.set_shader_parameter("sun_direction", _sun.basis.z)
@@ -372,8 +384,8 @@ func _show(now: Dictionary) -> void:
 
 	_environment.fog_light_color = sky
 	_environment.fog_density = 0.86 + 0.1 * now["haze"]
-	_environment.fog_depth_begin = lerpf(40.0, 14.0, now["haze"])
-	_environment.fog_depth_end = lerpf(420.0, 170.0, now["haze"])
+	_environment.fog_depth_begin = lerpf(25.0, 14.0, now["haze"])
+	_environment.fog_depth_end = lerpf(340.0, 170.0, now["haze"])
 
 	var day: Color = (now["light_sun"] as Color) * now["sun"] + above * now["shade"] * 0.5
 	RenderingServer.global_shader_parameter_set("day_light", day)

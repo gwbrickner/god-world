@@ -76,8 +76,9 @@ func test_a_walk_counts_once_the_same_at_both_detail_levels() -> void:
 	var after := _ground.trodden.duplicate()
 	assert_ne(after, before)
 	var on_the_way := 0
+	var a_walk: int = _ground._rules["per_walk"]
 	for cell in Ground.COUNT:
-		assert_has([0, 3], after[cell] - before[cell])
+		assert_has([0, a_walk], after[cell] - before[cell])
 		on_the_way += int(after[cell] > before[cell])
 	var far := from.distance_to(_world.entities["forest_1"].position)
 	assert_between(on_the_way, int(far / 3.0), int(far * 1.2) + 5)

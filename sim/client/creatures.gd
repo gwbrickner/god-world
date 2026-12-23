@@ -178,7 +178,7 @@ static func _in_pen(at: Vector2, pen: PlacedModel) -> Vector2:
 static func _spot_in(field: PlacedModel, id: String) -> Vector2:
 	var box := field.size()
 	var half := Vector2(box.size.x, box.size.z) / 2.0 - Vector2.ONE * FIELD_ROOM
-	var luck := absi(id.hash())
+	var luck := PenLife.luck([id])
 	var share := Vector2(luck % 101, luck / 101 % 101) / 50.0 - Vector2.ONE
 	return Vector2(box.get_center().x, box.get_center().z) + share * half
 
