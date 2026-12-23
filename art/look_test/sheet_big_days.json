@@ -97,6 +97,24 @@
         6.0
       ],
       [
+        "door_garland after 7 years",
+        6.6,
+        1.05,
+        [
+          {
+            "garland": [
+              "house_03",
+              7
+            ],
+            "at": [
+              0.51,
+              -2.1
+            ],
+            "turn": 0
+          }
+        ]
+      ],
+      [
         "banner, banner_cloth",
         9.5,
         1.5,

@@ -299,6 +299,10 @@ func _show_tile(tile: Array) -> void:
 			elif thing.has("effect"):
 				_show_effect(thing, spot)
 				continue
+			elif thing.has("garland"):
+				crowd = false
+				model = _models.place(_stage, thing["garland"][0], spot, thing["turn"])
+				WeddingFlags.garland(_models, model, thing["garland"][1])
 			elif thing.has("banner"):
 				model = BigDays.banner(_models, _stage, thing["banner"], spot)
 			elif thing.has("animal"):
