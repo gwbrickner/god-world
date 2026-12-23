@@ -425,7 +425,7 @@ static func _small_button(words: String) -> Button:
 	var made := Button.new()
 	made.text = words
 	made.focus_mode = Control.FOCUS_NONE
-	made.add_theme_font_size_override("font_size", 14)
+	made.theme_type_variation = Cozy.SMALL_BUTTON
 	return made
 
 

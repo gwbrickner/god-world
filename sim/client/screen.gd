@@ -16,6 +16,8 @@ const SHARE := 0.75
 ## that's about as large as in the artist's picture (art/look_test/shots/windows.jpg).
 const MADE_FOR := 864.0
 const SCALE_STEP := 0.25
+## Side by side they need this width, so an upright screen makes them no larger than fits.
+const NEEDS_WIDTH := 1080.0
 ## Whoever starts it with one of these wants that and not what's remembered.
 const ARGUMENTS: Array[String] = ["--resolution", "--windowed", "-w", "--fullscreen", "-f"]
 
@@ -43,13 +45,14 @@ static func plan(settings: ConfigFile, screens: Array[Rect2i]) -> Dictionary:
 	}
 
 
-static func scale_for(height: int) -> float:
-	return maxf(snappedf(height / MADE_FOR, SCALE_STEP), 1.0)
+static func scale_for(size: Vector2i) -> float:
+	var by_width := floorf(size.x / NEEDS_WIDTH / SCALE_STEP) * SCALE_STEP
+	return maxf(minf(snappedf(size.y / MADE_FOR, SCALE_STEP), by_width), 1.0)
 
 
 ## In a window as high as a screen everything is as large as on it, and smaller in a small one.
 static func fit(window: Window) -> void:
-	window.content_scale_factor = scale_for(window.size.y)
+	window.content_scale_factor = scale_for(window.size)
 
 
 ## Opens the window the way it was left.

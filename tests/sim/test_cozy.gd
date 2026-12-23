@@ -89,6 +89,35 @@ func test_windows_fit_with_the_biggest_text() -> void:
 		assert_false(sign_at.intersects(client.inspector.get_global_rect()), "not on each other")
 
 
+## Graeson has one of 1080 by 1920.
+func test_nothing_lies_on_something_else_on_an_upright_screen() -> void:
+	var window: SubViewport = add_child_autofree(SubViewport.new())
+	window.size = Vector2i(1080, 1920)
+	var client := Client.new("127.0.0.1:1", SETTINGS)
+	window.add_child(client)
+	client.set_process(false)
+	var model := SelfTest.longest_model()
+	client.village_column.village.more.button_pressed = true
+	client.command_box.open()
+	for bigger in Client.TEXT_SIZES:
+		client.show_text_bigger(bigger)
+		for i in 5:
+			client.inspector.show_villager(model)
+			client.command_box.show_commands(model)
+			client.clock.show_time(model)
+			client.village_column.show_village(model)
+			await get_tree().process_frame
+		var above: Array[Control] = [client.village_column, client.clock, client.inspector]
+		var below: Array[Control] = [
+			client._chronicle_button, client.command_box, client.power_menu.button
+		]
+		for row: Array[Control] in [above, below]:
+			for i in 2:
+				var ends := row[i].get_global_rect().end.x
+				var next := row[i + 1].get_global_rect().position.x
+				assert_lte(ends, next, "%d in text of %s" % [i, bigger])
+
+
 func test_the_app_fills_the_screen_and_remembers_what_he_changes() -> void:
 	var screens: Array[Rect2i] = [Rect2i(0, 0, 1920, 1040), Rect2i(1920, 0, 2560, 1400)]
 	var settings := ConfigFile.new()
@@ -114,10 +143,28 @@ func test_a_size_on_the_command_line_wins() -> void:
 
 
 func test_everything_is_larger_on_a_higher_screen() -> void:
-	assert_eq(Screen.scale_for(720), 1.0)
-	assert_eq(Screen.scale_for(1080), 1.25)
-	assert_eq(Screen.scale_for(1440), 1.75)
-	assert_eq(Screen.scale_for(2160), 2.5)
+	assert_eq(Screen.scale_for(Vector2i(1280, 720)), 1.0)
+	assert_eq(Screen.scale_for(Vector2i(1920, 1080)), 1.25)
+	assert_eq(Screen.scale_for(Vector2i(2560, 1440)), 1.75)
+	assert_eq(Screen.scale_for(Vector2i(3840, 2160)), 2.5)
+
+
+func test_an_upright_screen_makes_nothing_wider_than_fits() -> void:
+	assert_eq(Screen.scale_for(Vector2i(1080, 1920)), 1.0)
+	assert_eq(Screen.scale_for(Vector2i(1440, 2560)), 1.25)
+	assert_eq(Screen.scale_for(Vector2i(2160, 3840)), 2.0)
+
+
+func test_all_text_grows_with_the_button() -> void:
+	var normal := Cozy.theme()
+	var big := Cozy.theme(1.4)
+	for kind: Array in [
+		["font_size", "ProgressBar"],
+		["font_size", Cozy.SMALL],
+		["normal_font_size", Cozy.SMALL_LINKS],
+	]:
+		var before := normal.get_font_size(kind[0], kind[1])
+		assert_almost_eq(big.get_font_size(kind[0], kind[1]), roundi(before * 1.4), 1, kind[1])
 
 
 func test_the_graphics_button_switches_and_is_remembered() -> void:

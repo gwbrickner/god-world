@@ -23,6 +23,8 @@ const TITLE := "Title"
 const ON_WOOD := "OnWood"
 const TITLE_ON_WOOD := "TitleOnWood"
 const SMALL := "Small"
+const SMALL_LINKS := "SmallLinks"  # a RichTextLabel
+const SMALL_BUTTON := "SmallButton"
 const YES := "YesButton"
 const NO := "NoButton"
 const SIGN := "Sign"
@@ -49,9 +51,9 @@ static func theme(bigger := 1.0) -> Theme:
 	made.default_font_size = roundi(TEXT_SIZE * bigger)
 	_add_panels(made)
 	_add_labels(made, bigger)
-	_add_buttons(made)
+	_add_buttons(made, bigger)
 	_add_fields(made)
-	_add_bars(made)
+	_add_bars(made, bigger)
 	_add_cards(made)
 	return made
 
@@ -93,6 +95,8 @@ static func _add_labels(made: Theme, bigger: float) -> void:
 	var titles: Font = load("res://client/fonts/im_fell_english.ttf")
 	made.set_color("font_color", "Label", INK)
 	made.set_color("default_color", "RichTextLabel", INK)
+	made.set_type_variation(SMALL_LINKS, "RichTextLabel")
+	made.set_font_size("normal_font_size", SMALL_LINKS, roundi(SMALL_SIZE * bigger))
 	for kind: Array in [
 		[TITLE, INK, TITLE_SIZE],
 		[ON_WOOD, LIGHT, TEXT_SIZE],
@@ -106,7 +110,9 @@ static func _add_labels(made: Theme, bigger: float) -> void:
 			made.set_font("font", kind[0], titles)
 
 
-static func _add_buttons(made: Theme) -> void:
+static func _add_buttons(made: Theme, bigger: float) -> void:
+	made.set_type_variation(SMALL_BUTTON, "Button")
+	made.set_font_size("font_size", SMALL_BUTTON, roundi((SMALL_SIZE - 1) * bigger))
 	for kind: Array in [
 		["Button", "button", INK],
 		["OptionButton", "button", INK],
@@ -157,11 +163,11 @@ static func _add_fields(made: Theme) -> void:
 		made.set_color("font_%s_color" % state, "TabContainer", INK)
 
 
-static func _add_bars(made: Theme) -> void:
+static func _add_bars(made: Theme, bigger: float) -> void:
 	made.set_stylebox("background", "ProgressBar", _flat(SHADE, 5))
 	made.set_stylebox("fill", "ProgressBar", _flat(LEAF, 5))
 	made.set_color("font_color", "ProgressBar", INK)
-	made.set_font_size("font_size", "ProgressBar", SMALL_SIZE - 2)
+	made.set_font_size("font_size", "ProgressBar", roundi((SMALL_SIZE - 2) * bigger))
 	made.set_stylebox("separator", "HSeparator", _box("rule"))
 	made.set_stylebox("scroll", "VScrollBar", _flat(Color(SHADE, 0.6), 4))
 	for look: String in ["grabber", "grabber_highlight", "grabber_pressed"]:
