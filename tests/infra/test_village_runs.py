@@ -12,7 +12,7 @@ sys.path.insert(0, str(ROOT / "infra"))
 
 import village_runs  # noqa: E402
 
-ENV = {"YEARS": "2", "PEOPLE": "15 30", "SEEDS": "ada bea", "FOOD": "0", "CHANGES": "{}"}
+ENV = {"YEARS": "2", "PEOPLE": "15 30", "SEEDS": "ada bea", "FOOD": "0", "CHANGES": "{}", "LIFE": "false"}
 SECTIONS = {"farming", "weather"}
 LOG = """noise
 RESULT {} ada
@@ -20,7 +20,15 @@ RESULT {} ada
   days of food: lowest 0.4, middle 12.0, at the end 20.1
   lowest days of food in each year: [4.8, 0.4]
 """
-RUN = {"COMMIT": "abc1234", "SEED": "ada", "YEARS": "2", "PEOPLE": "30", "FOOD": "30", "CHANGES": "{}"}
+RUN = {
+    "COMMIT": "abc1234",
+    "SEED": "ada",
+    "YEARS": "2",
+    "PEOPLE": "30",
+    "FOOD": "30",
+    "CHANGES": "{}",
+    "LIFE": "false",
+}
 
 
 def test_one_world_for_each_seed_and_number_of_people():
@@ -46,6 +54,7 @@ def test_changes_can_set_numbers_and_switches():
         {"SEEDS": "$(id)"},
         {"SEEDS": "a b c d e f g"},
         {"FOOD": "-1"},
+        {"LIFE": "yes; ls"},
         {"CHANGES": "nope"},
         {"CHANGES": "[]"},
         {"CHANGES": '{"unknown": {"on": true}}'},
@@ -63,6 +72,15 @@ def test_the_table_has_the_commit_and_what_happened():
     assert is_fine
     for part in ("abc1234", "30 -> 27", '{ "hunger": 3 }', "[4.8, 0.4]", "30 days"):
         assert part in text
+
+
+def test_life_reaches_every_world_and_the_table():
+    worlds = village_runs.plan({**ENV, "LIFE": "true"}, SECTIONS)
+    assert {w["life"] for w in worlds} == {"true"}
+    lived = 'LIFE year 1: {"people": 12}\n' + LOG
+    text, is_fine = village_runs.table(lived, {**RUN, "LIFE": "true"})
+    assert is_fine
+    assert 'LIFE year 1: {"people": 12}' in text
 
 
 def test_a_run_without_a_result_or_with_errors_fails():
