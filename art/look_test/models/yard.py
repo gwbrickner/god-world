@@ -226,10 +226,9 @@ def vegetables(folder: str) -> None:
     bed.finish(folder, budget=(6000, 1500, 400), drop=(0.05, 0.10))
 
 
-def cloth(width: float, tall: float, sway: float, sag: float) -> bmesh.types.BMesh:
+def cloth(width: float, tall: float, sway: float, sag: float, across=14, down=9) -> bmesh.types.BMesh:
     """A cloth hanging from a line along x, blown a little toward -y."""
     part = bmesh.new()
-    across, down = 14, 9
     sheets = []
     for thick in (-0.008, 0.008):
         sheet = []

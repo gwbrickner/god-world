@@ -53,9 +53,19 @@
       ],
       "amount": 60
     },
+    "books": {
+      "files": [
+        "books"
+      ]
+    },
     "bouquet": {
       "files": [
         "bouquet"
+      ]
+    },
+    "bread_basket": {
+      "files": [
+        "bread_basket"
       ]
     },
     "building_site": {
@@ -76,6 +86,11 @@
     "candles": {
       "files": [
         "candles"
+      ]
+    },
+    "cart": {
+      "files": [
+        "cart"
       ]
     },
     "cat": {
@@ -127,6 +142,11 @@
       ],
       "amount": 150
     },
+    "clothesline": {
+      "files": [
+        "clothesline"
+      ]
+    },
     "crate": {
       "files": [
         "crate",
@@ -148,6 +168,11 @@
         "door_garland"
       ]
     },
+    "drying_fish": {
+      "files": [
+        "drying_fish"
+      ]
+    },
     "drying_rack": {
       "files": [
         "drying_rack"
@@ -160,6 +185,16 @@
     "elder": {
       "files": [
         "elder"
+      ]
+    },
+    "family_cloth": {
+      "files": [
+        "family_cloth"
+      ]
+    },
+    "farm_tools": {
+      "files": [
+        "farm_tools"
       ]
     },
     "fence": {
@@ -291,6 +326,11 @@
         "grave_03"
       ]
     },
+    "herbs": {
+      "files": [
+        "herbs"
+      ]
+    },
     "house": {
       "files": [
         "house",
@@ -387,6 +427,11 @@
         "low"
       ],
       "amount": 60
+    },
+    "net": {
+      "files": [
+        "net"
+      ]
     },
     "nut_trees": {
       "files": [
@@ -579,6 +624,11 @@
       "states": [
         "carried",
         "stack"
+      ]
+    },
+    "toys": {
+      "files": [
+        "toys"
       ]
     },
     "vegetables": {
