@@ -63,12 +63,13 @@ func test_they_go_there_and_get_up_without_a_jump() -> void:
 func test_it_is_the_same_blanket_every_night() -> void:
 	_in_the_wreck("sleep")
 	_wait(3.0)
-	_snapshot({"x": 0.0, "z": 0.0}, {"x": 2.0, "z": 0.0}, {"houses": HOMES})
-	_wait(1.0)
+	_snapshot({"x": -14.0, "z": 40.0}, {"x": -12.0, "z": 40.0}, {"houses": HOMES})
+	_wait(5.0)
+	assert_eq(_bed_of("tom"), -1, "up and away")
 	var only_tom := [HOMES[0].merged({"residents": ["tom"]}, true)]
 	var at := {"x": -14.0, "z": 43.0, "place": "wreck", "inside": true, "doing": "sleep"}
-	_snapshot(at, {"x": 2.0, "z": 0.0}, {"houses": only_tom})
-	_wait(30.0)
+	_snapshot(at, {"x": -12.0, "z": 40.0}, {"houses": only_tom})
+	_wait(10.0)
 	assert_eq(_bed_of("tom"), 1, "also when somebody has moved out")
 
 
