@@ -182,9 +182,8 @@ def bird(rng: random.Random) -> Sound:
     return loud_as(sound, 0.5)
 
 
-def knock(rng: random.Random, tones: list[Tone], crack: Tone) -> Sound:
+def knock(rng: random.Random, tones: list[Tone], crack: Tone, seconds: float = 0.45) -> Sound:
     """Something hard on something that rings a little. `crack` is the noise of the blow itself."""
-    seconds = 0.45
     near = Filter()
     off = rng.uniform(0.94, 1.06)
     own = [(p * off * rng.uniform(0.985, 1.015), d, v * rng.uniform(0.8, 1.2)) for p, d, v in tones]
@@ -220,6 +219,60 @@ def hammer(rng: random.Random) -> Sound:
         (4120.0, 65.0, 0.07),
     ]
     return loud_as(knock(rng, tones, (3000.0, 170.0, 2.4)), 0.75)
+
+
+def pick(rng: random.Random) -> Sound:
+    """A pick on rock: a short, hard clink, and a few crumbs that fall."""
+    tones = [(620.0, 60.0, 0.5), (1720.0, 42.0, 0.55), (2950.0, 50.0, 0.4), (4350.0, 70.0, 0.16)]
+    sound = knock(rng, tones, (2600.0, 130.0, 2.6))
+    for _ in range(rng.randint(3, 5)):
+        crumb = knock(rng, [(rng.uniform(900.0, 1700.0), 160.0, 0.5)], (2400.0, 190.0, 1.2), 0.1)
+        add(sound, crumb, rng.uniform(0.07, 0.30), rng.uniform(0.04, 0.13))
+    return loud_as(soften(sound, 5000.0), 0.7)
+
+
+def spade(rng: random.Random) -> Sound:
+    """The same swing into clay: a dull, wet thud that hardly rings."""
+    sound = knock(rng, [(95.0, 26.0, 0.7), (185.0, 34.0, 0.8), (300.0, 50.0, 0.4)], (420.0, 34.0, 2.4))
+    add(sound, knock(rng, [(210.0, 90.0, 0.2)], (1100.0, 60.0, 1.3)), 0.03, 0.25)
+    return loud_as(soften(sound, 2200.0), 0.7)
+
+
+def anvil(rng: random.Random) -> Sound:
+    """A light hammer on iron. It rings on, but softly, so that it's never a bell."""
+    tones = [
+        (240.0, 45.0, 0.5),
+        (1310.0, 9.0, 0.34),
+        (2070.0, 12.0, 0.26),
+        (3390.0, 10.0, 0.20),
+        (4980.0, 18.0, 0.09),
+    ]
+    return loud_as(soften(knock(rng, tones, (3100.0, 210.0, 1.7), 0.9), 5200.0), 0.6)
+
+
+def sickle(rng: random.Random) -> Sound:
+    """A sickle through the stalks: a swish that gets brighter, and the stalks that give way."""
+    seconds = rng.uniform(0.26, 0.34)
+    edge = Filter()
+    sound = []
+    for i in range(round(seconds * RATE)):
+        share = i / (seconds * RATE)
+        noise = edge.step(rng.uniform(-1.0, 1.0), 1300.0 + 1900.0 * share, 1.4)[1]
+        sound.append(noise * math.sin(math.pi * share) ** 1.6)
+    for _ in range(rng.randint(5, 8)):
+        stalk = knock(rng, [(rng.uniform(700.0, 1300.0), 170.0, 0.3)], (2300.0, 160.0, 1.5), 0.08)
+        add(sound, stalk, rng.uniform(0.10, 0.24), rng.uniform(0.05, 0.12))
+    return loud_as(soften(sound, 4600.0), 0.45)
+
+
+def plop(rng: random.Random) -> Sound:
+    """A float that dips into the water: one round drop, and a smaller one after it."""
+    sound = silence(0.01)
+    pitch = rng.uniform(420.0, 560.0)
+    add(sound, chirp(pitch, pitch * 2.1, 0.075, -60.0, 0.0), 0.01, 1.0)
+    add(sound, chirp(pitch * 1.5, pitch * 2.7, 0.045, 0.0, 0.0), rng.uniform(0.10, 0.17), 0.35)
+    sound.extend(silence(0.05))
+    return loud_as(sound, 0.4)
 
 
 def rain(rng: random.Random) -> Sound:
@@ -318,11 +371,17 @@ SOUNDS: dict[str, tuple[Callable[[random.Random], Sound], bool]] = {
     "thunder_near": (thunder_near, False),
     "thunder_far": (thunder_far, False),
     "cricket": (cricket, False),
+    "pick": (pick, False),
+    "spade": (spade, False),
+    "anvil": (anvil, False),
+    "sickle": (sickle, False),
+    "plop": (plop, False),
 }
 # What's listened to together.
 GROUPS = {
     "first": ["wind", "waves", "bird", "axe", "hammer"],
     "weather": ["rain", "leaves", "thunder_near", "thunder_far", "cricket"],
+    "work": ["pick", "spade", "anvil", "sickle", "plop"],
 }
 
 

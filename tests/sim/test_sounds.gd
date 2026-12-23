@@ -54,7 +54,7 @@ func test_every_sound_is_there_and_loops_go_on() -> void:
 	for file: String in ["wind", "waves", "rain", "leaves"]:
 		var loop := load("res://sounds/%s.wav" % file) as AudioStreamWAV
 		assert_eq(loop.loop_mode, AudioStreamWAV.LOOP_FORWARD, file)
-	var others := ["bird", "thunder_near", "thunder_far", "cricket"]
+	var others := ["bird", "thunder_near", "thunder_far", "cricket", "spade", "anvil"]
 	for sound: String in others + Sounds.BLOWS.values():
 		for i in Sounds.VERSIONS:
 			assert_not_null(_sounds._stream("%s_%d" % [sound, i + 1]), sound)
@@ -209,3 +209,44 @@ func test_no_weather_in_fast_speed() -> void:
 	_snapshot("sit", {"weather": {"kind": "storm"}, "speed": FAST})
 	assert_eq(_hear(100.0), [] as Array[String])
 	assert_eq(_sounds._rain.volume_db, Sounds.SILENT)
+
+
+## Which sounds somebody makes who does this for some seconds, and how many of them.
+func _work(doing: String, where: String, seconds: float) -> Dictionary:
+	_view._camera.position = Vector3(2.0, 3.0, 12.0)
+	_snapshot(doing, {"villagers": [_worker(doing, where)]})
+	var found := {}
+	for i in int(seconds / 0.05):
+		for blow: Array in _sounds._blows(_view._camera.position, _view.bodies):
+			found[blow[1]] = found.get(blow[1], 0) + 1
+		_view._crowd.draw(0.05, _view._camera, {}, [])
+	return found
+
+
+func _worker(doing: String, where: String) -> Dictionary:
+	var mira := {"id": "mira", "x": 2.0, "z": 3.0, "activity": "", "needs": {}, "doing": doing}
+	return mira.merged({"place": where})
+
+
+func test_each_work_sounds_like_what_it_falls_on() -> void:
+	var shop := {"id": "shop", "label": "", "x": 40.0, "z": 0.0, "radius": 4.0, "provides": []}
+	shop.merge({"building": "workshop", "w": 6, "d": 5})
+	_model.places = [shop]
+	for case: Array in [
+		["dig", "quarry_1", "pick"],
+		["dig", "clay_pit", "spade"],
+		["craft", "shop", "anvil"],
+		["craft", "somewhere", "hammer"],
+		["harvest", "field_1", "sickle"],
+		["fish", "fishing_spot", "plop"],
+	]:
+		var heard := _work(case[0], case[1], 13.0)
+		assert_eq(heard.keys(), [case[2]], "%s at %s" % [case[0], case[1]])
+		var seconds: float = _view.bodies["mira"].move_data(case[0])["seconds"]
+		var each: int = 3 if case[0] == "craft" else 1
+		assert_almost_eq(heard.get(case[2], 0), int(13.0 / seconds) * each, each + 1)
+
+
+func test_who_only_talks_or_walks_makes_no_blow() -> void:
+	for doing: String in ["talk", "sit", "gather", "walk"]:
+		assert_eq(_work(doing, "", 5.0), {}, doing)

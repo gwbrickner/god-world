@@ -17,7 +17,20 @@ const VILLAGE := "Village"
 const BUSES: Array[String] = [NATURE, VILLAGE]
 
 ## What a movement sounds like when it strikes, by the word in moves.json.
-const BLOWS := {"chop": "axe", "build": "hammer", "craft": "hammer"}
+const BLOWS := {
+	"chop": "axe",
+	"build": "hammer",
+	"craft": "hammer",
+	"dig": "pick",
+	"harvest": "sickle",
+	"fish": "plop",
+}
+## When it's to be heard, as shares of the movement's time, where that isn't the moment that the
+## hand gets to fast: a swish begins with the swing, and the float dips when the rod does.
+const TIMES := {"harvest": [0.13], "fish": [0.66]}
+## Clay doesn't ring, and in the workshop the hammer falls on iron.
+const CLAY_PIT := "clay_pit"
+const WORKSHOP := "workshop"
 ## So many blows and birds at once, and how far away one hears them, in metres.
 const VOICES := 8
 const HEARS := 42.0
@@ -62,6 +75,7 @@ const TREES_EVERY := 0.5
 ## How fast wind and sea get louder, in decibels a second.
 const FOLLOWS := 12.0
 
+var _model: ViewModel
 var _wind := AudioStreamPlayer.new()
 var _sea := AudioStreamPlayer.new()
 var _rain := AudioStreamPlayer.new()
@@ -121,6 +135,7 @@ func go(
 	bodies: Dictionary,
 	trees: Callable
 ) -> void:
+	_model = model
 	if look.is_empty() or model.tick < 0:
 		return
 	var up := camera.y - model.hills.height_at(camera.x, camera.z)
@@ -214,12 +229,24 @@ func _blows(camera: Vector3, bodies: Dictionary) -> Array:
 		if far > HEARS or before.is_empty() or before[0] != word:
 			continue
 		if word not in _blow_times:
-			_blow_times[word] = blow_times(person.move_data(word))
+			_blow_times[word] = TIMES.get(word, blow_times(person.move_data(word)))
 		for time: float in _blow_times[word]:
 			if has_passed(time, before[1], now):
-				found.append([far, BLOWS[word], person.position + Vector3.UP * 0.6])
+				found.append([far, _sound_of(word, id), person.position + Vector3.UP * 0.6])
 	found.sort_custom(func(one: Array, other: Array) -> bool: return one[0] < other[0])
 	return found
+
+
+## The sound of a blow, by what it falls on.
+func _sound_of(word: String, id: String) -> String:
+	var where: String = _model.villagers[id].place if id in _model.villagers else ""
+	if word == "dig" and where == CLAY_PIT:
+		return "spade"
+	if word == "craft":
+		for place: Dictionary in _model.places:
+			if place["id"] == where and place.get("building", "") == WORKSHOP:
+				return "anvil"
+	return BLOWS[word]
 
 
 ## A bird in a tree that isn't far, while birds are out.
