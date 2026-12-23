@@ -19,6 +19,7 @@ var _rows := VBoxContainer.new()
 
 func _init() -> void:
 	size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_asked.gui_input.connect(VillagePanel.roll.bind(_asked))
 	_asked.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	ask.toggle_mode = true
 	ask.focus_mode = Control.FOCUS_NONE
@@ -64,9 +65,11 @@ func _fit() -> void:
 	# Folded away it's as narrow as the board, so that the world beside it can be clicked on.
 	var is_open := village.more.button_pressed or ask.button_pressed
 	custom_minimum_size.x = VillagePanel.WIDTH + VillagePanel.SCROLL_BAR if is_open else 0.0
+	var room := get_viewport_rect().size.y - global_position.y - ROOM_BELOW
+	village.fit_board(room)
 	var asked := _asked.custom_minimum_size.y if _asked.visible else 0.0
 	var others := _rows.get_combined_minimum_size().y - village.shows() - asked
-	var room := get_viewport_rect().size.y - global_position.y - ROOM_BELOW - others
+	room -= others
 	var wanted := requests.get_combined_minimum_size().y if _asked.visible else 0.0
 	# When it's too little for both, each has half, and what one doesn't need the other gets.
 	var for_village := minf(village.wants(), maxf(room / 2.0, room - wanted))

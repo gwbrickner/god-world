@@ -10,10 +10,16 @@ const ViewModel := preload("res://client/view_model.gd")
 
 const WIDTH := 330.0
 const ICON := 28.0
-## The board is no higher than so many kinds of goods. More of them get another column.
+## The board is no higher than so many kinds of goods, and than this share of the room that the
+## window has. More of them get another column, up to so many.
 const ROWS := 8
+const BOARD_SHARE := 0.4
+const COLUMNS := 4
 ## In pixels, between the text and what scrolls it.
 const SCROLL_BAR := 12.0
+## One step of the wheel, in pixels. Its own is a share of what shows, and next to nothing when
+## little does.
+const WHEEL := 80
 
 var more := Button.new()
 var people := PeopleList.new()
@@ -34,6 +40,7 @@ func _init() -> void:
 	_counts_board.add_child(_rows)
 	_paper.visible = false
 	_paper.custom_minimum_size.x = WIDTH + SCROLL_BAR
+	_scroll.gui_input.connect(roll.bind(_scroll))
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	for label: Label in [_text, _gather]:
@@ -67,6 +74,29 @@ func show_village(model: ViewModel) -> void:
 	(_page.get_child(_gather.get_index() - 1) as Control).visible = _gather.visible
 	_text.text = "\n".join(lines)
 	people.show_people(model)
+
+
+static func roll(event: InputEvent, what: ScrollContainer) -> void:
+	var button := event as InputEventMouseButton
+	if button == null or not button.pressed:
+		return
+	var way := {MOUSE_BUTTON_WHEEL_UP: -1, MOUSE_BUTTON_WHEEL_DOWN: 1}
+	if button.button_index in way:
+		var step := minf(WHEEL, what.size.y / 2.0)  # so that no line is skipped
+		what.scroll_vertical += roundi(way[button.button_index] * step * button.factor)
+		what.accept_event()  # and the camera never zooms
+
+
+## The board, as high as it may be where there's so much room for everything.
+func fit_board(room: float) -> void:
+	if _numbers.is_empty():
+		return
+	var now := ceilf(_numbers.size() / float(_rows.columns))
+	var row := maxf(_rows.get_combined_minimum_size().y / now, 1.0)
+	var most := clampi(floori(room * BOARD_SHARE / row), 1, ROWS)
+	var columns := mini(ceili(_numbers.size() / float(most)), COLUMNS)
+	if columns != _rows.columns:
+		_rows.columns = columns
 
 
 ## How high the paper's text is, and how much of that shows. The rest scrolls.
@@ -104,7 +134,6 @@ func _make_rows(items: Array) -> void:
 		_rows.remove_child(row)
 		row.queue_free()
 	_numbers.clear()
-	_rows.columns = maxi(1, ceili(items.size() / float(ROWS)))
 	for item: String in items:
 		var row := HBoxContainer.new()
 		row.tooltip_text = item.replace("_", " ").capitalize()
