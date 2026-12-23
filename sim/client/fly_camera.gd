@@ -54,6 +54,7 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	_stay_inside()  # the land can rise under it while it stands still
 	_go_along()
 	if not _left.is_zero_approx():
 		var now := _left * (1.0 - exp(-delta / ZOOM_TAKES))

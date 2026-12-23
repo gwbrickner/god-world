@@ -100,6 +100,18 @@ func test_but_not_in_a_house_that_was_built_there() -> void:
 	assert_gt(_view._camera.position.distance_to(Vector3(20.0, 2.0, 10.0)), 8.0)
 
 
+func test_a_hill_that_grows_under_it_lifts_it() -> void:
+	var camera: FlyCamera = add_child_autofree(FlyCamera.new())
+	var hill := [0.0]
+	camera.ground = func(_x: float, _z: float) -> float: return hill[0]
+	camera.position = Vector3(5.0, 2.0, 5.0)
+	camera._process(0.1)
+	assert_eq(camera.position.y, 2.0)
+	hill[0] = 6.0
+	camera._process(0.1)
+	assert_almost_eq(camera.position.y, 6.0 + FlyCamera.MIN_HEIGHT, 0.001)
+
+
 func test_the_wheel_goes_to_the_mouse_in_steps_that_get_smaller() -> void:
 	var camera: FlyCamera = add_child_autofree(FlyCamera.new())
 	camera.set_process(false)
