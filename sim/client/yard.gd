@@ -25,12 +25,22 @@ const LAND_MOVES := 8.0
 const SEEN := 55.0
 
 ## Which part of a model to show, for those that have several, and how it's turned next to a
-## wall on the right-hand side, so that its long side lies along it.
+## wall on the right-hand side, so that its long side lies along it. Then the model's name, if
+## that's another one.
 const THINGS := {
 	"woodpile": ["", 0.0],
 	"chopping_block": ["", 20.0],
 	"stone": ["stack", 90.0],
 	"food": ["basket", 0.0],
+	"fish": ["fish", 0.0, "food"],
+	"crops": ["crops", 0.0, "food"],
+	"berries": ["berries", 0.0, "food"],
+	"mushrooms": ["mushrooms", 0.0, "food"],
+	"nuts": ["nuts", 0.0, "food"],
+	"tool": ["stack", 90.0],
+	"fibre": ["stack", 0.0],
+	"yarrow": ["", 0.0],
+	"fern": ["", 40.0],
 	"barrel": ["", 0.0],
 	"bench": ["", 90.0],
 	"crate": ["", 12.0],
@@ -38,11 +48,29 @@ const THINGS := {
 }
 ## What needs ground of its own: how wide and how deep that is, in metres, with room around it.
 const WASHING := "washing"
+const CLOTHES := "clothes"
 const PATCH := "vegetables"
 const BIG_PATCH := "big vegetables"  # with a fence, for a family with children
 const GROUND := {WASHING: Vector2(4.2, 1.8), PATCH: Vector2(3.2, 2.6), BIG_PATCH: Vector2(4.4, 4.2)}
 ## Between that ground and the wall.
 const WALK := 0.9
+## What somebody's trade leaves by their wall, the most telling first.
+const BY_TRADE := {
+	"woodcutter": ["chopping_block"],
+	"builder": ["chopping_block"],
+	"stonecutter": ["stone"],
+	"toolmaker": ["tool"],
+	"fisher": ["fish", "barrel"],
+	"farmer": ["crops", "fibre"],
+	"healer": ["yarrow", "fern"],
+}
+## And what a gatherer has brought home.
+const GATHERED := {
+	"spring": "berries", "summer": "berries", "autumn": "mushrooms", "winter": "nuts"
+}
+## In front of the door while somebody there mourns, so far to its side, in metres.
+const CANDLES := "candles"
+const BY_THE_DOOR := 0.85
 ## What anybody may have, when their life doesn't say enough.
 const FILLERS: Array[String] = ["barrel", "bench", "crate", "crate_02"]
 
@@ -68,8 +96,8 @@ const WELL := "well"
 
 
 ## What this house has around it: names of models, or weeds for an empty one. The most telling
-## things come first.
-static func things_for(id: String, model: ViewModel, season: String) -> Array[String]:
+## things come first. A house that has only stood for so many `days` gets one more each day.
+static func things_for(id: String, model: ViewModel, season: String, days := INF) -> Array[String]:
 	var found: Array[String] = []
 	if id not in model.homes:
 		return _by_luck(id).slice(0, AT_PLACES) if id in model.stores or id == WELL else found
@@ -80,10 +108,12 @@ static func things_for(id: String, model: ViewModel, season: String) -> Array[St
 		return found
 	var trades := {}
 	var bodies := {}
+	var mourns := false
 	for resident: String in residents:
 		if resident in model.villagers:
 			trades[model.villagers[resident].trade] = true
 			bodies[model.villagers[resident].looks.get("body", "")] = true
+			mourns = mourns or model.villagers[resident].mourns
 	var has_children := CHILDREN.any(func(body: String) -> bool: return body in bodies)
 	var cuts_wood := CUTS_WOOD.any(func(trade: String) -> bool: return trade in trades)
 	if residents.size() > 1:
@@ -94,24 +124,44 @@ static func things_for(id: String, model: ViewModel, season: String) -> Array[St
 		found.append(PATCH)
 	if cuts_wood or season in FIRE_WOOD_IN:
 		found.append("woodpile")
-	if cuts_wood:
-		found.append("chopping_block")
-	if "stonecutter" in trades:
-		found.append("stone")
-	if "gatherer" in trades or "healer" in trades or model.homes[id].get("food", 0) > 0:
+	for number in 2:  # one thing of each trade first
+		for trade: String in BY_TRADE:
+			var left: Array = BY_TRADE[trade]
+			if trade in trades and number < left.size() and left[number] not in found:
+				found.append(left[number])
+	if "gatherer" in trades:
+		found.append(GATHERED.get(season, "food"))
+	if "healer" in trades or model.homes[id].get("food", 0) > 0:
 		found.append("food")
 	if "elder" in bodies:
 		found.append("bench")
 	found = _filled(id, found)
+	if days < found.size():
+		found = found.slice(0, 1 + int(days))
 	if season in FLOWER_IN:
-		found.append(FLOWERS[_luck(id, "flowers") % FLOWERS.size()])
+		# A family has the same ones wherever they live.
+		var family: String = _family_of(residents, model)
+		found.append(FLOWERS[_luck(family, "flowers") % FLOWERS.size()])
+	if mourns:
+		found.append(CANDLES)
 	return found
 
 
+static func _family_of(residents: Array, model: ViewModel) -> String:
+	for resident: String in residents:
+		if resident in model.villagers:
+			return model.villagers[resident].family
+	return ""
+
+
 ## Some of the fillers on top, more for one house and fewer for another.
-static func _filled(id: String, found: Array[String]) -> Array[String]:
-	var by_wall := func(thing: String) -> bool: return thing not in GROUND
-	var small := found.filter(by_wall).size()
+static func _filled(id: String, telling: Array[String]) -> Array[String]:
+	var found: Array[String] = []
+	var small := 0
+	for thing in telling:
+		if thing in GROUND or small < MOST_BY_WALL:
+			found.append(thing)
+			small += int(thing not in GROUND)
 	var wanted := LEAST + _luck(id, "number") % (MOST - LEAST)
 	for thing in _by_luck(id):
 		if found.size() < wanted and small < MOST_BY_WALL and thing not in found:
@@ -162,12 +212,15 @@ static func set_out(
 			_put_weed(yard, walls, i, models)
 		elif things[i] in FLOWERS:
 			_put_flowers(yard, walls, things[i], models)
+		elif things[i] == CANDLES:
+			_put_candles(yard, house, walls, models)
 		elif things[i] in plots:
 			_put_big(yard, things[i], plots[things[i]], models)
 		elif things[i] in THINGS and small < SPOTS.size():
 			var spot: Array = SPOTS[(first + small) % SPOTS.size()]
 			var about: Array = THINGS[things[i]]
-			var thing := models.place(yard, things[i], _at(walls, spot), about[1] + TURNS[spot[0]])
+			var name: String = about[2] if about.size() > 2 else things[i]
+			var thing := models.place(yard, name, _at(walls, spot), about[1] + TURNS[spot[0]])
 			thing.set_meta("kind", things[i])  # a cat may want to lie on it
 			show_only(thing, about[0])
 			small += 1
@@ -225,7 +278,9 @@ static func _ground_of(house: PlacedModel, at: Transform3D, room: Vector2) -> Re
 static func _put_big(yard: Node3D, thing: String, at: Transform3D, models: ModelSet) -> void:
 	var turn := rad_to_deg(at.basis.get_euler().y)
 	if thing == WASHING:
-		show_only(models.place(yard, thing, at.origin, turn), "")
+		var line := models.place(yard, thing, at.origin, turn)
+		line.name = WASHING
+		show_only(line, "")
 		return
 	var is_big := thing == BIG_PATCH
 	show_only(models.place(yard, PATCH, at.origin, turn, 1.2 if is_big else 1.0), "")
@@ -241,6 +296,16 @@ static func _put_big(yard: Node3D, thing: String, at: Transform3D, models: Model
 		]:
 			var fence := models.place(yard, "fence", at * (piece[0] as Vector3), turn + piece[1])
 			show_only(fence, "whole")
+
+
+## Nobody leaves the washing out in the rain or the snow. `around` is a yard.
+static func hang_washing(around: Node, is_dry: bool) -> void:
+	var line := around.get_node_or_null(WASHING) as Node3D
+	if line == null:
+		return
+	for mesh: MeshInstance3D in ModelSet.meshes(line):
+		if mesh.name.left(-5) == CLOTHES:
+			mesh.visible = is_dry
 
 
 ## Only one of its parts, or all of them for "". Small things end sooner than houses do, and only
@@ -272,6 +337,13 @@ static func _put_flowers(yard: Node3D, walls: AABB, flower: String, models: Mode
 	for side: float in [walls.position.x - OUT, walls.end.x + OUT]:
 		var at := Vector3(side, 0.0, walls.end.z - CORNER)
 		show_only(models.place(yard, flower, at, side * 50.0, 0.9), "")
+
+
+static func _put_candles(yard: Node3D, house: PlacedModel, walls: AABB, models: ModelSet) -> void:
+	var door := house.door()
+	var middle := walls.get_center().x if door == null else door.position.x
+	var at := Vector3(middle + BY_THE_DOOR, 0.0, walls.end.z + CORNER)
+	show_only(models.place(yard, CANDLES, at), "")
 
 
 static func _put_weed(yard: Node3D, walls: AABB, i: int, models: ModelSet) -> void:

@@ -3,6 +3,7 @@ extends Node3D
 ## (square.gd), wherever there's room for them. The island view says what's taken already, and
 ## hears what this takes, so that no plants grow there.
 
+const Calendar := preload("res://calendar.gd")
 const Forest := preload("res://client/forest.gd")
 const ModelLibrary := preload("res://client/model_library.gd")
 const PlacedModel := preload("res://client/placed_model.gd")
@@ -13,6 +14,7 @@ const Yard := preload("res://client/yard.gd")
 
 const WELL := "well"
 const WALLS := "walls"
+const WET: Array[String] = ["rain", "storm", "snow"]
 ## A yard keeps so far from paths and other houses, and from the shore, in metres.
 const YARD_ROOM := 0.3
 const SHORE_ROOM := 6.0
@@ -43,10 +45,33 @@ func things() -> Dictionary:
 	var season: String = _model.date()["season"]
 	var none: Array[String] = []
 	var is_bare := Shipwreck.has_nothing(_shapes)
+	var days := _days()
 	for id in _shapes:
 		if _shapes[id] is PlacedModel:
-			found[id] = none if is_bare else Yard.things_for(id, _model, season)
+			found[id] = (
+				none if is_bare else Yard.things_for(id, _model, season, days.get(id, INF))
+			)
 	return found
+
+
+## For how many whole days each house has stood, of those that are new.
+func _days() -> Dictionary:
+	var found := {}
+	for place: Dictionary in _model.places:
+		if place.get("since", 0) > 0:
+			var days := floori((_model.tick - place["since"]) / float(Calendar.MINUTES_PER_DAY))
+			if days < Yard.MOST:
+				found[place["id"]] = days
+	return found
+
+
+## With each snapshot.
+func show_weather() -> void:
+	var is_dry: bool = _model.weather.get("kind", "") not in WET
+	for shape: Node3D in _shapes.values():
+		var yard := shape.get_node_or_null(Yard.YARD)
+		if yard != null:
+			Yard.hang_washing(yard, is_dry)
 
 
 ## The square around the well. `built` is everything there but paths: the whole square is trodden,

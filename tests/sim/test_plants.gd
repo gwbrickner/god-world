@@ -185,6 +185,14 @@ func test_the_yard_tells_who_lives_there() -> void:
 	assert_true("woodpile" in _live("h", ["woodcutter"]))
 	assert_true("stone" in _live("h", ["stonecutter", "farmer"]))
 	assert_true("food" in _live("h", ["healer"]))
+	var by_trade := {"fisher": "fish", "farmer": "crops", "toolmaker": "tool", "healer": "yarrow"}
+	for trade: String in by_trade:
+		assert_true(by_trade[trade] in _live("h", [trade]), trade)
+		assert_false(by_trade[trade] in _live("h", ["scholar"]), trade)
+	assert_true("berries" in _live("h", ["gatherer"]))
+	assert_true("mushrooms" in _live("h", ["gatherer"], "autumn"))
+	var both := _live("h", ["fisher", "stonecutter"])
+	assert_lt(both.find("stone"), both.find("barrel"), "one thing of each before the second")
 	assert_true(Yard.WASHING in _live("h", ["farmer", "farmer"]))
 	var farmer := _live("h", ["farmer"])
 	assert_false(Yard.WASHING in farmer, "somebody alone hangs it up inside")
@@ -221,6 +229,56 @@ func test_things_around_a_house_and_the_well_go_up_and_down_with_the_land() -> v
 			assert_eq(mesh.position, Vector3.ZERO, "the land is looked up under its middle")
 
 
+func test_a_family_has_its_flowers_wherever_it_lives() -> void:
+	var flowers := {}
+	for family: String in ["holt", "reed", "fenn", "ash", "oak"]:
+		for house: String in ["h", "other"]:
+			_live(house, ["farmer"])
+			_model.villagers["v0"].family = family
+			var last: String = Yard.things_for(house, _model, "summer")[-1]
+			assert_has(Yard.FLOWERS, last)
+			assert_eq(flowers.get(family, last), last)
+			flowers[family] = last
+	assert_gt(
+		flowers.values().filter(func(one: String) -> bool: return one != flowers["holt"]).size(), 0
+	)
+
+
+func test_candles_by_the_door_while_they_mourn() -> void:
+	assert_false(Yard.CANDLES in _live("h", ["farmer"]))
+	_model.villagers["v0"].mourns = true
+	assert_eq(Yard.things_for("h", _model, "winter")[-1], Yard.CANDLES)
+	var tom := {"id": "tom", "x": 0.0, "z": 0.0, "activity": "", "needs": {}, "mourns": true}
+	var homes := [{"place": "house_1", "beds": 4, "residents": ["tom"]}]
+	var who := [{"id": "tom", "name": "", "family": "a"}]
+	_show([_house("house_1", 30.0, 0.0)], {"villagers": [tom], "houses": homes}, who)
+	var house: PlacedModel = _view.place_shapes["house_1"]
+	var walls := house.walls()
+	var there: Array[Node] = house.get_node(Yard.YARD).get_children().filter(
+		func(one: Node3D) -> bool: return one.position.z > walls.end.z
+	)
+	assert_eq(there.size(), 1)
+	var aside: float = absf(there[0].position.x - house.door().position.x)
+	assert_between(aside, 0.6, 1.2, "beside the door and not in it")
+
+
+func test_a_new_house_gets_its_yard_day_by_day() -> void:
+	_live("h", ["woodcutter", "healer"], "winter")
+	var all := Yard.things_for("h", _model, "winter")
+	for days in 10:
+		var now := Yard.things_for("h", _model, "winter", days)
+		assert_eq(now, all.slice(0, days + 1))
+	var place := _house("house_1", 30.0, 0.0)
+	place["since"] = 1000
+	_model.places = [place]
+	for one: Array in [[1000, {"house_1": 0}], [1000 + 3 * 1440, {"house_1": 3}], [99999, {}]]:
+		_model.tick = one[0]
+		assert_eq(_view._surroundings._days(), one[1])
+	place["since"] = 0
+	_model.tick = 5
+	assert_eq(_view._surroundings._days(), {}, "there from the beginning")
+
+
 func test_flowers_at_the_front_corners_while_they_flower() -> void:
 	var flowers := func(season: String) -> int:
 		return (
@@ -251,6 +309,17 @@ func test_a_washing_line_needs_ground_where_nobody_walks() -> void:
 	var house: PlacedModel = _view.place_shapes["house_1"]
 	var plots: Dictionary = house.get_node(Yard.YARD).get_meta("plots")
 	assert_true(Yard.WASHING in plots)
+	var line: Node3D = house.get_node(Yard.YARD).get_node(Yard.WASHING)
+	var hangs := func() -> bool:
+		return line.find_children("clothes_lod0", "MeshInstance3D", true, false)[0].visible
+	assert_true(hangs.call())
+	for weather: String in ["rain", "snow"]:
+		_model.weather = {"kind": weather}
+		_view._surroundings.show_weather()
+		assert_false(hangs.call(), weather)
+	_model.weather = {"kind": "clear"}
+	_view._surroundings.show_weather()
+	assert_true(hangs.call())
 	var ground := Yard._ground_of(house, plots[Yard.WASHING], Yard.GROUND[Yard.WASHING])
 	for plant: Vector3 in _plants(["grass", "grass_02", "daisies"]):
 		assert_false(ground.grow(-0.5).has_point(Vector2(plant.x, plant.z)), "no grass in it")

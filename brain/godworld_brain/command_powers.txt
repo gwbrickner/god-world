@@ -1,4 +1,3 @@
-
 ## What the god does himself
 
 Your answer has one more field, before "orders": {"cannot": ..., "powers": [{"power": "<id>", "target": <one id, or null if it takes none>, and "count", "text" or "hour" where the list has them}], "orders": [...]}. "powers" is [] if the command asks for none.

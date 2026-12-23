@@ -57,6 +57,39 @@ func test_everything_wears_the_theme_and_the_text_size_is_remembered() -> void:
 	assert_eq(client._windows[0].theme.default_font_size, Cozy.TEXT_SIZE, "round again")
 
 
+func test_escape_closes_one_window_after_the_other() -> void:
+	var client: Client = add_child_autofree(Client.new("127.0.0.1:1", SETTINGS))
+	client.set_process(false)
+	client.model.apply("welcome", {"world_id": "w", "time_text": "", "speed": SPEED}, 0)
+	var who := [{"id": "tom", "name": "Tom Holt", "family": "holt"}]
+	client.model.apply("world_static", {"island_radius": 60.0, "places": [], "villagers": who}, 0)
+	client.select("tom")
+	client.chronicle.show()
+	client._keys.show()
+	var column := client.village_column
+	var buttons: Array[Button] = [client.speed_panel.calendar, column.ask, column.village.more]
+	for button in buttons:
+		button.button_pressed = true
+	var open := func() -> int:
+		var found := int(client.chronicle.visible) + int(client._keys.visible)
+		found += buttons.filter(func(one: Button) -> bool: return one.button_pressed).size()
+		return found + int(client.model.selected == "tom")
+	var escape := InputEventAction.new()
+	escape.action = "ui_cancel"
+	escape.pressed = true
+	for left in [5, 4, 3, 2, 1, 0]:
+		client._input(escape)
+		assert_eq(open.call(), left)
+	client._input(escape)
+	assert_eq(open.call(), 0, "and then nothing happens")
+
+
+func test_the_self_test_leaves_his_settings_alone() -> void:
+	var test: SelfTest = add_child_autofree(SelfTest.new("127.0.0.1:1"))
+	assert_ne(test.client._settings_path, Client.SETTINGS_PATH)
+	assert_ne(SelfTest.SETTINGS, Client.SETTINGS_PATH)
+
+
 func test_the_sign_has_a_moon_at_night() -> void:
 	for weather: String in ["clear", "cloudy"]:
 		assert_eq(ClockSign.picture_of(weather, 12.0), weather)
