@@ -52,7 +52,11 @@ const JETTY := [Vector3(30, 1.2, 30), Vector3.ONE]
 const HILL := [Vector3(37, 3.2, 40), Vector3(27, 1.2, 27)]
 ## Where the app opens (viewpoint.gd).
 const OPENING := [Vector3.ZERO, Vector3.ZERO]
+## The house with the fullest yard, from behind, with its neighbours.
+const YARDS := [Vector3.ONE, Vector3.ZERO]
 const LOOKS := {
+	"yards": ["summer", 900, "clear", YARDS],
+	"yards_autumn": ["autumn", 900, "clear", YARDS],
 	"opening": ["summer", 720, "clear", OPENING],
 	"opening_evening": ["summer", 1170, "clear", OPENING],
 	"opening_night": ["summer", 1380, "clear", OPENING],
@@ -212,6 +216,8 @@ func _show(look: Array) -> void:
 	_view._plants.finish()
 	if look[3] == OPENING:
 		root.get_camera_3d().transform = _view.viewpoint.village()
+	elif look[3] == YARDS:
+		_look_at_a_yard()
 	else:
 		root.get_camera_3d().look_at_from_position(look[3][0], look[3][1])
 	for i in 150:  # somebody walks by, and birds and butterflies need a while to come
@@ -248,6 +254,22 @@ func _raise(middle: Vector2, reach: float, high: float) -> void:
 	_model.apply("ground", {"changed": changed}, _model.tick)
 	_model.hills.go(INF)
 	_view._follow_land()
+
+
+func _look_at_a_yard() -> void:
+	_view._process(0.0)
+	var fullest: Node3D
+	var most := -1
+	for shape: Node3D in _view.place_shapes.values():
+		var yard := shape.get_node_or_null("Yard")
+		if yard == null:
+			continue
+		var plots: Dictionary = yard.get_meta("plots")
+		if plots.size() * 10 + yard.get_child_count() > most:
+			fullest = shape
+			most = plots.size() * 10 + yard.get_child_count()
+	var from := fullest.transform * Vector3(7.5, 5.5, -13.0)
+	root.get_camera_3d().look_at_from_position(from, fullest.position + Vector3.UP)
 
 
 func _take_shots(folder: String, wanted: Array) -> void:
