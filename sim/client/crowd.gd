@@ -182,8 +182,9 @@ func _meet_everyone() -> void:
 			add_child(bodies[id])
 		var person := bodies[id] as Person
 		if person != null:
+			var cloak := villager.cloak.map(Looks.patch_of.bind(families))
 			var marries: bool = id in _model.wedding.get("villager_ids", [])
-			person.dress(_model.date()["season"], _model.weather.get("kind", ""), marries)
+			person.dress(_model.date()["season"], _model.weather.get("kind", ""), marries, cloak)
 		if id not in _poses:
 			_poses[id] = Pose.new()
 		_go_on(_poses[id], villager)

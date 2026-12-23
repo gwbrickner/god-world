@@ -57,6 +57,8 @@ class Villager:
 	var beside := {}  # who matters most to them of those near: {id, how}, or {} (#532)
 	var mourns := false
 	var feels := ""  # `trust` or `fear` of the god, when it's a lot
+	## Family ids, a patch for each generation that had the cloak they wear today. Empty without.
+	var cloak: Array = []
 	var is_inside := false
 	var looks := {}  # as in world_static
 
@@ -443,6 +445,7 @@ func _apply_snapshot(body: Dictionary, message_tick: int) -> void:
 		villager.health = _word(entry, "health")
 		villager.punished = int(entry.get("punished", 0))
 		villager.is_inside = entry.get("inside", false)
+		villager.cloak = entry.get("cloak", {}).get("patches", [])
 		villager.beside = entry.get("beside", {})
 		villager.mourns = entry.get("mourns", false)
 		villager.feels = _word(entry, "feels")
