@@ -169,3 +169,67 @@ func test_the_young_want_it_more_than_the_old() -> void:
 	assert_eq(wishes[0], 0.9)
 	assert_between(wishes[1], 0.3, 0.8)
 	assert_eq(wishes[2], 0.1, "then it's the others who count")
+
+
+func test_only_the_rich_build_a_grand_house_and_only_after_tiles() -> void:
+	assert_eq(
+		Construction.problem_with("grand_house", null, _world), "nobody knows how to build that"
+	)
+	assert_does_not_have(Construction.known(_world), "grand_house")
+	_give({"wood": 60, "stone": 60, "clay": 60})
+	var middle: float = _world.wealth.middle(_world.wealth.all(_world))
+	assert_eq(_world.rebuilding._next_for(_house, middle, _world), "house", "tiles first")
+	_house.era = NEW
+	_house.building = "house"
+	assert_eq(_world.rebuilding._next_for(_house, middle, _world), "grand_house")
+	assert_eq(_world.rebuilding._next_for(_house, 100.0, _world), "", "no richer than the others")
+	var tom: Villager = _world.entities["tom"]
+	var hanne: Villager = _world.entities["hanne"]
+	var before: float = _world.relationships.score(tom, hanne)
+	_world.rebuilding._begin(_house, "grand_house", _world)
+	_house.rebuild["minutes"] = 1.0
+	_world.rebuilding.finish(_house, _world)
+	assert_eq([_house.building, _house.d], ["grand_house", 6.0])
+	assert_lt(_world.relationships.score(tom, hanne), before, "she envies him")
+	assert_string_contains(_world.chronicle.history[-1]["text"], "a grand house")
+	assert_eq(_world.rebuilding._next_for(_house, middle, _world), "", "nothing comes after that")
+
+
+## Everybody leaves the Reed house, and nobody comes back.
+func test_an_empty_house_falls_apart_slowly() -> void:
+	var house: Place = _world.entities["reed_house"]
+	var reeds := Households.residents(house, _world)
+	for villager: Villager in reeds:
+		villager.house = "fenn_house"
+	var days := func(count: int) -> void:
+		for i in count:
+			_world._tick += DAY - _world.calendar.minute_of_day(_world.tick)
+			_world.ruins.step(_world)
+	days.call(60)
+	assert_eq(house.empty_days, 60)
+	assert_almost_eq(_decay("reed_house"), 0.5, 0.01)
+	reeds[0].house = house.id
+	days.call(2)
+	assert_eq(house.empty_days, 40, "whoever moves in puts it in order")
+	reeds[0].house = "fenn_house"
+	days.call(80)
+	assert_eq(_decay("reed_house"), 1.0)
+	assert_does_not_have(house.provides, "sleep")
+	assert_does_not_have(Households.houses(_world), house, "nobody can live there")
+	assert_eq(
+		_world.chronicle.history[-1]["text"], "The Reed house stood empty for years and fell in"
+	)
+	days.call(3)
+	assert_eq(_world.chronicle.history[-1]["kind"], "ruin")
+	assert_eq(house.empty_days, 120, "once is enough")
+	var copy := Place.new()
+	copy.id = house.id
+	copy.load_state(JSON.parse_string(JSON.stringify(house.save_state())))
+	assert_eq([copy.empty_days, copy.provides], [120, house.provides])
+
+
+func _decay(id: String) -> float:
+	for one: Dictionary in Households.describe(_world):
+		if one["place"] == id:
+			return one.get("decay", 0.0)
+	return -1.0

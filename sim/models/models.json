@@ -657,6 +657,16 @@
     }
   },
   "renaissance": {
+    "grand_house": {
+      "files": [
+        "grand_house"
+      ],
+      "stages": [
+        "foundation",
+        "walls",
+        "roof"
+      ]
+    },
     "house": {
       "files": [
         "house_tiled",
@@ -688,16 +698,6 @@
       "states": [
         "old",
         "empty"
-      ]
-    },
-    "grand_house": {
-      "files": [
-        "grand_house"
-      ],
-      "stages": [
-        "foundation",
-        "walls",
-        "roof"
       ]
     },
     "print_shop": {

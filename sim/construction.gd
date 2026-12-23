@@ -86,6 +86,8 @@ static func detail(id: String, world: RefCounted) -> String:
 
 ## Some buildings are only for the beginning, and only once: a waterhole for people from a wreck.
 static func _knows(id: String, world: RefCounted) -> bool:
+	if kind(id).get("only_rebuilt", false):
+		return false  # a home becomes one, see rebuilding.gd
 	if id not in Starts.once_only():
 		return world.techs.knows_all(kind(id)["requires_tech"])
 	return (
