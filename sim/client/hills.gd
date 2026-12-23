@@ -210,6 +210,14 @@ func off_stream(at: Vector2) -> float:
 	return streams.off(at) if streams != null else INF
 
 
+## Whether a stream runs through that ground, or right beside it.
+func has_stream_in(ground: Rect2) -> bool:
+	if streams == null:
+		return false
+	var room := ground.grow(_cell / 2.0)
+	return stream_cells.keys().any(func(one: int) -> bool: return room.has_point(_middle_of(one)))
+
+
 ## Whether somebody there stands in water.
 func is_wet(at: Vector2) -> bool:
 	if off_stream(at) < 0.0:

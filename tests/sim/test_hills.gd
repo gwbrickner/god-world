@@ -120,6 +120,8 @@ func test_a_stream_has_a_bed_that_people_stand_in() -> void:
 	assert_lt(bed, middle.y, "under the water")
 	assert_true(hills.is_wet(Vector2(middle.x, middle.z)))
 	assert_false(hills.is_wet(Vector2(20.0, 20.0)))
+	assert_true(hills.has_stream_in(Rect2(-6.0, 0.0, 2.0, 2.0)), "no bench there")
+	assert_false(hills.has_stream_in(Rect2(-6.0, 10.0, 2.0, 2.0)))
 	assert_almost_eq(hills.height_at(20.0, 20.0), plain.height_at(20.0, 20.0), 0.0001)
 
 
