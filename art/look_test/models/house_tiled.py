@@ -41,7 +41,15 @@ def build(folder: str, number: int) -> None:
     parts.walls(home, shell)
     # Windows beside the door, where there's room: glass makes a home bright.
     beside = [] if long or shell.main < 1.9 else [-1, 1] if number % 3 != 0 else [-own["side"]]
-    parts.timbers(home, shell, own["frame"], side_door=door_side, corners=tuple({-1, 1} - set(beside)))
+    # What's up in the gable stands on its beam, and not in it.
+    high = shell.wall + 0.24
+    openings = []
+    for side, along, z, size in own["windows"]:
+        sill, tall_as = (high, size) if side == 0 and z > 2.0 else (max(z, 0.90), size * 1.12)
+        if side or z > 2.0:
+            openings.append((side, along, sill - 0.09, sill + tall_as + 0.03))
+    corners = tuple({-1, 1} - set(beside))
+    parts.timbers(home, shell, own["frame"], side_door=door_side, corners=corners, openings=tuple(openings))
     if bricked in ("foot", "both"):
         fine.brick_foot(home, shell, door_side)
     if bricked in ("gable", "both"):
@@ -52,9 +60,10 @@ def build(folder: str, number: int) -> None:
         fine.hood(home, Matrix.Translation((0, shell.front - 0.04, (1.99 if tall else shell.wall) + 0.30)), 1.34)
     for side, along, z, size in own["windows"]:
         # A window up in the gable keeps its size. The others let in more light.
-        more = 1.0 if z > 2.0 else 1.12
-        at = fine.in_wall(shell, side, along, max(z, 0.90) if z < 2.0 else z)
-        fine.window(home, at, size, size * more, own["shutters"], flowers=size > 0.7)
+        is_loft = side == 0 and z > 2.0
+        at = fine.in_wall(shell, side, along, high if is_loft else max(z, 0.90))
+        shutters = "" if is_loft and own["frame"] == "braced" else own["shutters"]
+        fine.window(home, at, size, size * (1.0 if is_loft else 1.12), shutters, flowers=size > 0.7)
     for side in beside:
         middle = side * (0.90 + shell.main - 0.12) / 2
         fine.window(home, fine.in_wall(shell, 0, middle, 0.92), 0.56, 0.78, own["shutters"], flowers=True, broad=0.17)

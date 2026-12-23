@@ -657,6 +657,22 @@
         "roof"
       ]
     },
+    "house_age": {
+      "files": [
+        "house_tiled_age",
+        "house_tiled_age_02",
+        "house_tiled_age_03",
+        "house_tiled_age_04",
+        "house_tiled_age_05",
+        "house_tiled_age_06",
+        "house_tiled_age_07",
+        "house_tiled_age_08"
+      ],
+      "states": [
+        "old",
+        "empty"
+      ]
+    },
     "grand_house": {
       "files": [
         "grand_house"
