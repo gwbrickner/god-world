@@ -6,6 +6,7 @@ extends Node3D
 const Animals := preload("res://client/look/animals.gd")
 const Beast := preload("res://client/beast.gd")
 const Names := preload("res://client/names.gd")
+const PenLife := preload("res://client/pen_life.gd")
 const ViewModel := preload("res://client/view_model.gd")
 
 const DOG := "dog"
@@ -78,7 +79,8 @@ func _meet(model: ViewModel, animals: Animals) -> void:
 			beasts[id].queue_free()
 			beasts.erase(id)
 	# In fast time they stand where they are, and afterwards they're where the sim has them.
-	var is_put := _visit != model.visit or _was_fast and not model.is_fast()
+	var has_just_come := _visit != model.visit
+	var is_put := _was_fast
 	_visit = model.visit
 	_was_fast = model.is_fast()
 	for id: String in _known:
@@ -92,10 +94,12 @@ func _meet(model: ViewModel, animals: Animals) -> void:
 			beasts[id].add_child(Names.label(name_of(entry, model)))
 		var beast := beasts[id]
 		(beast.get_child(-1) as Label3D).text = name_of(entry, model)
-		if is_put or is_new or beast.at.distance_to(there) > TOO_FAR:
-			beast.put(there, beast.facing if not is_new else absi(id.hash()) % 628 / 100.0)
+		if is_new or has_just_come:
+			beast.put(there, absi(id.hash()) % 628 / 100.0 if is_new else beast.facing)
 		elif model.is_fast():
 			beast.route.clear()
+		elif is_put or beast.at.distance_to(there) > TOO_FAR:
+			beast.put(there, beast.facing)
 		elif beast.at.distance_to(there) > 0.05:
 			beast.route = [there]
 			var pace := beast.at.distance_to(there) / maxf(model.seconds_left(), 0.3)
@@ -110,7 +114,7 @@ static func what_it_does(kind: String, id: String, model: ViewModel) -> String:
 	if model.hour() >= NIGHT_FROM or model.hour() < NIGHT_TO:
 		return SLEEP
 	var words: Array = DOES[kind]
-	return words[absi(("%s %d" % [id, model.tick / CHANGES]).hash()) % words.size()]
+	return words[PenLife.luck([id, model.tick / CHANGES]) % words.size()]
 
 
 ## Like "Bello, Tom Holt's dog".

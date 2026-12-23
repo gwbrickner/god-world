@@ -140,6 +140,7 @@ func test_who_gets_out_runs_to_the_field_around_the_house_and_comes_home() -> vo
 		func(beast: Beast) -> bool: return absf(beast.at.x) < 4.0 and absf(beast.at.y - 22.0) < 4.0
 	)
 	assert_eq(in_field.size(), 2)
+	assert_gt(in_field[0].at.distance_to(in_field[1].at), 0.3, "not on top of each other")
 	_animals(3, 0)
 	_go(60.0)
 	for beast: Beast in _creatures.beasts.values():
