@@ -39,6 +39,12 @@
       "minimum": 0,
       "maximum": 100,
       "description": "hunger refilled by eating one; left out for things that aren't food"
+    },
+    "spoil_factor": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "description": "#304: how fast this food spoils, as a share of the usual. 0.4 for bread. Left out for 1"
     }
   }
 }

@@ -91,6 +91,10 @@ func _take(folder: String) -> void:
 			_world.step()
 		_until_step = 0.0
 		await _shot(folder, "opening_evening")
+	if "news" in _wanted:
+		var line := "Tom, Ana and Mira started a storehouse by the well"
+		_client.news_sign._waiting.append({"kind": "started", "text": line, "x": 0.0, "z": 0.0})
+		await _shot(folder, "news")
 	_client.village_column.ask.button_pressed = true
 	_client.select("mira")
 	await _shot(folder, "note_and_card")
