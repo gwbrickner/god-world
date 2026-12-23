@@ -64,6 +64,8 @@ const vec3 BLUSH = vec3(0.80, 0.16, 0.13);
 varying vec3 local;
 varying flat vec3 origin;
 varying float stroke;
+// How far this is above the land.
+varying float off_ground;
 varying float up;
 // 1 where a roof slopes along z, so its strokes have to turn to run down it.
 varying float turned;
@@ -124,6 +126,12 @@ void vertex() {
 	}
 	VERTEX += transpose(mat3(MODEL_MATRIX)) * lean / dot(MODEL_MATRIX[0].xyz, MODEL_MATRIX[0].xyz);
 	up = normalize(mat3(MODEL_MATRIX) * NORMAL).y;
+	off_ground = 9.0;
+#ifndef MOVED
+	if (land_size.x > 0.0 && person < 0.5) {
+		off_ground = at.y - land_at(at.xz);
+	}
+#endif
 }
 
 void fragment() {
@@ -168,6 +176,10 @@ void fragment() {
 	// Dabs along the bevel, not a line: a full line looks like a glossy highlight.
 	float dab = smoothstep(0.48, 0.66, noise3(local * 2.6 + origin + 21.0));
 	color *= 1.0 + (1.0 - COLOR.r) * dab * WEAR;
+	// Damp rises out of the ground, and dirt splashes up in the rain, a hand high or two.
+	float splashed = noise3((local + origin) * 3.3);
+	float damp = 1.0 - smoothstep(0.02, 0.18 + 0.55 * splashed, off_ground);
+	color *= mix(vec3(1.0), vec3(0.60, 0.58, 0.50), damp * 0.75);
 	color *= 1.0 - 0.16 * wet * smoothstep(0.0, 0.8, up) * (1.0 - person);
 	float drift = up + (patches(local * 2.3 + origin) - 0.5) * 0.7;
 	float snow = smoothstep(base.a, base.a + 0.14, drift) * snow_cover * catches_snow * (1.0 - person);

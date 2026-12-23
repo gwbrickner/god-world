@@ -167,11 +167,10 @@ func sizes() -> Dictionary:
 
 func _meet_everyone() -> void:
 	_remove(bodies.keys().filter(func(id: String) -> bool: return id not in _model.villagers))
-	var families := _families()
 	var kit := _library.people()
 	for id in _model.villagers:
 		var villager := _model.villagers[id]
-		var family := families.find(villager.family)
+		var family := Looks.number_of(villager.family, _model)
 		var who := {} if kit == null else Looks.of(id, _model, family, kit.data["colours"])
 		var known := bodies.get(id) as Node3D
 		var is_same: bool = (
@@ -189,7 +188,7 @@ func _meet_everyone() -> void:
 			add_child(bodies[id])
 		var person := bodies[id] as Person
 		if person != null:
-			var cloak := villager.cloak.map(Looks.patch_of.bind(families))
+			var cloak := villager.cloak.map(Looks.colour_of.bind(_model))
 			var marries: bool = id in _model.wedding.get("villager_ids", [])
 			person.dress(_model.date()["season"], _model.weather.get("kind", ""), marries, cloak)
 		if id not in _poses:
@@ -621,16 +620,6 @@ static func _distance(camera: Camera3D, feet: Vector3) -> float:
 	var middle := feet + Vector3.UP * 0.5
 	var distance := camera.global_position.distance_to(middle)
 	return distance if distance < 4.0 or camera.is_position_in_frustum(middle) else INF
-
-
-## As on the panel: by the name of the family.
-func _families() -> Array:
-	var families := {}
-	for id in _model.villagers:
-		families[_model.villagers[id].family] = true
-	var names := families.keys()
-	names.sort()
-	return names
 
 
 func _capsule(family: int) -> MeshInstance3D:

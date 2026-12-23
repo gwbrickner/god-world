@@ -64,7 +64,7 @@ func go(model: ViewModel, shapes: Dictionary) -> void:
 		model.world_id, model.history.size(), model.tick / DAY, model.static_version, living
 	]
 	now.append_array([model.hills.version, model.hills.settled, model.graves, model.funeral])
-	now.append(model.wedding)
+	now.append_array([model.wedding, model.family_numbers])
 	if now == _shown:
 		return
 	_shown = now
@@ -164,6 +164,7 @@ func _hang_flags(couple: Array, model: ViewModel, shapes: Dictionary) -> void:
 	var now := []
 	if not couple.is_empty() and shapes.get(WELL) is PlacedModel:
 		now = [couple, houses, model.hills.version, model.hills.settled]
+		now.append(colours_for(couple, band_of))
 	if now == _flags_for:
 		return
 	var is_other_couple: bool = now.is_empty() or _flags_for.is_empty() or now[0] != _flags_for[0]
@@ -173,7 +174,7 @@ func _hang_flags(couple: Array, model: ViewModel, shapes: Dictionary) -> void:
 	if _flags != null:
 		_flags.queue_free()
 	var boxes: Array[AABB] = in_the_way.call()
-	var colours := colours_for(couple, band_of)
+	var colours: Array = now[4]
 	_flags = WeddingFlags.new(
 		_library.model_set(), shapes[WELL], houses, boxes, model.hills.height_at, colours
 	)

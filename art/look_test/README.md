@@ -301,6 +301,22 @@ of its script. In short:
   afterwards.
 - **Prints** need somebody's place now and then, and how soft it is there: 1 in snow and mud.
 
+## Light and depth
+
+Sunny, but with real shade (decision 0064). The numbers are at the top of `mood.gd`:
+
+- `sun` and `shade` are how bright light and shade are. What lies between them is the depth: closer
+  together looks flat, further apart looks gloomy. Rain gets more shade light, so it's grey and not dark.
+- `cool` is how blue the shade is, for the contrast with the warm sun.
+- **The sky lights the shade**, so `shade` goes to `shade_strength` in `sky.gdshader`. Godot doesn't look
+  at `ambient_light_energy` when the light comes from the sky. A test in `test_daylight.gd` watches this.
+- The foot of everything that isn't a person or an animal gets damp and dirty, a hand or two high
+  (`painted.gdshaderinc`). It follows the land, so it's right on a slope and on a rising hill too.
+
+The game's own ground is `sim/client/look/shaders/island.gdshader`. `relief` (0 to 1) is how deep its
+surface looks. It only changes how light falls, not the land itself: paths look 9 cm lower than the
+grass, but feet and houses stand where they always did. Gravel and grain are only there close by.
+
 ## Streams and floods
 
 `godot --path art/look_test res://inland.tscn` shows both: F for the flood, B for a new stream, N for the

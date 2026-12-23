@@ -161,3 +161,36 @@ func test_two_snapshots_at_once_are_not_fast_speed() -> void:
 			_model.advance(1.0)
 	assert_lt(_model.minutes_per_second(), 3.0)
 	assert_eq(_view._daylight.wanted()["lamps"], 1.0, "still night")
+
+
+## The sky lights the shade, and with light from the sky Godot doesn't look at
+## `ambient_light_energy`: for months the number did nothing, and everything looked flat.
+func test_shade_gets_darker_with_its_number() -> void:
+	var date := "summer day 5, year 1"
+	_at(date, "12:00")
+	_view._daylight.skip()
+	var mood: Node = _view._daylight._mood
+	var environment: Environment = (
+		mood.find_children("*", "WorldEnvironment", false, false)[0].environment
+	)
+	var sky := environment.sky.sky_material as ShaderMaterial
+	assert_eq(environment.ambient_light_source, Environment.AMBIENT_SOURCE_SKY)
+	var look: Dictionary = _view._daylight.look.duplicate()
+	for number: float in [0.6, 0.35, 0.1]:
+		look["shade"] = number
+		mood.show_only(look)
+		assert_almost_eq(float(sky.get_shader_parameter("shade_strength")), number, 0.001)
+	# What the shade gets is what the sky is in this pass, so the number has to be in there.
+	var lit := sky.shader.code.get_slice("AT_CUBEMAP_PASS", 1)
+	assert_string_contains(lit.get_slice("}", 0), "COLOR *= shade_strength")
+
+
+func test_shade_is_darker_than_sun_at_every_hour_but_never_black() -> void:
+	var date := "summer day 5, year 1"
+	for hour in 24:
+		var now := _at(date, "%02d:00" % hour)
+		assert_lt(now["shade"], now["sun"] * 0.85, "%d:00" % hour)
+		assert_gt(now["shade"], 0.12, "%d:00" % hour)
+	var clear: float = _at(date, "12:00")["shade"]
+	var rain: float = _at(date, "12:00", {"weather": {"kind": "rain", "temperature": 12}})["shade"]
+	assert_gt(rain, clear * 0.9, "a rainy day is grey, not gloomy")

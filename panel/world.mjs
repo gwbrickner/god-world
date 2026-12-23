@@ -13,7 +13,7 @@ function noMap() {
 }
 
 export function emptyWorld() {
-  return { id: null, tick: 0, timeText: "", speed: null, names: new Map(), villagers: null, villageEmpty: false, graves: [], people: [], history: [], news: [], recap: null, era: null, festivalUntil: null, techs: { known: [], learnable: [] }, ...noMap(), ...noControls(), ...noRequests(), ...noPowers(), ...noLetters(), ...noTalk() };
+  return { id: null, tick: 0, timeText: "", speed: null, names: new Map(), villagers: null, villageEmpty: false, graves: [], people: [], familyNumbers: {}, history: [], news: [], recap: null, era: null, festivalUntil: null, techs: { known: [], learnable: [] }, ...noMap(), ...noControls(), ...noRequests(), ...noPowers(), ...noLetters(), ...noTalk() };
 }
 
 /** The world after a message. Types this panel doesn't show change nothing. */
@@ -67,7 +67,7 @@ export function apply(world, { type, tick, body }) {
     case "techs":
       return { ...world, techs: body };
     case "families":
-      return { ...world, people: body.people };
+      return { ...world, people: body.people, familyNumbers: body.numbers ?? {} };
     case "graves":
       return { ...world, graves: body.graves };
     case "history":
@@ -106,10 +106,17 @@ export function cards(world) {
   }));
 }
 
+/** The number that gives a family its color. The sim has one for each family for good, also when it
+ * has died out. An older sim doesn't, and then it's the place among the families in `known`. */
+export function familyNumber(world, family, known) {
+  const number = world.familyNumbers?.[family];
+  if (number !== undefined) return number;
+  return [...new Set(known.map((one) => one.family))].sort().indexOf(family);
+}
+
 /** A villager's name, and the number of their family, for its color. */
 export function whoIs(world, id) {
   const who = world.names.get(id);
   if (who === undefined) return { name: id, family: 0 };
-  const families = [...new Set([...world.names.values()].map((one) => one.family))].sort();
-  return { name: who.name, family: families.indexOf(who.family) };
+  return { name: who.name, family: familyNumber(world, who.family, [...world.names.values()]) };
 }

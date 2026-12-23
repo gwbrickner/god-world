@@ -1,7 +1,7 @@
 // Draws the family tree: names to tap, each couple on one line, children below them.
 
 import { familyTree, treeCard } from "./families.mjs";
-import { cards } from "./world.mjs";
+import { cards, familyNumber } from "./world.mjs";
 import { FAMILY_COLORS, make, write } from "./view.mjs";
 
 const find = (id) => document.getElementById(id);
@@ -39,8 +39,8 @@ function nameButton(person) {
   const button = make("button", `person${person.isDead ? " is-dead" : ""}${person.id === chosen ? " is-chosen" : ""}`);
   button.type = "button";
   write(button, person.isDead ? `${person.name} †` : person.name);
-  const families = [...new Set(world.people.map((one) => one.family))].sort();
-  button.style.setProperty("--family", `var(--family-${families.indexOf(person.family) % FAMILY_COLORS})`);
+  const family = familyNumber(world, person.family, world.people);
+  button.style.setProperty("--family", `var(--family-${family % FAMILY_COLORS})`);
   button.addEventListener("click", () => {
     chosen = chosen === person.id ? null : person.id;
     showFamilies(world);

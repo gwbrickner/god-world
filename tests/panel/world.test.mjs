@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { apply, cards, emptyWorld, withoutRecap } from "../../panel/world.mjs";
+import { apply, cards, emptyWorld, familyNumber, whoIs, withoutRecap } from "../../panel/world.mjs";
 
 function example(name) {
   return JSON.parse(readFileSync(new URL(`../contracts/client/examples/${name}.json`, import.meta.url), "utf8"));
@@ -77,4 +77,24 @@ test("a recap stays until it's closed, also when the link comes back", () => {
   const other = example("welcome");
   other.body.world_id = "another";
   assert.equal(apply(world, other).recap, null, "it was about another world");
+});
+
+test("a family keeps its color when another one dies out", () => {
+  const people = [
+    { id: "tom", name: "Tom Holt", family: "holt" },
+    { id: "ana", name: "Ana Reed", family: "reed" },
+  ];
+  const numbers = { reed: 0, fenn: 1, holt: 2 };
+  const statics = (villagers) => ({ type: "world_static", tick: 1, body: { island_radius: 60, places: [], villagers } });
+  const both = after(statics(people), { type: "families", tick: 1, body: { people, numbers } });
+  assert.deepEqual([whoIs(both, "tom").family, whoIs(both, "ana").family], [2, 0]);
+  const later = apply(both, statics(people.slice(0, 1)));
+  assert.equal(whoIs(later, "tom").family, 2);
+  assert.equal(familyNumber(later, "fenn", later.people), 1, "also for one that nobody has any more");
+});
+
+test("an older server sends no numbers, and it goes by the alphabet", () => {
+  const world = after(example("world_static"), { type: "families", tick: 1, body: { people: [] } });
+  const families = [...new Set([...world.names.values()].map((one) => one.family))].sort();
+  for (const [id, who] of world.names) assert.equal(whoIs(world, id).family, families.indexOf(who.family));
 });

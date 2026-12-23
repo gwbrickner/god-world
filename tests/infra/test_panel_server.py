@@ -1,10 +1,12 @@
 """infra/panel-server.py serves the panel's files, and nothing else."""
 
 import contextlib
+import io
 import json
 import re
 import subprocess
 import sys
+import zipfile
 from pathlib import Path
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
@@ -118,3 +120,43 @@ def test_other_worlds_have_no_switch(url):
 def test_the_real_worlds_panel_gets_the_folder_of_live_py():
     unit = (ROOT / "infra/systemd/godworld-live-panel.service").read_text()
     assert "--live %h/godworld-live\n" in unit
+
+
+def back_up(live, kind, name, words):
+    for part in ("saves", "memory"):
+        (live / "backups" / kind / name / part).mkdir(parents=True)
+        (live / "backups" / kind / name / part / "world.sqlite").write_text(words)
+
+
+def test_his_pc_gets_the_newest_daily_backup(live):
+    url, folder = live
+    back_up(folder, "daily", "20270101T050700Z", "old")
+    back_up(folder, "daily", "20270102T050700Z", "new")
+    back_up(folder, "hourly", "20270102T090700Z", "an hour")
+    (folder / "backups/daily/20270102T050700Z/saves/way_out").symlink_to("/etc/hostname")
+    (folder / "backups/daily/20270102T050700Z/notes.txt").write_text("not the world's")
+    with urlopen(url + "backup") as answer:
+        assert json.load(answer) == {"name": "20270102T050700Z"}
+    with urlopen(url + "backup/20270102T050700Z.zip") as answer:
+        assert answer.headers["Content-Type"] == "application/zip"
+        pack = zipfile.ZipFile(io.BytesIO(answer.read()))
+    assert sorted(pack.namelist()) == ["memory/world.sqlite", "saves/world.sqlite"]
+    assert pack.read("saves/world.sqlite") == b"new"
+
+
+@pytest.mark.parametrize("path", ["20270101T050700Z.zip", "../frozen", "..%2ffrozen", "20270102T050700Z", ""])
+def test_no_other_file_of_the_real_world_is_given_out(live, path):
+    url, folder = live
+    back_up(folder, "daily", "20270101T050700Z", "old")
+    back_up(folder, "daily", "20270102T050700Z", "new")
+    (folder / "frozen").write_text("a wedding\n")
+    with pytest.raises(HTTPError) as error:
+        urlopen(url + "backup/" + path)
+    assert error.value.code == 404
+
+
+def test_there_is_no_backup_before_the_first_one_or_on_staging(live, url):
+    for address in (live[0], url):
+        with pytest.raises(HTTPError) as error:
+            urlopen(address + "backup")
+        assert error.value.code == 404
