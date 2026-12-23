@@ -6,7 +6,8 @@ extends RefCounted
 ## The dead aren't entities anymore, so that nothing in the world can be about them by
 ## mistake. Each is a Dictionary, and that's also how it's saved: `id`, `name`, `family`,
 ## `parents`, `partner` ("" for none), `age`, `birth_tick`, `tick`, `cause`, `funeral_tick`,
-## and once they're buried `x` and `z`.
+## and from the beginning of their funeral `x` and `z`, their grave. `is_open` is true until the
+## funeral is over (#470).
 
 const Ageing := preload("res://ageing.gd")
 const Families := preload("res://families.gd")
@@ -39,6 +40,11 @@ const FIRST_CIRCLE := 6.0
 const GRAVE_GAP := 2.0
 const CIRCLES := 12
 
+## People stand around a grave in rings, in meters.
+const FIRST_RING := 1.5
+const RING_GAP := 0.8
+const RINGS := 4
+
 ## All of them, in the order they died.
 var dead: Array[Dictionary] = []
 
@@ -70,8 +76,11 @@ func step(world: RefCounted) -> void:
 		elif villager.is_starving and _hungry_for(villager, world) >= _days("sick_days", true):
 			die(villager, HUNGER, world)
 	for one in _waiting.duplicate():
+		if world.tick >= one["funeral_tick"] and "x" not in one:
+			_dig_grave(one, world)
+			one["is_open"] = true
 		if world.tick >= one["funeral_tick"] + int(_rules["funeral_minutes"]):
-			_bury(one, world)
+			one.erase("is_open")
 			var line := "The village buried %s" % one["name"]
 			world.happenings.tell("burial", line, [one["id"]], world)
 			_waiting.erase(one)
@@ -80,6 +89,18 @@ func step(world: RefCounted) -> void:
 ## Whoever is being buried right now.
 func funeral_of(world: RefCounted) -> Array:
 	return _waiting.filter(func(one: Dictionary) -> bool: return world.tick >= one["funeral_tick"])
+
+
+## Everybody comes to the grave and stands around it. Returns false if there's no way there.
+func gather(villager: Villager, world: RefCounted) -> bool:
+	for one: Dictionary in funeral_of(world):
+		if "x" not in one:
+			continue
+		for ring in RINGS:
+			var away := FIRST_RING + ring * RING_GAP
+			if villager.walk_beside(Vector2(one["x"], one["z"]), away, world):
+				return true
+	return false
 
 
 ## As `funeral` in a snapshot, or {}.
@@ -94,6 +115,7 @@ func count_buried() -> int:
 	return dead.size() - _waiting.size()
 
 
+## Everybody who has a grave, also while their funeral goes on.
 func buried() -> Array:
 	return dead.filter(func(one: Dictionary) -> bool: return "x" in one)
 
@@ -121,7 +143,7 @@ func load_rows(rows: Array) -> void:
 			var spot := Vector2(one["x"], one["z"])
 			one["x"] = spot.x
 			one["z"] = spot.y
-		else:
+		if "x" not in one or one.get("is_open", false):  # is_open: new in #470
 			_waiting.append(one)
 		dead.append(one)
 
@@ -224,7 +246,7 @@ static func _let_go_of(id: String, other: Villager) -> void:
 
 
 ## A grave of their own near the meeting place, clear of buildings and other graves.
-func _bury(one: Dictionary, world: RefCounted) -> void:
+func _dig_grave(one: Dictionary, world: RefCounted) -> void:
 	var place := world.entities.get(MEETING_PLACE) as Place
 	var center := Vector2.ZERO if place == null else place.position
 	for circle in CIRCLES:

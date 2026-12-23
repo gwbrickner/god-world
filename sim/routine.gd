@@ -343,11 +343,12 @@ func _finds_food_while_sick(villager: Villager, world: RefCounted) -> bool:
 static func _event_now(world: RefCounted) -> String:
 	if not world.deaths.funeral_of(world).is_empty():
 		return FUNERAL
-	return "" if world.courting.weddings(world).is_empty() else Courting.WEDDING
+	var soon: Array = world.courting.weddings(world, Courting.COMES_EARLY)
+	return "" if soon.is_empty() else Courting.WEDDING
 
 
-## Everyone goes to the well while someone is buried or gets married, before anything else but
-## an order.
+## Everyone goes to the grave while someone is buried, and to the well for a wedding, before
+## anything else but an order.
 func _attends(villager: Villager, world: RefCounted) -> bool:
 	var event := _event
 	if event.is_empty():
@@ -361,7 +362,8 @@ func _attends(villager: Villager, world: RefCounted) -> bool:
 		villager.reserved = {}
 		villager.linger_until = 0
 		villager.activity = event
-		if Deaths.MEETING_PLACE in world.entities:
+		var is_on_the_way: bool = event == FUNERAL and world.deaths.gather(villager, world)
+		if not is_on_the_way and Deaths.MEETING_PLACE in world.entities:
 			villager.walk_to(Deaths.MEETING_PLACE, world)
 	return true
 

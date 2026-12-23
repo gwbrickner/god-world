@@ -39,6 +39,9 @@ const MORNINGS_TO_ANSWER := 2
 ## What everyone does while there's a wedding.
 const WEDDING := "wedding"
 
+## So many minutes before, the couple and the guests set off, so that everybody is there (#470).
+const COMES_EARLY := 15
+
 ## What the contract allows.
 const MAX_ASK := 10
 
@@ -93,13 +96,13 @@ func couples(world: RefCounted) -> Array:
 	)
 
 
-## Who is getting married right now, as [Villager, Villager] each.
-func weddings(world: RefCounted) -> Array:
+## Who is getting married right now, or in the next `ahead` minutes, as [Villager, Villager] each.
+func weddings(world: RefCounted, ahead := 0) -> Array:
 	var found := []
 	for pair: Array in couples(world):
 		if (
 			pair[2] == Relationships.ENGAGED
-			and world.tick >= _since.get(_key(pair[0], pair[1]), INF)
+			and world.tick + ahead >= _since.get(_key(pair[0], pair[1]), INF)
 		):
 			found.append([world.entities[pair[0]], world.entities[pair[1]]])
 	return found
