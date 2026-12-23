@@ -144,6 +144,32 @@
             "meat"
           ],
           "description": "phase 7.5 (#317, decision 0046): which kind of food this is, for how varied people's diet is. Food stays one item."
+        },
+        "harvest_factor": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 2,
+          "description": "#708: while one of these stands, field harvests count this many times as much (hand mill). Each kind of building counts once, multiplied with what techs do."
+        },
+        "teaches": {
+          "type": "object",
+          "minProperties": 1,
+          "maxProperties": 4,
+          "propertyNames": {
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "additionalProperties": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 24
+          },
+          "description": "#708: tech id -> hours' worth of points toward it for each day that one of these stands, also while what it requires isn't known yet"
+        },
+        "carry_factor": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 5,
+          "description": "#709: a cart belongs to it. One villager at a time takes it for goods that go far, and carries this many times as much."
         }
       }
     },
