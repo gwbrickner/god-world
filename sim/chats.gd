@@ -25,7 +25,7 @@ const NOTE := "note"
 
 ## As many as fit in a message (chat_state.schema.json).
 const MOST_LINES := 200
-const MOST_LETTERS := 240
+const MOST_LETTERS := 400  # for a letter. What's said has 240 at most, checked where it comes in
 
 ## How a talk went -> which way it moves their trust. A neutral one leaves it as it is.
 const TRUST_BY := {"warm": 1.0, "tense": -1.0}

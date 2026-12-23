@@ -245,12 +245,14 @@ func test_the_line_they_answered_becomes_the_command_and_not_a_newer_one() -> vo
 
 func test_a_talk_about_a_letter_begins_with_it() -> void:
 	var reason := {"who": "mira", "why": "worry", "about": "", "tick": 0}
-	_world.letters.write(reason, "I worry about the winter.", _world)
+	var text := "I worry about the winter, and so does Tom. ".repeat(9).strip_edges()
+	assert_between(text.length(), 300, 400, "as long as letters are")
+	_world.letters.write(reason, text, _world)
 	for id: String in ["tom", "mira"]:
 		_server.chatted.emit(
 			_world, null, {"villager_id": id, "do": "start", "letter_id": "letter-1"}
 		)
-		var expected := [] if id == "tom" else ["villager: I worry about the winter."]
+		var expected := [] if id == "tom" else ["villager: %s" % text]
 		assert_eq(_texts(), expected, "it's Mira's letter")
 		_do("end", "", id)
 
