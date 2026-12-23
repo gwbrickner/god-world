@@ -126,6 +126,7 @@ With 30 different houses, an earlier version of this village took the same time.
 | `slideshow.gd`, `slideshow.json` | The slide show |
 | `ground_map.gd` | Worn trails and the shade beside walls, in one small texture for the ground |
 | `mood.gd` | Season, weather and time of day: numbers and colours that blend |
+| `lightning.gd` | Soft flashes over the hills in a storm, and when thunder has to follow |
 | `paints.gd` | The two materials everything shares, and the palette texture they read |
 | `scaffolding.gd` | Puts scaffolding along the sides of a building |
 | `small_life.gd` | Butterflies, bees, fireflies and jumping fish, and which small life is out at what season, hour and weather |
@@ -617,6 +618,23 @@ dream.end()                 # they wake up
 - **A dream** is a small cloud with a moon on it and five stars around it. It has room beside most
   chimneys: move it along the ridge, away from the smoke.
 - `hold(omen, clouds)` stops one moment of the sky for a picture, each from 0 to 1.
+
+## Lightning
+
+```gdscript
+_mood.lightning.let(not model.is_fast())    # it flashes by itself while there's a storm
+_mood.lightning.flashed.connect(
+    func(_way: Vector3, metres: float) -> void: thunder_in(metres / Lightning.SOUND)
+)
+```
+
+- **One soft swell** behind the clouds, over the hills: it rises in 0.16 seconds and fades in 1.5. There's
+  never a second one within 14 seconds, so nothing flickers.
+- **Only in a storm**, and not when it snows. `Mood` knows that from the look that it shows. It's off until
+  `let(true)`, and in fast speed it has to be off.
+- **`flashed`** comes when it's brightest, with the way there and how far it is: 700 to 3200 metres, so
+  thunder follows after 2 to 9 seconds. Nearer than 2000 one sees a small bolt too, and it's brighter.
+- **Most of them are where the camera looks.** `strike(way, metres)` makes one right now.
 
 ## A house that ages, and a store that fills up
 
