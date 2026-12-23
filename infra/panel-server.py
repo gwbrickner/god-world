@@ -7,11 +7,17 @@ There's no login, so keep the port on the Tailscale network. The page itself the
 connects to the world's client port on the same host (see panel/README.md).
 
 With --live, the folder of infra/live.py, the page can also stop updates of the real world and
-let them come again (#386). It does what `live.py freeze` and `unfreeze` do, and nothing else.
+let them come again (#386). It does what `live.py freeze` and `unfreeze` do. And his PC can fetch
+the newest daily backup: /backup says its name, and /backup/<name>.zip has it.
 """
 
 import argparse
 import json
+import re
+import shutil
+import tempfile
+import threading
+import zipfile
 from functools import partial
 from http import HTTPStatus
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -21,6 +27,9 @@ from urllib.parse import urlsplit
 PANEL = Path(__file__).resolve().parent.parent / "panel"
 DEFAULT_PORT = 8771
 UPDATES = "/updates"
+BACKUP = "/backup"
+BACKUP_NAME = re.compile(r"20\d{6}T\d{6}Z")  # as infra/live.py names them
+STATE = ("saves", "memory")  # what a backup has
 MAX_BODY = 100
 WHY = "stopped from the panel"
 
@@ -31,6 +40,9 @@ HEADERS = {
     "Content-Security-Policy": "default-src 'self'; connect-src 'self' ws:; frame-ancestors 'none'",
     "X-Content-Type-Options": "nosniff",
 }
+
+
+packing = threading.Lock()  # one zip at a time
 
 
 class Handler(SimpleHTTPRequestHandler):
@@ -51,6 +63,10 @@ class Handler(SimpleHTTPRequestHandler):
     def do_GET(self):
         if self.path == UPDATES and self.live is not None:
             self._say_updates()
+        elif self.path == BACKUP and self.live is not None:
+            self._say_backup()
+        elif self.path.startswith(BACKUP + "/") and self.live is not None:
+            self._send_backup(self.path.removeprefix(BACKUP + "/"))
         else:
             super().do_GET()
 
@@ -88,6 +104,41 @@ class Handler(SimpleHTTPRequestHandler):
         answer = {"frozen": why is not None, "why": why or "", "version": ""}
         if current.is_symlink():
             answer["version"] = current.resolve().name[:7]
+        self._say(answer)
+
+    def _newest_backup(self):
+        """The newest daily one, or None while there's none."""
+        daily = self.live / "backups/daily"
+        found = [one for one in daily.glob("20*Z") if BACKUP_NAME.fullmatch(one.name) and one.is_dir()]
+        return max(found, key=lambda one: one.name, default=None)
+
+    def _say_backup(self):
+        newest = self._newest_backup()
+        if newest is None:
+            self.send_error(HTTPStatus.NOT_FOUND)
+        else:
+            self._say({"name": newest.name})
+
+    def _send_backup(self, wanted):
+        newest = self._newest_backup()
+        if newest is None or wanted != f"{newest.name}.zip":
+            self.send_error(HTTPStatus.NOT_FOUND)
+            return
+        with tempfile.TemporaryFile() as packed:
+            with packing, zipfile.ZipFile(packed, "w", zipfile.ZIP_DEFLATED) as pack:
+                for part in STATE:
+                    for file in sorted((newest / part).rglob("*")):
+                        if file.is_file() and not file.is_symlink():
+                            pack.write(file, file.relative_to(newest))
+            size = packed.tell()
+            packed.seek(0)
+            self.send_response(HTTPStatus.OK)
+            self.send_header("Content-Type", "application/zip")
+            self.send_header("Content-Length", str(size))
+            self.end_headers()
+            shutil.copyfileobj(packed, self.wfile)
+
+    def _say(self, answer):
         body = json.dumps(answer).encode()
         self.send_response(HTTPStatus.OK)
         self.send_header("Content-Type", "application/json")
