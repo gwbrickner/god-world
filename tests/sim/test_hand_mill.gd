@@ -4,7 +4,6 @@ extends "board_test.gd"
 
 const BuildingEffects := preload("res://building_effects.gd")
 const IdeaWords := preload("res://idea_words.gd")
-const Looks := preload("res://looks.gd")
 const Place := preload("res://place.gd")
 const Techs := preload("res://techs.gd")
 const VillageNeeds := preload("res://village_needs.gd")
@@ -16,6 +15,11 @@ func _finished(building: String, near := Vector2(25, 25)) -> Place:
 	var place := Construction.begin(building, near, _world)
 	place.finish(Construction.kind(building)["place"])
 	return place
+
+
+func _use_up_food() -> void:
+	_world.stores._change(_world.entities["food_store"].stock, "food", -40)
+	_world.farming._rules = _world.farming._rules.merged({"food_days": 0.1}, true)
 
 
 func test_a_harvest_is_more_while_one_stands() -> void:
@@ -70,14 +74,6 @@ func test_keeping_food_comes_before_it() -> void:
 		func(need: Dictionary) -> String: return need["building"]
 	)
 	assert_eq(wants, ["drying_rack", "hand_mill"])
-
-
-func test_who_stops_by_turns_the_stone() -> void:
-	var tom := _villager("tom")
-	var mill := _finished("hand_mill")
-	tom.activity = "wander"
-	tom.place = mill.id
-	assert_eq(Looks._busy_with(tom, _world), "craft")
 
 
 func test_an_idea_for_one_leads_to_it() -> void:

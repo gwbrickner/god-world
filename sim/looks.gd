@@ -17,7 +17,6 @@ const WashedAshore := preload("res://washed_ashore.gd")
 
 const CARE := "care_for"
 const SLEEP := "sleep"
-const HAND_MILL := "hand_mill"
 
 const SKINS := 5
 const HAIRS := 4
@@ -156,9 +155,6 @@ static func _busy_with(villager: Villager, world: RefCounted) -> String:
 	if not task.is_empty():
 		return _task_word(villager, task, world)
 	var is_free: bool = villager.activity in ["wander", "idle"]
-	var at := world.entities.get(villager.place) as Place
-	if is_free and at != null and at.building == HAND_MILL and at.is_built():
-		return "craft"  # now and then somebody turns the stone
 	return "play" if is_free and world.ageing.stage_of(villager) == "child" else ""
 
 
