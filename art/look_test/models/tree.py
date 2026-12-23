@@ -44,7 +44,7 @@ def crown(tree: kit.Building, balls=BALLS, middle_of=MIDDLE, paints=("leaves", "
     tall = max(at.z + r for at, r in balls) - low
     for ball, (middle, radius) in enumerate(balls):
         core = kit.blob(radius * 0.86, 0.92, 0.10, 2, ball)
-        tree.add(core, first + "-dark", Matrix.Translation(middle), puff=middle_of, tone=0.2)
+        tree.add(core, first + "-dark", Matrix.Translation(middle), puff=middle_of, tone=0.2, leafy=True)
         count = int(25 * (radius / size_of) ** 2) + 7
         for i in range(count):
             # Spread evenly over the ball, with a little chance.
@@ -62,14 +62,22 @@ def crown(tree: kit.Building, balls=BALLS, middle_of=MIDDLE, paints=("leaves", "
             if high > 0.62 and draw.random() < 0.22:
                 paint, tone = second, 1.0
             clump = kit.blob(size, 0.80, 0.26, 1, i * 0.9 + ball * 7)
-            tree.add(clump, paint, Matrix.Translation(at), puff=middle_of, tone=tone)
+            tree.add(clump, paint, Matrix.Translation(at), puff=middle_of, tone=tone, leafy=True)
             for _ in range(3):
                 way = (out + Vector([draw.gauss(0, 0.62) for _ in range(3)])).normalized()
                 lies = (way + Vector((0, 0, -0.5)) + Vector([draw.gauss(0, 0.5) for _ in range(3)])).normalized()
                 turn = lies.to_track_quat("Y", "Z").to_matrix().to_4x4()
                 place = Matrix.Translation(at + way * size * 0.88) @ turn
                 bright = min(tone + draw.uniform(0.0, 0.3), 1.0)
-                tree.add(leaf(draw.uniform(0.15, 0.22) * size_of), paint, place, puff=middle_of, tone=bright, lods=(0,))
+                tree.add(
+                    leaf(draw.uniform(0.15, 0.22) * size_of),
+                    paint,
+                    place,
+                    puff=middle_of,
+                    tone=bright,
+                    lods=(0,),
+                    leafy=True,
+                )
 
 
 def trunk(tree: kit.Building) -> None:
