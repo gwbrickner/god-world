@@ -28,6 +28,9 @@ var w := 0.0
 var d := 0.0
 
 ## While it's being built, how far that is (see construction.gd). {} once it's done.
+## What a home becomes while its family rebuilds it, or {}. See rebuilding.gd.
+var rebuild := {}
+
 var project := {}
 
 ## Which of its kind's models the app shows: this number modulo how many there are (#382). Chosen
@@ -225,6 +228,7 @@ func save_state() -> Dictionary:
 		"gnawed": gnawed,
 		"building": building,
 		"era": era,
+		"rebuild": rebuild,
 		"w": w,
 		"d": d,
 		"project": project,
@@ -243,6 +247,9 @@ func load_state(state: Dictionary) -> void:
 	setup(state)
 	for item: String in project.get("delivered", {}):  # new in #199
 		project["delivered"][item] = int(project["delivered"][item])
+	rebuild = state.get("rebuild", {}).duplicate(true)  # new in #535
+	for item: String in rebuild.get("delivered", {}):
+		rebuild["delivered"][item] = int(rebuild["delivered"][item])
 	if "blessed_until" in project:  # new in #326
 		project["blessed_until"] = int(project["blessed_until"])
 	if "waits_since" in project:  # new in #372

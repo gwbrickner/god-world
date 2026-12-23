@@ -1,0 +1,9 @@
+{
+  "id": "rebuilt",
+  "keep": true,
+  "memory": "did",
+  "hears": {
+    "them": 0.8,
+    "near": 0.5
+  }
+}
