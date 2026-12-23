@@ -4,13 +4,14 @@ $to_the_god
 
 $era_line
 
-Answer only with JSON: {"reason": "<one short sentence: what $name noticed about how the village lives>", "idea": {"title": "<what it is, in a few words, such as 'a bell to call everyone home'>", "reason": "<one short sentence to the god in $name's own voice: why the village needs it>"}}. If nothing good comes to mind, "idea" is null.
+Answer only with JSON: {"reason": "<one short sentence: what $name noticed about how the village lives>", "idea": {"builds_on": "<the id of what it grows out of, from the list below>", "title": "<what it is, in a few words, such as 'a bell to call everyone home'>", "reason": "<one short sentence to the god in $name's own voice: why the village needs it>"}}. If nothing good comes to mind, "idea" is null.
 
 A good idea:
 
 - is a thing that could be built or made in a $era village, not a rule or a wish
 - helps with a problem below, or makes a hard part of these people's lives easier
 - isn't something the village already has or asked for, also not by another name
+- is the next small step from something that's really there: it makes that better, or needs it. Nobody needs a path for carts before there's a cart
 
 ## Scholar
 
@@ -31,4 +32,8 @@ $problems
 ## What the village already has or knows
 
 $known
+
+## What an idea can grow out of
+
+$steps
 $people$asked

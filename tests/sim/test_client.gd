@@ -237,7 +237,9 @@ func test_requests_can_be_answered() -> void:
 	var asked := {"building": "storehouse", "near": "forest_1", "reason": "Logs everywhere!"}
 	assert_true(_world.requests.ask_for(_world.entities["mira"], asked, _world))
 	assert_true(_world.requests.back(_world.entities["tom"], "request-1"))
-	_world.requests.post_idea(_world.entities["ana"], "a windmill & more", "My arms hurt.", _world)
+	_world.requests.post_idea(
+		_world.entities["ana"], "a windmill & more", "My arms hurt.", _world, "field"
+	)
 	var answers := []
 	_server.request_answered.connect(
 		func(world: World, id: String, reply: String) -> void:
@@ -254,6 +256,7 @@ func test_requests_can_be_answered() -> void:
 	assert_string_contains(panel.text(), "Logs everywhere!")
 	assert_string_contains(panel.text(), "Asked by Mira Holt, backed by Tom Holt")
 	assert_string_contains(panel.text(), "2 builders, 30 wood")
+	assert_string_contains(panel.text(), "Grows out of: field")
 	var shown := func(id: String) -> Array:
 		return panel.buttons[id].keys().filter(
 			func(reply: String) -> bool: return panel.buttons[id][reply].visible

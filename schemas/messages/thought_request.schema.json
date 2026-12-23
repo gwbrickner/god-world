@@ -454,6 +454,28 @@
               }
             }
           }
+        },
+        "builds_on": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 40,
+          "description": "#710, decision 0066: what's there to go on from: kinds of building that stand, places, known techs, goods in the stores, animals. An idea is the next step from one of them. Left out with `learn`.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "label"
+            ],
+            "properties": {
+              "id": {
+                "$ref": "common.schema.json#/$defs/content_id"
+              },
+              "label": {
+                "$ref": "common.schema.json#/$defs/line"
+              }
+            }
+          }
         }
       }
     },

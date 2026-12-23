@@ -21,5 +21,14 @@
     "provides": [],
     "grows": "food",
     "food_source": "crops"
-  }
+  },
+  "words": [
+    "new field",
+    "bigger field",
+    "more fields",
+    "field for",
+    "farmland",
+    "plant more",
+    "vegetable garden"
+  ]
 }
