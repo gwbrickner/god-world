@@ -285,3 +285,40 @@ func test_wanting_company_is_decided_as_before_for_every_mix_of_needs_and_doings
 					"%s" % activity
 				)
 	assert_eq(is_asked.size(), 2, "both answers came up")
+
+
+## What _free_spots() said before it was made quicker.
+func _free_before(
+	world: World, spots: PackedVector2Array, villager: Villager
+) -> PackedVector2Array:
+	var free := PackedVector2Array()
+	var others: Array = world.entities_of("villager")
+	others.erase(villager)
+	for spot in spots:
+		var is_free := func(other: Villager) -> bool:
+			return other.standing_spot().distance_to(spot) >= World.PERSONAL_SPACE
+		if others.all(is_free):
+			free.append(spot)
+	return free
+
+
+func test_the_free_spots_are_the_same_as_before() -> void:
+	var world := _world(NOON)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 389
+	var people: Array[Villager] = []
+	for i in 12:
+		var one := _add_villager(world, "v%d" % i, "home_a" if i % 2 == 0 else "home_b")
+		one.position = Vector2(rng.randf_range(-6.0, 6.0), rng.randf_range(-6.0, 6.0))
+		people.append(one)
+	var spots := PackedVector2Array()
+	for i in 80:
+		spots.append(Vector2(rng.randf_range(-7.0, 7.0), rng.randf_range(-7.0, 7.0)))
+	spots.append(people[3].position)  # right on someone
+	spots.append(people[4].position + Vector2(World.PERSONAL_SPACE, 0.0))  # at the very edge
+	var sizes := {}
+	for one: Villager in people:
+		var free: PackedVector2Array = world._free_spots(spots, one)
+		assert_eq(free, _free_before(world, spots, one), one.id)
+		sizes[free.size()] = true
+	assert_gt(sizes.size(), 1, "sometimes more is free, sometimes less")
