@@ -21,6 +21,21 @@ vec2 marks_at(vec2 at) {
 	return texture(marks_map, (at - marks_area.xy) / marks_area.z + 0.5).rg;
 }
 
+// The same, for a surface that has a slope from it. The texture unit goes from one point to the
+// next in 256 steps, and in low sun each of them was a line on the ground.
+vec2 even_marks_at(vec2 at) {
+	ivec2 size = textureSize(marks_map, 0);
+	vec2 spot = ((at - marks_area.xy) / marks_area.z + 0.5) * vec2(size) - 0.5;
+	ivec2 i = ivec2(floor(spot));
+	vec2 f = spot - floor(spot);
+	ivec2 last = size - 1;
+	vec2 a = texelFetch(marks_map, clamp(i, ivec2(0), last), 0).rg;
+	vec2 b = texelFetch(marks_map, clamp(i + ivec2(1, 0), ivec2(0), last), 0).rg;
+	vec2 c = texelFetch(marks_map, clamp(i + ivec2(0, 1), ivec2(0), last), 0).rg;
+	vec2 d = texelFetch(marks_map, clamp(i + ivec2(1, 1), ivec2(0), last), 0).rg;
+	return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+}
+
 vec3 meadow_color(vec2 at, float height, float stroke, float shade) {
 	float open_grass = 1.0 - snow_cover;
 	// Long soft drifts that lie along the land and follow its height.
