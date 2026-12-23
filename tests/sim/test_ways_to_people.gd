@@ -122,6 +122,60 @@ func test_for_somebody_inside_it_flies_to_the_house() -> void:
 	assert_between(Vector2(at.x, at.z).distance_to(Vector2(20.0, 0.0)), 5.0, 16.0)
 
 
+func test_it_arrives_where_somebody_walking_is_by_then() -> void:
+	var camera := _camera()
+	_client.village_column.village.people._rows["mira"].gui_input.emit(_click(false))
+	camera._glide.custom_step(0.5)
+	var body: Node3D = _client.view.bodies["mira"]
+	body.position += Vector3(-6.0, 0.0, 3.0)
+	_glide()
+	var face: Vector3 = body.position + Vector3.UP * 0.8
+	var way: Vector3 = face - camera.position
+	assert_lt(way.length(), 7.0)
+	assert_gt((-camera.basis.z).dot(way.normalized()), 0.95, "she's in the middle")
+	assert_false(camera.is_following())
+
+
+func test_going_along_starts_without_a_jump_at_the_end_of_the_glide() -> void:
+	var camera := _camera()
+	_client.view.viewpoint.follow("mira", _client.view.bodies)
+	camera._glide.custom_step(0.5)
+	_client.view.bodies["mira"].position += Vector3(-6.0, 0.0, 3.0)
+	_glide()
+	var before: Vector3 = camera.position
+	camera._go_along()
+	assert_almost_eq(camera.position, before, Vector3.ONE * 0.01)
+
+
+func test_a_double_click_on_somebody_inside_goes_along_once_they_come_out() -> void:
+	var people: Object = _client.village_column.village.people
+	for is_double: bool in [false, true]:
+		people._rows["ana"].gui_input.emit(_click(is_double))
+	_glide()
+	_camera()._go_along()
+	assert_false(_camera().is_following(), "at the house, for now")
+	var body: Node3D = _client.view.bodies["ana"]
+	body.visible = true
+	_camera()._go_along()
+	assert_true(_camera().is_following())
+
+
+func test_it_waits_no_longer_when_he_flies_on_or_looks_at_somebody_else() -> void:
+	var people: Object = _client.village_column.village.people
+	var body: Node3D = _client.view.bodies["ana"]
+	for way: String in ["flies", "chooses"]:
+		body.visible = false
+		_client.select("")
+		people._rows["ana"].gui_input.emit(_click(true))
+		if way == "flies":
+			_camera().fly(Vector3.LEFT, 1.0)
+		else:
+			_client.select("tom")
+		body.visible = true
+		_camera()._go_along()
+		assert_false(_camera().is_following(), way)
+
+
 func test_a_new_world_at_the_same_address_opens_at_its_own_view() -> void:
 	_client._shown_address = _client.connection.address
 	_camera().arrive_at(Transform3D(Basis(), Vector3(33.0, 7.0, -12.0)))

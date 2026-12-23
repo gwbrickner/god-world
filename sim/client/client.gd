@@ -247,7 +247,7 @@ func _is_second_click(event: InputEvent) -> bool:
 
 func _on_person_listed(id: String) -> void:
 	select(id)
-	view.viewpoint.go_to(view.room_of(id))
+	view.viewpoint.go_to(view.room_of(id), id, view.bodies)
 
 
 func _on_listed_followed(id: String) -> void:
@@ -310,6 +310,8 @@ func _point_at(screen_position: Vector2) -> void:
 
 
 func select(villager_id: String) -> void:
+	if villager_id != model.selected and view.viewpoint != null:
+		view.viewpoint.stop_waiting()
 	model.select(villager_id)
 	_asked_at_tick = -1
 

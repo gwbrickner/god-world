@@ -23,11 +23,20 @@ func before_each() -> void:
 	_window.add_child(top)
 
 
-func _show(sites: int, requests: int, is_open := true) -> void:
+func _show(sites: int, requests: int, is_open := true, more := {}) -> void:
 	_column.village.more.button_pressed = is_open
 	_column.ask.button_pressed = is_open
 	var model := ViewModel.new()
 	model.stores = {"food_store": {"food": 90, "wood": 12}}
+	for i: int in more.get("goods", 0):
+		model.stores["food_store"]["thing_%d" % i] = i
+	if "people" in more:
+		var who := []
+		for i: int in more["people"]:
+			var one := {"id": "p%02d" % i, "name": "Person%02d Holt" % i, "x": 0.0, "z": 0.0}
+			who.append(one.merged({"family": "family%d" % (i / 4)}))
+		model.apply("world_static", {"island_radius": 60.0, "places": [], "villagers": who}, 0)
+		model.resources = {"forest_1": 40}
 	for i in sites:
 		var site := {"id": "s%d" % i, "label": "storehouse %d" % i, "stage_label": "walls"}
 		site.merge({"progress": 0.5, "missing": {"wood": 30, "stone": 10}, "builders": []})
@@ -43,12 +52,12 @@ func _show(sites: int, requests: int, is_open := true) -> void:
 		await get_tree().process_frame
 
 
-func _wheel_down() -> void:
+func _wheel_down(over: Control = _column) -> void:
 	var event := InputEventMouseButton.new()
 	event.button_index = MOUSE_BUTTON_WHEEL_DOWN
 	event.pressed = true
 	event.factor = 1.0
-	event.position = _column.get_global_rect().get_center()
+	event.position = over.get_global_rect().get_center()
 	event.global_position = event.position
 	_window.push_input(event, true)
 
@@ -78,8 +87,48 @@ func test_a_lot_stays_in_the_window_and_scrolls() -> void:
 	var last: Button = _column.requests.buttons["p7"]["no"]
 	assert_gt(last.get_global_rect().end.y, 720.0, "below the window at first")
 	for i in 60:
-		_wheel_down()
+		_wheel_down(_column._asked)
 	await get_tree().process_frame
 	assert_lte(last.get_global_rect().end.y, _column.get_global_rect().end.y + 1.0)
-	_wheel_down()
+	_wheel_down(_column._asked)
 	assert_true(_window.is_input_handled(), "the camera doesn't zoom at the end either")
+
+
+func test_thirty_people_scroll_inside_the_paper_and_the_board_stays() -> void:
+	for size: Vector2i in [Vector2i(1920, 1080), Vector2i(1280, 720)]:
+		for bigger: float in [1.0, 1.4]:
+			_window.size = size
+			_column.theme = Cozy.theme(bigger)
+			await _show(3, 0, true, {"people": 30, "goods": 14})
+			var paper := _column.village._paper.get_global_rect()
+			var bar := _column.village._scroll.get_v_scroll_bar()
+			assert_lte(paper.end.y, size.y - VillageColumn.ROOM_BELOW + 1.0, "%s" % size)
+			assert_gt(paper.size.y, 100.0, "enough of it to read, in %s" % size)
+			assert_true(bar.is_visible_in_tree())
+			assert_true(paper.encloses(bar.get_global_rect()), "the bar is on the paper")
+			var board := _column.village._counts_board.get_global_rect()
+			var last: Button = _column.village.people._rows["p29"]
+			assert_gt(last.get_global_rect().position.y, paper.end.y, "farther down at first")
+			for i in 80:
+				_wheel_down(_column.village._scroll)
+			await get_tree().process_frame
+			assert_true(paper.encloses(last.get_global_rect()), "and then one can click on them")
+			assert_eq(_column.village._counts_board.get_global_rect(), board, "the board stays")
+			_column.village._scroll.scroll_vertical = 0
+
+
+func test_people_come_before_what_is_left_and_are_as_large() -> void:
+	await _show(1, 0, true, {"people": 8})
+	var village := _column.village
+	assert_lt(village.people.get_global_rect().end.y, village._gather.get_global_rect().position.y)
+	assert_string_contains(village.text(), "Left to gather: ")
+	var row: Button = village.people._rows["p00"]
+	assert_eq(row.get_theme_font_size("font_size"), village._text.get_theme_font_size("font_size"))
+
+
+func test_many_goods_make_the_board_wider_and_not_higher() -> void:
+	await _show(0, 0, false, {"goods": 6})
+	var one := _column.village._counts_board.size
+	await _show(0, 0, false, {"goods": 14})
+	assert_almost_eq(_column.village._counts_board.size.y, one.y, 1.0)
+	assert_gt(_column.village._counts_board.size.x, one.x)

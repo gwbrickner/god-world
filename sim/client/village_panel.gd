@@ -10,15 +10,22 @@ const ViewModel := preload("res://client/view_model.gd")
 
 const WIDTH := 330.0
 const ICON := 28.0
+## The board is no higher than so many kinds of goods. More of them get another column.
+const ROWS := 8
+## In pixels, between the text and what scrolls it.
+const SCROLL_BAR := 12.0
 
 var more := Button.new()
 var people := PeopleList.new()
 
 var _counts_board := PanelContainer.new()
-var _rows := VBoxContainer.new()
+var _rows := GridContainer.new()
 var _numbers: Dictionary[String, Label] = {}  # by item
 var _paper := PanelContainer.new()
+var _scroll := ScrollContainer.new()  # inside the paper, so the board stays where it is
+var _page := VBoxContainer.new()
 var _text := Label.new()
+var _gather := Label.new()
 
 
 func _init() -> void:
@@ -26,13 +33,15 @@ func _init() -> void:
 	_counts_board.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_counts_board.add_child(_rows)
 	_paper.visible = false
-	_paper.custom_minimum_size.x = WIDTH
-	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	var page := VBoxContainer.new()
-	page.add_child(_text)
-	page.add_child(HSeparator.new())
-	page.add_child(people)
-	_paper.add_child(page)
+	_paper.custom_minimum_size.x = WIDTH + SCROLL_BAR
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for label: Label in [_text, _gather]:
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	for part: Control in [_text, HSeparator.new(), people, HSeparator.new(), _gather]:
+		_page.add_child(part)
+	_scroll.add_child(_page)
+	_paper.add_child(_scroll)
 	more.text = "Village"
 	more.toggle_mode = true
 	more.tooltip_text = "Who lives here, each store, building site and gathering place"
@@ -50,13 +59,27 @@ func show_village(model: ViewModel) -> void:
 		lines.append("%s: %s" % [_label_of(id, model), _counts(model.stores[id], "empty")])
 	for project: Dictionary in model.projects:
 		lines.append(_project_text(project))
-	if not model.resources.is_empty():
-		var left := PackedStringArray()
-		for id: String in model.resources:
-			left.append("%s %d" % [_label_of(id, model), model.resources[id]])
-		lines.append("Left to gather: %s" % ", ".join(left))
+	var left := PackedStringArray()
+	for id: String in model.resources:
+		left.append("%s %d" % [_label_of(id, model), model.resources[id]])
+	_gather.text = "" if left.is_empty() else "Left to gather: %s" % ", ".join(left)
+	_gather.visible = not left.is_empty()
+	(_page.get_child(_gather.get_index() - 1) as Control).visible = _gather.visible
 	_text.text = "\n".join(lines)
 	people.show_people(model)
+
+
+## How high the paper's text is, and how much of that shows. The rest scrolls.
+func wants() -> float:
+	return _page.get_combined_minimum_size().y if _paper.visible else 0.0
+
+
+func shows() -> float:
+	return _scroll.custom_minimum_size.y if _paper.visible else 0.0
+
+
+func show_as_much_as(height: float) -> void:
+	_scroll.custom_minimum_size.y = height
 
 
 ## How much of an item the board says there is, or -1 when it isn't on it.
@@ -81,6 +104,7 @@ func _make_rows(items: Array) -> void:
 		_rows.remove_child(row)
 		row.queue_free()
 	_numbers.clear()
+	_rows.columns = maxi(1, ceili(items.size() / float(ROWS)))
 	for item: String in items:
 		var row := HBoxContainer.new()
 		row.tooltip_text = item.replace("_", " ").capitalize()
@@ -95,7 +119,7 @@ func _make_rows(items: Array) -> void:
 
 ## What's on the paper, for tests, also while it's folded away.
 func text() -> String:
-	return _text.text
+	return "\n".join([_text.text, _gather.text]).strip_edges()
 
 
 ## For example "Storehouse: walls, 40%, needs 12 wood, 2 building".
