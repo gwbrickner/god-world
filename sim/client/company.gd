@@ -18,6 +18,9 @@ const NOTICES_AFTER := 0.9
 const REACH := 3.5
 ## And farther apart than this one doesn't see it, however they feel about each other.
 const SEEN_WITHIN := 2.0
+## Up to the first share of its time a gesture begins, and from the second on it ends.
+const BEGINS := 0.3
+const ENDS := 0.75
 ## While they do these they can take a step toward each other. "" is just standing there.
 const FREE: Array[String] = ["", "talk", "think", "stand", "mourn"]
 
@@ -65,3 +68,26 @@ static func stance(villager: ViewModel.Villager) -> Array:
 	if villager.mourns:
 		return [GRIEF, other]
 	return [STANCES.get(villager.beside.get("how", ""), ""), other]
+
+
+## A gesture that lasts longer: it begins and ends as fast as ever, and only what's in between goes
+## on. Its moments are shares of its time.
+static func lasting(gesture: Dictionary, seconds: float) -> Dictionary:
+	var own: float = gesture["seconds"]
+	if seconds <= own:
+		return gesture
+	var shrinks := own / seconds
+	var made := gesture.duplicate(true)
+	made["seconds"] = seconds
+	made["starts"] = gesture.get("starts", 0.0) * shrinks
+	for bone: String in made["moments"]:
+		for moment: Array in made["moments"][bone]:
+			var at: float = moment[0]
+			if at <= BEGINS:
+				moment[0] = at * shrinks
+			elif at >= ENDS:
+				moment[0] = 1.0 - (1.0 - at) * shrinks
+			else:
+				var to := 1.0 - (1.0 - ENDS) * shrinks
+				moment[0] = lerpf(BEGINS * shrinks, to, (at - BEGINS) / (ENDS - BEGINS))
+	return made
