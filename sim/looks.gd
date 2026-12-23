@@ -77,9 +77,18 @@ static func now(villager: Villager, world: RefCounted) -> Dictionary:
 		state["gesture"] = move
 	if not villager.carrying.is_empty():
 		state["carrying"] = villager.carrying.keys()[0]
-	if not villager.job.is_empty():
-		state["trade"] = villager.job
+	var trade := trade_of(villager, world)
+	if not trade.is_empty():
+		state["trade"] = trade
 	return state
+
+
+## What their clothes say they do. Whoever is too old to work keeps what they used to do, and so
+## the hat of it (#533).
+static func trade_of(villager: Villager, world: RefCounted) -> String:
+	if villager.job.is_empty() and world.ageing.stage_of(villager) == "elder":
+		return villager.trade
+	return villager.job
 
 
 ## At home, or looking after someone in their house.

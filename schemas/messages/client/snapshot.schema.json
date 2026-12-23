@@ -165,7 +165,7 @@
           },
           "trade": {
             "$ref": "../common.schema.json#/$defs/content_id",
-            "description": "#382: the id of their job (a file in content/jobs/), for clothes and tools. `job` is its label, for reading."
+            "description": "#382: the id of their job (a file in content/jobs/), for clothes and tools. For somebody who's too old to work it's what they used to do (#533), so they keep its hat. `job` is its label, for reading, and empty for them."
           },
           "punished": {
             "type": "integer",
