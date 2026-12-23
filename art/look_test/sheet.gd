@@ -177,6 +177,7 @@ const FILES: Array[String] = [
 	"res://sheet_gifts.json",
 	"res://sheet_ground.json",
 	"res://sheet_homes.json",
+	"res://sheet_goods.json",
 ]
 
 var _sheets := _all_sheets()

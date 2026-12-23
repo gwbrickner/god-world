@@ -84,6 +84,19 @@ func want(building: String, world: RefCounted) -> void:
 			wanted.append(building)
 
 
+## Whether they have one, also one that was always there: the first houses and the food store have
+## no `building`.
+static func has_one(building: String, world: RefCounted) -> bool:
+	var becomes: Dictionary = Construction.kind(building)["place"]
+	return world.entities_of("place").any(
+		func(place: Place) -> bool:
+			if not place.building.is_empty():
+				return place.building == building
+			var is_home: bool = "sleep" in becomes["provides"] and "sleep" in place.provides
+			return is_home or becomes.get("stores", false) and place.is_store
+	)
+
+
 static func _is_there(building: String, world: RefCounted) -> bool:
 	return world.entities_of("place").any(
 		func(place: Place) -> bool: return place.building == building

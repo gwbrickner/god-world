@@ -470,6 +470,10 @@
             "type": "string",
             "maxLength": 2000,
             "description": "idea requests: the body for the build-it GitHub issue (who asked, why, the village, the era)"
+          },
+          "builds_on": {
+            "$ref": "../common.schema.json#/$defs/line",
+            "description": "#710, ideas only: the label of what it's the next step from, like \"fields\". Left out for ideas from before."
           }
         }
       }
