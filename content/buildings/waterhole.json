@@ -1,0 +1,23 @@
+{
+  "id": "waterhole",
+  "label": "waterhole",
+  "era": "medieval",
+  "requires_tech": [],
+  "cost": {
+    "wood": 5,
+    "stone": 10
+  },
+  "build_hours": 6,
+  "workers": 2,
+  "footprint": {
+    "w": 2,
+    "d": 2
+  },
+  "stages": [
+    "shaft",
+    "rim"
+  ],
+  "place": {
+    "provides": []
+  }
+}

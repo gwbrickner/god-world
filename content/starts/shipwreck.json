@@ -1,0 +1,41 @@
+{
+  "id": "shipwreck",
+  "label": "A shipwreck",
+  "places": [
+    "berry_bushes",
+    "clay_pit",
+    "fishing_spot",
+    "forest_1",
+    "mushroom_glade",
+    "nut_trees",
+    "ore_outcrop",
+    "quarry_1",
+    "reed_bed",
+    "shell_beach",
+    "well",
+    "wreck"
+  ],
+  "names": {
+    "well": "The campfire"
+  },
+  "stock": {
+    "place": "wreck",
+    "items": {
+      "food": 240,
+      "wood": 40,
+      "tool": 4,
+      "fibre": 10
+    }
+  },
+  "shelter": {
+    "place": "wreck",
+    "beds": 8,
+    "rest_share": 0.6,
+    "gives": {
+      "wood": 60
+    }
+  },
+  "once": [
+    "waterhole"
+  ]
+}

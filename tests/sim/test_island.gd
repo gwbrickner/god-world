@@ -56,7 +56,8 @@ func _states(world: World) -> Dictionary:
 
 func test_new_world_has_exactly_the_content() -> void:
 	var world := _new_world()
-	assert_eq(_ids(world.entities_of("place")), _ids(Content.load_all("places")))
+	var places: Array = Content.load_object("starts", "village")["places"]
+	assert_eq(_ids(world.entities_of("place")), places, "what its start lists, and no wreck")
 	assert_eq(_ids(world.entities_of("villager")), _ids(Content.load_all("villagers")))
 	assert_eq(world.entities_of("villager").size(), 8)
 	for data in Content.load_all("villagers"):

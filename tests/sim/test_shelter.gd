@@ -1,0 +1,152 @@
+extends GutTest
+## The first days on the beach (#385).
+
+const Construction := preload("res://construction.gd")
+const Content := preload("res://content.gd")
+const Households := preload("res://households.gd")
+const NewWorld := preload("res://new_world.gd")
+const Place := preload("res://place.gd")
+const SaveStore := preload("res://save_store.gd")
+const Shelter := preload("res://shelter.gd")
+const VillageNeeds := preload("res://village_needs.gd")
+const Villager := preload("res://villager.gd")
+const World := preload("res://world.gd")
+
+const DIR := "user://gut_beach_saves"
+
+var _world: World
+var _wreck: Place
+
+
+func before_each() -> void:
+	_world = _new_world()
+	assert_eq(NewWorld.populate(_world, Content.default_dir(), "shipwreck"), "")
+	_wreck = Shelter.of(_world)
+
+
+func after_each() -> void:
+	if DirAccess.dir_exists_absolute(DIR):
+		for file in DirAccess.get_files_at(DIR):
+			DirAccess.remove_absolute(DIR.path_join(file))
+		DirAccess.remove_absolute(DIR)
+
+
+func _new_world() -> World:
+	return NewWorld.create(Content.load_object("config", "world"))
+
+
+func _build(id: String) -> Place:
+	var site := Construction.begin(id, Construction.find_site(id, null, _world), _world)
+	site.finish(Construction.kind(id)["place"])
+	return site
+
+
+func _living_in(id: String) -> int:
+	return (
+		_world
+		. entities_of("villager")
+		. filter(func(villager: Villager) -> bool: return villager.house == id)
+		. size()
+	)
+
+
+func _hour() -> void:
+	_world._tick = (_world.tick / 60 + 1) * 60
+	Shelter.step(_world)
+
+
+func test_everyone_sleeps_in_the_wreck_and_everything_is_in_it() -> void:
+	assert_eq(_wreck.id, "wreck")
+	assert_eq(_living_in("wreck"), 8)
+	assert_eq(_wreck.stock["food"], 240)
+	assert_eq(_world.entities["well"].label, "The campfire")
+	for id: String in ["food_store", "holt_house", "fenn_house", "reed_house"]:
+		assert_does_not_have(_world.entities, id)
+	assert_eq(_world.births.free_beds(_wreck, _world), 0, "no children under a sail")
+
+
+func test_a_night_there_gives_back_less() -> void:
+	var tom: Villager = _world.entities["tom"]
+	assert_almost_eq(Shelter.rest_share(tom, _world), 0.6, 0.0001)
+	tom.place = _build("house").id
+	assert_eq(Shelter.rest_share(tom, _world), 1.0)
+
+
+func test_families_move_out_one_by_one_and_then_the_ship_is_wood() -> void:
+	_build("house")
+	_hour()
+	assert_eq(_living_in("wreck"), 5, "a house has four beds, and the biggest family has three")
+	_build("house")
+	_hour()
+	_build("house")
+	_hour()
+	assert_eq(_living_in("wreck"), 0)
+	assert_eq(Shelter.of(_world), _wreck, "not before there's a store")
+	var before: Dictionary = _world.stores.totals(_world).duplicate()
+	var store := _build("storehouse")
+	_hour()
+	assert_null(Shelter.of(_world))
+	assert_does_not_have(_world.entities, "wreck")
+	assert_eq(store.stock["food"], before["food"], "nothing is lost")
+	assert_eq(store.stock["wood"], before["wood"] + 60)
+	assert_eq(_world.chronicle.history[-1]["text"], "They took the ship apart. Nobody is leaving")
+
+
+func test_the_ship_does_not_come_back_after_a_restart() -> void:
+	for i in 3:
+		_build("house")
+	_build("storehouse")
+	_hour()
+	assert_does_not_have(_world.entities, "wreck")
+	var store := SaveStore.new(DIR)
+	assert_true(store.write(_world), store.error)
+	var again := _new_world()
+	assert_eq(again.restore(store.read(store.find_saves()[0])), "")
+	assert_eq(NewWorld.add_new_places(again), "")
+	assert_does_not_have(again.entities, "wreck")
+	assert_eq(again.stores.totals(again), _world.stores.totals(_world))
+
+
+func test_nobody_moves_back_into_the_wreck() -> void:
+	var house := _build("house")
+	var tom: Villager = _world.entities["tom"]
+	var mira: Villager = _world.entities["mira"]
+	for id: String in ["tom", "mira", "elsie", "ana"]:
+		_world.entities[id].house = house.id
+	assert_eq(_world.births.free_beds(_wreck, _world), 0, "though four beds are empty")
+	Households._make_room(tom, mira, _world)
+	assert_eq(tom.house, house.id, "a full house is still better than a sail")
+	assert_does_not_have(Households.houses(_world), _wreck)
+
+
+func test_a_home_comes_before_a_third_field() -> void:
+	assert_string_contains(VillageNeeds._short_of_homes(_world), "nobody has a house")
+	assert_ne(VillageNeeds._short_of_food("field", _world), "")
+	_build("field")
+	_build("field")
+	assert_eq(VillageNeeds._short_of_food("field", _world), "")
+
+
+func test_a_waterhole_once_and_only_after_a_shipwreck() -> void:
+	assert_true(_world.water.wants_waterhole(_world))
+	assert_eq(_world.water.source_for(Vector2.ZERO, _world).id, "fishing_spot", "the spring")
+	assert_has(Construction.known(_world), "waterhole")
+	var hole := _build("waterhole")
+	assert_eq(_world.water.source_for(Vector2.ZERO, _world), hole)
+	assert_false(_world.water.wants_waterhole(_world))
+	assert_does_not_have(Construction.known(_world), "waterhole")
+	var village := _new_world()
+	assert_eq(NewWorld.populate(village), "")
+	assert_does_not_have(Construction.known(village), "waterhole")
+	assert_false(village.water.wants_waterhole(village))
+
+
+func test_a_restart_brings_no_houses_and_keeps_the_wreck() -> void:
+	var store := SaveStore.new(DIR)
+	assert_true(store.write(_world), store.error)
+	var again := _new_world()
+	assert_eq(again.restore(store.read(store.find_saves()[0])), "")
+	assert_eq(NewWorld.add_new_places(again), "")
+	assert_does_not_have(again.entities, "food_store")
+	assert_eq(Shelter.of(again).shelter, _wreck.shelter)
+	assert_eq(again.entities["well"].label, "The campfire")
