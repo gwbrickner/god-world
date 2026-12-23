@@ -910,6 +910,18 @@
       "empty"
     ]
   },
+  "house_rebuild": {
+    "kind": "big_prop",
+    "size": [
+      6,
+      5
+    ],
+    "states": [
+      "begun",
+      "half",
+      "nearly"
+    ]
+  },
   "stock_wood": {
     "kind": "big_prop",
     "size": [
