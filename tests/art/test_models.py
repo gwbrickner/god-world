@@ -8,6 +8,7 @@ without its number.
 
 import itertools
 import json
+import math
 import re
 import struct
 from pathlib import Path
@@ -152,6 +153,24 @@ def test_a_crown_has_painted_leaves(name):
             on["leaf" if part["material"] == leaf else "paint"] |= used
     assert "leaves" in on["leaf"]
     assert "second_leaf" not in on["paint"]
+
+
+@pytest.mark.parametrize("name, part", [("reed_bed", "bank"), ("clay_pit", "ground"), ("ore_outcrop", "rock")])
+def test_a_place_is_no_tile_on_the_meadow(name, part):
+    """From high up one sees the outline of its ground first. A tile's rim goes out to a corner four times around."""
+    made = Model(MODELS / f"{name}.glb")
+    ways = 24
+    far = [0.0] * ways
+    for piece in made.primitives(f"{part}_lod2"):
+        for x, y, z in made.numbers(piece, "POSITION"):
+            if y < 0.0:
+                way = int((math.atan2(z, x) / math.tau + 0.5) * ways) % ways
+                far[way] = max(far[way], math.hypot(x, z))
+    assert all(far), "the rim goes all the way around"
+    mean = sum(far) / ways
+    across = sum((r - mean) * math.cos(4 * i * math.tau / ways) for i, r in enumerate(far))
+    along = sum((r - mean) * math.sin(4 * i * math.tau / ways) for i, r in enumerate(far))
+    assert 2 * math.hypot(across, along) / ways / mean < 0.06, "it has four corners"
 
 
 def test_every_known_model_exists():

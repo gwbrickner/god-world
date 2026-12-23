@@ -11,8 +11,9 @@ const vec2 LEAVES_END = vec2(18.0, 42.0);
 const float SECOND_IN_SECOND = 0.90;
 const float SECOND_IN_FIRST = 0.40;
 // And how much of it one sees from afar, where they all run together.
-const float SECOND_AFAR = 0.86;
-const float FIRST_AFAR = 0.42;
+// First for a clump of the first leaf, then for one of the second.
+const vec2 BLOSSOMS_AFAR = vec2(0.42, 0.86);
+const vec2 LEAVES_AFAR = vec2(0.20, 0.65);
 // Petals are paler than that colour, or pink and green would make brown.
 const vec3 PETAL = vec3(1.0, 0.93, 0.92);
 // Where the shades are in Paints.SUFFIXES.
@@ -42,7 +43,8 @@ vec3 foliage(vec3 plain, vec3 facing, float away) {
 	// Only blossoms have more blue than green. No leaf does, in any season.
 	float blossoms = smoothstep(0.0, 0.03, second.b - second.g);
 	if (has_two) {
-		float both = mix(is_second ? SECOND_AFAR : FIRST_AFAR, 0.0, is_second ? 0.0 : bare);
+		vec2 afar = mix(LEAVES_AFAR, BLOSSOMS_AFAR, blossoms);
+		float both = is_second ? afar.y : afar.x * (1.0 - bare);
 		plain = mix(leaf_color(0, shade), mix(leaf_color(1, shade), PETAL, 0.22 * blossoms), both);
 	}
 	if (near <= 0.0) {

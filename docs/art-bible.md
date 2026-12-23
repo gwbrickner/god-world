@@ -63,7 +63,8 @@ These four are the look test's (#323) and may still move a little.
 
 - Seasons blend into each other over a day or two. They never snap.
 - Only trees, bushes and ferns turn orange. Grass gets paler and straw-coloured, and so do the leaves of flowers.
-- Crowns show small leaves up close, and in spring five-petalled blossoms between them (`foliage.gdshaderinc`). No clump of a crown is one flat colour when somebody stands beside it. From afar it may be.
+- Crowns show small leaves up close, and in spring five-petalled blossoms between them (`foliage.gdshaderinc`). No clump of a crown is one flat colour when somebody stands beside it. From afar it may be: then it has the colour that leaves and blossoms make together.
+- Bare ground has bays and tongues and a worn rim, with grass growing into it. Nothing lies on the meadow like a tile, also not from high up.
 - Spring has blossom and small flowers, autumn has falling leaves, and winter has snow on the ground, roofs and evergreens.
 
 ### Weather and time of day
