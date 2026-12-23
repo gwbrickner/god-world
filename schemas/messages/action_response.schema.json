@@ -159,6 +159,10 @@
               "minLength": 1,
               "maxLength": 160,
               "description": "one line in the scholar's voice: why the village needs it"
+            },
+            "tech": {
+              "$ref": "common.schema.json#/$defs/content_id",
+              "description": "#439: only for a request with `learn`: the one of them they thought about. `title` is what they want to try, and `reason` what they noticed. The sim drops an idea with any other id."
             }
           }
         },
