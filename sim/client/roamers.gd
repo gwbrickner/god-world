@@ -14,16 +14,14 @@ const GOOSE := "goose"
 const STAND := "stand"
 const SLEEP := "sleep"
 
-## A dog follows from the first distance on and is close enough at the second, in metres. Its
-## person has to be this near to where the sim has the dog.
+## A dog follows from the first distance on and is close enough at the second, in metres.
 const FOLLOWS_FROM := 1.5
 const CLOSE := 0.85
-const BELONGS := 7.0
 ## The slowest and the fastest they go, in metres a second, and how fast a dog catches up.
 const SLOWEST := 0.35
 const FASTEST := 3.6
 const CATCHES_UP := 1.3
-## Whoever is so far off is put there: nobody ran that far.
+## A goose that's so far off is put there: it never ran that far.
 const TOO_FAR := 28.0
 ## Geese don't like it when somebody comes this close.
 const HISSES := 2.0
@@ -43,6 +41,7 @@ var _seen_snapshot := -1
 var _visit := -1
 var _was_fast := false
 var _known := {}  # id -> its entry in the snapshot
+var _just_put := {}  # dogs that begin beside their person, if that one is outdoors
 
 
 func forget() -> void:
@@ -59,7 +58,7 @@ func go(
 ) -> void:
 	if _seen_snapshot != model.snapshot_version:
 		_seen_snapshot = model.snapshot_version
-		_meet(model, animals)
+		_meet(model, animals, people)
 	for id in beasts:
 		var beast := beasts[id]
 		if beast.kind == DOG:
@@ -70,8 +69,9 @@ func go(
 		(beast.get_child(-1) as Label3D).position = beast.feet() + Vector3.UP * LABEL_UP
 
 
-func _meet(model: ViewModel, animals: Animals) -> void:
+func _meet(model: ViewModel, animals: Animals, people: Dictionary) -> void:
 	_known.clear()
+	_just_put.clear()
 	for entry: Dictionary in model.animals:
 		_known[entry["id"]] = entry
 	for id: String in beasts.keys():
@@ -94,12 +94,16 @@ func _meet(model: ViewModel, animals: Animals) -> void:
 			beasts[id].add_child(Names.label(name_of(entry, model)))
 		var beast := beasts[id]
 		(beast.get_child(-1) as Label3D).text = name_of(entry, model)
+		if beast.kind == DOG and (is_new or has_just_come or is_put):
+			_just_put[id] = true
 		if is_new or has_just_come:
 			beast.put(there, absi(id.hash()) % 628 / 100.0 if is_new else beast.facing)
 		elif model.is_fast():
 			beast.route.clear()
-		elif is_put or beast.at.distance_to(there) > TOO_FAR:
+		elif is_put or beast.kind != DOG and beast.at.distance_to(there) > TOO_FAR:
 			beast.put(there, beast.facing)
+		elif entry.get("owner", "") in people:
+			pass  # it goes along with them, wherever the sim has it
 		elif beast.at.distance_to(there) > 0.05:
 			beast.route = [there]
 			var pace := beast.at.distance_to(there) / maxf(model.seconds_left(), 0.3)
@@ -128,15 +132,20 @@ static func name_of(entry: Dictionary, model: ViewModel) -> String:
 	return found
 
 
-## People take steps of their own to their work, and the dog goes along with them. While they're
-## indoors it's where the sim has it.
+## The dog goes along with its person as they're drawn, however far that is. The sim only looks
+## where they are once an hour, and its place counts while they're indoors.
 func _follow(beast: Beast, entry: Dictionary, people: Dictionary) -> void:
-	if _was_fast or entry.get("owner", "") not in people:
+	if _was_fast:
+		return
+	if entry.get("owner", "") not in people:
+		beast.looks = NAN
 		return
 	var feet: Vector3 = people[entry["owner"]]
 	var person := Vector2(feet.x, feet.z)
-	if person.distance_to(Vector2(entry["x"], entry["z"])) > BELONGS:
-		return
+	if _just_put.erase(entry["id"]):
+		var way := Vector2(entry["x"], entry["z"]) - person
+		way = way.normalized() if way.length() > 0.1 else Vector2.DOWN
+		beast.put(person + way * CLOSE, atan2(-way.x, -way.y))
 	var far := beast.at.distance_to(person)
 	if far > FOLLOWS_FROM or not beast.is_there() and far > CLOSE:
 		beast.route = [person + person.direction_to(beast.at) * CLOSE]

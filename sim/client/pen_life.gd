@@ -30,7 +30,7 @@ const ROOF := {
 }
 
 ## How far apart they stand, and how close to a fence or a wall, in metres.
-const APART := {SHEEP: 0.7, CHICKEN: 0.5}
+const APART := {SHEEP: 1.0, CHICKEN: 0.5}
 const ROOM := {SHEEP: 0.32, CHICKEN: 0.16}
 const BESIDE_A_SHEEP := 0.42
 ## Each moves on to another spot every so many minutes of the game, and does something else more

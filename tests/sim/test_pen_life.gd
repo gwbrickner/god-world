@@ -84,6 +84,16 @@ func test_everybody_has_a_spot_of_their_own_inside_the_fence() -> void:
 	assert_eq(PenLife.arrange("p", 5, 5, 77, false), PenLife.arrange("p", 5, 5, 77, false))
 
 
+func test_twelve_sheep_have_room_without_standing_in_each_other() -> void:
+	for tick in range(0, 2000, 13):
+		var sheep := PenLife.arrange("pen_1", 12, 0, tick, false)
+		assert_eq(sheep.size(), 12)
+		for i in sheep.size():
+			for k in i:
+				if sheep[k][1].distance_to(sheep[i][1]) < 0.99:
+					fail_test("too close at tick %d" % tick)
+
+
 func test_they_never_walk_through_what_stands_in_the_pen() -> void:
 	for kind: String in [PenLife.SHEEP, PenLife.CHICKEN]:
 		for from in PenLife.spots(kind):

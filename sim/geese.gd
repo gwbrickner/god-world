@@ -26,6 +26,7 @@ const VISIT_HOURS := 8
 
 ## The nest is at least this far from every place, in metres, and this often tried.
 const NEST_APART := 6.0
+const RING := 1.2  # how far the flock stands from its middle
 const NEST_TRIES := 60
 
 ## Thefts are forgotten after this many days.
@@ -119,14 +120,22 @@ func _hatch(world: RefCounted) -> void:
 	for i in count:
 		var goose: Animal = world.spawn("animal", "goose_%d" % (i + 1))
 		goose.species = Animal.GOOSE
-		goose.position = nest
+		goose.position = _beside(nest, i, count, world)
 
 
 func _all_go(spot: Vector2, world: RefCounted) -> void:
 	var birds := flock(world)
 	for i in birds.size():
-		var beside := spot + Vector2.from_angle(TAU * i / birds.size()) * 1.2
-		birds[i].go_to(beside if world.can_stand_on(beside) else spot, world)
+		var own := _beside(spot, i, birds.size(), world)
+		birds[i].go_to(own, world)
+		if not birds[i].is_walking() and birds[i].position != own:
+			birds[i].go_to(spot, world)  # no way to its own spot, but one to where the others are
+
+
+## In a ring, so that they don't all stand on one point.
+static func _beside(spot: Vector2, i: int, count: int, world: RefCounted) -> Vector2:
+	var beside := spot + Vector2.from_angle(TAU * i / count) * RING
+	return beside if world.can_stand_on(beside) else spot
 
 
 ## A store with something to take.

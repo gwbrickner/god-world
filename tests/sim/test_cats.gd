@@ -48,11 +48,18 @@ func test_as_many_as_live_there_and_no_other() -> void:
 	assert_eq(_cats.beasts.size(), 0, "an older sim, or a store without any")
 
 
-func test_by_day_one_lies_on_a_barrel_or_a_crate() -> void:
+func test_by_day_one_lies_on_a_crate_and_none_on_a_barrel() -> void:
 	_store(2)  # its yard is only laid out in the first frame
 	_store(2)
 	var perches := Cats._find_perches(_view.place_shapes["store_1"])
 	assert_gt(perches.size(), 0, "a store has some")
+	for thing: Node3D in _view.place_shapes["store_1"].get_node("Yard").get_children():
+		var is_there := perches.any(
+			func(one: Array) -> bool:
+				var at: Vector3 = _view.place_shapes["store_1"].transform * thing.position
+				return one[0].distance_to(Vector2(at.x, at.z)) < 0.01
+		)
+		assert_eq(is_there, thing.get_meta("kind") in ["crate", "crate_02"], "rain water in others")
 	_tick += Cats.STAYS
 	_store(2)
 	_go(40.0)
@@ -117,3 +124,35 @@ func test_in_fast_speed_they_stay_where_they_are() -> void:
 	_store(2, NIGHT, {"speed": {"mode": "fast", "until_tick": null, "until_text": null}})
 	_go(3.0)
 	assert_eq(_cats.beasts.values().map(func(cat: Beast) -> Vector2: return cat.at), before)
+
+
+func test_by_day_the_others_rest_close_to_the_wall_and_beside_everything() -> void:
+	_store(4)
+	_store(4)
+	var walls := _walls()
+	var shape: Node3D = _view.place_shapes["store_1"]
+	for day_part in 12:
+		_tick += Cats.STAYS
+		_store(4)
+		for i in 1200:
+			_go(FRAME)
+			for cat: Beast in _cats.beasts.values():
+				if walls.has_point(cat.at):
+					fail_test("in the wall at %s" % cat.at)
+		for id: String in ["store_1/1", "store_1/3"]:
+			var at := _cats.beasts[id].at
+			assert_true(_cats.beasts[id].is_there())
+			var near := at.clamp(walls.position, walls.end)
+			assert_between(at.distance_to(near), 0.45, 0.75, "the corner is a little farther")
+			for thing: Node3D in shape.get_node("Yard").get_children():
+				var there := shape.transform * thing.position
+				assert_gt(at.distance_to(Vector2(there.x, there.z)), Cats.APART - 0.03)
+
+
+func test_in_the_rain_they_are_inside() -> void:
+	_store(2)
+	for kind: String in ["rain", "storm"]:
+		_store(2, NOON, {"weather": {"kind": kind}})
+		assert_eq(_cats.beasts.size(), 0, kind)
+		_store(2, NOON, {"weather": {"kind": "snow"}})
+		assert_eq(_cats.beasts.size(), 2)
