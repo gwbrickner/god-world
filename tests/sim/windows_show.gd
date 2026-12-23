@@ -27,6 +27,7 @@ var _server: ClientServer
 var _commands: Commands
 var _client: Client
 var _until_step := 0.0
+var _wanted: Array = []  # only these pictures, or all of them
 
 
 func _init() -> void:
@@ -53,6 +54,7 @@ func _init() -> void:
 	Screen.fit.call_deferred(root)
 	var arguments := OS.get_cmdline_user_args()
 	if "--shots" in arguments:
+		_wanted = arguments.slice(arguments.find("--shots") + 2)
 		_take(arguments[arguments.find("--shots") + 1])
 
 
@@ -81,7 +83,11 @@ func _take(folder: String) -> void:
 	_client.village_column.village.more.button_pressed = true
 	_client.select("")
 	_client.chronicle.toggle()
+	_client.speed_panel.calendar.button_pressed = true
+	_client._keys.visible = true
 	await _shot(folder, "chronicle")
+	_client.speed_panel.calendar.button_pressed = false
+	_client._keys.visible = false
 	_client.village_column.village.more.button_pressed = false
 	_client.chronicle.toggle()
 	_client.chronicle.tabs.current_tab = 1
@@ -92,6 +98,8 @@ func _take(folder: String) -> void:
 
 
 func _shot(folder: String, name: String) -> void:
+	if not _wanted.is_empty() and name not in _wanted:
+		return
 	await create_timer(1.0).timeout
 	for i in 6:
 		await process_frame
