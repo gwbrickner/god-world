@@ -31,6 +31,7 @@ const Tools := preload("res://tools.gd")
 const Starts := preload("res://starts.gd")
 const Techs := preload("res://techs.gd")
 const Villager := preload("res://villager.gd")
+const WashedAshore := preload("res://washed_ashore.gd")
 const Work := preload("res://work.gd")
 
 const DOING_TEXT := {
@@ -41,6 +42,9 @@ const DOING_TEXT := {
 	"talk": "talking",
 	"boats": "watching the lantern boats",
 }
+
+## These have words of their own, also on the way there.
+const SPECIAL := ["funeral", "wedding", WashedAshore.ACTIVITY]
 
 ## As many as fit in a message.
 const MOST_TODAY := 20
@@ -393,7 +397,7 @@ static func activity_text(villager: Villager, world: RefCounted) -> String:
 	has_duty = has_duty or villager.activity in [Work.WORK, Meals.FORAGE]
 	if has_duty and not villager.is_listening:
 		return _duty_text(villager, world)
-	if villager.is_listening or villager.is_unwell or villager.activity in ["funeral", "wedding"]:
+	if villager.is_listening or villager.is_unwell or villager.activity in SPECIAL:
 		return _special_text(villager, world)
 	if villager.activity == "wander" and not villager.goals.is_empty():
 		return _goal_text(villager, world)
@@ -410,10 +414,11 @@ static func _special_text(villager: Villager, world: RefCounted) -> String:
 		return "talking with the god"
 	if villager.activity == "farewell":
 		return "going out once more" if villager.is_walking() else "watching the evening"
-	if villager.activity == "funeral":
-		return _funeral_text(villager, world)
-	if villager.activity == "wedding":
-		return _wedding_text(villager, world)
+	if villager.activity == WashedAshore.ACTIVITY:
+		return "sorting what the sea washed up"
+	if villager.activity in ["funeral", "wedding"]:
+		var is_sad := villager.activity == "funeral"
+		return _funeral_text(villager, world) if is_sad else _wedding_text(villager, world)
 	if villager.is_walking() or villager.activity == "eat":
 		return _walking_text(villager, world) if villager.is_walking() else "eating"
 	return IN_BED[_health(villager)]
