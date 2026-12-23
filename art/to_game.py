@@ -167,7 +167,13 @@ FIRST_ERA = "medieval"
 # What is built in a later era: how a thing from before looks then, or something new.
 STAGES = ["foundation", "walls", "roof"]
 LATER = {
-    "renaissance": {"house": "house_tiled", "grand_house": "grand_house", "print_shop": "print_shop"},
+    "renaissance": {
+        "house": "house_tiled",
+        "grand_house": "grand_house",
+        "print_shop": "print_shop",
+        "school": "school",
+        "market_hall": "market_hall",
+    },
 }
 
 
