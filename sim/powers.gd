@@ -29,6 +29,23 @@ const WEATHER := {
 	CALM_STORM: [["storm"], "The storm calmed down"],
 }
 
+const PLANT_FOREST := "plant_forest"
+const CARVE_STREAM := "carve_stream"
+
+## Raising and lowering land: up or down, what people tell, and why it couldn't be done.
+const WAYS := {"raise_land": 1, "lower_land": -1}
+const LAND_LINES := {
+	"raise_land": "The god raised the land by %s", "lower_land": "The god lowered the land by %s"
+}
+const NOTHING_TO_CHANGE := {
+	"raise_land": "The land there can't go any higher, or something stands on it.",
+	"lower_land": "The land there can't go any lower, or something stands on it.",
+}
+
+## Below this share of what he asked for, the answer says that hardly anything moved.
+const A_LITTLE := 0.33
+const ONLY_A_LITTLE := " Only a little of the land could move: the rest is in use or at its limit."
+
 const OMEN := "omen"
 const DREAM := "dream"
 
@@ -81,6 +98,8 @@ func describe() -> Array:
 				about["asks"] = kind["asks"]
 			if "on" in kind:
 				about["on"] = kind["on"]
+			if "reach" in kind:
+				about["reach"] = kind["reach"]
 			if "gives" in kind:
 				about["count"] = int(kind["gives"].values()[0])
 			return about
@@ -108,7 +127,37 @@ func _on_spot(kind: Dictionary, wish: Dictionary, world: RefCounted) -> Dictiona
 	if "at" not in wish:
 		return _no("It needs a spot.")
 	var at := Vector2(wish["at"]["x"], wish["at"]["z"])
-	return _give(kind, at, int(wish.get("count", 0)), world)
+	if "gives" in kind:
+		return _give(kind, at, int(wish.get("count", 0)), world)
+	if at.length() > world.island_radius:
+		return _no("That's the sea.")
+	return _change_land(kind["does"], at.snappedf(0.125), world)
+
+
+func _change_land(does: String, at: Vector2, world: RefCounted) -> Dictionary:
+	var near := _place_near(at, world)
+	var where := Wording.place(near.id, world)
+	if does == PLANT_FOREST:
+		var forest: Place = world.terraform.plant_forest(at, world)
+		if forest == null:
+			return _no("There's no room for a forest. It needs a wide free spot.")
+		world.favor.helped(1.0, "", at, world)
+		var planted := "The god planted a forest by %s" % where
+		_tell("god_land", planted, at, [], [], forest, world)
+		return _yes("%s." % planted)
+	if does == CARVE_STREAM:
+		var why_not: String = world.terraform.carve(at, world)
+		if not why_not.is_empty():
+			return _no(why_not)
+		var carved := "The god made a stream spring up by %s" % where
+		_tell("god_land", carved, at, [], [], near, world)
+		return _yes("%s. It runs down to the sea." % carved)
+	var share: float = world.terraform.shape(at, WAYS[does], world)
+	if share == 0.0:
+		return _no(NOTHING_TO_CHANGE[does])
+	var line: String = LAND_LINES[does] % where
+	_tell("god_land", line, at, [], [], near, world)
+	return _yes("%s.%s" % [line, ONLY_A_LITTLE if share < A_LITTLE else ""])
 
 
 func _on_villager(kind: Dictionary, wish: Dictionary, world: RefCounted) -> Dictionary:
@@ -243,6 +292,8 @@ func _heal(villager: Villager, world: RefCounted) -> Dictionary:
 	var name := villager.name.get_slice(" ", 0)
 	if maxi(maxi(villager.sick_until, villager.injured_until), villager.ill_until) == 0:
 		return _no("%s is well already." % name)
+	if world.farewells.is_final(villager):
+		return _no("%s is at peace, and it's their time." % name)
 	if villager.sick_until > 0:
 		world.sickness.get_well(villager, world)
 	villager.injured_until = 0

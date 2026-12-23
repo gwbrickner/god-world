@@ -6,6 +6,7 @@ extends Node3D
 const Flock := preload("res://client/look/flock.gd")
 const Footprints := preload("res://client/look/footprints.gd")
 const Hills := preload("res://client/hills.gd")
+const Inland := preload("res://client/inland.gd")
 const ModelLibrary := preload("res://client/model_library.gd")
 const Plants := preload("res://client/plants.gd")
 const SmallLife := preload("res://client/look/small_life.gd")
@@ -22,6 +23,11 @@ const LIGHTS_APART := 18.0
 const MOST_DRIFTS := 12
 const MOST_LIGHTS := 9
 const IN_A_DRIFT := 3
+## Fish, how far out from the island's edge, and how deep it is that far around them.
+const FISH := 5
+const FISH_OUT := 9.0
+const SHORE_ROOM := 3.6
+const FISH_DEPTH := 0.3
 const FLOCKS := 2
 const BIRDS := 5
 const PLACES := 4
@@ -34,7 +40,6 @@ const TRIES := 200
 ## How often birds look around, in seconds.
 const EVERY := 0.25
 
-const SLOW: Array[String] = ["normal", "idle"]
 const SNOW_FROM := 0.5
 const MUD_FROM := 0.3
 const WORN_FROM := 0.35
@@ -43,6 +48,7 @@ const SAND_SOFT := 0.7
 const ON_FLOOR := 0.06
 
 var water: Water
+var inland: Inland
 var prints := Footprints.new()
 var life: SmallLife
 var flocks: Array[Flock] = []
@@ -75,6 +81,8 @@ func _init(hills: Hills) -> void:
 	_sea.position.y = Hills.SEA_LEVEL - SEA_DEPTH / 2.0
 	_sea.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_sea)
+	inland = Inland.new(hills)
+	add_child(inland)
 	prints.slope = _slope
 	add_child(prints)
 
@@ -83,6 +91,7 @@ func use_library(library: ModelLibrary) -> void:
 	_library = library
 	water = Water.new(library.materials().palette)
 	_sea.material_override = water.sea()
+	inland.use_library(library, water)
 	for node: Node in _nodes + _rings + flocks:
 		node.queue_free()
 	_nodes.clear()
@@ -96,16 +105,14 @@ func use_library(library: ModelLibrary) -> void:
 func show_light(look: Dictionary, toward_sun: Vector3) -> void:
 	water.recolor()
 	var clear: float = (1.0 - look["overcast"]) * (1.0 - look["stars"])
-	water.shine(toward_sun, clear * _library.materials().strength("water"))
+	var glitter: float = clear * _library.materials().strength("water")
+	water.shine(toward_sun, glitter)
+	inland.show_light(glitter)
 
 
-## The ground has another shape.
-func follow_coast() -> void:
-	if _hills.is_flat():
-		return
-	var heights := _hills.picture()
-	var picture := ImageTexture.create_from_image(heights)
-	water.follow(picture, heights.get_width(), _hills.reach())
+## The picture of the heights, with its points to a side and its width in metres.
+func follow_coast(heights: Texture2D, points: int, wide: float) -> void:
+	water.follow(heights, points, wide)
 
 
 ## Rings around the posts of every place that stands in the sea: [kind, where it is].
@@ -149,7 +156,10 @@ func settle(plants: Plants) -> void:
 	for spot: Vector2 in plants.high_grass():
 		if lights.size() < roundi(MOST_LIGHTS * share) and _is_apart(spot, lights, LIGHTS_APART):
 			lights.append(spot)
-	var now := [drifts, lights, _hills.version]
+	var places := drifts.map(_on_ground)
+	var glows := lights.map(func(at: Vector2) -> Array[Vector3]: return _on_ground([at]))
+	var fish := _sea_spots(roundi(FISH * share))
+	var now := [places, glows, [fish]]
 	if now == _places:
 		return
 	_places = now
@@ -159,12 +169,24 @@ func settle(plants: Plants) -> void:
 	var before := life.shares
 	life = SmallLife.new(_library.model_set(), _library.materials().palette)
 	life.shares = before
-	for i in drifts.size():
-		_nodes.append(life.butterflies(_on_ground(drifts[i]), i + 1))
-	for i in lights.size():
-		_nodes.append(life.fireflies(_on_ground([lights[i]]), i + 1))
+	for i in places.size():
+		_nodes.append(life.butterflies(places[i], i + 1))
+		_nodes.append(life.bees(places[i], i + 1))
+	for i in glows.size():
+		_nodes.append(life.fireflies(glows[i], i + 1))
+	if not fish.is_empty():
+		_nodes.append(life.fish(fish))
 	for node in _nodes:
 		add_child(node)
+
+
+## Whether any small life has its place there.
+func is_at(area: Rect2) -> bool:
+	for kind: Array in _places:
+		for spots: Array in kind:
+			if spots.any(func(at: Vector3) -> bool: return area.has_point(Vector2(at.x, at.z))):
+				return true
+	return false
 
 
 ## Once a frame. `people` is where everybody is who can be seen, by villager id, and `sizes`
@@ -172,13 +194,15 @@ func settle(plants: Plants) -> void:
 func go(
 	delta: float, model: ViewModel, look: Dictionary, people: Dictionary, sizes: Dictionary
 ) -> void:
-	var is_fast: bool = model.speed.get("mode", "normal") not in SLOW
+	var is_fast := model.is_fast()
 	var weather: String = model.weather.get("kind", "clear")
 	if weather == "drought":
 		weather = "clear"  # it's a clear sky over dry ground
 	var season: String = model.date()["season"]
 	var out := SmallLife.who(season, model.hour() * 60.0, weather, is_fast)
 	life.show(out, delta)
+	inland.go(delta, model)
+	inland.wade(people, sizes)
 	_wait -= delta
 	if _wait <= 0.0:
 		_wait = EVERY
@@ -214,7 +238,7 @@ func _leave_prints(
 ## How deep a foot sinks in there, from 0 to 1.
 func _softness(at: Vector3, is_snow: bool, stands: float, model: ViewModel) -> float:
 	var ground := _hills.height_at(at.x, at.z)
-	if at.y > ground + ON_FLOOR:
+	if at.y > ground + ON_FLOOR or _hills.is_wet(Vector2(at.x, at.z)):
 		return 0.0
 	if is_snow:
 		return 1.0
@@ -223,6 +247,22 @@ func _softness(at: Vector3, is_snow: bool, stands: float, model: ViewModel) -> f
 	if stands > MUD_FROM and model.worn.at(Vector2(at.x, at.z)) > WORN_FROM:
 		return stands
 	return 0.0
+
+
+## Spots all around the island where the sea is deep enough on every side for a fish to jump.
+func _sea_spots(number: int) -> Array[Vector3]:
+	var found: Array[Vector3] = []
+	if _hills.is_flat():
+		return found
+	for i in number:
+		var way := Vector2.from_angle(TAU * (i + 0.3) / number)
+		var out := way * (_hills.radius() + FISH_OUT)
+		var is_deep := func(turn: int) -> bool:
+			var at := out + Vector2.from_angle(TAU * turn / 8.0) * SHORE_ROOM
+			return _hills.height_at(at.x, at.y) < Hills.SEA_LEVEL - FISH_DEPTH
+		if range(8).all(is_deep):
+			found.append(Vector3(out.x, Hills.SEA_LEVEL, out.y))
+	return found
 
 
 func _add_flocks() -> void:
@@ -260,6 +300,8 @@ func _fits(places: Array[Vector3]) -> bool:
 
 
 func _is_open(at: Vector2) -> bool:
+	if _hills.off_stream(at) < ROOM or _hills.is_wet(at):
+		return false
 	return not _built.any(func(area: Rect2) -> bool: return area.grow(ROOM).has_point(at))
 
 

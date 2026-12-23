@@ -27,8 +27,10 @@ const HOUSE_ARG := "--house="
 const VILLAGE_ARG := "--village"
 ## A small village round its well, in place of the house and its yard.
 const SMALL_ARG := "--small-village"
-## A big day in the small village: `--day=wedding`, `festival` or `funeral`. Its picture has the
-## same name: `--day=festival --shots=festival`. `--day=gifts` is what the god sends.
+## A big day in the small village: `--day=wedding`, `small_wedding`, `festival` or `funeral`. Its
+## picture has the same name: `--day=festival --shots=festival`. `--day=gifts` is what the god
+## sends, and `--day=after` the days after a wedding. `--day=farewell` is somebody old on their last
+## evening, and with `--shots=farewell_page` every moment of it on one page.
 const DAY_ARG := "--day="
 const GIFTS := "res://gifts.json"
 ## Makes the ground round the well roll, to see that everything still stands on it.
@@ -55,8 +57,15 @@ const VIEWS := {
 	"small_village": [Vector3(-8.5, 11.5, 22.5), Vector3(0.2, 0.9, -3.6), 43.0],
 	"small_village_people": [Vector3(-3.2, 4.4, 14.2), Vector3(0.9, 0.9, 0.6), 44.0],
 	"wedding": [Vector3(2.0, 3.3, 11.6), Vector3(-0.05, 1.15, 3.6), 40.0],
+	"small_wedding": [Vector3(1.9, 2.7, 9.6), Vector3(-0.05, 1.1, 3.2), 40.0],
+	"after": [Vector3(-10.5, 10.5, 15.5), Vector3(-1.6, 1.0, -4.4), 47.0],
+	"garland": [Vector3(-5.2, 1.75, -2.2), Vector3(-6.0, 1.15, -6.6), 34.0],
 	"gifts": [Vector3(-2.6, 3.3, 11.4), Vector3(0.35, 1.25, 3.4), 36.0],
 	"festival": [Vector3(-5.6, 6.6, 15.4), Vector3(0.1, 0.9, 0.2), 45.0],
+	"stars": [Vector3(1.5, 1.4, 11.5), Vector3(0.4, 5.6, 0.0), 58.0],
+	"stars_pointed": [Vector3(1.5, 1.4, 11.5), Vector3(0.4, 5.6, 0.0), 58.0],
+	"farewell": [Vector3(-9.3, 1.45, 15.6), Vector3(-9.7, 1.0, 11.4), 40.0],
+	"farewell_up": [Vector3(-9.2, 1.5, 17.4), Vector3(-9.0, 4.3, 11.2), 66.0],
 	"funeral": [Vector3(-7.7, 2.0, 7.7), Vector3(-9.25, 0.62, 12.2), 42.0],
 }
 
@@ -234,6 +243,9 @@ var _small := false
 var _evening := false
 var _village := false
 var _day := ""
+var _farewell: FarewellShow
+var _remembered: Remembered
+var _name_tag: Label
 var _rolling := false
 var _camera := Camera3D.new()
 var _noise := FastNoiseLite.new()
@@ -261,6 +273,7 @@ func _ready() -> void:
 	_add_cover()
 	add_child(_fall)
 	add_child(_mood)
+	_mood.lightning.let(true)
 	_mood.changed.connect(_on_mood_changed)
 	var look := _argument(LOOK_ARG, "summer,clear,noon").split(",")
 	_mood.change(look[0], look[1], look[2], true)
@@ -352,6 +365,8 @@ func _on_mood_changed(now: Dictionary) -> void:
 		_dressed_for = _mood.season + _mood.weather
 		_villagers.map(_dress)
 	_fall.show_look(now, _palette)
+	if _remembered:
+		_remembered.set_night(now["stars"])
 	_sign.text = "%s, %s, %s" % [_mood.season, _mood.weather, _mood.time]
 
 
@@ -359,6 +374,8 @@ func _show_view(view: String) -> void:
 	_camera.look_at_from_position(VIEWS[view][0], VIEWS[view][1])
 	_camera.fov = VIEWS[view][2]
 	_camera.far = 900.0
+	if _remembered:
+		_point_at_a_star("pointed" in view)
 
 
 ## Level round the house, rolling farther out, then two rings of hills.
@@ -528,7 +545,7 @@ func _taken(at: Vector2) -> bool:
 
 func _add_small_village() -> void:
 	_marks = GroundMap.new(Vector2.ZERO, 64.0)
-	_add_house("well", Vector2.ZERO, 15.0)
+	var well := _add_house("well", Vector2.ZERO, 15.0)
 	_marks.circle(Vector2.ZERO, 1.7, 4.2)
 	var made: Array[Node3D] = []
 	for thing: Array in SmallVillage.BUILDINGS:
@@ -559,7 +576,13 @@ func _add_small_village() -> void:
 		_add_lamp(light + Vector3(0.0, 1.1, 0.0), 8.5, 0.62)
 	if _day == "gifts":
 		_add_gifts()
-	elif _day:
+	if _day in ["wedding", "small_wedding", "after"]:
+		_add_flags(well, made)
+	if _day == "stars":
+		_add_stars()
+	elif _day == "farewell":
+		_add_farewell()
+	elif _day not in ["", "gifts", "after"]:
 		_add_day()
 	else:
 		for person: Array in SmallVillage.evening() if _evening else SmallVillage.PEOPLE:
@@ -577,6 +600,54 @@ func _add_small_village() -> void:
 			_place(spot[0], at, spot[3], spot[2])
 
 
+## A village that has lived for a long time, and those it remembers.
+func _add_stars() -> void:
+	_remembered = Remembered.new(_palette)
+	add_child(_remembered)
+	_remembered.set_night(1.0 if _mood.time == "night" else 0.0)
+	_name_tag = Label.new()
+	_name_tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_name_tag.add_theme_font_size_override("font_size", 24)
+	_name_tag.add_theme_constant_override("outline_size", 8)
+	_name_tag.add_theme_color_override("font_outline_color", _palette.color("eyes"))
+	_camera.add_child(_name_tag)
+	var trades := Remembered.TRADES.keys() + ["", ""]
+	var dead := []
+	for i in 44:
+		var one := {"id": "villager_%d" % i, "trade": trades[i * 5 % trades.size()], "age": 60}
+		if i % 9 == 4:
+			one["age"] = 8
+		if i % 3 == 1:
+			one["partner"] = "villager_%d" % (i - 1)
+		one["is_their_day"] = i == 39
+		dead.append(one)
+	if _day == "farewell":
+		dead.append(FarewellShow.star(_remembered))
+	_remembered.show_dead(dead)
+
+
+## An old man on a bench by himself, and two who come by and see it.
+func _add_farewell() -> void:
+	_place("bench", GRAVE, -14.0)
+	_add_stars()
+	_farewell = FarewellShow.new(_people, _palette, _camera, _remembered)
+	add_child(_farewell)
+	_farewell.position = Vector3(GRAVE.x, _height_at(GRAVE), GRAVE.y)
+
+
+## As the app would do it: the lines of the group under the mouse, and the name below it.
+func _point_at_a_star(is_pointing: bool) -> void:
+	var whose := _remembered.at(_camera, Vector2(487.0, 320.0)) if is_pointing else ""
+	_remembered.point_at(whose)
+	_name_tag.visible = whose != ""
+	if whose:
+		_name_tag.text = "Hanne Fenn, farmer\nspring of year 1 to autumn of year 62"
+		_name_tag.reset_size()
+		_name_tag.position = (
+			_remembered.under(_camera, whose) - Vector2(_name_tag.size.x / 2.0, 0.0)
+		)
+
+
 ## Everyone in the village at a wedding, a festival or a funeral.
 func _add_day() -> void:
 	var days := BigDays.new(_models)
@@ -584,7 +655,6 @@ func _add_day() -> void:
 	var turn := GRAVE_TURN if _day == "funeral" else 0.0
 	var middle := Vector3(at.x, _height_at(at), at.y)
 	if _day == "funeral":
-		_place("grave", at, turn)
 		_marks.circle(at, 0.9, 1.7)
 	var feast := days.put_up(self, _day, middle, _ground_at, turn)
 	for one: Dictionary in days.data[_day]["people"]:
@@ -598,6 +668,18 @@ func _add_day() -> void:
 			_add_person(one["who"], Vector2(there.x, there.z), 0.0, one["turn"] + turn)
 	for lamp: Array in days.data[_day].get("lamps", []):
 		_add_lamp(feast.transform * Vector3(lamp[0], lamp[2], lamp[1]), 7.0, 0.7)
+
+
+## Flags from house to house, and the garlands of couples who've been married for a while.
+func _add_flags(well: Node3D, made: Array[Node3D]) -> void:
+	var in_the_way: Array[AABB] = []
+	for thing: Node3D in made:
+		in_the_way.append(thing.global_transform * ModelSet.box(thing))
+	var flags := WeddingFlags.new(_models, well, made, in_the_way, _ground_at, ["blue", "yellow"])
+	add_child(flags)
+	flags.show_share(1.0)
+	for i in SmallVillage.MARRIED.size():
+		WeddingFlags.garland(_models, made[SmallVillage.MARRIED[i][0]], SmallVillage.MARRIED[i][1])
 
 
 ## Gifts from the god by the well: one open, one just down, one still in the air, and people who
@@ -825,6 +907,13 @@ func _take_shots(wanted: PackedStringArray) -> void:
 		var named := view + ("_%s_%s" % [_mood.season, _mood.time] if _evening else "")
 		_save(viewport.get_texture().get_image(), named)
 		await _time(viewport, view)
+	if "farewell_page" in wanted:
+		var pictures: Array[Image] = []
+		for moment: Array in FarewellShow.MOMENTS:
+			await _shoot(moment[0], "summer,clear," + moment[2])
+			await _farewell.show_at(moment[1])
+			pictures.append(viewport.get_texture().get_image())
+		_save(FarewellShow.page(pictures, SHOT_SIZE / 2), "farewell")
 	for sheet: String in SHEETS:
 		if sheet not in wanted:
 			continue

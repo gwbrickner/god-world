@@ -4,6 +4,9 @@ extends SceneTree
 ##
 ##   godot --headless --path sim -s <this file> -- <game years> '<changes to the config>'
 ##       [<any word, for other luck> [<villagers, 15 without it> [<days of food> [<fields>]]]]
+## With the word `life` at the very end, they get older, die of old age, marry and have children as
+## in the real config, with matchmaker.gd choosing in place of the model.
+## Then the first year also has a DAY line for each day (day_book.gd).
 ## With days of food to start with, they also have fields, as if they had been here for a while.
 ##
 ## The last line starts with DATA and has the result as JSON, for infra/phase75_check.py.
@@ -28,6 +31,9 @@ var _happened: Dictionary[String, int] = {}  # kind of happening -> how often
 
 func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
+	var lives := args[args.size() - 1] == "life"
+	if lives:
+		args.resize(args.size() - 1)
 	var years := args[0].to_float()
 	var changes: Dictionary = JSON.parse_string(args[1]) if args.size() > 1 else {}
 	# Loaded here because it isn't part of the project folder.
@@ -35,7 +41,8 @@ func _initialize() -> void:
 	var village: RefCounted = load(here.path_join("big_village.gd")).new(
 		changes,
 		args[2] if args.size() > 2 else "big village",
-		args[3].to_int() if args.size() > 3 else 15
+		args[3].to_int() if args.size() > 3 else 15,
+		lives
 	)
 	var world: RefCounted = village.world
 	_at_first = world.entities_of("villager").size()
@@ -57,7 +64,11 @@ func _initialize() -> void:
 	)
 	var books: RefCounted = load(here.path_join("food_books.gd")).new(village.config)
 	books.take_over(world)
+	if lives:
+		books.day_book = load(here.path_join("day_book.gd")).new()
 	var society: RefCounted = load(here.path_join("society.gd")).new(world)
+	var matchmaker: RefCounted = load(here.path_join("matchmaker.gd")).new()
+	var life: RefCounted = load(here.path_join("life_books.gd")).new(world)
 	var food := []
 	var was_outbreak := false
 	var most_tired := 0.0
@@ -69,10 +80,16 @@ func _initialize() -> void:
 		var before := Time.get_ticks_usec()
 		world.step()
 		stepping += Time.get_ticks_usec() - before
+		if lives:
+			books.day_book.step(world)
 		if world.calendar.minute_of_day(world.tick) != 0:
 			continue
 		village.hold_ages()
 		books.end_day(world)
+		life.end_day(world, DAYS_PER_YEAR)
+		if lives:
+			books.day_book.end_day(world)
+			matchmaker.morning(world)
 		if world.calendar.days_elapsed(world.tick) % DAYS_PER_SEASON == 0:
 			var people: int = world.entities_of("villager").size()
 			_size.append([people, world.farming.fields(world).size()])
@@ -138,6 +155,7 @@ func _initialize() -> void:
 		if books.years[i].size() > 0:
 			print("  food, year %d: %s" % [i + 1, JSON.stringify(books.years[i])])
 	society.report(world)
+	life.report()
 	var data := {
 		"seed": world.world_id,
 		"years": years,
@@ -151,11 +169,24 @@ func _initialize() -> void:
 		"wealth": _wealth,
 		"born_into_debt": _born_into_debt,
 		"happened": _happened,
+		"life": life.years,
+		"first_days": life.first_days,
+		"open_farewells": world.farewells.save_state(),
+		"longest_ill": _longest_ill(world),
 		"animals": _animals(world),
 		"ms_per_tick": snappedf(stepping / 1000.0 / world.tick, 0.001),
 	}
 	print("DATA %s" % JSON.stringify(data))
 	quit()
+
+
+## For how many minutes the one who's been ill the longest should have been well or gone.
+static func _longest_ill(world: RefCounted) -> int:
+	var longest := 0
+	for villager: RefCounted in world.entities_of("villager"):
+		if villager.ill_until > 0:
+			longest = maxi(longest, world.tick - villager.ill_until)
+	return longest
 
 
 static func _most_wealth(world: RefCounted) -> float:

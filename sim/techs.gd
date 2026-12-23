@@ -32,6 +32,8 @@ static var _techs: Dictionary = {}
 var known: Dictionary[String, int] = {}
 ## id -> points so far, for techs that aren't known yet.
 var progress: Dictionary[String, float] = {}
+## id -> the season in which a scholar last had an idea about it.
+var idea_seasons: Dictionary = {}
 
 var _rules: Dictionary
 ## What was done this hour: job or action id -> family -> minutes.
@@ -156,18 +158,43 @@ func add_points(id: String, points: float, world: RefCounted) -> void:
 		_learn(id, world)
 
 
-## For each scholar's thought: `scholar_points` to a tech they can learn now. Until ideas are
-## matched to techs (#311), to the one closest to done, the first by id if it's a tie.
-func add_scholar_points(world: RefCounted, id := "") -> void:
-	var can := learnable()
-	if can.is_empty():
-		return
-	if id.is_empty() or id not in can:
-		id = can[0]
-		for other: String in can:
-			if _share_done(other) > _share_done(id):
-				id = other
-	add_points(id, _rules["scholar_points"], world)
+## What they can learn now, closest to done first and then by id.
+func closest() -> Array:
+	var ids := learnable()
+	ids.sort_custom(
+		func(a: String, b: String) -> bool:
+			var ahead := _share_done(a) - _share_done(b)
+			return a < b if ahead == 0.0 else ahead > 0.0
+	)
+	return ids
+
+
+## Whether a scholar's idea about this one counts (#311): one a season for each, so that the
+## board still gets some.
+func takes_idea(id: String, world: RefCounted) -> bool:
+	if id.is_empty() or knows(id):
+		return false
+	return idea_seasons.get(id, -1) != world.calendar.seasons_elapsed(world.tick)
+
+
+## The one itself if they can learn it now, or else what they need for it first.
+func first_missing(id: String) -> String:
+	for other: String in tech(id)["requires"]:
+		if not knows(other):
+			return first_missing(other)
+	return id
+
+
+func add_idea(id: String, world: RefCounted) -> void:
+	idea_seasons[id] = world.calendar.seasons_elapsed(world.tick)
+	add_points(first_missing(id), _rules["idea_points"], world)
+
+
+## For every other thought of a scholar: `scholar_points` to the one closest to done.
+func add_scholar_points(world: RefCounted) -> void:
+	var can := closest()
+	if not can.is_empty():
+		add_points(can[0], _rules["scholar_points"], world)
 
 
 func _share_done(id: String) -> float:

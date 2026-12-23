@@ -23,6 +23,7 @@ const THINGS := {
 	"plant": [["vegetables", Vector2(0.0, 0.0), 0.0, []]],
 	"harvest": [["vegetables", Vector2(0.0, 0.0), 0.0, []]],
 	"sit": [["bench", Vector2(0.0, 0.0), 0.0, []]],
+	"drift_off": [["bench", Vector2(0.0, 0.0), 0.0, []]],
 	"eat": [["bench", Vector2(0.0, 0.0), 0.0, []]],
 	"mourn": [["grave", Vector2(0.0, 0.0), 180.0, []]],
 	"fetch_water": [["well", Vector2(0.0, 0.0), 180.0, []]],
@@ -39,7 +40,7 @@ const FRIENDS := {
 	],
 	"lead_animal": [["sheep", Vector2(-0.2, -1.05), 0.0, "walk"]],
 }
-const SEATS := {"sit": 0.42, "eat": 0.42, "row": 0.467}
+const SEATS := {"sit": 0.42, "drift_off": 0.42, "eat": 0.42, "row": 0.467}
 ## What's big stands farther in front, turned so that it doesn't hide who's at it.
 const BIG := {"fetch_water": 75.0, "row": 0.0}
 const FORWARD := 1.0
@@ -127,6 +128,7 @@ func _ready() -> void:
 		_check()
 		AnimalChecks.new(_animals).run(self)
 		GestureChecks.new(_people).run(self, BODIES)
+		StanceChecks.new(_people).run(self)
 		print("moves: ready")
 	elif SHOTS_ARG in OS.get_cmdline_user_args():
 		_take()
@@ -351,6 +353,30 @@ func _check_fire() -> void:
 	model.free()
 
 
+## Trees that grow begin as nothing, only ever get bigger, and are whole at the end.
+func _check_growing() -> void:
+	var wood := Node3D.new()
+	add_child(wood)
+	var plants: Array[Node3D] = []
+	for i in 6:
+		plants.append(_models.place(wood, "tree" if i % 2 else "bush", Vector3(i * 2.0, 0.0, 0.0)))
+	var growing := Growing.new(_palette, plants)
+	wood.add_child(growing)
+	var before := {}
+	for step in ceili(Growing.SECONDS / 0.1) + 1:
+		for mesh in wood.find_children("*", "MeshInstance3D", true, false) as Array[Node]:
+			var grown: float = mesh.get_instance_shader_parameter("grown")
+			if grown < before.get(mesh, 0.0) or (step == 0 and grown > 0.0):
+				push_error("a tree has to grow from nothing, and never shrinks")
+			before[mesh] = grown
+		growing._process(0.1)
+	if before.values().any(func(grown: float) -> bool: return grown < 1.0):
+		push_error("a tree isn't whole at the end")
+	if not growing.is_queued_for_deletion():
+		push_error("growing has to end")
+	wood.free()
+
+
 ## A gift ends up where it was put, and nothing is left of the light and the dust.
 func _check_gifts() -> void:
 	for kind: String in ["gift_crate", "gift_sack", "gift_bundle"]:
@@ -367,6 +393,7 @@ func _check_gifts() -> void:
 		if not gift.transform.is_equal_approx(stands) or not landing.is_queued_for_deletion():
 			push_error("%s isn't still where it was put" % kind)
 		gift.free()
+	_check_growing()
 	var blessing := Blessing.new(_palette, Vector3(0.7, 1.2, 0.7))
 	add_child(blessing)
 	blessing._process(Blessing.SECONDS + 0.1)
@@ -449,8 +476,8 @@ func _check_slopes(model: Node3D, body: String) -> void:
 		_people.moves.stand_on(model, grounds[on])
 		for doing: String in _people.moves.data:
 			var move: Dictionary = _people.moves.data[doing]
-			# Nobody kneels across a step: a bed or a sick person is on one level.
-			var kneels: bool = on == "a step" and doing in ["plant", "tend"]
+			# Nobody kneels across a step: a bed, a sick person or a shore is on one level.
+			var kneels: bool = on == "a step" and doing in ["plant", "tend", "watch_boats"]
 			if kneels or not move.get("stands", true):
 				continue
 			_people.moves.play(model, doing, body)

@@ -37,8 +37,10 @@ var food_today := {CROPS: 0, WILD: 0, LOST: 0}
 ## Whether this world got the stock that worlds start with.
 var has_starting_stock := false
 
+## And what that is: place id -> item -> how many. A world that starts another way has its own.
+var starting_stock: Dictionary
+
 var _reservation_minutes := 0
-var _starting_stock: Dictionary
 var _spoil_per_day := 0.0
 var _targets: Dictionary
 
@@ -46,7 +48,7 @@ var _targets: Dictionary
 ## Takes the parsed content/config/world.json.
 func _init(config: Dictionary) -> void:
 	_reservation_minutes = int(config["reservation_minutes"])
-	_starting_stock = config["starting_stock"]
+	starting_stock = config["starting_stock"]
 	_spoil_per_day = config["economy"]["spoil_per_day"]
 	_targets = config["economy"]["stock_targets"]
 
@@ -69,14 +71,14 @@ func add_starting_stock(world: RefCounted) -> void:
 	if has_starting_stock:
 		return
 	has_starting_stock = true
-	for place_id: String in _starting_stock:
+	for place_id: String in starting_stock:
 		var place := world.entities.get(place_id) as Place
 		if place == null or not place.is_store:
 			push_error("stores: no store called %s for the starting stock" % place_id)
 			continue
-		for item: String in _starting_stock[place_id]:
-			_change(place.stock, item, int(_starting_stock[place_id][item]))
-			_change(made, item, int(_starting_stock[place_id][item]))
+		for item: String in starting_stock[place_id]:
+			_change(place.stock, item, int(starting_stock[place_id][item]))
+			_change(made, item, int(starting_stock[place_id][item]))
 
 
 ## Once a game day, at midnight, some of the food in each store spoils. That counts

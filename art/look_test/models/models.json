@@ -73,12 +73,61 @@
       "cold"
     ]
   },
+  "campfire": {
+    "kind": "place",
+    "size": [
+      6,
+      6
+    ],
+    "spots": [
+      "work",
+      "seat",
+      "seat_8",
+      "light",
+      "smoke"
+    ],
+    "parts": [
+      "stones"
+    ],
+    "states": [
+      "burning",
+      "glowing",
+      "cold"
+    ]
+  },
+  "well_marks": {
+    "kind": "prop",
+    "parts": [
+      "birth",
+      "wedding"
+    ]
+  },
   "well": {
     "kind": "place",
     "content": "places/well",
+    "parts": [
+      "body",
+      "rim"
+    ],
     "spots": [
       "work",
-      "light"
+      "light",
+      "groove",
+      "mark"
+    ]
+  },
+  "waterhole": {
+    "kind": "place",
+    "size": [
+      2,
+      2
+    ],
+    "spots": [
+      "work"
+    ],
+    "parts": [
+      "shaft",
+      "rim"
     ]
   },
   "field": {
@@ -461,6 +510,9 @@
       3
     ]
   },
+  "fresh_grave": {
+    "kind": "prop"
+  },
   "monument": {
     "kind": "place",
     "size": [
@@ -540,17 +592,23 @@
   "wreck": {
     "kind": "land",
     "size": [
-      10,
-      7
+      11,
+      9
     ],
     "spots": [
-      "work"
+      "work",
+      "sleep",
+      "sleep_8",
+      "light"
     ],
     "parts": [
-      "hull",
-      "mast",
-      "sail",
-      "planks"
+      "bones",
+      "goods"
+    ],
+    "states": [
+      "full",
+      "half",
+      "low"
     ]
   },
   "boat": {
@@ -667,8 +725,41 @@
   "garland": {
     "kind": "prop"
   },
+  "door_garland": {
+    "kind": "prop",
+    "parts": [
+      "year_0",
+      "year_1",
+      "year_2",
+      "year_3",
+      "year_4",
+      "year_5",
+      "year_6",
+      "year_7",
+      "year_8",
+      "year_9",
+      "year_10"
+    ],
+    "hangs": true
+  },
   "string": {
     "kind": "prop"
+  },
+  "lantern_boat": {
+    "kind": "prop",
+    "spots": [
+      "light"
+    ],
+    "parts": [
+      "boat",
+      "light"
+    ],
+    "states": [
+      "red",
+      "blue",
+      "yellow",
+      "green"
+    ]
   },
   "paper_lantern": {
     "kind": "prop",
@@ -874,6 +965,12 @@
   "butterfly": {
     "kind": "cover"
   },
+  "bee": {
+    "kind": "cover"
+  },
+  "fish_jumping": {
+    "kind": "cover"
+  },
   "sparrow": {
     "kind": "cover"
   },
@@ -886,10 +983,89 @@
   "leaf_drift": {
     "kind": "cover"
   },
+  "reeds": {
+    "kind": "cover"
+  },
+  "brook_stones": {
+    "kind": "cover"
+  },
   "fallen_branch": {
     "kind": "cover"
   },
   "toadstools": {
     "kind": "cover"
+  },
+  "house_tiled": {
+    "kind": "building",
+    "content": "buildings/house",
+    "spots": [
+      "door",
+      "smoke",
+      "light"
+    ],
+    "parts": [
+      "flowers"
+    ]
+  },
+  "grand_house": {
+    "kind": "landmark",
+    "size": [
+      6,
+      6
+    ],
+    "spots": [
+      "door",
+      "smoke",
+      "light"
+    ],
+    "parts": [
+      "flowers"
+    ]
+  },
+  "school": {
+    "kind": "landmark",
+    "size": [
+      7,
+      6
+    ],
+    "spots": [
+      "door",
+      "seat",
+      "work",
+      "smoke",
+      "light"
+    ],
+    "parts": [
+      "flowers"
+    ]
+  },
+  "market_hall": {
+    "kind": "landmark",
+    "size": [
+      8,
+      6
+    ],
+    "spots": [
+      "work",
+      "light"
+    ],
+    "parts": [
+      "flowers"
+    ]
+  },
+  "print_shop": {
+    "kind": "landmark",
+    "size": [
+      7,
+      5
+    ],
+    "spots": [
+      "work",
+      "smoke",
+      "light"
+    ],
+    "parts": [
+      "flowers"
+    ]
   }
 }

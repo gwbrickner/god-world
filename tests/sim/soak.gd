@@ -3,7 +3,8 @@ extends SceneTree
 ## every game hour, then carries on with the world it just saved and loaded.
 ## That's 240 restarts in a row, so anything a save leaves out shows up. In the
 ## second half, villagers get an order just before every second save, and a plan
-## every morning, some of their talks go well or badly, and they carry goods around.
+## every morning, some of their talks go well or badly, and they carry goods around. All the time,
+## the god changes the land at random (#331).
 ##
 ## Time comes from the server's own clock, fed made-up real seconds, so other
 ## speeds can be soaked the same way.
@@ -24,6 +25,12 @@ const DAYS := 10
 const TICKS := DAYS * 1440
 const TICKS_PER_CHECK := 60
 const DAYS_COUNTED := 3
+
+## Changes of the land: ten a day, and a forest now and then.
+const TICKS_PER_CHANGE := 144
+const LAND := [
+	"raise_land", "lower_land", "raise_land", "lower_land", "plant_forest", "carve_stream"
+]
 
 ## In turn, some with an end time (in ticks from when they're given).
 const ORDERS := [
@@ -67,6 +74,9 @@ var _spoiled := 0
 var _loads := 0
 var _used_before := 0
 
+var _luck := RandomNumberGenerator.new()
+var _changes := {}  # power -> how often it was done
+
 
 func _initialize() -> void:
 	quit(0 if _soak(OS.get_cmdline_user_args()[0]) else 1)
@@ -102,11 +112,14 @@ func _soak(save_dir: String) -> bool:
 			_count_spoiled(world)
 			if world.tick <= DAYS_COUNTED * 1440:
 				_count_minutes(world)
+			var problem := ""
+			if world.tick % TICKS_PER_CHANGE == 7:
+				problem = _change_land(world)
 			if world.tick > TICKS / 2 and world.tick % (2 * TICKS_PER_CHECK) == TICKS_PER_CHECK - 1:
-				var problem := _give_order(world)
-				if not problem.is_empty():
-					_report(world, [problem])
-					return false
+				problem += _give_order(world)
+			if not problem.is_empty():
+				_report(world, [problem])
+				return false
 			if world.tick > TICKS / 2 and world.tick % 1440 == 5:
 				_give_plans(world)
 				_use_board(world)
@@ -136,6 +149,7 @@ func _soak(save_dir: String) -> bool:
 			)
 		)
 		return false
+	print("soak: the land was changed %s" % _changes)
 	print("soak: %d food spoiled, %d loads gathered in free time" % [_spoiled, _loads])
 	var is_finished: bool = (
 		"storehouse_1" in world.entities and world.entities["storehouse_1"].is_built()
@@ -169,6 +183,25 @@ func _give_materials(world: World) -> void:
 	for counts: Dictionary in [world.entities["food_store"].stock, world.stores.made]:
 		for item: String in MATERIALS:
 			counts[item] = counts.get(item, 0) + MATERIALS[item]
+
+
+## Returns a problem when somebody couldn't get to every place afterwards, or "".
+func _change_land(world: World) -> String:
+	_luck.seed = world.tick
+	var power: String = LAND[_luck.randi() % LAND.size()]
+	var out := Vector2.from_angle(_luck.randf() * TAU) * sqrt(_luck.randf()) * world.island_radius
+	var wish := {"power": power, "at": {"x": out.x, "z": out.y}}
+	if not world.powers.use(wish, world)["done"]:
+		return ""
+	_changes[power] = _changes.get(power, 0) + 1
+	if power != "plant_forest":
+		return ""
+	var from: Vector2 = world.spots_at("well")[0]
+	for place: Place in world.entities_of("place"):
+		for spot in world.spots_at(place.id):
+			if world.find_path(from, spot).is_empty():
+				return "nobody gets to %s after a forest was planted" % place.id
+	return ""
 
 
 func _count_talks(world: World) -> void:

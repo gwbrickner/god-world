@@ -62,6 +62,8 @@ const Chronicle := preload("res://chronicle.gd")
 const Cold := preload("res://cold.gd")
 const Courting := preload("res://courting.gd")
 const Entity := preload("res://entity.gd")
+const Families := preload("res://families.gd")
+const Farewells := preload("res://farewells.gd")
 const Farming := preload("res://farming.gd")
 const Favor := preload("res://favor.gd")
 const FoodYear := preload("res://food_year.gd")
@@ -69,6 +71,10 @@ const Households := preload("res://households.gd")
 const PathFinder := preload("res://path_finder.gd")
 const Omens := preload("res://omens.gd")
 const Punishments := preload("res://punishments.gd")
+const LanternBoats := preload("res://lantern_boats.gd")
+const Letters := preload("res://letters.gd")
+const Planting := preload("res://planting.gd")
+const Terraform := preload("res://terraform.gd")
 const Powers := preload("res://powers.gd")
 const Mistakes := preload("res://mistakes.gd")
 const Newcomers := preload("res://newcomers.gd")
@@ -104,6 +110,8 @@ const Diet := preload("res://diet.gd")
 const Tide := preload("res://tide.gd")
 const Tiredness := preload("res://tiredness.gd")
 const Accidents := preload("res://accidents.gd")
+const Shelter := preload("res://shelter.gd")
+const Starts := preload("res://starts.gd")
 const Stores := preload("res://stores.gd")
 const Villager := preload("res://villager.gd")
 const Water := preload("res://water.gd")
@@ -174,6 +182,14 @@ var water: Water
 var powers: Powers
 var omens := Omens.new()
 var punishments: Punishments
+var terraform: Terraform
+var planting: Planting
+var lantern_boats := LanternBoats.new()
+var farewells := Farewells.new()
+
+## Family id -> its number for good, see families.gd.
+var family_numbers: Dictionary[String, int] = {}
+var letters: Letters
 var favor: Favor
 var food_year: FoodYear
 var tiredness: Tiredness
@@ -194,6 +210,9 @@ var walk_speed := 0.0  # meters per tick
 var is_light: bool:
 	get:
 		return _is_light
+
+## How it began: a file in content/starts/. Never changes either.
+var start := Starts.VILLAGE
 
 ## Entity id -> Entity.
 var entities: Dictionary[String, Entity] = {}
@@ -258,6 +277,11 @@ func _init(config: Dictionary) -> void:
 	food_year = FoodYear.new(config)
 	day_started.connect(omens.on_day_started)
 	punishments = Punishments.new(config)
+	terraform = Terraform.new(config)
+	planting = Planting.new(config)
+	letters = Letters.new(config)
+	happened.connect(letters.hear)
+	ground.wade = config["terraform"]["wade"]
 	order_answered.connect(punishments.on_order_answered)
 	favor = Favor.new(config)
 	happened.connect(favor.on_happened)
@@ -295,9 +319,12 @@ func step() -> void:
 	for id in entities:
 		entities[id].step(self)
 	ageing.step(self)
+	farewells.step(self)
+	lantern_boats.step(self)
 	deaths.step(self)
 	courting.step(self)
 	Households.step(self)
+	Shelter.step(self)
 	births.step(self)
 	newcomers.step(self)
 	stores.step(self)
@@ -314,6 +341,9 @@ func step() -> void:
 	favor.step(self)
 	omens.step(self)
 	punishments.step(self)
+	terraform.step(self)
+	planting.step(self)
+	letters.step(self)
 	food_year.step(self)
 	belongings.step(self)
 	debts.step(self)
@@ -474,12 +504,16 @@ func restore(saved: Dictionary) -> String:
 	births.load_rows(saved.get("births", []))
 	stores.load_rows(saved.get("goods", []))
 	stores.has_starting_stock = saved.get("has_starting_stock", false)
+	start = saved.get("start", Starts.VILLAGE)  # new in #385
 	var rows: Array = saved.get("requests", [])
 	requests.load_rows(rows, saved.get("requests_made", rows.size()))
 	chronicle.load_rows(saved.get("chronicle", []))
 	chronicle.load_history(saved.get("history", []))
 	chronicle.load_news(saved.get("news", []))
 	techs.load_rows(saved.get("techs", []))
+	techs.idea_seasons.clear()
+	for id: String in saved.get("tech_ideas", {}):  # new in #311
+		techs.idea_seasons[id] = int(saved["tech_ideas"][id])
 	eras.load_state(saved.get("eras", {}))  # new in #312
 	farming.load_seed(saved.get("seed", {}))  # new in #318
 	reputation.load_state(saved.get("reputation", {}), self)  # new in #338
@@ -498,6 +532,11 @@ func restore(saved: Dictionary) -> String:
 	water.load_state(saved.get("water", {}))  # new in #350
 	powers.load_state(saved.get("powers", {}))  # new in #326
 	omens.load_state(saved.get("omens", {}))  # new in #329
+	farewells.load_state(saved.get("farewells", []))  # new in #533
+	lantern_boats.load_state(saved.get("lantern_boats", {}))  # new in #470
+	letters.load_state(saved.get("letters", {}))  # new in #333
+	planting.load_state(saved.get("planting", {}))  # new in #351
+	terraform.load_state(saved.get("terraform", {}))  # new in #331
 	favor.load_state(saved.get("favor", {}))  # new in #327
 	food_year.load_state(saved.get("food_year", {}))  # new in #351
 	stores.food_today = food_year.today_from(saved.get("food_year", {}))
@@ -511,6 +550,10 @@ func restore(saved: Dictionary) -> String:
 		self_build.stopped[building] = int(saved["self_build_stopped"][building])
 	if saved["entities"].any(_knows_no_looks):  # new in #382
 		Looks.give_all(self)
+	family_numbers.clear()
+	for family: String in saved.get("family_numbers", {}):  # new in #533
+		family_numbers[family] = int(saved["family_numbers"][family])
+	Families.number_all(self)
 	return ""
 
 

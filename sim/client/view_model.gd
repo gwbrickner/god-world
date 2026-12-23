@@ -17,10 +17,19 @@ const MAX_SLIDE_SECONDS := 15.0
 ## The first one may have been on its way when the request was sent.
 const MAX_REQUEST_SNAPSHOTS := 2
 
+const LANDING := "landing"
+
+## The sim calls messages like this that come out of a talk.
+const FROM_CHAT := "chat-"
+
 ## A villager as a capsule standing on the ground, for clicks. Wider than what's
 ## drawn, so they're easy to hit from far away.
 const CLICK_RADIUS := 0.9
 const HEIGHT := 1.7
+
+## A game minute in seconds until it's been measured, and never longer than the second.
+const MINUTE := 5.0
+const LONGEST_MINUTE := 20.0
 const GRAVE_HEIGHT := 0.9
 
 ## In the sim's own words (content/config/world.json).
@@ -45,6 +54,11 @@ class Villager:
 	var trade := ""  # their job's id
 	var health := ""  # what's wrong with them, or "" while they're well
 	var punished := 0  # the highest step of the ladder used on them (#330)
+	var beside := {}  # who matters most to them of those near: {id, how}, or {} (#532)
+	var mourns := false
+	var feels := ""  # `trust` or `fear` of the god, when it's a lot
+	## Family ids, a patch for each generation that had the cloak they wear today. Empty without.
+	var cloak: Array = []
 	var is_inside := false
 	var looks := {}  # as in world_static
 
@@ -62,8 +76,21 @@ class Villager:
 var time_text := ""
 var world_id := ""  # the same world has the same plants
 var island_radius := 0.0
-var places: Array = []  # as in world_static
+var places: Array = []  # as in world_static, without the landings
+## Where a ship once lay. Nothing stands there and nobody can do anything with it, but the beach is
+## still the same (#593).
+var landings: Array = []
 var powers: Array = []  # what the god can do, as in world_static. Older sims have none.
+var blessed := {}  # ids of fields and building sites that are blessed right now -> true
+var dreaming: Array = []  # who dreams what the god sent them right now
+var has_omen := false
+var is_festival := false
+## As in a snapshot, or {} on any other day.
+var lantern_boats := {}
+var wedding := {}
+## Somebody old who says goodbye tonight, from a quarter of an hour before.
+var farewell := {}
+var funeral := {}
 var gifts: Array = []  # of his that still lie about, as in a snapshot
 var visit := 0  # goes up with every welcome
 var stores := {}  # place id -> item -> count, as in a snapshot
@@ -73,6 +100,8 @@ var minute_of_day := -1  # -1 from an older sim
 var era := ""  # the id of the village's era, or "" from an older sim
 var projects: Array = []  # buildings going up, as in a snapshot
 var fields := {}  # place id -> its state, like "ripe"
+var animals: Array = []  # dogs and geese, as in a snapshot
+var cats := {}  # place id of a store -> how many cats live there
 var pens := {}  # place id -> its entry in a snapshot's `pens`
 var homes := {}  # place id -> its entry in a snapshot's `houses`
 var requests: Array = []  # what villagers ask for, as in a snapshot
@@ -101,6 +130,16 @@ var speed := {"mode": "idle", "until_tick": null}
 ## The set_speed this client sent that no snapshot has confirmed yet, or {}.
 var requested_speed := {}
 
+## The talk with one villager, as in chat_state, or {} for none. When it's over it stays until he
+## closes it.
+var chat := {}
+## Villager id -> why a talk with them couldn't begin.
+var chat_refusal := {}
+var can_chat := true  # an older sim can't
+## Lines of his in this talk that he made an order himself, and the ids of those messages.
+var ordered_lines: Array[Dictionary] = []
+var chat_orders: Array[String] = []
+
 ## Command id -> its last command_status: the ones still open, and the ones that
 ## went wrong until they're dismissed.
 var commands: Dictionary[String, Dictionary] = {}
@@ -111,11 +150,15 @@ var answered_commands: Array[String] = []
 ## Everyone who ever lived here, by id, as in the `families` message, and how often it came.
 var people := {}
 var people_version := 0
+## Family id -> its number for good, also when it has died out. {} from an older sim.
+var family_numbers := {}
 
 var hills := Hills.new()
 var worn := Worn.new()
 var graves: Array = []  # as in the `graves` message
 var history: Array = []  # what the village keeps for good, oldest first
+## Whether all of it is there. A long history comes in parts.
+var is_history_whole := false
 var news: Array = []  # the daily news of the last days, oldest first
 
 ## What happened while this viewer was away, until it's closed. "" without any.
@@ -146,15 +189,19 @@ func apply(type: String, body: Dictionary, message_tick: int) -> void:
 			commands.clear()  # the sim sends the open ones again
 			answered_commands.clear()
 			answered_requests.clear()
+			chat = {}  # and the talk, if one is going on
+			chat_refusal = {}
 			visit += 1
 			gifts = []
 			tick = -1  # the first snapshot places everyone without sliding
 			people = {}  # an older server sends none of these
+			family_numbers = {}
 			people_version += 1
 			hills.clear()
 			worn.clear()
 			graves = []
 			history = []
+			is_history_whole = false
 			news = []
 			recap = ""
 		"world_static":
@@ -163,20 +210,27 @@ func apply(type: String, body: Dictionary, message_tick: int) -> void:
 			_apply_snapshot(body, message_tick)
 		"villager_detail":
 			_apply_detail(body)
+		"chat_state":
+			_apply_chat(body)
 		"command_status":
 			_apply_command_status(body)
 		"families":
 			people = {}
 			for person: Dictionary in body["people"]:
 				people[person["id"]] = person
+			family_numbers = body.get("numbers", {})
 			people_version += 1
 		"ground":
-			hills.apply(body, island_radius)
+			hills.apply(body, island_radius, _minute_seconds())
 			worn.apply(body)
 		"graves":
 			graves = body["graves"]
 		"history":
-			history.append_array(body["entries"])
+			# Older parts of a long one come after the newest.
+			var older: bool = body.get("older", false)
+			history = body["entries"] + history if older else history + body["entries"]
+			if older or history.size() == body["entries"].size():
+				is_history_whole = not body.get("more", false)
 		"news":
 			news.append_array(body["entries"])
 		"recap":
@@ -242,6 +296,21 @@ func minutes_per_second() -> float:
 	return _minutes_per_second
 
 
+## Whether days fly by. What goes by real seconds is left out then.
+func is_fast() -> bool:
+	return speed.get("mode", "normal") not in ["normal", "idle"]
+
+
+## How long a game minute takes, in seconds: a hill that grows gets where the last message has
+## it just when the next one comes. 0 when everything goes at once.
+func _minute_seconds() -> float:
+	if is_fast() or tick < 0:
+		return 0.0
+	if _minutes_per_second <= 0.0:
+		return MINUTE
+	return clampf(1.0 / _minutes_per_second, 0.0, LONGEST_MINUTE)
+
+
 func request_speed(body: Dictionary) -> void:
 	requested_speed = body
 	_request_snapshots = 0
@@ -249,10 +318,11 @@ func request_speed(body: Dictionary) -> void:
 
 ## The command to show: a plan waiting for an answer first, then what went wrong,
 ## then what's being thought about. The oldest of each. "" if there are none.
-func shown_command() -> String:
+## Those from a talk are only shown there, with `in_chat`, while it's on the card.
+func shown_command(in_chat := false) -> String:
 	for statuses: Array in [["planned"], ["failed", "carried_out"], ["thinking"]]:
 		for id in commands:
-			if commands[id]["status"] in statuses:
+			if commands[id]["status"] in statuses and _is_from_chat(commands[id]) == in_chat:
 				return id
 	return ""
 
@@ -317,6 +387,28 @@ func grave_on_line(from: Vector3, direction: Vector3, length := 1000.0) -> Dicti
 	return hit
 
 
+## Only whoever asked hears that a talk couldn't begin, and another may be going on.
+func _apply_chat(body: Dictionary) -> void:
+	if body["villager_id"].is_empty():
+		return  # about a talk that's over
+	var partner: String = "" if "ended" in chat else chat.get("villager_id", "")
+	if "ended" in body and body["lines"].is_empty() and body["villager_id"] != partner:
+		chat_refusal = {body["villager_id"]: body["ended"]}
+		return
+	if body["villager_id"] != partner:
+		ordered_lines.clear()
+	chat = body
+	chat_refusal = {}
+
+
+## Whether a command came out of the talk that's on the card. The sim calls those that a villager
+## noticed "chat-…".
+func _is_from_chat(command: Dictionary) -> bool:
+	if selected.is_empty() or chat.get("villager_id", "") != selected:
+		return false
+	return command["re"].begins_with(FROM_CHAT) or command["re"] in chat_orders
+
+
 func _apply_command_status(body: Dictionary) -> void:
 	var id: String = body["command_id"]
 	var is_over: bool = body["status"] in ["carried_out", "cancelled"]
@@ -331,7 +423,9 @@ func _apply_command_status(body: Dictionary) -> void:
 
 func _apply_static(body: Dictionary) -> void:
 	island_radius = body["island_radius"]
-	places = body["places"]
+	var is_landing := func(place: Dictionary) -> bool: return place.get("looks_like", "") == LANDING
+	landings = body["places"].filter(is_landing)
+	places = body["places"].filter(func(place: Dictionary) -> bool: return place not in landings)
 	powers = body.get("powers", [])
 	era = body.get("era", {}).get("id", "")
 	_who.clear()
@@ -367,6 +461,10 @@ func _apply_snapshot(body: Dictionary, message_tick: int) -> void:
 		villager.health = _word(entry, "health")
 		villager.punished = int(entry.get("punished", 0))
 		villager.is_inside = entry.get("inside", false)
+		villager.cloak = entry.get("cloak", {}).get("patches", [])
+		villager.beside = entry.get("beside", {})
+		villager.mourns = entry.get("mourns", false)
+		villager.feels = _word(entry, "feels")
 		villager.needs = entry["needs"]
 	for id: String in villagers.keys():
 		if id not in present:
@@ -375,10 +473,25 @@ func _apply_snapshot(body: Dictionary, message_tick: int) -> void:
 	resources = body.get("resources", {})
 	projects = body.get("projects", [])
 	gifts = body.get("gifts", [])
+	dreaming = body.get("dreaming", [])
+	has_omen = "omen" in body
+	is_festival = "festival" in body
+	lantern_boats = body.get("lantern_boats", {})
+	wedding = body.get("wedding", {})
+	farewell = body.get("farewell", {})
+	funeral = body.get("funeral", {})
+	blessed = {}
+	for site: Dictionary in projects:
+		if site.get("blessed", false):
+			blessed[site["id"]] = true
 	era = body.get("era", {}).get("id", era)
 	fields = {}
 	for field: Dictionary in body.get("fields", []):
 		fields[field["place"]] = field["state"]
+		if field.get("blessed", false):
+			blessed[field["place"]] = true
+	animals = body.get("animals", [])
+	cats = body.get("cats", {})
 	pens = {}
 	for pen: Dictionary in body.get("pens", []):
 		pens[pen["place"]] = pen

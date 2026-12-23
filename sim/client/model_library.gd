@@ -24,6 +24,9 @@ const STANDS_FOR := {"sleep": "house", "eat": "storehouse"}
 ## Buildings that look like something else that has a model.
 const LOOKS_LIKE := {"dug_well": "well"}
 
+const FORESTS := "forest_"
+const FIRST_FOREST := "forest_1"
+
 const GRAVE := "grave"
 const BODIES: Array[String] = ["adult", "elder", "child", "small_child"]
 
@@ -70,7 +73,9 @@ func of_place(place: Dictionary) -> Node3D:
 
 
 func _forest(place: Dictionary) -> Forest:
-	var about: Dictionary = _known.get(ERAS[0], {}).get(place["id"], {})
+	# One that the god planted, "forest_2", is like the first.
+	var id: String = FIRST_FOREST if place["id"].begins_with(FORESTS) else place["id"]
+	var about: Dictionary = _known.get(ERAS[0], {}).get(id, {})
 	if "trees" not in about:
 		return null
 	var load_model := func(file: String) -> PlacedModel: return _placed(_path(ERAS[0], file), {})
@@ -145,6 +150,8 @@ static func _ids_of(place: Dictionary) -> Array[String]:
 		var building: String = place["building"]
 		return [building, LOOKS_LIKE[building]] if building in LOOKS_LIKE else [building]
 	var ids: Array[String] = [place["id"]]
+	if "looks_like" in place:  # a campfire, where people from a shipwreck have no well
+		ids.push_front(place["looks_like"])
 	for activity: String in STANDS_FOR:
 		if activity in place.get("provides", []):
 			ids.append(STANDS_FOR[activity])

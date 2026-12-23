@@ -26,6 +26,8 @@ extends Node
 ##   --fast-tick-seconds S  with --server: how long a tick takes at fast instead, for checks
 ##                     on a throwaway world (#295). Refused unless the save folder has a
 ##                     file named .throwaway in it. Ticks are the same, only quicker.
+##   --start ID        how a new world begins, from content/starts/ (default village). A world
+##                     that's there already keeps its own.
 ##   --stop-file PATH  with --server: save and quit once this file exists.
 ##                     infra/run-server.sh uses it to pass on SIGTERM, which
 ##                     kills Godot without telling any script.
@@ -33,6 +35,7 @@ extends Node
 const BrainLink := preload("res://brain_link.gd")
 const Client := preload("res://client/client.gd")
 const ClientSelfTest := preload("res://client/self_test.gd")
+const Chats := preload("res://chats.gd")
 const ClientServer := preload("res://client_server.gd")
 const Commands := preload("res://commands.gd")
 const Content := preload("res://content.gd")
@@ -43,11 +46,13 @@ const Minds := preload("res://minds.gd")
 const NewWorld := preload("res://new_world.gd")
 const Plans := preload("res://plans.gd")
 const News := preload("res://news.gd")
+const Postman := preload("res://postman.gd")
 const Recaps := preload("res://recaps.gd")
 const Drift := preload("res://drift.gd")
 const Reflections := preload("res://reflections.gd")
 const SaveStore := preload("res://save_store.gd")
 const Speed := preload("res://speed.gd")
+const Starts := preload("res://starts.gd")
 const Thoughts := preload("res://thoughts.gd")
 const TickClock := preload("res://tick_clock.gd")
 const World := preload("res://world.gd")
@@ -58,6 +63,7 @@ const RUN_TICKS_ARG := "--run-ticks"
 const SAVE_DIR_ARG := "--save-dir"
 const NEVER_IDLE_ARG := "--never-idle"
 const STOP_FILE_ARG := "--stop-file"
+const START_ARG := "--start"
 const CLIENT_PORT_ARG := "--client-port"
 const FAST_TICK_ARG := "--fast-tick-seconds"
 ## In a save folder, it says the world in there may be thrown away.
@@ -65,6 +71,7 @@ const THROWAWAY_FILE := ".throwaway"
 const BRAIN_URL_ARG := "--brain-url"
 const CONNECT_ARG := "--connect"
 const SELF_TEST_ARG := "--self-test"
+const SOUNDS_END := 0.3  # seconds
 
 ## A brain on the same machine.
 const DEFAULT_BRAIN_URL := "ws://localhost:8765/v1/sim"
@@ -94,6 +101,8 @@ var _recaps: Recaps
 var _news: News
 var _ideas: Ideas
 var _minds: Minds
+var _chats: Chats
+var _postman: Postman
 var _fulfilments: Array[Dictionary] = []  # until the requests they're for are closed
 var _client_port := ""  # "" = the one in the world settings
 
@@ -105,9 +114,9 @@ func _ready() -> void:
 		print("smoke-test: main scene ready (Godot %s)" % Engine.get_version_info().string)
 		get_tree().quit(0)
 		return
-	for option: String in [SAVE_DIR_ARG, STOP_FILE_ARG]:
+	for option: String in [SAVE_DIR_ARG, STOP_FILE_ARG, START_ARG]:
 		if option in args and _value_of(option, args).is_empty():
-			_fail("%s needs a path" % option)
+			_fail("%s needs a value" % option)
 			return
 	var save_dir := _value_of(SAVE_DIR_ARG, args)
 	if RUN_TICKS_ARG in args:
@@ -144,6 +153,7 @@ func _process(delta: float) -> void:
 	_client_server.poll(_world)
 	_brain.poll(delta, _world)
 	_minds.poll()
+	_chats.poll(_world)
 	_close_made_requests()
 	_clock.set_seconds_per_tick(_speed.seconds_per_tick())
 	if not _stop_file.is_empty() and FileAccess.file_exists(_stop_file):
@@ -156,15 +166,18 @@ func _test_client(address: String) -> void:
 		_fail("%s needs a server address" % SELF_TEST_ARG)
 		return
 	var test := ClientSelfTest.new(address)
-	test.finished.connect(_on_client_tested)
+	test.finished.connect(_on_client_tested.bind(test))
 	add_child(test)
 
 
-func _on_client_tested(problem: String) -> void:
+func _on_client_tested(problem: String, test: Node) -> void:
 	if not problem.is_empty():
 		_fail("self-test: %s" % problem)
 		return
 	print("self-test: the client works")
+	# The sound card lets go of a stream a little after it has stopped.
+	test.queue_free()
+	await get_tree().create_timer(SOUNDS_END).timeout
 	get_tree().quit(0)
 
 
@@ -194,6 +207,8 @@ func _start_server(save_dir: String) -> void:
 	_news = News.new(_world, _thoughts)
 	_ideas = Ideas.new(_world, _thoughts)
 	_minds = Minds.new(_brain)
+	_postman = Postman.new(_world, _client_server, _thoughts, _config)
+	_chats = Chats.new(_world, _client_server, _brain, _thoughts, _commands, _config)
 	_client_server.minds = _minds
 	_fulfilments = Content.load_all_if_any("fulfilments")
 	# A new world is saved right away, so its id lasts from the first start.
@@ -297,9 +312,13 @@ func _load_save() -> bool:
 ## Fills a world that has nothing in it: a new one, or one saved before places
 ## and villagers existed. Any other gets the places that are new in content/.
 func _fill_from_content() -> bool:
-	var problem := (
-		NewWorld.populate(_world) if _world.entities.is_empty() else NewWorld.add_new_places(_world)
-	)
+	var problem := ""
+	if _world.entities.is_empty():
+		var start := _value_of(START_ARG, OS.get_cmdline_user_args())
+		var content_dir := Content.default_dir()
+		problem = NewWorld.populate(_world, content_dir, start if start else Starts.VILLAGE)
+	else:
+		problem = NewWorld.add_new_places(_world)
 	if not problem.is_empty():
 		_fail("can't make the island: %s" % problem)
 		return false

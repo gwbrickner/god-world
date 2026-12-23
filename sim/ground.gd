@@ -40,12 +40,16 @@ const NEAR_MIDDLE := 36.0
 var heights := PackedInt32Array()
 var trodden := PackedByteArray()
 var is_water := PackedByteArray()  # 0 or 1
+var is_stream := PackedByteArray()  # 0 or 1: water that stays when a flood goes (terraform.gd)
 
 ## Goes up whenever something in it changed, so that a client server knows when to look.
 var version := 0
 
 ## How wet it is, 0 to 1. Mud slows whoever walks off the trodden ways.
 var wet := 0.0
+
+## How fast people get through a stream, as a share of their usual speed. World sets it.
+var wade := 1.0
 
 var _rules: Dictionary
 var _mud: Dictionary
@@ -74,6 +78,8 @@ func _roll_hills(roll: int, world: RefCounted) -> void:
 	heights.resize(COUNT)
 	trodden.resize(COUNT)
 	is_water.resize(COUNT)
+	is_stream.resize(COUNT)
+	is_stream.fill(0)
 	var noise := FastNoiseLite.new()
 	noise.seed = int(Ageing.roll("ground", "hills %d" % roll, world) * 1000000.0)
 	noise.frequency = 1.0 / _rules["hill_size"]
@@ -111,7 +117,7 @@ func level(at: Vector2, radius: float) -> void:
 	if not is_made():
 		return
 	var flat := height_at(at)
-	for cell in _cells_within(at, radius + SLOPE):
+	for cell in cells_within(at, radius + SLOPE):
 		if is_water[cell]:
 			continue
 		var beyond := spot_of(cell).distance_to(at) - radius
@@ -131,16 +137,20 @@ func tread(from: Vector2, path: PackedVector2Array) -> void:
 ## How fast someone is on this way, as a share of the usual. Settled when they set off, so that
 ## both levels of detail agree.
 func footing(from: Vector2, path: PackedVector2Array) -> float:
-	if wet == 0.0 or not is_made():
+	if not is_made():
 		return 1.0
 	var way := _cells_on(from, path)
 	if way.is_empty():
 		return 1.0
 	var off := 0
+	var wades := 0
 	for cell in way:
 		off += int(trodden[cell] < _mud["trodden_from"])
+		wades += is_stream[cell]
 	var slower: float = (1.0 - _mud["slowest"]) * wet * off / way.size()
-	return snappedf(1.0 - slower, WET_STEP)
+	# Through a stream each cell takes them so many times as long.
+	var longer: float = 1.0 + wades * (1.0 / wade - 1.0) / way.size()
+	return snappedf((1.0 - slower) / longer, WET_STEP)
 
 
 ## The cells someone crosses, each time they enter one.
@@ -178,7 +188,7 @@ func low_cells(below: float, world: RefCounted) -> Array[int]:
 
 func set_water(cells: Array[int], is_under: bool) -> void:
 	for cell in cells:
-		is_water[cell] = int(is_under)
+		is_water[cell] = int(is_under or is_stream[cell] == 1)
 	version += 1
 
 
@@ -222,7 +232,7 @@ func is_high(spot: Vector2) -> bool:
 	return height_at(spot) >= _rules["high_from"]
 
 
-static func _cells_within(at: Vector2, radius: float) -> Array[int]:
+static func cells_within(at: Vector2, radius: float) -> Array[int]:
 	var found: Array[int] = []
 	var reach := ceili(radius / CELL)
 	for dz in range(-reach, reach + 1):
@@ -239,13 +249,28 @@ func describe() -> Dictionary:
 	for cell in COUNT:
 		if is_water[cell]:
 			water.append(cell)
-	return {
-		"size": SIZE,
-		"cell": CELL,
-		"heights": Array(heights),
-		"trodden": Array(trodden),
-		"water": water,
-	}
+	return (
+		{
+			"size": SIZE,
+			"cell": CELL,
+			"heights": Array(heights),
+			"trodden": Array(trodden),
+			"water": water,
+		}
+		. merged(_streams_in(range(COUNT)))
+	)
+
+
+## Which of these cells are a stream that stays, as `streams`. The rest of the water is a flood.
+func _streams_in(cells: Array) -> Dictionary:
+	var found := cells.filter(func(cell: int) -> bool: return is_stream[cell] == 1)
+	return {} if found.is_empty() else {"streams": found}
+
+
+## What a client gets for changes_since().
+func describe_changes(changed: Array) -> Dictionary:
+	var cells := changed.map(func(one: Array) -> int: return one[0])
+	return {"changed": changed}.merged(_streams_in(cells))
 
 
 ## The cells that look different from what a client has, as [cell, height, trodden, is it water].
@@ -256,6 +281,7 @@ func changes_since(other: RefCounted) -> Array:
 			absi(trodden[cell] - other.trodden[cell]) >= SEEN_FROM
 			or heights[cell] != other.heights[cell]
 			or is_water[cell] != other.is_water[cell]
+			or is_stream[cell] != other.is_stream[cell]
 		):
 			changed.append([cell, heights[cell], trodden[cell], is_water[cell] == 1])
 	return changed
@@ -267,6 +293,7 @@ func keep_for(client_ground: RefCounted, changed: Array) -> void:
 		client_ground.heights[one[0]] = one[1]
 		client_ground.trodden[one[0]] = one[2]
 		client_ground.is_water[one[0]] = int(one[3])
+		client_ground.is_stream[one[0]] = is_stream[one[0]]
 
 
 func copy() -> RefCounted:
@@ -274,6 +301,7 @@ func copy() -> RefCounted:
 	same.heights = heights.duplicate()
 	same.trodden = trodden.duplicate()
 	same.is_water = is_water.duplicate()
+	same.is_stream = is_stream.duplicate()
 	return same
 
 
@@ -285,6 +313,7 @@ func save_state() -> Dictionary:
 		"heights": Marshalls.raw_to_base64(heights.to_byte_array()),
 		"trodden": Marshalls.raw_to_base64(trodden),
 		"water": Marshalls.raw_to_base64(is_water),
+		"stream": Marshalls.raw_to_base64(is_stream),
 		"wet": wet,
 	}
 
@@ -294,10 +323,14 @@ func load_state(saved: Dictionary) -> void:
 	heights.clear()
 	trodden.clear()
 	is_water.clear()
+	is_stream.clear()
 	if saved.is_empty():
 		return
 	heights = Marshalls.base64_to_raw(saved["heights"]).to_int32_array()
 	trodden = Marshalls.base64_to_raw(saved["trodden"])
 	is_water = Marshalls.base64_to_raw(saved["water"])
+	if "stream" in saved:  # new in #331
+		is_stream = Marshalls.base64_to_raw(saved["stream"])
+	is_stream.resize(COUNT)
 	wet = saved.get("wet", 0.0)  # new in #345
 	version += 1

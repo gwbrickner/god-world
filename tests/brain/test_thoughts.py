@@ -612,7 +612,12 @@ def test_priority_follows_the_contract():
     kinds = json.loads((messages.SCHEMAS / "thought_request.schema.json").read_text())
     kinds = kinds["properties"]["trigger"]["properties"]["kind"]["enum"]
     assert list(PRIORITY) == [kind for kind in kinds if kind not in AS_IMPORTANT_AS]
-    assert AS_IMPORTANT_AS == {"recap": "command", "news": "evening_reflection"}
+    assert AS_IMPORTANT_AS == {
+        "recap": "command",
+        "chat": "command",
+        "news": "evening_reflection",
+        "letter": "evening_reflection",
+    }
 
 
 def test_most_important_first_then_oldest():

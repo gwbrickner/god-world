@@ -197,4 +197,18 @@ Adding an optional field isn't a breaking change. Removing or renaming a field, 
 
 #330, decision 0058. A power with a `step` (1 to 5) is a punishment. `villager_detail` has `punished` for whoever had one lately: the highest `step`, and `until_tick`, when it's forgotten. A villager in a snapshot has the step alone, as `punished`. Clients offer step 5 only for somebody who's at 4, and the sim checks it either way. `struck` is the cause of death of the last step.
 
+#331. After a power that changes the land, the sim sends the changed cells as `ground` at once and as they change, and not only at the end of the day. A cell that's water inland is a stream. A forest he planted is a place like the others. A power for a spot can have `reach` in `world_static`: how far around the spot it goes, in metres, so that the ring shows it.
+
+#532. A villager in a snapshot can have `beside`: who's near and matters most to them, as `friend`, `couple`, `rival` or `comforts`. The sim picks one, a mourner first, then a partner, a rival and a friend, so that clients only show it. `mourns` is there while they mourn, and `feels` (`trust` or `fear`) for those who feel a lot of it, for how they look up when the god does something near.
+
 #341, decision 0046. Each of a snapshot's `houses` can say whether its `hearth` and its `lamp` are lit. The client draws chimney smoke and lit windows from them.
+
+#332. **A chat with one villager.** A client sends `chat` with `do`: `start`, `say` with a `text`, or `end`. The sim sends `chat_state` to all clients after each change: the `lines` so far, `is_thinking` while an answer is on its way, `so_far` with what's written of it already, and `ended` with the reason when it's over or couldn't begin. There's one chat at a time. When a line of his sounded like a request, it has `asks`, and a `command_status` with the read-back follows as for a typed command. What a villager says never does anything by itself.
+
+#541. `streams` in `ground` says which water is a stream that stays. The rest is a flood.
+
+#333. **Letters.** After connecting a client gets `letters` with all that are kept, and later each one that's new or has changed. `letter_answer` says that he has read one, or carries one line back, which they remember. `chat` with `do` `start` can have a `letter_id`: then the letter is their first line in the talk.
+
+#470. **Big days.** A snapshot has `wedding` from the hour before until it's over, `funeral` while people stand at the grave, and `lantern_boats` on the evening after a funeral: whoever was there kneels at the shore (`doing` `watch_boats`) and sets a boat down (`gesture` `let_go`). It's there from when they set off, half an hour before the first boat, so that everybody finds their place. The app works out where each boat is from the minutes since `since_tick`, also when it was closed in between. No boats in a storm: then it's the next evening.
+
+#533. **The handed-down cloak.** A villager in a snapshot has `cloak` while they wear one that was handed down: on cold days only. `patches` has a family for each generation. `graves` has the `trade` and the `partner` of whoever died, for their stars. `families` has a number for each family, for good, and the colour of a family goes by it. `snapshot` has `farewell` while somebody old is about to die, so the app can show how they go.

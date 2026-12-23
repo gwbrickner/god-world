@@ -49,9 +49,10 @@ godot --path art/look_test -- --small-village --evening --look=winter,clear,dusk
 godot --path art/look_test res://sheet.tscn -- --sheet=buildings   # shots/sheet_buildings.jpg
 godot --path art/look_test -s icon_sheet.gd                        # shots/sheet_icons.jpg
 godot --path art/look_test res://windows.tscn -- --shots           # shots/windows.jpg and sheet_portraits.jpg
+godot --path art/look_test res://photo_show.tscn                   # shots/sheet_photos.jpg
 ```
 
-The sheets are `buildings`, `houses`, `land`, `places`, `gather`, `dig`, `memory`, `people`,
+The sheets are `buildings`, `houses`, `land`, `places`, `worn_well`, `cloak`, `town`, `finery`, `gather`, `dig`, `memory`, `people`,
 `people_any`, `people_at_work`, `moves`, `more_moves`, `walks`, `gestures`, `pairs`, `animals`,
 `animal_moves`, `ages`, `stores`, `scaffold`, `fire`, `weather`, `weather_trades`, `big_days`, `gifts`,
 `blessings`, `shore`, `ground` and `items`.
@@ -91,13 +92,20 @@ With 30 different houses, an earlier version of this village took the same time.
 | `look_test.gd` | The scene: ground, house, yard, trees, village, views |
 | `small_village.gd` | What stands in the small village, and who lives there |
 | `model_set.gd` | Puts a model in the scene: paint, levels of detail, wind |
+| `wedding_flags.gd` | Flags over the square after a wedding, and the garland at a couple's door |
+| `remembered.gd`, `shaders/remembered.gdshader` | The stars of those who died |
+| `farewell.gd`, `shaders/fading.gdshader` | How somebody old goes: the light, and what they leave |
+| `farewell_show.gd` | Every moment of it on one page |
+| `worn_well.gd` | What the years do to the well: a worn rim, and a sign for each birth and wedding |
 | `big_days.gd`, `big_days.json` | Puts up a wedding, a festival or a funeral, on any ground. `big_day_checks.gd` checks it |
+| `growing.gd` | How a forest from the god shoots out of the ground |
 | `landing.gd`, `gifts.json` | How a gift from the god comes down, and the picture of it by the well |
 | `blessing.gd` | The light of a blessing, on a person, a field or a building |
 | `ui/draw.py`, `ui/` | Draws the parts of the app's windows and all icons, in the palette's colours |
 | `frames.gd` | Gives the app a window, a button, an icon or a portrait in its ring |
 | `portrait.gd` | Takes a small round picture of any villager |
 | `windows.gd`, `icon_sheet.gd` | A mock-up of the app's windows, and all the icons |
+| `photo_frame.gd`, `photo_show.gd` | The parchment round a photo of the village, and four examples |
 | `people.gd`, `people.json` | Puts together a villager: size, trade, clothes, hair, colours and pose |
 | `animals.gd`, `animals.json` | Puts an animal in the scene: its coat, what it's doing, hen or rooster. Leans it with a slope |
 | `sheet.gd`, `sheet_*.json` | The contact sheets |
@@ -118,18 +126,24 @@ With 30 different houses, an earlier version of this village took the same time.
 | `slideshow.gd`, `slideshow.json` | The slide show |
 | `ground_map.gd` | Worn trails and the shade beside walls, in one small texture for the ground |
 | `mood.gd` | Season, weather and time of day: numbers and colours that blend |
+| `lightning.gd` | Soft flashes over the hills in a storm, and when thunder has to follow |
 | `paints.gd` | The two materials everything shares, and the palette texture they read |
 | `scaffolding.gd` | Puts scaffolding along the sides of a building |
-| `small_life.gd` | Butterflies and fireflies, and which small life is out at what season, hour and weather |
+| `small_life.gd` | Butterflies, bees, fireflies and jumping fish, and which small life is out at what season, hour and weather |
 | `flock.gd` | Small birds that hop, peck, and fly to another place when somebody comes near |
 | `water.gd`, `shaders/water.gdshader` | The sea of the game: waves, foam, glitter, and rings around posts |
+| `streams.gd` | Makes smooth streams of the cells the sim sends, and digs their beds |
+| `stream_water.gd`, `shaders/stream.gdshader` | The water in them, with a spring, stones and reeds |
+| `lantern_boats.gd`, `shaders/afloat.gdshader` | The paper boats with lanterns, on the evening after a funeral |
+| `flood_water.gd`, `shaders/flood.gdshader` | Still brown water over low land, that rises and falls |
+| `inland_show.gd` | Two streams and a flood on a small island, and their check |
 | `footprints.gd` | Prints in snow, mud and sand that fill up again |
 | `shaders/traces.gdshaderinc` | Puddles, for the shader of any ground |
 | `life_show.gd` | All of these in one scene, and their check |
 | `weather_fall.gd` | Rain, snow, petals and falling leaves |
 | `scatter.gd` | Where the grass, flowers, bushes and stones go |
 | `shapes.gd` | The ground's shape |
-| `models/` | The models: a `.py` script makes each `.glb`, from the parts in `kit.py`. `shell.py` has walls, roofs, doors and windows for every building. `house.py`, `works.py` (store, workshop, bakery, rack), `land.py` (field, pen, building site, scaffolding) and `places.py` (well, graves, monument) use them. `age.py` makes what the years do to a house, and `stocks.py` what a store has piled up around it. `nature.py` makes the places where people gather, `shore.py` the wreck, the boat and crates, `animals.py` the animals, and `items.py` small things. `life.py` makes the butterfly and the sparrow, which are drawn many at once too. `cover.py` and `meadow.py` make what grows and lies on the ground, each one small mesh that the game draws many times. `people.py` makes the villagers |
+| `models/` | The models: a `.py` script makes each `.glb`, from the parts in `kit.py`. `shell.py` has walls, roofs, doors and windows for every building. `house.py`, `works.py` (store, workshop, bakery, rack), `land.py` (field, pen, building site, scaffolding) and `places.py` (well, waterhole, campfire, graves, monument) use them. `age.py` makes what the years do to a house, and `stocks.py` what a store has piled up around it. `nature.py` makes the places where people gather, `shore.py` the wreck in three stages, the boat and crates, `animals.py` the animals, and `items.py` small things. `life.py` makes the butterfly, the sparrow, the bee and the fish that jumps, which are drawn many at once too. `cover.py` and `meadow.py` make what grows and lies on the ground, and `brook.py` what stands beside a stream, each one small mesh that the game draws many times. `people.py` makes the villagers |
 | `models/models.json` | What each model is, for the check |
 | `shaders/` | The painted feel (`paint.gdshaderinc`), shared by the models and the ground, the sky, and the beach and the sea |
 | `shots/` | The latest pictures |
@@ -192,6 +206,16 @@ and whoever had a straw hat or nothing on their head gets a woolly hat. Straw ha
 spring and summer only. Trades keep their own hat, apron and tools. In the look test people change
 when you press S or W, and `shots/small_village_people_rain.jpg` and `_winter.jpg` show it.
 
+**The handed-down cloak** goes from parent to child, and each of them sews on a patch in their family's
+colour. Adults and elders have one, and it's worn in place of the sheepskin and the cape:
+
+```gdscript
+{"trade": "farmer", "family": "green", "cloak": ["orange", "green"]}     # the first patch first
+```
+
+Only the last four show. Give somebody a `cloak` on cold days only. Whoever puts parts on by hand, as the
+app's wardrobe does, calls `_people.sew_on(meshes, who)` after it, or all patches have the wearer's colour.
+
 Anyone can hold anything from `items.py`, whatever their trade, or wear a wreath:
 
 ```gdscript
@@ -204,7 +228,7 @@ With `doing` in place of `pose`, a villager moves. The words are the game's own 
 carry, chop, dig, gather, fish, plant, harvest, build, craft, tend, talk, think, eat, sit, sleep,
 rest_ill, mourn, celebrate and play. And the ones from issue 444: dance, feed, lead_animal, warm_up,
 hold_baby, teach, shovel_snow, comb_beach, fetch_water and row. There are five more ways to walk: run,
-walk_cane, limp, walk_tired and walk_grumpy.
+walk_cane, limp, walk_tired and walk_grumpy. `watch_boats` is for the evening after a funeral.
 
 ```gdscript
 var ann := _people.place(self, {"trade": "farmer", "doing": "plant", "start": 0.3}, Vector3.ZERO)
@@ -257,29 +281,82 @@ goes through what is for `checks/through.py`, which says at its top how to run i
 
 ## Small life, water and traces
 
-`godot --path art/look_test res://life.tscn` shows all of it: R for rain, N for night, W for winter.
+`godot --path art/look_test res://life.tscn` shows all of it: R for rain, N for the next hour, W for winter.
 Without a window (`--headless ... --quit-after 5`) it checks that birds never jump or go into the
 ground, and that there are never more than two kinds at once. How each one is used stands at the top
 of its script. In short:
 
 - **Each kind is one mesh, one material and one draw,** and has no meaning for the game. The graphics
-  card moves butterflies and fireflies by itself. Only birds and prints need a script.
+  card moves butterflies, bees, fireflies and fish by itself. Only birds and prints need a script.
 - **What's out** says `SmallLife.who(season, minute, weather, is_fast)`. Give that to `show()` every
   frame, and to the flocks as `is_out`. Everything comes and goes over 4 seconds. In fast time
   and in the rain nothing is out.
 - **Few of them:** 3 or 4 butterflies for a drift of flowers, a flock of 4 or 5 birds with 3 or
   more places to fly between. Put them on open ground, not inside a house.
+- **Bees and butterflies take turns:** `life.bees(places)` gets the same places as
+  `life.butterflies(places)`. Bees are out until late morning, butterflies after that.
+- **Fish that jump:** `life.fish(places)`, with places on the surface of the sea, at least 3.5 m from
+  any shore. Each one jumps every 14 seconds, never twice in the same spot, early in the morning
+  and in the evening. Its rings come with it. 4 to 6 around the whole island are enough.
 - **Water** finds the shore by itself, from the depth of the picture. It needs `recolor()` when the
   season changes, and `shine()` for the sun: 1 on a clear day, 0 at night and under clouds.
 - **Puddles** are drawn by the ground's own shader. `level` should rise in the rain and sink slowly
   afterwards.
 - **Prints** need somebody's place now and then, and how soft it is there: 1 in snow and mud.
 
+## Light and depth
+
+Sunny, but with real shade (decision 0064). The numbers are at the top of `mood.gd`:
+
+- `sun` and `shade` are how bright light and shade are. What lies between them is the depth: closer
+  together looks flat, further apart looks gloomy. Rain gets more shade light, so it's grey and not dark.
+- `cool` is how blue the shade is, for the contrast with the warm sun.
+- **The sky lights the shade**, so `shade` goes to `shade_strength` in `sky.gdshader`. Godot doesn't look
+  at `ambient_light_energy` when the light comes from the sky. A test in `test_daylight.gd` watches this.
+- The foot of everything that isn't a person or an animal gets damp and dirty, a hand or two high
+  (`painted.gdshaderinc`). It follows the land, so it's right on a slope and on a rising hill too.
+
+The game's own ground is `sim/client/look/shaders/island.gdshader`. `relief` (0 to 1) is how deep its
+surface looks. It only changes how light falls, not the land itself: paths look 9 cm lower than the
+grass, but feet and houses stand where they always did. Gravel and grain are only there close by.
+
+## Streams and floods
+
+`godot --path art/look_test res://inland.tscn` shows both: F for the flood, B for a new stream, N for the
+next hour, W for winter. Without a window it checks them.
+
+```gdscript
+var streams := Streams.new(cells, 2.0, height_at, island_radius)   # the cells' middles, in any order
+height = streams.dug(Vector2(x, z), height)                        # for every point of the ground
+if streams.off(Vector2(x, z)) < 0.6: ...                           # nothing grows or stands here
+
+var water := StreamWater.new(_palette, _models)
+water.show_streams(streams, dug_height_at)
+water.run()                                                        # only for a new one: it comes down its bed
+
+var flood := FloodWater.new(_palette, _models)
+flood.show_flood(cells, 2.0, height_at, at_once)                   # no cells when it's over
+flood.pass_time(minutes, delta)                                    # with every frame
+```
+
+- **A stream** is about 1.1 m wide at its spring and 1.9 m at the sea. It never runs uphill, wanders a
+  little inside its cells, and a second one flows into it. The steeper it is, the whiter it gets.
+- **Where a hill cuts it off**, it ends in a small pool, and goes on from a new spring on the other side. A
+  single cell between two hills isn't drawn.
+- **Its bed is part of the ground.** Whoever stands on the dug ground wades, without anything else to do.
+- **A flood** follows the land, a hand or two deep, so that the smallest children can wade and the tips of
+  the grass look out. It takes 3 hours of the game to rise and 5 to fall, and at least 4 seconds.
+- `at_once` is for somebody who has only just come: the flood is already there.
+- Both need `recolor()` when the season changes. `StreamWater.shine()` gets the same brightness as the sea.
+- What still water mirrors is `sky_light`, one of the shared shader values. `Mood` sets it.
+
 ## Gestures
 
 A gesture is short, plays once on top of what somebody is doing, and then they go on. The words are
 the game's (issue 382): wave, nod, shake_head, laugh, shrug, point, argue, hug, hold_hands, propose,
-kiss, look_up, cheer, duck, sulk, shiver, cough, wipe_brow, yawn and stumble.
+kiss, look_up, cheer, duck, sulk, shiver, cough, wipe_brow, yawn and stumble. Two more are for when
+the god does something close by: `smile_up` for whoever trusts him, `flinch` for whoever fears him.
+With `let_go`, somebody who kneels at the water gives a lantern boat a push.
 
 ```gdscript
 _people.gestures.play(ann, "wave", "adult")
@@ -307,6 +384,40 @@ _people.gestures.play(tom, "hug", "elder", ann)
 legs, `pair` that two people stand face to `face` or `side` by side, `apart` how far, and `starts` how
 long the arms take to get there. `grown` keeps one from children. The same command as for the movements checks every gesture on every
 body: nothing jumps, feet stay on the ground, and heads aren't in each other.
+
+## How people stand by each other
+
+A stance lies on top of what somebody does for as long as it's so (issue 532). The words are friend,
+couple, rival, grief and comfort.
+
+```gdscript
+# Where they stand and which way they face, and then each holds it with the other.
+var places := _people.stances.places("friend", ann, tom)   # [[place, turn], [place, turn]]
+_people.stances.hold(ann, "friend", tom)
+_people.stances.hold(tom, "friend", ann)
+
+_people.stances.hold(ann, "")   # lets go of it
+```
+
+- **friend:** they look at each other now and then, while they talk, work, sit or walk.
+- **couple:** closer, longer looks and a blush. **Only for adults and elders with each other**: with a
+  child, `hold` does nothing.
+- **rival:** further apart, half turned away, arms folded, a look from the side when the other
+  isn't looking.
+- **grief:** a lowered head, with or without somebody. **comfort:** the hand of whoever stands by them
+  lies on their arm. So one holds `comfort` and the other `grief`.
+- **It may change at any moment**, also in the middle of a gesture or a step: everything goes there
+  slowly. Call `hold` as often as you like, only a change does something. When the other one is gone,
+  nobody keeps a hand in the air.
+- `places` is where they'd stand best. The game walks them there. They also hold it from where they
+  are, only a hand on an arm needs them that close.
+- Full hands stay where they are, and arms fold only when somebody stands still. Asleep, nobody looks.
+- Two on a bench sit at the model's own `seat` spots, with `doing: "sit"` and `seat: 0.42`, both
+  holding `friend`.
+- **A mouth** is only there while they smile (decision 0061). `Stances.has_mouths` turns them off.
+
+`stances.json` is explained at the top of `stances.gd`. The command for the movements checks stances
+too: nothing jumps, heads aren't in each other, the hand lies on the arm, and nothing stays behind.
 
 ## An open fire
 
@@ -338,17 +449,112 @@ each day it has the things, the strings between them, places for lamps, and the 
 have. A place for somebody is either a point, or a marked spot on one of the things: `[2, "seat_3"]`
 is the third seat on the third thing, and `spot` says where that is.
 
+- **How much room:** a wedding needs `room` (x, z, width and depth, seen from the middle). In a grown
+  village the houses stand too near to the well for that. `small_wedding` is for there: it needs 5.2 by
+  3.2 metres, has no benches, and guests stand in a half circle at its `stands` (x, z, and which way
+  they look). Try the big one first, each way round, and then the small one.
 - **On a slope:** `height_at(x, z)` gives the ground's height. Tables, benches and the stage stay level
   on the highest ground under them, and their legs go on below it. That's enough for ground that rises
   one metre in four. The check without a window tries every day on ground like that.
 - **Strings** hang in a curve, over everyone's heads. `slack` is how far down the middle hangs.
 - **Colours:** `paper_lantern`, `pennant` and `banner_cloth` have a part for each of `red`, `yellow`,
   `blue` and `green`. Show only one of them.
+- **A funeral** has `fresh_grave`: earth, a ring of stones and a spade. Take it away with the rest when the
+  funeral is over, and put `grave` in the same place. It has the same ring.
 - **Later or gone:** the food on `long_table` and the flames of `candles` are parts of their own.
 - **Wreaths** are `{"wreath": {"model": "wreath"}}` on a person. Under a hood they stay off.
 
-`-- --day=festival --shots=festival` saves `shots/festival.jpg`, and it's the same with `wedding` and
-`funeral`. `--look=summer,clear,night` changes the hour, and `--rolling` makes the ground roll.
+**After a wedding** (`wedding_flags.gd`) strings of flags hang over the square for some days, in the
+colours of the two families, from the well to the houses round it and from house to house.
+
+- **It finds the places itself:** where a roof is high enough, nothing's in the way, no string crosses
+  another, and the flags hang over everybody's head. Where the ground is too high, a pole with a cloth
+  holds the string up halfway, a step beside the path. Where that doesn't help, there's no string.
+- **Round a campfire** nothing is tied to the middle: the strings go round it from house to house.
+- `show_share(share)` is how many of them hang, so they can go up and come down one by one.
+- `WeddingFlags.garland(models, house, years)` hangs the garland round a married couple's door. It gets
+  a few more leaves and flowers in every year, and comes farther down both sides, up to ten years. The
+  fifth year brings red ribbons and the tenth yellow ones. It fits every house, also the long, the
+  tiled and the grand ones.
+
+`-- --day=after --shots=after,garland` makes its pictures.
+
+**The well remembers** (`worn_well.gd`). Its rim wears down: dips where people lean on it, and a groove for
+the rope. For every birth and every wedding a small sign is carved into the stones: a sprout, or two rings.
+
+```gdscript
+var worn := WornWell.new(_models, well)                # `well` is the model
+well.add_child(worn)
+worn.show_years(12.0)                                  # how old the village is
+worn.show_signs(["birth", "wedding", "birth"])         # all of its history, oldest first
+```
+
+- Calling `show_years` once a year is enough, and `show_signs` when there's a new one. A sign stays where it
+  is, and the next one comes beside it. There's room for 288. After that the oldest ones have worn away.
+- `sign_at(point)` says which one is there, seen from the well, or -1. So a click can say who it was.
+- The rim is as worn as it gets after 40 years, and the first years do the most.
+
+**The stars that remember** (`remembered.gd`). Everybody who died has a small group of warm stars, in the
+shape of what they did all their life: an axe, a fish, a key, wheat. Somebody without a trade has a heart, a
+bird or a boat, and a child a kite.
+
+```gdscript
+var stars := Remembered.new(palette)
+add_child(stars)
+stars.show_dead([{"id": "hanne", "trade": "farmer", "partner": "jory", "age": 62}])   # the oldest first
+stars.set_night(look["stars"])                         # every time the look changes
+var id := stars.at(camera, mouse)                      # whose stars those are, or ""
+stars.point_at(id)                                     # the lines between them show
+var spot := stars.under(camera, id)                    # where their name goes on the screen
+```
+
+- The same people always have the same places, and a couple's stars are next to each other.
+- `is_their_day` on somebody makes them brighter for that night, with thin lines, so that one finds them.
+- There's room for 90. After that the oldest ones go out.
+- Hills, roofs and the sky's small clouds stand in front of them.
+
+`-- --day=stars --shots=stars_pointed --look=summer,clear,night` makes the picture.
+
+**Lantern boats** (`lantern_boats.gd`) are for the evening after a funeral. Everybody who was there kneels
+at the edge of the water and sets a small paper boat on it, with a band in the colour of their family. The
+boats drift out, each at its own pace, and their lanterns go out one by one far away.
+
+- `along_the_shore` gives each a place to kneel and a place for the boat, from the middle to both sides.
+  About a metre of shore for each, and at most 40.
+- While they're there they do `watch_boats`, and `let_go` in the moment when their boat appears: boat
+  number i after `i * EVERY` game minutes.
+- `go(minutes)` puts everything where it belongs, and nothing else counts. The last lantern is out after
+  about two hours, and then `is_over` says so.
+
+`-- --day=festival --shots=festival` saves `shots/festival.jpg`, and it's the same with `wedding`,
+`small_wedding` and `funeral`. `--look=summer,clear,night` changes the hour, and `--rolling` makes the ground roll.
+
+## A farewell
+
+`-- --day=farewell --shots=farewell_page --look=summer,clear,dusk` makes `shots/farewell.jpg`.
+
+Somebody old sits down in the evening and falls asleep. A warm light grows on their chest, goes up over
+the roofs and flies to where their own stars are. They turn to light and fade. Only their hat stays on
+the seat, or their cane when they wear nothing that can lie there. That's 14 seconds.
+
+```gdscript
+_stars.expect(id)                               # they stay dark until the light is there
+_stars.show_dead(dead)                          # now they have a place in the sky
+var farewell := Farewell.new(people, palette)
+village.add_child(farewell)
+farewell.begin(person, who, _stars.ways[id])    # they already sit and do `drift_off`
+farewell.arrived.connect(_stars.welcome.bind(id))
+```
+
+- Without a bench give `begin` and `leave` the height of the seat too, 0 on the ground: a cane leans on a
+  bench, and lies beside somebody who sits low.
+- **Let the person be until `Farewell.FADED_AT`** seconds have passed. After that they're hidden, and can go.
+- **Whoever is within `NOTICED_WITHIN` metres** makes the gesture `look_up` at `NOTICED_AT` seconds.
+- **Keep the farewell until the funeral**, because the hat is in it. When the app opens in between, `leave()`
+  puts only the hat there: place the person as they sat, call it, and take the person away again.
+- **In a bed:** `begin_at(top_of_the_roof, way)` has only the light. In a storm there's no star to fly to, so
+  leave `way` out, and it's gone high up in the sky.
+- In fast speed only `leave()`: 14 seconds are hours then.
 
 ## Gifts, blessings and healing
 
@@ -364,6 +570,7 @@ BigDays.show_only(gift, ["open", "food"])                     # later: or "wood"
 var blessing := Blessing.new(_palette, Vector3(0.7, 1.2, 0.7))   # as wide, high and deep as what's blessed
 person.add_child(blessing)                                       # it takes itself away
 
+forest.add_child(Growing.new(_palette, trees_and_bushes))        # they come out of the ground
 person.add_child(Healing.new(_palette, 1.1))                     # somebody gets well; 1.1 is how high they are
 
 var glimmer := Glimmer.new(_palette, Vector3(7.0, 0.8, 6.0))     # as long as a field or a site stays blessed
@@ -379,6 +586,10 @@ glimmer.end()                                                    # it fades and 
 - **A blessing** takes 5 seconds: the light comes, small lights rise, and it goes. Around a person or a
   house the lights rise beside them, over a field everywhere. It never flashes and has no lamp of its
   own. For a field, give its size and a height of 0.9.
+- **A forest** takes 2.8 seconds. The plants come one after the other, from the middle outward, each with a
+  puff of earth: a thin trunk shoots up, and the crown opens from below. Give it only what can be seen (no
+  stumps), and only for a forest that has just been planted. `Growing` counts up `grown`, an instance
+  parameter of `painted.gdshader` and `leaf.gdshader` that's 1 for everything else.
 - **Healing** takes 4.5 seconds: small green-gold lights and a few petals go round somebody from their feet
   to over their head. It goes with them when they walk.
 - **What stays** (`glimmer.gd`): 5 to 14 small lights come up now and then for as long as the blessing
@@ -407,6 +618,23 @@ dream.end()                 # they wake up
 - **A dream** is a small cloud with a moon on it and five stars around it. It has room beside most
   chimneys: move it along the ridge, away from the smoke.
 - `hold(omen, clouds)` stops one moment of the sky for a picture, each from 0 to 1.
+
+## Lightning
+
+```gdscript
+_mood.lightning.let(not model.is_fast())    # it flashes by itself while there's a storm
+_mood.lightning.flashed.connect(
+    func(_way: Vector3, metres: float) -> void: thunder_in(metres / Lightning.SOUND)
+)
+```
+
+- **One soft swell** behind the clouds, over the hills: it rises in 0.16 seconds and fades in 1.5. There's
+  never a second one within 14 seconds, so nothing flickers.
+- **Only in a storm**, and not when it snows. `Mood` knows that from the look that it shows. It's off until
+  `let(true)`, and in fast speed it has to be off.
+- **`flashed`** comes when it's brightest, with the way there and how far it is: 700 to 3200 metres, so
+  thunder follows after 2 to 9 seconds. Nearer than 2000 one sees a small bolt too, and it's brighter.
+- **Most of them are where the camera looks.** `strike(way, metres)` makes one right now.
 
 ## A house that ages, and a store that fills up
 
@@ -490,6 +718,21 @@ picture.texture = Frames.icon("items", "food")
   Something new without an icon gets a plain sack.
 - On `board`, text goes in the `snow` colour, and on `paper` in dark brown.
 
+**A photo** (`photo_frame.gd`) lies on a torn sheet of parchment. What grows in the season climbs round its
+corners, his line and the date stand under it, and the god's seal is on it.
+
+```gdscript
+var frame := PhotoFrame.new(title_font)
+frame.show_photo(photo, "autumn")                      # an Image of any size, wide or upright
+frame.write("The first bread", "Autumn, day 4, year 2")
+var whole: Image = await frame.picture(self)           # see-through round the edges, so save a PNG
+```
+
+- The photo keeps its own size, and the border comes on top: 1920x1080 becomes 2128x1400.
+- A long line gets smaller letters, then a second row, and at last it's cut with "…". Without a line there's
+  only the date.
+- It's a `Control`, so it can also be shown in a window while he types. `write` draws it anew.
+
 A portrait comes from the villager's own model, so it always has their clothes and hair:
 
 ```gdscript
@@ -503,16 +746,43 @@ add_child(Frames.face(face, 120))       # in its ring, 120 pixels wide
 It has its own light, and night and weather don't reach it. Taking one draws a single extra
 picture of 256 pixels, so keep it until the villager looks different.
 
-## The next era, as an idea
+## The next era
 
-`ideas/` holds a first look at the Renaissance: one house, one workshop and one person, next to
-today's. It's for a picture and isn't in the game. The models aren't in the repo, so make them first:
+In the Renaissance old and new stand side by side (decision 0060), so both are made of the same
+parts. `models/fine.py` has what's new: roof tiles, glass in lead, brick, cut stones and ivy.
+
+- **Homes:** `house_tiled` to `house_tiled_08`. Number 5 is `house_05` rebuilt, with its shape,
+  its door and its timbers, so a family that rebuilds still lives in the same house.
+- **`grand_house` and `print_shop`** (`models/grand.py`): one of each in a village, so they may
+  have more triangles than a home (`landmark` in the tests).
+- **`school` and `market_hall`** (`models/town.py`): one of each too. The school has a bell in its
+  gable and a porch with benches: six `seat`s for children, 0.29 above the floor, and a `work`
+  for the teacher in front of the slate. The market hall stands on arches, with a `work` behind
+  each of its four stalls, and people can walk through it in both directions.
+- **Glass** is a paint of its own. By day it shows the sky, each small pane a little different,
+  and with a lamp lit behind it it glows like today's windows.
+- **`dry` on a `kit.Building`** says how high its roof starts. Nothing below that gets snow.
+
+`art/to_game.py` puts them under `renaissance` in `models.json` (its list `LATER`).
 
 ```bash
-blender --background --factory-startup --python art/look_test/ideas/renaissance.py -- art/look_test/ideas
-godot --headless --path art/look_test --import
-godot --path art/look_test -s ideas/next_era.gd   # shots/next_era.jpg, _street and _people
+blender --background --factory-startup --python models/house_tiled.py -- models 1 8
+blender --background --factory-startup --python models/grand.py -- models
+blender --background --factory-startup --python models/town.py -- models
+godot --path sim -s "$PWD/tests/sim/village_show.gd" -- --half-new   # from the repo's root
 ```
+
+**The clothes** (`models/finery.py`) are parts on the same bodies, so everybody can still do everything.
+Give somebody an `era`, and `dressed()` in `people.gd` does the rest by the `eras` table in `people.json`:
+
+```gdscript
+{"trade": "farmer", "era": "renaissance"}                                    # a jerkin, or a bodice and skirt
+{"trade": "farmer", "era": "renaissance", "fine": true}                      # for those who are well off
+{"trade": "farmer", "era": "renaissance", "fine": true, "half_cape": true}   # a cape in place of the stripes
+```
+
+Fine clothes take the place of the apron and the hat of a trade, and what people hold still shows it. In
+winter and in the rain the ruff and the cape stay at home. `shots/sheet_finery.jpg` shows them all.
 
 ## Made with
 

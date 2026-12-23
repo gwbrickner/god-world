@@ -1,0 +1,135 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/gwbrickner/god-world/schemas/start.schema.json",
+  "title": "Start",
+  "description": "How a new world begins (content/starts/<id>.json, #385, decisions 0048, 0054 and 0063). The server picks one only when it makes a new world. The world keeps the id in its save, and after a restart it only gets new places that its own start lists. A save without one is a `village`.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "label",
+    "places",
+    "stock"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "label": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40
+    },
+    "places": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_]*$"
+      },
+      "description": "every place from content/places/ that this start has. `well` is always one of them, because the village meets there."
+    },
+    "names": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^[a-z][a-z0-9_]*$"
+      },
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 40
+      },
+      "description": "other names for places as long as this start needs them, like \"The campfire\" for `well` until there's water there"
+    },
+    "stock": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "place",
+        "items"
+      ],
+      "properties": {
+        "place": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$"
+        },
+        "items": {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": {
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2000
+          }
+        }
+      },
+      "description": "what they have on the first morning, and in which place"
+    },
+    "shelter": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "place",
+        "beds",
+        "rest_share",
+        "gives"
+      ],
+      "description": "where everyone sleeps whose house isn't in `places`, until they have a bed at home. It's taken apart once nobody sleeps there and the village has a store.",
+      "properties": {
+        "place": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$"
+        },
+        "beds": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 60
+        },
+        "rest_share": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 1,
+          "description": "how much a night there gives back, compared with a house"
+        },
+        "gives": {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": {
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2000
+          },
+          "description": "what the village gets when it's taken apart"
+        }
+      }
+    },
+    "once": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_]*$"
+      },
+      "description": "buildings this start may build one time without the tech they need"
+    },
+    "looks": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^[a-z][a-z0-9_]*$"
+      },
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_]*$"
+      },
+      "description": "places that look like something else in this start, like `well` like a `campfire`. The app gets it as `looks_like`."
+    }
+  }
+}

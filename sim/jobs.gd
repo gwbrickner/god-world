@@ -28,8 +28,9 @@ const INDOORS := [CRAFT, HEAL, THINK]
 ## Food workers bring in this many times what everyone eats while food is short. A placeholder.
 const SPARE_FOOD := 1.25
 
-## With food for less than this many days, it comes before everything else. A placeholder too.
-const HUNGRY_DAYS := 3.0
+## With food for less than this many days, it comes before everything else: nobody goes building
+## while the only one who could bring food is needed for it (#351). A placeholder too.
+const HUNGRY_DAYS := 5.0
 
 static var _all: Dictionary[String, Dictionary] = {}
 

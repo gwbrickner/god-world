@@ -8,6 +8,10 @@ var label := ""
 var position := Vector2.ZERO
 var radius := 0.0
 
+## How far around it nothing gets built or dug, where that's more than its footprint. The beach
+## where the wreck lay can be walked across (shelter.gd).
+var open_ground := 0.0
+
 ## What villagers built here, an id from content/buildings/, and its footprint in
 ## meters. "" for a place that was always there.
 var building := ""
@@ -59,6 +63,10 @@ var cat_days := 0  # since when there are any
 ## In a pen: the animals, what they gave, and its fence. See animals.gd.
 var herd: Dictionary = {}
 
+## Of a wreck that people sleep in until they have a home (shelter.gd): `beds`, `rest_share` and
+## what it `gives` in the end. {} for everything else.
+var shelter: Dictionary = {}
+
 ## How many baskets the rats ate here since they came (mistakes.gd).
 var lost_to_rats := 0
 
@@ -108,6 +116,11 @@ func setup(content: Dictionary) -> void:
 ## whole number: a house in an older save keeps the face it had.
 static func look_from(text: String) -> int:
 	return text.hash() % 840
+
+
+## How far around it has to stay as it is.
+func room() -> float:
+	return maxf(radius, open_ground)
 
 
 func is_built() -> bool:
@@ -198,6 +211,8 @@ func save_state() -> Dictionary:
 		"project": project,
 		"look": look,
 		"spoil_factor": spoil_factor,
+		"shelter": shelter,
+		"open_ground": open_ground,
 		"spoiling": spoiling,
 		"grows": grows,
 		"crop": crop,
@@ -233,6 +248,12 @@ func load_state(state: Dictionary) -> void:
 	rats = state.get("rats", 0.0)  # these three: new in #319
 	has_many_rats = state.get("has_many_rats", false)
 	gnawed = state.get("gnawed", 0.0)
+	open_ground = state.get("open_ground", 0.0)  # new in #593
+	shelter = state.get("shelter", {}).duplicate(true)  # new in #385
+	if not shelter.is_empty():
+		shelter["beds"] = int(shelter["beds"])
+		for item: String in shelter["gives"]:
+			shelter["gives"][item] = int(shelter["gives"][item])
 	for item: String in state.get("spoiling", {}):  # new in #202
 		set_spoiling(item, state["spoiling"][item])
 
@@ -240,6 +261,17 @@ func load_state(state: Dictionary) -> void:
 ## As a 32-bit float, like `left`.
 func set_spoiling(item: String, value: float) -> void:
 	spoiling[item] = PackedFloat32Array([value])[0]
+
+
+## A planted tree is big enough now: there's room for so much more, it's there already, and more
+## grows back each day.
+func grow_bigger(by: float) -> void:
+	var before: float = resource["amount"]
+	resource["amount"] = before + by
+	if "regrow_per_day" in resource:
+		var a_day: float = resource["regrow_per_day"] * resource["amount"] / before
+		resource["regrow_per_day"] = snappedf(a_day, 0.001)
+	_set_left(left + by)
 
 
 ## As a 32-bit float, so that it's exactly the same after a save and load.

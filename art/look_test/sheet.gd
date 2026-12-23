@@ -157,6 +157,10 @@ const FILES: Array[String] = [
 	"res://sheet_ages.json",
 	"res://sheet_people.json",
 	"res://sheet_places.json",
+	"res://sheet_worn_well.json",
+	"res://sheet_cloak.json",
+	"res://sheet_town.json",
+	"res://sheet_finery.json",
 	"res://sheet_animals.json",
 	"res://sheet_animal_moves.json",
 	"res://sheet_scaffold.json",
@@ -299,6 +303,19 @@ func _show_tile(tile: Array) -> void:
 			elif thing.has("effect"):
 				_show_effect(thing, spot)
 				continue
+			elif thing.has("garland"):
+				crowd = false
+				model = _models.place(_stage, thing["garland"][0], spot, thing["turn"])
+				WeddingFlags.garland(_models, model, thing["garland"][1])
+			elif thing.has("worn_well"):
+				model = _models.place(_stage, "well", spot, thing["turn"])
+				var worn := WornWell.new(_models, model)
+				model.add_child(worn)
+				worn.show_years(thing["worn_well"][0])
+				var signs := range(int(thing["worn_well"][1]))
+				worn.show_signs(
+					signs.map(func(i: int) -> String: return "wedding" if i % 5 == 3 else "birth")
+				)
 			elif thing.has("banner"):
 				model = BigDays.banner(_models, _stage, thing["banner"], spot)
 			elif thing.has("animal"):
@@ -312,8 +329,8 @@ func _show_tile(tile: Array) -> void:
 			var at := Vector2(thing[1][0], thing[1][1])
 			model = _models.place(_stage, thing[0], Vector3(at.x, 0.0, at.y), thing[2])
 			parts = thing[3]
-			if thing[0] == "open_fire":
-				var fire := Fire.new(_palette)
+			if thing[0] in ["open_fire", "campfire"]:
+				var fire := Fire.new(_palette, Fire.CAMP if thing[0] == "campfire" else 1.0)
 				fire.bright = 2.2 if look_is_dark() else 1.0
 				model.add_child(fire)
 				fire.show_state(parts[-1])

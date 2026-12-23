@@ -34,6 +34,29 @@ func test_it_comes_and_goes_slowly() -> void:
 	assert_false(node.visible)
 
 
+func test_bees_in_the_morning_and_fish_early_and_late() -> void:
+	assert_eq(SmallLife.who("spring", 600, "clear")["bees"], 1.0)
+	assert_eq(SmallLife.who("spring", 600, "clear")["butterflies"], 0.0)
+	assert_eq(SmallLife.who("autumn", 600, "clear")["bees"], 0.0)
+	assert_eq(SmallLife.who("summer", 1150, "clear")["fish"], 1.0)
+	assert_eq(SmallLife.who("summer", 720, "clear")["fish"], 0.0)
+	assert_eq(SmallLife.who("winter", 1150, "clear")["fish"], 0.0)
+
+
+func test_a_fish_and_its_rings_come_and_go_together() -> void:
+	var life := SmallLife.new(_models, _materials.palette)
+	var fish: MultiMeshInstance3D = autofree(life.fish([Vector3(3.0, -0.6, 4.0)]))
+	var bees: MultiMeshInstance3D = autofree(life.bees([Vector3.ZERO, Vector3.ONE]))
+	var rings: MultiMeshInstance3D = fish.get_child(0)
+	assert_eq(rings.multimesh.instance_count, fish.multimesh.instance_count)
+	life.show(SmallLife.who("summer", 1150, "clear"), 10.0)
+	assert_true(fish.visible and rings.visible)
+	assert_false(bees.visible)
+	life.show(SmallLife.who("summer", 600, "clear"), 10.0)
+	assert_false(fish.visible or rings.visible)
+	assert_true(bees.visible)
+
+
 func test_birds_fly_to_another_place_when_somebody_comes() -> void:
 	var places: Array[Vector3] = [Vector3.ZERO, Vector3(20, 0, 0)]
 	var flock: Flock = autofree(Flock.new(_models, places, 4, 2))

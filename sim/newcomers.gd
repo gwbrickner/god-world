@@ -5,7 +5,9 @@ extends RefCounted
 ## `newcomers` in the config.
 
 const Ageing := preload("res://ageing.gd")
+const Families := preload("res://families.gd")
 const Farming := preload("res://farming.gd")
+const Households := preload("res://households.gd")
 const Jobs := preload("res://jobs.gd")
 const Light := preload("res://light.gd")
 const Looks := preload("res://looks.gd")
@@ -64,9 +66,22 @@ func chance(world: RefCounted) -> float:
 	return _rules["base_chance"] + _rules["need_factor"] * need(world)
 
 
-## The share of single people who have nobody they could marry one day.
+## The share of single people who have nobody they could marry one day. And all of it when no
+## couple can have children anymore: such a village dies out, also when nobody in it is single.
 func need(world: RefCounted) -> float:
-	var singles: Array = world.entities_of("villager").filter(
+	var has_couple: bool = Households.couples(world).any(
+		func(couple: Array) -> bool: return world.births.are_young_enough(couple[0], couple[1])
+	)
+	if not has_couple:
+		return 1.0
+	var singles := _singles(world)
+	if singles.is_empty():
+		return 0.0
+	return _alone(singles, world).size() / float(singles.size())
+
+
+func _singles(world: RefCounted) -> Array:
+	return world.entities_of("villager").filter(
 		func(villager: Villager) -> bool:
 			return (
 				villager.age >= FROM_AGE
@@ -74,9 +89,10 @@ func need(world: RefCounted) -> float:
 				and world.relationships.stage_of(villager.id).is_empty()
 			)
 	)
-	if singles.is_empty():
-		return 0.0
-	var alone := singles.filter(
+
+
+func _alone(singles: Array, world: RefCounted) -> Array:
+	return singles.filter(
 		func(villager: Villager) -> bool:
 			return not _could_meet(world).any(
 				func(other: Villager) -> bool:
@@ -87,7 +103,6 @@ func need(world: RefCounted) -> float:
 					)
 			)
 	)
-	return alone.size() / float(singles.size())
 
 
 ## Everyone someone from here could ever meet. One day, that's more than one village.
@@ -121,7 +136,8 @@ static func _beds(world: RefCounted) -> Array:
 
 func _land(today: int, world: RefCounted) -> void:
 	var count := 1 + floori(Ageing.roll("boat", "people %d" % today, world) * _rules["most"])
-	count = mini(count, int(_rules["most"]))
+	count = int(_rules["most"]) if need(world) == 1.0 else mini(count, int(_rules["most"]))
+	var alone := _alone(_singles(world), world)
 	while count > 0 and not _is_welcome(count, today, world):
 		count -= 1
 	if count == 0:
@@ -130,14 +146,15 @@ func _land(today: int, world: RefCounted) -> void:
 	came += 1
 	var arrived := []
 	for i in count:
-		arrived.append(_welcome(i, today, world))
+		arrived.append(_welcome(i, today, alone.pop_front(), world))
 	var names := arrived.map(func(villager: Villager) -> String: return villager.name)
 	var ids := arrived.map(func(villager: Villager) -> String: return villager.id)
 	var line := "A boat brought %s, who came to stay" % " and ".join(names)
 	world.happenings.tell("arrival", line, ids, world, {"where": WELL, "near": _onlookers(world)})
 
 
-func _welcome(number: int, today: int, world: RefCounted) -> Villager:
+## With `for_whom`, someone who has nobody to marry, they're of an age that fits.
+func _welcome(number: int, today: int, for_whom: Villager, world: RefCounted) -> Villager:
 	var about := "newcomer %d %d" % [number, today]
 	var first: String = world.births.unused_name(about, world)
 	var id := first.to_lower()
@@ -149,8 +166,13 @@ func _welcome(number: int, today: int, world: RefCounted) -> Villager:
 	var surname := _surname(about, world)
 	newcomer.name = "%s %s" % [first, surname]
 	newcomer.family = surname.to_lower()
+	Families.number_all(world)
 	Looks.give(newcomer, world)
-	var ages: Array = _rules["ages"]
+	var ages: Array = _rules["ages"].duplicate()
+	if for_whom != null:
+		var gap: float = world.courting.most_years_apart()
+		ages[0] = clampf(ceilf(for_whom.age - gap), ages[0], ages[1])
+		ages[1] = clampf(floorf(for_whom.age + gap), ages[0], ages[1])
 	newcomer.age = float(floori(lerpf(ages[0], ages[1], Ageing.roll(id, "age", world))))
 	world.ageing.set_birth_tick(newcomer, world)
 	for trait_id: String in _trait_ids(world):

@@ -12,6 +12,7 @@ const Gathering := preload("res://gathering.gd")
 const Jobs := preload("res://jobs.gd")
 const Meals := preload("res://meals.gd")
 const Place := preload("res://place.gd")
+const Shelter := preload("res://shelter.gd")
 const Villager := preload("res://villager.gd")
 const Work := preload("res://work.gd")
 
@@ -98,7 +99,8 @@ func step(world: RefCounted) -> void:
 		_plan_day(villager, world)
 	_event = _event_now(world)
 	for villager: Villager in villagers:
-		_choose(villager, villagers, world)
+		if not villager.is_listening:  # to the god, and everything else waits
+			_choose(villager, villagers, world)
 	work.trades.step(world)
 
 
@@ -137,6 +139,8 @@ func _change_needs(villager: Villager, world: RefCounted) -> void:
 			per_hour = need["refill_per_hour"]
 			if doing == EAT:
 				per_hour = _eat(villager, need, world)
+			elif doing == SLEEP:
+				per_hour *= Shelter.rest_share(villager, world)
 		elif doing != SLEEP or need["decays_while_asleep"]:
 			per_hour = -need["decay_per_hour"]
 		var before: float = villager.needs[id]
@@ -256,13 +260,14 @@ func _has_urgent_need(villager: Villager) -> bool:
 
 func _choose(villager: Villager, villagers: Array, world: RefCounted) -> void:
 	if world.ageing.stays_home(villager):
-		_stay_home(villager, world)
+		if not world.farewells.takes(villager, world):
+			_stay_home(villager, world)
 		return
 	if _is_caring(villager, world):
 		return
 	if _is_under_orders(villager, world):
 		return
-	if _attends(villager, world):
+	if _attends(villager, world) or world.lantern_boats.takes(villager, world):
 		return
 	if villager.activity == TALK and world.tick >= villager.talk_until:
 		villager.end_talk(world)
@@ -337,13 +342,14 @@ func _finds_food_while_sick(villager: Villager, world: RefCounted) -> bool:
 
 
 static func _event_now(world: RefCounted) -> String:
-	if not world.deaths.funeral_of(world).is_empty():
+	if not world.deaths.funeral_of(world, Deaths.COMES_EARLY).is_empty():
 		return FUNERAL
-	return "" if world.courting.weddings(world).is_empty() else Courting.WEDDING
+	var soon: Array = world.courting.weddings(world, Courting.COMES_EARLY)
+	return "" if soon.is_empty() else Courting.WEDDING
 
 
-## Everyone goes to the well while someone is buried or gets married, before anything else but
-## an order.
+## Everyone goes to the grave while someone is buried, and to the well for a wedding, before
+## anything else but an order.
 func _attends(villager: Villager, world: RefCounted) -> bool:
 	var event := _event
 	if event.is_empty():
@@ -357,7 +363,8 @@ func _attends(villager: Villager, world: RefCounted) -> bool:
 		villager.reserved = {}
 		villager.linger_until = 0
 		villager.activity = event
-		if Deaths.MEETING_PLACE in world.entities:
+		var is_on_the_way: bool = event == FUNERAL and world.deaths.gather(villager, world)
+		if not is_on_the_way and Deaths.MEETING_PLACE in world.entities:
 			villager.walk_to(Deaths.MEETING_PLACE, world)
 	return true
 
@@ -484,7 +491,7 @@ func _seek_company(villager: Villager, villagers: Array, world: RefCounted) -> v
 ## What comes before anything they planned: gifts from the god, water, a
 ## festival, then what the sea left on the beach.
 static func _has_something_on(villager: Villager, world: RefCounted) -> bool:
-	return [world.powers, world.water, world.eras, world.tide].any(
+	return [world.powers, world.water, world.eras, world.planting, world.tide].any(
 		func(what: RefCounted) -> bool: return what.spend(villager, world)
 	)
 

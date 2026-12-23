@@ -11,7 +11,8 @@ export const FAMILY_COLORS = 5; // --family-0 and on in style.css
 const find = (id) => document.getElementById(id);
 const drawn = new Map(); // villager id -> the parts of their card
 
-export function show(world) {
+/** `talk` opens a talk with somebody, by villager id. */
+export function show(world, talk) {
   const { clock, date } = splitTime(world.timeText);
   write(find("clock"), clock);
   write(find("date"), date || "The village");
@@ -20,7 +21,7 @@ export function show(world) {
   const season = seasonIcon(world.timeText);
   find("season").toggleAttribute("hidden", season === null);
   if (season !== null) setIcon(find("season"), season);
-  showVillagers(cards(world), world);
+  showVillagers(cards(world), world, talk);
   find("village-empty").hidden = !world.villageEmpty;
   showCommand(shownCommand(world));
   find("recap").hidden = world.recap === null;
@@ -53,7 +54,7 @@ export function showLink(isOpen, reason, hasShown) {
   write(find("away-text"), `${lost} Trying again… ${capitalize(reason)}`.trim());
 }
 
-function showVillagers(list, world) {
+function showVillagers(list, world, talk) {
   find("count").hidden = list === null || list.length === 0;
   write(find("count"), villagerCount(list?.length ?? 0));
   const present = new Set((list ?? []).map((card) => card.id));
@@ -63,7 +64,7 @@ function showVillagers(list, world) {
     drawn.delete(id);
   }
   for (const [index, about] of (list ?? []).entries()) {
-    if (!drawn.has(about.id)) drawn.set(about.id, newCard());
+    if (!drawn.has(about.id)) drawn.set(about.id, newCard(() => talk(about.id)));
     const card = drawn.get(about.id);
     const place = find("villagers").children[index];
     if (place !== card.item) find("villagers").insertBefore(card.item, place ?? null);
@@ -82,7 +83,7 @@ function showVillagers(list, world) {
   }
 }
 
-function newCard() {
+function newCard(talk) {
   const item = make("li", "card");
   const face = make("div", "face");
   const faceIcon = makeIcon();
@@ -94,7 +95,11 @@ function newCard() {
   const jobIconPart = makeIcon();
   job.append(jobIconPart, jobLabel);
   const about = make("div", "about");
-  about.append(name, health, family, activity, job);
+  const button = make("button", "link");
+  button.type = "button";
+  write(button, "Talk");
+  button.addEventListener("click", talk);
+  about.append(name, health, family, activity, job, button);
   item.append(face, about);
   return { item, face, name, health, family, activity, job, jobIcon: jobIconPart, jobLabel };
 }

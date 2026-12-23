@@ -1,9 +1,8 @@
 extends MultiMeshInstance3D
 ## The thick grass around the camera (look/shaders/carpet.gdshader). The shader puts each tuft in
-## its place. This only says where the camera is, how high the ground is, and where nothing
-## grows.
+## its place. This only says where the camera is and where nothing grows. The heights are in
+## its material.
 
-const Hills := preload("res://client/hills.gd")
 const ModelLibrary := preload("res://client/model_library.gd")
 
 ## The high grass, and the low grass that closes the gaps right in front of the camera: tufts to
@@ -30,6 +29,13 @@ const LOW := {
 const TUFT := {"name": "tuft", "across": 110, "spacing": 0.42, "file": "ground_tuft"}
 ## From higher up than this, nobody sees it.
 const HIGHEST := 24.0
+## Only what's in front of the camera is drawn, and so much more to either side: the camera may
+## still turn before the picture is drawn. In degrees, and in metres around the camera.
+const SPARE_TURN := 14.0
+const SPARE := 1.5
+
+## The squares that are drawn, counted from the middle of the island.
+var cells := Rect2i()
 
 var _kind: Dictionary
 var _paint: ShaderMaterial
@@ -52,7 +58,6 @@ func use_library(library: ModelLibrary) -> void:
 	if "file" in _kind and library.people() != null:  # the models are there
 		multimesh.mesh = _with_tips(library.model_set().shared_mesh(_kind["file"]))
 	_paint = library.materials().carpet(_kind["name"])
-	_paint.set_shader_parameter("across", _kind["across"])
 	_paint.set_shader_parameter("spacing", _kind["spacing"])
 	_paint.set_shader_parameter("reach", _kind["across"] * _kind["spacing"] / 2.0)
 	_paint.set_shader_parameter("closed", 0.0 if _kind == HIGH else 1.0)
@@ -64,26 +69,65 @@ func show_share(share: float) -> void:
 
 
 ## `taken` has a byte for each cell of a square `wide` metres across: 0 where grass grows.
-func set_land(hills: Hills, taken: PackedByteArray, wide: float) -> void:
+func set_land(taken: PackedByteArray, wide: float) -> void:
 	var side := int(sqrt(taken.size()))
 	if side == 0 or _paint == null:
 		return
 	var free := Image.create_from_data(side, side, false, Image.FORMAT_R8, taken)
 	_paint.set_shader_parameter("taken_map", ImageTexture.create_from_image(free))
 	_paint.set_shader_parameter("taken_area", wide)
-	_paint.set_shader_parameter("height_map", ImageTexture.create_from_image(hills.picture()))
-	_paint.set_shader_parameter("height_area", maxf(hills.reach(), 1.0))
-	_paint.set_shader_parameter("height_points", hills.picture().get_width())
 
 
-func follow(camera: Vector3, ground: float) -> void:
-	visible = _paint != null and camera.y - ground < HIGHEST
+func follow(camera: Camera3D, ground: float) -> void:
+	var at := camera.position
+	visible = _paint != null and at.y - ground < HIGHEST
 	if visible:
-		var above := Vector3(camera.x, camera.y - ground, camera.z)
-		_paint.set_shader_parameter("camera_at", above)
-		_paint.set_shader_parameter(
-			"middle", (Vector2(camera.x, camera.z) / _kind["spacing"]).floor()
+		_paint.set_shader_parameter("camera_at", Vector3(at.x, at.y - ground, at.z))
+		var spacing: float = _kind["spacing"]
+		var across: int = _kind["across"]
+		var here := Vector2(at.x, at.z)
+		var seen := seen_by(camera, across * spacing / 2.0)
+		var low := Vector2i((seen.position / spacing).floor())
+		var high := Vector2i((seen.end / spacing).ceil())
+		var all := Rect2i(
+			Vector2i((here / spacing).floor()) - Vector2i.ONE * (across / 2), Vector2i.ONE * across
 		)
+		cells = Rect2i(low, high - low).intersection(all)
+		_paint.set_shader_parameter("first", cells.position)
+		_paint.set_shader_parameter("in_a_row", maxi(cells.size.x, 1))
+		multimesh.visible_instance_count = cells.get_area()
+
+
+## The ground in front of the camera, as far as `reach`: x and z of a box around it.
+static func seen_by(camera: Camera3D, reach: float) -> Rect2:
+	var here := Vector2(camera.position.x, camera.position.z)
+	var whole := Rect2(here, Vector2.ZERO).grow(reach)
+	var high := tan(deg_to_rad(camera.fov / 2.0))
+	var size := (
+		camera.get_viewport().get_visible_rect().size if camera.is_inside_tree() else Vector2.ONE
+	)
+	var wide := high * size.x / maxf(size.y, 1.0)
+	var ahead := -camera.basis.z
+	var way := Vector2(ahead.x, ahead.z)
+	# Looking down that far, it also sees the ground behind itself.
+	if (
+		rad_to_deg(asin(clampf(-ahead.y, -1.0, 1.0))) + camera.fov / 2.0 > 88.0
+		or way.is_zero_approx()
+	):
+		return whole
+	var side := 0.0
+	for x: float in [-wide, wide]:
+		for y: float in [-high, high]:
+			var ray := camera.basis * Vector3(x, y, -1.0)
+			side = maxf(side, absf(way.angle_to(Vector2(ray.x, ray.z))))
+	side += deg_to_rad(SPARE_TURN)
+	var seen := Rect2(here, Vector2.ZERO).grow(SPARE)
+	for turn: float in [-side, side]:
+		seen = seen.expand(here + way.normalized().rotated(clampf(turn, -PI, PI)) * reach)
+	for straight: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
+		if absf(way.angle_to(straight)) < side:
+			seen = seen.expand(here + straight * reach)
+	return seen.intersection(whole)
 
 
 ## A few bent blades that lean away from each other. UV.y is how far up a blade it is.
@@ -110,6 +154,7 @@ static func _tuft(kind: Dictionary) -> ArrayMesh:
 			tool.set_uv(Vector2(0.0, ups[corner]))
 			tool.set_normal(Vector3.UP)
 			tool.add_vertex(points[corner])
+	tool.index()  # corners that two triangles share are worked out once
 	return tool.commit()
 
 

@@ -14,6 +14,7 @@ from mathutils import Matrix, Vector
 
 sys.path.insert(0, str(Path(__file__).parent))
 import kit
+import works
 
 
 def put(x: float, y: float, z: float, turn: float = 0.0) -> Matrix:
@@ -42,7 +43,7 @@ class Hull:
         rake = self.length * 0.06 * (z / self.high) * max(2 * t - 1, 0) ** 3
         return Vector((self.length * (t - 0.5) + rake, y, z)) - out * inward
 
-    def plank(self, paint: str, t: tuple, s: tuple, thick: float, lods=None) -> None:
+    def plank(self, paint: str, t: tuple, s: tuple, thick: float, lods=None, tone=None) -> None:
         """One bent board of the skin."""
         part = bmesh.new()
         rows = []
@@ -57,7 +58,7 @@ class Hull:
                 part.faces.new((a[k], a[j], b[j], b[k]))
         part.faces.new(reversed(rows[0]))
         part.faces.new(rows[-1])
-        self.thing.add(part, paint, self.lies.copy(), lods=lods)
+        self.thing.add(part, paint, self.lies.copy(), tone=tone, lods=lods)
 
     def painted(self, paint: str, t: tuple, s: tuple, bare: list, draw, inward: float = -0.007) -> None:
         """A coat of old paint on the boards. It has come off round the places in `bare`."""
@@ -125,53 +126,248 @@ def cloth(thing: kit.Building, spot, columns: int, rows: int, paints: tuple, lod
         thing.add(part, paints[c % len(paints)], closed=False, lods=lods)
 
 
-def wreck(folder: str) -> None:
-    """Half a ship, thrown on the beach. It lies on its side, so one can look in."""
-    ship = kit.Building("wreck", seed=401, part="hull")
-    draw = ship.random
-    lies = Matrix.Translation((0, 0.6, -0.42)) @ Matrix.Rotation(math.radians(26), 4, "X")
-    lies = lies @ Matrix.Rotation(math.radians(-5), 4, "Y")
-    hull = Hull(ship, 9.4, 1.75, 1.75, 0.55, lies)
-    strakes = 8
-    cuts = [0.30, 0.44, 0.58, 0.72, 0.86, 0.995]
+# How the wreck lies: on its side, half in the sand, with its open side to the island.
+LIES = (
+    Matrix.Translation((0, 0.6, -0.42))
+    @ Matrix.Rotation(math.radians(26), 4, "X")
+    @ Matrix.Rotation(math.radians(-5), 4, "Y")
+)
+STRAKES = 8
+CUTS = [0.30, 0.44, 0.58, 0.72, 0.86, 0.995]
+SAIL = ("wall_lit", "clothes_warm")
+# The sail as a roof: from x to x, the spar it hangs over, and its front edge.
+TENT = (-2.55, 2.65)
+SPAR = Vector((0.0, -0.60, 2.50))
+FRONT = Vector((0.0, -3.72, 1.72))
+BEDS = 8
+
+
+def strakes(ship: kit.Building, hull: Hull, stays) -> None:
+    """The boards of the skin. `stays(side, k, i)` says which are still there: `k` counts from the
+    keel up and `i` from the stern. A board looks the same in every stage."""
+    draw = random.Random(401)
     for side in (-1, 1):
-        for k in range(strakes):
-            low, high = k / strakes, (k + 1) / strakes
+        for k in range(STRAKES):
+            low, high = k / STRAKES, (k + 1) / STRAKES
             # Joints never lie next to each other.
             shift = (0.0, 0.055, -0.035)[k % 3]
-            mine = [cuts[0], *[cut + shift for cut in cuts[1:-1]], cuts[-1]]
+            mine = [CUTS[0], *[cut + shift for cut in CUTS[1:-1]], CUTS[-1]]
             for i, (a, b) in enumerate(zip(mine, mine[1:], strict=False)):
+                lost, rough, tone = draw.random(), draw.uniform(-0.09, 0.09), draw.random()
+                paint = draw.choice(["timber", "timber-light", "timber", "path-dark"])
                 # Where it broke, planks are missing or stick out.
                 if i == 0:
-                    if draw.random() < 0.28 and k > 0:
+                    if lost < 0.28 and k > 0:
                         continue
-                    a += draw.uniform(-0.09, 0.09)
+                    a += rough
                 if side < 0 and i in (2, 3) and k in (3, 4) and (i, k) != (3, 4):
                     continue
-                paint = draw.choice(["timber", "timber-light", "timber", "path-dark"])
-                if k == strakes - 1:
+                if not stays(side, k, i):
+                    continue
+                if k == STRAKES - 1:
                     paint = "clothes_cool"
-                elif k == strakes - 2:
+                elif k == STRAKES - 2:
                     paint = "wall_shaded"
                 edge = 0.008
                 ends, wide = (a + 0.0005, b - 0.0005), (side * (low + edge), side * (high - edge))
-                if k < strakes - 2:
-                    hull.plank(paint, ends, wide, 0.06, (0, 1, 2))
+                if k < STRAKES - 2:
+                    hull.plank(paint, ends, wide, 0.06, (0, 1, 2), tone)
                     continue
-                hull.plank(("path-dark", "timber-light")[i % 2], ends, wide, 0.06, (0, 1))
-                hull.plank(paint, ends, wide, 0.06, (2,))
-        for k, paint in ((strakes - 1, "clothes_cool"), (strakes - 2, "wall_lit")):
-            wide = (side * (k / strakes + 0.006), side * ((k + 1) / strakes - 0.006))
+                hull.plank(("path-dark", "timber-light")[i % 2], ends, wide, 0.06, (0, 1), tone)
+                hull.plank(paint, ends, wide, 0.06, (2,), tone)
+
+
+def old_paint(hull: Hull) -> None:
+    """What the sea has left of the blue and the white under the rails."""
+    draw = random.Random(402)
+    for side in (-1, 1):
+        for k, paint in ((STRAKES - 1, "clothes_cool"), (STRAKES - 2, "wall_lit")):
+            wide = (side * (k / STRAKES + 0.006), side * ((k + 1) / STRAKES - 0.006))
             bare = [(0.44 + 0.105 * i + draw.uniform(-0.025, 0.025), draw.uniform(0.006, 0.028)) for i in range(6)]
             hull.painted(paint, (0.36, 0.992), wide, bare, draw)
-            if k == strakes - 1:
+            if k == STRAKES - 1:
                 hull.painted(paint, (0.38, 0.99), wide, bare, draw, 0.067)
+
+
+def carved_sun(ship: kit.Building, hull: Hull) -> None:
+    """On the bow, for luck."""
+    nose = LIES @ (hull.at(0.93, -0.72, -0.05))
+    face = (
+        Matrix.Translation(nose)
+        @ Matrix.Rotation(math.radians(-22), 4, "Z")
+        @ Matrix.Rotation(math.radians(64), 4, "X")
+    )
+    ship.add(kit.turned([(0.17, 0.0), (0.17, 0.05), (0.12, 0.09)], 12), "roof-light", face)
+    for i in range(8):
+        ray = Matrix.Rotation(math.tau * i / 8, 4, "Z") @ Matrix.Translation((0.25, 0, 0.03))
+        ship.box("roof-light", (0.10, 0.045, 0.04), face @ ray, 0.0, lods=(0, 1))
+
+
+def tent(ship: kit.Building, hull: Hull) -> None:
+    """The sail, up again as a roof: from the high side of the ship over a spar and out to three
+    poles. Below it are poor beds for everybody."""
+    draw = random.Random(403)
+
+    def sail(u: float, v: float) -> Vector:
+        x = TENT[0] + (TENT[1] - TENT[0]) * u
+        back = LIES @ hull.at(0.5 + x / hull.length, 0.99, -0.07)
+        # The spar bends a little under it, and between the poles the edge hangs down.
+        top = SPAR.z + 0.05 - 0.10 * math.sin(math.pi * u)
+        hang = 0.20 * math.sin(math.tau * u) ** 2
+        ripple = 0.022 * math.sin(u * 31) + 0.015 * math.sin(v * 17 + u * 9)
+        if v < 0.3:
+            s = v / 0.3
+            y, z = back.y + (SPAR.y - back.y) * s, back.z + 0.05 + (top - back.z - 0.05) * s
+            return Vector((x, y, z - 0.10 * math.sin(math.pi * s) + ripple * s))
+        if v < 0.92:
+            s = (v - 0.3) / 0.62
+            y, z = SPAR.y + (FRONT.y - SPAR.y) * s, top + (FRONT.z - hang - top) * s
+            return Vector((x, y, z - 0.24 * math.sin(math.pi * s) + ripple * s))
+        # A torn hem.
+        s = (v - 0.92) / 0.08
+        rag = 0.10 + 0.12 * abs(math.sin(u * 23 + 1.0)) + 0.06 * abs(math.sin(u * 57))
+        return Vector((x, FRONT.y - 0.05 * s, FRONT.z - hang - rag * s + ripple))
+
+    cloth(ship, sail, 9, 14, SAIL)
+    cloth(ship, sail, 9, 5, SAIL, lods=(2,))
+    # The ship's own spar, lashed to the stump of the mast.
+    line = [Vector((TENT[0] - 0.35, SPAR.y, SPAR.z)), Vector((0.05, SPAR.y, SPAR.z - 0.10))]
+    line.append(Vector((TENT[1] + 0.40, SPAR.y, SPAR.z)))
+    ship.add(kit.tube(line, [0.05, 0.075, 0.05], 7), "timber", lods=(0, 1, 2))
+    foot = LIES @ hull.at(0.55, 0.0, 0.05)
+    mast = [foot, foot.lerp(Vector((0.05, SPAR.y, SPAR.z)), 0.5), Vector((0.05, SPAR.y + 0.02, SPAR.z - 0.03))]
+    ship.add(kit.tube(mast, [0.16, 0.15, 0.13], 9), "timber-light", lods=(0, 1, 2))
+    for x in (-0.05, 0.0, 0.10, 0.15):
+        ring = kit.turned([(0.085, -0.02), (0.108, 0.0), (0.085, 0.02)], 8)
+        at = Matrix.Translation((x, SPAR.y, SPAR.z - 0.09)) @ Matrix.Rotation(math.pi / 2, 4, "Y")
+        ship.add(ring, "path", at, lods=(0,))
+    for x in (TENT[0] - 0.22, TENT[1] + 0.27):
+        for lean in (-0.34, 0.34):
+            a, b = Vector((x, SPAR.y + lean, -0.3)), Vector((x, SPAR.y - lean * 0.16, SPAR.z + 0.16))
+            ship.add(kit.tube([a, a.lerp(b, 0.5), b], [0.055, 0.05, 0.038], 6), "timber", lods=(0, 1, 2))
+    for i, u in enumerate((0.01, 0.5, 0.99)):
+        x = TENT[0] + (TENT[1] - TENT[0]) * u
+        a, b = Vector((x + (-0.10, 0.06, 0.10)[i], FRONT.y - 0.14, -0.2)), Vector((x, FRONT.y, FRONT.z + 0.14))
+        ship.add(kit.tube([a, a.lerp(b, 0.5), b], [0.052, 0.046, 0.036], 6), "timber-light", lods=(0, 1, 2))
+        # A rope to a peg in the sand.
+        peg = Vector((x + (-0.35, 0.0, 0.35)[i], FRONT.y - 0.98, 0.06))
+        mid = b.lerp(peg, 0.5) - Vector((0, 0, 0.08))
+        ship.add(kit.tube([b - Vector((0, 0, 0.12)), mid, peg], [0.013] * 3, 4), "path", lods=(0, 1))
+        ship.beam("timber-dark", peg - Vector((0, 0.05, 0.2)), peg + Vector((0, -0.04, 0.10)), 0.05, 0.01, lods=(0, 1))
+    # Straw, a blanket and something under the head.
+    blankets = [
+        "clothes_cool",
+        "clay",
+        "green",
+        "wall_shaded",
+        "clothes_warm-dark",
+        "path-dark",
+        "stone",
+        "orange-dark",
+    ]
+    step = (TENT[1] - TENT[0] - 0.36) / BEDS
+    for i in range(BEDS):
+        x = TENT[0] + 0.18 + step * (i + 0.5)
+        at = put(x + draw.uniform(-0.02, 0.02), -2.93 + draw.uniform(-0.07, 0.07), 0.0, draw.uniform(-5, 5))
+        ship.box(draw.choice(["roof", "roof-light", "path"]), (0.53, 1.36, 0.10), at, 0.045)
+        for _ in range(5):
+            side = draw.choice((-1, 1))
+            a = at @ Vector((side * 0.24, draw.uniform(-0.6, 0.6), 0.05))
+            b = at @ Vector((side * draw.uniform(0.30, 0.36), draw.uniform(-0.7, 0.7), 0.012))
+            ship.add(kit.tube([a, b], [0.012, 0.004], 3), "roof-light", lods=(0,))
+        fold = at @ Matrix.Translation((0.0, -0.22 + draw.uniform(-0.04, 0.06), 0.085))
+        ship.box(blankets[i], (0.56, 0.80, 0.055), fold, 0.025)
+        ship.box("wall_lit", (0.55, 0.12, 0.06), fold @ Matrix.Translation((0, 0.37, 0.004)), 0.025, lods=(0,))
+        roll = at @ Matrix.Translation((-0.16, 0.50, 0.13)) @ Matrix.Rotation(math.pi / 2, 4, "Y")
+        ship.add(kit.turned([(0.05, 0.0), (0.072, 0.03), (0.072, 0.29), (0.05, 0.32)], 8), "wall_shaded", roll)
+        # Whoever sleeps lies around their spot, with the head half a metre behind it: on the roll.
+        ship.spot("sleep", at @ Vector((0.0, 0.14, 0.12)), 0)
+    # A lantern under the sail, for the night.
+    hook = Vector((0.05, FRONT.y + 0.05, FRONT.z - 0.02))
+    ship.add(kit.tube([hook, hook - Vector((0, 0, 0.16))], [0.010] * 2, 4), "stone-deep", lods=(0,))
+    lamp = Matrix.Translation(hook - Vector((0, 0, 0.42)))
+    ship.add(kit.turned([(0.075, 0.03), (0.075, 0.19)], 8), "lamplight", lamp.copy(), lods=(0, 1))
+    ship.add(kit.turned([(0.105, 0.0), (0.105, 0.03), (0.08, 0.035)], 8), "stone-deep", lamp.copy(), lods=(0, 1))
+    ship.add(kit.turned([(0.11, 0.19), (0.10, 0.215), (0.02, 0.27)], 8), "stone-deep", lamp.copy(), lods=(0, 1))
+    ship.spot("light", hook - Vector((0, -0.15, 0.35)))
+
+
+def barrel(ship: kit.Building, at: Matrix, size: float = 1.0) -> None:
+    size = Matrix.Diagonal((size, size, size, 1.0))
+    body = [(0.23, 0.0), (0.285, 0.18), (0.30, 0.36), (0.285, 0.54), (0.23, 0.72), (0.205, 0.72), (0.205, 0.69)]
+    ship.add(kit.turned(body, 12), "timber-light", at @ size)
+    for z, r in ((0.09, 0.262), (0.24, 0.298), (0.48, 0.298), (0.63, 0.262)):
+        ring = [(r - 0.012, z - 0.025), (r + 0.010, z - 0.022), (r + 0.010, z + 0.022), (r - 0.012, z + 0.025)]
+        ship.add(kit.turned(ring, 12), "stone-deep", at @ size, lods=(0, 1))
+
+
+def goods(ship: kit.Building) -> None:
+    """The small store: what the sea has left them, beside the beds."""
+    draw = random.Random(405)
+    for x, y, z, turn, size in (
+        (-3.45, -2.55, 0.0, 8, 0.62),
+        (-3.52, -3.24, 0.0, -9, 0.62),
+        (-3.44, -2.72, 0.52, 21, 0.52),
+        (-4.20, -2.42, 0.0, -14, 0.56),
+    ):
+        works.crate(ship, x, y, z, turn, size)
+    barrel(ship, put(-4.22, -3.12, 0.0))
+    barrel(ship, put(-4.72, -2.86, 0.0, 40), 0.88)
+    lying = put(-4.55, -3.80, 0.27, 24) @ Matrix.Rotation(math.pi / 2, 4, "Y") @ Matrix.Translation((0, 0, -0.33))
+    barrel(ship, lying, 0.9)
+    for i, (x, y) in enumerate(((-3.46, -3.86), (-3.02, -4.02), (-3.22, -3.72))):
+        at = put(x, y, 0.19 if i < 2 else 0.42, draw.uniform(0, 360))
+        ship.add(kit.blob(0.24, 0.85, 0.10, 2, i), "path-light", at)
+        neck = kit.turned([(0.05, 0.17), (0.035, 0.22), (0.085, 0.29)], 8)
+        ship.add(neck, "path-light", at.copy(), lods=(0, 1))
+        ship.add(kit.turned([(0.03, 0.20), (0.052, 0.215), (0.03, 0.23)], 8), "clothes_warm", at.copy(), lods=(0,))
+
+
+def stack(ship: kit.Building, at: Matrix, rows: int, wide: int, long: float) -> None:
+    """Boards from the ship on two logs, some with paint on them."""
+    draw = random.Random(rows * 7 + wide)
+    for x in (-0.32 * long, 0.32 * long):
+        ship.box("timber-dark", (0.13, 0.27 * wide + 0.1, 0.12), at @ Matrix.Translation((x, 0, -0.02)), 0.02)
+    paints = ["timber-light", "timber", "path-dark", "timber", "clothes_cool", "wall_shaded"]
+    for row in range(rows):
+        for i in range(wide - (row == rows - 1 and wide > 2)):
+            size = (long * draw.uniform(0.82, 1.0), 0.235, 0.055)
+            y = (i - (wide - 1) / 2) * 0.262
+            spot = Matrix.Translation((draw.uniform(-0.08, 0.08), y, 0.10 + 0.066 * row))
+            turn = Matrix.Rotation(math.radians(draw.uniform(-3, 3)), 4, "Z")
+            ship.box(draw.choice(paints), size, at @ spot @ turn, 0.012)
+
+
+def sawhorse(ship: kit.Building, at: Matrix) -> None:
+    for x in (-0.42, 0.42):
+        for side in (-1, 1):
+            a, b = at @ Vector((x, side * 0.30, -0.03)), at @ Vector((x, -side * 0.10, 0.62))
+            ship.beam("timber", a, b, 0.07, 0.015)
+    ship.beam("timber", at @ Vector((-0.55, 0, 0.44)), at @ Vector((0.55, 0, 0.44)), 0.07, 0.015)
+
+
+def wreck(folder: str) -> None:
+    """Half a ship, thrown on the beach. It lies on its side, so one can look in. At first people
+    live under its sail, and later they take it apart for the wood: `full`, `half` and `low`.
+    Its ribs and keel are always there, and `goods` is the small store."""
+    ship = kit.Building("wreck", seed=401, part="bones")
+    draw = ship.random
+    hull = Hull(ship, 9.4, 1.75, 1.75, 0.55, LIES)
     for t in (0.05, 0.12, 0.19, 0.26):
         # Bare ribs, like fish bones.
         hull.rib("timber-dark", t, (-draw.uniform(0.62, 0.98), draw.uniform(0.70, 1.0)), 0.075, 0.10, (0, 1, 2))
     for t in (0.35, 0.44, 0.53, 0.62, 0.71, 0.80, 0.89):
-        hull.rib("timber-dark", t, (-0.98, 0.98), 0.065, 0.12, (0, 1))
+        hull.rib("timber-dark", t, (-0.98, 0.98), 0.065, 0.12, (0, 1, 2))
     hull.keel("dark_wood", (0.0, 1.0), 0.10)
+    ship.spot("work", (-3.0, -4.1, 0.0), 180)
+    ship.spot("work", (3.6, -2.6, 0.0), 180)
+
+    ship.part("goods")
+    goods(ship)
+
+    ship.part("full")
+    strakes(ship, hull, lambda side, k, i: True)
+    old_paint(hull)
     for side in (-1, 1):
         hull.rail("dark_wood", (0.34 if side > 0 else 0.42, 1.0), side, 0.075, (0, 1, 2))
     # What's left of the deck, at the bow.
@@ -182,71 +378,49 @@ def wreck(folder: str) -> None:
         a, b = hull.at(t, -0.80, 0.10), hull.at(t, 0.80, 0.10)
         if i == 0:
             b = a.lerp(b, 0.55)
-        ship.beam(draw.choice(["path-dark", "timber-light"]), lies @ a, lies @ b, 0.24, 0.02)
-    mast = [hull.at(0.55, 0.0, 0.05), Vector((0.42, 0.05, 1.3)), Vector((0.36, 0.0, 2.35))]
-    ship.add(kit.tube(mast, [0.16, 0.155, 0.145], 9), "timber-light", lies.copy(), lods=(0, 1, 2))
+        ship.beam(draw.choice(["path-dark", "timber-light"]), LIES @ a, LIES @ b, 0.24, 0.02)
+    carved_sun(ship, hull)
+    tent(ship, hull)
+    pole = [Vector((3.1, -4.15, 0.13)), Vector((4.2, -3.35, 0.13)), Vector((5.3, -2.7, 0.11))]
+    ship.add(kit.tube(pole, [0.14, 0.13, 0.10], 9), "timber-light", lods=(0, 1, 2))
     for i in range(5):
         angle = i * 1.257
-        foot = Vector((0.36 + 0.09 * math.cos(angle), 0.09 * math.sin(angle), 2.28))
-        tip = foot + Vector((0, 0, draw.uniform(0.14, 0.42)))
-        ship.add(kit.tube([foot, tip], [0.055, 0.008], 5), "path", lies.copy(), lods=(0, 1))
-    # A carved sun on the bow, for luck.
-    nose = lies @ (hull.at(0.93, -0.72, -0.05))
-    face = (
-        Matrix.Translation(nose)
-        @ Matrix.Rotation(math.radians(-22), 4, "Z")
-        @ Matrix.Rotation(math.radians(64), 4, "X")
-    )
-    ship.add(kit.turned([(0.17, 0.0), (0.17, 0.05), (0.12, 0.09)], 12), "lamplight-dark", face)
-    for i in range(8):
-        ray = Matrix.Rotation(math.tau * i / 8, 4, "Z") @ Matrix.Translation((0.25, 0, 0.03))
-        ship.box("lamplight-dark", (0.10, 0.045, 0.04), face @ ray, 0.0, lods=(0, 1))
-
-    ship.part("mast")
-    pole = [
-        Vector((-4.3, -2.35, 0.16)),
-        Vector((-1.2, -2.62, 0.15)),
-        Vector((2.2, -2.75, 0.13)),
-        Vector((3.7, -2.9, 0.12)),
-    ]
-    ship.add(kit.tube(pole, [0.15, 0.14, 0.11, 0.08], 9), "timber-light", lods=(0, 1, 2))
-    yard = [Vector((1.0, -3.55, 0.09)), Vector((1.35, -2.70, 0.30)), Vector((1.75, -1.35, 0.42))]
-    ship.add(kit.tube(yard, [0.06, 0.08, 0.06], 7), "timber", lods=(0, 1, 2))
-    coil = []
-    for i in range(34):
-        far = 0.34 - 0.004 * i
-        coil.append(Vector((-2.4 + far * math.cos(i * 0.6), -3.15 + far * math.sin(i * 0.6), 0.035 + 0.0024 * i)))
-    ship.add(kit.tube(coil, [0.030] * 34, 5), "path", lods=(0, 1))
-
-    ship.part("sail")
-    waves = random.Random(4)
-    torn = [waves.uniform(0.70, 1.0) for _ in range(14)]
-
-    def sail(u: float, v: float) -> Vector:
-        # From the rail over the ship's side and out across the sand.
-        rail = lies @ hull.at(0.47 + 0.24 * u, -1.0, -0.06)
-        reach = v * torn[int(u * 13)]
-        x = rail.x - 0.35 * reach + 0.14 * math.sin(u * 9 + v * 4)
-        y = rail.y - 0.16 - 2.0 * reach
-        fall = max(rail.z + 0.05 - 2.9 * reach, 0.0)
-        ripple = 0.045 * (1 + math.sin(u * 21 + v * 5)) + 0.03 * math.sin(v * 13)
-        return Vector((x, y, fall + max(ripple, 0) + 0.025))
-
-    cloth(ship, sail, 7, 9, ("wall_lit", "clothes_warm"))
-    cloth(ship, sail, 7, 3, ("wall_lit", "clothes_warm"), lods=(2,))
-
-    ship.part("planks")
-    for x, y, turn, long in (
-        (-3.4, -1.4, 24, 1.5),
-        (-2.6, -0.5, -38, 1.1),
-        (3.9, -1.7, 70, 1.3),
-        (-4.4, 0.4, 8, 1.2),
-        (4.3, -2.6, -20, 0.8),
-    ):
+        end = pole[0] + Vector((0.02, 0.08 * math.cos(angle), 0.08 * math.sin(angle)))
+        tip = end - Vector((draw.uniform(0.14, 0.40), 0.10, 0))
+        ship.add(kit.tube([end, tip], [0.055, 0.008], 5), "path", lods=(0, 1))
+    for x, y, turn, long in ((3.7, -2.35, 70, 1.2), (-3.5, -1.2, 24, 1.3), (-4.5, 0.2, 8, 1.1)):
         paint = draw.choice(["timber-light", "path-dark", "timber"])
         ship.block(paint, (long, 0.22, 0.06), (x, y, 0.02), (draw.uniform(-4, 4), draw.uniform(-4, 4), turn), 0.015)
-    ship.spot("work", (-2.6, -1.6, 0.0), 180)
-    ship.spot("work", (2.9, -1.9, 0.0), 180)
+
+    ship.part("half")
+    # The sail is down, and the side to the island is open. The other one is next.
+    strakes(ship, hull, lambda side, k, i: k <= (2 if side < 0 else 5) and not (side > 0 and k > 3 and i < 2))
+    hull.rail("dark_wood", (0.62, 1.0), 1, 0.075, (0, 1, 2))
+    stack(ship, put(0.2, -2.95, 0.0, 4), 5, 4, 2.3)
+    stack(ship, put(2.75, -3.1, 0.0, -12), 2, 3, 1.7)
+    sawhorse(ship, put(-1.75, -3.05, 0.0, 82))
+    ship.box("timber-light", (1.7, 0.24, 0.055), put(-1.75, -3.05, 0.60, 6), 0.012)
+    # The sail, folded, on the first boards.
+    for i, paint in enumerate((SAIL[0], SAIL[1], SAIL[0], SAIL[1], SAIL[0])):
+        ship.box(paint, (0.24, 0.62 - 0.02 * i, 0.16), put(-0.30 + 0.23 * i, -2.93, 0.43, 4), 0.05)
+    for i, (x, y) in enumerate(((3.9, -2.0), (4.15, -1.72), (4.02, -1.86))):
+        log = put(x, y, 0.13 if i < 2 else 0.36, 52) @ Matrix.Rotation(math.pi / 2, 4, "Y")
+        ship.add(kit.turned([(0.135, -0.55), (0.14, 0.0), (0.13, 0.55)], 9), "timber-light", log)
+        ship.add(kit.turned([(0.105, -0.556), (0.105, 0.556)], 9), "path", log.copy(), lods=(0, 1))
+
+    ship.part("low")
+    strakes(ship, hull, lambda side, k, i: k == 0 or (k <= 2 and side > 0 and i > 1) or (k == 1 and i == 3))
+    stack(ship, put(0.3, -2.7, 0.0, 7), 2, 3, 2.0)
+    sawhorse(ship, put(-1.75, -3.05, 0.0, 82))
+    for i, (x, y, turn) in enumerate(((2.4, -2.5, 20), (2.55, -2.75, 28), (2.45, -2.6, 24))):
+        a = put(x, y, 0.07 + 0.06 * i, turn)
+        line = [
+            a @ Vector((-0.8, 0, 0)),
+            a @ Vector((-0.3, 0.16, 0)),
+            a @ Vector((0.3, 0.16, 0)),
+            a @ Vector((0.8, 0, 0)),
+        ]
+        ship.add(kit.tube(line, [0.055, 0.065, 0.065, 0.05], 5), "timber-dark")
 
     def sunk(at: Vector) -> Vector:
         # The sand has swallowed what's lower.
@@ -256,12 +430,13 @@ def wreck(folder: str) -> None:
         folder,
         sunk,
         budget={
-            "hull": (18000, 4400, 1050),
-            "mast": (1500, 400, 120),
-            "sail": (1500, 500, 200),
-            "planks": (1000, 300, 100),
+            "bones": (2200, 700, 260),
+            "goods": (4300, 1000, 260),
+            "full": (18000, 4200, 950),
+            "half": (9000, 2200, 600),
+            "low": (4000, 1100, 350),
         },
-        drop=(0.015, 0.05),
+        drop=(0.012, 0.045),
     )
 
 

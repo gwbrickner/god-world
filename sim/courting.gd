@@ -39,10 +39,15 @@ const MORNINGS_TO_ANSWER := 2
 ## What everyone does while there's a wedding.
 const WEDDING := "wedding"
 
+## So many minutes before, the couple and the guests set off, so that everybody is there (#470).
+const COMES_EARLY := 15
+
 ## What the contract allows.
 const MAX_ASK := 10
 
 const MINUTES_PER_DAY := 1440
+const HOUR := 60
+const WELL := "well"
 
 ## The weddings are when work is over, so that everyone is free.
 var _wedding_minute := 0
@@ -91,16 +96,30 @@ func couples(world: RefCounted) -> Array:
 	)
 
 
-## Who is getting married right now, as [Villager, Villager] each.
-func weddings(world: RefCounted) -> Array:
+## Who is getting married right now, or in the next `ahead` minutes, as [Villager, Villager] each.
+func weddings(world: RefCounted, ahead := 0) -> Array:
 	var found := []
 	for pair: Array in couples(world):
 		if (
 			pair[2] == Relationships.ENGAGED
-			and world.tick >= _since.get(_key(pair[0], pair[1]), INF)
+			and world.tick + ahead >= _since.get(_key(pair[0], pair[1]), INF)
 		):
 			found.append([world.entities[pair[0]], world.entities[pair[1]]])
 	return found
+
+
+## As `wedding` in a snapshot, from an hour before it until it's over, or {}.
+func describe_wedding(world: RefCounted) -> Dictionary:
+	for pair: Array in couples(world):
+		var start: int = _since.get(_key(pair[0], pair[1]), 0)
+		if pair[2] == Relationships.ENGAGED and world.tick >= start - HOUR and start > 0:
+			return {
+				"place": WELL,
+				"villager_ids": [pair[0], pair[1]],
+				"start_tick": start,
+				"until_tick": start + int(_rules["wedding_minutes"]),
+			}
+	return {}
 
 
 ## Nobody gets married before this tick: a wedding that would begin until then waits some days.
@@ -277,6 +296,10 @@ func could_marry(a: Villager, b: Villager, world: RefCounted) -> bool:
 		and absf(a.age - b.age) <= _rules["max_age_gap"]
 		and not Families.are_related(a, b, world)
 	)
+
+
+func most_years_apart() -> float:
+	return _rules["max_age_gap"]
 
 
 func _is_asked(from: Villager, to: Villager) -> bool:

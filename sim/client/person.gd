@@ -29,6 +29,7 @@ const HOLD := "hold_still"
 ## Whoever fetched water carries a bucket, which is no item of the sim's.
 const FETCH_WATER := "fetch_water"
 const BUCKET := "bucket"
+const WREATH := {"model": "wreath"}
 
 ## What an item looks like in somebody's arms. The sim doesn't say which food it is.
 const FOOD := {"model": "food", "parts": ["basket", "crops"]}
@@ -48,6 +49,10 @@ const FRAMES := {0: 1, 1: 2, 2: 4}
 ## Who they are, as in Looks.of().
 var who: Dictionary
 var is_seated := false
+## Whether they show nothing of what they carry, and no tool.
+var has_empty_hands := false
+## The kit's model of them, for what the artist's own scripts do with it.
+var model: Node3D
 
 var _dressed: Dictionary  # the same, in clothes for the weather
 
@@ -60,9 +65,13 @@ var _meshes: Array[Node]
 var _start: float
 var _word := ""
 var _item := ""
+var _came_empty := false
+var _seat := 0.0
 var _has_water := false
+var _wreath: Node3D
 var _hook: Node3D  # holds the item in their arms
 var _seen_gesture := ""
+var _stance := []  # the one they hold, and with whom
 var _paced := 0.0  # the speed that their steps are set to
 var _gait := WALK
 var _top_speeds := {}  # movement -> metres a second
@@ -84,6 +93,7 @@ func _init(id: String, looks: Dictionary, people: People, wardrobe: Wardrobe) ->
 		moves.data[HOLD] = moves.data[Moves.QUIET].merged({"based": CARRY, "with": "load"}, true)
 	_start = id.hash() % 100 / 100.0
 	_body = people.place(self, who.merged({"doing": Moves.QUIET, "start": _start}), Vector3.ZERO)
+	model = _body
 	_bones = People.skeleton(_body)
 	_player = _body.get_node(Moves.PLAYER)
 	_player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
@@ -94,15 +104,33 @@ func _init(id: String, looks: Dictionary, people: People, wardrobe: Wardrobe) ->
 
 
 ## In clothes for the season and the weather. An older sim says nothing about the weather.
-func dress(season: String, weather: String) -> void:
-	var now := _people.dressed(who, season, weather)
+## `cloak` has the colours of the patches on the one that was handed down to them, the oldest
+## first, and nothing if they don't wear one today.
+func dress(season: String, weather: String, has_wreath := false, cloak := []) -> void:
+	var looks := who.merged({"wreath": WREATH}) if has_wreath else who
+	if not cloak.is_empty():
+		looks = looks.merged({"cloak": cloak})
+	var now := _people.dressed(looks, season, weather)
+	if has_wreath and "wreath" not in now:  # a hood hides it, but not on their own wedding
+		now.merge({"wreath": WREATH, "hat": ""}, true)
 	if now != _dressed:
 		_dressed = now
 		_play(_word, _item)
+	if ("wreath" in now) == (_wreath != null):
+		return
+	if _wreath != null:
+		_wreath.free()
+		_wreath = null
+	else:
+		_wreath = _people.give(_body, "wreath", WREATH)
 
 
 ## `doing` and `carrying` are the sim's words, "" for none, and `speed` is in metres a second.
-func act(doing: String, carrying: String, speed: float) -> void:
+## `seat` is how high they sit, for those who do.
+func act(doing: String, carrying: String, speed: float, seat := 0.0) -> void:
+	if has_empty_hands:
+		carrying = ""
+		doing = WALK if doing == CARRY else doing
 	var is_moving := speed > 0.0
 	var has_load := not carrying.is_empty() or doing == CARRY
 	var word := doing
@@ -112,7 +140,9 @@ func act(doing: String, carrying: String, speed: float) -> void:
 		word = HOLD if has_load else Moves.QUIET
 	word = _people.moves.known(word)
 	var item := carrying if word in [CARRY, HOLD] else ""
-	if word != _word or item != _item:
+	if word != _word or item != _item or has_empty_hands != _came_empty:
+		_seat = seat
+		_came_empty = has_empty_hands
 		_play(word, item)
 		_paced = 0.0
 	if is_moving and absf(speed - _paced) > _paced * SAME_PACE:
@@ -120,12 +150,23 @@ func act(doing: String, carrying: String, speed: float) -> void:
 		_people.moves.pace(_body, word, who["size"], speed)
 
 
+## What moves.json says about a movement.
+func move_data(word: String) -> Dictionary:
+	return _people.moves.data[word]
+
+
+## Where in it they are, from 0 to 1.
+func moment() -> float:
+	var length := _player.current_animation_length if _player.is_playing() else 0.0
+	return _player.current_animation_position / length if length > 0.0 else 0.0
+
+
 ## How they go when there's nothing else about it: they walk, or run if they `may_run`. Returns
 ## how fast that is at most, in metres a second.
 func set_gait(doing: String, carrying: String, may_run: bool) -> float:
 	var can_run: bool = RUN in _people.moves.data and who["size"] != "elder"
 	_gait = RUN if may_run and can_run else WALK
-	if not carrying.is_empty() or doing == CARRY:
+	if not has_empty_hands and (not carrying.is_empty() or doing == CARRY):
 		return _top_speed(CARRY)
 	return _top_speed(_own_walk(doing))
 
@@ -158,6 +199,26 @@ func stop_gesture() -> void:
 	_people.gestures.stop(_body)
 
 
+## How they stand with somebody for as long as it's so, on top of what they do. "" lets go of it.
+func hold(stance: String, other: Person = null) -> void:
+	var now := [stance, other]
+	if now != _stance:
+		_stance = now
+		_people.stances.hold(_body, stance, null if other == null else other._body)
+
+
+## For two people who hold a stance: how far from each other, in metres, and how far each turns
+## from the other one's face, in radians.
+func together(stance: String, other: Person) -> Array[float]:
+	var open: float = _people.stances.data[stance].get("turn", 0.0)
+	return [_people.stances.apart(stance, _body, other._body), deg_to_rad(open)]
+
+
+## Once, because of something that happened, and not because the sim says so.
+func react(gesture_word: String) -> void:
+	_people.gestures.play(_body, gesture_word, who["size"])
+
+
 func takes_two(word: String) -> bool:
 	return "pair" in _people.gestures.data.get(word, {})
 
@@ -179,7 +240,7 @@ func seconds_of(word: String) -> float:
 	return _people.gestures.data[word]["seconds"]
 
 
-## The movement they're in, and what's in their hands, for tests.
+## The movement they're in, and what's in their hands, for sounds and tests.
 func word() -> String:
 	return _word
 
@@ -227,7 +288,7 @@ func _play(word: String, item: String) -> void:
 		_changed_for = 0.0
 		_is_on_ground = false
 		is_seated = _people.moves.data[word]["based"] == "sit"
-		_people.moves.play(_body, word, who["size"], _start, false, 0.0)
+		_people.moves.play(_body, word, who["size"], _start, false, _seat)
 	_has_water = word == FETCH_WATER or _has_water and word in [CARRY, HOLD]
 	_word = word
 	_item = item
@@ -240,6 +301,8 @@ func _play(word: String, item: String) -> void:
 		missing.erase(mesh.name.left(-5))
 	for part: String in missing:
 		_meshes.append_array(_wardrobe.put_on(_bones, who["size"], part, _meshes))
+	if _dressed.has("cloak"):
+		_people.sew_on(_meshes, _dressed)
 	if _hook != null:
 		_hook.free()  # at once, because gestures ask whether hands are full
 		_hook = null
@@ -258,6 +321,8 @@ func _parts_for(word: String, item := "") -> Array[String]:
 		now["with"] = BUCKET
 	elif word == WALK and who["size"] == "elder" and who["trade"] not in _people.data["trades"]:
 		now["with"] = "stick"
+	elif has_empty_hands:
+		now["with"] = "none"
 	return _people.parts(now)
 
 

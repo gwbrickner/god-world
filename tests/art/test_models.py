@@ -6,6 +6,7 @@ shows at a time, and the spots it marks. Variants like house_03 share the entry 
 without its number.
 """
 
+import itertools
 import json
 import re
 import struct
@@ -26,6 +27,8 @@ FILES = sorted(MODELS.glob("*.glb"))
 # The most triangles at each level of detail.
 BUDGETS = {
     "building": (25000, 6000, 1500),
+    # There is one of each in a village.
+    "landmark": (50000, 12000, 2800),
     "place": (12000, 3000, 900),
     "land": (25000, 6000, 1500),
     "person": (6000, 1500, 300),
@@ -46,7 +49,8 @@ OVERHANG = 0.6
 MEADOW = ["grass", "grass_02", "grass_03", "ground_tuft", "fern", "fern_02", "roots", "roots_02", "moss", "moss_02"]
 FLOWERS = ["daisy", "poppy", "buttercup", "daisies", "poppies", "buttercups", "cornflowers", "yarrow"]
 LITTER = ["leaf_drift", "fallen_branch", "toadstools"]
-ALIVE = ["butterfly", "sparrow"]
+BROOK = ["reeds", "reeds_02", "brook_stones", "brook_stones_02"]
+ALIVE = ["butterfly", "sparrow", "bee", "fish_jumping"]
 # How many columns a UV counts in, whatever the palette has by now: COLUMNS in kit.py.
 COLUMNS = 180
 
@@ -121,7 +125,7 @@ def model(request) -> tuple[str, dict, Model]:
     return name, KNOWN[base_name(name)], Model(request.param)
 
 
-@pytest.mark.parametrize("name", MEADOW + FLOWERS + LITTER + ALIVE)
+@pytest.mark.parametrize("name", MEADOW + FLOWERS + LITTER + BROOK + ALIVE)
 def test_what_grows_is_drawn_in_one_go(name):
     made = Model(MODELS / f"{name}.glb")
     assert [len(made.primitives(mesh)) for mesh in made.meshes] == [1]
@@ -174,6 +178,22 @@ def test_every_house_can_grow_old():
     assert houses == ages
 
 
+@pytest.mark.parametrize("name", [*(f"house_0{i}" for i in range(2, 9)), "house", "workshop", "bakery"])
+def test_the_chimney_pot_stays_round(name):
+    """It stands against the sky. Thinned out, it was a flat red triangle on one of the houses."""
+    made = Model(MODELS / f"{name}.glb")
+    smoke = next(node["translation"] for node in made.nodes if node["name"] == "smoke")
+    for level in (0, 1):
+        near = set()
+        for part in made.meshes:
+            if part.endswith(f"_lod{level}"):
+                for primitive in made.primitives(part):
+                    for x, y, z in made.numbers(primitive, "POSITION"):
+                        if abs(x - smoke[0]) < 0.3 and abs(z - smoke[2]) < 0.3 and -0.25 < y - smoke[1] < 0.1:
+                            near.add((round(x, 3), round(y, 3), round(z, 3)))
+        assert len(near) >= 16, f"level {level}"
+
+
 @pytest.mark.parametrize("kind", ["wood", "stone", "food"])
 def test_a_stock_grows(kind):
     made = Model(MODELS / f"stock_{kind}.glb")
@@ -189,6 +209,28 @@ def test_a_store_has_room_for_all_stocks():
     full = {kind: Model(MODELS / f"stock_{kind}.glb").bounds(["full_lod0"]) for kind in ("wood", "stone", "food")}
     assert full["wood"][1][0] < -2.0 < 2.0 < full["stone"][0][0]
     assert full["food"][0][2] > max(full["wood"][1][2], full["stone"][1][2]) - 0.45
+
+
+def test_the_wreck_has_a_bed_for_everybody():
+    """Eight people wash ashore, and until they have homes they sleep under the sail."""
+    made = Model(MODELS / "wreck.glb")
+    beds = {node["name"]: node["translation"] for node in made.nodes if node["name"].startswith("sleep")}
+    assert len(beds) == 8
+    across = sorted(at[0] for at in beds.values())
+    assert min(b - a for a, b in zip(across, across[1:], strict=False)) > 0.5
+
+
+def test_the_wreck_gets_less_as_they_take_it_apart():
+    made = Model(MODELS / "wreck.glb")
+    for level in range(3):
+        counts = [made.triangles(f"{state}_lod{level}") for state in ("low", "half", "full")]
+        assert counts[0] * 1.3 < counts[1] and counts[1] * 1.3 < counts[2], f"level {level}"
+
+
+def test_a_fire_can_burn_glow_and_be_cold():
+    """fire.gd shows one of these three, and puts the flames in the middle."""
+    for name in ("open_fire", "campfire"):
+        assert KNOWN[name]["states"] == ["burning", "glowing", "cold"]
 
 
 def test_the_sea_can_be_hidden():
@@ -233,25 +275,50 @@ def test_levels_and_budget(model):
     assert all(re.search(r"_lod[0-2]$", name) for name in made.meshes)
 
 
+def of_era(cut: str, hat: str, wears: list[str], clothes: dict | None, small: bool, cape: bool) -> tuple:
+    """What People.of_era makes of a cut, a hat and what's worn on top."""
+    if not clothes:
+        return cut, hat, wears
+    cut = clothes["cuts"].get(cut, cut)
+    if hat and cut in clothes["hats"]:
+        hat = "beret" if small else clothes["hats"][cut]
+    more = ["half_cape" if cape and part == "puffs" else part for part in clothes["wears"].get(cut, [])]
+    return cut, hat, [part for part in wears if part not in clothes["without"]] + more
+
+
+# Today's clothes, and each era's: for everyone, and for those who are well off, with stripes or a cape.
+ERAS = [(None, False)] + [
+    (clothes, cape)
+    for era in PEOPLE["eras"].values()
+    for clothes, cape in ((era["plain"], False), (era["fine"], False), (era["fine"], True))
+]
+
+
 def looks(parts: set[str], weather: bool = False) -> list[set[str]]:
     """Everything somebody of this size can wear together, on a warm dry day or in the weather."""
     found = []
     hair = {part for part in parts if part.startswith("hair_")} - {"hair_top", "hair_fringe"}
+    small = "hair_ring" not in parts
     for trade in [*PEOPLE["trades"].values(), {"hat": "", "wears": ["shawl"], "tool": "stick", "load": ""}]:
-        for cut in ("tunic", "dress", "robe"):
+        for plain_cut, (era, cape) in itertools.product(("tunic", "dress", "robe"), ERAS):
+            cut, own_hat, wears = of_era(plain_cut, trade["hat"], trade["wears"], era, small, cape)
             for style in hair:
                 for held in (trade["tool"], trade["load"]):
-                    top = trade["hat"] or "hair_top"
-                    under = "hair_fringe" if trade["hat"] in PEOPLE["covers_hair"] else style
-                    beard = "beard" if cut != "dress" else ""
+                    top = own_hat or "hair_top"
+                    under = "hair_fringe" if own_hat in PEOPLE["covers_hair"] else style
+                    beard = "beard" if plain_cut != "dress" else ""
                     if not weather:
-                        found.append({"body", cut, under, top, beard, held, *trade["wears"]} & parts)
+                        found.append({"body", cut, under, top, beard, held, *wears} & parts)
                         continue
                     for clothes in PEOPLE["weather"].values():
                         hats = clothes["hats"]
-                        hat = hats.get(trade["hat"], hats.get("*", trade["hat"]))
+                        hat = hats.get(own_hat, hats.get("*", own_hat))
                         under = "hair_fringe" if hat in PEOPLE["covers_hair"] else style
-                        worn = {*trade["wears"], *clothes["wears"]} - {*clothes["without"]}
+                        worn = {*wears, *clothes["wears"]} - {*clothes["without"]}
+                        found.append({"body", cut, under, hat or "hair_top", beard, held, *worn} & parts)
+                        # The one that was handed down, with all of its patches.
+                        worn = worn - {"fur", "cape", "shawl", "straps", "puffs", "ruff", "half_cape"} | {"cloak"}
+                        worn |= {f"patch_{i}" for i in range(1, 5)}
                         found.append({"body", cut, under, hat or "hair_top", beard, held, *worn} & parts)
     return found
 
@@ -267,6 +334,17 @@ def test_weather_clothes_fit_everyone():
     for season in ("autumn", "winter"):
         assert weather[season]["hats"]["straw_hat"] != "straw_hat"
     assert "straw_hat" not in [hat for clothes in weather.values() for hat in clothes["hats"].values()]
+
+
+def test_every_eras_clothes_fit_everyone():
+    """Whoever wears a cut has it, with what goes on top and a hat."""
+    for body in ("adult", "elder", "child", "small_child"):
+        parts = {re.sub(r"_lod\d$", "", name) for name in Model(MODELS / f"{body}.glb").meshes}
+        small = "child" in body
+        for era, cape in ERAS[1:]:
+            for cut in ("tunic", "dress") if small else ("tunic", "dress", "robe"):
+                now, hat, wears = of_era(cut, "cap", [], era, small, cape and not small)
+                assert {now, hat, *wears} <= parts, f"{body} in a {now}"
 
 
 def test_everyone_is_within_budget(model):
@@ -300,6 +378,10 @@ rest_ill mourn celebrate play""".split()
 DOING += "dance feed lead_animal warm_up hold_baby teach shovel_snow".split()
 DOING += "run walk_cane limp walk_tired walk_grumpy".split()
 DOING += "comb_beach fetch_water row".split()
+# The evening after a funeral (#470).
+DOING += ["watch_boats"]
+# Only the app says this one: how somebody old goes, who sat down for the sim (#533).
+DOING += ["drift_off"]
 
 
 # What they do when the game says a word that nobody knows here.
@@ -367,10 +449,10 @@ def check_moments(bones: dict) -> None:
         assert all(len(moment) == 2 or moment[2] in {"even", "fast", "slow"} for moment in moments)
 
 
-# The game's words for gestures: issue 382.
+# The game's words for gestures: issue 382, 532 for smile_up and flinch, and 470 for let_go.
 GESTURE_WORDS = (
     "wave nod shake_head laugh shrug point argue hug hold_hands propose kiss look_up cheer duck sulk "
-    "shiver cough wipe_brow yawn stumble"
+    "shiver cough wipe_brow yawn stumble smile_up flinch let_go"
 ).split()
 
 
@@ -402,7 +484,19 @@ def test_no_picture_shows_them_with_a_child():
 def test_gestures(word):
     gesture = GESTURES[word]
     legs = {"up", "down", "turn", "leg_left", "leg_right"}
-    known = {"seconds", "starts", "hands", "whole", "pair", "apart", "eyes_shut", "grown", "moments"}
+    known = {
+        "seconds",
+        "starts",
+        "hands",
+        "whole",
+        "pair",
+        "apart",
+        "eyes_shut",
+        "grown",
+        "smile",
+        "to_other",
+        "moments",
+    }
     assert set(gesture) <= known
     assert 1.0 <= gesture["seconds"] <= 4.0
     assert gesture["hands"] in {0, 1, 2}
@@ -415,6 +509,34 @@ def test_gestures(word):
     if gesture["hands"] == 1:
         assert not any("left" in bone for bone in moved), "it's written for the right hand"
     check_moments(gesture["moments"])
+
+
+STANCES = json.loads((REPO_ROOT / "art" / "look_test" / "stances.json").read_text(encoding="utf-8"))
+
+
+def test_every_stance_is_there():
+    """How people stand by each other: issue 532."""
+    assert list(STANCES) == ["friend", "couple", "rival", "grief", "comfort"]
+
+
+def test_a_couple_is_never_with_a_child():
+    """stance_checks.gd tries that it's refused, by a child and with one."""
+    assert [word for word, stance in STANCES.items() if stance.get("grown")] == ["couple"]
+    assert all("blush" not in str(stance) for word, stance in STANCES.items() if word != "couple")
+
+
+@pytest.mark.parametrize("word", STANCES)
+def test_stances(word):
+    stance = STANCES[word]
+    held = {"spine", "neck", "to", "blush", "smile"}
+    meets = {"apart", "turn", "every", "looks", "gaze", "in_turn", "away", "folded", "hand", "then"}
+    assert set(stance) <= held | meets | {"slow", "grown"}
+    assert set(stance.get("then", {})) <= held
+    assert ("looks" in stance) == ("every" in stance) == ("then" in stance) == ("apart" in stance)
+    for way in (stance, stance.get("then", {})):
+        # Slow and small: nobody notices a stance that they'd have to act.
+        assert all(abs(angle) <= 25 for bone in ("spine", "neck") for angle in way.get(bone, []))
+        assert abs(way.get("to", 0)) <= 10
 
 
 # What every animal can do, and what only one kind does: issue 444.

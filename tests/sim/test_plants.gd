@@ -2,6 +2,7 @@ extends GutTest
 ## What grows by itself on the island, and what stands around a house (#384).
 
 const IslandView := preload("res://client/island_view.gd")
+const PlacedModel := preload("res://client/placed_model.gd")
 const ViewModel := preload("res://client/view_model.gd")
 const Yard := preload("res://client/yard.gd")
 
@@ -100,6 +101,21 @@ func test_nothing_grows_where_people_build() -> void:
 	assert_eq(_plants(kinds).size(), all, "and it all comes back")
 
 
+func test_nothing_grows_through_the_earth_of_an_open_grave() -> void:
+	_show([])
+	var room := Rect2(8.6, -20.8, 0.8, 1.6)
+	var kinds := ["grass", "grass_02", "daisies", "bush", "tall_grass", "clover"]
+	var grave := {"id": "g", "name": "G", "age": 60, "cause": "hunger", "x": 9.0, "z": -20.0}
+	_model.apply("graves", {"graves": [grave]}, 1)
+	_snapshot({"funeral": {"villager_id": "g", "until_tick": 99}})
+	assert_eq(_view.grave_shapes.size(), 0, "no stone yet")
+	assert_false(_view._plants.is_free(Vector2(9.0, -20.0)))
+	assert_eq(_within(room, _plants(kinds)), 0)
+	_snapshot()
+	assert_eq(_view.grave_shapes.size(), 1)
+	assert_eq(_within(room, _plants(kinds)), 0, "nor afterwards")
+
+
 func test_paths_and_the_beach_stay_bare() -> void:
 	_show([])
 	var trodden := []
@@ -169,11 +185,82 @@ func test_the_yard_tells_who_lives_there() -> void:
 	assert_true("woodpile" in _live("h", ["woodcutter"]))
 	assert_true("stone" in _live("h", ["stonecutter", "farmer"]))
 	assert_true("food" in _live("h", ["healer"]))
+	assert_true(Yard.WASHING in _live("h", ["farmer", "farmer"]))
 	var farmer := _live("h", ["farmer"])
+	assert_false(Yard.WASHING in farmer, "somebody alone hangs it up inside")
 	assert_false("woodpile" in farmer or "stone" in farmer)
 	assert_true("woodpile" in _live("h", ["farmer"], "winter"), "for the fire")
 	assert_eq(_live("h", ["farmer"]), farmer, "always the same")
-	assert_lte(_live("h", ["woodcutter", "healer", "stonecutter"], "winter").size(), Yard.MOST)
+	for i in 40:
+		var things := _live("home_%d" % i, ["woodcutter", "healer", "stonecutter"], "winter")
+		assert_between(things.size(), Yard.LEAST, Yard.MOST)
+		var small := things.filter(func(thing: String) -> bool: return thing in Yard.THINGS)
+		assert_lte(small.size(), Yard.MOST_BY_WALL)
+
+
+func test_children_get_a_fenced_patch_and_old_people_a_bench() -> void:
+	_live("h", ["farmer", ""])
+	_model.villagers["v1"].looks = {"body": "child"}
+	assert_true(Yard.BIG_PATCH in Yard.things_for("h", _model, "summer"))
+	_model.villagers["v1"].looks = {"body": "elder"}
+	assert_true("bench" in Yard.things_for("h", _model, "summer"))
+
+
+func test_things_around_a_house_and_the_well_go_up_and_down_with_the_land() -> void:
+	var tom := {"id": "tom", "x": 0.0, "z": 0.0, "activity": "", "needs": {}}
+	var who := [{"id": "tom", "name": "", "family": "a"}]
+	var homes := [{"place": "house_1", "beds": 4, "residents": ["tom"]}]
+	var well := {"id": "well", "label": "The well", "x": 0.0, "z": 0.0, "radius": 2.0}
+	_show([well, _house("house_1", 30.0, 0.0)], {"villagers": [tom], "houses": homes}, who)
+	var yard: Node3D = _view.place_shapes["house_1"].get_node(Yard.YARD)
+	assert_gt(_view._surroundings.square.get_child_count(), 3)
+	for around: Node3D in [yard, _view._surroundings.square]:
+		for mesh: MeshInstance3D in around.find_children("*", "MeshInstance3D", true, false):
+			assert_eq(mesh.get_instance_shader_parameter("follows_land"), 1.0, mesh.name)
+			assert_gte(mesh.extra_cull_margin, 4.0, "or it's gone at the edge of the picture")
+			assert_eq(mesh.position, Vector3.ZERO, "the land is looked up under its middle")
+
+
+func test_flowers_at_the_front_corners_while_they_flower() -> void:
+	var flowers := func(season: String) -> int:
+		return (
+			_live("h", ["farmer"], season)
+			. filter(func(thing: String) -> bool: return thing in Yard.FLOWERS)
+			. size()
+		)
+	assert_eq(flowers.call("summer"), 1)
+	assert_eq(flowers.call("winter"), 0)
+
+
+func test_houses_next_to_each_other_are_not_alike() -> void:
+	var kinds := {}
+	for i in 12:
+		kinds[str(_live("house_%d" % i, ["farmer", "farmer"]))] = true
+	assert_gt(kinds.size(), 6)
+
+
+func test_a_washing_line_needs_ground_where_nobody_walks() -> void:
+	var tom := {"id": "tom", "x": 0.0, "z": 0.0, "activity": "", "needs": {}}
+	var ana := tom.merged({"id": "ana"}, true)
+	var who := [tom, ana].map(
+		func(one: Dictionary) -> Dictionary: return {"id": one["id"], "name": "", "family": "a"}
+	)
+	var homes := [{"place": "house_1", "beds": 4, "residents": ["tom", "ana"]}]
+	var more := {"villagers": [tom, ana], "houses": homes}
+	_show([_house("house_1", 30.0, 0.0)], more, who)
+	var house: PlacedModel = _view.place_shapes["house_1"]
+	var plots: Dictionary = house.get_node(Yard.YARD).get_meta("plots")
+	assert_true(Yard.WASHING in plots)
+	var ground := Yard._ground_of(house, plots[Yard.WASHING], Yard.GROUND[Yard.WASHING])
+	for plant: Vector3 in _plants(["grass", "grass_02", "daisies"]):
+		assert_false(ground.grow(-0.5).has_point(Vector2(plant.x, plant.z)), "no grass in it")
+	var others := []
+	for i in 9:  # so close that there's no room for anything
+		if i != 4:
+			others.append(_house("near_%d" % i, 23.0 + i % 3 * 7.0, i / 3 * 6.0 - 6.0))
+	_show([_house("house_1", 30.0, 0.0)] + others, more, who)
+	house = _view.place_shapes["house_1"]
+	assert_false(Yard.WASHING in house.get_node(Yard.YARD).get_meta("plots"))
 
 
 func test_nobody_lives_there_and_weeds_grow_at_the_door() -> void:
@@ -194,6 +281,8 @@ func test_things_stand_close_to_the_wall_and_not_in_front_of_the_door() -> void:
 	assert_gte(yard.get_child_count(), 2)
 	var walls: AABB = house.walls()
 	for thing: Node3D in yard.get_children():
+		if thing.name.begins_with("vegetables") or thing.name.begins_with("washing"):
+			continue  # they have ground of their own
 		var out := (Vector3(thing.position.x, 0.0, thing.position.z) - walls.get_center()).abs()
 		var off := maxf(out.x - walls.size.x / 2.0, out.z - walls.size.z / 2.0)
 		assert_between(off, 0.3, 0.8)

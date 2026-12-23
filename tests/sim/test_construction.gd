@@ -82,6 +82,21 @@ func test_the_menu_has_the_numbers_graeson_confirms() -> void:
 	assert_has(entry["near"], {"id": "forest_1", "label": "The forest"})
 
 
+func test_the_square_around_the_well_stays_free() -> void:
+	var square: float = _world.self_build.square
+	assert_gt(square, 0.0)
+	for near: Variant in ["well", null, "holt_house", "food_store"]:
+		for id: String in ["house", "field", "storehouse"]:
+			var place: Place = null if near == null else _world.entities[near]
+			var spot := Construction.find_site(id, place, _world)
+			var kept := spot.length() - Construction._radius(Construction.kind(id))
+			assert_gte(kept, square - 0.02, "%s near %s" % [id, near])
+			Construction.begin(id, spot, _world)
+	assert_has(_world.entities, "holt_house", "what stood there stays")
+	_world.self_build.square = 0.0
+	assert_lt(Construction.find_site("monument", _world.entities["well"], _world).length(), square)
+
+
 func test_a_site_is_near_the_place_and_everything_stays_reachable() -> void:
 	for near: Variant in ["forest_1", "well", "fishing_spot", "quarry_1", "holt_house", null]:
 		_world = _new_world(PLENTY)

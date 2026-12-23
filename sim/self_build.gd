@@ -11,6 +11,7 @@ const Jobs := preload("res://jobs.gd")
 const Messages := preload("res://client_messages.gd")
 const Mistakes := preload("res://mistakes.gd")
 const Place := preload("res://place.gd")
+const Shelter := preload("res://shelter.gd")
 const VillageNeeds := preload("res://village_needs.gd")
 const Villager := preload("res://villager.gd")
 const Water := preload("res://water.gd")
@@ -38,6 +39,10 @@ var is_on := true
 ## Building -> the tick until which they don't start one, because the god canceled one (#302).
 var stopped: Dictionary = {}
 
+## So many metres around the middle of the village nothing new gets built and nobody is buried, so
+## that there's room for weddings, festivals and evenings (#470). What stands there stays.
+var square := 0.0
+
 var _max_projects := 0
 var _stop_minutes := 0
 var _max_cost := 0.0
@@ -48,6 +53,7 @@ func _init(config: Dictionary) -> void:
 	is_on = config["self_build"]["on"]
 	_max_projects = int(config["self_build"]["max_projects"])
 	_max_cost = config["self_build"]["max_cost"]
+	square = config["self_build"].get("square", 0.0)
 	_stop_minutes = int(config["self_build"]["cancel_days"]) * MINUTES_PER_DAY
 
 
@@ -56,6 +62,8 @@ func step(world: RefCounted) -> void:
 		return
 	if world.calendar.minute_of_day(world.tick) == world.calendar.MORNING_MINUTE:
 		_start_one(world)
+		if Shelter.of(world) != null:
+			_start_one(world)  # people without a home don't wait until tomorrow
 
 
 ## The god canceled a building like this. They don't start another for a season, but may ask
@@ -142,6 +150,7 @@ func _start_one(world: RefCounted) -> void:
 	for extra: Array in [
 		[Mistakes.MONUMENT, world.mistakes.wants_monument(world), world.entities.get(WELL)],
 		[Animals.PEN, world.animals.wants_pen(world), world.entities.get(STORE)],
+		[Water.WATERHOLE, world.water.wants_waterhole(world), world.entities.get(WELL)],
 		[Water.DUG_WELL, world.water.wants_well(world), world.water.where_next(world)],
 	]:
 		if extra[1] and is_theirs(extra[0], world) and _can_afford(extra[0], world):

@@ -28,7 +28,7 @@ run "village" --quit-after 5 -- --village
 grep -q 'look-test: scene ready' "$LOG" || fail "ready marker missing in the village"
 run "small village" --quit-after 5 -- --small-village
 grep -q 'look-test: scene ready' "$LOG" || fail "ready marker missing in the small village"
-for day in wedding festival funeral gifts; do
+for day in wedding small_wedding after festival funeral farewell gifts stars; do
   run "$day" --quit-after 5 -- --day=$day
   grep -q 'look-test: scene ready' "$LOG" || fail "ready marker missing in the $day"
 done
@@ -48,4 +48,6 @@ run "movements" res://moves.tscn --quit-after 5
 grep -q 'moves: ready' "$LOG" || fail "ready marker missing in the movements"
 run "small life" res://life.tscn --quit-after 5
 grep -q 'life: ready' "$LOG" || fail "ready marker missing in the small life"
+run "streams and floods" res://inland.tscn --quit-after 5
+grep -q 'inland: ready' "$LOG" || fail "ready marker missing in the streams and floods"
 echo "LOOK TEST OK"

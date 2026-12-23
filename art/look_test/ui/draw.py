@@ -422,6 +422,61 @@ def bow() -> str:
     return flat(disc(32, 32, 28), "night") + curtains + hills + edge
 
 
+def arrow(top: float, points_up: bool) -> str:
+    """Which way the land goes. It's 26 high."""
+    d = poly((32, 0), (46, 14), (37.5, 14), (37.5, 26), (26.5, 26), (26.5, 14), (18, 14))
+    turn = "" if points_up else " rotate(180 32 13)"
+    return f'<g transform="translate(0 {top:g}){turn}">{shape(d, "lamplight")}</g>'
+
+
+def land(top: str, inner: str) -> str:
+    """A slice of the island: grass on earth. `top` is the ground's line, and `inner` the same, lower down."""
+    earth = shape(f"M4 60V46{top}V60Z", "path", flat(f"M5.500 58.500V54{inner}V58.500Z", "path-dark"))
+    return earth + band(f"M4 46{top}", "leaf", 5)
+
+
+def raised() -> str:
+    hill = land("C17 46 17 32 32 32C47 32 47 46 60 46", "C19 54 20 45 32 45C44 45 45 54 58.500 54")
+    return hill + arrow(1, True)
+
+
+def lowered() -> str:
+    d = "C17 37 17 51 32 51C47 51 47 37 60 37"
+    hollow = shape(
+        f"M4 60V37{d}V60Z",
+        "path",
+        flat("M5.500 58.500V52C20 52 22 57 32 57C42 57 44 52 58.500 52V58.500Z", "path-dark"),
+    )
+    return hollow + band(f"M4 37{d}", "leaf", 5) + arrow(15, False)
+
+
+def fir(x: float, foot: float, size: float) -> str:
+    trunk = shape("M-3.500 -10H3.500V0H-3.500Z", "timber")
+    lower = shape("M0 -34L15 -8H-15Z", "leaf", flat("M0 -32L13 -9.500H4Z", "leaf-dark"))
+    upper = shape("M0 -47L11 -25H-11Z", "leaf", flat("M0 -44L9 -26.500H3Z", "leaf-dark"))
+    return f'<g transform="translate({x:g} {foot:g}) scale({size:g})">{trunk}{lower}{upper}</g>'
+
+
+def grove() -> str:
+    """Trees that have just come out of the ground."""
+    trees = fir(14, 54, 0.72) + fir(50, 54, 0.72) + fir(32, 57, 0.94)
+    ground = shape("M4 58C14 50 50 50 60 58V60H4Z", "leaf")
+    return trees + ground + spark(8, 13, 6.5) + spark(56, 13, 6.5)
+
+
+def stream() -> str:
+    """Water that springs up on a hill and winds down to whoever looks."""
+    hill = "M4 60C3 34 15 13 32 13C49 13 61 34 60 60Z"
+    shade = flat("M58.500 58.500C59 36 49 16 35 14.500C46 24 50 40 49 58.500Z", "leaf-dark")
+    run = "M30 22C39 24 40 29 31 32C20 36 18 41 29 45C36 48 27 54 19 60"
+    run += "H48C52 50 47 44 38 40C33 37 47 36 47 29C47 23 39 19 32 19Z"
+    glint = flat(
+        "M25 37.500C22 39.500 23 41.500 29 43C35 45 38 48 37 52C40 47 36 42.500 30 41C26 40 25 39 25 37.500Z",
+        "clothes_cool-light",
+    )
+    return shape(hill, "leaf", shade) + shape(run, "clothes_cool", glint) + spark(32, 10, 7)
+
+
 def dreaming() -> str:
     moon = "M36 6C25 9 21 20 26 28C31 36 43 37 49 29C39 31 31 20 36 6Z"
     return shape(moon, "lamplight") + spark(53, 13, 8) + cloud("snow", "sky", 60)
@@ -449,6 +504,10 @@ ICONS = {
                 3,
             )
         ),
+        "raise_land": raised,
+        "lower_land": lowered,
+        "plant_forest": grove,
+        "carve_stream": stream,
         "omen": bow,
         "dream": dreaming,
     },
@@ -691,6 +750,79 @@ def rule() -> str:
     return ends + f'<path d="M6 6H58" stroke="{C["ink"]}" stroke-width="2"/>'
 
 
+def blossom(x: float, y: float, size: float) -> str:
+    """Five round petals, like on a cherry tree."""
+    petal = shape("M0 -4C-13 -10 -12 -27 -3 -28L0 -25L3 -28C12 -27 13 -10 0 -4Z", "blossom")
+    petals = "".join(f'<g transform="rotate({i * 72})">{petal}</g>' for i in range(5))
+    middle = shape(disc(0, 0, 6), "lamplight")
+    return f'<g transform="translate({x:g} {y:g}) scale({size:g})">{petals}{middle}</g>'
+
+
+def berries(x: float, y: float, r: float = 6) -> str:
+    drawn = ""
+    for dx, dy in ((-0.9, 0.3), (0.9, 0.1), (0.0, 1.5)):
+        at = (x + dx * r, y + dy * r)
+        shine = flat(disc(at[0] - r * 0.3, at[1] - r * 0.3, r * 0.25), "clothes_warm-light")
+        drawn += shape(disc(*at, r), "clothes_warm", shine)
+    return drawn
+
+
+def twig(x: float, y: float, turn: float, size: float) -> str:
+    """A piece of a fir's branch, that grows from a point."""
+    needles = "".join(f"M0 {-y}L{side * (15 - y * 0.2):.1f} {-y - 9}" for y in range(4, 44, 6) for side in (-1, 1))
+    thick = f'<path d="{needles}M0 0V-52" stroke="{C["ink"]}" stroke-width="8"/>'
+    green = f'<path d="{needles}M0 -40V-52" stroke="{C["leaf"]}" stroke-width="4.5"/>'
+    wood = f'<path d="M0 0V-42" stroke="{C["timber"]}" stroke-width="3"/>'
+    return f'<g transform="translate({x:g} {y:g}) rotate({turn:g}) scale({size:g})">{thick}{green}{wood}</g>'
+
+
+# The photo's corner in the drawing below. The photo is to the right of it and under it.
+PHOTO_CORNER = 76
+
+
+def photo_corner(season: str) -> str:
+    """What grows round the upper left corner of a photo. Mirrored it fits the others."""
+    c = PHOTO_CORNER
+    along = [(c + 28, 62, 1), (c + 66, 72, -1), (c + 104, 60, 1), (c + 138, 70, -1)]
+    drawn = ""
+    for upright in (False, True):
+        way = f"M{c - 6} {c - 6}C{c + 30} {c - 26} {c + 58} {c + 8} {c + 92} {c - 10}"
+        way += f"S{c + 140} {c - 14} {c + 158} {c - 6}"
+        arm = band(way, "timber" if season == "winter" else "leaf-dark", 3)
+        for i, (x, y, side) in enumerate(along):
+            size = 1.0 - i * 0.12
+            if season == "winter":
+                arm += twig(x - 14, y + 4, 90 - side * 32, size * 0.95)
+            else:
+                paint = ("autumn", "lamplight")[i % 2] if season == "autumn" else ("leaf", "grass")[i % 2]
+                arm += leaf(x - 8, y + 4, 90 - side * 48, size * 0.95, paint)
+            if season == "spring" and i in (1, 3):
+                arm += blossom(x + 8, y - 6 * side, 0.52)
+            if season in ("autumn", "winter") and i in (1, 3):
+                arm += berries(x - 10, y + 2, 5.5)
+            if season == "summer" and i == 2:
+                arm += moved(x - 16, y - 22, 0.62, sunflower())
+        drawn += f'<g transform="matrix(0 1 1 0 0 0)">{arm}</g>' if upright else arm
+    if season == "spring":
+        drawn += blossom(c - 22, c + 6, 0.8) + blossom(c + 8, c - 22, 0.7) + blossom(c - 6, c - 4, 1.15)
+    elif season == "summer":
+        drawn += moved(c - 58, c - 58, 1.65, sunflower())
+    elif season == "autumn":
+        drawn += moved(c - 58, c - 32, 1.0, turned(-60, maple())) + moved(c - 40, c - 58, 1.25, turned(24, maple()))
+    else:
+        for turn in (-45, -88, -2, 135):
+            drawn += twig(c - 6, c - 6, turn, 0.95)
+        drawn += berries(c - 6, c - 10, 9)
+    return drawn
+
+
+def photo_seal() -> str:
+    """The seal on two ends of ribbon, for the lower right corner of a photo."""
+    tails = shape("M66 84L40 168L58 160L70 174L92 90Z", "clothes_warm-dark")
+    tails += shape("M78 88L92 176L106 164L122 170L104 84Z", "clothes_warm")
+    return tails + moved(10, 0, 1.5, seal())
+
+
 def other() -> str:
     """For whatever has no icon of its own yet: a plain sack."""
     bag = "M24 22C10 32 6 46 12 54C18 59 46 59 52 54C58 46 54 32 40 22Z"
@@ -746,7 +878,10 @@ PARTS = {
     "pin": (pin, (30, 30)),
     "ring": (ring, (160, 164)),
     "behind": (behind, (128, 128)),
+    "photo_seal": (photo_seal, (164, 180)),
 }
+for season in ("spring", "summer", "autumn", "winter"):
+    PARTS[f"photo_{season}"] = (lambda season=season: photo_corner(season), (244, 244))
 
 
 def picture(drawn: str, wide: int, high: int) -> str:

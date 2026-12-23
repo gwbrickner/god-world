@@ -38,7 +38,11 @@
         "happenings",
         "ground",
         "use_power",
-        "power_result"
+        "power_result",
+        "chat",
+        "chat_state",
+        "letters",
+        "letter_answer"
       ]
     },
     "id": {

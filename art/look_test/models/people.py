@@ -387,8 +387,13 @@ def head(person: kit.Building, skin: str) -> None:
         glint = HEAD + Vector((side * 0.070 + 0.007, -0.1815, 0.005))
         person.add(kit.blob(0.0058, 1.0, 0.0, 1), "snow", Matrix.Translation(glint), tone=1.0, lods=(0,))
         # Farther away an eye is a dark dot, too simple to be thinned into a triangle.
-        person.add(on_face(side * 0.070, -0.008, 0.019, 0.027, 0.007, 9), "eyes", tone=0.5, lods=(1,))
-        person.add(on_face(side * 0.083, -0.060, 0.025, 0.017, 0.0012, 14), skin + "-warm", tone=0.75, lods=(0,))
+        person.add(on_face(side * 0.070, -0.008, 0.019, 0.027, 0.007, 9), "eyes", closed=False, tone=0.5, lods=(1,))
+        # Skin on skin, so it can't be seen until they blush.
+        cheek = on_face(side * 0.088, -0.056, 0.044, 0.031, 0.0012, 14, 1.0)
+        person.add(cheek, skin, closed=False, tone=0.5, lods=(0,))
+    person.keep = True
+    person.add(mouth(), "eyes", tone=0.5, lods=(0,))
+    person.keep = False
 
 
 def lids(person: kit.Building) -> None:
@@ -405,29 +410,50 @@ def lids(person: kit.Building) -> None:
         person.add(kit.tube(lash, [0.003, 0.0045, 0.005, 0.0045, 0.003], 5), "eyes", tone=0.5, lods=(0, 1))
 
 
-def on_face(x: float, z: float, wide: float, tall: float, lift: float, sides: int) -> bmesh.types.BMesh:
-    """A flat oval that lies on the skin, so it never shows at the edge of the face."""
+def skin_at(u: float, v: float, up: float) -> Vector:
+    """A place on the face, `u` to the side and `v` up from its middle, and `up` out of it."""
+    low = max(1.0 - (u / 0.196) ** 2 - (v / 0.182) ** 2, 0.0)
+    cheek = 1.0 + 0.05 * math.exp(-(((v / 0.182 + 0.35) / 0.4) ** 2))
+    return HEAD + Vector((u, -0.176 * cheek * math.sqrt(low) - up, v))
+
+
+def on_face(
+    x: float, z: float, wide: float, tall: float, lift: float, sides: int, blush: float = 0.0
+) -> bmesh.types.BMesh:
+    """A flat oval that lies on the skin, so it never shows at the edge of the face. `blush` is how
+    pink its middle can get. Add it with `closed=False`: it faces the right way already."""
     part = bmesh.new()
-
-    def at(u: float, v: float, up: float) -> Vector:
-        low = max(1.0 - (u / 0.196) ** 2 - (v / 0.182) ** 2, 0.0)
-        cheek = 1.0 + 0.05 * math.exp(-(((v / 0.182 + 0.35) / 0.4) ** 2))
-        return HEAD + Vector((u, -0.176 * cheek * math.sqrt(low) - up, v))
-
-    middle = part.verts.new(at(x, z, lift + 0.0015))
+    pink = part.verts.layers.float.new("blush")
+    middle = part.verts.new(skin_at(x, z, lift + 0.0015))
+    middle[pink] = blush
     rings = []
     for share in (0.6, 1.0):
         ring = []
         for k in range(sides):
             angle = math.tau * k / sides
-            ring.append(
-                part.verts.new(at(x + wide * share * math.cos(angle), z + tall * share * math.sin(angle), lift))
-            )
+            at = skin_at(x + wide * share * math.cos(angle), z + tall * share * math.sin(angle), lift)
+            vert = part.verts.new(at)
+            # The rim is hardly pink, but the shader has to know that it's part of a cheek.
+            vert[pink] = blush * (0.62 if share < 1.0 else 0.02)
+            ring.append(vert)
         rings.append(ring)
     for k in range(sides):
         j = (k + 1) % sides
         part.faces.new((middle, rings[0][k], rings[0][j]))
         part.faces.new((rings[0][k], rings[1][k], rings[1][j], rings[0][j]))
+    return part
+
+
+def mouth() -> bmesh.types.BMesh:
+    """A small smile. It's as thin as nothing until the game says how much they smile."""
+    along = [k / 3 for k in range(-3, 4)]
+    fat = [0.0052 * (1.0 - 0.55 * k * k) for k in along]
+    line = [skin_at(0.030 * k, -0.088 + 0.013 * k * k, -0.001) for k in along]
+    part = kit.tube(line, fat, 6)
+    thick = part.verts.layers.float.new("smile")
+    for vert in part.verts:
+        near = min(range(len(line)), key=lambda k: (vert.co - line[k]).length)
+        vert[thick] = (vert.co - line[near]).length
     return part
 
 
@@ -571,21 +597,29 @@ def haircuts(person: kit.Building, styles: tuple) -> None:
             person.add(kit.tube(line, [0.018, 0.019, 0.006], 6), paint, tone=0.8)
 
 
-def mantle(person: kit.Building, paint: str, wide: float, hem, tufts=None, sides: int = 32) -> None:
+def mantle_radius(wide: float, angle: float, z: float) -> float:
+    behind = max(math.sin(angle), 0.0)
+    # Wider where the shoulders are, so they stay inside when an arm goes up.
+    side = math.cos(angle) ** 2 * kit.smoothstep(0.705, 0.645, z) * (1.0 - 0.6 * kit.smoothstep(0.58, 0.48, z))
+    wide_here = (wide - 0.030 * behind) * kit.smoothstep(0.70, 0.50, z) + 0.088 * side
+    # And over whatever hangs down in front.
+    wide_here += 0.026 * max(-math.sin(angle), 0.0) * kit.smoothstep(0.700, 0.640, z)
+    return 0.110 + wide_here + 0.05 * kit.smoothstep(0.48, 0.24, z)
+
+
+# How far down each row of a mantle's points is, close by.
+ROWS = (0.0, 0.16, 0.36, 0.56, 0.78, 1.0)
+
+
+def mantle(person: kit.Building, paint: str, wide: float, hem, tufts=None, sides: int = 32, rows: tuple = ROWS) -> None:
     """Something round the shoulders that opens downward. `hem` says how far down it goes at
     each angle, and `tufts` how much its surface goes in and out. Inside it's folded back up."""
 
     def radius(angle: float, z: float) -> float:
-        behind = max(math.sin(angle), 0.0)
-        # Wider where the shoulders are, so they stay inside when an arm goes up.
-        side = math.cos(angle) ** 2 * kit.smoothstep(0.705, 0.645, z) * (1.0 - 0.6 * kit.smoothstep(0.58, 0.48, z))
-        wide_here = (wide - 0.030 * behind) * kit.smoothstep(0.70, 0.50, z) + 0.088 * side
-        # And over whatever hangs down in front.
-        wide_here += 0.026 * max(-math.sin(angle), 0.0) * kit.smoothstep(0.700, 0.640, z)
-        return 0.110 + wide_here + 0.05 * kit.smoothstep(0.48, 0.24, z)
+        return mantle_radius(wide, angle, z)
 
     for lods, count, shares in (
-        ((0,), sides, (0.0, 0.16, 0.36, 0.56, 0.78, 1.0)),
+        ((0,), sides, rows),
         ((1,), 14, (0.0, 0.35, 0.70, 1.0)),
     ):
         part = bmesh.new()
@@ -687,6 +721,71 @@ def weather_clothes(person: kit.Building) -> None:
             out = 1.0 + 0.09 * wool(i, 1)
             vert.co = Vector((vert.co.x * out, vert.co.y * out, vert.co.z))
         person.add(ring, "path", put(side * 0.082, 0, 0))
+
+
+# Where the patches are on the cloak, in the order they're sewn on: the angle round the body, how
+# high, how big, and how crooked. Two behind, one on each side in front.
+PATCHES = ((70, 0.375, 0.076, 9), (128, 0.500, 0.068, -13), (-50, 0.548, 0.052, 7), (104, 0.275, 0.066, -6))
+CLOAK_WIDE = 0.158
+
+
+def cloak(person: kit.Building) -> None:
+    """Handed down from parent to child: heavy brown wool with a sheepskin collar, longer behind
+    than a cape and open in front. Whoever gets it sews on a patch in their family's colour."""
+    person.part("cloak")
+    person.bone = hanging
+
+    def hem(angle: float) -> float:
+        behind = max(math.sin(angle), 0.0)
+        front = kit.smoothstep(0.88, 1.0, -math.sin(angle))
+        return 0.470 - 0.265 * kit.smoothstep(0.05, 0.60, behind) + 0.135 * front + 0.007 * math.sin(angle * 7)
+
+    mantle(person, "timber", CLOAK_WIDE, hem, None, 20, (0.0, 0.20, 0.45, 0.72, 1.0))
+    person.bone = "spine"
+    collar = hoop(0.128, 0.672, 0.044, 0.80, 0.10, 9, 4)
+    person.add(collar, "path", put(0, 0.008, 0), lods=(0,))
+    person.add(kit.blob(0.033, 1.0, 0.0, 0), "lamplight", Matrix.Translation((0.0, -0.186, 0.622)))
+
+    def on_it(angle: float, z: float, out: float) -> Vector:
+        r = mantle_radius(CLOAK_WIDE, angle, z) + out
+        return Vector((r * math.cos(angle), r * math.sin(angle) * FLAT, z))
+
+    for i, (middle, high, size, crooked) in enumerate(PATCHES):
+        person.part(f"patch_{i + 1}")
+        person.bone = hanging
+        around = math.radians(middle)
+        turn = math.radians(crooked)
+        far = mantle_radius(CLOAK_WIDE, around, high)
+
+        def at(x: float, y: float, out: float, around=around, turn=turn, far=far, high=high) -> Vector:
+            along = x * math.cos(turn) - y * math.sin(turn)
+            up = x * math.sin(turn) + y * math.cos(turn)
+            return on_it(around + along / far, high + up, out)
+
+        # Far away they're too small to see.
+        piece = bmesh.new()
+        rows = []
+        for a in (-1, 0, 1):
+            # The edges are turned in, and lie a little lower than the middle.
+            rows.append([piece.verts.new(at(a * size, b * size, 0.006 if a or b else 0.014)) for b in (-1, 0, 1)])
+        for a, b in zip(rows, rows[1:], strict=False):
+            for k in range(2):
+                piece.faces.new((a[k], b[k], b[k + 1], a[k + 1]))
+        person.add(piece, "own_accent", tone=0.6, closed=False, lods=(0, 1))
+        # Big stitches over the edge, flat.
+        sewn = bmesh.new()
+        for side in range(4):
+            for k in (-0.62, 0.0, 0.62):
+                rows = []
+                for much, out in ((0.72, 0.017), (1.15, 0.007)):
+                    pair = []
+                    for off in (-0.075, 0.075):
+                        x, y = ((k + off, much), (much, k - off), (k - off, -much), (-much, k + off))[side]
+                        pair.append(sewn.verts.new(at(x * size, y * size, out)))
+                    rows.append(pair)
+                for a, b in zip(rows, rows[1:], strict=False):
+                    sewn.faces.new((a[0], a[1], b[1], b[0]))
+        person.add(sewn, "path-light", closed=False, lods=(0,))
 
 
 def flat_band(points: list, wide: float, thick: float) -> bmesh.types.BMesh:
@@ -1210,10 +1309,14 @@ def from_afar(person: kit.Building, parts: list) -> None:
         ],
         "cape": [([(0.255, 0.44), (0.12, 0.70)], "own_accent", "spine")],
         "fur": [([(0.265, 0.50), (0.13, 0.70)], "path", "spine")],
+        "cloak": [([(0.285, 0.36), (0.14, 0.70)], "timber", hanging)],
         "brim_hat": [([(0.30, 0.92), (0.215, 0.98), (0.07, 1.10)], "green-dark", "neck")],
         "scholar_cap": [([(0.225, 0.95), (0.27, 1.00), (0.10, 1.08)], "own_top-dark", "neck")],
         "linen_cap": [([(0.235, 0.89), (0.23, 1.01), (0.09, 1.10)], "snow", "neck")],
     }
+    import finery
+
+    simple |= finery.from_afar(parts)
     for name, shapes in simple.items():
         if name in parts:
             person.part(name)
@@ -1222,10 +1325,11 @@ def from_afar(person: kit.Building, parts: list) -> None:
                     Vector(at[0])
                     if at
                     else behind
-                    if name.startswith("hair") or name in ("hood", "headscarf")
+                    if name.startswith("hair") or name in ("hood", "headscarf", "round_hood")
                     else Vector()
                 )
-                ring(shape, paint, bone, 4 if at and "hair" in name else 7, back)
+                sides = 4 if at and "hair" in name else finery.FEWER.get(name, 7)
+                ring(shape, paint, bone, sides, back)
     boxes = {
         "apron": ("wall_lit", (0.24, 0.03, 0.32), (0, -0.185, 0.27), cloth_bone),
         "leather": ("timber-light", (0.30, 0.03, 0.33), (0, -0.180, 0.26), cloth_bone),
@@ -1289,7 +1393,7 @@ def from_afar(person: kit.Building, parts: list) -> None:
 
 # The most triangles a part may have at each level. What somebody wears together has to stay
 # under 6000, 1500 and 300: tests/art checks every trade.
-BUDGETS = {"body": (2300, 530, 130), "hair": (860, 180, 60), "hat": (650, 150, 60), "garment": (850, 260, 70)}
+BUDGETS = {"body": (2310, 530, 130), "hair": (860, 180, 60), "hat": (650, 150, 60), "garment": (850, 260, 70)}
 SMALL = (680, 132, 40)
 OWN_BUDGETS = {
     "hair_braids": (860, 250, 60),
@@ -1299,12 +1403,27 @@ OWN_BUDGETS = {
     "hair_fringe": (270, 110, 30),
     "cape": (560, 120, 40),
     "fur": (500, 110, 40),
+    "cloak": (370, 90, 40),
+    **{f"patch_{i + 1}": (36, 12, 0) for i in range(4)},
     "fur_hat": (500, 120, 48),
     "scarf": (400, 70, 20),
     "mittens": (240, 56, 20),
     "sleeves": (130, 44, 20),
+    # Renaissance. Together with a beard, a hat and a full basket it's still within the budget.
+    "doublet": (750, 250, 60),
+    "coat": (750, 250, 60),
+    "gown": (1080, 260, 70),
+    "jerkin": (832, 254, 52),
+    "kirtle": (950, 254, 70),
+    "puffs": (200, 48, 0),
+    "ruff": (250, 64, 20),
+    "half_cape": (200, 48, 24),
+    "beret": (580, 90, 60),
+    "round_hood": (560, 130, 60),
 }
+CUTS = ("tunic", "dress", "robe", "gown", "coat", "jerkin", "kirtle")
 HATS = ("straw_hat", "cap", "flat_cap", "hood", "fur_hat", "headscarf", "brim_hat", "scholar_cap", "linen_cap")
+FINE_HATS = ("beret", "round_hood")
 HAIR = ("hair_fringe", "hair_short", "hair_long", "hair_bun", "hair_braids", "hair_ring", "hair_top", "beard")
 TOOLS = (
     "axe",
@@ -1333,14 +1452,26 @@ SIZES = {
     "child": (
         0.60,
         0.80,
-        ("beard", "hair_ring", "robe", "scholar_cap", "linen_cap", "leather", "quill", "flour", *LOADS),
+        (
+            *("beard", "hair_ring", "robe", "scholar_cap", "linen_cap", "leather", "quill", "flour", *LOADS),
+            *("coat", "half_cape", "round_hood"),
+        ),
     ),
-    "small_child": (0.44, 0.70, ("stick", "beard", "hair_ring", "robe", "straw_hat", "leather", *LOADS)),
+    "small_child": (
+        0.44,
+        0.70,
+        (
+            *("stick", "beard", "hair_ring", "robe", "straw_hat", "leather", *LOADS),
+            *("coat", "half_cape", "round_hood"),
+        ),
+    ),
 }
 FOR_CHILDREN = ("basket", "toy", "bread", "cap", "straw_hat", "headscarf", "hood", "fur_hat")
 
 
 def person(folder: str, size: str) -> None:
+    import finery  # it builds on what's in here
+
     body_size, head_size, without = SIZES[size]
     who = kit.Building(size, seed=7)
     who.bones = {name: (Vector(at), parent) for name, (at, parent) in BONES.items()}
@@ -1358,8 +1489,14 @@ def person(folder: str, size: str) -> None:
     garments(who)
     overclothes(who)
     weather_clothes(who)
+    if not small:  # it goes to children who are grown
+        cloak(who)
+    finery.finer_cuts(who)
+    finery.plainer_cuts(who)
+    finery.finer_extras(who)
     haircuts(who, has(HAIR))
     hats(who, has(HATS))
+    finery.finer_hats(who, tuple(hat for hat in FINE_HATS if hat not in without))
     tools(who, has(TOOLS))
     carried(who, has(LOADS))
     gone = [*without, *(("vest", "straps", "satchel") if small else ())]
@@ -1375,13 +1512,14 @@ def person(folder: str, size: str) -> None:
     for piece in who.pieces:
         on_head = order.index("neck") in piece["bones"][0]
         piece["verts"] = [(fit(at, on_head), tone) for at, tone in piece["verts"]]
+        piece["smile"] = piece["smile"] and [thick * head_size for thick in piece["smile"]]
     who.bones = {name: (fit(at, False), parent) for name, (at, parent) in who.bones.items()}
     who.spots = [(name, fit(at, name == "head"), turn) for name, at, turn in who.spots]
 
     def budget(part: str) -> tuple:
         if part in OWN_BUDGETS:
             return OWN_BUDGETS[part]
-        for names, kind in ((("body",), "body"), (HATS, "hat"), (("tunic", "dress", "robe"), "garment")):
+        for names, kind in ((("body",), "body"), (HATS, "hat"), (CUTS, "garment")):
             if part in names:
                 return BUDGETS[kind]
         return BUDGETS["hair"] if part.startswith("hair") else SMALL

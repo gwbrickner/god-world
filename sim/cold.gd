@@ -14,6 +14,7 @@ const NATURE := "nature"
 const MINUTES_PER_HOUR := 60
 const MINUTES_PER_DAY := 1440
 const DAYS_PER_YEAR := 40
+const DAYS_PER_SEASON := 10
 
 ## What an hour gives back when it isn't cold.
 const MILD_PER_HOUR := 15.0
@@ -73,7 +74,7 @@ func _keep_fire(house: Place, world: RefCounted) -> void:
 		house.fire_until = world.tick + int(_rules["hours_per_wood"]) * MINUTES_PER_HOUR
 		return
 	var today: int = world.calendar.days_elapsed(world.tick)
-	if house.cold_day < today - 1:  # not every hour of the same cold days
+	if house.cold_day < 0 or house.cold_day / DAYS_PER_SEASON != today / DAYS_PER_SEASON:
 		var name := house.label.to_lower().trim_prefix("the ")
 		var more := {"where": house.id, "cause": NATURE}
 		var line := "There's no wood left for a fire in the %s" % name
@@ -85,9 +86,9 @@ static func has_fire(house: Place, world: RefCounted) -> bool:
 	return world.tick < house.fire_until and not is_torn(house, world)
 
 
-## With the roof open it's as cold inside as outside.
+## With the roof open it's as cold inside as outside, and under a sail too.
 static func is_torn(house: Place, world: RefCounted) -> bool:
-	return world.tick < house.torn_until
+	return world.tick < house.torn_until or not house.shelter.is_empty()
 
 
 ## Whether they drop what they're doing to warm up at home. They stay until they're warm again.
@@ -132,6 +133,14 @@ func firewood_wanted(world: RefCounted) -> float:
 	var winter := DAYS_PER_YEAR * 3 / 4
 	var left := 1.0 if day < winter else (DAYS_PER_YEAR - day) / float(DAYS_PER_YEAR - winter)
 	return Light.homes(world).size() * _rules["wood_per_house"] * left
+
+
+## Whether it's cold and the stores don't have a day's wood for every hearth.
+func needs_wood_now(world: RefCounted) -> bool:
+	if not is_cold(world):
+		return false
+	var a_day: float = 24.0 / _rules["hours_per_wood"]
+	return world.stores.totals(world).get(WOOD, 0) < Light.homes(world).size() * a_day
 
 
 ## For a morning plan, or "".

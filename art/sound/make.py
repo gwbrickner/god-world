@@ -1,0 +1,270 @@
+"""Makes sounds of the game by code, so that every one of them is our own (#529).
+
+    python3 art/sound/make.py                  # all of them, into sim/sounds
+    python3 art/sound/make.py <folder> axe     # only these, somewhere else
+    python3 art/sound/make.py --demo demo.wav  # one after the other, to listen to
+
+Only Python's own library, and the same files every time. A sound that happens often has a few
+versions, so that it's never the same twice. A sound that goes on ends the way it begins.
+"""
+
+import math
+import random
+import struct
+import sys
+import wave
+from collections.abc import Callable
+from pathlib import Path
+
+RATE = 32000
+OUT = Path(__file__).resolve().parents[2] / "sim" / "sounds"
+LOUDEST = 0.89
+# How many versions of what happens often.
+VERSIONS = 3
+
+Sound = list[float]
+# The pitch of a tone, how fast it dies away, and how loud it is.
+Tone = tuple[float, float, float]
+
+
+class Filter:
+    """A state variable filter. The pitch may change with every sample, without clicks."""
+
+    def __init__(self) -> None:
+        self.low = 0.0
+        self.band = 0.0
+
+    def step(self, value: float, pitch: float, narrow: float = 1.0) -> tuple[float, float]:
+        """Gives the low and the middle part. `narrow` above 1 rings."""
+        speed = 2.0 * math.sin(math.pi * min(pitch, RATE / 6.5) / RATE)
+        self.low += speed * self.band
+        self.band += speed * (value - self.low - self.band / narrow)
+        return self.low, self.band
+
+
+def silence(seconds: float) -> Sound:
+    return [0.0] * round(seconds * RATE)
+
+
+def loud_as(sound: Sound, peak: float = LOUDEST) -> Sound:
+    most = max(abs(value) for value in sound) or 1.0
+    return [value * peak / most for value in sound]
+
+
+def add(sound: Sound, other: Sound, at: float = 0.0, loud: float = 1.0) -> None:
+    start = round(at * RATE)
+    sound.extend([0.0] * max(start + len(other) - len(sound), 0))
+    for i, value in enumerate(other):
+        sound[start + i] += value * loud
+
+
+def round_loop(sound: Sound, seconds: float) -> Sound:
+    """Lays the last seconds over the first ones. Then the end goes on into the beginning."""
+    over = round(seconds * RATE)
+    body = sound[: len(sound) - over]
+    for i in range(over):
+        share = i / over
+        # Noise needs this and not a straight line, or it's quieter in the middle.
+        body[i] = body[i] * math.sqrt(share) + sound[len(body) + i] * math.sqrt(1.0 - share)
+    return body
+
+
+def slow(rng: random.Random, seconds: float, every: float) -> Callable[[float], float]:
+    """Something between 0 and 1 that wanders softly, with a new goal every so many seconds."""
+    goals = [rng.random() for _ in range(math.ceil(seconds / every) + 2)]
+
+    def at(time: float) -> float:
+        i = int(time / every)
+        share = time / every - i
+        share = share * share * (3.0 - 2.0 * share)
+        return goals[i] * (1.0 - share) + goals[i + 1] * share
+
+    return at
+
+
+def wind(rng: random.Random) -> Sound:
+    """Air over grass and roofs: noise that swells, and gets brighter when it does."""
+    seconds, over = 17.0, 3.0
+    swell = slow(rng, seconds, 2.3)
+    flutter = slow(rng, seconds, 0.45)
+    deep, bright = Filter(), Filter()
+    sound = []
+    for i in range(round(seconds * RATE)):
+        time = i / RATE
+        strong = 0.80 * swell(time) + 0.20 * flutter(time)
+        noise = rng.uniform(-1.0, 1.0)
+        rumble = deep.step(noise, 130.0 + 130.0 * strong, 0.9)[0]
+        hiss = bright.step(noise, 340.0 + 620.0 * strong, 1.3)[1]
+        sound.append(rumble * (0.55 + 0.5 * strong) + hiss * 0.75 * strong * strong)
+    return loud_as(round_loop(sound, over), 0.6)
+
+
+def after(since: float, comes: float, goes: float) -> float:
+    """How strong something is so long after it began."""
+    return (1.0 - math.exp(-since * comes)) * math.exp(-since * goes) if since > 0.0 else 0.0
+
+
+def waves(rng: random.Random) -> Sound:
+    """Small waves on sand: each one rolls in low, breaks, and runs back with a long hiss."""
+    seconds, over = 19.0, 3.0
+    starts = [0.2, 4.1, 8.7, 12.6, 16.2]
+    sizes = [rng.uniform(0.7, 1.0) for _ in starts]
+    sizes[4] = sizes[0]  # the last one is the first one again, where the loop closes
+    roll, foam, run = Filter(), Filter(), Filter()
+    sound = []
+    for i in range(round(seconds * RATE)):
+        time = i / RATE
+        noise = rng.uniform(-1.0, 1.0)
+        rolls = breaks = runs = 0.0
+        for start, size in zip(starts, sizes, strict=True):
+            since = time - start
+            rolls += size * math.exp(-(((since - 1.1) / 0.75) ** 2))
+            breaks += size * after(since - 1.0, 9.0, 1.9)
+            runs += size * after(since - 1.5, 2.0, 0.95)
+        low = roll.step(noise, 170.0 + 160.0 * min(rolls, 1.0), 0.9)[0]
+        middle = foam.step(noise, 900.0 + 900.0 * min(breaks, 1.0), 0.7)[1]
+        thin = run.step(noise, 2600.0, 0.6)[1]
+        sound.append(low * (0.10 + 0.75 * rolls) + middle * 0.55 * breaks + thin * 0.20 * runs)
+    return loud_as(round_loop(sound, over), 0.7)
+
+
+def chirp(from_pitch: float, to_pitch: float, seconds: float, bend: float, trill: float) -> Sound:
+    """One note of a bird: a whistle that slides, with a soft beginning and end."""
+    count = round(seconds * RATE)
+    sound, angle = [], 0.0
+    for i in range(count):
+        share = i / count
+        pitch = from_pitch + (to_pitch - from_pitch) * share + bend * math.sin(math.pi * share)
+        pitch *= 1.0 + trill * math.sin(math.tau * 38.0 * i / RATE)
+        angle += math.tau * pitch / RATE
+        loud = math.sin(math.pi * share) ** 0.7
+        sound.append(loud * (math.sin(angle) + 0.10 * math.sin(2.0 * angle)))
+    return sound
+
+
+def bird(rng: random.Random) -> Sound:
+    """A few short whistles, the way a small bird in a tree says one thing twice."""
+    base = rng.uniform(3000.0, 3900.0)
+    phrase = [
+        (
+            base * rng.uniform(0.85, 1.2),
+            base * rng.uniform(0.8, 1.3),
+            rng.uniform(0.06, 0.15),
+            rng.uniform(-300.0, 700.0),
+            rng.choice([0.0, 0.0, 0.03]),
+        )
+        for _ in range(rng.randint(2, 4))
+    ]
+    sound = silence(0.02)
+    at = 0.02
+    for loud in (1.0, 0.75):
+        for note in phrase:
+            add(sound, chirp(*note), at, loud)
+            at += note[2] + rng.uniform(0.03, 0.08)
+        at += rng.uniform(0.18, 0.30)
+    # A little of the wood around it.
+    dry = list(sound)
+    for late, loud in ((0.061, 0.16), (0.113, 0.10), (0.187, 0.05)):
+        add(sound, dry, late, loud)
+    sound.extend(silence(0.05))
+    return loud_as(sound, 0.5)
+
+
+def knock(rng: random.Random, tones: list[Tone], crack: Tone) -> Sound:
+    """Something hard on something that rings a little. `crack` is the noise of the blow itself."""
+    seconds = 0.45
+    near = Filter()
+    off = rng.uniform(0.94, 1.06)
+    own = [(p * off * rng.uniform(0.985, 1.015), d, v * rng.uniform(0.8, 1.2)) for p, d, v in tones]
+    pitch, fades, loud = crack
+    sound = []
+    for i in range(round(seconds * RATE)):
+        time = i / RATE
+        value = sum(v * math.exp(-time * d) * math.sin(math.tau * p * time) for p, d, v in own)
+        noise = near.step(rng.uniform(-1.0, 1.0), pitch * off, 0.8)[1]
+        value += noise * loud * math.exp(-time * fades)
+        # Neither the first moment nor the last one is a click.
+        sound.append(value * min(time / 0.0012, 1.0) * min((seconds - time) / 0.05, 1.0))
+    return sound
+
+
+def axe(rng: random.Random) -> Sound:
+    """An axe in a trunk: a dull, short knock with a dry crack on top."""
+    tones = [(150.0, 30.0, 0.45), (290.0, 34.0, 0.8), (520.0, 50.0, 0.75), (930.0, 75.0, 0.5)]
+    sound = knock(rng, tones, (1900.0, 95.0, 3.2))
+    # A chip comes off, sometimes sooner and sometimes later.
+    chip = knock(rng, [(1150.0, 120.0, 0.3)], (2800.0, 150.0, 1.6))
+    add(sound, chip, rng.uniform(0.035, 0.075), 0.22)
+    return loud_as(sound, 0.8)
+
+
+def hammer(rng: random.Random) -> Sound:
+    """A hammer on a nail in a beam: brighter than the axe, with a short ring."""
+    tones = [
+        (205.0, 40.0, 0.8),
+        (520.0, 55.0, 0.5),
+        (1680.0, 38.0, 0.36),
+        (2710.0, 48.0, 0.15),
+        (4120.0, 65.0, 0.07),
+    ]
+    return loud_as(knock(rng, tones, (3000.0, 170.0, 2.4)), 0.75)
+
+
+# How each is made, and whether it goes on and on.
+SOUNDS: dict[str, tuple[Callable[[random.Random], Sound], bool]] = {
+    "wind": (wind, True),
+    "waves": (waves, True),
+    "bird": (bird, False),
+    "axe": (axe, False),
+    "hammer": (hammer, False),
+}
+
+
+def files_of(name: str) -> list[str]:
+    return [name] if SOUNDS[name][1] else [f"{name}_{i + 1}" for i in range(VERSIONS)]
+
+
+def made(name: str) -> dict[str, Sound]:
+    """Every version of a sound, always the same."""
+    return {file: SOUNDS[name][0](random.Random(file)) for file in files_of(name)}
+
+
+def write(path: Path, sound: Sound) -> None:
+    data = struct.pack(f"<{len(sound)}h", *(round(max(-1.0, min(1.0, v)) * 32767) for v in sound))
+    with wave.open(str(path), "wb") as out:
+        out.setnchannels(1)
+        out.setsampwidth(2)
+        out.setframerate(RATE)
+        out.writeframes(data)
+
+
+def demo(path: Path) -> None:
+    """Each loop once around and into itself again, and each blow a few times, as people work."""
+    whole = silence(0.3)
+    for name, (_, goes_on) in SOUNDS.items():
+        at = len(whole) / RATE
+        versions = list(made(name).values())
+        if goes_on:
+            add(whole, versions[0] + versions[0][: 6 * RATE], at)
+        else:
+            for i in range(6):
+                add(whole, versions[i % VERSIONS], at + i * (1.9 if name == "bird" else 0.85))
+        whole.extend(silence(1.2))
+    write(path, whole)
+
+
+def main() -> None:
+    args = sys.argv[1:]
+    if args[:1] == ["--demo"]:
+        demo(Path(args[1]))
+        return
+    folder = Path(args[0]) if args else OUT
+    folder.mkdir(parents=True, exist_ok=True)
+    for name in args[1:] or SOUNDS:
+        for file, sound in made(name).items():
+            write(folder / f"{file}.wav", sound)
+            print(f"{file}: {len(sound) / RATE:.2f} s")
+
+
+if __name__ == "__main__":
+    main()

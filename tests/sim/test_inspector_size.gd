@@ -1,6 +1,7 @@
 extends GutTest
 ## The inspector in a real window size, with short and long texts.
 
+const Cozy := preload("res://client/cozy.gd")
 const Inspector := preload("res://client/inspector.gd")
 const SelfTest := preload("res://client/self_test.gd")
 const ViewModel := preload("res://client/view_model.gd")
@@ -16,6 +17,7 @@ func before_each() -> void:
 	_window = add_child_autofree(SubViewport.new())
 	_window.size = Vector2i(1280, 720)
 	_inspector = Inspector.new()
+	_inspector.theme = Cozy.theme()
 	_window.add_child(_inspector)
 	_long = SelfTest.longest_model()
 
@@ -64,7 +66,9 @@ func test_a_short_text_is_shown_whole_and_the_panel_shrinks_to_it() -> void:
 	_long.people = {}
 	_long.people_version += 1
 	await _show(_long)
-	assert_lt(_inspector.size.y, tall - 50.0)
+	# A long one stops at MAX_HEIGHT whatever is in it, so the button for a talk takes from its text.
+	assert_lt(_inspector.size.y, tall - 50.0 + _inspector.chat.talk.size.y)
+	assert_almost_eq(_inspector.size.y, _inspector.get_combined_minimum_size().y, 1.0, "no more")
 	assert_almost_eq(_inspector._scroll.size.y, _inspector._scrolled.size.y, 1.0)
 
 

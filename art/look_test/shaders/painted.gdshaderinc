@@ -5,6 +5,7 @@
 #include "paint.gdshaderinc"
 #include "world.gdshaderinc"
 #include "wind.gdshaderinc"
+#include "land.gdshaderinc"
 
 global uniform float lamps;
 global uniform float moonlit;
@@ -30,18 +31,24 @@ const float COLUMNS = 180.0;
 // 1 on people, who get a little moonlight so their faces can be found at night.
 instance uniform float person = 0.0;
 instance uniform float catches_snow = 1.0;
-// Nothing lower than this is snowed on, because a roof keeps it dry.
-instance uniform float snow_from = -9.0;
+// 1 on plants, which go up and down with the land they stand on.
+instance uniform float follows_land = 0.0;
 // How far it leans in a storm, per metre of height.
 instance uniform float sways = 0.0;
 // How much of a tree is still green in autumn.
 instance uniform float late = 0.0;
 // How much its lamps and windows glow. In the game, 0 where nobody has a lamp lit.
 instance uniform float lit = 1.0;
+#ifdef FADING
+// How much of somebody who dies is gone already.
+instance uniform float gone = 0.0;
+#endif
 #ifdef GROWING
 // How high it's built so far, in the model's own metres. What's above isn't there yet.
 instance uniform float built = 0.0;
 #endif
+// A tree that comes out of the ground: 0 is nothing yet, and 1 all of it. growing.gd counts it up.
+instance uniform float grown = 1.0;
 // Each villager's own colours, as their place in the palette's order: skin, hair, top and
 // legs, and then the family's. -1 leaves the model's.
 instance uniform ivec4 own = ivec4(-1);
@@ -49,20 +56,53 @@ instance uniform int own_accent = -1;
 // The columns that hold leaves, and the green they start from.
 uniform ivec2 leaf_columns = ivec2(-1);
 uniform vec3 still_green : source_color;
+// What glass shows when there's a lamp behind it.
+uniform vec3 lamp_color : source_color;
+// How much somebody blushes and smiles, 0 to 1. stance_layer.gd and gesture_layer.gd set them.
+instance uniform float blush = 0.0;
+instance uniform float smile = 0.0;
+// SMILE in kit.py: how thick the mouth is, where the vertex colour's blue is 1.
+const float SMILE = 0.008;
+// How much more moonlight dark skin, hair and clothes get, in their own colour, or nobody would
+// find those people in the shade of a house.
+const float DARK_CLOTHES = 2.0;
+const vec3 BLUSH = vec3(0.80, 0.16, 0.13);
 
 varying vec3 local;
 varying flat vec3 origin;
 varying float stroke;
+// How far this is above the land.
+varying float off_ground;
 varying float up;
 // 1 where a roof slopes along z, so its strokes have to turn to run down it.
 varying float turned;
 varying flat int column;
+
+// It shoots up thin, a little too high, and opens from below, the crown last. It nods on the way.
+vec3 growing_up(vec3 at) {
+	// What hasn't begun to open is still folded up in the tip.
+	at.y = min(at.y, max(grown - 0.08, 0.0) * 25.0);
+	float high = clamp(at.y / 5.0, 0.0, 1.4);
+	float rise = min(grown / 0.62, 1.0) - 1.0;
+	float tall = 1.0 + 2.4 * rise * rise * rise + 1.4 * rise * rise;
+	float open = clamp((grown - 0.08 - 0.20 * high) / 0.60, 0.0, 1.0) - 1.0;
+	float wide = 1.0 + 2.2 * open * open * open + 1.2 * open * open;
+	float nods = sin(grown * 15.0) * (1.0 - grown) * (1.0 - grown) * high * high;
+	return vec3(at.x * wide + nods * 0.55, at.y * tall, at.z * wide + nods * 0.25);
+}
 
 void vertex() {
 	local = VERTEX;
 	turned = step(abs(NORMAL.x) * 1.15, abs(NORMAL.z));
 	column = int(UV.x * COLUMNS);
 	int slot = int(round((UV.y - 0.5) * 16.0));
+	if (person > 0.0) {
+		VERTEX -= NORMAL * COLOR.b * SMILE * (1.0 - smile);
+		// Cheeks and a mouth that aren't needed fold up into one point.
+		if ((COLOR.a < 0.995 && blush <= 0.0) || (COLOR.b > 0.0 && smile <= 0.0)) {
+			VERTEX = vec3(0.0, 0.3, 0.0);
+		}
+	}
 #ifdef MOVED
 	// Drawn many at a time: the first number of each is the colour of its own.
 	if (slot > 0) {
@@ -79,19 +119,38 @@ void vertex() {
 		column = mine < 0 ? column : mine * SUFFIXES + column % SUFFIXES;
 	}
 #endif
+	if (grown < 1.0) {
+		VERTEX = growing_up(VERTEX);
+	}
 	origin = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
 	vec3 at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	vec3 lean = vec3(0.0);
 	if (sways > 0.0) {
 		lean.xz = WIND_WAY * wind * leaning(at.xz, gust(at.xz)) * sways * abs(VERTEX.y);
 	}
+	if (follows_land > 0.0 && land_size.x > 0.0) {
+		lean.y += land_at(origin.xz) - origin.y;
+	}
 	VERTEX += transpose(mat3(MODEL_MATRIX)) * lean / dot(MODEL_MATRIX[0].xyz, MODEL_MATRIX[0].xyz);
 	up = normalize(mat3(MODEL_MATRIX) * NORMAL).y;
+	off_ground = 9.0;
+#ifndef MOVED
+	if (land_size.x > 0.0 && person < 0.5) {
+		off_ground = at.y - land_at(at.xz);
+	}
+#endif
 }
 
 void fragment() {
 #ifdef GROWING
 	if (local.y > built) {
+		discard;
+	}
+#endif
+#ifdef FADING
+	// Fewer and fewer pixels, so nothing inside shows through as it would with a real glass body.
+	float pixel = fract(52.9829189 * fract(dot(floor(FRAGCOORD.xy), vec2(0.06711056, 0.00583715))));
+	if (pixel < smoothstep(0.15, 1.0, gone)) {
 		discard;
 	}
 #endif
@@ -107,7 +166,16 @@ void fragment() {
 	vec4 more = texelFetch(palette, ivec2(column, 3), 0);
 	if (more.w > 0.0) {
 		base.rgb *= mix(UNLIT, 1.0, lit);
+	} else if (more.w < 0.0) {
+		// Each small pane sits a little askew in its lead, so each shows another bit of sky.
+		vec3 away = mat3(INV_VIEW_MATRIX) * reflect(-VIEW, NORMAL);
+		float shine = smoothstep(-0.35, 0.75, away.y + (COLOR.g - 0.5) * 0.9);
+		base.rgb = mix(base.rgb * mix(0.42, 1.35, shine), lamp_color, min(lamps * lit, 1.0));
+		more.w = -more.w;
 	}
+	// Dark skin turns warmer, light skin turns pink.
+	vec3 pink = mix(base.rgb * vec3(1.35, 0.80, 0.78), BLUSH, 0.34);
+	base.rgb = mix(base.rgb, pink, person * blush * (1.0 - COLOR.a));
 	vec3 foot_color = texelFetch(palette, ivec2(column, 1), 0).rgb;
 	vec4 brush = texelFetch(palette, ivec2(column, 2), 0);
 	if (brush.z > brush.x * 4.0 && turned > 0.5) {
@@ -122,10 +190,14 @@ void fragment() {
 	// Dabs along the bevel, not a line: a full line looks like a glossy highlight.
 	float dab = smoothstep(0.48, 0.66, noise3(local * 2.6 + origin + 21.0));
 	color *= 1.0 + (1.0 - COLOR.r) * dab * WEAR;
+	// Damp rises out of the ground, and dirt splashes up in the rain, a hand high or two.
+	float splashed = noise3((local + origin) * 3.3);
+	float damp = 1.0 - smoothstep(0.02, 0.18 + 0.55 * splashed, off_ground);
+	color *= mix(vec3(1.0), vec3(0.60, 0.58, 0.50), damp * 0.75);
 	color *= 1.0 - 0.16 * wet * smoothstep(0.0, 0.8, up) * (1.0 - person);
 	float drift = up + (patches(local * 2.3 + origin) - 0.5) * 0.7;
 	float snow = smoothstep(base.a, base.a + 0.14, drift) * snow_cover * catches_snow * (1.0 - person);
-	snow *= smoothstep(snow_from, snow_from + 0.1, local.y);
+	snow *= COLOR.a;  // 0 where a roof keeps it dry
 	color = mix(color, brushed(snow_color.rgb * 0.96, stroke, 0.04), snow);
 	// Neither the night nor the weather gets into a portrait.
 	float outside = CAMERA_VISIBLE_LAYERS == PORTRAIT ? 0.0 : 1.0;
@@ -134,8 +206,13 @@ void fragment() {
 		color = clouded(color, (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xz);
 	}
 	ALBEDO = color;
+	float found = 1.0 + DARK_CLOTHES * pow(1.0 - dot(color, vec3(0.30, 0.59, 0.11)), 5.0);
 	// Lamps glow, but a yellow scarf doesn't.
-	EMISSION = base.rgb * more.w * lamps * lit * (1.0 - person) + color * vec3(0.72, 0.84, 1.0) * moonlit * person * outside;
+	EMISSION = base.rgb * more.w * lamps * lit * (1.0 - person) + color * found * vec3(0.72, 0.84, 1.0) * moonlit * person * outside;
+#ifdef FADING
+	// They turn to light first.
+	EMISSION += lamp_color * 0.55 * smoothstep(0.0, 0.7, gone);
+#endif
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
 }

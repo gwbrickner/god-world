@@ -6,6 +6,7 @@ extends Control
 ## He has everything together. `wish` is the body of a use_power message.
 signal used(wish: Dictionary)
 
+const Cozy := preload("res://client/cozy.gd")
 const Frames := preload("res://client/look/frames.gd")
 const Names := preload("res://client/names.gd")
 const ViewModel := preload("res://client/view_model.gd")
@@ -17,13 +18,14 @@ const NOTHING := "nothing"
 const TEXT := "text"
 const HOUR := "hour"
 
-const INK := Color("3b2f25")
 const CARD := Vector2(236.0, 118.0)
 const COLUMNS := 4
+const UNDER_MOUSE := Color(1.0, 0.88, 0.62)
+const PRESSED := Color(0.92, 0.78, 0.52)
 const CARDS_HEIGHT := 400.0
 const SHEET_WIDTH := 470.0
 const NAMES_HEIGHT := 96.0
-const EDGE := 14.0
+const EDGE := 12.0
 const ICON := 34.0
 ## As in the use_power schema.
 const MOST := 1000
@@ -37,6 +39,9 @@ const SITE := "site"
 const NONE_THERE := {
 	FIELD: "There's no field right now.", SITE: "Nothing is being built right now."
 }
+
+## The same for a power that's only for one kind of place.
+const POINT_ON := {FIELD: "Click a field.", SITE: "Click a building site."}
 
 const POINT := {
 	SPOT: "Click a spot on the island.",
@@ -85,7 +90,6 @@ var _answer_left := 0.0
 func _init() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	theme = _theme()
 	button.text = "Powers"
 	button.icon = Frames.part("seal")
 	button.add_theme_constant_override("icon_max_width", 26)
@@ -109,7 +113,7 @@ func _init() -> void:
 		window.offset_top = -EDGE
 		window.offset_bottom = -EDGE
 	_answer.visible = false
-	_answer.theme_type_variation = "Answer"
+	_answer.theme_type_variation = Cozy.ANSWER
 
 
 func _process(delta: float) -> void:
@@ -232,6 +236,8 @@ func _show_sheet() -> void:
 	var needs: String = power["needs"]
 	var asks: Array = power.get("asks", [])
 	_hint.text = str(POINT.get(needs, ""))
+	if needs == PLACE:
+		_hint.text = POINT_ON.get(power.get("on", ""), _hint.text)
 	if is_asking:
 		_hint.text = "%s%s? This can't be taken back." % [power["label"], _named]
 	elif power.get("step", 0) == LAST_STEP and _shown_names is Array and _shown_names.is_empty():
@@ -311,7 +317,7 @@ static func places_for(one: Dictionary, model: ViewModel) -> Array:
 
 func _build_cards() -> void:
 	cards.hide()
-	cards.add_theme_stylebox_override("panel", Frames.box("board"))
+	cards.theme_type_variation = Cozy.BOARD
 	_grid.columns = COLUMNS
 	_grid.add_theme_constant_override("h_separation", 8)
 	_grid.add_theme_constant_override("v_separation", 8)
@@ -333,20 +339,20 @@ func _fill_cards() -> void:
 func _card(one: Dictionary) -> Control:
 	var picture := _picture()
 	picture.texture = icon_of(one["id"])
-	var title := _label(17)
+	var title := _label("")
 	title.text = one["label"]
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var top := HBoxContainer.new()
 	top.add_child(picture)
 	top.add_child(title)
-	var line := _label(14)
+	var line := _label(Cozy.SMALL)
 	line.text = one["line"]
 	var rows := VBoxContainer.new()
 	rows.add_child(top)
 	rows.add_child(line)
 	var chosen := Button.new()
-	chosen.theme_type_variation = "Card"
+	chosen.theme_type_variation = Cozy.CARD
 	chosen.focus_mode = Control.FOCUS_NONE
 	chosen.pressed.connect(pick.bind(one))
 	var card := PanelContainer.new()
@@ -354,15 +360,19 @@ func _card(one: Dictionary) -> Control:
 	card.custom_minimum_size = CARD
 	card.add_child(rows)
 	card.add_child(chosen)
+	# The paper itself gets warmer and darker, and the writing on it stays as it is.
+	chosen.mouse_entered.connect(func() -> void: card.self_modulate = UNDER_MOUSE)
+	chosen.mouse_exited.connect(func() -> void: card.self_modulate = Color.WHITE)
+	chosen.button_down.connect(func() -> void: card.self_modulate = PRESSED)
 	return card
 
 
 func _build_sheet() -> void:
 	sheet.hide()
 	sheet.custom_minimum_size.x = SHEET_WIDTH
-	_title = _label(20)
-	_line = _label(15)
-	_hint = _label(16)
+	_title = _label(Cozy.TITLE)
+	_line = _label(Cozy.SMALL)
+	_hint = _label("")
 	_icon = _picture()
 	var words := VBoxContainer.new()
 	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -380,7 +390,7 @@ func _build_sheet() -> void:
 	for i in 24:
 		hour.add_item("at %02d:00" % i)
 	for row: Array in [[_count_row, "How many", count], [_hour_row, "When", hour]]:
-		var about := _label(15)
+		var about := _label("")
 		about.text = row[1]
 		about.autowrap_mode = TextServer.AUTOWRAP_OFF
 		row[0].add_child(about)
@@ -401,6 +411,10 @@ func _build_sheet() -> void:
 		one[0].focus_mode = Control.FOCUS_NONE
 		one[0].pressed.connect(one[2])
 		buttons.add_child(one[0])
+	yes.theme_type_variation = Cozy.YES
+	no.theme_type_variation = Cozy.NO
+	Cozy.give_icon(yes, "answers", "yes_light")
+	Cozy.give_icon(no, "answers", "no_light")
 	var rows := VBoxContainer.new()
 	for row: Control in [top, _count_row, text, _hour_row, _hint, _names_box, buttons]:
 		rows.add_child(row)
@@ -411,14 +425,14 @@ static func _small_button(words: String) -> Button:
 	var made := Button.new()
 	made.text = words
 	made.focus_mode = Control.FOCUS_NONE
-	made.add_theme_font_size_override("font_size", 14)
+	made.theme_type_variation = Cozy.SMALL_BUTTON
 	return made
 
 
-static func _label(size: int) -> Label:
+static func _label(kind: String) -> Label:
 	var made := Label.new()
 	made.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	made.add_theme_font_size_override("font_size", size)
+	made.theme_type_variation = kind
 	made.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return made
 
@@ -430,36 +444,4 @@ static func _picture() -> TextureRect:
 	made.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	made.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	made.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return made
-
-
-## The artist's frames, only for these windows until all of them have the look (#454).
-static func _theme() -> Theme:
-	var made := Theme.new()
-	made.set_stylebox("panel", "PanelContainer", Frames.box("paper"))
-	made.set_color("font_color", "Label", INK)
-	for look: Array in [
-		["normal", ""], ["hover", "_over"], ["pressed", "_down"], ["disabled", "_off"]
-	]:
-		for kind: String in ["Button", "OptionButton"]:
-			made.set_stylebox(look[0], kind, Frames.box("button" + look[1]))
-	for color: String in ["font_color", "font_hover_color", "font_pressed_color"]:
-		for kind: String in ["Button", "OptionButton"]:
-			made.set_color(color, kind, INK)
-	made.set_type_variation("Card", "Button")
-	var over := StyleBoxFlat.new()
-	over.bg_color = Color(1.0, 0.9, 0.6, 0.22)
-	over.set_border_width_all(2)
-	over.border_color = Color(INK, 0.6)
-	over.set_corner_radius_all(6)
-	for look: String in ["normal", "disabled", "focus"]:
-		made.set_stylebox(look, "Card", StyleBoxEmpty.new())
-	for look: String in ["hover", "pressed"]:
-		made.set_stylebox(look, "Card", over)
-	made.set_stylebox("normal", "LineEdit", Frames.box("field"))
-	made.set_color("font_color", "LineEdit", INK)
-	made.set_color("caret_color", "LineEdit", INK)
-	made.set_color("font_placeholder_color", "LineEdit", Color(INK, 0.55))
-	made.set_type_variation("Answer", "Label")
-	made.set_stylebox("normal", "Answer", Frames.box("paper"))
 	return made

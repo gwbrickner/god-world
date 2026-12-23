@@ -97,6 +97,24 @@
         6.0
       ],
       [
+        "door_garland after 7 years",
+        6.6,
+        1.05,
+        [
+          {
+            "garland": [
+              "house_03",
+              7
+            ],
+            "at": [
+              0.51,
+              -2.1
+            ],
+            "turn": 0
+          }
+        ]
+      ],
+      [
         "banner, banner_cloth",
         9.5,
         1.5,
@@ -298,6 +316,39 @@
           }
         ],
         28.0
+      ],
+      [
+        "lantern_boat",
+        2.4,
+        0.35,
+        [
+          [
+            "lantern_boat",
+            [
+              0.25,
+              0.55
+            ],
+            25,
+            [
+              "boat",
+              "light",
+              "red"
+            ]
+          ],
+          [
+            "lantern_boat",
+            [
+              0.85,
+              0.35
+            ],
+            -35,
+            [
+              "boat",
+              "light",
+              "blue"
+            ]
+          ]
+        ]
       ]
     ]
   ]

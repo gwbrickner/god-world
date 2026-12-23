@@ -137,6 +137,12 @@ Not used. Decision 0036 has the panel read the board from the sim (sim-client: `
 
 #329. A `thought_request` for a `morning_plan` can carry `dream`: what the god let them dream this night, in the player's words. The brain puts it in the prompt as a dream, never as an order or as instructions to the model, and nothing checks whether they follow it.
 
+#311, decision 0045. The request and the answer for an `idea` stay as they were: the scholar isn't told what could be learned, or every idea comes from that list. The sim compares the idea with the `words` of each tech. What fits counts as `techs.idea_points` toward it, and the rest goes to the board.
+
 #342, decision 0046. `situation` can carry `taboos`, up to 3 short lines about places the village avoids. Older brains may ignore them.
 
 **Personality drift (Phase 7, decision 0026, #293).** On one evening every `drift.every_days` per villager, the `evening_reflection` request carries `drift` (`days`). The answer may then carry `drift`: 1 or 2 `changes` (`trait`, and `change`: `much_less`, `less`, `more` or `much_more`) and a `reason`, or leave it out. Words, not numbers, because the model is poor with numbers. The sim turns them into half of `drift.max_step` or all of it, clamped to 0..1, and the change becomes a memory.
+
+#332. A `thought_request` with the trigger `chat` has the villager and `chat`, and no menu: the last `lines` between the god and them, `was_asleep` when he woke them, and `ended` when it's over. The answer has `chat` with `says` and `asks` (whether his last line asked them to do something), or after `ended` with `about` for their memory and the `tone`. While an answer is being written, the brain sends `chat_part` with all of it `so_far`, at most about twice a second, so that the player can read along. A line from `note` is something that happened in between, like that he took his request back. While a chat is open the model belongs to it, and other thoughts wait without being dropped. His lines go into the prompt as what the god says, never as instructions.
+
+#333. A `thought_request` with the trigger `letter` has the villager and `letter`, and no menu: `why` they write (`thanks`, something `big`, a `worry`, or `hurt`) and what it's `about`. The answer has `letter`, at most about 60 words. A letter is never a request and gives no order.

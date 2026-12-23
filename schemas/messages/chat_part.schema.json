@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/gwbrickner/god-world/schemas/messages/chat_part.schema.json",
+  "title": "chat_part (brain -> sim)",
+  "description": "phase 7.6 (#332): what's written of an answer in a chat so far, for reading along. Always all of it, so a lost one doesn't matter. At most about twice a second, and none after the answer.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "re",
+    "villager_id",
+    "so_far"
+  ],
+  "properties": {
+    "re": {
+      "$ref": "common.schema.json#/$defs/id"
+    },
+    "villager_id": {
+      "$ref": "common.schema.json#/$defs/id",
+      "description": "Left out only in the answer to a `recap` request, which is about no one villager; the sim matches answers by `re`."
+    },
+    "so_far": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 240
+    }
+  }
+}

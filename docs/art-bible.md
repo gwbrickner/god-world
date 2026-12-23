@@ -28,6 +28,7 @@ Every model picks from these. No other hues. One step lighter or darker is fine 
 | Clothes, cool | `#2F7F93` |
 | Lamplight, lit windows | `#FFD267` |
 | Snow | `#FBFDFE` |
+| Window glass, from the Renaissance on | `#7FAFB8` |
 
 ### People
 
@@ -79,7 +80,8 @@ A tint over the whole scene, on top of any season. It's never a separate set of 
 
 ## Light
 
-- One warm sun, low enough for long soft shadows. Shade is cooler than sunlight, never black.
+- One warm sun, low enough for long soft shadows. Shade is cooler than sunlight and about half as bright by day, never black (decision 0064). Light and shade have to be told apart at a glance, or everything looks flat. Most days are sunny.
+- The ground has a surface: small dips and clods with a light and a dark side, and paths that lie a little lower than the grass.
 - Things sit on the ground: a soft darkening where walls, feet and trunks touch it.
 - Distant hills fade into the sky colour. That haze is what makes it look painted.
 
@@ -104,9 +106,10 @@ A tint over the whole scene, on top of any season. It's never a separate set of 
 ## Small life and water
 
 - It's there to make the world feel alive, never to be watched. People always stand out more. If something keeps pulling the eye away from them, it gets smaller, softer or slower, or goes.
-- At most two kinds of small life at once, and about ten animals in view: butterflies and birds by day, fireflies on summer nights, nothing in the rain.
-- Butterflies are bigger than real ones, but always smaller than a villager's head is wide.
-- The sea is one calm blue with thin light lines and a white edge of foam. It has no mirror and no shine like glass.
+- At most two kinds of small life at once, and about ten animals in view: bees in the morning and butterflies later, with birds by day, a fish that jumps early and late, fireflies on summer nights, nothing in the rain.
+- Butterflies and bees are bigger than real ones, but always smaller than a villager's head is wide.
+- The sea is one calm blue with thin light lines and a white edge of foam. The lines are as thin near the camera as a finger, and never blots. It has no mirror and no shine like glass.
+- A stream is clear, quick and lighter than the sea, with white threads, stones and a few reeds. A flood is still, brown and never deeper than the smallest child's waist. It shows the sky, and it comes and goes slowly.
 - Rain and feet leave something behind: puddles in the low spots, prints in snow and mud. Both fade slowly.
 
 ## What the god does
@@ -137,7 +140,7 @@ People and doors are the same size everywhere, because that's how the eye judges
 ## Villagers
 
 - A big round head, a short rounded body, simple arms with no fingers, small feet.
-- Two dot eyes and a little colour in the cheeks. No nose or mouth detail. The richness is in the clothes: folds, belts, aprons, rolled sleeves, hoods and boots.
+- Two dot eyes and a little colour in the cheeks. No nose, and a small mouth only while they smile (decision 0061). The richness is in the clothes: folds, belts, aprons, rolled sleeves, hoods and boots.
 - Clothes and one prop show the trade: a basket, an axe, an apron. Families share a colour accent.
 - Children are smaller with an even bigger head. Elders stoop a little and have grey hair.
 

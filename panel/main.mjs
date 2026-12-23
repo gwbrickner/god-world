@@ -6,12 +6,17 @@ import { showChronicle } from "./chronicle-view.mjs";
 import { showFamilies } from "./families-view.mjs";
 import { browserStorage, lastSeen } from "./last-seen.mjs";
 import { showKnowledge } from "./knowledge-view.mjs";
+import { withOpenLetter } from "./letters.mjs";
+import { showLetters } from "./letters-view.mjs";
 import { onAim, showMap } from "./map-view.mjs";
 import { worldUrl } from "./messages.mjs";
 import { pressed, withAim, withoutPower, withPower, withSentPower } from "./powers.mjs";
 import { showPowers } from "./powers-view.mjs";
 import { withoutQuestion, withQuestion, withReply } from "./requests.mjs";
 import { showRequests } from "./requests-view.mjs";
+import { isTalking, sayBody, withOrdered, withTalkOpen } from "./talk.mjs";
+import { showTalk } from "./talk-view.mjs";
+import { askUpdates, updatesCard } from "./updates.mjs";
 import { show, showLink } from "./view.mjs";
 import { apply, emptyWorld, withoutRecap } from "./world.mjs";
 
@@ -32,10 +37,12 @@ const connection = new Connection(url, {
 
 function update(newWorld) {
   world = newWorld;
-  show(world);
+  show(world, startTalk);
   showRequests(world, boardButtons);
   showChronicle(world);
   showPowers(world, powerButtons);
+  showLetters(world, letterButtons);
+  showTalk(world, talkButtons);
   if (!document.getElementById("families-screen").hidden) showFamilies(world);
   if (!document.getElementById("knowledge-screen").hidden) showKnowledge(world);
   if (!document.getElementById("map-screen").hidden) showMap(world);
@@ -45,9 +52,13 @@ function onClick(id, run) {
   document.getElementById(id).addEventListener("click", run);
 }
 
-/** The page is "village", "powers", "map", "requests", "news", "families" or "knowledge". */
+const SCREENS = ["village", "letters", "powers", "map", "requests", "news", "families", "knowledge"];
+
+/** One of SCREENS, or "talk", which has no button of its own. */
 function openScreen(name) {
-  for (const screen of ["village", "powers", "map", "requests", "news", "families", "knowledge"]) {
+  document.getElementById("talk-screen").hidden = name !== "talk";
+  if (name !== "talk" && world.talkWith !== null) update(withTalkOpen(world, null)); // it goes on
+  for (const screen of SCREENS) {
     document.getElementById(`${screen}-screen`).hidden = screen !== name;
     document.getElementById(`open-${screen}`).setAttribute("aria-pressed", String(screen === name));
   }
@@ -63,6 +74,34 @@ const boardButtons = {
     if (connection.send("request_answer", { request_id: id, answer: reply })) update(withReply(world, id));
   },
 };
+
+function startTalk(villagerId, letterId) {
+  const body = { villager_id: villagerId, do: "start", ...(letterId ? { letter_id: letterId } : {}) };
+  if (connection.send("chat", body) === null) return;
+  update(withTalkOpen(world, villagerId));
+  openScreen("talk");
+}
+
+const talkButtons = {
+  order(number, text) {
+    const body = { text, scope: { villagers: [world.talkWith] } };
+    if (connection.send("command", body) !== null) update(withOrdered(world, number));
+  },
+};
+
+const letterButtons = {
+  open(id) {
+    if (id !== null && !world.letters.get(id).is_read) connection.send("letter_answer", { id, do: "read" });
+    update(withOpenLetter(world, id));
+  },
+  answer: (body) => connection.send("letter_answer", body),
+  talk: startTalk,
+};
+
+function leaveTalk() {
+  if (isTalking(world)) connection.send("chat", { villager_id: world.talkWith, do: "end" });
+  openScreen("village");
+}
 
 function askForSpeed(body) {
   if (connection.send("set_speed", body)) update(withSpeedRequest(world, body));
@@ -93,6 +132,8 @@ onAim(powerButtons.change);
 
 onClick("retry", () => connection.connect());
 onClick("open-village", () => openScreen("village"));
+onClick("open-letters", () => openScreen("letters"));
+onClick("talk-leave", leaveTalk);
 onClick("open-powers", () => openScreen("powers"));
 onClick("open-map", () => openScreen("map"));
 onClick("open-requests", () => openScreen("requests"));
@@ -110,6 +151,11 @@ onClick("close", () => update(withoutFinished(world, shownCommand(world)?.id)));
 document.getElementById("command").addEventListener("submit", (event) => {
   event.preventDefault();
   const input = document.getElementById("command-text");
+  if (isTalking(world)) {
+    const said = sayBody(world, input.value);
+    if (said !== null && connection.send("chat", said) !== null) input.value = "";
+    return; // the keyboard stays for the next line
+  }
   const body = commandBody(input.value);
   if (body === null || !connection.send("command", body)) return; // what was typed stays
   input.value = "";
@@ -123,3 +169,16 @@ document.addEventListener("visibilitychange", () => {
 });
 
 connection.connect();
+
+/** Null keeps what's there after a press that didn't get through, so the button stays. */
+async function showUpdates(frozen = null) {
+  const card = updatesCard(await askUpdates((...what) => window.fetch(...what), frozen));
+  if (card === null) return;
+  const button = document.getElementById("updates-switch");
+  document.getElementById("updates").hidden = false;
+  document.getElementById("updates-text").textContent = card.text;
+  button.textContent = card.button;
+  button.onclick = () => showUpdates(card.next);
+}
+
+showUpdates();

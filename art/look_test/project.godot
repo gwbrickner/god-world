@@ -69,6 +69,10 @@ weather_color={
 "type": "color",
 "value": Color(1, 1, 1, 1)
 }
+sky_light={
+"type": "color",
+"value": Color(1, 1, 1, 1)
+}
 day_light={
 "type": "color",
 "value": Color(1, 1, 1, 1)
@@ -80,4 +84,12 @@ cloud_shade={
 cloud_turn={
 "type": "float",
 "value": 0.0
+}
+land_map={
+"type": "sampler2D",
+"value": ""
+}
+land_size={
+"type": "vec2",
+"value": Vector2(0, 0)
 }

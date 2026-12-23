@@ -8,8 +8,10 @@ has its origin where it's tied, and hangs down from there.
 
 import math
 import sys
+from itertools import pairwise
 from pathlib import Path
 
+import bmesh
 from mathutils import Matrix, Vector
 
 sys.path.insert(0, str(Path(__file__).parent))
@@ -107,6 +109,108 @@ def garland(folder: str) -> None:
     piece.finish(folder, budget=(1500, 300, 24), drop=(0.0, 0.0))
 
 
+# How far a door garland comes down on each side in every year, as a share of the way from the
+# middle of the door's top to just above the ground.
+YEARS = (0.46, 0.54, 0.61, 0.68, 0.74, 0.79, 0.84, 0.88, 0.92, 0.96, 1.0)
+
+
+def round_the_door(share: float, draw=None) -> Vector:
+    """A point on a door's frame: 0 is the middle of its top, -1 and 1 are low on both sides."""
+    side = -1 if share < 0 else 1
+    far = abs(share) * 1.96
+    bend, half, rise, top = 0.74, 0.51, 0.40, -0.06
+    if far < bend:
+        angle = far / bend * math.pi / 2
+        at = Vector((side * half * math.sin(angle), 0.0, top - rise + rise * math.cos(angle)))
+    else:
+        at = Vector((side * half, 0.0, top - rise - (far - bend)))
+    if draw:
+        at += Vector((draw.uniform(-0.014, 0.014), draw.uniform(-0.008, 0.004), draw.uniform(-0.014, 0.014)))
+    return at
+
+
+def drop_shape(long: float, wide: float, thick: float):
+    """A leaf or a petal with a point at both ends, in only eight triangles. It grows along x."""
+    part = bmesh.new()
+    ends = [part.verts.new((x, 0, 0)) for x in (0.0, long)]
+    rim = [part.verts.new((long * 0.45, y, z)) for y, z in ((wide, 0), (0, thick), (-wide, 0), (0, -thick))]
+    for i in range(4):
+        part.faces.new((ends[0], rim[(i + 1) % 4], rim[i]))
+        part.faces.new((ends[1], rim[i], rim[(i + 1) % 4]))
+    part.normal_update()
+    return part
+
+
+def door_garland(folder: str) -> None:
+    """Hangs round the door of a married couple. `year_0` is from their wedding, and every year
+    after it adds a part: a few more leaves and flowers, and a bit more down both sides. The
+    origin is just above the top in the middle, on the face of the door's frame."""
+    bough = kit.Building("door_garland", seed=761, part="year_0")
+    draw = bough.random
+
+    def twig(low: float, high: float, thick: float) -> None:
+        steps = max(2, round((high - low) * 9))
+        way = [round_the_door(low + (high - low) * i / steps, draw) for i in range(steps + 1)]
+        bough.add(kit.tube(way, [thick] * len(way), 4), "green-dark", lods=(0,))
+        bough.add(kit.tube([way[0], *way[2:-1:2], way[-1]], [thick] * (2 + len(way[2:-1:2])), 3), "green", lods=(1, 2))
+
+    def hang(at: Vector, along: Vector, size: float, count: int, thick: float) -> None:
+        for _ in range(count):
+            out = Vector((draw.uniform(-1, 1), draw.uniform(-1.0, -0.15), draw.uniform(-0.8, 0.8))).normalized()
+            way = (out + along * draw.uniform(-0.8, 0.8) + Vector((0, 0, -0.25))).normalized()
+            turn = Matrix.Translation(at + out * thick) @ way.to_track_quat("X", "Z").to_matrix().to_4x4()
+            long = size * draw.uniform(1.7, 2.5)
+            bough.add(drop_shape(long, long * 0.30, long * 0.11), draw.choice(GREENS), turn, lods=(0,))
+
+    def bloom(share: float, size: float, paint: str, is_plain=True) -> None:
+        out = Vector((draw.uniform(-0.45, 0.45), -1.0, draw.uniform(-0.1, 0.5))).normalized()
+        at = round_the_door(share) + out * (0.04 + size * 0.25)
+        turn = Matrix.Translation(at) @ out.to_track_quat("Z", "Y").to_matrix().to_4x4()
+        for k in range(5):
+            petal = turn @ Matrix.Rotation(k * math.tau / 5, 4, "Z") @ Matrix.Rotation(-0.30, 4, "Y")
+            bough.add(drop_shape(size * 1.25, size * 0.44, size * 0.20), paint, petal, tone=0.5, lods=(0,))
+        heart = turn @ Matrix.Translation((0, 0, size * 0.18))
+        bough.add(kit.blob(size * 0.36, 0.8, 0.0, 1), "hair_1" if paint != "hair_1" else "orange", heart, lods=(0,))
+        if is_plain:
+            bough.add(kit.blob(size * 0.92, 0.6, 0.0, 1), paint, turn, lods=(1,))
+
+    GREENS = ("green", "green-light", "leaves")
+    reach = YEARS[0]
+    twig(-reach, reach, 0.020)
+    for i in range(21):
+        share = -reach + 2 * reach * (i + 0.5) / 21
+        along = (round_the_door(share + 0.02) - round_the_door(share - 0.02)).normalized()
+        hang(round_the_door(share), along, 0.056, 1, 0.012)
+    for i, share in enumerate((-0.40, -0.21, 0.21, 0.40)):
+        bloom(share, 0.056, PETALS[i % 2])
+    ribbon(bough, round_the_door(0.0) + Vector((0, -0.055, 0.0)), "snow", 0.85)
+    for year in range(1, len(YEARS)):
+        bough.part(f"year_{year}")
+        before, reach = YEARS[year - 1], YEARS[year]
+        for side in (-1, 1):
+            low, high = sorted((side * (before - 0.01), side * reach))
+            twig(low, high, 0.020)
+            hang(round_the_door(side * reach), Vector((0, 0, -1)), 0.058, 2, 0.010)
+            # Fuller all the way, a little farther out than the years before.
+            for k in range(3):
+                share = side * reach * ((k + (year * 0.382) % 1.0) / 3.0)
+                hang(round_the_door(share, draw), Vector((side, 0, -0.3)).normalized(), 0.064, 1, 0.022 + 0.004 * year)
+            bloom(
+                side * reach * ((year * 0.618 + 0.25 * side) % 1.0),
+                draw.uniform(0.052, 0.070),
+                PETALS[year % 3],
+                year not in (5, 10),
+            )
+        if year in (5, 10):
+            # A ribbon for five years, and one for ten.
+            for side in (-1, 1):
+                at = round_the_door(side * (0.40 if year == 5 else 0.72)) + Vector((0, -0.075, 0))
+                ribbon(bough, at, "clothes_warm-light" if year == 5 else "hair_1", 0.62)
+    budget = {"year_0": (800, 260, 60), **{f"year_{y}": (260, 70, 30) for y in range(1, len(YEARS))}}
+    budget |= {f"year_{y}": (480, 190, 30) for y in (5, 10)}
+    bough.finish(folder, budget=budget, drop=(0.0, 0.0))
+
+
 def string(folder: str) -> None:
     """Half a metre of string, along x."""
     piece = kit.Building("string", seed=711)
@@ -133,6 +237,70 @@ def paper_lantern(folder: str) -> None:
         lamp.add(kit.tube([Vector((0, 0, -0.41)), Vector((0, 0, -0.53))], [0.010, 0.022], 5), paint, lods=(0,))
     lamp.spot("light", (0, 0, -0.25))
     lamp.finish(folder, budget={"light": (300, 160, 60), **dict.fromkeys(CLOTHS, (300, 130, 50))}, drop=(0.0, 0.0))
+
+
+# A folded paper boat, from end to end: x, how wide it is, how high its rim and its bottom are.
+# The water is at z = 0.
+FOLDS = [(-0.27, 0.0, 0.205, 0.05), (-0.17, 0.085, 0.120, -0.03), (0.0, 0.125, 0.092, -0.045)]
+FOLDS += [(-x, wide, rim, low) for x, wide, rim, low in reversed(FOLDS[:2])]
+
+
+def paper_side(way: int, low: float, high: float, out: float):
+    """One side of the boat, from `low` to `high` of its height, `out` metres from the paper."""
+    part = bmesh.new()
+    rows = []
+    for x, wide, rim, bottom in FOLDS:
+        row = []
+        for share in (low, high):
+            y = way * (wide * (0.50 + 0.50 * share) + out)
+            row.append(part.verts.new((x, y, bottom + (rim - bottom) * share)))
+        rows.append(row)
+    for a, b in pairwise(rows):
+        corners = (a[0], b[0], b[1], a[1])
+        part.faces.new(corners if (way < 0) == (out >= 0) else corners[::-1])
+    return part
+
+
+def lantern_boat(folder: str) -> None:
+    """A paper boat with a small lantern, for the evening after a funeral. The band around it
+    has the colour of a family. `light` is what glows, so it can go out by itself."""
+    boat = kit.Building("lantern_boat", seed=757, part="boat")
+    for way in (-1, 1):
+        boat.add(paper_side(way, 0.0, 1.0, 0.0), "wall_lit-light", closed=False, tone=0.55, lods=(0, 1, 2))
+        boat.add(paper_side(way, 0.12, 1.0, -0.006), "wall_lit", closed=False, tone=0.4, lods=(0, 1))
+    floor = bmesh.new()
+    left, right = (
+        [floor.verts.new((x, s * wide * 0.6, low + 0.03)) for x, wide, _, low in FOLDS[1:-1]] for s in (-1, 1)
+    )
+    ends = [floor.verts.new((x, 0.0, low)) for x, _, _, low in (FOLDS[0], FOLDS[-1])]
+    for i in range(2):
+        floor.faces.new((left[i], left[i + 1], right[i + 1], right[i]))
+    floor.faces.new((ends[0], left[0], right[0]))
+    floor.faces.new((left[-1], ends[1], right[-1]))
+    boat.add(floor, "wall_lit", closed=False, tone=0.35, lods=(0, 1, 2))
+    low, high = 0.0, 0.215
+    posts = [(x * 0.062, y * 0.062) for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+    for x, y in posts:
+        stick = [Vector((x, y, low - 0.005)), Vector((x * 0.92, y * 0.92, high + 0.012))]
+        boat.add(kit.tube(stick, [0.0085, 0.0075], 5), "dark_wood", lods=(0, 1))
+    for z, wide in ((low + 0.008, 0.136), (high, 0.128)):
+        for k in range(4):
+            turn = Matrix.Rotation(k * math.pi / 2, 4, "Z") @ Matrix.Translation((0, -wide / 2, z))
+            boat.add(kit.rounded((wide, 0.013, 0.013), 0.003, 1.0), "dark_wood", turn, lods=(0,))
+    boat.part("light")
+    boat.add(
+        kit.rounded((0.116, 0.116, high - low - 0.006), 0.012, 0.94),
+        "lamplight",
+        Matrix.Translation((0, 0, low)),
+        tone=0.65,
+    )
+    for name, paint in CLOTHS.items():
+        boat.part(name)
+        for way in (-1, 1):
+            boat.add(paper_side(way, 0.60, 0.86, 0.004), paint, closed=False, tone=0.5, lods=(0, 1, 2))
+    boat.spot("light", (0, 0, 0.12))
+    budget = {"boat": (900, 260, 60), "light": (200, 60, 24), **dict.fromkeys(CLOTHS, (40, 30, 20))}
+    boat.finish(folder, budget=budget, drop=(0.0, 0.0))
 
 
 def cloth(outline: list[tuple[float, float]], thick: float, wave: float, step: float = 0.16):
@@ -394,8 +562,10 @@ def bouquet(folder: str) -> None:
 MAKE = (
     flower_arch,
     garland,
+    door_garland,
     string,
     paper_lantern,
+    lantern_boat,
     pennant,
     banner,
     banner_cloth,

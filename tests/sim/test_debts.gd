@@ -77,6 +77,15 @@ func test_someone_without_a_tool_gets_one_from_who_does_not_work_with_it() -> vo
 	assert_has(_world.chronicle.lines_since(-1, 9), "Tom borrowed a tool from Hanne")
 
 
+func test_one_tool_is_lent_once_even_when_two_workers_need_one() -> void:
+	_tool(_hanne, 22.0)
+	var jory: Villager = _world.entities["jory"]
+	_world.relationships.load_rows([["hanne", "tom", 0.4], ["hanne", "jory", 0.9]])
+	_morning(0)
+	assert_eq(_world.debts.loans.size(), 1, "the lender has nothing left for the second one")
+	assert_eq([jory.tool_uses, _tom.tool_uses, _hanne.tool_uses], [22.0, 0.0, 0.0])
+
+
 func test_nobody_lends_to_people_they_do_not_like_or_when_the_stores_have_one() -> void:
 	_tool(_hanne, 22.0)
 	_like("hanne", "tom", -0.3)
@@ -181,7 +190,9 @@ func test_several_children_share_the_keepsakes() -> void:
 	for i in 3:
 		_world.belongings.add_keepsake(_ana, "luck", _world)
 	_world.deaths.die(_ana, "old_age", _world)
-	assert_eq(_world.belongings.texts(jory).size(), 2, "the oldest first")
+	var of_jory: Array = _world.belongings.texts(jory)
+	assert_eq(of_jory.size(), 3, "the oldest first: two keepsakes, and her cloak")
+	assert_has(of_jory, "a cloak that was Ana's, an heirloom")
 	assert_eq(_world.belongings.texts(elsie).size(), 1)
 
 

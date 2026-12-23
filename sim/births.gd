@@ -123,6 +123,11 @@ func _maybe_start(a: Villager, b: Villager, world: RefCounted) -> void:
 	world.happenings.tell("expecting", line, [a.id, b.id], world)
 
 
+## Whether these two could still have a child, going by their age.
+func are_young_enough(a: Villager, b: Villager) -> bool:
+	return maxf(a.age, b.age) < _rules["max_parent_age"]
+
+
 func _can_start(a: Villager, b: Villager, world: RefCounted) -> bool:
 	if a.house != b.house or a.house not in world.entities or world.routine == null:
 		return false
@@ -152,6 +157,8 @@ func unused_name(about: String, world: RefCounted) -> String:
 
 ## How many more people a house has room for, with the children on the way.
 func free_beds(house: Place, world: RefCounted) -> int:
+	if not house.shelter.is_empty():
+		return 0  # nobody moves into a wreck, and no child is born there
 	var taken := Households.residents(house, world).size()
 	for child in on_the_way:
 		taken += int(child["house"] == house.id)

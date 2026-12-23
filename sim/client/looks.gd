@@ -53,6 +53,25 @@ static func of(id: String, model: ViewModel, family: int, colours: Dictionary) -
 	}
 
 
+## Every colour that a family has goes by this number: clothes, flags, the band around a boat and
+## old patches. The sim gives each one for good. An older sim doesn't, and then it's their place
+## among those who live, which changes when one dies out.
+static func number_of(family: String, model: ViewModel) -> int:
+	if family in model.family_numbers:
+		return int(model.family_numbers[family])
+	var living := {}
+	for villager: ViewModel.Villager in model.villagers.values():
+		living[villager.family] = true
+	var names := living.keys()
+	names.sort()
+	var number := names.find(family)
+	return number if number >= 0 else absi(family.hash())
+
+
+static func colour_of(family: String, model: ViewModel) -> String:
+	return FAMILY[number_of(family, model) % FAMILY.size()]
+
+
 ## Grey with age, whatever it was.
 static func _hair_colour(body: String, hair: int) -> String:
 	return "hair_elder" if body == ELDER else "hair_%d" % hair

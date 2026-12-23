@@ -16,5 +16,13 @@
   "effects": {
     "spoil_factor": 0.7
   },
-  "line": "Hanging fish and meat in the smoke keeps them for weeks."
+  "line": "Hanging fish and meat in the smoke keeps them for weeks.",
+  "words": [
+    "smokehouse",
+    "smoke house",
+    "smoked",
+    "smoking",
+    "smoke the fish",
+    "smoke the meat"
+  ]
 }

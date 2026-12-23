@@ -128,6 +128,8 @@ func test_save_format_v6() -> void:
 				"value": '{"current":"medieval","due":false,"until":0}',
 				"type": "text"
 			},
+			{"key": "family_numbers", "value": "{}", "type": "text"},
+			{"key": "farewells", "value": "[]", "type": "text"},
 			{
 				"key": "favor",
 				"value": '{"disaster":-99999,"families":{},"favorite":"","help":0.0,"told":false}',
@@ -158,12 +160,24 @@ func test_save_format_v6() -> void:
 			{"key": "guilds", "value": "{}", "type": "text"},
 			{"key": "has_starting_stock", "value": "0", "type": "text"},
 			{"key": "is_outbreak", "value": "0", "type": "text"},
+			{"key": "lantern_boats", "value": "{}", "type": "text"},
 			{"key": "last_bark_day", "value": "-99", "type": "text"},
+			{
+				"key": "letters",
+				"value":
+				'{"bad_days":{},"count":0,"kept":[],"last_day":-99,"last_writer":"","reasons":[]}',
+				"type": "text"
+			},
 			{"key": "mistakes", "value": "[]", "type": "text"},
 			{"key": "newcomers", "value": '{"came":0,"due_day":-1,"last_day":-99}', "type": "text"},
 			{
 				"key": "omens",
 				"value": '{"from":-1,"seen":[],"told":false,"until":-1}',
+				"type": "text"
+			},
+			{
+				"key": "planting",
+				"value": '{"at_first":{},"last_day":{},"minutes":{},"told":-1,"young":[]}',
 				"type": "text"
 			},
 			{
@@ -181,7 +195,10 @@ func test_save_format_v6() -> void:
 			},
 			{"key": "self_build_on", "value": "1", "type": "text"},
 			{"key": "self_build_stopped", "value": "{}", "type": "text"},
+			{"key": "start", "value": "village", "type": "text"},
 			{"key": "taboos", "value": '{"bad":[],"dared":{},"taboos":{}}', "type": "text"},
+			{"key": "tech_ideas", "value": "{}", "type": "text"},
+			{"key": "terraform", "value": '{"growing":[]}', "type": "text"},
 			{"key": "things", "value": "[]", "type": "text"},
 			{"key": "tick", "value": "5", "type": "text"},
 			{

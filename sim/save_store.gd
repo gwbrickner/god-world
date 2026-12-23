@@ -130,6 +130,7 @@ func _write_rows(db: Object, world: RefCounted) -> bool:
 
 	var meta := {"save_version": SAVE_VERSION, "world_id": world.world_id, "tick": world.tick}
 	meta["has_starting_stock"] = int(world.stores.has_starting_stock)
+	meta["start"] = world.start
 	meta["requests_made"] = world.requests.made
 	meta["self_build_on"] = int(world.self_build.is_on)
 	meta["seed"] = JSON.stringify(world.farming.save_seed())
@@ -151,7 +152,14 @@ func _write_rows(db: Object, world: RefCounted) -> bool:
 	meta["water"] = JSON.stringify(world.water.save_state(), "", true, true)
 	meta["favor"] = JSON.stringify(world.favor.save_state(), "", true, true)
 	meta["powers"] = JSON.stringify(world.powers.save_state(), "", true, true)
+	meta["tech_ideas"] = JSON.stringify(world.techs.idea_seasons, "", true, true)
 	meta["omens"] = JSON.stringify(world.omens.save_state(), "", true, true)
+	meta["family_numbers"] = JSON.stringify(world.family_numbers, "", true, true)
+	meta["farewells"] = JSON.stringify(world.farewells.save_state(), "", true, true)
+	meta["lantern_boats"] = JSON.stringify(world.lantern_boats.save_state(), "", true, true)
+	meta["letters"] = JSON.stringify(world.letters.save_state(), "", true, true)
+	meta["planting"] = JSON.stringify(world.planting.save_state(), "", true, true)
+	meta["terraform"] = JSON.stringify(world.terraform.save_state(), "", true, true)
 	meta["guilds"] = JSON.stringify(world.guilds.masters)
 	meta["is_outbreak"] = int(world.sickness.is_outbreak)
 	meta["self_build_stopped"] = JSON.stringify(world.self_build.stopped)
@@ -318,7 +326,15 @@ func _read_rows(db: Object) -> Dictionary:
 	saved["water"] = JSON.parse_string(meta.get("water", "{}"))  # new in #350
 	saved["favor"] = JSON.parse_string(meta.get("favor", "{}"))  # new in #327
 	saved["powers"] = JSON.parse_string(meta.get("powers", "{}"))  # new in #326
+	saved["tech_ideas"] = JSON.parse_string(meta.get("tech_ideas", "{}"))  # new in #311
 	saved["omens"] = JSON.parse_string(meta.get("omens", "{}"))  # new in #329
+	saved["family_numbers"] = JSON.parse_string(meta.get("family_numbers", "{}"))  # new in #533
+	saved["farewells"] = JSON.parse_string(meta.get("farewells", "[]"))  # new in #533
+	saved["lantern_boats"] = JSON.parse_string(meta.get("lantern_boats", "{}"))  # new in #470
+	saved["letters"] = JSON.parse_string(meta.get("letters", "{}"))  # new in #333
+	saved["planting"] = JSON.parse_string(meta.get("planting", "{}"))  # new in #351
+	saved["start"] = meta.get("start", "village")  # new in #385
+	saved["terraform"] = JSON.parse_string(meta.get("terraform", "{}"))  # new in #331
 	saved["guilds"] = JSON.parse_string(meta.get("guilds", "{}"))  # new in #340
 	saved["is_outbreak"] = meta.get("is_outbreak", "0") == "1"  # new in #317
 	if "self_build_on" in meta:  # new in #302

@@ -73,6 +73,7 @@ After that, double-click `play.cmd` to play. It only downloads a build that's ne
 
 - **Another address:** run `play.cmd -Address some-host:8770` in a terminal. It's remembered too.
 - **Files:** `%LOCALAPPDATA%\god-world`. Delete that folder to start over.
+- **A copy of the real world** (decision 0064): once the game is open, the launcher copies the world's newest daily backup from the panel server to `god-world-backups` in his user folder. It keeps 30 at most and never more than 500 MB, the oldest go first. It takes only a backup it doesn't have yet, and playing never waits for it. The staging world gives none. Each copy is a zip with `saves` and `memory`, the same as a folder in `backups/`, so unpack it on the server to restore from it.
 - The launcher doesn't update itself. If it changes, download both files again.
 
 ## Staging world
@@ -203,7 +204,7 @@ The world stands still for about a minute. Only commits of `main` are taken, and
 | --- | --- |
 | `infra/live.py status` | which version runs, how old the newest backup is, whether updates are frozen |
 | `infra/live.py update <commit>` | an update, as above |
-| `infra/live.py freeze "why"` and `infra/live.py unfreeze` | no updates until you say so |
+| `infra/live.py freeze "why"` and `infra/live.py unfreeze` | no updates until you say so. The panel of the real world has a button for it, below the villagers. An update that has already begun still finishes |
 | `infra/live.py restore <backup folder>` | after a crash or a bug only: the world has no rewind (core rule 3). What was there is kept in `backups/before-restore/` |
 | `journalctl --user -u godworld-live-world -n 50` | what the world said last |
 

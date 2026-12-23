@@ -12,15 +12,25 @@ extends RefCounted
 ## `start` (0 to 1) is where in the movement they begin. Without it, it depends on where they
 ## stand, so a crowd isn't in step. `gesture` is a word from gestures.json, once on top.
 ## `seat` is the height of what they sit on, 0 for the ground.
+## `cloak` is the one that was handed down to them, for those who wear it now: the colours of the
+## patches on it, the first one first.
+## `era` is the one whose clothes they wear, and `fine` is for those who are well off in it. With
+## `half_cape` they wear that in place of the striped shoulders. dressed() puts all of it on.
 
 const FILE := "res://people.json"
 ## Where an adult holds things in both arms, and where a wreath sits.
 const ARMS := Vector3(0.0, 0.445, 0.275)
 const BROW := Vector3(0.0, 0.985, 0.0)
+## How many patches there's room for, and what a cloak is worn instead of.
+const PATCHES := 4
+const UNDER_A_CLOAK: Array[String] = [
+	"fur", "cape", "shawl", "straps", "puffs", "ruff", "half_cape"
+]
 
 var data: Dictionary
 var moves: Moves
 var gestures: Gestures
+var stances: Stances
 
 var _models: ModelSet
 var _order: PackedStringArray
@@ -32,6 +42,7 @@ func _init(models: ModelSet, palette: Palette) -> void:
 	data = JSON.parse_string(FileAccess.get_file_as_string(FILE))
 	moves = Moves.new(data)
 	gestures = Gestures.new(data, moves)
+	stances = Stances.new(moves, gestures)
 
 
 func place(parent: Node3D, who: Dictionary, at: Vector3, turn := 0.0) -> Node3D:
@@ -56,6 +67,7 @@ func place(parent: Node3D, who: Dictionary, at: Vector3, turn := 0.0) -> Node3D:
 		mesh.set_instance_shader_parameter(
 			"own_accent", _order.find(who.get("family", "clothes_warm"))
 		)
+	sew_on(ModelSet.meshes(model), who)
 	if who.has("doing"):
 		var start: float = who.get("start", fposmod(at.x * 0.37 + at.z * 0.61, 1.0))
 		moves.play(model, who["doing"], body, start, who.get("still", false), who.get("seat", 1.0))
@@ -67,6 +79,25 @@ func place(parent: Node3D, who: Dictionary, at: Vector3, turn := 0.0) -> Node3D:
 	if who.has("gesture"):
 		gestures.play(model, who["gesture"], body, null, who.get("gesture_at", -1.0))
 	return model
+
+
+## Gives the patches among these meshes their colours.
+func sew_on(meshes: Array, who: Dictionary) -> void:
+	var colours := patches(who)
+	for mesh: MeshInstance3D in meshes:
+		var part := String(mesh.name).left(-5)
+		if colours.has(part):
+			mesh.set_instance_shader_parameter("own_accent", _order.find(colours[part]))
+
+
+## The patches somebody shows on their cloak, and the colour of each. There's room for the last
+## four.
+static func patches(who: Dictionary) -> Dictionary:
+	var colours: Array = who.get("cloak", []).slice(-PATCHES)
+	var found := {}
+	for i in colours.size():
+		found["patch_%d" % (i + 1)] = colours[i]
+	return found
 
 
 ## Puts a model from items.py in someone's arms, or a wreath on their head. `parts` are the
@@ -90,6 +121,21 @@ func give(model: Node3D, held: String, what: Dictionary) -> Node3D:
 		if what.has("parts") and mesh.name.left(-5) not in what["parts"]:
 			mesh.free()
 	return hook
+
+
+## One thing of somebody's alone, like the hat of `who` in its own colours, where it would be if
+## they stood there.
+func only(parent: Node3D, who: Dictionary, part: String) -> Node3D:
+	var model := _models.place(parent, who.get("size", "adult"), Vector3.ZERO)
+	var colour := _order.find(who.get("family", "clothes_warm"))
+	for mesh: MeshInstance3D in ModelSet.meshes(model):
+		mesh.set_instance_shader_parameter("own_accent", colour)
+		if mesh.name.left(-5) != part:
+			mesh.free()
+		else:
+			mesh.visible = true
+			mesh.set_instance_shader_parameter("person", 0.0)
+	return model
 
 
 ## Somebody made up, for filling a village: the same numbers give the same person.
@@ -119,10 +165,42 @@ func someone(random: RandomNumberGenerator) -> Dictionary:
 	return who
 
 
-## The same person, dressed for the season and the weather by the table in people.json: first
-## the season's clothes, then what the weather adds. Snow is rain in winter, and needs nothing
-## more than winter does. A wreath stays on, except under a hood.
+## The same person in the clothes of their era, by the table in people.json. The fine ones take the
+## place of what a trade wears on top, and of its hat. What they hold still shows the trade.
+func of_era(who: Dictionary) -> Dictionary:
+	if not data["eras"].has(who.get("era", "")):
+		return who
+	var clothes: Dictionary = data["eras"][who["era"]][
+		"fine" if who.get("fine", false) else "plain"
+	]
+	var trade: Dictionary = data["trades"].get(who.get("trade", ""), {})
+	var found := who.duplicate()
+	var cut: String = who.get("cut", "tunic")
+	cut = clothes["cuts"].get(cut, cut)
+	found["cut"] = cut
+	var hat: String = who.get("hat", trade.get("hat", ""))
+	if hat and clothes["hats"].has(cut):
+		# The round hood is only for grown-ups.
+		hat = "beret" if "child" in who.get("size", "adult") else clothes["hats"][cut]
+	found["hat"] = hat
+	var wears: Array = who.get("wears", trade.get("wears", [])).filter(
+		func(part: String) -> bool: return part not in clothes["without"]
+	)
+	for part: String in clothes["wears"].get(cut, []):
+		wears.append("half_cape" if part == "puffs" and who.get("half_cape", false) else part)
+	found["wears"] = wears
+	# So that nobody is dressed twice.
+	found.erase("era")
+	return found
+
+
+## The same person, dressed by the tables in people.json: for their era, then the season, then what
+## the weather adds. Snow is rain in winter, and needs nothing more than winter does. A wreath
+## stays on, except under a hood.
 func dressed(who: Dictionary, season: String, weather := "clear") -> Dictionary:
+	# A wreath takes the place of a hat, except one that was asked for.
+	var chosen: String = who.get("hat", "")
+	who = of_era(who)
 	var trade: Dictionary = data["trades"].get(who.get("trade", ""), {})
 	var found := who.duplicate()
 	var hat: String = who.get("hat", trade.get("hat", ""))
@@ -141,7 +219,7 @@ func dressed(who: Dictionary, season: String, weather := "clear") -> Dictionary:
 		if hat == "hood":
 			found.erase("wreath")
 		else:
-			hat = who.get("hat", "")
+			hat = chosen
 	found["hat"] = hat
 	found["wears"] = wears
 	return found
@@ -161,6 +239,10 @@ func parts(who: Dictionary) -> Array[String]:
 		hair = "hair_fringe"
 	var shown: Array[String] = ["body", who.get("cut", "tunic"), hair]
 	shown.append_array(who.get("wears", trade.get("wears", [])))
+	if who.has("cloak"):
+		shown = shown.filter(func(part: String) -> bool: return part not in UNDER_A_CLOAK)
+		shown.append("cloak")
+		shown.append_array(patches(who).keys())
 	if hat:
 		shown.append(hat)
 	elif hair != "hair_ring":

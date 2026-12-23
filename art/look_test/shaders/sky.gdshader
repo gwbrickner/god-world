@@ -4,26 +4,14 @@ shader_type sky;
 // shade is cool but never grey.
 
 #include "noise.gdshaderinc"
-
-const int CLOUDS = 7;
-// Compass angle and height in degrees, and size.
-const vec3 CLOUD_AT[CLOUDS] = {
-	vec3(-7.0, 9.5, 0.95), vec3(-51.0, 14.0, 1.15), vec3(9.0, 21.0, 0.7), vec3(62.0, 13.0, 1.2),
-	vec3(118.0, 17.0, 0.9), vec3(172.0, 12.0, 1.1), vec3(-112.0, 15.0, 1.0)
-};
-// The puffs of a cloud: place and radius. All stand on one flat base.
-const vec3 PUFFS[5] = {
-	vec3(-0.62, 0.02, 0.20), vec3(-0.26, 0.15, 0.31), vec3(0.16, 0.10, 0.27),
-	vec3(0.50, 0.03, 0.21), vec3(0.80, -0.02, 0.13)
-};
-
-// How far the clouds have gone since the start, in degrees.
-global uniform float cloud_turn;
+#include "clouds.gdshaderinc"
 
 uniform vec3 sky_color : source_color;
 uniform vec3 top_color : source_color;
 uniform vec3 glow_color : source_color;
 uniform vec3 cloud_color : source_color;
+// How bright the light is that comes from the sky, wherever the sun doesn't reach.
+uniform float shade_strength = 1.0;
 uniform vec3 shade_from_above : source_color;
 uniform vec3 shade_from_below : source_color;
 uniform vec3 sun_direction = vec3(0.0, 1.0, 0.0);
@@ -49,17 +37,33 @@ uniform vec3 omen_high : source_color;
 // Seconds, for what moves up here. Only set while something does: a sky that changes costs more.
 uniform float moment = 0.0;
 
-// How far outside the cloud's edge a point is, and how far up inside it.
-vec2 cloud(vec2 p) {
-	float d = 1e3;
-	for (int i = 0; i < 5; i++) {
-		float next = length(p - PUFFS[i].xy) - PUFFS[i].z;
-		float h = clamp(0.5 + 0.5 * (d - next) / 0.05, 0.0, 1.0);
-		d = mix(d, next, h) - 0.05 * h * (1.0 - h);
-	}
-	float base = -0.10 - p.y;
-	float k = clamp(0.5 - 0.5 * (d - base) / 0.10, 0.0, 1.0);
-	return vec2(mix(d, base, k) + 0.10 * k * (1.0 - k), (p.y + 0.10) / 0.5);
+// Lightning behind the clouds: how bright it is right now, which way over the ground it is, and
+// whether one sees the bolt too. No two look the same.
+uniform float flash = 0.0;
+uniform vec2 flash_way = vec2(0.0, -1.0);
+uniform float flash_seed = 0.0;
+uniform float flash_bolt = 0.0;
+uniform vec3 flash_color : source_color = vec3(0.9, 0.93, 1.0);
+
+// How much of the flash one sees there: the clouds lit from inside, and the bolt under them.
+vec2 lightning(vec3 eye) {
+	vec2 way = normalize(eye.xz + vec2(0.00001));
+	float across = degrees(atan(way.x * flash_way.y - way.y * flash_way.x, dot(way, flash_way)));
+	float high = degrees(asin(eye.y));
+	// Heaps of cloud that light up more or less, brightest where the bolt comes from.
+	float heaps = patches(vec3(across * 0.075, high * 0.16, flash_seed));
+	float edge = noise3(vec3(across * 0.05, high * 0.09, flash_seed + 9.0)) - 0.5;
+	float away = length(vec2(across / 38.0, (high - 13.0) / 17.0)) + 0.55 * edge;
+	float clouds = (1.0 - smoothstep(0.0, 1.0, away)) * mix(0.42, 1.0, smoothstep(0.30, 0.68, heaps));
+	// A few straight pieces, thinner toward the ground.
+	float piece = high / 2.1;
+	float from = hash31(vec3(floor(piece), flash_seed, 1.0));
+	float to = hash31(vec3(floor(piece) + 1.0, flash_seed, 1.0));
+	float line = abs(across - 3.4 * (mix(from, to, fract(piece)) - 0.5));
+	float wide = mix(0.07, 0.17, clamp(high / 15.0, 0.0, 1.0));
+	float bolt = (1.0 - smoothstep(wide, wide + 0.10, line)) * smoothstep(18.0, 13.0, high) * step(0.0, high);
+	bolt = max(bolt, 0.28 * exp(-line * 1.6) * smoothstep(18.0, 11.0, high));
+	return vec2(clouds, bolt * flash_bolt);
 }
 
 // Curtains of light over the horizon, in slow folds: colour, and how much of it.
@@ -88,6 +92,7 @@ vec4 lights(vec3 eye) {
 void sky() {
 	if (AT_CUBEMAP_PASS) {
 		COLOR = mix(shade_from_below, shade_from_above, smoothstep(-0.6, 0.5, EYEDIR.y));
+		COLOR *= shade_strength;
 	} else {
 		float up = clamp(EYEDIR.y, 0.0, 1.0);
 		vec3 color = mix(sky_color, top_color, smoothstep(0.0, top_height, up));
@@ -135,9 +140,7 @@ void sky() {
 
 		vec2 look = degrees(vec2(atan(EYEDIR.x, -EYEDIR.z), asin(EYEDIR.y)));
 		for (int i = 0; i < CLOUDS; i++) {
-			vec2 p = look - CLOUD_AT[i].xy + vec2(cloud_turn, 0.0);
-			p.x = mod(p.x + 180.0, 360.0) - 180.0;
-			p /= 9.0 * CLOUD_AT[i].z;
+			vec2 p = from_cloud(look, i);
 			if (abs(p.x) < 1.3 && abs(p.y) < 0.8) {
 				p += (noise3(vec3(p * 5.0, float(i) * 3.0)) - 0.5) * 0.07;
 				vec2 shape = cloud(p);
@@ -165,6 +168,11 @@ void sky() {
 			float veil = 0.5 + 0.5 * noise3(vec3(look.x * 0.55 + look.y * 0.4, 4.0, 1.0));
 			body = mix(body, sky_color, 0.62 * veil * (1.0 - smoothstep(0.2, 2.6, look.y)));
 			color = mix(color, body, smoothstep(-0.03, 0.06, under) * storm_bank);
+		}
+		if (flash > 0.0) {
+			vec2 lit = lightning(EYEDIR);
+			color = mix(color, flash_color, 0.62 * lit.x * flash);
+			color = mix(color, vec3(1.0), 0.95 * lit.y * smoothstep(0.05, 0.6, flash));
 		}
 		COLOR = color;
 	}

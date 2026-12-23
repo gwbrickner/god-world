@@ -29,6 +29,7 @@ const BY_ACTIVITY := {
 	"talk": "talk",
 	"funeral": "mourn",
 	"wedding": "celebrate",
+	"boats": "watch_boats",
 	CARE: "tend",
 }
 
@@ -92,10 +93,12 @@ static func is_inside(villager: Villager, world: RefCounted) -> bool:
 
 ## "" for just standing around.
 static func doing(villager: Villager, world: RefCounted) -> String:
+	if villager.is_listening:
+		return "talk"
 	if villager.is_walking():
 		return _walking(villager, world) if villager.carrying.is_empty() else "carry"
 	if villager.is_unwell and villager.activity != "eat":
-		return "rest_ill"
+		return "sit" if world.farewells.is_final(villager) else "rest_ill"
 	if villager.activity == "forage":
 		return gathering(world.entities.get(villager.place) as Place)
 	if world.eras.is_celebrating(villager, world):
@@ -190,6 +193,8 @@ static func gesture(villager: Villager, world: RefCounted) -> String:
 ## At a proposal, a wedding, or when someone gets well again, for a few minutes. Only a couple
 ## kisses or proposes, and only when both are there.
 static func _at_a_moment(villager: Villager, world: RefCounted) -> String:
+	if world.lantern_boats.lets_go(villager, world):
+		return "let_go"
 	var newest: Array = world.happenings.since(world.happenings.count - MOMENTS)
 	newest.reverse()
 	for one: Dictionary in newest:

@@ -63,9 +63,38 @@
         "building_site"
       ]
     },
+    "campfire": {
+      "files": [
+        "campfire"
+      ],
+      "states": [
+        "burning",
+        "glowing",
+        "cold"
+      ]
+    },
     "candles": {
       "files": [
         "candles"
+      ]
+    },
+    "cat": {
+      "files": [
+        "cat"
+      ]
+    },
+    "chick": {
+      "files": [
+        "chick"
+      ]
+    },
+    "chicken": {
+      "files": [
+        "chicken"
+      ],
+      "states": [
+        "hen",
+        "rooster"
       ]
     },
     "child": {
@@ -98,6 +127,27 @@
       ],
       "amount": 150
     },
+    "crate": {
+      "files": [
+        "crate",
+        "crate_02"
+      ]
+    },
+    "crate_02": {
+      "files": [
+        "crate_02"
+      ]
+    },
+    "dog": {
+      "files": [
+        "dog"
+      ]
+    },
+    "door_garland": {
+      "files": [
+        "door_garland"
+      ]
+    },
     "drying_rack": {
       "files": [
         "drying_rack"
@@ -110,6 +160,15 @@
     "elder": {
       "files": [
         "elder"
+      ]
+    },
+    "fence": {
+      "files": [
+        "fence"
+      ],
+      "states": [
+        "whole",
+        "broken"
       ]
     },
     "fibre": {
@@ -183,6 +242,11 @@
       ],
       "amount": 600
     },
+    "fresh_grave": {
+      "files": [
+        "fresh_grave"
+      ]
+    },
     "garland": {
       "files": [
         "garland"
@@ -213,6 +277,11 @@
       "states": [
         "closed",
         "open"
+      ]
+    },
+    "goose": {
+      "files": [
+        "goose"
       ]
     },
     "grave": {
@@ -258,6 +327,17 @@
     "lamp_oil": {
       "files": [
         "oil"
+      ]
+    },
+    "lantern_boat": {
+      "files": [
+        "lantern_boat"
+      ],
+      "states": [
+        "red",
+        "blue",
+        "yellow",
+        "green"
       ]
     },
     "lead": {
@@ -394,6 +474,11 @@
         "scaffold"
       ]
     },
+    "sheep": {
+      "files": [
+        "sheep"
+      ]
+    },
     "shell_beach": {
       "files": [
         "shell_beach"
@@ -479,9 +564,33 @@
         "stack"
       ]
     },
+    "vegetables": {
+      "files": [
+        "vegetables"
+      ]
+    },
+    "washing": {
+      "files": [
+        "washing"
+      ]
+    },
+    "waterhole": {
+      "files": [
+        "waterhole"
+      ],
+      "stages": [
+        "shaft",
+        "rim"
+      ]
+    },
     "well": {
       "files": [
         "well"
+      ]
+    },
+    "well_marks": {
+      "files": [
+        "well_marks"
       ]
     },
     "wood": {
@@ -506,6 +615,81 @@
     "workshop": {
       "files": [
         "workshop"
+      ],
+      "stages": [
+        "foundation",
+        "walls",
+        "roof"
+      ]
+    },
+    "wreath": {
+      "files": [
+        "wreath"
+      ]
+    },
+    "wreck": {
+      "files": [
+        "wreck"
+      ],
+      "states": [
+        "full",
+        "half",
+        "low"
+      ],
+      "shore": -2.3
+    }
+  },
+  "renaissance": {
+    "house": {
+      "files": [
+        "house_tiled",
+        "house_tiled_02",
+        "house_tiled_03",
+        "house_tiled_04",
+        "house_tiled_05",
+        "house_tiled_06",
+        "house_tiled_07",
+        "house_tiled_08"
+      ],
+      "stages": [
+        "foundation",
+        "walls",
+        "roof"
+      ]
+    },
+    "grand_house": {
+      "files": [
+        "grand_house"
+      ],
+      "stages": [
+        "foundation",
+        "walls",
+        "roof"
+      ]
+    },
+    "print_shop": {
+      "files": [
+        "print_shop"
+      ],
+      "stages": [
+        "foundation",
+        "walls",
+        "roof"
+      ]
+    },
+    "school": {
+      "files": [
+        "school"
+      ],
+      "stages": [
+        "foundation",
+        "walls",
+        "roof"
+      ]
+    },
+    "market_hall": {
+      "files": [
+        "market_hall"
       ],
       "stages": [
         "foundation",

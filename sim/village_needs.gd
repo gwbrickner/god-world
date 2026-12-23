@@ -10,6 +10,7 @@ const Households := preload("res://households.gd")
 const Items := preload("res://items.gd")
 const Messages := preload("res://client_messages.gd")
 const Place := preload("res://place.gd")
+const Shelter := preload("res://shelter.gd")
 const Rats := preload("res://rats.gd")
 
 ## The most lines a request can have.
@@ -24,6 +25,13 @@ const KINDS := ["food", "houses", "spoiling", "far_store", "tools"]
 ## Until the food books are a year old (food_year.gd), nobody asks for another field while there's
 ## one for so many villagers. Measured in villages that grew by themselves (#351).
 const VILLAGERS_PER_FIELD := 1.1
+
+## These wait until everybody has a home.
+const LATER := ["spoiling", "tools"]
+
+## While somebody still sleeps in the wreck, the wood is for houses after so many fields.
+const FIELDS_BEFORE_HOMES := 2
+const ALL_IN_THE_WRECK := "Everything they have lies in the wreck on the beach"
 
 
 ## The ones that these buildings, by id, are for.
@@ -50,13 +58,18 @@ static func find(offered: Array, world: RefCounted) -> Array:
 			by_rank[2].append(_need(id, _spoiling(id, world), _main_store(world)))
 		if becomes.get("stores", false):
 			var spot := _far_spot(world)
-			by_rank[3].append(_need(id, _far_goods(spot, world), spot))
+			var is_first := _main_store(world) == null and Shelter.of(world) != null
+			var line := ALL_IN_THE_WRECK if is_first else _far_goods(spot, world)
+			if not is_first and _has_people_in_the_wreck(world):
+				line = ""  # a home for everyone comes before a second store
+			by_rank[3].append(_need(id, line, null if is_first else spot))
 		for recipe: String in becomes.get("recipes", []):
 			by_rank[4].append(_need(id, _nothing_made(id, recipe, world), _main_store(world)))
 	var found := []
+	var can_wait := LATER if _has_people_in_the_wreck(world) else []
 	for rank in by_rank.size():
 		for need: Dictionary in by_rank[rank]:
-			if not need["line"].is_empty():
+			if not need["line"].is_empty() and KINDS[rank] not in can_wait:
 				found.append(need.merged({"kind": KINDS[rank]}))
 	return found
 
@@ -65,10 +78,10 @@ static func _need(building: String, line: String, near: Place) -> Dictionary:
 	return {"building": building, "line": line, "near": near}
 
 
-## The first there was.
+## The first there was. A wreck on the beach is no place to build around.
 static func _main_store(world: RefCounted) -> Place:
 	for place: Place in world.entities_of("place"):
-		if place.is_store:
+		if place.is_store and place.shelter.is_empty():
 			return place
 	return null
 
@@ -145,11 +158,18 @@ static func _fields_wanted(world: RefCounted) -> int:
 	return maxi(world.food_year.fields_needed(world), 1)
 
 
+static func _has_people_in_the_wreck(world: RefCounted) -> bool:
+	var wreck: Place = Shelter.of(world)
+	return wreck != null and not Households.residents(wreck, world).is_empty()
+
+
 static func _short_of_food(id: String, world: RefCounted) -> String:
 	var fields := Farming.fields(world).size()
 	if not world.farming.needs_crops(world):
 		return ""
-	if fields >= _fields_wanted(world):
+	if _has_people_in_the_wreck(world) and fields >= FIELDS_BEFORE_HOMES:
+		return ""
+	if fields >= _fields_wanted(world) or world.food_year.has_plenty(world):
 		return ""
 	var label: String = Construction.kind(id)["label"]
 	var days := floori(world.farming.days_of_food(world))
@@ -174,13 +194,15 @@ static func _short_of_homes(world: RefCounted) -> String:
 
 static func _full_houses(world: RefCounted) -> String:
 	var houses: Array = world.entities_of("place").filter(
-		func(place: Place) -> bool: return "sleep" in place.provides
+		func(place: Place) -> bool: return "sleep" in place.provides and place.shelter.is_empty()
 	)
 	var lived_in := {}
 	for villager: RefCounted in world.entities_of("villager"):
 		lived_in[villager.house] = true
 	if houses.any(func(place: Place) -> bool: return place.id not in lived_in):
 		return ""
+	if houses.is_empty():
+		return "Everyone sleeps under a sail at the wreck, and nobody has a house"
 	return "Every house has a family in it, and none is free"
 
 

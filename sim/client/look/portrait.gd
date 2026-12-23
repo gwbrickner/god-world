@@ -9,6 +9,7 @@ extends SubViewport
 ## A villager from elsewhere may be given too. Either way they're freed afterwards.
 
 const Palette := preload("res://client/look/palette.gd")
+const Frames := preload("res://client/look/frames.gd")
 
 const SIZE := 256
 ## The middle of the picture above the ground and how much of the villager is on it, in metres,

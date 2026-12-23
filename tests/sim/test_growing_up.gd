@@ -274,9 +274,9 @@ func test_the_ill_stay_in_bed_for_a_day_and_are_then_dying() -> void:
 	while _world.tick < since + DAY - 1:
 		_world.step()
 		assert_eq(_hanne.place, "fenn_house")
-	assert_false(_hanne.is_dying)
+	assert_false(_world.farewells.has("hanne"))
 	_world.step()
-	assert_true(_hanne.is_dying)
+	assert_true(_world.farewells.has("hanne"), "she has until the evening, see test_farewells.gd")
 
 
 func test_a_child_gets_a_mix_of_both_parents() -> void:

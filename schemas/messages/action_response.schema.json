@@ -250,6 +250,79 @@
           "maxLength": 160
         }
       }
+    },
+    "chat": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "phase 7.6 (#332), chat only. While it goes on: `says` and `asks`. After the last line: `about` and `tone`.",
+      "properties": {
+        "says": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240,
+          "description": "what they say, spoken, and nothing they do"
+        },
+        "asks": {
+          "type": "boolean",
+          "description": "whether his last line asked them to do something"
+        },
+        "about": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "what the chat was about, for their memory"
+        },
+        "tone": {
+          "enum": [
+            "warm",
+            "neutral",
+            "tense"
+          ],
+          "description": "how it went for them"
+        }
+      },
+      "if": {
+        "required": [
+          "says"
+        ]
+      },
+      "then": {
+        "required": [
+          "says",
+          "asks"
+        ],
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "about"
+              ]
+            },
+            {
+              "required": [
+                "tone"
+              ]
+            }
+          ]
+        }
+      },
+      "else": {
+        "required": [
+          "about",
+          "tone"
+        ],
+        "not": {
+          "required": [
+            "asks"
+          ]
+        }
+      }
+    },
+    "letter": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 400,
+      "description": "phase 7.6 (#333), letter only: what they write, at most about 60 words"
     }
   },
   "allOf": [
@@ -275,6 +348,16 @@
             {
               "required": [
                 "news"
+              ]
+            },
+            {
+              "required": [
+                "chat"
+              ]
+            },
+            {
+              "required": [
+                "letter"
               ]
             }
           ]

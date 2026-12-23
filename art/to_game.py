@@ -31,8 +31,12 @@ LOOK = [
     "gestures.json",
     "gestures.gd",
     "gesture_layer.gd",
+    "stances.json",
+    "stances.gd",
+    "stance_layer.gd",
     "lead.gd",
     "mood.gd",
+    "lightning.gd",
     "weather_fall.gd",
     "shaders/ground.gdshader",
     "shaders/sky.gdshader",
@@ -41,10 +45,12 @@ LOOK = [
     "scaffolding.gd",
     "feet.gd",
     "shaders/noise.gdshaderinc",
+    "shaders/clouds.gdshaderinc",
     "shaders/paint.gdshaderinc",
     "shaders/painted.gdshaderinc",
     "shaders/world.gdshaderinc",
     "shaders/wind.gdshaderinc",
+    "shaders/land.gdshaderinc",
     "shaders/painted.gdshader",
     "shaders/leaf.gdshader",
     "shaders/smoke.gdshader",
@@ -52,18 +58,28 @@ LOOK = [
     "shaders/motes.gdshader",
     "shaders/butterfly.gdshader",
     "shaders/bird.gdshader",
+    "shaders/bee.gdshader",
+    "shaders/fish.gdshader",
+    "shaders/splash.gdshader",
+    "shaders/leap.gdshaderinc",
     "shaders/firefly.gdshader",
     "shaders/footprint.gdshader",
     "shaders/water.gdshader",
     "shaders/ring.gdshader",
+    "shaders/stream.gdshader",
+    "shaders/flood.gdshader",
     "shaders/traces.gdshaderinc",
     "small_life.gd",
     "flock.gd",
     "footprints.gd",
     "water.gd",
+    "streams.gd",
+    "stream_water.gd",
+    "flood_water.gd",
     "fire.gd",
     "blessing.gd",
     "landing.gd",
+    "growing.gd",
     "ray.gd",
     "healing.gd",
     "glimmer.gd",
@@ -71,7 +87,22 @@ LOOK = [
     "shaders/ray.gdshader",
     "shaders/healing.gdshader",
     "shaders/glimmer.gdshader",
+    "big_days.gd",
     "big_days.json",
+    "lantern_boats.gd",
+    "wedding_flags.gd",
+    "photo_frame.gd",
+    "worn_well.gd",
+    "animals.gd",
+    "animals.json",
+    "animal_moves.gd",
+    "animal_moves.json",
+    "paws.gd",
+    "remembered.gd",
+    "farewell.gd",
+    "shaders/fading.gdshader",
+    "shaders/remembered.gdshader",
+    "shaders/afloat.gdshader",
     "frames.gd",
     "portrait.gd",
     "ui/frames.json",
@@ -80,10 +111,16 @@ LOOK = [
 LOOK += sorted(path.relative_to(LOOK_TEST).as_posix() for path in (LOOK_TEST / "ui").glob("*/*.svg"))
 # Models that stand in the world without a content file of their own.
 OTHERS = ["building_site", "grave", "scaffold", "open_fire", "lead", "adult", "elder", "child", "small_child"]
+# How a shipwrecked village begins (decision 0063). The fire is its middle until there's a well.
+OTHERS += ["wreck", "campfire", "waterhole"]
 # What comes out on a big day. big_days.json says what stands where.
-OTHERS += ["flower_arch", "garland", "string", "paper_lantern", "pennant", "banner", "banner_cloth"]
+OTHERS += ["flower_arch", "garland", "string", "paper_lantern", "lantern_boat", "pennant", "banner", "banner_cloth"]
+OTHERS += ["door_garland", "fresh_grave", "well_marks"]
 # What stands around a house.
 OTHERS += ["chopping_block", "barrel", "bench"]
+OTHERS += ["washing", "vegetables", "fence", "crate", "crate_02"]
+# They walk about, in their pens and with their people.
+OTHERS += ["sheep", "chicken", "chick", "dog", "goose", "cat"]
 # What grows by itself. It's drawn many at a time, so the app needs to know nothing about it.
 COVER = ["grass", "tall_grass", "clover", "daisy", "poppy", "buttercup", "fallen_leaf", "rock", "rock_02"]
 # The lush ground.
@@ -91,11 +128,13 @@ COVER += ["grass_02", "grass_03", "ground_tuft", "fern", "fern_02", "roots", "ro
 COVER += ["daisies", "poppies", "buttercups", "cornflowers", "yarrow"]
 COVER += ["leaf_drift", "fallen_branch", "toadstools"]
 COVER += ["dune_grass", "pebbles"]
+# Along a stream (stream_water.gd).
+COVER += ["reeds", "reeds_02", "brook_stones", "brook_stones_02"]
 # Small animals, drawn the same way (small_life.gd and flock.gd).
-COVER += ["butterfly", "sparrow"]
+COVER += ["butterfly", "sparrow", "bee", "fish_jumping"]
 # What hangs over the roof of somebody who dreams (dream.gd).
 COVER += ["dream_cloud", "dream_star"]
-OTHERS += ["long_table", "long_bench", "stage", "candles", "bouquet"]
+OTHERS += ["long_table", "long_bench", "stage", "candles", "bouquet", "wreath"]
 # Models have the name of their content file, except for these.
 OTHER_NAMES = {"lamp_oil": "oil", "pen": "animal_pen"}
 # The look test's classes, and their files.
@@ -103,19 +142,31 @@ CLASSES = {
     "Palette": "palette",
     "Paints": "paints",
     "ModelSet": "model_set",
+    "BigDays": "big_days",
+    "Animals": "animals",
+    "AnimalMoves": "animal_moves",
+    "Paws": "paws",
     "People": "people",
     "Moves": "moves",
     "Gestures": "gestures",
     "GestureLayer": "gesture_layer",
+    "Stances": "stances",
+    "StanceLayer": "stance_layer",
     "Poser": "poser",
     "Feet": "feet",
+    "Frames": "frames",
     "Lead": "lead",
     "Mood": "mood",
+    "Lightning": "lightning",
     "Scaffolding": "scaffolding",
     "SmallLife": "small_life",
     "Flock": "flock",
     "Footprints": "footprints",
     "Water": "water",
+    "Streams": "streams",
+    "StreamWater": "stream_water",
+    "FloodWater": "flood_water",
+    "Blessing": "blessing",
     "Ray": "ray",
 }
 # What the god sends down.
@@ -125,9 +176,20 @@ OTHERS += ["house_age", "stock_wood", "stock_stone", "stock_food", "woodpile"]
 # What a place where people cut wood is drawn with: single trees, and what's left of them.
 WOODS = {"trees": ["tree", "old_oak"], "stumps": ["stump"], "bushes": ["bush"]}
 # In front of these lies the sea: in the model's own metres, how far along z it begins.
-SHORES = {"fishing_spot": 0.85, "shell_beach": -1.25}
+SHORES = {"fishing_spot": 0.85, "shell_beach": -1.25, "wreck": -2.3}
 # What has no era is there from the first one on.
 FIRST_ERA = "medieval"
+# What is built in a later era: how a thing from before looks then, or something new.
+STAGES = ["foundation", "walls", "roof"]
+LATER = {
+    "renaissance": {
+        "house": "house_tiled",
+        "grand_house": "grand_house",
+        "print_shop": "print_shop",
+        "school": "school",
+        "market_hall": "market_hall",
+    },
+}
 
 
 def for_sim(text: str) -> str:
@@ -186,6 +248,10 @@ def index() -> dict[str, dict[str, dict]]:
         if name in SHORES:
             entry["shore"] = SHORES[name]
         eras.setdefault(content.get("era", FIRST_ERA), {})[name] = entry
+    for era, looks in LATER.items():
+        for name, model in looks.items():
+            stages = things.get(name, {}).get("stages", STAGES)
+            eras.setdefault(era, {})[name] = {"files": variants(model), "stages": stages}
     return eras
 
 

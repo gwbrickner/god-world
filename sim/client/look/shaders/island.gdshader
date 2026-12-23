@@ -19,10 +19,32 @@ uniform float puddles = 0.0;
 global uniform vec4 day_light : source_color;
 uniform float in_bloom = 0.0;
 
+// How much of a surface the ground has: 0 is smooth.
+uniform float relief = 1.0;
+
 varying vec3 world;
 varying float stroke;
 
+// The heights of the ground as they are right now, a point for each one of the mesh. So a hill
+// can grow without a new mesh.
+uniform sampler2D height_map : filter_nearest, repeat_disable;
+uniform float height_area = 0.0;
+uniform float height_points = 2.0;
+
+float height_of(ivec2 point) {
+	return texelFetch(height_map, clamp(point, ivec2(0), ivec2(int(height_points) - 1)), 0).r;
+}
+
 void vertex() {
+	if (height_area > 0.0) {
+		ivec2 point = ivec2(round((VERTEX.xz / height_area + 0.5) * (height_points - 1.0)));
+		VERTEX.y = height_of(point);
+		float left = height_of(point - ivec2(1, 0));
+		float right = height_of(point + ivec2(1, 0));
+		float before = height_of(point - ivec2(0, 1));
+		float behind = height_of(point + ivec2(0, 1));
+		NORMAL = normalize(vec3(left - right, 2.0 * height_area / (height_points - 1.0), before - behind));
+	}
 	world = VERTEX;
 }
 
@@ -40,21 +62,54 @@ float ripples(vec2 p) {
 	return all;
 }
 
-// The small stone in this spot: whether it covers the point, and how light it is there.
-vec3 pebble(vec2 p) {
-	vec2 cell = floor(p * 3.6);
-	float own = hash31(vec3(cell, 4.0));
-	vec2 middle = vec2(hash31(vec3(cell, 5.0)), hash31(vec3(cell, 6.0))) * 0.5 + 0.25;
-	vec2 off = (fract(p * 3.6) - middle) * vec2(1.0, 0.75 + own);
-	float size = 0.07 + 0.10 * own;
-	float inside = 1.0 - smoothstep(size * 0.85, size, length(off));
-	// Lit from above on one side, like the rocks.
-	return vec3(inside * step(0.62, own), 0.88 + 0.9 * dot(off, vec2(-0.7, -0.7)), 0.0);
+// The small stone in this spot, if there is one: how much of it covers the point, how dark the
+// ground is right beside it, and which way its side leans here. `many` of ten squares have one.
+vec4 pebble(vec2 p, float many, float seed) {
+	vec2 cell = floor(p);
+	float own = hash31(vec3(cell, seed));
+	if (own > many * 0.1) {
+		return vec4(0.0);
+	}
+	own /= many * 0.1;
+	float turn = own * 40.0;
+	vec2 middle = vec2(hash31(vec3(cell, seed + 1.0)), hash31(vec3(cell, seed + 2.0))) * 0.4 + 0.3;
+	vec2 off = (fract(p) - middle) * mat2(vec2(cos(turn), sin(turn)), vec2(-sin(turn), cos(turn)));
+	off *= vec2(1.0, 1.25 + 0.5 * fract(own * 7.0));
+	float size = 0.10 + 0.10 * fract(own * 13.0);
+	float far = length(off) / size;
+	// From the spot itself: `far` jumps from one square to the next.
+	float soft = max(length(fwidth(p)) / size, 0.12);
+	float inside = 1.0 - smoothstep(1.0 - soft, 1.0, far);
+	vec2 lean = (fract(p) - middle) / size;
+	return vec4(inside, (1.0 - smoothstep(1.0, 1.5, far)) * (1.0 - inside), lean * inside * far);
+}
+
+// Even swells, for a surface: the noise of the paint has steps, which would look like cracks.
+float swell(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(
+			mix(hash31(vec3(i, 71.0)), hash31(vec3(i + vec2(1.0, 0.0), 71.0)), f.x),
+			mix(hash31(vec3(i + vec2(0.0, 1.0), 71.0)), hash31(vec3(i + vec2(1.0, 1.0), 71.0)), f.x), f.y);
+}
+
+// The normal of a surface that's `high` metres higher here, from how that changes to the pixels
+// beside it.
+vec3 bumped(vec3 normal, vec3 spot, float high) {
+	vec3 across = dFdx(spot);
+	vec3 down = dFdy(spot);
+	vec3 one = cross(down, normal);
+	vec3 other = cross(normal, across);
+	float area = dot(across, one);
+	vec3 slope = sign(area) * (dFdx(high) * one + dFdy(high) * other);
+	return normalize(abs(area) * normal - slope);
 }
 
 void fragment() {
 	vec2 at = world.xz;
 	float away = -VERTEX.z;
+	float level = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;
 	stroke = strokes(vec3(at.x, 0.0, at.y), vec3(1.9, 1.0, 1.5), away);
 	vec2 marks = marks_at(at);
 	vec3 color = brushed(meadow_color(at, world.y, stroke, marks.g), stroke, 0.10);
@@ -74,11 +129,39 @@ void fragment() {
 	// Trodden bare, with grass coming through at the edges and small stones along them.
 	float wobble = patches(vec3(at.x, 0.0, at.y) * 1.7 + 11.0) - 0.5;
 	float trail = marks.r * (1.0 + wobble * 0.9) + (stroke - 0.5) * 0.10 * step(0.02, marks.r);
-	float on_path = smoothstep(0.50, 0.57, trail);
+	float near = relief * (1.0 - smoothstep(22.0, 60.0, away));
+	// The edge is ragged: grass pushes into the path in small tongues.
+	float ragged = noise3(vec3(at.x * 5.5, 21.0, at.y * 5.5)) - 0.5;
+	trail += ragged * 0.12 * relief * step(0.02, marks.r) * (1.0 - smoothstep(0.62, 0.95, trail));
+	// For the surface the edge stays soft, or it would be a row of dark specks.
+	float worn = smoothstep(0.36, 0.72, trail);
+	// Close by, single blades of grass and crumbs of earth make the edge.
+	float beside = 1.0 - smoothstep(5.0, 14.0, away);
+	float crumbs_here = relief * beside * step(0.02, marks.r);
+	trail += (noise3(vec3(at.x * 21.0, 33.0, at.y * 21.0)) - 0.5) * 0.10 * crumbs_here;
+	float on_path = smoothstep(0.50, mix(0.57, 0.525, crumbs_here), trail);
+	// How high the surface lies. Feet have worn the path down between the grass, wheels have
+	// worn two ruts into it, and it's all clods and dips.
+	vec2 turned = vec2(at.x * 0.86 + at.y * 0.51, at.y * 0.86 - at.x * 0.51);
+	float clods = swell(at * 1.15) * 0.6 + swell(turned * 2.1) * 0.4;
+	float lumps = swell(turned * 5.5);
+	float grain = swell(at * 19.0);
+	float few = smoothstep(0.45, 0.75, swell(at * 0.4 + 9.0));
+	float rut = (1.0 - smoothstep(0.0, 0.10, abs(marks.r - 0.80))) * smoothstep(0.1, 0.4, clods);
+	float high = -0.09 * smoothstep(0.34, 0.74, marks.r + wobble * 0.12) - rut * 0.02;
+	high += (clods - 0.5) * mix(0.10, 0.12, worn) + (lumps - 0.5) * mix(0.008, 0.010 + 0.020 * few, worn);
+	high += (grain - 0.5) * 0.0045 * (1.0 - smoothstep(3.0, 9.0, away));
 	color = mix(color, path_color, 0.32 * smoothstep(0.26, 0.46, trail));
-	vec3 trodden = mix(path_color, path_color * vec3(0.62, 0.58, 0.56), max(wet, puddles * 0.75));
+	// Damp and dark where it's low and worn, pale and dusty where it's high.
+	float damp = smoothstep(0.42, 0.70, patches(vec3(at.x * 0.36, 61.0, at.y * 0.36)) + (0.5 - clods) * 0.30 + rut * 0.25);
+	vec3 earth = path_color * mix(vec3(1.03, 1.02, 1.0), vec3(0.66, 0.60, 0.55), damp * 0.75 * relief);
+	earth *= 1.0 + (lumps - 0.5) * 0.10 * near + (grain - 0.5) * 0.09 * relief * (1.0 - smoothstep(6.0, 16.0, away));
+	vec3 trodden = mix(earth, earth * vec3(0.62, 0.58, 0.56), max(wet, puddles * 0.75));
 	trodden = mix(trodden, snow_color.rgb, snow_cover * (0.35 + 0.5 * smoothstep(0.35, 0.65, wobble + 0.5)));
 	color = mix(color, brushed(trodden, stroke, 0.09), on_path);
+	// A dark lip of soil where the grass ends.
+	float lip = smoothstep(0.40, 0.49, trail) * (1.0 - smoothstep(0.53, 0.68, trail));
+	color *= mix(vec3(1.0), vec3(0.50, 0.44, 0.40), lip * 0.50 * relief * (1.0 - snow_cover * 0.6));
 	// Sand where the sea is close: dark where it has just been, a line of what it left, and
 	// grass that thins out in tongues.
 	float inland = (world.y - sea_level) * 5.0 + wobble * 1.1;
@@ -93,17 +176,25 @@ void fragment() {
 		beach = mix(beach, snow_color.rgb, snow_cover * smoothstep(0.7, 1.2, inland) * 0.85);
 		color = mix(color, brushed(beach, stroke, 0.07), shore);
 	}
-	// A few small stones that feet have pushed aside.
-	vec3 stone = pebble(at);
-	float edge = smoothstep(0.22, 0.34, trail) * (1.0 - smoothstep(0.62, 0.80, trail));
-	float lies = stone.x * edge * (1.0 - smoothstep(14.0, 30.0, away)) * (1.0 - snow_cover);
-	color = mix(color, mix(stone_color, path_color, 0.45) * stone.y, lies * 0.85);
+	// Small stones that feet have pushed aside, and gravel here and there where they walk.
+	NORMAL = bumped(NORMAL, VERTEX, high * near * (1.0 - 0.6 * snow_cover));
+	if (away < 30.0 && marks.r > 0.05) {
+		float edge = smoothstep(0.22, 0.34, trail) * (1.0 - smoothstep(0.62, 0.80, trail));
+		float seen = (1.0 - smoothstep(16.0, 30.0, away)) * (1.0 - snow_cover);
+		vec4 big = pebble(at * 3.6, 2.8, 4.0) * edge * seen;
+		vec4 small = pebble(turned * 9.0, 1.0 + 4.0 * few, 14.0) * on_path * seen * relief * (1.0 - smoothstep(8.0, 16.0, away));
+		vec4 lies = big + small * (1.0 - big.x);
+		color *= 1.0 - 0.32 * lies.y;
+		vec3 kind = mix(stone_color, path_color, 0.30 + 0.5 * hash31(vec3(floor(at * 3.6), 8.0)));
+		color = mix(color, kind * (1.0 - 0.25 * max(wet, puddles)), lies.x * 0.9);
+		// Round, so the sun finds one side of them.
+		NORMAL = normalize(NORMAL + (VIEW_MATRIX * vec4(lies.z, 0.0, lies.w, 0.0)).xyz * 0.75);
+	}
 	color *= 1.0 - 0.14 * wet;
 	color += ripples(at) * wet * (1.0 - smoothstep(8.0, 26.0, away)) * 0.16;
 	color *= mix(vec3(1.0), vec3(0.42, 0.53, 0.64), pow(marks.g, 1.4));
 
 	vec3 look = normalize((INV_VIEW_MATRIX * vec4(VERTEX, 0.0)).xyz);
-	float level = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;
 	vec3 mirrored = day_light.rgb * vec3(0.62, 0.76, 0.88);
 	color = puddled(color, at, puddles * (1.0 - snow_cover) * (1.0 - shore), level, on_path, mirrored, look, wet, TIME, away);
 
