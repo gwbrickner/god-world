@@ -62,6 +62,7 @@ const Chronicle := preload("res://chronicle.gd")
 const Cold := preload("res://cold.gd")
 const Courting := preload("res://courting.gd")
 const Entity := preload("res://entity.gd")
+const Families := preload("res://families.gd")
 const Farming := preload("res://farming.gd")
 const Favor := preload("res://favor.gd")
 const FoodYear := preload("res://food_year.gd")
@@ -183,6 +184,9 @@ var punishments: Punishments
 var terraform: Terraform
 var planting: Planting
 var lantern_boats := LanternBoats.new()
+
+## Family id -> its number for good, see families.gd.
+var family_numbers: Dictionary[String, int] = {}
 var letters: Letters
 var favor: Favor
 var food_year: FoodYear
@@ -542,6 +546,10 @@ func restore(saved: Dictionary) -> String:
 		self_build.stopped[building] = int(saved["self_build_stopped"][building])
 	if saved["entities"].any(_knows_no_looks):  # new in #382
 		Looks.give_all(self)
+	family_numbers.clear()
+	for family: String in saved.get("family_numbers", {}):  # new in #533
+		family_numbers[family] = int(saved["family_numbers"][family])
+	Families.number_all(self)
 	return ""
 
 

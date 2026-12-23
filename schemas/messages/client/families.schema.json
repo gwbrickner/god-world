@@ -104,6 +104,18 @@
           }
         }
       }
+    },
+    "numbers": {
+      "type": "object",
+      "maxProperties": 1000,
+      "propertyNames": {
+        "pattern": "^[a-z][a-z0-9_-]*$"
+      },
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "description": "#533: a number for every family that has ever lived here, from 0 in the order they came. It never changes, also when a family has died out, so their colour stays the same on clothes, flags and old patches. Saved with the world."
     }
   }
 }

@@ -53,6 +53,13 @@ static func of(id: String, model: ViewModel, family: int, colours: Dictionary) -
 	}
 
 
+## The colour of a family's patch on a cloak. `families` are those who live, in the order that gives
+## them their colours. One that has died out has a colour too, always the same.
+static func patch_of(family: String, families: Array) -> String:
+	var number := families.find(family)
+	return FAMILY[(number if number >= 0 else absi(family.hash())) % FAMILY.size()]
+
+
 ## Grey with age, whatever it was.
 static func _hair_colour(body: String, hair: int) -> String:
 	return "hair_elder" if body == ELDER else "hair_%d" % hair

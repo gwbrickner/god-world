@@ -80,7 +80,8 @@ A tint over the whole scene, on top of any season. It's never a separate set of 
 
 ## Light
 
-- One warm sun, low enough for long soft shadows. Shade is cooler than sunlight, never black.
+- One warm sun, low enough for long soft shadows. Shade is cooler than sunlight and about half as bright by day, never black (decision 0064). Light and shade have to be told apart at a glance, or everything looks flat. Most days are sunny.
+- The ground has a surface: small dips and clods with a light and a dark side, and paths that lie a little lower than the grass.
 - Things sit on the ground: a soft darkening where walls, feet and trunks touch it.
 - Distant hills fade into the sky colour. That haze is what makes it look painted.
 
