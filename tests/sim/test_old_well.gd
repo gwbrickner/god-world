@@ -97,8 +97,7 @@ func test_a_well_dug_later_is_new_when_they_dig_it() -> void:
 	_village(places, 30)
 	_tell([_entry("first", 90).merged(dug, true)])
 	var rim: MeshInstance3D = _view.place_shapes["dug_well_1"].find_child("rim_lod0", true, false)
-	var new_mesh := rim.mesh
+	var worn: Node3D = _view._old_well._worn
+	assert_true(rim.mesh in worn._whole, "though the village is thirty years old")
 	_village(places, 31)
-	assert_eq(rim.mesh, new_mesh, "one year hardly shows")
-	_village(places, 60)
-	assert_ne(rim.mesh, new_mesh, "but thirty do")
+	assert_false(rim.mesh in worn._whole, "a year later it isn't new any more")
