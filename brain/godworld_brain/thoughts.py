@@ -20,21 +20,21 @@ MAX_LINE = 160
 TO_THE_GOD = (Path(__file__).parent / "to_the_god.txt").read_text().strip()
 
 
-def _template(name: str) -> Template:
+def template(name: str) -> Template:
     """That line goes in right away, so that all prompts of a kind still start with the same text."""
     return Template((Path(__file__).parent / name).read_text().replace("$to_the_god", TO_THE_GOD))
 
 
-TEMPLATE = _template("thought_prompt.txt")
+TEMPLATE = template("thought_prompt.txt")
 
 # For kinds that were compared on real answers and were as good or better with it (#471): fewer words, first what's the
 # same for everyone, and last what the answer should be about. A small model listens most to what it read last. Plans
 # were tried in four ways, and each time nearly everyone went to pick berries, so they stay as they are.
-SHORT_TEMPLATE = _template("short_prompt.txt")
+SHORT_TEMPLATE = template("short_prompt.txt")
 SHORT_FOR = ("meeting", "evening_reflection")
 
 # A scholar has nothing to pick from a menu, so an idea has a prompt of its own.
-IDEA_TEMPLATE = _template("idea_prompt.txt")
+IDEA_TEMPLATE = template("idea_prompt.txt")
 
 TRIGGERS = {
     "command": "the god gave you an order",
@@ -352,19 +352,19 @@ def build_prompt(
     if kind in SHORT_FOR:
         return _short_prompt(request, memories or {}, reflection, week)
     return TEMPLATE.substitute(
-        **_era(request),
+        **era(request),
         extra_rules=_extra_rules(request),
         name=villager["name"],
         age=villager["age"],
         life_stage=villager["life_stage"],
-        family=_family_line(villager.get("kin", []))
-        + _mourning_line(villager.get("mourning", []))
+        family=family_line(villager.get("kin", []))
+        + mourning_line(villager.get("mourning", []))
         + _habits_line(villager.get("habits", []))
         + _reputation_line(villager)
         + (f"- Guild: {villager['guild']}\n" if "guild" in villager else "")
         + (f"- Treasures they found: {', '.join(villager['treasures'])}\n" if villager.get("treasures") else ""),
-        traits=_numbers(villager["traits"]),
-        skills=_numbers(villager["skills"]),
+        traits=numbers(villager["traits"]),
+        skills=numbers(villager["skills"]),
         trust=f"{villager['trust']:.2f}",
         fear=f"{villager['fear']:.2f}",
         needs=_needs_in_words(villager["needs"]),
@@ -373,7 +373,7 @@ def build_prompt(
         + (f"- What people avoid: {'; '.join(situation['taboos'])}\n" if situation.get("taboos") else ""),
         place=villager["place"],
         activity=villager["activity"],
-        stores=_numbers(situation["stores"]),
+        stores=numbers(situation["stores"]),
         trigger=_trigger_text(request["trigger"]),
         people=_past_section(request, reflection, week) + _people(request, memories or {}),
         menu="\n".join(_menu_lines(request["menu"])),
@@ -386,27 +386,27 @@ def _short_prompt(request: dict, memories: Mapping[str, list[str]], reflection: 
     situation = request["situation"]
     known_for = _reputation_line(villager) + (f"- Guild: {villager['guild']}\n" if "guild" in villager else "")
     return SHORT_TEMPLATE.substitute(
-        **_era(request),
+        **era(request),
         rules=_talk_rules(request) if is_talk else _extra_rules(request),
         name=villager["name"],
         age=villager["age"],
         life_stage=villager["life_stage"],
-        family=_family_line(villager.get("kin", []))
-        + _mourning_line(villager.get("mourning", []))
+        family=family_line(villager.get("kin", []))
+        + mourning_line(villager.get("mourning", []))
         + (known_for if is_talk else _habits_line(villager.get("habits", [])))
         + (f"- Treasures they found: {', '.join(villager['treasures'])}\n" if villager.get("treasures") else ""),
-        traits=_numbers(villager["traits"]),
-        skills=f"- Skills: {_numbers(villager['skills'])}\n" if villager["skills"] else "",
+        traits=numbers(villager["traits"]),
+        skills=f"- Skills: {numbers(villager['skills'])}\n" if villager["skills"] else "",
         trust=f"{villager['trust']:.2f}",
         fear=f"{villager['fear']:.2f}",
         people=_past_section(request, reflection, week) + _people(request, memories),
-        needs=_problems_in_words(talks.needs_for_talk(villager["needs"]) if is_talk else villager["needs"]),
+        needs=problems_in_words(talks.needs_for_talk(villager["needs"]) if is_talk else villager["needs"]),
         time_text=situation["time_text"],
         weather=(f"- Weather: {situation['weather']}\n" if "weather" in situation else "")
         + (f"- What people avoid: {'; '.join(situation['taboos'])}\n" if situation.get("taboos") else ""),
         place=villager["place"],
         activity=villager["activity"],
-        stores=_numbers(situation["stores"]),
+        stores=numbers(situation["stores"]),
         trigger=_trigger_text(request["trigger"]),
         menu="\n".join(_short_menu_lines(request["menu"])),
         last=_about_this_talk(request) if is_talk else "",
@@ -426,14 +426,14 @@ def _about_this_talk(request: dict) -> str:
     )
 
 
-def _family_line(kin: list[dict]) -> str:
+def family_line(kin: list[dict]) -> str:
     """Only who they are to each other: villagers have no gender (decision 0039)."""
     if not kin:
         return ""
     return "- Family: " + ", ".join(f"{one['name']} ({_relation(one)})" for one in kin) + "\n"
 
 
-def _mourning_line(names: list[str]) -> str:
+def mourning_line(names: list[str]) -> str:
     return (
         f"- Grieving for {' and '.join(names)}, who died days ago. It weighs on everything they do.\n" if names else ""
     )
@@ -452,7 +452,7 @@ def _relation(one: dict) -> str:
     return f"{relation}, dead" if one.get("dead") else relation
 
 
-def _era(request: dict) -> dict[str, str]:
+def era(request: dict) -> dict[str, str]:
     """The era's words for a prompt. An unknown one is the first: then the sim is newer than this brain."""
     eras = content.load_eras()
     name, line = eras.get(request["situation"].get("era", FIRST_ERA), eras[FIRST_ERA])
@@ -462,14 +462,14 @@ def _era(request: dict) -> dict[str, str]:
 def _idea_prompt(request: dict, memories: Mapping[str, list[str]]) -> str:
     villager, about = request["villager"], request["idea"]
     return IDEA_TEMPLATE.substitute(
-        **_era(request),
+        **era(request),
         name=villager["name"],
         age=villager["age"],
         life_stage=villager["life_stage"],
-        traits=_numbers(villager["traits"]),
+        traits=numbers(villager["traits"]),
         time_text=request["situation"]["time_text"],
         place=villager["place"],
-        stores=_numbers(request["situation"]["stores"]),
+        stores=numbers(request["situation"]["stores"]),
         problems="\n".join(f"- {problem}" for problem in about["problems"]) or "Nothing in particular",
         known="\n".join(f"- {known}" for known in about["known"] if not known.startswith(ON_THE_BOARD)),
         people=_memory_section(villager["name"], memories.get(villager["id"], [])),
@@ -583,8 +583,8 @@ def _extra_rules(request: dict) -> str:
         villager = request["villager"]
         return Template(COMMAND_RULES).substitute(
             name=villager["name"],
-            trust=_in_words(villager["trust"], TRUST, NO_TRUST),
-            fear=_in_words(villager["fear"], FEAR, NO_FEAR),
+            trust=trust_in_words(villager["trust"]),
+            fear=fear_in_words(villager["fear"]),
         )
     if kind == "morning_plan":
         if _plan_choices(request):
@@ -666,7 +666,7 @@ def _people(request: dict, memories: Mapping[str, list[str]]) -> str:
         others = [f"- {o['name']}: they {_feeling(o['relationship'])}\n" for o in request.get("others", [])]
         return text + (f"\n## How {villager['name']} gets along with others\n\n" + "".join(others) if others else "")
     for other in request.get("others", []):
-        text += f"\n## {other['name']}\n\n- Traits: {_numbers(other['traits'])}\n"
+        text += f"\n## {other['name']}\n\n- Traits: {numbers(other['traits'])}\n"
         text += _reputation_line(other)
         if "needs" in other:
             text += _needs_line(talks.needs_for_talk(other["needs"]))
@@ -690,10 +690,10 @@ def _dream_section(name: str, dream: str) -> str:
 
 
 def _needs_line(needs: Mapping[str, float]) -> str:
-    return f"- Needs: {_problems_in_words(needs)}\n" if needs else ""
+    return f"- Needs: {problems_in_words(needs)}\n" if needs else ""
 
 
-def _problems_in_words(needs: Mapping[str, float]) -> str:
+def problems_in_words(needs: Mapping[str, float]) -> str:
     """For example "rest a problem, the others fine"."""
     limits = content.load_need_limits(content.CONTENT)
     words = {name: limits.describe(name, value) for name, value in needs.items()}
@@ -712,6 +712,14 @@ def _needs_in_words(needs: Mapping[str, float]) -> str:
 def _feeling(score: float) -> str:
     """In words, because the model hardly reacted to the number. The steps are placeholders."""
     return _in_words(score, FEELINGS, "are rivals and can't stand each other")
+
+
+def trust_in_words(trust: float) -> str:
+    return _in_words(trust, TRUST, NO_TRUST)
+
+
+def fear_in_words(fear: float) -> str:
+    return _in_words(fear, FEAR, NO_FEAR)
 
 
 def _in_words(score: float, steps: tuple[tuple[float, str], ...], otherwise: str) -> str:
@@ -757,5 +765,5 @@ def _target_text(target: dict) -> str:
     return target["id"] if is_clear else f"{target['id']} ({target['label']})"
 
 
-def _numbers(values: Mapping[str, float]) -> str:
+def numbers(values: Mapping[str, float]) -> str:
     return ", ".join(f"{name} {round(value, 2):g}" for name, value in values.items()) or "none"

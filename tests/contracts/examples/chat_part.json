@@ -1,0 +1,11 @@
+{
+  "v": 1,
+  "type": "chat_part",
+  "id": "brain-000077",
+  "tick": 18262,
+  "body": {
+    "re": "tr-000045",
+    "villager_id": "v-mira",
+    "so_far": "Ugh, it's free"
+  }
+}
