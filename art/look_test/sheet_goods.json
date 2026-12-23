@@ -559,5 +559,367 @@
         48
       ]
     ]
+  ],
+  "mill": [
+    3,
+    [
+      [
+        "hand_mill, 0 degrees",
+        6.4,
+        0.75,
+        [
+          [
+            "hand_mill",
+            [
+              0,
+              0
+            ],
+            0,
+            [
+              "block",
+              "stones",
+              "roof"
+            ]
+          ],
+          [
+            "hand_mill",
+            [
+              0,
+              0
+            ],
+            0,
+            [
+              "stone"
+            ]
+          ],
+          {
+            "who": {
+              "trade": "farmer",
+              "doing": "grind",
+              "start": 0.0,
+              "still": true
+            },
+            "at": [
+              0.8,
+              0.3
+            ],
+            "turn": 180
+          },
+          {
+            "who": {
+              "trade": "baker",
+              "doing": "grind",
+              "start": 0.4,
+              "still": true,
+              "skin": 4,
+              "hair_colour": "hair_4"
+            },
+            "at": [
+              -0.8,
+              -0.3
+            ],
+            "turn": 0
+          }
+        ],
+        20
+      ],
+      [
+        "hand_mill, 60 degrees",
+        6.4,
+        0.75,
+        [
+          [
+            "hand_mill",
+            [
+              0,
+              0
+            ],
+            0,
+            [
+              "block",
+              "stones",
+              "roof"
+            ]
+          ],
+          [
+            "hand_mill",
+            [
+              0,
+              0
+            ],
+            60,
+            [
+              "stone"
+            ]
+          ],
+          {
+            "who": {
+              "trade": "farmer",
+              "doing": "grind",
+              "start": 0.25,
+              "still": true
+            },
+            "at": [
+              0.66,
+              -0.543
+            ],
+            "turn": 240
+          },
+          {
+            "who": {
+              "trade": "baker",
+              "doing": "grind",
+              "start": 0.65,
+              "still": true,
+              "skin": 4,
+              "hair_colour": "hair_4"
+            },
+            "at": [
+              -0.66,
+              0.543
+            ],
+            "turn": 60
+          }
+        ],
+        20
+      ],
+      [
+        "hand_mill, 110 degrees",
+        6.4,
+        0.75,
+        [
+          [
+            "hand_mill",
+            [
+              0,
+              0
+            ],
+            0,
+            [
+              "block",
+              "stones",
+              "roof"
+            ]
+          ],
+          [
+            "hand_mill",
+            [
+              0,
+              0
+            ],
+            110,
+            [
+              "stone"
+            ]
+          ],
+          {
+            "who": {
+              "trade": "farmer",
+              "doing": "grind",
+              "start": 0.5,
+              "still": true
+            },
+            "at": [
+              0.008,
+              -0.854
+            ],
+            "turn": 290
+          },
+          {
+            "who": {
+              "trade": "baker",
+              "doing": "grind",
+              "start": 0.9,
+              "still": true,
+              "skin": 4,
+              "hair_colour": "hair_4"
+            },
+            "at": [
+              -0.008,
+              0.854
+            ],
+            "turn": 110
+          }
+        ],
+        20
+      ],
+      [
+        "hand_mill, 0 degrees",
+        4.6,
+        0.5,
+        [
+          [
+            "hand_mill",
+            [
+              0,
+              0
+            ],
+            0,
+            [
+              "block",
+              "stones"
+            ]
+          ],
+          [
+            "hand_mill",
+            [
+              0,
+              0
+            ],
+            0,
+            [
+              "stone"
+            ]
+          ],
+          {
+            "who": {
+              "trade": "farmer",
+              "doing": "grind",
+              "start": 0.0,
+              "still": true
+            },
+            "at": [
+              0.8,
+              0.3
+            ],
+            "turn": 180
+          },
+          {
+            "who": {
+              "trade": "baker",
+              "doing": "grind",
+              "start": 0.4,
+              "still": true,
+              "skin": 4,
+              "hair_colour": "hair_4"
+            },
+            "at": [
+              -0.8,
+              -0.3
+            ],
+            "turn": 0
+          }
+        ],
+        32
+      ],
+      [
+        "hand_mill, 60 degrees",
+        4.6,
+        0.5,
+        [
+          [
+            "hand_mill",
+            [
+              0,
+              0
+            ],
+            0,
+            [
+              "block",
+              "stones"
+            ]
+          ],
+          [
+            "hand_mill",
+            [
+              0,
+              0
+            ],
+            60,
+            [
+              "stone"
+            ]
+          ],
+          {
+            "who": {
+              "trade": "farmer",
+              "doing": "grind",
+              "start": 0.25,
+              "still": true
+            },
+            "at": [
+              0.66,
+              -0.543
+            ],
+            "turn": 240
+          },
+          {
+            "who": {
+              "trade": "baker",
+              "doing": "grind",
+              "start": 0.65,
+              "still": true,
+              "skin": 4,
+              "hair_colour": "hair_4"
+            },
+            "at": [
+              -0.66,
+              0.543
+            ],
+            "turn": 60
+          }
+        ],
+        32
+      ],
+      [
+        "hand_mill, 110 degrees",
+        4.6,
+        0.5,
+        [
+          [
+            "hand_mill",
+            [
+              0,
+              0
+            ],
+            0,
+            [
+              "block",
+              "stones"
+            ]
+          ],
+          [
+            "hand_mill",
+            [
+              0,
+              0
+            ],
+            110,
+            [
+              "stone"
+            ]
+          ],
+          {
+            "who": {
+              "trade": "farmer",
+              "doing": "grind",
+              "start": 0.5,
+              "still": true
+            },
+            "at": [
+              0.008,
+              -0.854
+            ],
+            "turn": 290
+          },
+          {
+            "who": {
+              "trade": "baker",
+              "doing": "grind",
+              "start": 0.9,
+              "still": true,
+              "skin": 4,
+              "hair_colour": "hair_4"
+            },
+            "at": [
+              -0.008,
+              0.854
+            ],
+            "turn": 110
+          }
+        ],
+        32
+      ]
+    ]
   ]
 }

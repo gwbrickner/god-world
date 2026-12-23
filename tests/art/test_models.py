@@ -538,6 +538,8 @@ DOING += "comb_beach fetch_water row".split()
 DOING += ["watch_boats"]
 # Only the app says this one: how somebody old goes, who sat down for the sim (#533).
 DOING += ["drift_off"]
+# Whoever walks round the hand mill (#708).
+DOING += ["grind"]
 
 
 # What they do when the game says a word that nobody knows here.

@@ -108,67 +108,71 @@ def grain_sack(thing: kit.Building, x: float, y: float, size: float) -> None:
     thing.add(kit.turned([(r * size, z * size) for r, z in heap], 12), "roof-light", at.copy())
 
 
+# How far out the mill's arms reach, where on them somebody pushes, and how far behind.
+ARM, PUSHES_AT, BEHIND = 0.98, 0.80, 0.30
+
+
 def hand_mill(folder: str) -> None:
-    """Two round stones on a block, under a small roof. The upper one is the part `stone`: it
-    turns round the model's own middle, and somebody at `work` has a hand on its handle."""
+    """Two round stones on a block, under a small roof. The upper one is the part `stone`, with two
+    arms. It turns round the model's own middle, against the clock seen from above, and whoever
+    is at `work` or `work_2` walks behind an arm and pushes it. Nothing stands in their way."""
     mill = kit.Building("hand_mill", seed=708, part="block")
     draw = mill.random
-    trodden(mill, 1.12, 1.08)
+    trodden(mill, 1.27, 1.12)
     # The block: two rows of rough stones, and a slab on them.
-    mill.add(kit.turned([(0.40, 0.0), (0.38, 0.30)], 12), "stone-dark", lods=(0, 1, 2))
+    mill.add(kit.turned([(0.40, 0.0), (0.38, 0.22)], 12), "stone-dark", lods=(0, 1, 2))
     for row in range(2):
         for i in range(9):
-            at = Matrix.Rotation(math.tau * (i + 0.5 * row) / 9, 4, "Z") @ put(0.385, 0, -0.01 + row * 0.155)
-            size = (0.15, 0.27 + draw.uniform(-0.03, 0.02), 0.155)
-            mill.box(draw.choice(["stone", "stone", "stone-light", "stone-dark"]), size, at, 0.04, lods=(0, 1))
-    slab = kit.turned([(0.50, 0.0), (0.525, 0.02), (0.525, 0.055), (0.50, 0.075)], 14)
+            at = Matrix.Rotation(math.tau * (i + 0.5 * row) / 9, 4, "Z") @ put(0.375, 0, -0.01 + row * 0.115)
+            size = (0.14, 0.265 + draw.uniform(-0.03, 0.02), 0.12)
+            mill.box(draw.choice(["stone", "stone", "stone-light", "stone-dark"]), size, at, 0.035, lods=(0, 1))
+    slab = kit.turned([(0.465, 0.0), (0.485, 0.02), (0.485, 0.05), (0.465, 0.07)], 14)
     for vert in slab.verts:
         vert.co.xy *= 1.0 + 0.03 * math.sin(3 * math.atan2(vert.co.y, vert.co.x) + 1.0)
-    mill.add(slab, "stone-light", put(0, 0, 0.305), lods=(0, 1, 2))
+    mill.add(slab, "stone-light", put(0, 0, 0.225), lods=(0, 1, 2))
 
     mill.part("stones")
-    mill.add(kit.turned([(0.385, 0.38), (0.40, 0.395), (0.40, 0.47), (0.385, 0.485)], 24), "stone", lods=(0, 1, 2))
-    # Flour runs out between the stones, all round, and off the slab into a bowl.
-    flour = kit.turned([(0.485, 0.375), (0.455, 0.398), (0.405, 0.418)], 24)
+    mill.add(kit.turned([(0.355, 0.29), (0.37, 0.305), (0.37, 0.385), (0.355, 0.40)], 24), "stone", lods=(0, 1, 2))
+    # Flour runs out between the stones, all round.
+    flour = kit.turned([(0.455, 0.290), (0.425, 0.312), (0.375, 0.335)], 24)
     for vert in flour.verts:
         vert.co.xy *= 1.0 + 0.035 * math.sin(5 * math.atan2(vert.co.y, vert.co.x))
     mill.add(flour, "snow", lods=(0, 1, 2))
-    chute = put(0.50, -0.22, 0.375, -24) @ Matrix.Rotation(0.35, 4, "Y")
-    mill.box("timber-light", (0.26, 0.15, 0.022), chute, 0.006, lods=(0, 1))
-    mill.box("snow", (0.22, 0.07, 0.018), chute @ Matrix.Translation((0, 0, 0.018)), 0.006, lods=(0,))
-    bowl = put(0.74, -0.33, 0.0)
+    # A bowl for it, a sack of grain, and ears that wait: all outside the round that people walk.
+    bowl = put(1.27, 0.14, 0.0)
     shape = [(0.09, 0.0), (0.16, 0.06), (0.195, 0.15), (0.205, 0.155), (0.19, 0.145), (0.17, 0.11)]
     mill.add(kit.turned(shape, 14), "clay-light", bowl.copy(), lods=(0, 1, 2))
     mill.add(kit.turned([(0.18, 0.11), (0.12, 0.155), (0.02, 0.19)], 14), "snow", bowl.copy(), lods=(0, 1))
-    grain_sack(mill, -0.68, 0.34, 1.0)
-    # Ears of grain that wait beside it.
+    grain_sack(mill, -1.28, 0.20, 0.92)
     for i in range(7):
         a = i * 0.9
-        foot = Vector((-0.66 + 0.05 * math.cos(a), -0.30 + 0.05 * math.sin(a), 0.02))
+        foot = Vector((-1.24 + 0.05 * math.cos(a), -0.28 + 0.05 * math.sin(a), 0.02))
         top = foot + Vector((0.09 * math.cos(a), 0.09 * math.sin(a), draw.uniform(0.42, 0.50)))
         mill.add(kit.tube([foot, foot.lerp(top, 0.5), top], [0.020, 0.013, 0.020], 5), "roof", lods=(0, 1))
-        mill.add(
-            kit.turned([(0.012, 0.0), (0.032, 0.05), (0.004, 0.14)], 5),
-            "roof-light",
-            Matrix.Translation(top),
-            lods=(0, 1),
-        )
-    mill.add(kit.tube(ring(0.070, 0.20, 12, (-0.66, -0.30)), [0.020] * 13, 5), "path", lods=(0, 1))
+        ear = kit.turned([(0.012, 0.0), (0.032, 0.05), (0.004, 0.14)], 5)
+        mill.add(ear, "roof-light", Matrix.Translation(top), lods=(0, 1))
+    mill.add(kit.tube(ring(0.070, 0.20, 12, (-1.24, -0.28)), [0.020] * 13, 5), "path", lods=(0, 1))
 
     mill.part("stone")
-    # With an eye that the grain goes in at, a rope round it and an upright handle.
-    upper = [(0.355, 0.490), (0.375, 0.505), (0.375, 0.585), (0.345, 0.610), (0.13, 0.625), (0.105, 0.60)]
+    # With an eye that the grain goes in at, and a rope round it.
+    upper = [(0.330, 0.405), (0.350, 0.420), (0.350, 0.500), (0.320, 0.525), (0.13, 0.540), (0.105, 0.515)]
     mill.add(kit.turned(upper, 24), "stone-light", lods=(0, 1, 2))
-    mill.add(kit.turned([(0.108, 0.598), (0.07, 0.618), (0.01, 0.632)], 14), "roof-light", lods=(0, 1))
+    mill.add(kit.turned([(0.108, 0.513), (0.07, 0.533), (0.01, 0.547)], 14), "roof-light", lods=(0, 1))
     for i in range(8):
         # The furrows that somebody cut into it.
         a = math.tau * (i + 0.5) / 8
-        line = [Vector((r * math.cos(a), r * math.sin(a), z)) for r, z in ((0.17, 0.624), (0.33, 0.613))]
+        line = [Vector((r * math.cos(a), r * math.sin(a), z)) for r, z in ((0.16, 0.539), (0.31, 0.528))]
         mill.add(kit.tube(line, [0.007, 0.007], 4), "stone-dark", lods=(0,))
-    mill.add(kit.tube(ring(0.378, 0.545, 24), [0.013] * 25, 5), "path", lods=(0, 1))
-    grip = [Vector((0, -0.27, 0.60)), Vector((0.004, -0.27, 0.74)), Vector((0, -0.272, 0.86))]
-    mill.add(kit.tube(grip, [0.026, 0.024, 0.029], 8), "timber", lods=(0, 1, 2))
-    mill.add(kit.blob(0.036, 0.8, 0.0, 1), "timber-light", put(0, -0.272, 0.865), lods=(0, 1))
+    mill.add(kit.tube(ring(0.353, 0.460, 24), [0.013] * 25, 5), "path", lods=(0, 1))
+    for side in (-1, 1):
+        arm = [Vector((side * r, 0, z)) for r, z in ((0.13, 0.560), (0.36, 0.557), (0.70, 0.553), (ARM, 0.550))]
+        mill.add(kit.tube(arm, [0.030, 0.029, 0.026, 0.030], 8), "timber", lods=(0, 1, 2))
+        # It lies between pegs, and rope holds it down.
+        for r in (0.17, 0.30):
+            for y in (-0.045, 0.045):
+                mill.box("timber-dark", (0.028, 0.028, 0.095), put(side * r, y, 0.505), 0.007, lods=(0,))
+            band = [Vector((side * (r + 0.012), 0.062 * math.cos(a), 0.560 + 0.036 * math.sin(a))) for a in turns(10)]
+            mill.add(kit.tube(band, [0.013] * 11, 5), "path-light", lods=(0,))
 
     mill.part("roof")
     for x in (-1, 1):
@@ -183,7 +187,8 @@ def hand_mill(folder: str) -> None:
             mill.beam("timber-dark", (x * 0.98, y, 1.05), (x * 0.62, y, 1.43), 0.060, 0.018, lods=(0, 1))
     mill.beam("timber", (0, -1.06, 2.02), (0, 1.06, 2.03), 0.085, 0.024, lods=(0, 1))
     straw_roof(mill, Matrix.Rotation(math.pi / 2, 4, "Z"), 2.16, 2.06, ((1.30, 1.33), (1.30, 1.33)))
-    mill.spot("work", (0.0, -0.74, 0.0), 180)
+    for name, side in (("work", 1), ("work", -1)):
+        mill.spot(name, (side * PUSHES_AT, -side * BEHIND, 0.0), 180 if side > 0 else 0)
     mill.finish(folder, budget=(12000, 2950, 880), drop=(0.0, 0.0))
 
 
