@@ -21,6 +21,10 @@ const MAX_LINE := 160
 ## The most problems a request can list (thought_request.schema.json).
 const MAX_PROBLEMS := 4
 
+## How many techs a scholar can choose from, and how often it's about them. Placeholders.
+const MOST_TO_LEARN := 4
+const SHARE_LEARNING := 0.5
+
 var _thoughts: Thoughts
 var _building_ids := []
 var _building_names := []
@@ -38,15 +42,32 @@ func _init(world: World, thoughts: Thoughts) -> void:
 
 
 func _on_idea_due(world: World, villager: Villager) -> void:
-	if world.requests.is_full():
+	var learn := _to_learn(villager, world)
+	if learn.is_empty() and world.requests.is_full():
 		return  # there'd be no room for it, and a thought is worth something
 	var about := {
 		"problems": VillageNeeds.lines(_building_ids, world).slice(0, MAX_PROBLEMS),
 		"known": _known(world),
 	}
+	if not learn.is_empty():
+		about["learn"] = learn
 	var extra := {"idea": about, "depth": "deep"}
 	var on_answer := _on_answer.bind(villager.id)
 	_thoughts.ask(world, villager, {"kind": "idea"}, MENU, on_answer, [], extra)
+
+
+## With a full board a scholar thinks only about what the village could learn next, and otherwise
+## about every second time (#439). It looks random, but it's always the same for the same tick. So
+## the village learns on, however long its god takes to answer. Closest to done first.
+static func _to_learn(villager: Villager, world: World) -> Array:
+	var luck: float = world.ageing.roll(villager.id, "learning %d" % world.tick, world)
+	if not world.requests.is_full() and luck >= SHARE_LEARNING:
+		return []
+	return world.techs.closest().slice(0, MOST_TO_LEARN).map(
+		func(id: String) -> Dictionary:
+			var tech := Techs.tech(id)
+			return {"id": id, "label": tech["label"], "line": tech["line"]}
+	)
 
 
 ## What the village has or could make already, and what's on the board, so that the idea
@@ -85,6 +106,10 @@ func _on_answer(world: World, body: Dictionary, villager_id: String) -> void:
 		world.techs.add_scholar_points(world)
 		return
 	var idea: Dictionary = body["idea"]
+	if "tech" in idea:
+		if idea["tech"] in world.techs.learnable():  # and not learned since they were asked
+			_think_ahead(villager, idea["tech"], idea["title"], world)
+		return
 	var id := IdeaWords.tech_for(idea["title"], idea["reason"])
 	if world.techs.takes_idea(id, world):
 		_think_ahead(villager, id, idea["title"], world)

@@ -4,6 +4,7 @@ extends "board_test.gd"
 const IdeaWords := preload("res://idea_words.gd")
 const Ideas := preload("res://ideas.gd")
 const MessageSchemas := preload("res://message_schemas.gd")
+const Techs := preload("res://techs.gd")
 const Thinking := preload("res://thinking.gd")
 
 const WINDMILL := {"title": "a windmill", "reason": "The wind never stops on the hill."}
@@ -217,12 +218,43 @@ func test_no_idea_is_fine_too() -> void:
 	assert_eq(_open(), [])
 
 
-func test_nobody_is_asked_while_the_board_is_full() -> void:
-	for title: String in ["a boat", "a bridge", "a bell"]:
-		_post_idea("ana", title)
+## The village learns on, however long its god takes to answer (#439).
+func test_with_a_full_board_they_think_about_learning() -> void:
+	while not _world.requests.is_full():
+		_post_idea("ana", "A wish %d" % _open().size())
+	var on_board := _open().size()
 	for i in DAY:
 		_world.step()
-	assert_eq(_requests(), [])
+	assert_eq(_requests().size(), 3, "as many as always")
+	for request: Dictionary in _requests():
+		var learn: Array = request["idea"]["learn"]
+		assert_between(learn.size(), 1, 4)
+		for one: Dictionary in learn:
+			assert_has(_world.techs.learnable(), one["id"])
+			assert_eq(one["line"], Techs.tech(one["id"])["line"])
+		assert_eq(MessageSchemas.new().check(_message(request)), "")
+	var before: float = _world.techs.progress.get("carpentry", 0.0)
+	var tried := {"tech": "carpentry", "title": "a notch that holds", "reason": "Beams slip."}
+	_give(_requests()[0], tried)
+	assert_eq(_world.techs.progress["carpentry"], before + 120.0)
+	assert_eq(_open().size(), on_board, "nothing goes on the board")
+	var line := "Mira has an idea that could lead to carpentry: a notch that holds"
+	assert_has(_world.chronicle.lines_since(-1, 200), line)
+	_world.techs.known["carpentry"] = 1
+	_give(_requests()[1], tried)
+	assert_eq(_world.techs.progress["carpentry"], before + 120.0, "they've learned it since")
+
+
+func test_about_every_second_time_it_is_about_learning() -> void:
+	var learning := 0
+	var mira := _villager("mira")
+	for tick in 400:
+		_world._tick = tick
+		learning += int(not Ideas._to_learn(mira, _world).is_empty())
+	assert_between(learning, 160, 240)
+	for id: String in Techs.all_techs():
+		_world.techs.known[id] = 1
+	assert_eq(Ideas._to_learn(mira, _world), [], "nothing left to learn")
 
 
 func test_every_thought_brings_a_tech_closer() -> void:
