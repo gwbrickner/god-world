@@ -96,7 +96,8 @@ func test_what_goes_in_the_chronicle() -> void:
 	_post_idea()
 	_world.requests.answer("request-1", "yes", _world)
 	_world.requests.answer("request-2", "build_it", _world)
-	var made := {"world": _world.world_id, "request": "request-2", "line": "The windmill turns"}
+	var made := {"world": _world.world_id, "request": "request-2", "made": ["windmill"]}
+	made["line"] = "The windmill turns"
 	_world.requests.close_made([made], _world)
 	assert_eq(
 		_world.chronicle.save_rows(),

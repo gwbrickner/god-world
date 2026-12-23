@@ -62,10 +62,7 @@
   },
   "clay_jars": {
     "kind": "place",
-    "size": [
-      3,
-      2
-    ],
+    "content": "buildings/clay_jars",
     "spots": [
       "work"
     ],
