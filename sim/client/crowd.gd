@@ -45,6 +45,7 @@ const NAME := "name"
 const TALK := "talk"
 const SLEEP := "sleep"
 const MOURN := "mourn"
+const WATCH_BOATS := "watch_boats"
 const PROPOSE := "propose"
 
 
@@ -93,6 +94,7 @@ var _library: ModelLibrary
 var _workplaces := Workplaces.new()
 var _blankets := Blankets.new()
 var _in_wreck := {}  # villager id -> where they are in it
+var _shore: Dictionary[String, Workplaces.Stand] = {}  # where they kneel, by villager id
 var _poses: Dictionary[String, Pose] = {}
 var _drawn_snapshot := 0
 var _drawn_static := 0
@@ -126,6 +128,12 @@ func draw(delta: float, camera: Camera3D, shapes: Dictionary, graves: Array) -> 
 		_find_a_pair(id)
 	for id in bodies:
 		_act(id, delta, camera)
+
+
+## Where people kneel at the water with their boats: villager id -> Workplaces.Stand.
+func kneel_at(places: Dictionary) -> void:
+	_shore.assign(places)
+	_drawn_snapshot = 0  # they go there at once
 
 
 ## Where everybody is who can be seen, by villager id.
@@ -208,6 +216,9 @@ func _send_to_work(shapes: Dictionary, graves: Array) -> void:
 			pose.stand = _in_wreck[id]
 		elif away < 0.0 or villager.is_inside:
 			_workplaces.leave(id)
+		elif villager.doing == WATCH_BOATS:
+			_workplaces.leave(id)
+			pose.stand = _shore.get(id)
 		elif villager.doing == MOURN:
 			_workplaces.leave(id)
 			pose.stand = _at_a_grave(villager.to, graves, away)

@@ -4,6 +4,7 @@ extends Node3D
 ## placeholders until there's a model.
 
 const Alive := preload("res://client/alive.gd")
+const BigDays := preload("res://client/big_days.gd")
 const Crowd := preload("res://client/crowd.gd")
 const Daylight := preload("res://client/daylight.gd")
 const Forest := preload("res://client/forest.gd")
@@ -85,6 +86,7 @@ var gifts := Gifts.new()
 var viewpoint: Viewpoint
 
 var _god_looks := GodLooks.new()
+var _big_days := BigDays.new()
 
 var _crowd: Crowd
 var _daylight: Daylight
@@ -102,6 +104,7 @@ var _square_for := []  # the houses and ways it was laid out for
 var _land: ImageTexture  # the heights, for the shaders
 var _alive: Alive
 var _drawn_places := {}  # place id -> its entry in world_static
+var _drawn_landings := []
 var _drawn_static_version := 0
 var _built_visit := -1
 var _drawn_snapshot_version := 0
@@ -121,6 +124,7 @@ func _init(model: ViewModel) -> void:
 	_alive = Alive.new(model.hills)
 	_alive.use_library(_library)
 	_god_looks.use_library(_library)
+	_big_days.use_library(_library)
 	_plants = Plants.new(model.hills)
 	_plants.settled.connect(func() -> void: _alive.settle(_plants))
 	_plants.trees_changed.connect(func() -> void: _drawn_worn_version = -1)
@@ -131,7 +135,7 @@ func _ready() -> void:
 	_camera.under = _under
 	viewpoint = Viewpoint.new(_camera, _model, _high_boxes, _all_trees, _plants.trees_at)
 	for node: Node in [
-		aim, gifts, _shipwreck, _god_looks, _daylight, _plants, _camera, _crowd, _alive
+		aim, gifts, _shipwreck, _god_looks, _big_days, _daylight, _plants, _camera, _crowd, _alive
 	]:
 		add_child(node)
 
@@ -172,6 +176,7 @@ func _process(delta: float) -> void:
 	_camera.stay_inside()
 	_plants.follow(_camera)
 	fit_shadows(_daylight.sun(), _camera.position.y)
+	_big_days.go(_model, _crowd)
 	_crowd.draw(delta, _camera, place_shapes.merged(project_shapes), _model.graves)
 	_alive.puddles = _daylight.puddles
 	_alive.go(delta, _model, _daylight.look, _crowd.seen_at(), _crowd.sizes())
@@ -230,6 +235,7 @@ func use_models(library: ModelLibrary) -> void:
 	library.materials().thin(_library.materials().less)
 	_library = library
 	_crowd.use_models(library)
+	_big_days.use_library(library)
 	_daylight.use_materials(library.materials())
 	_alive.use_library(library)
 	_god_looks.use_library(library)
@@ -574,14 +580,27 @@ func _open_bays() -> void:
 	var bays: Array[Hills.Bay] = []
 	for shape: Node3D in place_shapes.values():
 		if _is_on_shore(shape):
-			var bay := Hills.Bay.new()
-			bay.at = Vector2(shape.position.x, shape.position.z)
-			bay.out = -Vector2(sin(shape.rotation.y), cos(shape.rotation.y))
-			bay.line = -shape.shore
-			bay.half = shape.size().size.x / 2.0
-			bay.inland = shape.size().end.z
-			bays.append(bay)
+			bays.append(_bay_of(shape as PlacedModel))
+	for landing: Dictionary in _model.landings:
+		# The beach stays as the ship made it, also for somebody who never saw the ship.
+		var ship := _library.of_place(landing.merged({"looks_like": Shipwreck.WRECK}, true))
+		if ship is PlacedModel:
+			bays.append(_bay_of(ship as PlacedModel))
+		if ship != null:
+			ship.free()
+	# Always in the same order, so the ground is only made again when a bay is another one.
+	bays.sort_custom(func(one: Hills.Bay, other: Hills.Bay) -> bool: return one.at < other.at)
 	_model.hills.set_bays(bays)
+
+
+static func _bay_of(shape: PlacedModel) -> Hills.Bay:
+	var bay := Hills.Bay.new()
+	bay.at = Vector2(shape.position.x, shape.position.z)
+	bay.out = -Vector2(sin(shape.rotation.y), cos(shape.rotation.y))
+	bay.line = -shape.shore
+	bay.half = shape.size().size.x / 2.0
+	bay.inland = shape.size().end.z
+	return bay
 
 
 ## The sea goes around the posts of whatever stands in it.
@@ -628,7 +647,8 @@ func _build_places() -> void:
 	for shape: Node3D in place_shapes.values():
 		if shape is PlacedModel and not _daylight.look.is_empty():
 			(shape as PlacedModel).grow_dark(_daylight.look["lamps"])
-	if not changed.is_empty() or is_new:
+	if not changed.is_empty() or is_new or _drawn_landings != _model.landings:
+		_drawn_landings = _model.landings
 		_open_bays()
 		_ring_jetties()
 
