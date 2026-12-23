@@ -674,5 +674,9 @@ def chimney(
         corner = Matrix.Translation((-wide * 0.25, -wide * 0.29, high))
         house.box("stone-light", slab, at @ turn @ corner, 0.055, lods=(0, 1, 2) if i % 2 == 0 else (0, 1))
     pot = [(0.21, 0.0), (0.165, 0.08), (0.15, 0.34), (0.19, 0.38), (0.185, 0.45)]
-    house.add(kit.turned(pot, 8), "clay", at @ Matrix.Translation((0.02, 0, high + 0.13)), lods=(0, 1, 2))
+    # It stands against the sky, so it's never thinned out close by: it became a flat triangle.
+    was, house.keep = house.keep, True
+    house.add(kit.turned(pot, 8), "clay", at @ Matrix.Translation((0.02, 0, high + 0.13)), lods=(0, 1))
+    house.keep = was
+    house.add(kit.turned(pot, 8), "clay", at @ Matrix.Translation((0.02, 0, high + 0.13)), tone=0.5, lods=(2,))
     house.spot("smoke", at @ Vector((0.02, 0.0, high + 0.62)))
