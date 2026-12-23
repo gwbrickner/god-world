@@ -71,19 +71,26 @@ func go(delta: float, model: ViewModel) -> void:
 ## Rings around everybody who wades through a stream, once a frame. `people` is where the feet are
 ## of those who can be seen, by villager id, and `sizes` how big they are next to an adult.
 func wade(people: Dictionary, sizes: Dictionary) -> void:
-	var count := 0
-	if _hills.streams != null and stream.visible:
-		for id: String in people:
-			var feet: Vector3 = people[id]
-			var level := _hills.stream_level(Vector2(feet.x, feet.z))
-			if count == MOST_WADE or is_nan(level) or level - feet.y < SHALLOW:
-				continue
-			var wide: float = (Water.RING + LEGS * 2.0) * sizes.get(id, 1.0)
-			var at := Vector3(feet.x, level + Water.LIFTS, feet.z)
-			var size := Basis.from_scale(Vector3(wide, 1.0, wide))
-			_rings.multimesh.set_instance_transform(count, Transform3D(size, at))
-			count += 1
-	_rings.multimesh.visible_instance_count = count
+	var places := ring_places(people, sizes)
+	for i in places.size():
+		_rings.multimesh.set_instance_transform(i, places[i])
+	_rings.multimesh.visible_instance_count = places.size()
+
+
+## Where the rings lie, and how big they are.
+func ring_places(people: Dictionary, sizes: Dictionary) -> Array[Transform3D]:
+	var places: Array[Transform3D] = []
+	if _hills.streams == null or not stream.visible:
+		return places
+	for id: String in people:
+		var feet: Vector3 = people[id]
+		var level := _hills.stream_level(Vector2(feet.x, feet.z))
+		if places.size() == MOST_WADE or is_nan(level) or level - feet.y < SHALLOW:
+			continue
+		var wide: float = (Water.RING + LEGS * 2.0) * sizes.get(id, 1.0)
+		var at := Vector3(feet.x, level + Water.LIFTS, feet.z)
+		places.append(Transform3D(Basis.from_scale(Vector3(wide, 1.0, wide)), at))
+	return places
 
 
 func _draw(model: ViewModel) -> void:

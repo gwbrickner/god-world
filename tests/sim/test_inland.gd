@@ -116,15 +116,17 @@ func test_rings_around_whoever_wades_through_a_stream() -> void:
 	var line: PackedVector3Array = _model.hills.streams.lines[0].points
 	var middle := line[line.size() / 2]
 	var feet := _model.on_ground(Vector2(middle.x, middle.z))
-	inland.wade({"tom": feet, "ana": _model.on_ground(Vector2(0.0, 20.0))}, {"tom": 0.6})
+	var people := {"tom": feet, "ana": _model.on_ground(Vector2(0.0, 20.0))}
+	inland.wade(people, {"tom": 0.6})
 	var rings: MultiMesh = inland._rings.multimesh
 	assert_eq(rings.visible_instance_count, 1, "only in the water")
-	var ring := rings.get_instance_transform(0)
+	# Without a screen a MultiMesh forgets its transforms, so they're asked for before.
+	var ring: Transform3D = inland.ring_places(people, {"tom": 0.6})[0]
 	assert_almost_eq(ring.origin.y, middle.y, 0.05, "on the water, not on the ground")
 	assert_gt(ring.origin.y, feet.y + 0.1)
 	var small := ring.basis.get_scale().x
-	inland.wade({"tom": feet}, {})
-	assert_gt(rings.get_instance_transform(0).basis.get_scale().x, small, "a child's are smaller")
+	var grown: Transform3D = inland.ring_places({"tom": feet}, {})[0]
+	assert_gt(grown.basis.get_scale().x, small, "a child's are smaller")
 	inland.wade({}, {})
 	assert_eq(rings.visible_instance_count, 0)
 
