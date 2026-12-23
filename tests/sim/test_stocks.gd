@@ -149,6 +149,15 @@ func test_nothing_of_the_yard_stands_in_the_stacks() -> void:
 		assert_lt(thing.position.z, walls.position.z, "behind it")
 
 
+func test_the_cats_have_a_crate_at_every_store() -> void:
+	for i in 20:
+		var id := "store_%d" % i
+		_model.stores = {id: {"food": 1}}
+		var things := Yard.things_for(id, _model, "summer")
+		assert_eq(things.size(), 2)
+		assert_string_starts_with(things[0], "crate")
+
+
 func test_a_store_that_is_drawn_again_has_its_stacks() -> void:
 	_hold({"wood": 40})
 	var moved := _model.places.map(

@@ -102,7 +102,9 @@ const WELL := "well"
 static func things_for(id: String, model: ViewModel, season: String, days := INF) -> Array[String]:
 	var found: Array[String] = []
 	if id not in model.homes:
-		return _by_luck(id).slice(0, AT_PLACES) if id in model.stores or id == WELL else found
+		if id in model.stores:
+			return _at_a_store(id)
+		return _by_luck(id).slice(0, AT_PLACES) if id == WELL else found
 	var residents: Array = model.homes[id].get("residents", [])
 	if residents.is_empty():
 		for i in WEEDS:
@@ -170,6 +172,15 @@ static func _filled(id: String, telling: Array[String]) -> Array[String]:
 			found.append(thing)
 			small += 1
 	return found.slice(0, MOST)
+
+
+## There's room for two behind it, and the cats want a crate to lie on (cats.gd).
+static func _at_a_store(id: String) -> Array[String]:
+	var found := _by_luck(id)
+	var crates := found.filter(func(thing: String) -> bool: return thing.begins_with("crate"))
+	found.erase(crates[0])
+	found.push_front(crates[0])
+	return found.slice(0, BEHIND.size())
 
 
 ## The fillers in another order for each house.
