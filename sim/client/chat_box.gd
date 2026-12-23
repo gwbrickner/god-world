@@ -103,7 +103,8 @@ func show_chat(model: ViewModel) -> void:
 	if _villager_id != model.selected:
 		_villager_id = model.selected
 		input.clear()
-		input.release_focus()
+		if input.has_focus():
+			input.release_focus()
 	var is_theirs: bool = model.chat.get("villager_id", "") == _villager_id
 	var is_over := "ended" in model.chat
 	talk.visible = not is_theirs and model.can_chat
