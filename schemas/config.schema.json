@@ -3830,7 +3830,8 @@
         "end_seconds",
         "lines",
         "importance",
-        "from_age"
+        "from_age",
+        "trust_step"
       ],
       "description": "phase 7.6 (#332): talking with one villager",
       "properties": {
@@ -3863,6 +3864,12 @@
           "minimum": 0,
           "maximum": 100,
           "description": "nobody younger can talk with him"
+        },
+        "trust_step": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 0.1,
+          "description": "How much a talk moves the villager's trust, up for a kind tone and down for a harsh one, at most once a day (decision 0061). 0 turns it off."
         }
       }
     }
