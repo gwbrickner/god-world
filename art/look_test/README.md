@@ -91,6 +91,7 @@ With 30 different houses, an earlier version of this village took the same time.
 | `look_test.gd` | The scene: ground, house, yard, trees, village, views |
 | `small_village.gd` | What stands in the small village, and who lives there |
 | `model_set.gd` | Puts a model in the scene: paint, levels of detail, wind |
+| `wedding_flags.gd` | Flags over the square after a wedding, and the garland at a couple's door |
 | `big_days.gd`, `big_days.json` | Puts up a wedding, a festival or a funeral, on any ground. `big_day_checks.gd` checks it |
 | `growing.gd` | How a forest from the god shoots out of the ground |
 | `landing.gd`, `gifts.json` | How a gift from the god comes down, and the picture of it by the well |
@@ -415,6 +416,10 @@ each day it has the things, the strings between them, places for lamps, and the 
 have. A place for somebody is either a point, or a marked spot on one of the things: `[2, "seat_3"]`
 is the third seat on the third thing, and `spot` says where that is.
 
+- **How much room:** a wedding needs `room` (x, z, width and depth, seen from the middle). In a grown
+  village the houses stand too near to the well for that. `small_wedding` is for there: it needs 5.2 by
+  3.2 metres, has no benches, and guests stand in a half circle at its `stands` (x, z, and which way
+  they look). Try the big one first, each way round, and then the small one.
 - **On a slope:** `height_at(x, z)` gives the ground's height. Tables, benches and the stage stay level
   on the highest ground under them, and their legs go on below it. That's enough for ground that rises
   one metre in four. The check without a window tries every day on ground like that.
@@ -423,6 +428,20 @@ is the third seat on the third thing, and `spot` says where that is.
   `blue` and `green`. Show only one of them.
 - **Later or gone:** the food on `long_table` and the flames of `candles` are parts of their own.
 - **Wreaths** are `{"wreath": {"model": "wreath"}}` on a person. Under a hood they stay off.
+
+**After a wedding** (`wedding_flags.gd`) strings of flags hang over the square for some days, in the
+colours of the two families, from the well to the houses round it and from house to house.
+
+- **It finds the places itself:** where a roof is high enough, nothing's in the way, no string crosses
+  another, and the flags hang over everybody's head. Where the ground is too high, a pole with a cloth
+  holds the string up halfway, a step beside the path. Where that doesn't help, there's no string.
+- `show_share(share)` is how many of them hang, so they can go up and come down one by one.
+- `WeddingFlags.garland(models, house, years)` hangs the garland round a married couple's door. It gets
+  a few more leaves and flowers in every year, and comes farther down both sides, up to ten years. The
+  fifth year brings red ribbons and the tenth yellow ones. It fits every house, also the long, the
+  tiled and the grand ones.
+
+`-- --day=after --shots=after,garland` makes its pictures.
 
 **Lantern boats** (`lantern_boats.gd`) are for the evening after a funeral. Everybody who was there kneels
 at the edge of the water and sets a small paper boat on it, with a band in the colour of their family. The
@@ -435,8 +454,8 @@ boats drift out, each at its own pace, and their lanterns go out one by one far 
 - `go(minutes)` puts everything where it belongs, and nothing else counts. The last lantern is out after
   about two hours, and then `is_over` says so.
 
-`-- --day=festival --shots=festival` saves `shots/festival.jpg`, and it's the same with `wedding` and
-`funeral`. `--look=summer,clear,night` changes the hour, and `--rolling` makes the ground roll.
+`-- --day=festival --shots=festival` saves `shots/festival.jpg`, and it's the same with `wedding`,
+`small_wedding` and `funeral`. `--look=summer,clear,night` changes the hour, and `--rolling` makes the ground roll.
 
 ## Gifts, blessings and healing
 

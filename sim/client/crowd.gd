@@ -2,6 +2,7 @@ extends Node3D
 ## Everybody on the island: who they are, where they are between two snapshots, what they turn
 ## to and who they're with. Each one is a Person, or a capsule while the kit isn't there.
 
+const Blankets := preload("res://client/blankets.gd")
 const Company := preload("res://client/company.gd")
 const Gate := preload("res://client/gate.gd")
 const Looks := preload("res://client/looks.gd")
@@ -91,6 +92,8 @@ var bodies: Dictionary[String, Node3D] = {}
 var _model: ViewModel
 var _library: ModelLibrary
 var _workplaces := Workplaces.new()
+var _blankets := Blankets.new()
+var _in_wreck := {}  # villager id -> where they are in it
 var _shore: Dictionary[String, Workplaces.Stand] = {}  # where they kneel, by villager id
 var _poses: Dictionary[String, Pose] = {}
 var _drawn_snapshot := 0
@@ -201,13 +204,17 @@ func _send_to_work(shapes: Dictionary, graves: Array) -> void:
 	var places := {}
 	for place: Dictionary in _model.places + _model.projects:
 		places[place["id"]] = place
+	_in_wreck = _blankets.places(_model, shapes)
 	for id in _model.villagers:
 		var villager := _model.villagers[id]
 		var person := bodies[id] as Person
 		var pose := _poses[id]
 		pose.stand = null
 		var away := -1.0 if person == null else person.away(villager.doing)
-		if away < 0.0 or villager.is_inside:
+		if id in _in_wreck:
+			_workplaces.leave(id)
+			pose.stand = _in_wreck[id]
+		elif away < 0.0 or villager.is_inside:
 			_workplaces.leave(id)
 		elif villager.doing == WATCH_BOATS:
 			_workplaces.leave(id)
@@ -297,7 +304,7 @@ func _move(id: String, delta: float) -> void:
 	elif trail.next() == pose.strayed_from and trail.at != trail.next():
 		villager.strays = true
 	# Whoever goes inside is seen until they get there.
-	villager.is_drawn = not villager.is_inside or not trail.is_there()
+	villager.is_drawn = not villager.is_inside or not trail.is_there() or id in _in_wreck
 	bodies[id].visible = villager.is_drawn
 	pose.feet = _model.drawn_at(id)
 	var is_person := bodies[id] is Person
@@ -411,7 +418,10 @@ func _act(id: String, delta: float, camera: Camera3D) -> void:
 		person.gesture(villager.gesture)
 	_do_together(id, person, delta)
 	var is_there := pose.trail.is_there()
-	person.act(villager.doing, villager.carrying if is_there else pose.trail.carrying(), pose.speed)
+	var doing := villager.doing
+	if id in _in_wreck and not _is_ready_for_bed(pose):
+		doing = ""  # nobody lies down before they're at their blanket
+	person.act(doing, villager.carrying if is_there else pose.trail.carrying(), pose.speed)
 	var distance := _distance(camera, feet)
 	_hold_stance(villager, person, distance)
 	_react(pose, villager, person, delta)
@@ -423,7 +433,7 @@ func _hold_stance(villager: ViewModel.Villager, person: Person, distance: float)
 	var stance := Company.stance(villager)
 	var other := bodies.get(stance[1]) as Person
 	if other != null:
-		var is_near := person.position.distance_to(other.position) < Company.REACH + 1.0
+		var is_near := person.position.distance_to(other.position) <= Company.SEEN_WITHIN
 		other = other if other.visible and is_near else null
 	var is_seen := distance < Person.NEAR and not _model.is_fast()
 	if not is_seen or other == null and stance[0] != Company.GRIEF:
@@ -440,6 +450,11 @@ func _react(pose: Pose, villager: ViewModel.Villager, person: Person, delta: flo
 		if pose.pair == null and villager.gesture.is_empty() and villager.doing != SLEEP:
 			person.react(pose.reaction)
 		pose.reaction = ""
+
+
+func _is_ready_for_bed(pose: Pose) -> bool:
+	var is_turned := absf(angle_difference(pose.facing, pose.stand.facing)) < 0.1
+	return pose.trail.at == pose.stand.at and is_turned
 
 
 ## A new gesture for two needs somebody who stands close by. Both go to their places for it.
