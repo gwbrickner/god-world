@@ -745,9 +745,11 @@ func _plant() -> void:
 func _yard_things() -> Dictionary:
 	var found := {}
 	var season: String = _model.date()["season"]
+	var none: Array[String] = []
+	var is_bare := Shipwreck.has_nothing(place_shapes)
 	for id in place_shapes:
 		if place_shapes[id] is PlacedModel:
-			found[id] = Yard.things_for(id, _model, season)
+			found[id] = none if is_bare else Yard.things_for(id, _model, season)
 	return found
 
 
@@ -774,7 +776,11 @@ func _furnish_square(built: Array[Rect2], walls: Array) -> Array[Rect2]:
 				not (walls + built).any(func(it: Rect2) -> bool: return it.intersects(there))
 				and there.get_center().length() < _model.island_radius - SHORE_ROOM
 			)
-		_square_layout = Square.lay_out(_model.world_id, ways, is_free, homes)
+		_square_layout = (
+			[]
+			if Shipwreck.has_nothing(place_shapes)
+			else Square.lay_out(_model.world_id, ways, is_free, homes)
+		)
 		if _square != null:
 			_square.queue_free()
 		_square = Square.build(_square_layout, _library.model_set())
