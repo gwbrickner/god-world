@@ -6,6 +6,7 @@ shows at a time, and the spots it marks. Variants like house_03 share the entry 
 without its number.
 """
 
+import itertools
 import json
 import re
 import struct
@@ -274,28 +275,49 @@ def test_levels_and_budget(model):
     assert all(re.search(r"_lod[0-2]$", name) for name in made.meshes)
 
 
+def of_era(cut: str, hat: str, wears: list[str], clothes: dict | None, small: bool, cape: bool) -> tuple:
+    """What People.of_era makes of a cut, a hat and what's worn on top."""
+    if not clothes:
+        return cut, hat, wears
+    cut = clothes["cuts"].get(cut, cut)
+    if hat and cut in clothes["hats"]:
+        hat = "beret" if small else clothes["hats"][cut]
+    more = ["half_cape" if cape and part == "puffs" else part for part in clothes["wears"].get(cut, [])]
+    return cut, hat, [part for part in wears if part not in clothes["without"]] + more
+
+
+# Today's clothes, and each era's: for everyone, and for those who are well off, with stripes or a cape.
+ERAS = [(None, False)] + [
+    (clothes, cape)
+    for era in PEOPLE["eras"].values()
+    for clothes, cape in ((era["plain"], False), (era["fine"], False), (era["fine"], True))
+]
+
+
 def looks(parts: set[str], weather: bool = False) -> list[set[str]]:
     """Everything somebody of this size can wear together, on a warm dry day or in the weather."""
     found = []
     hair = {part for part in parts if part.startswith("hair_")} - {"hair_top", "hair_fringe"}
+    small = "hair_ring" not in parts
     for trade in [*PEOPLE["trades"].values(), {"hat": "", "wears": ["shawl"], "tool": "stick", "load": ""}]:
-        for cut in ("tunic", "dress", "robe"):
+        for plain_cut, (era, cape) in itertools.product(("tunic", "dress", "robe"), ERAS):
+            cut, own_hat, wears = of_era(plain_cut, trade["hat"], trade["wears"], era, small, cape)
             for style in hair:
                 for held in (trade["tool"], trade["load"]):
-                    top = trade["hat"] or "hair_top"
-                    under = "hair_fringe" if trade["hat"] in PEOPLE["covers_hair"] else style
-                    beard = "beard" if cut != "dress" else ""
+                    top = own_hat or "hair_top"
+                    under = "hair_fringe" if own_hat in PEOPLE["covers_hair"] else style
+                    beard = "beard" if plain_cut != "dress" else ""
                     if not weather:
-                        found.append({"body", cut, under, top, beard, held, *trade["wears"]} & parts)
+                        found.append({"body", cut, under, top, beard, held, *wears} & parts)
                         continue
                     for clothes in PEOPLE["weather"].values():
                         hats = clothes["hats"]
-                        hat = hats.get(trade["hat"], hats.get("*", trade["hat"]))
+                        hat = hats.get(own_hat, hats.get("*", own_hat))
                         under = "hair_fringe" if hat in PEOPLE["covers_hair"] else style
-                        worn = {*trade["wears"], *clothes["wears"]} - {*clothes["without"]}
+                        worn = {*wears, *clothes["wears"]} - {*clothes["without"]}
                         found.append({"body", cut, under, hat or "hair_top", beard, held, *worn} & parts)
                         # The one that was handed down, with all of its patches.
-                        worn = worn - {"fur", "cape", "shawl", "straps"} | {"cloak"}
+                        worn = worn - {"fur", "cape", "shawl", "straps", "puffs", "ruff", "half_cape"} | {"cloak"}
                         worn |= {f"patch_{i}" for i in range(1, 5)}
                         found.append({"body", cut, under, hat or "hair_top", beard, held, *worn} & parts)
     return found
@@ -312,6 +334,17 @@ def test_weather_clothes_fit_everyone():
     for season in ("autumn", "winter"):
         assert weather[season]["hats"]["straw_hat"] != "straw_hat"
     assert "straw_hat" not in [hat for clothes in weather.values() for hat in clothes["hats"].values()]
+
+
+def test_every_eras_clothes_fit_everyone():
+    """Whoever wears a cut has it, with what goes on top and a hat."""
+    for body in ("adult", "elder", "child", "small_child"):
+        parts = {re.sub(r"_lod\d$", "", name) for name in Model(MODELS / f"{body}.glb").meshes}
+        small = "child" in body
+        for era, cape in ERAS[1:]:
+            for cut in ("tunic", "dress") if small else ("tunic", "dress", "robe"):
+                now, hat, wears = of_era(cut, "cap", [], era, small, cape and not small)
+                assert {now, hat, *wears} <= parts, f"{body} in a {now}"
 
 
 def test_everyone_is_within_budget(model):

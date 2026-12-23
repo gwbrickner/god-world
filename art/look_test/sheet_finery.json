@@ -1,0 +1,848 @@
+{
+  "finery": [
+    2,
+    [
+      [
+        "those who are well off",
+        3.0,
+        0.55,
+        [
+          {
+            "who": {
+              "era": "renaissance",
+              "with": "none",
+              "pose": "stand",
+              "skin": 2,
+              "hair_colour": "hair_2",
+              "top": "clothes_cool",
+              "family": "clothes_warm",
+              "cut": "tunic",
+              "hair": "hair_short",
+              "fine": true,
+              "trade": "builder"
+            },
+            "for": [
+              "summer",
+              "clear"
+            ],
+            "at": [
+              -0.96,
+              0
+            ],
+            "turn": 14
+          },
+          {
+            "who": {
+              "era": "renaissance",
+              "with": "none",
+              "pose": "stand",
+              "skin": 4,
+              "hair_colour": "hair_4",
+              "top": "clothes_warm",
+              "family": "lamplight",
+              "cut": "dress",
+              "hair": "hair_long",
+              "fine": true,
+              "trade": "healer"
+            },
+            "for": [
+              "summer",
+              "clear"
+            ],
+            "at": [
+              -0.32,
+              0
+            ],
+            "turn": 14
+          },
+          {
+            "who": {
+              "era": "renaissance",
+              "with": "none",
+              "pose": "stand",
+              "size": "elder",
+              "skin": 1,
+              "top": "green",
+              "family": "orange",
+              "cut": "robe",
+              "hair": "hair_ring",
+              "beard": true,
+              "fine": true,
+              "trade": "scholar",
+              "wears": []
+            },
+            "for": [
+              "summer",
+              "clear"
+            ],
+            "at": [
+              0.32,
+              0
+            ],
+            "turn": 14
+          },
+          {
+            "who": {
+              "era": "renaissance",
+              "with": "none",
+              "pose": "stand",
+              "skin": 5,
+              "hair_colour": "hair_4",
+              "top": "green",
+              "family": "lamplight",
+              "cut": "tunic",
+              "hair": "hair_long",
+              "fine": true,
+              "half_cape": true,
+              "trade": "woodcutter"
+            },
+            "for": [
+              "summer",
+              "clear"
+            ],
+            "at": [
+              0.96,
+              0
+            ],
+            "turn": 14
+          }
+        ],
+        12.0
+      ],
+      [
+        "from behind",
+        3.0,
+        0.55,
+        [
+          {
+            "who": {
+              "era": "renaissance",
+              "with": "none",
+              "pose": "stand",
+              "skin": 2,
+              "hair_colour": "hair_2",
+              "top": "clothes_cool",
+              "family": "clothes_warm",
+              "cut": "tunic",
+              "hair": "hair_short",
+              "fine": true,
+              "trade": "builder"
+            },
+            "for": [
+              "summer",
+              "clear"
+            ],
+            "at": [
+              -0.96,
+              0
+            ],
+            "turn": 166
+          },
+          {
+            "who": {
+              "era": "renaissance",
+              "with": "none",
+              "pose": "stand",
+              "skin": 4,
+              "hair_colour": "hair_4",
+              "top": "clothes_warm",
+              "family": "lamplight",
+              "cut": "dress",
+              "hair": "hair_long",
+              "fine": true,
+              "trade": "healer"
+            },
+            "for": [
+              "summer",
+              "clear"
+            ],
+            "at": [
+              -0.32,
+              0
+            ],
+            "turn": 166
+          },
+          {
+            "who": {
+              "era": "renaissance",
+              "with": "none",
+              "pose": "stand",
+              "size": "elder",
+              "skin": 1,
+              "top": "green",
+              "family": "orange",
+              "cut": "robe",
+              "hair": "hair_ring",
+              "beard": true,
+              "fine": true,
+              "trade": "scholar",
+              "wears": []
+            },
+            "for": [
+              "summer",
+              "clear"
+            ],
+            "at": [
+              0.32,
+              0
+            ],
+            "turn": 166
+          },
+          {
+            "who": {
+              "era": "renaissance",
+              "with": "none",
+              "pose": "stand",
+              "skin": 5,
+              "hair_colour": "hair_4",
+              "top": "green",
+              "family": "lamplight",
+              "cut": "tunic",
+              "hair": "hair_long",
+              "fine": true,
+              "half_cape": true,
+              "trade": "woodcutter"
+            },
+            "for": [
+              "summer",
+              "clear"
+            ],
+            "at": [
+              0.96,
+              0
+            ],
+            "turn": 166
+          }
+        ],
+        12.0
+      ],
+      [
+        "everyone else",
+        3.0,
+        0.55,
+        [
+          {
+            "who": {
+              "era": "renaissance",
+              "with": "none",
+              "pose": "stand",
+              "skin": 2,
+              "hair_colour": "hair_1",
+              "top": "clay",
+              "family": "green",
+              "cut": "tunic",
+              "hair": "hair_short",
+              "trade": "woodcutter"
+            },
+            "for": [
+              "summer",
+              "clear"
+            ],
+            "at": [
+              -0.96,
+              0
+            ],
+            "turn": 14
+          },
+          {
+            "who": {
+              "era": "renaissance",
+              "with": "none",
+              "pose": "stand",
+              "skin": 3,
+              "hair_colour": "hair_3",
+              "top": "clothes_cool",
+              "family": "clothes_warm",
+              "cut": "dress",
+              "hair": "hair_bun",
+              "trade": "toolmaker",
+              "wears": []
+            },
+            "for": [
+              "summer",
+              "clear"
+            ],
+            "at": [
+              -0.32,
+              0
+            ],
+            "turn": 14
+          },
+          {
+            "who": {
+              "era": "renaissance",
+              "with": "none",
+              "pose": "stand",
+              "skin": 1,
+              "hair_colour": "hair_2",
+              "top": "path",
+              "family": "clothes_cool",
+              "cut": "tunic",
+              "hair": "hair_short",
+              "beard": true,
+              "trade": "farmer"
+            },
+            "for": [
+              "summer",
+              "clear"
+            ],
+            "at": [
+              0.32,
+              0
+            ],
+            "turn": 14
+          },
+          {
+            "who": {
+              "era": "renaissance",
+              "with": "none",
+              "pose": "stand",
+              "skin": 5,
+              "hair_colour": "hair_4",
+              "top": "green",
+              "family": "orange",
+              "cut": "dress",
+              "hair": "hair_long",
+              "trade": "gatherer"
+            },
+            "for": [
+              "summer",
+              "clear"
+            ],
+            "at": [
+              0.96,
+              0
+            ],
+            "turn": 14
+          }
+        ],
+        12.0
+      ],
+      [
+        "from behind ",
+        3.0,
+        0.55,
+        [
+          {
+            "who": {
+              "era": "renaissance",
+              "with": "none",
+              "pose": "stand",
+              "skin": 2,
+              "hair_colour": "hair_1",
+              "top": "clay",
+              "family": "green",
+              "cut": "tunic",
+              "hair": "hair_short",
+              "trade": "woodcutter"
+            },
+            "for": [
+              "summer",
+              "clear"
+            ],
+            "at": [
+              -0.96,
+              0
+            ],
+            "turn": 166
+          },
+          {
+            "who": {
+              "era": "renaissance",
+              "with": "none",
+              "pose": "stand",
+              "skin": 3,
+              "hair_colour": "hair_3",
+              "top": "clothes_cool",
+              "family": "clothes_warm",
+              "cut": "dress",
+              "hair": "hair_bun",
+              "trade": "toolmaker",
+              "wears": []
+            },
+            "for": [
+              "summer",
+              "clear"
+            ],
+            "at": [
+              -0.32,
+              0
+            ],
+            "turn": 166
+          },
+          {
+            "who": {
+              "era": "renaissance",
+              "with": "none",
+              "pose": "stand",
+              "skin": 1,
+              "hair_colour": "hair_2",
+              "top": "path",
+              "family": "clothes_cool",
+              "cut": "tunic",
+              "hair": "hair_short",
+              "beard": true,
+              "trade": "farmer"
+            },
+            "for": [
+              "summer",
+              "clear"
+            ],
+            "at": [
+              0.32,
+              0
+            ],
+            "turn": 166
+          },
+          {
+            "who": {
+              "era": "renaissance",
+              "with": "none",
+              "pose": "stand",
+              "skin": 5,
+              "hair_colour": "hair_4",
+              "top": "green",
+              "family": "orange",
+              "cut": "dress",
+              "hair": "hair_long",
+              "trade": "gatherer"
+            },
+            "for": [
+              "summer",
+              "clear"
+            ],
+            "at": [
+              0.96,
+              0
+            ],
+            "turn": 166
+          }
+        ],
+        12.0
+      ],
+      [
+        "children",
+        2.2,
+        0.35,
+        [
+          {
+            "who": {
+              "era": "renaissance",
+              "with": "none",
+              "pose": "stand",
+              "skin": 2,
+              "hair_colour": "hair_2",
+              "top": "clothes_cool",
+              "family": "clothes_warm",
+              "cut": "tunic",
+              "hair": "hair_short",
+              "fine": true,
+              "trade": "",
+              "size": "child"
+            },
+            "for": [
+              "summer",
+              "clear"
+            ],
+            "at": [
+              -0.6,
+              0
+            ],
+            "turn": 14
+          },
+          {
+            "who": {
+              "era": "renaissance",
+              "with": "none",
+              "pose": "stand",
+              "skin": 4,
+              "hair_colour": "hair_4",
+              "top": "clothes_warm",
+              "family": "lamplight",
+              "cut": "dress",
+              "hair": "hair_braids",
+              "fine": true,
+              "trade": "healer",
+              "size": "child",
+              "hat": "cap"
+            },
+            "for": [
+              "summer",
+              "clear"
+            ],
+            "at": [
+              -0.2,
+              0
+            ],
+            "turn": 14
+          },
+          {
+            "who": {
+              "era": "renaissance",
+              "with": "none",
+              "pose": "stand",
+              "skin": 3,
+              "hair_colour": "hair_3",
+              "top": "clothes_cool",
+              "family": "clothes_warm",
+              "cut": "dress",
+              "hair": "hair_bun",
+              "trade": "",
+              "wears": [],
+              "size": "small_child"
+            },
+            "for": [
+              "summer",
+              "clear"
+            ],
+            "at": [
+              0.2,
+              0
+            ],
+            "turn": 14
+          },
+          {
+            "who": {
+              "era": "renaissance",
+              "with": "none",
+              "pose": "stand",
+              "skin": 4,
+              "hair_colour": "hair_4",
+              "top": "clothes_warm",
+              "family": "lamplight",
+              "cut": "dress",
+              "hair": "hair_short",
+              "fine": true,
+              "trade": "",
+              "size": "small_child"
+            },
+            "for": [
+              "summer",
+              "clear"
+            ],
+            "at": [
+              0.6,
+              0
+            ],
+            "turn": 14
+          }
+        ],
+        12.0
+      ],
+      [
+        "at work",
+        3.0,
+        0.55,
+        [
+          {
+            "who": {
+              "era": "renaissance",
+              "with": "tool",
+              "pose": "stand",
+              "skin": 2,
+              "hair_colour": "hair_2",
+              "top": "clothes_cool",
+              "family": "clothes_warm",
+              "cut": "tunic",
+              "hair": "hair_short",
+              "fine": true,
+              "trade": "builder"
+            },
+            "for": [
+              "summer",
+              "clear"
+            ],
+            "at": [
+              -0.96,
+              0
+            ],
+            "turn": 14
+          },
+          {
+            "who": {
+              "era": "renaissance",
+              "with": "tool",
+              "pose": "hold",
+              "skin": 2,
+              "hair_colour": "hair_1",
+              "top": "clay",
+              "family": "green",
+              "cut": "tunic",
+              "hair": "hair_short",
+              "trade": "woodcutter"
+            },
+            "for": [
+              "summer",
+              "clear"
+            ],
+            "at": [
+              -0.32,
+              0
+            ],
+            "turn": 14
+          },
+          {
+            "who": {
+              "era": "renaissance",
+              "with": "load",
+              "pose": "hold",
+              "skin": 4,
+              "hair_colour": "hair_4",
+              "top": "clothes_warm",
+              "family": "lamplight",
+              "cut": "dress",
+              "hair": "hair_long",
+              "fine": true,
+              "trade": "baker"
+            },
+            "for": [
+              "summer",
+              "clear"
+            ],
+            "at": [
+              0.32,
+              0
+            ],
+            "turn": 14
+          },
+          {
+            "who": {
+              "era": "renaissance",
+              "with": "tool",
+              "pose": "hold",
+              "skin": 1,
+              "hair_colour": "hair_2",
+              "top": "path",
+              "family": "clothes_cool",
+              "cut": "tunic",
+              "hair": "hair_short",
+              "beard": true,
+              "trade": "farmer"
+            },
+            "for": [
+              "summer",
+              "clear"
+            ],
+            "at": [
+              0.96,
+              0
+            ],
+            "turn": 14
+          }
+        ],
+        12.0
+      ],
+      [
+        "in winter",
+        3.0,
+        0.55,
+        [
+          {
+            "who": {
+              "era": "renaissance",
+              "with": "none",
+              "pose": "stand",
+              "skin": 2,
+              "hair_colour": "hair_2",
+              "top": "clothes_cool",
+              "family": "clothes_warm",
+              "cut": "tunic",
+              "hair": "hair_short",
+              "fine": true,
+              "trade": "builder"
+            },
+            "for": [
+              "winter",
+              "clear"
+            ],
+            "at": [
+              -0.96,
+              0
+            ],
+            "turn": 14
+          },
+          {
+            "who": {
+              "era": "renaissance",
+              "with": "none",
+              "pose": "stand",
+              "skin": 4,
+              "hair_colour": "hair_4",
+              "top": "clothes_warm",
+              "family": "lamplight",
+              "cut": "dress",
+              "hair": "hair_long",
+              "fine": true,
+              "trade": "healer"
+            },
+            "for": [
+              "winter",
+              "clear"
+            ],
+            "at": [
+              -0.32,
+              0
+            ],
+            "turn": 14
+          },
+          {
+            "who": {
+              "era": "renaissance",
+              "with": "none",
+              "pose": "stand",
+              "size": "elder",
+              "skin": 1,
+              "top": "green",
+              "family": "orange",
+              "cut": "robe",
+              "hair": "hair_ring",
+              "beard": true,
+              "fine": true,
+              "trade": "scholar",
+              "wears": []
+            },
+            "for": [
+              "winter",
+              "clear"
+            ],
+            "at": [
+              0.32,
+              0
+            ],
+            "turn": 14
+          },
+          {
+            "who": {
+              "era": "renaissance",
+              "with": "none",
+              "pose": "stand",
+              "skin": 5,
+              "hair_colour": "hair_4",
+              "top": "green",
+              "family": "lamplight",
+              "cut": "tunic",
+              "hair": "hair_long",
+              "fine": true,
+              "half_cape": true,
+              "trade": "woodcutter"
+            },
+            "for": [
+              "winter",
+              "clear"
+            ],
+            "at": [
+              0.96,
+              0
+            ],
+            "turn": 14
+          }
+        ],
+        12.0
+      ],
+      [
+        "farther away",
+        3.0,
+        0.55,
+        [
+          {
+            "who": {
+              "era": "renaissance",
+              "with": "none",
+              "pose": "stand",
+              "skin": 2,
+              "hair_colour": "hair_2",
+              "top": "clothes_cool",
+              "family": "clothes_warm",
+              "cut": "tunic",
+              "hair": "hair_short",
+              "fine": true,
+              "trade": "builder"
+            },
+            "for": [
+              "summer",
+              "clear"
+            ],
+            "at": [
+              -0.96,
+              0
+            ],
+            "turn": 14
+          },
+          {
+            "who": {
+              "era": "renaissance",
+              "with": "none",
+              "pose": "stand",
+              "skin": 4,
+              "hair_colour": "hair_4",
+              "top": "clothes_warm",
+              "family": "lamplight",
+              "cut": "dress",
+              "hair": "hair_long",
+              "fine": true,
+              "trade": "healer"
+            },
+            "for": [
+              "summer",
+              "clear"
+            ],
+            "at": [
+              -0.32,
+              0
+            ],
+            "turn": 14
+          },
+          {
+            "who": {
+              "era": "renaissance",
+              "with": "none",
+              "pose": "stand",
+              "skin": 1,
+              "hair_colour": "hair_2",
+              "top": "path",
+              "family": "clothes_cool",
+              "cut": "tunic",
+              "hair": "hair_short",
+              "beard": true,
+              "trade": "farmer"
+            },
+            "for": [
+              "summer",
+              "clear"
+            ],
+            "at": [
+              0.32,
+              0
+            ],
+            "turn": 14
+          },
+          {
+            "who": {
+              "era": "renaissance",
+              "with": "none",
+              "pose": "stand",
+              "skin": 5,
+              "hair_colour": "hair_4",
+              "top": "green",
+              "family": "orange",
+              "cut": "dress",
+              "hair": "hair_long",
+              "trade": "gatherer"
+            },
+            "for": [
+              "summer",
+              "clear"
+            ],
+            "at": [
+              0.96,
+              0
+            ],
+            "turn": 14
+          }
+        ],
+        12.0,
+        1
+      ]
+    ]
+  ]
+}

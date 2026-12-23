@@ -52,7 +52,7 @@ godot --path art/look_test res://windows.tscn -- --shots           # shots/windo
 godot --path art/look_test res://photo_show.tscn                   # shots/sheet_photos.jpg
 ```
 
-The sheets are `buildings`, `houses`, `land`, `places`, `worn_well`, `cloak`, `town`, `gather`, `dig`, `memory`, `people`,
+The sheets are `buildings`, `houses`, `land`, `places`, `worn_well`, `cloak`, `town`, `finery`, `gather`, `dig`, `memory`, `people`,
 `people_any`, `people_at_work`, `moves`, `more_moves`, `walks`, `gestures`, `pairs`, `animals`,
 `animal_moves`, `ages`, `stores`, `scaffold`, `fire`, `weather`, `weather_trades`, `big_days`, `gifts`,
 `blessings`, `shore`, `ground` and `items`.
@@ -709,7 +709,17 @@ blender --background --factory-startup --python models/town.py -- models
 godot --path sim -s "$PWD/tests/sim/village_show.gd" -- --half-new   # from the repo's root
 ```
 
-`ideas/renaissance.py` still holds the first idea of the clothes.
+**The clothes** (`models/finery.py`) are parts on the same bodies, so everybody can still do everything.
+Give somebody an `era`, and `dressed()` in `people.gd` does the rest by the `eras` table in `people.json`:
+
+```gdscript
+{"trade": "farmer", "era": "renaissance"}                                    # a jerkin, or a bodice and skirt
+{"trade": "farmer", "era": "renaissance", "fine": true}                      # for those who are well off
+{"trade": "farmer", "era": "renaissance", "fine": true, "half_cape": true}   # a cape in place of the stripes
+```
+
+Fine clothes take the place of the apron and the hat of a trade, and what people hold still shows it. In
+winter and in the rain the ruff and the cape stay at home. `shots/sheet_finery.jpg` shows them all.
 
 ## Made with
 

@@ -57,6 +57,8 @@ class Villager:
 	var beside := {}  # who matters most to them of those near: {id, how}, or {} (#532)
 	var mourns := false
 	var feels := ""  # `trust` or `fear` of the god, when it's a lot
+	## Family ids, a patch for each generation that had the cloak they wear today. Empty without.
+	var cloak: Array = []
 	var is_inside := false
 	var looks := {}  # as in world_static
 
@@ -82,6 +84,7 @@ var powers: Array = []  # what the god can do, as in world_static. Older sims ha
 var blessed := {}  # ids of fields and building sites that are blessed right now -> true
 var dreaming: Array = []  # who dreams what the god sent them right now
 var has_omen := false
+var is_festival := false
 ## As in a snapshot, or {} on any other day.
 var lantern_boats := {}
 var wedding := {}
@@ -148,6 +151,8 @@ var hills := Hills.new()
 var worn := Worn.new()
 var graves: Array = []  # as in the `graves` message
 var history: Array = []  # what the village keeps for good, oldest first
+## Whether all of it is there. A long history comes in parts.
+var is_history_whole := false
 var news: Array = []  # the daily news of the last days, oldest first
 
 ## What happened while this viewer was away, until it's closed. "" without any.
@@ -189,6 +194,7 @@ func apply(type: String, body: Dictionary, message_tick: int) -> void:
 			worn.clear()
 			graves = []
 			history = []
+			is_history_whole = false
 			news = []
 			recap = ""
 		"world_static":
@@ -212,7 +218,11 @@ func apply(type: String, body: Dictionary, message_tick: int) -> void:
 		"graves":
 			graves = body["graves"]
 		"history":
-			history.append_array(body["entries"])
+			# Older parts of a long one come after the newest.
+			var older: bool = body.get("older", false)
+			history = body["entries"] + history if older else history + body["entries"]
+			if older or history.size() == body["entries"].size():
+				is_history_whole = not body.get("more", false)
 		"news":
 			news.append_array(body["entries"])
 		"recap":
@@ -443,6 +453,7 @@ func _apply_snapshot(body: Dictionary, message_tick: int) -> void:
 		villager.health = _word(entry, "health")
 		villager.punished = int(entry.get("punished", 0))
 		villager.is_inside = entry.get("inside", false)
+		villager.cloak = entry.get("cloak", {}).get("patches", [])
 		villager.beside = entry.get("beside", {})
 		villager.mourns = entry.get("mourns", false)
 		villager.feels = _word(entry, "feels")
@@ -456,6 +467,7 @@ func _apply_snapshot(body: Dictionary, message_tick: int) -> void:
 	gifts = body.get("gifts", [])
 	dreaming = body.get("dreaming", [])
 	has_omen = "omen" in body
+	is_festival = "festival" in body
 	lantern_boats = body.get("lantern_boats", {})
 	wedding = body.get("wedding", {})
 	funeral = body.get("funeral", {})

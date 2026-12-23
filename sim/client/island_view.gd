@@ -4,6 +4,7 @@ extends Node3D
 ## placeholders until there's a model.
 
 const Alive := preload("res://client/alive.gd")
+const Bench := preload("res://client/bench.gd")
 const BigDays := preload("res://client/big_days.gd")
 const Crowd := preload("res://client/crowd.gd")
 const Daylight := preload("res://client/daylight.gd")
@@ -15,6 +16,7 @@ const Growing := preload("res://client/look/growing.gd")
 const Hills := preload("res://client/hills.gd")
 const ModelLibrary := preload("res://client/model_library.gd")
 const Names := preload("res://client/names.gd")
+const OldWell := preload("res://client/old_well.gd")
 const People := preload("res://client/people.gd")
 const PlacedModel := preload("res://client/placed_model.gd")
 const Plants := preload("res://client/plants.gd")
@@ -77,6 +79,8 @@ var bodies: Dictionary[String, Node3D]:
 
 ## For the god's powers: what he points at, and what he gave.
 var aim := PowerAim.new()
+## Nobody has a name over their head in a picture.
+var is_being_photographed := false
 var gifts := Gifts.new()
 
 var viewpoint: Viewpoint
@@ -94,6 +98,8 @@ var _camera := FlyCamera.new()
 var _library := ModelLibrary.new()
 var _ground: MeshInstance3D
 var _shipwreck := Shipwreck.new()
+var _bench := Bench.new()
+var _old_well := OldWell.new()
 var _stars := Stars.new()
 var _square: Node3D  # what stands around the well
 var _square_layout := []
@@ -187,14 +193,20 @@ func _process(delta: float) -> void:
 	_camera.stay_inside()
 	_plants.follow(_camera)
 	fit_shadows(_daylight.sun(), _camera.position.y)
+	_old_well.go(_model, place_shapes, _library)
 	_big_days.go(_model, _crowd, place_shapes)
 	_make_room_for_a_feast()
+	_bench.go(_model, _crowd, _square)
 	_crowd.draw(delta, _camera, place_shapes.merged(project_shapes), _model.graves)
 	_alive.puddles = _daylight.puddles
 	_alive.go(delta, _model, _daylight.look, _crowd.seen_at(), _crowd.sizes())
 	if is_inside_tree():
 		var is_on_panel := get_viewport().gui_get_hovered_control() != null
-		var mouse := Vector2.INF if is_on_panel else get_viewport().get_mouse_position()
+		var mouse := (
+			Vector2.INF
+			if is_on_panel or is_being_photographed
+			else get_viewport().get_mouse_position()
+		)
 		show_names(mouse)
 		gifts.show_names(mouse, _camera)
 		_stars.go(_model, _camera, mouse if _is_sky_at(mouse) else Vector2.INF)
@@ -430,13 +442,28 @@ func show_names(mouse: Vector2) -> void:
 	var is_free := is_over_world and villager.is_empty() and grave.is_empty()
 	var place := place_at(mouse) if is_free else ""
 	if villager.is_empty() and grave.is_empty() and place.is_empty():
-		villager = _model.selected if _can_be_seen(_model.selected) else ""
+		var is_shown := _can_be_seen(_model.selected) and not is_being_photographed
+		villager = _model.selected if is_shown else ""
 	for shapes: Dictionary in [place_shapes, project_shapes]:
 		for id: String in shapes:
 			shapes[id].get_child(0).visible = id == place
+	_read_the_well(place, mouse)
 	show_grave_text(grave)
 	for id in bodies:
 		bodies[id].get_child(0).visible = id == villager
+
+
+## With the mouse on one of the signs, its name says who that was.
+func _read_the_well(place: String, mouse: Vector2) -> void:
+	var well := _old_well.shape()
+	if well == null or place.is_empty() or place_shapes.get(place) != well:
+		return
+	var from := _camera.project_ray_origin(mouse)
+	var words := _old_well.sign_on_line(from, _camera.project_ray_normal(mouse))
+	var label: Label3D = well.get_child(0)
+	var text := Names.capital(words if not words.is_empty() else _drawn_places[place]["label"])
+	if label.text != text:  # setting it draws the text again
+		label.text = text
 
 
 ## Whether he points at the sky at night, where the stars are: over the hills, and past every
