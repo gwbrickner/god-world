@@ -62,19 +62,23 @@ func _so_far(whole: int, minutes: int) -> int:
 	return roundi(whole * minutes / float(_takes()))
 
 
-## Raises the land around a spot, or lowers it with `way` -1. Returns false if nothing there can
-## change.
-func shape(at: Vector2, way: int, world: RefCounted) -> bool:
+## Raises the land around a spot, or lowers it with `way` -1. Returns how much of it can change,
+## from 0 to 1 for all of it.
+func shape(at: Vector2, way: int, world: RefCounted) -> float:
 	if not world.ground.is_made():
-		return false
+		return 0.0
 	var coming := _still_to_come()
 	var cells := {}
+	var asked := 0.0
+	var changed := 0.0
 	for cell: int in Ground.cells_within(at, _rules["radius"]):
 		var change := _change(cell, at, way, coming.get(cell, 0), world)
+		asked += _rules["raise_by"] * _towards_the_edge(cell, at)
+		changed += absi(change)
 		if change != 0:
 			cells[cell] = change
 	if cells.is_empty():
-		return false
+		return 0.0
 	var filled: Array[int] = []
 	for cell: int in cells:
 		world.ground.trodden[cell] = 0
@@ -83,7 +87,18 @@ func shape(at: Vector2, way: int, world: RefCounted) -> bool:
 	if not filled.is_empty():
 		set_stream(filled, false, world)
 	_growing.append({"cells": cells, "minutes": 0})
-	return true
+	return clampf(changed / asked, 0.0, 1.0)
+
+
+## A building began here, on land that was levelled for it. A hill that's still growing goes no
+## further under it, and slopes down to it.
+func keep_flat(at: Vector2, radius: float) -> void:
+	var around := Ground.cells_within(at, radius + SLOPE)
+	for one in _growing:
+		for cell in around:
+			if cell in one["cells"]:
+				var beyond := Ground.spot_of(cell).distance_to(at) - radius
+				one["cells"][cell] = roundi(one["cells"][cell] * smoothstep(0.0, SLOPE, beyond))
 
 
 ## A stream from a spot to the sea, one cell wide and always downhill: where the land is in the way,
@@ -209,13 +224,18 @@ func _change(cell: int, at: Vector2, way: int, coming: int, world: RefCounted) -
 	var spot := Ground.spot_of(cell)
 	if spot.length() >= world.island_radius:
 		return 0  # the sea
-	var share := 1.0 - smoothstep(0.0, _rules["radius"], spot.distance_to(at))
+	var share := _towards_the_edge(cell, at)
 	share *= smoothstep(0.0, SLOPE, _room_around(spot, world))
 	var height: int = world.ground.heights[cell] + coming
 	var wanted := roundi(_rules["raise_by"] * share)
 	if way > 0:
 		return clampi(int(_rules["highest"]) - height, 0, wanted)
 	return -clampi(height - int(_rules["lowest"]), 0, wanted)
+
+
+## 1 in the middle and 0 at the edge.
+func _towards_the_edge(cell: int, at: Vector2) -> float:
+	return 1.0 - smoothstep(0.0, _rules["radius"], Ground.spot_of(cell).distance_to(at))
 
 
 ## How far a spot is from everything that has to stay as it is, in metres.
@@ -261,6 +281,9 @@ static func _has_room(at: Vector2, radius: float, world: RefCounted) -> bool:
 		return false
 	if has_stream(at, radius, world):
 		return false
+	for gift: Dictionary in world.powers.gifts:  # nobody could reach it in there
+		if at.distance_to(Vector2(gift["x"], gift["z"])) < radius + WAY_AROUND:
+			return false
 	return world.entities_of("place").all(
 		func(place: Place) -> bool:
 			return at.distance_to(place.position) >= place.radius + radius + WAY_AROUND

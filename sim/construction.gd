@@ -139,6 +139,7 @@ static func begin(id: String, site: Vector2, world: RefCounted) -> Place:
 		)
 	)
 	world.ground.level(site, place.radius)
+	world.terraform.keep_flat(site, place.radius)
 	for villager: Villager in world.entities_of("villager"):
 		villager.make_way(world)
 	return place
