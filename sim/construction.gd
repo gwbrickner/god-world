@@ -403,6 +403,7 @@ static func _build(villager: Villager, site: Place, world: RefCounted) -> bool:
 		return false
 	var is_first := _is_first(site, world)
 	site.finish(kind(site.building)["place"])
+	site.since = world.tick
 	var what: String = "first %s" % kind(site.building)["label"] if is_first else site.label
 	var line := "The %s was finished" % what
 	world.happenings.tell("first" if is_first else "built", line, [], world, {"where": site.id})

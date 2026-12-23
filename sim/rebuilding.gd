@@ -116,6 +116,7 @@ static func finish(house: Place, world: RefCounted) -> void:
 	var footprint: Dictionary = Construction.kind(house.building)["footprint"]
 	house.w = footprint["w"]
 	house.d = footprint["d"]
+	house.since = world.tick
 	house.rebuild = {}
 	var line := "%s finished their home, with tiles and glass" % _who(house, world)
 	world.happenings.tell("rebuilt", line, _ids(house, world), world, {"where": house.id})
