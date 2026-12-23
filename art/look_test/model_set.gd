@@ -13,6 +13,7 @@ const SWAY := {
 	"grass": 0.9,
 	"tall_grass": 0.6,
 	"dune_grass": 0.8,
+	"reeds": 0.45,
 	"daisy": 0.6,
 	"poppy": 0.6,
 	"buttercup": 0.6,

@@ -3,6 +3,9 @@ extends RefCounted
 ## client where each one stands (the command sections of both contracts). Only
 ## confirmed orders change the world, through orders.gd.
 
+## One is over: "carried_out", "failed" or "cancelled". `re` is as in command_given.
+signal finished(re: String, status: String)
+
 const BrainLink := preload("res://brain_link.gd")
 const ClientServer := preload("res://client_server.gd")
 const OrderReport := preload("res://order_report.gd")
@@ -158,7 +161,9 @@ func _is_waiting_as(id: String, status: String, message_type: String) -> bool:
 
 func _finish(id: String, status: String, detail := "", more := {}) -> void:
 	_tell(id, status, more if detail.is_empty() else more.merged({"detail": detail}))
+	var re := _open[id].re
 	_open.erase(id)
+	finished.emit(re, status)
 
 
 func _tell(id: String, status: String, more := {}) -> void:

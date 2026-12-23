@@ -10,6 +10,8 @@ const Farming := preload("res://farming.gd")
 const Items := preload("res://items.gd")
 const Place := preload("res://place.gd")
 
+const WOOD := "wood"
+
 var is_on := true
 
 var _rules: Dictionary
@@ -37,8 +39,9 @@ func regrowth(place: Place) -> float:
 	return lerpf(_rules["slowest"], 1.0, clampf(_share(place) / _rules["full_rate_from"], 0.0, 1.0))
 
 
-## These places without the ones that need to grow back. If that's all there are, food waits
-## until the village would go hungry without it, and for anything else they take it anyway.
+## These places without the ones that need to grow back. If that's all there are, food waits until
+## the village would go hungry without it, and wood until it's cold and there's none for the fires.
+## Building waits for the trees. Reed they take anyway.
 func leave_alone(places: Array, world: RefCounted) -> Array:
 	var others := places.filter(
 		func(place: Place) -> bool:
@@ -46,11 +49,13 @@ func leave_alone(places: Array, world: RefCounted) -> Array:
 	)
 	if not others.is_empty() or places.is_empty():
 		return others
-	var is_food: bool = places[0].resource["item"] in Items.foods()
+	var item: String = places[0].resource["item"]
+	if item == WOOD:
+		return places if world.cold.needs_wood_now(world) else []
 	var is_hungry: bool = (
 		world.routine == null or Farming.days_of_food(world) < _rules["hungry_days"]
 	)
-	return places if is_hungry or not is_food else []
+	return places if is_hungry or item not in Items.foods() else []
 
 
 ## Once a game day, at midnight, before anything grows back.

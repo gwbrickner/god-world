@@ -62,14 +62,22 @@ static func _mouths(world: RefCounted) -> int:
 	return world.entities_of("villager").size() + world.births.on_the_way.size()
 
 
-## Whether last year's food wouldn't do for one more, however much is in store right now.
+## Whether last year's food wouldn't do for one more, and there isn't enough in store to make up for
+## it.
 func is_short(world: RefCounted) -> bool:
-	return is_known() and feeds(world) <= _mouths(world)
+	return is_known() and feeds(world) <= _mouths(world) and not has_plenty(world)
+
+
+## More in store than they eat in a year. Then nobody waits with anything because of food.
+func has_plenty(world: RefCounted) -> bool:
+	return world.farming.days_of_food(world) >= _rules["enough_days"]
 
 
 ## Whether there's food for so many more. If not, the village says so, once a season.
 func has_room_for(more: int, world: RefCounted) -> bool:
 	if world.routine == null or not is_known() or feeds(world) >= _mouths(world) + more:
+		return true
+	if has_plenty(world):
 		return true
 	var season: int = world.calendar.days_elapsed(world.tick) / (DAYS / 4)
 	if season != _told_season:
@@ -89,6 +97,16 @@ func fields_needed(world: RefCounted) -> int:
 	var crop: float = Items.food(Items.foods()[0])
 	var harvest: float = world.farming.usual_harvest() * world.techs.farming_harvest()
 	return maxi(ceili(wanted / (harvest * _rules["average_summer"] * crop)), 0)
+
+
+## How many fields they plant this spring: about as many as they need, every year. With full
+## stores it's half of them, and never none. A spring without planting brings a year without a
+## harvest, and after it one in which they plant everything at once.
+func fields_to_plant(world: RefCounted) -> int:
+	if not is_known():
+		return world.farming.fields(world).size()
+	var needed := maxi(fields_needed(world), 1)
+	return ceili(needed / 2.0) if has_plenty(world) else needed
 
 
 func save_state(world: RefCounted) -> Dictionary:

@@ -98,7 +98,8 @@ func step(world: RefCounted) -> void:
 		_plan_day(villager, world)
 	_event = _event_now(world)
 	for villager: Villager in villagers:
-		_choose(villager, villagers, world)
+		if not villager.is_listening:  # to the god, and everything else waits
+			_choose(villager, villagers, world)
 	work.trades.step(world)
 
 
@@ -484,7 +485,7 @@ func _seek_company(villager: Villager, villagers: Array, world: RefCounted) -> v
 ## What comes before anything they planned: gifts from the god, water, a
 ## festival, then what the sea left on the beach.
 static func _has_something_on(villager: Villager, world: RefCounted) -> bool:
-	return [world.powers, world.water, world.eras, world.tide].any(
+	return [world.powers, world.water, world.eras, world.planting, world.tide].any(
 		func(what: RefCounted) -> bool: return what.spend(villager, world)
 	)
 

@@ -55,6 +55,30 @@ func test_the_need_is_who_could_marry_nobody() -> void:
 	assert_eq(_boats.need(_world), 1.0, "not brother and sister")
 
 
+func test_a_village_without_a_couple_needs_people_most() -> void:
+	_world.entities["elsie"].age = 17.0  # so that she and Jory could marry one day
+	assert_eq(_boats.need(_world), 0.0)
+	for id: String in ["ana", "hanne", "mira", "tom", "lise", "oskar"]:
+		_world.entities[id].age = 65.0  # too old for children
+	assert_eq(_boats.need(_world), 1.0)
+	_world.entities.erase("jory")
+	_world.entities.erase("elsie")
+	assert_eq(_boats.need(_world), 1.0, "also when nobody is single")
+	_boats._land(3, _world)
+	assert_eq(_new_ones().size(), 2, "two, who could marry each other")
+
+
+func test_who_comes_is_of_an_age_that_fits() -> void:
+	_world.entities["jory"].age = 40.0  # nobody under 25 could marry them
+	for i in 5:
+		_make_world()
+		_world.world_id = "luck %d" % i
+		_world.entities["jory"].age = 40.0
+		_boats._land(3, _world)
+		assert_between(_new_ones()[0].age, 25.0, 30.0)
+		assert_true(_world.courting.could_marry(_new_ones()[0], _world.entities["jory"], _world))
+
+
 func test_a_boat_brings_one_or_two_strangers_who_stay() -> void:
 	_boats._land(3, _world)
 	var new := _new_ones()

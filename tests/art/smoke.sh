@@ -48,4 +48,6 @@ run "movements" res://moves.tscn --quit-after 5
 grep -q 'moves: ready' "$LOG" || fail "ready marker missing in the movements"
 run "small life" res://life.tscn --quit-after 5
 grep -q 'life: ready' "$LOG" || fail "ready marker missing in the small life"
+run "streams and floods" res://inland.tscn --quit-after 5
+grep -q 'inland: ready' "$LOG" || fail "ready marker missing in the streams and floods"
 echo "LOOK TEST OK"

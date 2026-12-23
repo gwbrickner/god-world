@@ -377,6 +377,8 @@ func _show(now: Dictionary) -> void:
 
 	var day: Color = (now["light_sun"] as Color) * now["sun"] + above * now["shade"] * 0.5
 	RenderingServer.global_shader_parameter_set("day_light", day)
+	# What still water mirrors: the sky high up.
+	RenderingServer.global_shader_parameter_set("sky_light", now.get("sky_top", top))
 	RenderingServer.global_shader_parameter_set("snow_cover", now["snow"])
 	RenderingServer.global_shader_parameter_set("snow_color", _constant.color("snow"))
 	# The rain's grey and the hour's own colour, as one tint over everything.

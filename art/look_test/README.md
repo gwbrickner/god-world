@@ -124,13 +124,17 @@ With 30 different houses, an earlier version of this village took the same time.
 | `small_life.gd` | Butterflies, bees, fireflies and jumping fish, and which small life is out at what season, hour and weather |
 | `flock.gd` | Small birds that hop, peck, and fly to another place when somebody comes near |
 | `water.gd`, `shaders/water.gdshader` | The sea of the game: waves, foam, glitter, and rings around posts |
+| `streams.gd` | Makes smooth streams of the cells the sim sends, and digs their beds |
+| `stream_water.gd`, `shaders/stream.gdshader` | The water in them, with a spring, stones and reeds |
+| `flood_water.gd`, `shaders/flood.gdshader` | Still brown water over low land, that rises and falls |
+| `inland_show.gd` | Two streams and a flood on a small island, and their check |
 | `footprints.gd` | Prints in snow, mud and sand that fill up again |
 | `shaders/traces.gdshaderinc` | Puddles, for the shader of any ground |
 | `life_show.gd` | All of these in one scene, and their check |
 | `weather_fall.gd` | Rain, snow, petals and falling leaves |
 | `scatter.gd` | Where the grass, flowers, bushes and stones go |
 | `shapes.gd` | The ground's shape |
-| `models/` | The models: a `.py` script makes each `.glb`, from the parts in `kit.py`. `shell.py` has walls, roofs, doors and windows for every building. `house.py`, `works.py` (store, workshop, bakery, rack), `land.py` (field, pen, building site, scaffolding) and `places.py` (well, graves, monument) use them. `age.py` makes what the years do to a house, and `stocks.py` what a store has piled up around it. `nature.py` makes the places where people gather, `shore.py` the wreck, the boat and crates, `animals.py` the animals, and `items.py` small things. `life.py` makes the butterfly, the sparrow, the bee and the fish that jumps, which are drawn many at once too. `cover.py` and `meadow.py` make what grows and lies on the ground, each one small mesh that the game draws many times. `people.py` makes the villagers |
+| `models/` | The models: a `.py` script makes each `.glb`, from the parts in `kit.py`. `shell.py` has walls, roofs, doors and windows for every building. `house.py`, `works.py` (store, workshop, bakery, rack), `land.py` (field, pen, building site, scaffolding) and `places.py` (well, graves, monument) use them. `age.py` makes what the years do to a house, and `stocks.py` what a store has piled up around it. `nature.py` makes the places where people gather, `shore.py` the wreck, the boat and crates, `animals.py` the animals, and `items.py` small things. `life.py` makes the butterfly, the sparrow, the bee and the fish that jumps, which are drawn many at once too. `cover.py` and `meadow.py` make what grows and lies on the ground, and `brook.py` what stands beside a stream, each one small mesh that the game draws many times. `people.py` makes the villagers |
 | `models/models.json` | What each model is, for the check |
 | `shaders/` | The painted feel (`paint.gdshaderinc`), shared by the models and the ground, the sky, and the beach and the sea |
 | `shots/` | The latest pictures |
@@ -281,6 +285,34 @@ of its script. In short:
   afterwards.
 - **Prints** need somebody's place now and then, and how soft it is there: 1 in snow and mud.
 
+## Streams and floods
+
+`godot --path art/look_test res://inland.tscn` shows both: F for the flood, B for a new stream, N for the
+next hour, W for winter. Without a window it checks them.
+
+```gdscript
+var streams := Streams.new(cells, 2.0, height_at, island_radius)   # the cells' middles, in any order
+height = streams.dug(Vector2(x, z), height)                        # for every point of the ground
+if streams.off(Vector2(x, z)) < 0.6: ...                           # nothing grows or stands here
+
+var water := StreamWater.new(_palette, _models)
+water.show_streams(streams, dug_height_at)
+water.run()                                                        # only for a new one: it comes down its bed
+
+var flood := FloodWater.new(_palette, _models)
+flood.show_flood(cells, 2.0, height_at, at_once)                   # no cells when it's over
+flood.pass_time(minutes, delta)                                    # with every frame
+```
+
+- **A stream** is about 1.1 m wide at its spring and 1.9 m at the sea. It never runs uphill, wanders a
+  little inside its cells, and a second one flows into it. The steeper it is, the whiter it gets.
+- **Its bed is part of the ground.** Whoever stands on the dug ground wades, without anything else to do.
+- **A flood** follows the land, a hand or two deep, so that the smallest children can wade and the tips of
+  the grass look out. It takes 3 hours of the game to rise and 5 to fall, and at least 4 seconds.
+- `at_once` is for somebody who has only just come: the flood is already there.
+- Both need `recolor()` when the season changes. `StreamWater.shine()` gets the same brightness as the sea.
+- What still water mirrors is `sky_light`, one of the shared shader values. `Mood` sets it.
+
 ## Gestures
 
 A gesture is short, plays once on top of what somebody is doing, and then they go on. The words are
@@ -344,7 +376,7 @@ _people.stances.hold(ann, "")   # lets go of it
 - Full hands stay where they are, and arms fold only when somebody stands still. Asleep, nobody looks.
 - Two on a bench sit at the model's own `seat` spots, with `doing: "sit"` and `seat: 0.42`, both
   holding `friend`.
-- **Mouths are off** (`Stances.has_mouths`): the art bible has none, and Graeson decides about it.
+- **A mouth** is only there while they smile (decision 0061). `Stances.has_mouths` turns them off.
 
 `stances.json` is explained at the top of `stances.gd`. The command for the movements checks stances
 too: nothing jumps, heads aren't in each other, the hand lies on the arm, and nothing stays behind.
