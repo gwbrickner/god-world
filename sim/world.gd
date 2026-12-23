@@ -69,6 +69,7 @@ const Households := preload("res://households.gd")
 const PathFinder := preload("res://path_finder.gd")
 const Omens := preload("res://omens.gd")
 const Punishments := preload("res://punishments.gd")
+const Terraform := preload("res://terraform.gd")
 const Powers := preload("res://powers.gd")
 const Mistakes := preload("res://mistakes.gd")
 const Newcomers := preload("res://newcomers.gd")
@@ -174,6 +175,7 @@ var water: Water
 var powers: Powers
 var omens := Omens.new()
 var punishments: Punishments
+var terraform: Terraform
 var favor: Favor
 var food_year: FoodYear
 var tiredness: Tiredness
@@ -258,6 +260,7 @@ func _init(config: Dictionary) -> void:
 	food_year = FoodYear.new(config)
 	day_started.connect(omens.on_day_started)
 	punishments = Punishments.new(config)
+	terraform = Terraform.new(config)
 	order_answered.connect(punishments.on_order_answered)
 	favor = Favor.new(config)
 	happened.connect(favor.on_happened)
@@ -314,6 +317,7 @@ func step() -> void:
 	favor.step(self)
 	omens.step(self)
 	punishments.step(self)
+	terraform.step(self)
 	food_year.step(self)
 	belongings.step(self)
 	debts.step(self)
@@ -480,6 +484,9 @@ func restore(saved: Dictionary) -> String:
 	chronicle.load_history(saved.get("history", []))
 	chronicle.load_news(saved.get("news", []))
 	techs.load_rows(saved.get("techs", []))
+	techs.idea_seasons.clear()
+	for id: String in saved.get("tech_ideas", {}):  # new in #311
+		techs.idea_seasons[id] = int(saved["tech_ideas"][id])
 	eras.load_state(saved.get("eras", {}))  # new in #312
 	farming.load_seed(saved.get("seed", {}))  # new in #318
 	reputation.load_state(saved.get("reputation", {}), self)  # new in #338
@@ -498,6 +505,7 @@ func restore(saved: Dictionary) -> String:
 	water.load_state(saved.get("water", {}))  # new in #350
 	powers.load_state(saved.get("powers", {}))  # new in #326
 	omens.load_state(saved.get("omens", {}))  # new in #329
+	terraform.load_state(saved.get("terraform", {}))  # new in #331
 	favor.load_state(saved.get("favor", {}))  # new in #327
 	food_year.load_state(saved.get("food_year", {}))  # new in #351
 	stores.food_today = food_year.today_from(saved.get("food_year", {}))

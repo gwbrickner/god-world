@@ -29,8 +29,6 @@ const SWAY := {
 	"pennant": 0.35,
 	"paper_lantern": 0.12,
 }
-## Buildings you can look into, and how high their roof starts: below that it stays dry.
-const SNOW_FROM := {"workshop": 1.75, "bakery": 1.75}
 
 ## States of a model that don't show unless somebody asks for them.
 const HIDDEN := {"woodpile": ["low", "half"]}
@@ -64,7 +62,6 @@ func place(parent: Node3D, name: String, at: Vector3, turn := 0.0, size := 1.0) 
 		part.set_instance_shader_parameter("person", 1.0 if name in PEOPLE else 0.0)
 		part.set_instance_shader_parameter("sways", sway(name))
 		part.set_instance_shader_parameter("late", _late(at) if sway(name) > 0.0 else 0.0)
-		part.set_instance_shader_parameter("snow_from", SNOW_FROM.get(name, -9.0))
 		_set_range(part, reach)
 		part.visible = part.name.left(-5) not in HIDDEN.get(name, [])
 	return model

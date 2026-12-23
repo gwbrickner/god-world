@@ -18,5 +18,9 @@
   "effects": {
     "farming_harvest": 1.25
   },
-  "line": "An iron-tipped plough turns heavy soil deep."
+  "line": "An iron-tipped plough turns heavy soil deep.",
+  "words": [
+    "plough",
+    "plow"
+  ]
 }

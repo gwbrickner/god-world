@@ -84,6 +84,12 @@
         ]
       },
       "description": "#329: what else he's asked for before it's used. `text` is needed, `hour` can stay empty. Left out for nothing."
+    },
+    "reach": {
+      "type": "number",
+      "minimum": 0.1,
+      "maximum": 200,
+      "description": "#331: how far around the spot it goes, in metres, for the ring clients show while he points. Only when `needs` is `spot`."
     }
   },
   "oneOf": [

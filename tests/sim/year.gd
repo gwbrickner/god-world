@@ -3,7 +3,7 @@ extends SceneTree
 ## decision 0046). Not a test: it takes minutes. Run it with the hazard on and off.
 ##
 ##   godot --headless --path sim -s <this file> -- <game years> '<changes to the config>'
-##       [<any word, for other luck> [<villagers, 15 without it> [<days of food>]]]
+##       [<any word, for other luck> [<villagers, 15 without it> [<days of food> [<fields>]]]]
 ## With days of food to start with, they also have fields, as if they had been here for a while.
 ##
 ## The last line starts with DATA and has the result as JSON, for infra/phase75_check.py.
@@ -12,7 +12,7 @@ extends SceneTree
 const DAY := 1440
 const DAYS_PER_YEAR := 40
 const DAYS_PER_SEASON := 10
-const PEOPLE_PER_FIELD := 2
+const PEOPLE_PER_FIELD := 2  # unless a number of fields is given
 
 var _at_first := 0
 var _deaths: Dictionary[String, int] = {}
@@ -40,7 +40,8 @@ func _initialize() -> void:
 	var world: RefCounted = village.world
 	_at_first = world.entities_of("villager").size()
 	if args.size() > 4:
-		_stock_up(args[4].to_float(), world)
+		var fields: int = args[5].to_int() if args.size() > 5 else _at_first / PEOPLE_PER_FIELD
+		_stock_up(args[4].to_float(), fields, world)
 	world.died.connect(
 		func(_w: RefCounted, one: Dictionary, _m: Array) -> void: _add(_deaths, one["cause"])
 	)
@@ -178,13 +179,16 @@ static func _animals(world: RefCounted) -> int:
 
 ## As if they had been here for a while: a village doesn't get this big in a day, so it also has
 ## the fields it would have put up by then.
-static func _stock_up(days: float, world: RefCounted) -> void:
+static func _stock_up(days: float, fields: int, world: RefCounted) -> void:
 	var building: GDScript = load("res://construction.gd")
-	var people: int = world.entities_of("villager").size()
-	for i in people / PEOPLE_PER_FIELD:
-		var spot: Vector2 = building.find_site("field", world.entities["food_store"], world)
-		if spot.is_finite():
+	# Only about 15 fit around the store, so the others go near any other place, as villagers do it.
+	for near: RefCounted in [world.entities["food_store"]] + world.entities_of("place"):
+		while world.farming.fields(world).size() < fields:
+			var spot: Vector2 = building.find_site("field", near, world)
+			if not spot.is_finite():
+				break
 			building.begin("field", spot, world).finish(building.kind("field")["place"])
+	assert(world.farming.fields(world).size() == fields, "no room for so many fields")
 	var more := roundi(maxf(days - world.farming.days_of_food(world), 0.0) * _eaten_a_day(world))
 	for counts: Dictionary in [world.entities["food_store"].stock, world.stores.made]:
 		counts["food"] = counts.get("food", 0) + more

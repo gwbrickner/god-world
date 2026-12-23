@@ -28,6 +28,7 @@ Every model picks from these. No other hues. One step lighter or darker is fine 
 | Clothes, cool | `#2F7F93` |
 | Lamplight, lit windows | `#FFD267` |
 | Snow | `#FBFDFE` |
+| Window glass, from the Renaissance on | `#7FAFB8` |
 
 ### People
 
@@ -104,9 +105,9 @@ A tint over the whole scene, on top of any season. It's never a separate set of 
 ## Small life and water
 
 - It's there to make the world feel alive, never to be watched. People always stand out more. If something keeps pulling the eye away from them, it gets smaller, softer or slower, or goes.
-- At most two kinds of small life at once, and about ten animals in view: butterflies and birds by day, fireflies on summer nights, nothing in the rain.
-- Butterflies are bigger than real ones, but always smaller than a villager's head is wide.
-- The sea is one calm blue with thin light lines and a white edge of foam. It has no mirror and no shine like glass.
+- At most two kinds of small life at once, and about ten animals in view: bees in the morning and butterflies later, with birds by day, a fish that jumps early and late, fireflies on summer nights, nothing in the rain.
+- Butterflies and bees are bigger than real ones, but always smaller than a villager's head is wide.
+- The sea is one calm blue with thin light lines and a white edge of foam. The lines are as thin near the camera as a finger, and never blots. It has no mirror and no shine like glass.
 - Rain and feet leave something behind: puddles in the low spots, prints in snow and mud. Both fade slowly.
 
 ## What the god does

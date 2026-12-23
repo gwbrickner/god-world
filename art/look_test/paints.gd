@@ -16,7 +16,7 @@ const FEET := {
 	"grass": ["grass-deep", 0.0, 0.13, 0.45],
 }
 ## Materials with a shader of their own name. All others are "painted".
-const SHADERS: Array[String] = ["leaf", "butterfly", "bird"]
+const SHADERS: Array[String] = ["leaf", "butterfly", "bird", "bee", "fish"]
 const CLAY := Color(0.72, 0.71, 0.70)
 
 var clay := false
@@ -31,7 +31,7 @@ func _init(palette: Palette) -> void:
 
 
 ## The material for a mesh's surface: "paint", or "leaf" for the leaves that can drop. The game
-## asks for "butterfly" and "bird" itself, for what those shaders move.
+## asks for "butterfly", "bird", "bee" and "fish" itself, for what those shaders move.
 func material(kind: String) -> ShaderMaterial:
 	if _texture == null:
 		_texture = ImageTexture.create_from_image(_image())
@@ -42,6 +42,7 @@ func material(kind: String) -> ShaderMaterial:
 		made.set_shader_parameter("palette", _texture)
 		var leaves := _palette.order.find("leaves") * SUFFIXES.size()
 		made.set_shader_parameter("leaf_columns", Vector2i(leaves, leaves + 2 * SUFFIXES.size()))
+		made.set_shader_parameter("lamp_color", _palette.color("lamplight"))
 		made.set_shader_parameter("still_green", _palette.color("green").lightened(0.12))
 		_made[kind] = made
 	return _made[kind]
@@ -88,6 +89,6 @@ func _fill(image: Image, column: int, name: String, suffix: String) -> void:
 	image.set_pixel(column, 0, base)
 	image.set_pixel(column, 1, foot.srgb_to_linear())
 	image.set_pixel(column, 2, brush)
-	image.set_pixel(
-		column, 3, Color(feet[1], feet[2], feet[3], 1.5 if name == "lamplight" else 0.0)
-	)
+	# Below 0 for glass, which shows the sky by day and the lamp behind it by night.
+	var glow := 1.5 if name == "lamplight" else -1.5 if name == "glass" else 0.0
+	image.set_pixel(column, 3, Color(feet[1], feet[2], feet[3], glow))

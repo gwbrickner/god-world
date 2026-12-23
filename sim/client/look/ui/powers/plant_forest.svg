@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" stroke-linecap="round" stroke-linejoin="round" fill="none">
+<g transform="translate(14 54) scale(0.72)"><path d="M-3.500 -10H3.500V0H-3.500Z" fill="#6E4527" />
+<path d="M-3.500 -10H3.500V0H-3.500Z" fill="none" stroke="#3B2F25" stroke-width="3.0" />
+<path d="M0 -34L15 -8H-15Z" fill="#4F9145" />
+<path d="M0 -32L13 -9.500H4Z" fill="#4B7B3E" />
+<path d="M0 -34L15 -8H-15Z" fill="none" stroke="#3B2F25" stroke-width="3.0" />
+<path d="M0 -47L11 -25H-11Z" fill="#4F9145" />
+<path d="M0 -44L9 -26.500H3Z" fill="#4B7B3E" />
+<path d="M0 -47L11 -25H-11Z" fill="none" stroke="#3B2F25" stroke-width="3.0" />
+</g><g transform="translate(50 54) scale(0.72)"><path d="M-3.500 -10H3.500V0H-3.500Z" fill="#6E4527" />
+<path d="M-3.500 -10H3.500V0H-3.500Z" fill="none" stroke="#3B2F25" stroke-width="3.0" />
+<path d="M0 -34L15 -8H-15Z" fill="#4F9145" />
+<path d="M0 -32L13 -9.500H4Z" fill="#4B7B3E" />
+<path d="M0 -34L15 -8H-15Z" fill="none" stroke="#3B2F25" stroke-width="3.0" />
+<path d="M0 -47L11 -25H-11Z" fill="#4F9145" />
+<path d="M0 -44L9 -26.500H3Z" fill="#4B7B3E" />
+<path d="M0 -47L11 -25H-11Z" fill="none" stroke="#3B2F25" stroke-width="3.0" />
+</g><g transform="translate(32 57) scale(0.94)"><path d="M-3.500 -10H3.500V0H-3.500Z" fill="#6E4527" />
+<path d="M-3.500 -10H3.500V0H-3.500Z" fill="none" stroke="#3B2F25" stroke-width="3.0" />
+<path d="M0 -34L15 -8H-15Z" fill="#4F9145" />
+<path d="M0 -32L13 -9.500H4Z" fill="#4B7B3E" />
+<path d="M0 -34L15 -8H-15Z" fill="none" stroke="#3B2F25" stroke-width="3.0" />
+<path d="M0 -47L11 -25H-11Z" fill="#4F9145" />
+<path d="M0 -44L9 -26.500H3Z" fill="#4B7B3E" />
+<path d="M0 -47L11 -25H-11Z" fill="none" stroke="#3B2F25" stroke-width="3.0" />
+</g><path d="M4 58C14 50 50 50 60 58V60H4Z" fill="#4F9145" />
+<path d="M4 58C14 50 50 50 60 58V60H4Z" fill="none" stroke="#3B2F25" stroke-width="3.0" />
+<path d="M8 6.5L10.34 10.66L14.5 13L10.34 15.34L8 19.5L5.66 15.34L1.5 13L5.66 10.66Z" fill="#FFD267" />
+<path d="M8 6.5L10.34 10.66L14.5 13L10.34 15.34L8 19.5L5.66 15.34L1.5 13L5.66 10.66Z" fill="none" stroke="#3B2F25" stroke-width="3.0" />
+<path d="M56 6.5L58.34 10.66L62.5 13L58.34 15.34L56 19.5L53.66 15.34L49.5 13L53.66 10.66Z" fill="#FFD267" />
+<path d="M56 6.5L58.34 10.66L62.5 13L58.34 15.34L56 19.5L53.66 15.34L49.5 13L53.66 10.66Z" fill="none" stroke="#3B2F25" stroke-width="3.0" />
+</svg>
