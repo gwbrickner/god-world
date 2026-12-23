@@ -25,7 +25,7 @@ const NOTE := "note"
 
 ## As many as fit in a message (chat_state.schema.json).
 const MOST_LINES := 200
-const MOST_LETTERS := 240
+const MOST_LETTERS := 400  # for a letter. What's said has 240 at most, checked where it comes in
 
 ## How a talk went -> which way it moves their trust. A neutral one leaves it as it is.
 const TRUST_BY := {"warm": 1.0, "tense": -1.0}
@@ -87,7 +87,7 @@ func _on_chatted(world: World, client: ClientServer.Client, body: Dictionary) ->
 	var id: String = body["villager_id"]
 	match body["do"]:
 		"start":
-			var problem := _start(id, world)
+			var problem := _start(id, world, body.get("letter_id", ""))
 			if not problem.is_empty():
 				var none := {"villager_id": id, "lines": [], "is_thinking": false, "ended": problem}
 				_server.send(client, "chat_state", none)
@@ -100,7 +100,7 @@ func _on_chatted(world: World, client: ClientServer.Client, body: Dictionary) ->
 
 
 ## Returns why it can't be, or "".
-func _start(id: String, world: World) -> String:
+func _start(id: String, world: World, letter_id := "") -> String:
 	if id == villager_id:
 		_tell()
 		return ""
@@ -122,6 +122,9 @@ func _start(id: String, world: World) -> String:
 	_listen(villager, world)
 	if _was_asleep:
 		_add(NOTE, "The god woke %s up." % name, world)
+	var letter: Dictionary = world.letters.find(letter_id)
+	if letter.get("villager_id") == id:  # that's what they're talking about
+		_add(VILLAGER, letter["text"], world)
 	_tell()
 	return ""
 

@@ -66,6 +66,14 @@ func ask_in_chat(world: World, villager: Villager, chat: Dictionary, on_answer: 
 	return ask_about_village(world, {"kind": "chat"}, on_answer, body)
 
 
+## A letter to the god. As ask(), without a menu.
+func ask_for_letter(
+	world: World, villager: Villager, letter: Dictionary, on_answer: Callable
+) -> bool:
+	var body := {"villager": _describe(villager, world), "letter": letter}
+	return ask_about_village(world, {"kind": "letter"}, on_answer, body)
+
+
 ## As ask(), for a thought that's nobody's in particular.
 func ask_about_village(
 	world: World, trigger: Dictionary, on_answer: Callable, extra: Dictionary
