@@ -127,6 +127,9 @@ var tool_uses := 0.0:
 	set(value):
 		tool_uses = PackedFloat32Array([value])[0]  # the same after a save and load
 
+## The last day on which a talk with the god changed their trust (chats.gd), or -1.
+var talked_day := -1
+
 ## The last day (see Calendar.days_elapsed()) they went hungry because the stores had
 ## no food, or -1.
 var hungry_day := -1
@@ -440,6 +443,7 @@ func save_state() -> Dictionary:
 		"practice_day": practice_day,
 		"practice_minutes": practice_minutes,
 		"hungry_day": hungry_day,
+		"talked_day": talked_day,
 		"planned_day": planned_day,
 		"night_plan": night_plan,
 		"last_plan_day": last_plan_day,
@@ -530,6 +534,7 @@ func load_state(state: Dictionary) -> void:
 		reserved["until_tick"] = int(reserved["until_tick"])
 	meal = PackedFloat32Array([state.get("meal", 0.0)])[0]  # these two: new in #196
 	hungry_day = int(state.get("hungry_day", -1))
+	talked_day = int(state.get("talked_day", -1))  # new in #332
 	tool_uses = state.get("tool_uses", 0.0)  # new in #203
 	job = state.get("job", "")  # these three: new in #198
 	job_day = int(state.get("job_day", -1))

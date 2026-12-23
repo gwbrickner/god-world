@@ -105,6 +105,27 @@ func test_a_talk_from_hello_to_what_they_remember() -> void:
 	assert_eq(_chats.villager_id, "")
 
 
+func test_kind_words_help_a_little_and_harsh_ones_hurt_once_a_day() -> void:
+	var mira := _villager("mira")
+	mira.set_trust(0.5)
+	assert_almost_eq(_trust_after("neutral"), 0.5, 0.0001)
+	assert_almost_eq(_trust_after("warm"), 0.51, 0.0001)
+	assert_almost_eq(_trust_after("warm"), 0.51, 0.0001, "nobody is talked into loyalty")
+	assert_almost_eq(_trust_after("tense"), 0.51, 0.0001)
+	assert_eq(mira.save_state()["talked_day"], mira.talked_day)
+	_world._tick += DAY
+	assert_almost_eq(_trust_after("tense"), 0.5, 0.0001)
+
+
+func _trust_after(tone: String) -> float:
+	_do("start")
+	_do("say", "Hello.")
+	_says("Hello yourself.")
+	_do("end")
+	_answer({"about": "the weather", "tone": tone})
+	return _villager("mira").trust
+
+
 func test_all_messages_fit_the_contract() -> void:
 	var schemas := MessageSchemas.new()
 	_do("start")
