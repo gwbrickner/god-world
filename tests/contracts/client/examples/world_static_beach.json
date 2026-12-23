@@ -1,0 +1,42 @@
+{
+  "v": 1,
+  "type": "world_static",
+  "id": "sim-000401",
+  "tick": 1441,
+  "body": {
+    "island_radius": 60,
+    "places": [
+      {
+        "id": "well",
+        "label": "The campfire",
+        "x": 0,
+        "z": 0,
+        "radius": 1.5,
+        "provides": [],
+        "looks_like": "campfire"
+      },
+      {
+        "id": "holt_house",
+        "label": "Holt house",
+        "x": -18,
+        "z": 6,
+        "radius": 4,
+        "provides": [
+          "sleep"
+        ]
+      }
+    ],
+    "villagers": [
+      {
+        "id": "mira",
+        "name": "Mira Holt",
+        "family": "holt"
+      },
+      {
+        "id": "tom",
+        "name": "Tom Holt",
+        "family": "holt"
+      }
+    ]
+  }
+}

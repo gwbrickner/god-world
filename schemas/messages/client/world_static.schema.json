@@ -96,6 +96,11 @@
             "minimum": 0,
             "maximum": 999,
             "description": "#382: which of its kind's models it gets: this number modulo how many there are. Chosen once and saved, so that new models don't change old houses. Left out by older sims: then by the id."
+          },
+          "looks_like": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$",
+            "description": "what it looks like in the app, if not like its own id: `campfire` for the place `well` after a shipwreck (#385). It stays when the place gets another name."
           }
         }
       }
