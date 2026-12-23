@@ -766,8 +766,9 @@ func _furnish_square(built: Array[Rect2], walls: Array) -> Array[Rect2]:
 		add_child(_square)
 	var taken: Array[Rect2] = []
 	for one: Array in layout:
-		var at: Vector2 = one[1] + Vector2(well.position.x, well.position.z)
-		taken.append(Rect2(at, Vector2.ZERO).grow(Square.GROUPS[one[0]][0] * 0.7))
+		for thing: int in one[3]:
+			var at := Square.spot_of(one, thing) + Vector2(well.position.x, well.position.z)
+			taken.append(Rect2(at, Vector2.ZERO).grow(Square.room_of(one[0], thing)))
 	return taken
 
 
