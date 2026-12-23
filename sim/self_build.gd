@@ -1,6 +1,7 @@
 extends RefCounted
 ## Villagers put up the buildings they need themselves (decision 0043), by the rules in
-## village_needs.gd and without a thought. Every morning they start at most one. What they
+## village_needs.gd and without a thought. Every morning they start at most one,
+## and after a shipwreck two, the first of them right when the world begins. What they
 ## can't build themselves they ask their god for, see requests.gd. The numbers are
 ## `self_build` in the config.
 
@@ -60,10 +61,12 @@ func _init(config: Dictionary) -> void:
 func step(world: RefCounted) -> void:
 	if world.routine == null:
 		return
-	if world.calendar.minute_of_day(world.tick) == world.calendar.MORNING_MINUTE:
+	var has_no_home := Shelter.of(world) != null
+	var is_morning: bool = world.calendar.minute_of_day(world.tick) == world.calendar.MORNING_MINUTE
+	if is_morning or has_no_home and world.tick == 1:  # the first morning is over by then
 		_start_one(world)
-		if Shelter.of(world) != null:
-			_start_one(world)  # people without a home don't wait until tomorrow
+		if has_no_home:
+			_start_one(world)  # they don't wait until tomorrow
 
 
 ## The god canceled a building like this. They don't start another for a season, but may ask

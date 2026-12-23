@@ -12,6 +12,7 @@ const Jobs := preload("res://jobs.gd")
 const Place := preload("res://place.gd")
 const Relationships := preload("res://relationships.gd")
 const Villager := preload("res://villager.gd")
+const WashedAshore := preload("res://washed_ashore.gd")
 
 const CARE := "care_for"
 const SLEEP := "sleep"
@@ -30,6 +31,7 @@ const BY_ACTIVITY := {
 	"funeral": "mourn",
 	"wedding": "celebrate",
 	"boats": "watch_boats",
+	WashedAshore.ACTIVITY: "comb_beach",
 	CARE: "tend",
 }
 
