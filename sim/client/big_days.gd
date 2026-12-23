@@ -6,6 +6,7 @@ extends Node3D
 ## every device.
 
 const Crowd := preload("res://client/crowd.gd")
+const DaysAfter := preload("res://client/days_after.gd")
 const Feast := preload("res://client/feast.gd")
 const Hills := preload("res://client/hills.gd")
 const LanternBoats := preload("res://client/look/lantern_boats.gd")
@@ -33,6 +34,7 @@ var built: Array[Rect2] = []
 
 var _library: ModelLibrary
 var _boats: LanternBoats
+var _days_after := DaysAfter.new()
 var _feast: Feast
 var _feast_for := []  # the day that it's for
 var _seated := []  # who has a place there
@@ -40,14 +42,21 @@ var _visit := -1
 var _drawn := []  # the evening that the boats are for, and the land that they were laid out on
 
 
+func _init() -> void:
+	add_child(_days_after)
+
+
 func use_library(library: ModelLibrary) -> void:
 	_library = library
+	_days_after.use_library(library)
 	_drawn = [null]  # everything is made again
 	_feast_for = [null]
 
 
-## Once a frame, before the crowd: it gets told where people have their places.
-func go(model: ViewModel, crowd: Crowd) -> void:
+## Once a frame, before the crowd: it gets told where people have their places. `shapes` is what's
+## drawn for each place.
+func go(model: ViewModel, crowd: Crowd, shapes: Dictionary) -> void:
+	_days_after.go(model, shapes)
 	_go_to_the_shore(model, crowd)
 	_celebrate(model, crowd)
 	_visit = model.visit

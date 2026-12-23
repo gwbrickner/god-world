@@ -29,6 +29,7 @@ const HOLD := "hold_still"
 ## Whoever fetched water carries a bucket, which is no item of the sim's.
 const FETCH_WATER := "fetch_water"
 const BUCKET := "bucket"
+const WREATH := {"model": "wreath"}
 
 ## What an item looks like in somebody's arms. The sim doesn't say which food it is.
 const FOOD := {"model": "food", "parts": ["basket", "crops"]}
@@ -62,6 +63,7 @@ var _word := ""
 var _item := ""
 var _seat := 0.0
 var _has_water := false
+var _wreath: Node3D
 var _hook: Node3D  # holds the item in their arms
 var _seen_gesture := ""
 var _paced := 0.0  # the speed that their steps are set to
@@ -95,11 +97,19 @@ func _init(id: String, looks: Dictionary, people: People, wardrobe: Wardrobe) ->
 
 
 ## In clothes for the season and the weather. An older sim says nothing about the weather.
-func dress(season: String, weather: String) -> void:
-	var now := _people.dressed(who, season, weather)
+func dress(season: String, weather: String, has_wreath := false) -> void:
+	var looks := who.merged({"wreath": WREATH}) if has_wreath else who
+	var now := _people.dressed(looks, season, weather)
 	if now != _dressed:
 		_dressed = now
 		_play(_word, _item)
+	if ("wreath" in now) == (_wreath != null):
+		return
+	if _wreath != null:
+		_wreath.free()
+		_wreath = null
+	else:
+		_wreath = _people.give(_body, "wreath", WREATH)
 
 
 ## `doing` and `carrying` are the sim's words, "" for none, and `speed` is in metres a second.
