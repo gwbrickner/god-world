@@ -179,11 +179,12 @@ static func _add_fields(made: Theme) -> void:
 	made.set_stylebox("panel", "PopupMenu", _box("field"))
 	made.set_color("font_color", "PopupMenu", INK)
 	made.set_stylebox("panel", "TabContainer", StyleBoxEmpty.new())
-	made.set_stylebox("tab_selected", "TabContainer", _box("button_down"))
+	made.set_stylebox("tab_selected", "TabContainer", _box("button_yes"))
 	made.set_stylebox("tab_unselected", "TabContainer", _box("button"))
 	made.set_stylebox("tab_hovered", "TabContainer", _box("button_over"))
 	made.set_stylebox("tab_focus", "TabContainer", StyleBoxEmpty.new())
-	for state: String in ["selected", "unselected", "hovered"]:
+	made.set_color("font_selected_color", "TabContainer", LIGHT)
+	for state: String in ["unselected", "hovered"]:
 		made.set_color("font_%s_color" % state, "TabContainer", INK)
 
 

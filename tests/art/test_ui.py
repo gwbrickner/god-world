@@ -39,7 +39,10 @@ def test_icons_are_named_after_something_in_the_game():
     soon = {"bring_rain", "clear_sky", "calm_storm", "omen", "dream"}
     assert set(draw.ICONS["powers"]) - soon <= {path.stem for path in (CONTENT / "powers").glob("*.json")}
     assert set(draw.ICONS["seasons"]) == set(world["season_names"])
-    assert set(draw.ICONS["weather"]) <= set(re.findall(r'^const [A-Z]+ := "(\w+)"', weather, re.M))
+    # A weather with a sun in its picture has one with a moon.
+    kinds = {name.removesuffix("_night") for name in draw.ICONS["weather"]}
+    assert kinds <= set(re.findall(r'^const [A-Z]+ := "(\w+)"', weather, re.M))
+    assert {"clear_night", "cloudy_night"} <= set(draw.ICONS["weather"])
     assert "other" in draw.PARTS
 
 
