@@ -44,6 +44,7 @@ LOOK = [
     "scaffolding.gd",
     "feet.gd",
     "shaders/noise.gdshaderinc",
+    "shaders/clouds.gdshaderinc",
     "shaders/paint.gdshaderinc",
     "shaders/painted.gdshaderinc",
     "shaders/world.gdshaderinc",
@@ -89,6 +90,10 @@ LOOK = [
     "big_days.json",
     "lantern_boats.gd",
     "wedding_flags.gd",
+    "photo_frame.gd",
+    "worn_well.gd",
+    "remembered.gd",
+    "shaders/remembered.gdshader",
     "shaders/afloat.gdshader",
     "frames.gd",
     "portrait.gd",
@@ -102,7 +107,7 @@ OTHERS = ["building_site", "grave", "scaffold", "open_fire", "lead", "adult", "e
 OTHERS += ["wreck", "campfire", "waterhole"]
 # What comes out on a big day. big_days.json says what stands where.
 OTHERS += ["flower_arch", "garland", "string", "paper_lantern", "lantern_boat", "pennant", "banner", "banner_cloth"]
-OTHERS += ["door_garland"]
+OTHERS += ["door_garland", "fresh_grave", "well_marks"]
 # What stands around a house.
 OTHERS += ["chopping_block", "barrel", "bench"]
 OTHERS += ["washing", "vegetables", "fence", "crate", "crate_02"]
@@ -119,7 +124,7 @@ COVER += ["reeds", "reeds_02", "brook_stones", "brook_stones_02"]
 COVER += ["butterfly", "sparrow", "bee", "fish_jumping"]
 # What hangs over the roof of somebody who dreams (dream.gd).
 COVER += ["dream_cloud", "dream_star"]
-OTHERS += ["long_table", "long_bench", "stage", "candles", "bouquet"]
+OTHERS += ["long_table", "long_bench", "stage", "candles", "bouquet", "wreath"]
 # Models have the name of their content file, except for these.
 OTHER_NAMES = {"lamp_oil": "oil", "pen": "animal_pen"}
 # The look test's classes, and their files.
