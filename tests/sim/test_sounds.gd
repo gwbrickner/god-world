@@ -54,7 +54,7 @@ func test_every_sound_is_there_and_loops_go_on() -> void:
 	for file: String in ["wind", "waves", "rain", "leaves"]:
 		var loop := load("res://sounds/%s.wav" % file) as AudioStreamWAV
 		assert_eq(loop.loop_mode, AudioStreamWAV.LOOP_FORWARD, file)
-	var others := ["bird", "thunder_near", "thunder_far", "cricket", "spade", "anvil"]
+	var others := ["bird", "thunder_near", "thunder_far", "cricket", "spade", "anvil", "gull"]
 	for sound: String in others + Sounds.BLOWS.values():
 		for i in Sounds.VERSIONS:
 			assert_not_null(_sounds._stream("%s_%d" % [sound, i + 1]), sound)
@@ -250,3 +250,21 @@ func test_each_work_sounds_like_what_it_falls_on() -> void:
 func test_who_only_talks_or_walks_makes_no_blow() -> void:
 	for doing: String in ["talk", "sit", "gather", "walk"]:
 		assert_eq(_work(doing, "", 5.0), {}, doing)
+
+
+func test_gulls_cry_over_the_sea_by_day() -> void:
+	_view._camera.position = Vector3(2.0, 3.0, 12.0)
+	_snapshot("sit")
+	assert_false("gull" in _hear(60.0), "an island without hills has no shore")
+	var heights := range(3600).map(func(_i: int) -> int: return 40)
+	var ground := {"size": 60, "cell": 2.0, "heights": heights, "trodden": [], "water": []}
+	_model.apply("ground", ground, 0)
+	_snapshot("sit")
+	assert_true("gull" in _hear(120.0))
+	_sounds._cry(_model, _view._camera.position)
+	var at: Vector3 = _playing(Sounds.NATURE)[0].position
+	assert_gt(Vector2(at.x, at.z).length(), 60.0, "out over the water")
+	assert_gt(at.z, 0.0, "on the side where he is")
+	_playing(Sounds.NATURE)[0].stop()
+	_snapshot("sit", {"time_text": "summer day 5, year 1, 23:30"})
+	assert_false("gull" in _hear(60.0), "they sleep")

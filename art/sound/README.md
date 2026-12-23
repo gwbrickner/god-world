@@ -9,6 +9,8 @@
 | `rain`, `leaves` | go on and on: rain on grass, and wind in a tree | `make.py`, for Graeson to hear |
 | `thunder_near_1` to `_3`, `thunder_far_1` to `_3`, `cricket_1` to `_3` | weather and a summer night | `make.py`, for Graeson to hear |
 | `pick`, `spade`, `anvil`, `sickle`, `plop`, `_1` to `_3` each | work: on rock, in clay, in the workshop, on a field, a float in the water | `make.py`, for Graeson to hear |
+| `gull_1` to `_3` | a gull over the sea | `make.py`, for Graeson to hear |
+| `sheep`, `hen`, `dog`, `goose` | in `make.py`, and in no file yet: the app doesn't draw these animals | |
 
 A recording is only used when it's CC0. It gets a line here with its author, the page it's from and its licence.
 

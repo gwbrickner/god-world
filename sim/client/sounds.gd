@@ -72,6 +72,13 @@ const NIGHT := 0.6
 const SHORE := 6.0
 ## How often it looks for the nearest tree, in seconds.
 const TREES_EVERY := 0.5
+## A gull cries out over the sea, on the side where he is: this far from the shore, so high up, and
+## up to so far to each side, in radians.
+const GULL_EVERY := Vector2(14.0, 45.0)
+const GULL_OUT := 14.0
+const GULL_UP := 9.0
+const GULL_ASIDE := 0.7
+const GULL_HEARS := 130.0
 ## How fast wind and sea get louder, in decibels a second.
 const FOLLOWS := 12.0
 
@@ -88,6 +95,7 @@ var _blow_times := {}  # movement -> when it strikes, as shares of its time
 var _bird_in := BIRD_EVERY.x
 var _thunder_in := THUNDER_EVERY.x / 2.0
 var _cricket_in := CRICKET_EVERY.x
+var _gull_in := GULL_EVERY.x
 var _trees_in := 0.0
 var _nearest_tree := INF  # how far away it is, in metres
 var _random := RandomNumberGenerator.new()
@@ -159,6 +167,10 @@ func go(
 	if _bird_in <= 0.0:
 		_bird_in = _random.randf_range(BIRD_EVERY.x, BIRD_EVERY.y)
 		_sing(model, camera, trees.call())
+	_gull_in -= delta
+	if _gull_in <= 0.0:
+		_gull_in = _random.randf_range(GULL_EVERY.x, GULL_EVERY.y)
+		_cry(model, camera)
 	_thunder(delta, model, camera)
 	_chirp(delta, model, look, camera, up)
 
@@ -251,9 +263,7 @@ func _sound_of(word: String, id: String) -> String:
 
 ## A bird in a tree that isn't far, while birds are out.
 func _sing(model: ViewModel, camera: Vector3, trees: Array) -> void:
-	var weather: String = model.weather.get("kind", "clear")
-	var season: String = model.date()["season"]
-	if SmallLife.who(season, model.hour() * 60.0, weather)["birds"] == 0.0:
+	if not _birds_are_out(model):
 		return
 	var here := Vector2(camera.x, camera.z)
 	var near := trees.filter(func(at: Vector2) -> bool: return at.distance_to(here) < BIRD_NEAR)
@@ -261,6 +271,23 @@ func _sing(model: ViewModel, camera: Vector3, trees: Array) -> void:
 		return
 	var tree: Vector2 = near[_random.randi() % near.size()]
 	_say("bird", model.on_ground(tree) + Vector3.UP * BIRD_UP, NATURE, BIRD_HEARS)
+
+
+static func _birds_are_out(model: ViewModel) -> bool:
+	var weather: String = model.weather.get("kind", "clear")
+	var season: String = model.date()["season"]
+	return SmallLife.who(season, model.hour() * 60.0, weather)["birds"] > 0.0
+
+
+func _cry(model: ViewModel, camera: Vector3) -> void:
+	if not _birds_are_out(model) or model.hills.is_flat():
+		return  # without hills there's no shore either
+	var way := Vector2(camera.x, camera.z).normalized()
+	if way.is_zero_approx():
+		way = Vector2.DOWN
+	way = way.rotated(_random.randf_range(-GULL_ASIDE, GULL_ASIDE))
+	var out := way * (model.island_radius + GULL_OUT)
+	_say("gull", Vector3(out.x, GULL_UP, out.y), NATURE, GULL_HEARS)
 
 
 func _look_for_trees(delta: float, camera: Vector3, trees: Callable) -> void:
