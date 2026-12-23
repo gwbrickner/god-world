@@ -207,8 +207,8 @@ void fragment() {
 	}
 	ALBEDO = color;
 	float found = 1.0 + DARK_CLOTHES * pow(1.0 - dot(color, vec3(0.30, 0.59, 0.11)), 5.0);
-	// Lamps glow, but a yellow scarf doesn't.
-	EMISSION = base.rgb * more.w * lamps * lit * (1.0 - person) + color * found * vec3(0.72, 0.84, 1.0) * moonlit * person * outside;
+	// Lamps glow, but a yellow scarf doesn't, nor do the legs of a hen.
+	EMISSION = base.rgb * more.w * lamps * lit * (person > 0.0 ? 0.0 : 1.0) + color * found * vec3(0.72, 0.84, 1.0) * moonlit * person * outside;
 #ifdef FADING
 	// They turn to light first.
 	EMISSION += lamp_color * 0.55 * smoothstep(0.0, 0.7, gone);
