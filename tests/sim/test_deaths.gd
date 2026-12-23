@@ -276,7 +276,7 @@ func test_everyone_comes_to_the_funeral_the_next_morning() -> void:
 	assert_eq(_world.deaths.count_buried(), 1)
 	assert_eq(Messages.graves(_world)["graves"], [grave], "in the same spot")
 	assert_eq([grave["name"], grave["cause"]], ["Hanne Fenn", "old_age"])
-	assert_between(Vector2(grave["x"], grave["z"]).length(), 3.0, 12.0)
+	assert_between(Vector2(grave["x"], grave["z"]).length(), _world.self_build.square, 16.0)
 
 
 func test_graves_have_room_and_nothing_gets_built_on_them() -> void:

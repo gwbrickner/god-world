@@ -267,7 +267,8 @@ func _dig_grave(one: Dictionary, world: RefCounted) -> void:
 	var place := world.entities.get(MEETING_PLACE) as Place
 	var center := Vector2.ZERO if place == null else place.position
 	for circle in CIRCLES:
-		var radius := FIRST_CIRCLE + circle * GRAVE_GAP
+		var first := maxf(FIRST_CIRCLE, world.self_build.square + GRAVE_GAP)  # outside the square
+		var radius := first + circle * GRAVE_GAP
 		var count := floori(TAU * radius / GRAVE_GAP)
 		for i in count:
 			var at := center + Vector2.from_angle(TAU * i / count) * radius

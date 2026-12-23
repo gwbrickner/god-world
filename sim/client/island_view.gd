@@ -744,7 +744,7 @@ func _plant() -> void:
 		_model.worn.version,
 		_growing(),
 		project_shapes.keys(),
-		grave_shapes.keys(),
+		_model.graves.map(func(grave: Dictionary) -> String: return grave["id"]),
 		_yard_things(),
 		_model.hills.stream_cells.keys()
 	]
@@ -775,10 +775,8 @@ func _plant() -> void:
 		busy.append(Rect2(Vector2(step.x, step.z) - DOOR_ROOM / 2.0, DOOR_ROOM))
 	for shape: Node3D in project_shapes.values():
 		busy.append(_ground_of(box_of(shape)).grow(SITE_ROOM))
-	for shape: Node3D in grave_shapes.values():
-		busy.append(
-			Rect2(Vector2(shape.position.x, shape.position.z) - GRAVE_ROOM / 2.0, GRAVE_ROOM)
-		)
+	for grave: Dictionary in _model.graves:  # also the open one, which has no stone yet
+		busy.append(Rect2(Vector2(grave["x"], grave["z"]) - GRAVE_ROOM / 2.0, GRAVE_ROOM))
 	busy.append_array(_set_out_yards(busy, walls.values(), now[-2]))
 	_big_days.built = busy.slice(trodden.size())
 	_big_days.built.append_array(walls.values())
