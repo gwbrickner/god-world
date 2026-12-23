@@ -19,6 +19,7 @@ const Screen := preload("res://client/screen.gd")
 const SpeedPanel := preload("res://client/speed_panel.gd")
 const VillageColumn := preload("res://client/village_column.gd")
 const ViewModel := preload("res://client/view_model.gd")
+const Volume := preload("res://client/volume.gd")
 
 ## How often the last tick seen is written down, in real seconds. It's also written on closing.
 const SAVE_SECONDS := 30.0
@@ -554,11 +555,17 @@ func _build_corner() -> Control:
 	var page := VBoxContainer.new()
 	page.add_child(help)
 	page.add_child(_detail_button)
+	page.add_child(Volume.new(_settings_path))
 	_keys.visible = false
 	_keys.add_child(page)
 	var buttons := HBoxContainer.new()
 	for one: Array in [
-		[Button.new(), "?", "Keys and graphics", func() -> void: _keys.visible = not _keys.visible],
+		[
+			Button.new(),
+			"?",
+			"Keys, graphics and sound",
+			func() -> void: _keys.visible = not _keys.visible
+		],
 		[Button.new(), "Aa", "Bigger text", _on_text_size_pressed],
 		[_chronicle_button, "Chronicle", "What has happened (C)", chronicle.toggle],
 	]:
