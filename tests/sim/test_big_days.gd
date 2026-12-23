@@ -201,3 +201,53 @@ func test_flowers_and_candles_at_a_funeral() -> void:
 		var at := thing.global_position
 		assert_lt(Vector2(at.x, at.z).distance_to(Vector2(20.0, 5.0)), 1.5)
 	assert_eq(feast.places([], []), {})
+
+
+func test_the_stone_stands_once_the_funeral_is_over() -> void:
+	var grave := {"id": "old", "name": "Old", "family": "a", "x": 20.0, "z": 5.0}
+	grave.merge({"cause": "old_age", "age": 70})
+	var other := grave.merged({"id": "older", "x": 24.0}, true)
+	var funeral := {"funeral": {"villager_id": "old", "until_tick": 99}}
+	var tom := {"x": 18.0, "z": 5.0, "doing": "mourn"}
+	_model.graves = [other]
+	_snapshot(tom, {}, funeral)
+	_view._process(0.05)
+	assert_null(_view._big_days._feast, "nobody knows yet where")
+	_model.graves = [other, grave]
+	_snapshot(tom, {}, funeral)
+	_wait(4.0)
+	assert_eq(_view.grave_shapes.keys(), ["older"], "no stone and no mound yet")
+	assert_not_null(_view._big_days._feast, "but flowers and candles")
+	assert_lt(_flat().distance_to(Vector2(20.0, 5.0)), 2.0)
+	assert_true(_looks_at("tom", Vector2(20.0, 5.0)), "they stand around it")
+	_snapshot(tom)
+	_view._process(0.05)
+	assert_eq(_view.grave_shapes.size(), 2)
+	assert_null(_view._big_days._feast)
+
+
+func test_the_couple_wears_wreaths_on_their_day() -> void:
+	_introduce()
+	_snapshot({}, {"x": 9.0})
+	_view._process(0.05)
+	assert_null(_person()._wreath)
+	var wedding := {"place": "well", "villager_ids": ["tom", "ana"], "start_tick": 5}
+	_snapshot({}, {"x": 9.0}, {"wedding": wedding})
+	_view._process(0.05)
+	assert_not_null(_person()._wreath)
+	_snapshot({}, {"x": 9.0})
+	_view._process(0.05)
+	assert_null(_person()._wreath)
+
+
+func test_no_hood_over_a_wreath() -> void:
+	_introduce()
+	var wedding := {"place": "well", "villager_ids": ["tom", "ana"], "start_tick": 5}
+	var storm := {"weather": {"kind": "rain"}, "time_text": "autumn day 5, year 1, 12:00"}
+	_snapshot({}, {"x": 9.0}, storm)
+	_view._process(0.05)
+	assert_eq(_person()._dressed["hat"], "hood", "it's cold and wet")
+	_snapshot({}, {"x": 9.0}, storm.merged({"wedding": wedding}))
+	_view._process(0.05)
+	assert_eq(_person()._dressed["hat"], "")
+	assert_not_null(_person()._wreath)

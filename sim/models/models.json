@@ -578,6 +578,11 @@
         "roof"
       ]
     },
+    "wreath": {
+      "files": [
+        "wreath"
+      ]
+    },
     "wreck": {
       "files": [
         "wreck"

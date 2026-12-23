@@ -65,6 +65,8 @@ func _celebrate(model: ViewModel, crowd: Crowd) -> void:
 		now = [Feast.WEDDING, model.wedding["place"], model.wedding["start_tick"]]
 	elif not model.funeral.is_empty():
 		now = [Feast.FUNERAL, model.funeral["villager_id"], model.funeral["until_tick"]]
+		# The graves come in a message of their own, maybe a moment later.
+		now.append(model.graves.any(func(grave: Dictionary) -> bool: return grave["id"] == now[1]))
 	if now.is_empty():
 		_quiet_visit = model.visit
 	var can_begin := knows_what_is_built and _library.people() != null
