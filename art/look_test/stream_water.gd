@@ -16,6 +16,10 @@ const ACROSS := 6
 const EARTH := 0.75
 ## The middle of the pool, so far down the line. Its size is Streams.POOL.
 const POOL_AT := 0.6
+## The strip goes on for so many points past a pool, and an end farther off than this isn't told
+## to the shader.
+const BEYOND := 3
+const NO_END := 8.0
 ## Water farther off than this isn't told to the shader.
 const FAR := 3.0
 ## Close to the sea there's only sand.
@@ -103,14 +107,17 @@ func _process(delta: float) -> void:
 ## meet it's one water and no bank runs across.
 func _lay(tool: SurfaceTool, line: Streams.Line, others: Array[Streams.Line], first: int) -> int:
 	var rows := 0
-	for i in range(-3, line.points.size()):
-		var at := line.points[maxi(i, 0)]
-		var way := line.way(maxi(i, 0))
-		if i < 0:
-			at += Vector3(way.x, 0.0, way.y) * i * Streams.STEP
-		var half := line.half[maxi(i, 0)]
-		var runs := half if i * Streams.STEP > Streams.POOL_ENDS else Streams.NARROW
-		var wide := maxf(half, Streams.POOL if i * Streams.STEP < Streams.POOL_ENDS else 0.0)
+	var last := line.points.size() - 1
+	for i in range(-BEYOND, last + 1 + (BEYOND if line.is_cut_off() else 0)):
+		var on := clampi(i, 0, last)
+		var at := line.points[on]
+		var way := line.way(on)
+		at += Vector3(way.x, 0.0, way.y) * (i - on) * Streams.STEP
+		var half := line.half[on]
+		var to_end := (last - i) * Streams.STEP if line.is_cut_off() else NO_END
+		var is_pool := minf(i * Streams.STEP, to_end) < Streams.POOL_ENDS
+		var runs := Streams.NARROW if is_pool else half
+		var wide := maxf(half, Streams.POOL if is_pool else 0.0)
 		var beside := way.orthogonal()
 		for k in ACROSS + 1:
 			var off := (k * 2.0 / ACROSS - 1.0) * (wide + EARTH)
@@ -119,8 +126,10 @@ func _lay(tool: SurfaceTool, line: Streams.Line, others: Array[Streams.Line], fi
 			for one in others:
 				other = minf(other, one.off(Vector2(spot.x, spot.z)))
 			tool.set_uv(Vector2(off, i * Streams.STEP))
-			tool.set_uv2(Vector2(runs, line.falls(maxi(i, 0))))
-			tool.set_color(Color((maxf(other, -1.0) + 1.0) / 4.0, 1.0 if line.into else 0.0, 0.0))
+			tool.set_uv2(Vector2(runs, line.falls(on)))
+			var meets := (maxf(other, -1.0) + 1.0) / 4.0
+			var ends := (minf(to_end, NO_END) + 2.0) / (NO_END + 2.0)
+			tool.set_color(Color(meets, 1.0 if line.into else 0.0, ends))
 			tool.add_vertex(spot)
 		rows += 1
 	for row in rows - 1:
@@ -136,17 +145,22 @@ func _put_around(
 ) -> void:
 	var random := RandomNumberGenerator.new()
 	random.seed = hash(Vector2i(roundi(line.points[0].x), roundi(line.points[0].z)))
-	# A ring of stones round the spring, open where the water leaves.
-	var spring := line.points[0]
-	var out := line.way(0)
-	for i in 8:
-		var way := out.rotated(TAU * (i + 1.0) / 9.0 + random.randf_range(-0.1, 0.1))
-		var middle := Vector2(spring.x, spring.z) + out * POOL_AT
-		var at := middle + way * random.randf_range(1.0, 1.15)
-		_put(spots, STONES[i % 2], at, height_at, random, 1.3, 1.9)
+	# A ring of stones round the spring, open where the water leaves, and one round the pool that a
+	# stream without the sea ends in.
+	var last := line.points.size() - 1
+	var pools := [[line.points[0], line.way(0)]]
+	if line.is_cut_off():
+		pools.append([line.points[last], -line.way(last)])
+	for pool: Array in pools:
+		var out: Vector2 = pool[1]
+		var middle := Vector2(pool[0].x, pool[0].z) + out * POOL_AT
+		for i in 8:
+			var way := out.rotated(TAU * (i + 1.0) / 9.0 + random.randf_range(-0.1, 0.1))
+			var at := middle + way * random.randf_range(1.0, 1.15)
+			_put(spots, STONES[i % 2], at, height_at, random, 1.3, 1.9)
 	var side := 1.0
 	var reeds_at := random.randf_range(4.0, 7.0)
-	for i in range(4, line.points.size()):
+	for i in range(4, line.points.size() - (4 if line.is_cut_off() else 0)):
 		var at := Vector2(line.points[i].x, line.points[i].z)
 		var beside := line.way(i).orthogonal()
 		var along := i * Streams.STEP

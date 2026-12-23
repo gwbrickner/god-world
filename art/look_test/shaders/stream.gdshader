@@ -2,8 +2,9 @@ shader_type spatial;
 // A stream in its bed: a strip along the line it takes (StreamWater). UV is how far across from
 // the middle and how far along, in metres, and UV2 half of how wide the water is and how steep it
 // falls. COLOR.r is how far from the water of a stream that meets this one, (metres + 1) / 4, and
-// COLOR.g is 1 for the one that runs into the other. Outside the water it's the wet earth of the
-// bank.
+// COLOR.g is 1 for the one that runs into the other. COLOR.b is how far it is to the pool where it
+// ends, (metres + 2) / 10, and 1 for one that runs on to the sea. Outside the water it's the wet
+// earth of the bank.
 render_mode specular_disabled;
 
 #include "paint.gdshaderinc"
@@ -39,7 +40,10 @@ void fragment() {
 	float fine = noise3(vec3(at.x * 5.0, 7.0, at.y * 5.0)) - 0.5;
 	// How far from the water's edge, below 0 in the water.
 	float from_spring = length(vec2(UV.x, UV.y - pool.x));
-	float off = min(from_spring - pool.y, max(abs(UV.x) - UV2.x, pool.x - UV.y));
+	float to_end = COLOR.b * 10.0 - 2.0;
+	float from_end = length(vec2(UV.x, to_end - pool.x));
+	float off = max(abs(UV.x) - UV2.x, pool.x - min(UV.y, to_end));
+	off = min(off, min(from_spring, from_end) - pool.y);
 	float other = COLOR.r * 4.0 - 1.0;
 	// Where two meet, one of them draws the water.
 	if (COLOR.g > 0.5 && other < -0.25) {
