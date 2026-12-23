@@ -67,7 +67,7 @@ func _init() -> void:
 		add_child(voice)
 
 
-## Nothing goes on sounding when the app closes, or its streams would never be let go.
+## Nothing goes on sounding once the app is put away.
 func _exit_tree() -> void:
 	for player: Node in get_children():
 		player.stop()
