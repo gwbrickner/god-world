@@ -19,7 +19,9 @@ const World := preload("res://world.gd")
 
 const GOD := "god"
 const VILLAGER := "villager"
-const NOTE := "note"  # what happened between the two of them, and nobody said
+## What happened between the two of them, and nobody said. The model reads it too, and there "you"
+## is the villager. So it names everyone.
+const NOTE := "note"
 
 ## As many as fit in a message (chat_state.schema.json).
 const MOST_LINES := 200
@@ -41,6 +43,8 @@ var _has_more := false  # he said something while they were thinking
 var _so_far := ""
 var _number := 0  # of the chat, so that a late answer isn't taken for one in the next chat
 var _last_line_msec := 0
+var _answering := {}  # his line that they are thinking about
+var _commands_made := 0
 var _requests: Dictionary[String, Dictionary] = {}  # the id of a command -> the line it came from
 
 
@@ -109,11 +113,12 @@ func _start(id: String, world: World) -> String:
 	_so_far = ""
 	_is_thinking = false
 	_has_more = false
+	_answering = {}
 	_was_asleep = world.routine != null and world.routine.doing_of(villager, world) == "sleep"
 	_last_line_msec = Time.get_ticks_msec()
 	_listen(villager, world)
 	if _was_asleep:
-		_add(NOTE, "%s was asleep, and you woke them up." % name, world)
+		_add(NOTE, "The god woke %s up." % name, world)
 	_tell()
 	return ""
 
@@ -161,6 +166,7 @@ func _add(from: String, text: String, world: World) -> void:
 func _ask(world: World) -> void:
 	_has_more = false
 	_so_far = ""
+	_answering = _his_last_line()
 	_is_thinking = _thoughts.ask_in_chat(
 		world, world.entities[villager_id], _describe(), _on_answer.bind(_number)
 	)
@@ -191,18 +197,24 @@ func _on_answer(world: World, body: Dictionary, number: int) -> void:
 	_tell()
 
 
-## What he last said goes to the interpreter, as if he had typed it as a command to them.
+## The line they just answered goes to the interpreter, as if he had typed it as a command to them.
+## By now he may have said something else.
 func _make_command(world: World) -> void:
+	if _answering.is_empty() or "asks" in _answering:
+		return
+	_answering["asks"] = true
+	_commands_made += 1
+	var re := "chat-%d-%d" % [_number, _commands_made]
+	_requests[re] = _answering
+	_server.command_given.emit(world, re, _answering["text"], {"villagers": [villager_id]})
+
+
+## His newest line, or {}.
+func _his_last_line() -> Dictionary:
 	for i in range(_lines.size() - 1, -1, -1):
-		var line := _lines[i]
-		if line["from"] == GOD:
-			if "asks" not in line:
-				line["asks"] = true
-				var re := "chat-%d-%d" % [_number, i]
-				_requests[re] = line
-				var scope := {"villagers": [villager_id]}
-				_server.command_given.emit(world, re, line["text"], scope)
-			return
+		if _lines[i]["from"] == GOD:
+			return _lines[i]
+	return {}
 
 
 ## They hear about it when he changes his mind.

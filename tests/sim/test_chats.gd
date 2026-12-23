@@ -156,7 +156,7 @@ func test_being_woken_up_costs_sleep_and_they_go_back_to_it() -> void:
 		_world.step()
 	assert_eq(mira.activity, "sleep")
 	_do("start")
-	assert_string_contains(_texts()[0], "note: Mira was asleep")
+	assert_eq(_texts()[0], "note: The god woke Mira up.")
 	_do("say", "Wake up!")
 	assert_true(_asked_for()["chat"]["was_asleep"])
 	var slept := mira.minutes_slept
@@ -201,6 +201,25 @@ func test_a_request_becomes_a_command_and_they_hear_when_he_takes_it_back() -> v
 	assert_eq(_texts()[-1], "note: %s" % Chats.TOOK_BACK)
 	_do("say", "Never mind.")
 	assert_has(_asked_for()["chat"]["lines"], {"from": "note", "text": Chats.TOOK_BACK})
+
+
+func test_the_line_they_answered_becomes_the_command_and_not_a_newer_one() -> void:
+	_do("start")
+	_do("say", "Please go to the well.")
+	_do("say", "It's a lovely day.")
+	_says("I'd rather not.", true)
+	var command: Dictionary = _of_type(_brain.got, "god_command")[-1]
+	assert_eq(command["text"], "Please go to the well.")
+	assert_true(_state()["lines"][0].get("asks", false))
+	assert_does_not_have(_state()["lines"][1], "asks")
+	_says("It is.")
+	assert_eq(_of_type(_brain.got, "god_command").size(), 1)
+	_do("say", "Go to the quarry then.")
+	_says("Fine.", true)
+	var ids: Array = _of_type(_server.sent, "command_status").map(
+		func(status: Dictionary) -> String: return status["re"]
+	)
+	assert_ne(ids[0], ids[-1], "each has an id of its own")
 
 
 func test_reading_along() -> void:
