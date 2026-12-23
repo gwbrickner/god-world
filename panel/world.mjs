@@ -13,7 +13,7 @@ function noMap() {
 }
 
 export function emptyWorld() {
-  return { id: null, tick: 0, timeText: "", speed: null, names: new Map(), villagers: null, villageEmpty: false, graves: [], people: [], familyNumbers: {}, history: [], news: [], today: [], recap: null, era: null, festivalUntil: null, techs: { known: [], learnable: [] }, ...noMap(), ...noControls(), ...noRequests(), ...noPowers(), ...noLetters(), ...noTalk() };
+  return { id: null, tick: 0, timeText: "", speed: null, names: new Map(), villagers: null, villageEmpty: false, villageSays: [], graves: [], people: [], familyNumbers: {}, history: [], news: [], today: [], recap: null, era: null, festivalUntil: null, techs: { known: [], learnable: [] }, ...noMap(), ...noControls(), ...noRequests(), ...noPowers(), ...noLetters(), ...noTalk() };
 }
 
 /** The world after a message. Types this panel doesn't show change nothing. */
@@ -55,6 +55,7 @@ export function apply(world, { type, tick, body }) {
         speed: body.speed,
         villagers: body.villagers,
         villageEmpty: body.village_empty === true,
+        villageSays: body.village_says ?? [], // how it sees its god right now
         projects: body.projects ?? [],
         resources: body.resources ?? {},
         stores: body.stores ?? {},

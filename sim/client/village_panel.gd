@@ -61,7 +61,7 @@ func _init() -> void:
 
 func show_village(model: ViewModel) -> void:
 	_show_totals(model.stores)
-	var lines := PackedStringArray()
+	var lines := PackedStringArray(model.village_says)
 	for id: String in model.stores:
 		lines.append("%s: %s" % [_label_of(id, model), _counts(model.stores[id], "empty")])
 	for project: Dictionary in model.projects:

@@ -75,7 +75,8 @@ func test_a_card_has_the_family_and_a_relative_opens_theirs() -> void:
 func test_only_what_the_server_sends_is_on_the_card() -> void:
 	assert_eq(Inspector._about_text({"age": 27}), ", age 27")
 	var stands_in := {"age": 44, "job": "stone cutter", "trade": "farmer"}
-	assert_eq(Inspector._about_text(stands_in), ", age 44, stone cutter today")
+	assert_eq(Inspector._about_text(stands_in), ", age 44")
+	assert_eq(Inspector._known_text(stands_in), "Farmer, new to it. Stone cutter today")
 	var all := {
 		"age": 41,
 		"job": "gatherer",
@@ -89,16 +90,18 @@ func test_only_what_the_server_sends_is_on_the_card() -> void:
 	}
 	var text := Inspector._about_text(all) + "\n" + Inspector._known_text(all)
 	for part: String in [
-		", age 41, gatherer",
+		", age 41",
+		"Healer, 25% of the way to a master. Gatherer today",
 		"Gravely ill",
-		"Trade: healer, 25% of the way to a master",
 		"In the woodcutters' guild",
 		"One of the generous Fenns",
 		"Feuding with the Holts",
 		"Goes to the well at dusk"
 	]:
 		assert_string_contains(text, part)
-	assert_string_contains(Inspector._known_text({"trade": "x", "practice": 1}), "a master")
+	assert_string_contains(Inspector._work_text({"trade": "x", "practice": 1}), "X, a master")
+	var usual := {"age": 30, "job": "baker", "trade": "baker"}
+	assert_eq(Inspector._known_text(usual), "Baker, new to it", "it's said once")
 
 
 func test_the_dead_have_a_card_and_a_grave() -> void:

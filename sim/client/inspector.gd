@@ -8,6 +8,7 @@ signal person_chosen(id: String)
 const ChatBox := preload("res://client/chat_box.gd")
 const Cozy := preload("res://client/cozy.gd")
 const Frames := preload("res://client/look/frames.gd")
+const Names := preload("res://client/names.gd")
 const NeedWords := preload("res://client/need_words.gd")
 const People := preload("res://client/people.gd")
 const Portraits := preload("res://client/portraits.gd")
@@ -198,9 +199,8 @@ func _show_family(model: ViewModel) -> void:
 ## What the details add to their family's name: age, work and health.
 static func _about_text(details: Dictionary) -> String:
 	var parts := PackedStringArray(["age %d" % details["age"]])
-	if "job" in details:
-		var is_usual: bool = details.get("trade", details["job"]) == details["job"]
-		parts.append(details["job"] if is_usual else "%s today" % details["job"])
+	if "job" in details and "trade" not in details:
+		parts.append(details["job"])
 	var text := ", " + ", ".join(parts)
 	if "health" in details:
 		var health: String = details["health"]
@@ -208,14 +208,13 @@ static func _about_text(details: Dictionary) -> String:
 	return text
 
 
-## Their trade, and what they and their family are known for. Each only if the server sent it.
+## Their work, and what they and their family are known for. Each only if the server sent it.
 static func _known_text(details: Dictionary) -> String:
 	var lines := PackedStringArray()
 	if "expecting" in details:
 		lines.append("Expecting a child")
 	if "trade" in details:
-		var practice := _practice_text(details.get("practice", 0.0))
-		lines.append("Trade: %s, %s" % [details["trade"], practice])
+		lines.append(_work_text(details))
 	if "guild" in details:
 		var guild: String = details["guild"]
 		lines.append(guild.left(1).to_upper() + guild.substr(1))
@@ -226,6 +225,14 @@ static func _known_text(details: Dictionary) -> String:
 	for habit: String in details.get("habits", []):
 		lines.append(habit.left(1).to_upper() + habit.substr(1))
 	return "\n".join(lines)
+
+
+## Like "Farmer, new to it. Stone cutter today".
+static func _work_text(details: Dictionary) -> String:
+	var trade: String = details["trade"]
+	var text := "%s, %s" % [Names.capital(trade), _practice_text(details.get("practice", 0.0))]
+	var job: String = details.get("job", trade)
+	return text if job == trade else "%s. %s today" % [text, Names.capital(job)]
 
 
 static func _practice_text(practice: float) -> String:
@@ -268,12 +275,14 @@ func _people_text(model: ViewModel) -> String:
 	)
 	var friends := PackedStringArray()
 	var rivals := PackedStringArray()
+	var family := People.closest_kin(model.selected, model)
 	for entry: Dictionary in ranked:
 		if entry["villager_id"] not in model.villagers:
 			continue
 		var name_text := model.villagers[entry["villager_id"]].name
 		if entry["score"] >= FRIEND_FROM:
-			friends.append(name_text)
+			if entry["villager_id"] not in family:  # they stand above already
+				friends.append(name_text)
 		elif entry["score"] < RIVAL_BELOW:
 			rivals.append(name_text)
 	var lines := PackedStringArray()

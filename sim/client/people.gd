@@ -63,6 +63,17 @@ static func family_text(id: String, model: ViewModel) -> String:
 	return "\n".join(lines)
 
 
+## Whom family_text() names: partner, parents and children.
+static func closest_kin(id: String, model: ViewModel) -> Array:
+	if id not in model.people:
+		return []
+	var person: Dictionary = model.people[id]
+	var found: Array = person["parents"] + children_of(id, model)
+	if person["partner"] != null:
+		found.append(person["partner"]["villager_id"])
+	return found
+
+
 static func links(ids: Array, model: ViewModel) -> String:
 	return ", ".join(ids.map(func(id: String) -> String: return link(id, model)))
 

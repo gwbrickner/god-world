@@ -79,6 +79,21 @@ func test_a_little_needs_no_scrolling() -> void:
 	assert_eq(_column.village.total("food"), 90)
 
 
+func test_how_the_village_sees_its_god_stands_on_top() -> void:
+	var model := ViewModel.new()
+	var speed := {"mode": "normal", "until_tick": null, "until_text": null}
+	var body := {"time_text": "", "speed": speed, "villagers": [], "stores": {"s": {"food": 9}}}
+	body["village_says"] = ["People have started waiting for your gifts"]
+	model.apply("snapshot", body, 1)
+	_column.show_village(model)
+	assert_string_starts_with(
+		_column.village.text(), "People have started waiting for your gifts\n"
+	)
+	model.apply("snapshot", body.merged({"village_says": []}, true), 2)
+	_column.show_village(model)
+	assert_does_not_have(_column.village.text().split("\n"), body["village_says"][0])
+
+
 func test_requests_wait_behind_a_button() -> void:
 	await _show(1, 2, false)
 	assert_false(_column.requests.visible)
