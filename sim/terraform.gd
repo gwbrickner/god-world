@@ -181,7 +181,7 @@ func _is_open(cell: int, world: RefCounted) -> bool:
 	if world.deaths.has_grave(spot, off + GRAVE_RADIUS):
 		return false
 	return world.entities_of("place").all(
-		func(place: Place) -> bool: return spot.distance_to(place.position) >= place.radius + off
+		func(place: Place) -> bool: return spot.distance_to(place.position) >= place.room() + off
 	)
 
 
@@ -242,7 +242,7 @@ func _towards_the_edge(cell: int, at: Vector2) -> float:
 func _room_around(spot: Vector2, world: RefCounted) -> float:
 	var room := INF
 	for place: Place in world.entities_of("place"):
-		room = minf(room, spot.distance_to(place.position) - place.radius)
+		room = minf(room, spot.distance_to(place.position) - place.room())
 	for villager: Villager in world.entities_of("villager"):
 		room = minf(room, spot.distance_to(villager.position))
 	for grave: Dictionary in world.deaths.buried():
@@ -286,7 +286,7 @@ static func _has_room(at: Vector2, radius: float, world: RefCounted) -> bool:
 			return false
 	return world.entities_of("place").all(
 		func(place: Place) -> bool:
-			return at.distance_to(place.position) >= place.radius + radius + WAY_AROUND
+			return at.distance_to(place.position) >= place.room() + radius + WAY_AROUND
 	)
 
 

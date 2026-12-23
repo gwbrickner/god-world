@@ -26,6 +26,7 @@ var trades: Trades
 
 var _jobs: Jobs
 var _hours: Dictionary
+var _expect := {}  # see _next_task
 var _start := 0
 var _end := 0
 var _meal := 0
@@ -207,6 +208,13 @@ func _go_on(villager: Villager, world: RefCounted) -> bool:
 ## nearest place that has some. What they already hold comes first. {} if there's
 ## nothing to gather anywhere.
 func _next_task(villager: Villager, world: RefCounted) -> Dictionary:
+	_expect = {}  # what's expected is counted once for a pick, and forgotten after it
+	var task := _pick_task(villager, world)
+	_expect = {}
+	return task
+
+
+func _pick_task(villager: Villager, world: RefCounted) -> Dictionary:
 	if villager.job == Jobs.scholar():
 		return Thinking.task_for(villager, world)
 	var task := _craft_task(villager, world)
@@ -282,22 +290,45 @@ func _nearest_spot(item: String, villager: Villager, world: RefCounted, can_go: 
 ## How many the stores will have once the others bring in what they're fetching, so
 ## they don't all go for the same thing. What buildings still need is taken off.
 func _expected(item: String, villager: Villager, world: RefCounted) -> int:
-	var count: int = world.stores.totals(world).get(item, 0)
-	count -= Construction.missing_everywhere(world).get(item, 0)
+	if _expect.is_empty():
+		_expect = _count_expected(villager, world)
+	var count: int = _expect["totals"].get(item, 0) - _expect["missing"].get(item, 0)
+	return count + _expect["held"].get(item, 0)
+
+
+## What the stores have, what buildings still need and what the others hold or are about to
+## bring, for every item at once: nothing changes while one villager picks a task.
+func _count_expected(villager: Villager, world: RefCounted) -> Dictionary:
+	var held := {}
 	for other: Villager in world.entities_of("villager"):
 		if other == villager:
 			continue
-		var held: int = other.carrying.get(item, 0)
 		var job := other.order if other.order.get("id") == Gathering.GATHER else other.task
-		if (
-			job.get("id") == Gathering.GATHER
-			and world.entities[job["target"]].resource["item"] == item
-		):
-			held = maxi(held, Items.carry(item))
+		var items: Array = other.carrying.keys()
+		if job.get("id") == Gathering.GATHER:
+			items.append(world.entities[job["target"]].resource["item"])
 		if other.task.get("id") == Crafting.CRAFT:
-			held = maxi(held, Crafting.recipe(other.task["recipe"])["outputs"].get(item, 0))
-		count += held
-	return count
+			items.append_array(Crafting.recipe(other.task["recipe"])["outputs"].keys())
+		var mine := {}
+		for item: String in items:
+			mine[item] = _held_by(other, item, job, world)
+		for item: String in mine:
+			held[item] = held.get(item, 0) + mine[item]
+	return {
+		"totals": world.stores.totals(world),
+		"missing": Construction.missing_everywhere(world),
+		"held": held,
+	}
+
+
+## What one villager has of an item, or has set out to bring.
+func _held_by(other: Villager, item: String, job: Dictionary, world: RefCounted) -> int:
+	var held: int = other.carrying.get(item, 0)
+	if job.get("id") == Gathering.GATHER and world.entities[job["target"]].resource["item"] == item:
+		held = maxi(held, Items.carry(item))
+	if other.task.get("id") == Crafting.CRAFT:
+		held = maxi(held, Crafting.recipe(other.task["recipe"])["outputs"].get(item, 0))
+	return held
 
 
 ## "08:30" as minutes since midnight.

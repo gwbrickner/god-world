@@ -8,6 +8,10 @@ var label := ""
 var position := Vector2.ZERO
 var radius := 0.0
 
+## How far around it nothing gets built or dug, where that's more than its footprint. The beach
+## where the wreck lay can be walked across (shelter.gd).
+var open_ground := 0.0
+
 ## What villagers built here, an id from content/buildings/, and its footprint in
 ## meters. "" for a place that was always there.
 var building := ""
@@ -114,6 +118,11 @@ static func look_from(text: String) -> int:
 	return text.hash() % 840
 
 
+## How far around it has to stay as it is.
+func room() -> float:
+	return maxf(radius, open_ground)
+
+
 func is_built() -> bool:
 	return project.is_empty()
 
@@ -203,6 +212,7 @@ func save_state() -> Dictionary:
 		"look": look,
 		"spoil_factor": spoil_factor,
 		"shelter": shelter,
+		"open_ground": open_ground,
 		"spoiling": spoiling,
 		"grows": grows,
 		"crop": crop,
@@ -238,6 +248,7 @@ func load_state(state: Dictionary) -> void:
 	rats = state.get("rats", 0.0)  # these three: new in #319
 	has_many_rats = state.get("has_many_rats", false)
 	gnawed = state.get("gnawed", 0.0)
+	open_ground = state.get("open_ground", 0.0)  # new in #593
 	shelter = state.get("shelter", {}).duplicate(true)  # new in #385
 	if not shelter.is_empty():
 		shelter["beds"] = int(shelter["beds"])

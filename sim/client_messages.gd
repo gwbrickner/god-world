@@ -21,6 +21,7 @@ const Jobs := preload("res://jobs.gd")
 const Meals := preload("res://meals.gd")
 const Mistakes := preload("res://mistakes.gd")
 const Place := preload("res://place.gd")
+const Shelter := preload("res://shelter.gd")
 const Speed := preload("res://speed.gd")
 const Punishments := preload("res://punishments.gd")
 const Rats := preload("res://rats.gd")
@@ -64,12 +65,14 @@ static func world_static(world: RefCounted) -> Dictionary:
 	for place: Place in world.entities_of("place"):
 		if not place.is_built():
 			continue  # it's in the snapshot
-		var known := {"id": place.id, "label": place.label, "radius": place.radius}
+		var known := {"id": place.id, "label": place.label, "radius": place.room()}
 		known["x"] = place.position.x
 		known["z"] = place.position.y
 		known["provides"] = place.provides
 		known["look"] = place.look
 		var looks_like := Starts.looks_like(world.start, place.id)
+		if place.id == Shelter.LANDING:
+			looks_like = Shelter.LANDING  # it has no model, and the app keeps its bay
 		if not looks_like.is_empty():
 			known["looks_like"] = looks_like
 		if "amount" in place.resource:
