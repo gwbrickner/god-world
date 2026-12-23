@@ -18,6 +18,7 @@ const People := preload("res://client/people.gd")
 const PlacedModel := preload("res://client/placed_model.gd")
 const Plants := preload("res://client/plants.gd")
 const PowerAim := preload("res://client/power_aim.gd")
+const Square := preload("res://client/square.gd")
 const SiteWorks := preload("res://client/site_works.gd")
 const Viewpoint := preload("res://client/viewpoint.gd")
 const Yard := preload("res://client/yard.gd")
@@ -93,6 +94,8 @@ var _model: ViewModel
 var _camera := FlyCamera.new()
 var _library := ModelLibrary.new()
 var _ground: MeshInstance3D
+var _square: Node3D  # what stands around the well
+var _square_layout := []
 var _land: ImageTexture  # the heights, for the shaders
 var _alive: Alive
 var _drawn_places := {}  # place id -> its entry in world_static
@@ -715,6 +718,7 @@ func _plant() -> void:
 			Rect2(Vector2(shape.position.x, shape.position.z) - GRAVE_ROOM / 2.0, GRAVE_ROOM)
 		)
 	busy.append_array(_set_out_yards(busy, walls.values(), now[-1]))
+	busy.append_array(_furnish_square(busy.slice(trodden.size()), walls.values()))
 	_plants.grow(walls, busy, fences, woods)
 	var built: Array[Rect2] = busy.slice(trodden.size())
 	for area: Rect2 in walls.values():
@@ -730,6 +734,41 @@ func _yard_things() -> Dictionary:
 		if place_shapes[id] is PlacedModel:
 			found[id] = Yard.things_for(id, _model, season)
 	return found
+
+
+## The square around the well. `built` is everything there but paths: the whole square is trodden,
+## so what counts are the ways from the well to every door. Returns what it takes.
+func _furnish_square(built: Array[Rect2], walls: Array) -> Array[Rect2]:
+	var well := place_shapes.get(Viewpoint.WELL) as PlacedModel
+	var layout := []
+	if well != null and _library.people() != null:  # the models are there
+		var middle := Vector2(well.position.x, well.position.z)
+		var ways: Array[Vector2] = []
+		for id in place_shapes:
+			var shape := place_shapes[id]
+			if shape != well:
+				var door: Node3D = (shape as PlacedModel).door() if shape is PlacedModel else null
+				var to := shape.transform * door.position if door != null else shape.position
+				ways.append(Vector2(to.x, to.z) - middle)
+		var is_free := func(room: Rect2) -> bool:
+			var there := Rect2(room.position + middle, room.size)
+			return (
+				not (walls + built).any(func(it: Rect2) -> bool: return it.intersects(there))
+				and there.get_center().length() < _model.island_radius - SHORE_ROOM
+			)
+		layout = Square.lay_out(_model.world_id, ways, is_free)
+	if layout != _square_layout:
+		_square_layout = layout
+		if _square != null:
+			_square.queue_free()
+		_square = Square.build(layout, _library.model_set())
+		_square.position = well.position if well != null else Vector3.ZERO
+		add_child(_square)
+	var taken: Array[Rect2] = []
+	for one: Array in layout:
+		var at: Vector2 = one[1] + Vector2(well.position.x, well.position.z)
+		taken.append(Rect2(at, Vector2.ZERO).grow(Square.GROUPS[one[0]][0] * 0.7))
+	return taken
 
 
 ## `busy` and `walls` are taken already. Returns what the yards take on top of that.

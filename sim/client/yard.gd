@@ -156,7 +156,7 @@ static func set_out(
 			var spot: Array = SPOTS[(first + small) % SPOTS.size()]
 			var about: Array = THINGS[things[i]]
 			var thing := models.place(yard, things[i], _at(walls, spot), about[1] + TURNS[spot[0]])
-			_show_only(thing, about[0])
+			show_only(thing, about[0])
 			small += 1
 	return taken
 
@@ -212,10 +212,10 @@ static func _ground_of(house: PlacedModel, at: Transform3D, room: Vector2) -> Re
 static func _put_big(yard: Node3D, thing: String, at: Transform3D, models: ModelSet) -> void:
 	var turn := rad_to_deg(at.basis.get_euler().y)
 	if thing == WASHING:
-		_show_only(models.place(yard, thing, at.origin, turn), "")
+		show_only(models.place(yard, thing, at.origin, turn), "")
 		return
 	var is_big := thing == BIG_PATCH
-	_show_only(models.place(yard, PATCH, at.origin, turn, 1.2 if is_big else 1.0), "")
+	show_only(models.place(yard, PATCH, at.origin, turn, 1.2 if is_big else 1.0), "")
 	if not is_big:
 		return
 	# A fence on three sides. On the house's side it's open.
@@ -227,12 +227,12 @@ static func _put_big(yard: Node3D, thing: String, at: Transform3D, models: Model
 			[Vector3(half.x, 0.0, along), 90.0]
 		]:
 			var fence := models.place(yard, "fence", at * (piece[0] as Vector3), turn + piece[1])
-			_show_only(fence, "whole")
+			show_only(fence, "whole")
 
 
 ## Only one of its parts, or all of them for "". Small things end sooner than houses do, and only
 ## the finest of them cast a shadow.
-static func _show_only(thing: Node3D, part: String) -> void:
+static func show_only(thing: Node3D, part: String) -> void:
 	for mesh: MeshInstance3D in ModelSet.meshes(thing):
 		mesh.set_instance_shader_parameter("lit", 0.0)
 		mesh.set_instance_shader_parameter("follows_land", 1.0)  # the ground may slope there
