@@ -45,6 +45,9 @@ const GROUPS := [
 		["buttercups", "", -0.7, 0.4, 10.0, 1.1],
 	],
 ]
+## With so many houses each of them comes. People who have just been shipwrecked have next to
+## nothing.
+const HOMES_FOR: Array[int] = [1, 1, 0, 2, 3, 1]
 ## How far from the well they can be, in metres. The well needs room itself.
 const NEAREST := 4.6
 const FARTHEST := 11.0
@@ -64,7 +67,7 @@ const APART := 1.2
 ## numbers of the things that have room]. `ways` is where people go from there, and `is_free`
 ## says whether a Rect2, also seen from the well, has nothing built in it. With many houses the
 ## gaps are narrow, so each thing is looked at by itself.
-static func lay_out(world: String, ways: Array[Vector2], is_free: Callable) -> Array:
+static func lay_out(world: String, ways: Array[Vector2], is_free: Callable, homes := 9) -> Array:
 	var found := []
 	var taken := []  # [place, room] of every thing
 	var numbers: Array = range(GROUPS.size()) + AGAIN
@@ -72,6 +75,8 @@ static func lay_out(world: String, ways: Array[Vector2], is_free: Callable) -> A
 		var number: int = numbers[turn_number]
 		if turn_number >= GROUPS.size() and taken.size() >= ENOUGH:
 			break
+		if homes < HOMES_FOR[number]:
+			continue
 		var random := RandomNumberGenerator.new()
 		random.seed = ("square %s %d" % [world, turn_number]).hash()
 		var best := []
