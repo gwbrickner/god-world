@@ -50,6 +50,28 @@ func before_each() -> void:
 	_connect()
 
 
+func test_the_answer_to_a_gift_stands_beside_what_falls() -> void:
+	var window: SubViewport = add_child_autofree(SubViewport.new())
+	window.size = Vector2i(1280, 720)
+	var camera := Camera3D.new()
+	window.add_child(camera)
+	camera.look_at_from_position(Vector3(0.0, 8.0, 14.0), Vector3.ZERO)
+	camera.make_current()
+	var aim := PowerAim.new()
+	window.add_child(aim)
+	for x: float in [-7.0, 0.0, 7.0]:
+		var spot := Vector3(x, 0.0, 0.0)
+		aim.wait_for("gift", func() -> Vector3: return spot, true)
+		aim.say("gift", "The god left 40 pieces of wood by the wreck, and people bring it home")
+		aim._process(0.1)
+		var paper := Rect2(aim._answers["gift"].label.position, aim._answers["gift"].label.size)
+		assert_true(Rect2(0.0, 0.0, 1280.0, 720.0).encloses(paper), "in the window at %s" % x)
+		for up: float in [0.0, 1.0, 3.0, 5.0]:  # it comes from straight above
+			var at := camera.unproject_position(spot + Vector3.UP * up)
+			assert_false(paper.grow(20.0).has_point(at), "%s m up, at %s" % [up, x])
+		aim.forget()
+
+
 func _connect() -> void:
 	var hello := {"world_id": "looks", "time_text": "summer day 5, year 1, 12:00", "speed": NORMAL}
 	_model.apply("welcome", hello, 0)

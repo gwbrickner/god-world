@@ -245,7 +245,7 @@ def _powers_section(powers: list[dict]) -> str:
         extra += [f"{ask}: from the command" for ask in power.get("asks", [])]
         told = "".join(f"; {one}" for one in extra)
         lines.append(f"- {power['id']}: {power['label']}. {power['line']} target: {wants}{told}")
-    return POWERS.substitute(powers="\n".join(lines))
+    return POWERS.substitute(powers="\n".join(lines)) + "\n"
 
 
 def _powers_places(powers: list[dict]) -> str:

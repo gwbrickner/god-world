@@ -15,4 +15,3 @@ Examples, for other villagers:
 - "tell bo to stop stealing" -> {"cannot": null, "powers": [{"power": "warn", "target": "bo", "text": "Stop stealing"}], "orders": []}
 
 $powers
-
