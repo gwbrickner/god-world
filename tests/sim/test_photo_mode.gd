@@ -84,6 +84,7 @@ func test_it_is_saved_where_he_finds_it() -> void:
 		assert_true(FileAccess.file_exists(FOLDER.path_join(expected)), expected)
 		assert_string_contains(_photo._note.text, expected)
 		assert_true(_photo._note.visible)
+		assert_lt(_photo._note.offset_bottom, -80.0, "above the buttons")
 
 
 func test_a_click_takes_a_picture_and_selects_nobody() -> void:

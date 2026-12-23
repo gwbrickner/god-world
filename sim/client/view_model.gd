@@ -99,6 +99,7 @@ var era := ""  # the id of the village's era, or "" from an older sim
 var projects: Array = []  # buildings going up, as in a snapshot
 var fields := {}  # place id -> its state, like "ripe"
 var animals: Array = []  # dogs and geese, as in a snapshot
+var cats := {}  # place id of a store -> how many cats live there
 var pens := {}  # place id -> its entry in a snapshot's `pens`
 var homes := {}  # place id -> its entry in a snapshot's `houses`
 var requests: Array = []  # what villagers ask for, as in a snapshot
@@ -487,6 +488,7 @@ func _apply_snapshot(body: Dictionary, message_tick: int) -> void:
 		if field.get("blessed", false):
 			blessed[field["place"]] = true
 	animals = body.get("animals", [])
+	cats = body.get("cats", {})
 	pens = {}
 	for pen: Dictionary in body.get("pens", []):
 		pens[pen["place"]] = pen
