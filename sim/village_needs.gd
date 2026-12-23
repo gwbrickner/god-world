@@ -68,8 +68,13 @@ static func find(offered: Array, world: RefCounted) -> Array:
 			by_rank[3].append(_need(id, line, null if is_first else spot))
 		for recipe: String in becomes.get("recipes", []):
 			by_rank[4].append(_need(id, _nothing_made(id, recipe, world), _main_store(world)))
+	# One at a time: what keeps food best of the kinds that they don't have.
 	var keeps_better := func(a: Dictionary, b: Dictionary) -> bool: return _keeps(a) < _keeps(b)
+	by_rank[2] = by_rank[2].filter(
+		func(need: Dictionary) -> bool: return not need["line"].is_empty()
+	)
 	by_rank[2].sort_custom(keeps_better)
+	by_rank[2] = by_rank[2].slice(0, 1)
 	var found := []
 	var can_wait := LATER if _has_people_in_the_wreck(world) else []
 	var order := range(by_rank.size())

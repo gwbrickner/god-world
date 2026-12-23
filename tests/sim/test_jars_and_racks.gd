@@ -105,7 +105,7 @@ func test_a_village_with_a_rack_still_wants_jars() -> void:
 		return VillageNeeds.find(all, _world).map(
 			func(need: Dictionary) -> String: return need["building"]
 		)
-	assert_eq(wants.call(), ["drying_rack", "clay_jars"])
+	assert_eq(wants.call(), ["drying_rack"], "the best comes first, one at a time")
 	Construction.begin("drying_rack", Vector2(25, 25), _world).finish(
 		Construction.kind("drying_rack")["place"]
 	)
@@ -126,7 +126,7 @@ func test_a_rack_comes_before_yet_another_field() -> void:
 		Construction.begin("field", Construction.find_site("field", null, _world), _world).finish(
 			field["place"]
 		)
-	assert_eq(needs.call(), ["drying_rack", "clay_jars", "field"])
+	assert_eq(needs.call(), ["drying_rack", "field"])
 	Construction.begin("drying_rack", Vector2(25, 25), _world).finish(
 		Construction.kind("drying_rack")["place"]
 	)
