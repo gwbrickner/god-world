@@ -26,6 +26,9 @@ const KINDS := ["food", "houses", "spoiling", "far_store", "tools"]
 ## one for so many villagers. Measured in villages that grew by themselves (#351).
 const VILLAGERS_PER_FIELD := 1.1
 
+## With one field for so many people, food gets kept before another field is made.
+const PEOPLE_PER_FIELD := 2
+
 ## These wait until everybody has a home.
 const LATER := ["spoiling", "tools"]
 
@@ -65,13 +68,32 @@ static func find(offered: Array, world: RefCounted) -> Array:
 			by_rank[3].append(_need(id, line, null if is_first else spot))
 		for recipe: String in becomes.get("recipes", []):
 			by_rank[4].append(_need(id, _nothing_made(id, recipe, world), _main_store(world)))
+	var keeps_better := func(a: Dictionary, b: Dictionary) -> bool: return _keeps(a) < _keeps(b)
+	by_rank[2].sort_custom(keeps_better)
 	var found := []
 	var can_wait := LATER if _has_people_in_the_wreck(world) else []
-	for rank in by_rank.size():
+	var order := range(by_rank.size())
+	if _keeping_comes_first(world):
+		order = [2, 0, 1, 3, 4]
+	for rank: int in order:
 		for need: Dictionary in by_rank[rank]:
 			if not need["line"].is_empty() and KINDS[rank] not in can_wait:
 				found.append(need.merged({"kind": KINDS[rank]}))
 	return found
+
+
+## Another field helps little while the food rots: once there's one for every few people, something
+## that keeps it goes before the next one (#707).
+static func _keeping_comes_first(world: RefCounted) -> bool:
+	var is_kept: bool = world.entities_of("place").any(
+		func(place: Place) -> bool: return place.spoil_factor < 1.0
+	)
+	var people: int = world.entities_of("villager").size()
+	return not is_kept and Farming.fields(world).size() * PEOPLE_PER_FIELD >= people
+
+
+static func _keeps(need: Dictionary) -> float:
+	return Construction.kind(need["building"])["place"]["spoil_factor"]
 
 
 static func _need(building: String, line: String, near: Place) -> Dictionary:
@@ -141,7 +163,7 @@ static func _spoiling(id: String, world: RefCounted) -> String:
 	var stock: Dictionary = world.stores.totals(world)
 	var has_food := Items.foods().any(func(item: String) -> bool: return item in stock)
 	var is_kept: bool = world.entities_of("place").any(
-		func(place: Place) -> bool: return place.spoil_factor < 1.0
+		func(place: Place) -> bool: return place.building == id and place.is_built()
 	)
 	if is_kept or not has_food:
 		return ""
