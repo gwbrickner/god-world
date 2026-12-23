@@ -249,13 +249,28 @@ func describe() -> Dictionary:
 	for cell in COUNT:
 		if is_water[cell]:
 			water.append(cell)
-	return {
-		"size": SIZE,
-		"cell": CELL,
-		"heights": Array(heights),
-		"trodden": Array(trodden),
-		"water": water,
-	}
+	return (
+		{
+			"size": SIZE,
+			"cell": CELL,
+			"heights": Array(heights),
+			"trodden": Array(trodden),
+			"water": water,
+		}
+		. merged(_streams_in(range(COUNT)))
+	)
+
+
+## Which of these cells are a stream that stays, as `streams`. The rest of the water is a flood.
+func _streams_in(cells: Array) -> Dictionary:
+	var found := cells.filter(func(cell: int) -> bool: return is_stream[cell] == 1)
+	return {} if found.is_empty() else {"streams": found}
+
+
+## What a client gets for changes_since().
+func describe_changes(changed: Array) -> Dictionary:
+	var cells := changed.map(func(one: Array) -> int: return one[0])
+	return {"changed": changed}.merged(_streams_in(cells))
 
 
 ## The cells that look different from what a client has, as [cell, height, trodden, is it water].
@@ -266,6 +281,7 @@ func changes_since(other: RefCounted) -> Array:
 			absi(trodden[cell] - other.trodden[cell]) >= SEEN_FROM
 			or heights[cell] != other.heights[cell]
 			or is_water[cell] != other.is_water[cell]
+			or is_stream[cell] != other.is_stream[cell]
 		):
 			changed.append([cell, heights[cell], trodden[cell], is_water[cell] == 1])
 	return changed
@@ -277,6 +293,7 @@ func keep_for(client_ground: RefCounted, changed: Array) -> void:
 		client_ground.heights[one[0]] = one[1]
 		client_ground.trodden[one[0]] = one[2]
 		client_ground.is_water[one[0]] = int(one[3])
+		client_ground.is_stream[one[0]] = is_stream[one[0]]
 
 
 func copy() -> RefCounted:

@@ -5,6 +5,7 @@ extends PanelContainer
 
 signal person_chosen(id: String)
 
+const ChatBox := preload("res://client/chat_box.gd")
 const Cozy := preload("res://client/cozy.gd")
 const Frames := preload("res://client/look/frames.gd")
 const People := preload("res://client/people.gd")
@@ -17,6 +18,7 @@ const FACE := 92.0
 
 ## The most of the window's height it takes up. A placeholder.
 const MAX_HEIGHT := 0.7
+const MAX_TALK_HEIGHT := 0.85
 
 ## From this score up they're a friend, and below the other a rival. Placeholders,
 ## the same as in the brain's prompts.
@@ -27,6 +29,7 @@ const RIVAL_BELOW := -0.2
 var portraits: Portraits
 
 var close := Button.new()
+var chat := ChatBox.new()
 
 var _title := Label.new()
 var _face := MarginContainer.new()
@@ -43,6 +46,7 @@ var _family := RichTextLabel.new()
 var _known := Label.new()
 var _people := Label.new()
 var _mind := Label.new()
+var _facts: Array[Control] = []  # what makes room for a talk
 var _shown_id := ""
 var _shown_family := []
 
@@ -97,8 +101,8 @@ func _init() -> void:
 	who.add_theme_constant_override("separation", 12)
 	who.add_child(_face)
 	who.add_child(facts)
-	var parts := [ribbon, who, _activity, HSeparator.new(), _needs]
-	for row: Control in parts + [HSeparator.new(), _scroll]:
+	_facts = [HSeparator.new(), _needs, HSeparator.new(), _scroll]
+	for row: Control in [ribbon, who, _activity, chat] + _facts:
 		_rows.add_child(row)
 
 
@@ -115,14 +119,18 @@ func show_villager(model: ViewModel) -> void:
 	if not visible:
 		return
 	_show_family(model)
-	for part: Control in [_activity, _needs, _known, _people, _mind]:
+	for part: Control in [_activity, chat, _known, _people, _mind] + _facts:
 		part.visible = not is_dead
+	_scroll.visible = true
 	if _shown_id != model.selected:
 		_shown_id = model.selected
 		_scroll.scroll_vertical = 0
 	if is_dead:
 		_show_the_dead(model.people[model.selected])
 		return
+	chat.show_chat(model)
+	for part in _facts:
+		part.visible = not chat.is_open()
 	var villager := model.villagers[model.selected]
 	_show_face(villager)
 	_title.text = villager.name
@@ -224,15 +232,18 @@ static func _practice_text(practice: float) -> String:
 	)
 
 
-## Makes the scrolling part as tall as its text, or as the window has room for.
+## Makes the scrolling part, or the talk, as tall as its text, or as the window has room for.
 ## Runs every frame, because text only knows its height once it's laid out.
 func _fit() -> void:
 	if not is_inside_tree():
 		return  # no window to fit
-	var rest := get_combined_minimum_size().y - _scroll.get_combined_minimum_size().y
-	var room := get_viewport_rect().size.y * MAX_HEIGHT - rest
-	var wanted := _scrolled.get_combined_minimum_size().y
-	_scroll.custom_minimum_size.y = clampf(room, 0.0, wanted)
+	var part := chat.scroll if chat.visible and chat.is_open() else _scroll
+	var inside: Control = chat.lines if part == chat.scroll else _scrolled
+	var most := MAX_TALK_HEIGHT if part == chat.scroll else MAX_HEIGHT
+	var rest := get_combined_minimum_size().y - part.get_combined_minimum_size().y
+	var room := get_viewport_rect().size.y * most - rest
+	var wanted := inside.get_combined_minimum_size().y
+	part.custom_minimum_size.y = clampf(room, 0.0, wanted)
 
 
 ## What's on the panel, for tests.
