@@ -14,6 +14,7 @@ const Meals := preload("res://meals.gd")
 const Place := preload("res://place.gd")
 const Shelter := preload("res://shelter.gd")
 const Villager := preload("res://villager.gd")
+const WashedAshore := preload("res://washed_ashore.gd")
 const Work := preload("res://work.gd")
 
 ## Free time: strolling between places near home (decision 0021), or, for two
@@ -258,6 +259,13 @@ func _has_urgent_need(villager: Villager) -> bool:
 	)
 
 
+## A funeral, a wedding, the lantern boats, or the first morning by the wreck.
+func _takes_part(villager: Villager, world: RefCounted) -> bool:
+	if _attends(villager, world) or world.lantern_boats.takes(villager, world):
+		return true
+	return not _has_urgent_need(villager) and WashedAshore.takes(villager, world)
+
+
 func _choose(villager: Villager, villagers: Array, world: RefCounted) -> void:
 	if world.ageing.stays_home(villager):
 		if not world.farewells.takes(villager, world):
@@ -267,7 +275,7 @@ func _choose(villager: Villager, villagers: Array, world: RefCounted) -> void:
 		return
 	if _is_under_orders(villager, world):
 		return
-	if _attends(villager, world) or world.lantern_boats.takes(villager, world):
+	if _takes_part(villager, world):
 		return
 	if villager.activity == TALK and world.tick >= villager.talk_until:
 		villager.end_talk(world)
@@ -480,16 +488,19 @@ func _shortfall(villager: Villager, activity: String, level: float) -> float:
 ## Whether anyone else wants to talk too, even if they're still walking. If so,
 ## it's worth waiting for them instead of wandering off.
 func _has_company(villager: Villager, villagers: Array, world: RefCounted) -> bool:
-	return villagers.any(
-		func(other: Villager) -> bool: return other != villager and _wants_company(other, world)
-	)
+	for other: Villager in villagers:  # a loop, because it's asked of everyone about everyone
+		if other != villager and _wants_company(other, world):
+			return true
+	return false
 
 
 ## Has nothing to do, and wants to talk more than they want to eat.
 func _wants_company(villager: Villager, world: RefCounted) -> bool:
-	if villager.activity not in [IDLE, WANDER] or world.ageing.stays_home(villager):
+	var is_free: bool = villager.activity == IDLE or villager.activity == WANDER
+	if not is_free or world.ageing.stays_home(villager):
 		return false
-	return _score(villager, TALK, world) > maxf(FREE_TIME_SCORE, _score(villager, EAT, world))
+	var wants_to_talk := _score(villager, TALK, world)  # asked first: mostly it's not enough
+	return wants_to_talk > FREE_TIME_SCORE and wants_to_talk > _score(villager, EAT, world)
 
 
 ## Walks over to the villager they like most of those who also want to talk

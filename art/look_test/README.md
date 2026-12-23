@@ -54,7 +54,7 @@ godot --path art/look_test res://photo_show.tscn                   # shots/sheet
 
 The sheets are `buildings`, `houses`, `land`, `places`, `worn_well`, `cloak`, `town`, `finery`, `gather`, `dig`, `memory`, `people`,
 `people_any`, `people_at_work`, `moves`, `more_moves`, `walks`, `gestures`, `pairs`, `animals`,
-`animal_moves`, `ages`, `stores`, `scaffold`, `fire`, `weather`, `weather_trades`, `big_days`, `gifts`,
+`animal_moves`, `ages`, `rebuild`, `stores`, `scaffold`, `fire`, `weather`, `weather_trades`, `big_days`, `gifts`,
 `blessings`, `shore`, `ground`, `leaves` and `items`.
 
 Keys: 1 to 7 change the view, S the season, W the weather, T the time of day, and Space
@@ -755,6 +755,15 @@ parts. `models/fine.py` has what's new: roof tiles, glass in lead, brick, cut st
 
 - **Homes:** `house_tiled` to `house_tiled_08`. Number 5 is `house_05` rebuilt, with its shape,
   its door and its timbers, so a family that rebuilds still lives in the same house.
+- **Their years:** `house_tiled_age` to `house_tiled_age_08` (`models/tiled_age.py`) lie over them as
+  `house_age` lies over a thatched home, with the same states. `old` has darker tiles, moss, a
+  patch of new ones and ivy, and `empty` a hole where the laths show, tiles in the grass and
+  boards. In `models.json` they're the `house_age` of `renaissance`.
+- **A family that rebuilds its home** (`models/rebuild.py`) gets `house_rebuild_03` over `house_03`,
+  with the same place and turn. They live in it meanwhile, so the straw house stays, and only one
+  of the states shows: `begun` in the first third, then `half`, then `nearly`. When it's done,
+  `house_tiled_03` takes the place of both. Hide `worn` and `house_age` as soon as it begins. A
+  ladder, the new tiles and a heap of the old straw stand on the side they work on, on the house's own ground.
 - **`grand_house` and `print_shop`** (`models/grand.py`): one of each in a village, so they may
   have more triangles than a home (`landmark` in the tests).
 - **`school` and `market_hall`** (`models/town.py`): one of each too. The school has a bell in its
@@ -769,6 +778,8 @@ parts. `models/fine.py` has what's new: roof tiles, glass in lead, brick, cut st
 
 ```bash
 blender --background --factory-startup --python models/house_tiled.py -- models 1 8
+blender --background --factory-startup --python models/tiled_age.py -- models 1 8
+blender --background --factory-startup --python models/rebuild.py -- models 1 8
 blender --background --factory-startup --python models/grand.py -- models
 blender --background --factory-startup --python models/town.py -- models
 godot --path sim -s "$PWD/tests/sim/village_show.gd" -- --half-new   # from the repo's root

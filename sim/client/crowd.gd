@@ -4,13 +4,13 @@ extends Node3D
 
 const Blankets := preload("res://client/blankets.gd")
 const Company := preload("res://client/company.gd")
-const Gate := preload("res://client/gate.gd")
 const Looks := preload("res://client/looks.gd")
 const ModelLibrary := preload("res://client/model_library.gd")
 const Names := preload("res://client/names.gd")
 const Person := preload("res://client/person.gd")
 const Trail := preload("res://client/trail.gd")
 const ViewModel := preload("res://client/view_model.gd")
+const WayIn := preload("res://client/way_in.gd")
 const Workplaces := preload("res://client/workplaces.gd")
 
 const FAMILY_COLORS: Array[Color] = [
@@ -45,6 +45,8 @@ const NAME := "name"
 const TALK := "talk"
 const SLEEP := "sleep"
 const SIT := "sit"
+const BUILD := "build"
+const FENCE := "fence"  # what they build of a field with a hammer
 const LOOK_UP := "look_up"
 const LOOK_UP_LONG := "look_up_long"  # the same, for as long as there's something to see
 const MOURN := "mourn"
@@ -69,7 +71,7 @@ class Pose:
 	var trail := Trail.new()
 	var was_put := true  # at once, instead of walking there
 	var steps: Array[Vector2] = []  # their own, that the sim knows nothing of
-	var gate: Gate  # of the last fence they were behind, or null
+	var gate: WayIn  # of the last fence they were behind, or null
 	var was_there := true
 	var strayed_from := Vector2.INF  # where the sim's way goes on after steps of their own
 	var carried := ""  # as in the last snapshot
@@ -92,6 +94,7 @@ class Pose:
 
 
 var way: String = JSON.parse_string(FileAccess.get_file_as_string(WALKING))["way"]
+var sea_is_down := 0.0  # at low tide, in metres
 
 ## What's drawn, by villager id. The first child is always the label.
 var bodies: Dictionary[String, Node3D] = {}
@@ -140,7 +143,8 @@ func draw(delta: float, camera: Camera3D, shapes: Dictionary, graves: Array) -> 
 		_act(id, delta, camera)
 
 
-## Who sits down on the bench by the well, and where: villager id -> Workplaces.Stand.
+## Who sits down on the bench by the well or around a campfire, and where: villager id ->
+## Workplaces.Stand.
 func sit_down(places: Dictionary) -> void:
 	_on_bench.assign(places)
 	_drawn_snapshot = 0
@@ -280,7 +284,21 @@ func _send_to_work(shapes: Dictionary, graves: Array) -> void:
 			pose.stand = _at_a_grave(villager.to, graves, away)
 		elif villager.place in places and villager.place in shapes:
 			var place: Dictionary = places[villager.place]
-			pose.stand = _workplaces.stand_at(id, villager.to, place, shapes[villager.place], away)
+			var shape: Node3D = shapes[villager.place]
+			var beach: Workplaces.Stand = null
+			if villager.place == Workplaces.BEACH and sea_is_down > 0.0:
+				var ground := _model.hills.height_at
+				var now := 0 if _model.is_fast() else _model.tick
+				beach = _workplaces.on_wet_sand(id, shape, ground, sea_is_down, now)
+			if beach != null:
+				pose.stand = beach
+			elif Workplaces.is_field(shape):
+				var tick := 0 if _model.is_fast() else _model.tick
+				pose.stand = _workplaces.in_a_field(id, villager.to, place, shape, tick)
+				if villager.doing == BUILD and place.get("stage_label", "") != FENCE:
+					pose.stand.doing = Person.HOE
+			else:
+				pose.stand = _workplaces.stand_at(id, villager.to, place, shape, away)
 
 
 ## Friends step closer, and rivals apart. In fast time nobody has the time.
@@ -395,7 +413,7 @@ func _plan_steps(pose: Pose, goal: Vector2) -> void:
 	pose.steps.clear()
 	var trail := pose.trail
 	var is_there := trail.is_there()
-	var next: Gate = null
+	var next: WayIn = null
 	if is_there and pose.pair == null and pose.stand != null:
 		next = pose.stand.gate
 	var then := next.outside if next != null else goal if is_there else trail.next()
@@ -474,7 +492,7 @@ func _act(id: String, delta: float, camera: Camera3D) -> void:
 	if person == null or not body.visible:
 		return
 	if pose.speed == 0.0:
-		_look_at_company(id, delta)
+		_look_at_company(id, delta, camera)
 	body.rotation.y = pose.facing
 	# A floor is flat, and so is the ground without a function.
 	person.stand_on(Callable() if pose.up > 0.0 else _model.hills.height_at)
@@ -494,7 +512,7 @@ func _act(id: String, delta: float, camera: Camera3D) -> void:
 	var carrying := villager.carrying if is_there else pose.trail.carrying()
 	person.act(doing, carrying, pose.speed, seat)
 	var distance := _distance(camera, feet)
-	_hold_stance(villager, person, distance)
+	_hold_stance(id, person, distance)
 	_react(pose, villager, person, delta)
 	person.advance(delta, distance)
 
@@ -513,13 +531,16 @@ func _comes_with_empty_hands(id: String) -> bool:
 
 
 ## Only close by, where one can see it.
-func _hold_stance(villager: ViewModel.Villager, person: Person, distance: float) -> void:
+func _hold_stance(id: String, person: Person, distance: float) -> void:
+	var villager := _model.villagers[id]
 	var stance := Company.stance(villager)
 	var other := bodies.get(stance[1]) as Person
 	if other != null:
 		var is_near := person.position.distance_to(other.position) <= Company.SEEN_WITHIN
 		other = other if other.visible and is_near else null
 	var is_seen := distance < Person.NEAR and not _model.is_fast()
+	if Company.is_with_him(id, _model):
+		is_seen = false  # they look at him
 	if not is_seen or other == null and stance[0] != Company.GRIEF:
 		person.hold("")
 	else:
@@ -603,7 +624,7 @@ func _is_in_place(id: String) -> bool:
 
 
 ## People turn to their work, or to whoever they're with.
-func _look_at_company(id: String, delta: float) -> void:
+func _look_at_company(id: String, delta: float, camera: Camera3D) -> void:
 	var pose := _poses[id]
 	var villager := _model.villagers[id]
 	pose.looks_for -= delta
@@ -616,6 +637,9 @@ func _look_at_company(id: String, delta: float) -> void:
 		pose.facing = _turned(pose.facing, pose.beside[1], delta)
 	elif pose.stand != null and pose.stand.seat > 0.0:  # nobody turns round on a bench to talk
 		pose.facing = _turned(pose.facing, pose.stand.facing, delta)
+	elif Company.is_with_him(id, _model):
+		var way := camera.global_position - pose.feet
+		pose.facing = _turned(pose.facing, atan2(way.x, way.z), delta)
 	elif villager.doing == TALK:
 		pose.looks_again_in -= delta
 		if not _is_company(pose, pose.company, TALK_REACH):

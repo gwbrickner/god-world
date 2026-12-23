@@ -248,10 +248,13 @@ def timbers(
     door: float = 0.84,
     side_door: int = 0,
     corners: tuple = (-1, 1),
+    openings: tuple = (),
 ) -> None:
     """The timber frame. `frame` is the pattern of the front: braced, crossed or plain.
     `side_door` is the side with a door in it, if there is one. `corners` are the sides of the
-    front with a brace in the corner: there's no room for one next to a window."""
+    front with a brace in the corner: there's no room for one next to a window. `openings` are
+    windows that no post stands in front of: the side (0 for the front gable), where along it, and
+    from where to where up."""
     draw = house.random
 
     def off(most: float) -> float:
@@ -270,7 +273,11 @@ def timbers(
         front = math.copysign(1.0, y)
         out = y + front * 0.03
         house.beam("timber", (-main - 0.14, out, high + off(0.05)), (main + 0.14, out, high + off(0.05)), 0.22)
-        house.beam("timber", (off(0.05), out, wall), (off(0.03), out, shell.ridge - 0.12), 0.18)
+        low, top = Vector((off(0.05), out, wall)), Vector((off(0.03), out, shell.ridge - 0.12))
+        opening = next(((a, b) for side, _, a, b in openings if side == 0 and y == front_y), None)
+        for a, b in [(opening[1], top.z)] if opening else [(wall, top.z)]:
+            ends = [low.lerp(top, (z - wall) / (top.z - wall)) for z in (a, b)]
+            house.beam("timber", tuple(ends[0]), tuple(ends[1]), 0.18)
         for side in (-1, 1):
             reach = main * 0.61
             if frame == "crossed":
@@ -278,7 +285,8 @@ def timbers(
                 house.beam("timber", a, (side * 0.10, out, wall + 0.92 + off(0.06)), 0.13)
                 level = wall + 0.95
                 span = shell.ridge - level - 0.12
-                house.beam("timber", (0.0, out + 0.01, level), (side * span, out + 0.01, level + off(0.04)), 0.13)
+                inner = side * 0.42 if opening and opening[0] < level < opening[1] else 0.0
+                house.beam("timber", (inner, out + 0.01, level), (side * span, out + 0.01, level + off(0.04)), 0.13)
             elif frame == "braced":
                 a = (side * reach + off(0.06), out, wall + 0.08)
                 house.beam("timber", a, (side * 0.09, out, shell.ridge - 0.72 + off(0.08)), 0.14)
@@ -288,7 +296,9 @@ def timbers(
             if frame != "plain" and (side in corners or y > 0):
                 brace = (side * (main - 0.08), out + 0.02, 1.25 + off(0.1))
                 house.beam("timber", brace, (side * (main * 0.60), out + 0.02, wall - 0.06), 0.12)
-        joints = [(-main, high), (main, high), (0.0, wall + 0.24), (-door, high), (door, high)]
+        joints = [(-main, high), (main, high), (-door, high), (door, high)]
+        if not opening:
+            joints.append((0.0, wall + 0.24))
         for x, z in joints:
             for dx, dz in ((-0.05, 0.03), (0.05, -0.04)):
                 peg = Matrix.Translation((x + dx, out + front * 0.105, z + dz)) @ Matrix.Rotation(math.pi / 2, 4, "X")
@@ -300,7 +310,14 @@ def timbers(
         plate = top - 0.12
         house.beam("timber", (out, front_y, plate + off(0.04)), (out, -front_y, plate + off(0.04)), 0.2)
         for y in (-door, door) if side == side_door else (0.0,):
-            house.beam("timber", (out, y + off(0.05), 0.3), (out, y + off(0.05), top - 0.1), 0.17)
+            foot, head = Vector((out, y + off(0.05), 0.3)), Vector((out, y + off(0.05), top - 0.1))
+            stretch = [(0.3, head.z)]
+            for where, along, a, b in openings:
+                if where == side and abs(along - y) < 0.3:
+                    stretch = [(0.3, a), (b, head.z)]
+            for a, b in stretch:
+                ends = [foot.lerp(head, (z - 0.3) / (head.z - 0.3)) for z in (a, b)]
+                house.beam("timber", tuple(ends[0]), tuple(ends[1]), 0.17)
         # Rafter ends poke out under the eaves.
         count = max(3, round(shell.depth / 0.72))
         for i in range(count):

@@ -175,6 +175,45 @@
           }
         ]
       }
+    },
+    "power_use": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "power"
+      ],
+      "properties": {
+        "power": {
+          "$ref": "common.schema.json#/$defs/content_id"
+        },
+        "target": {
+          "oneOf": [
+            {
+              "$ref": "common.schema.json#/$defs/id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "the villager or the place, or the place to do it beside; null or left out when it needs nothing"
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "hour": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 23
+        }
+      },
+      "description": "#434: one power he typed, picked from the command's `powers`"
     }
   }
 }

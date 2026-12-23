@@ -56,7 +56,9 @@ func test_farmers_work_inside_the_fence() -> void:
 	_snapshot({"x": 0.0, "z": -14.5, "place": "f", "doing": "plant"})
 	_wait(4.0)
 	assert_between(_flat("tom").y, -23.0, -17.0)
-	assert_true(_looks_at("tom", Vector2(0.0, -20.0)))
+	var way := Vector2(5.0, 0.0)
+	var is_along := _looks_at("tom", _flat() + way) or _looks_at("tom", _flat() - way)
+	assert_true(is_along, "along their row")
 
 
 func test_a_second_fisher_keeps_dry_feet() -> void:

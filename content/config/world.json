@@ -772,5 +772,28 @@
     "keep": 50,
     "worry_days": 3,
     "from_age": 6
+  },
+  "rebuilding": {
+    "on": true,
+    "most_at_once": 1,
+    "wealth_from": 10,
+    "wish_from": 0.5,
+    "costs": {
+      "house": {
+        "stone": 20,
+        "clay": 30
+      },
+      "grand_house": {
+        "wood": 40,
+        "stone": 60,
+        "clay": 40
+      }
+    },
+    "hours": {
+      "house": 16,
+      "grand_house": 40
+    },
+    "grand_from": 2.5,
+    "decay_days": 120
   }
 }

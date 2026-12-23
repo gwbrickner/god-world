@@ -38,6 +38,9 @@ const SEASONS: Array[String] = ["spring", "summer", "autumn", "winter"]
 const Hills := preload("res://client/hills.gd")
 const Worn := preload("res://client/worn.gd")
 
+## Their word for whoever takes animals home that got out.
+const LEAD := "lead_animal"
+
 
 class Villager:
 	extends RefCounted
@@ -49,6 +52,7 @@ class Villager:
 	var to := Vector2.ZERO
 	var place := ""  # where they are, or "" on the way
 	var doing := ""  # one fixed word for a movement, or "" from an older sim
+	var leads := false  # animals that got out, back to their pen
 	var gesture := ""
 	var carrying := ""  # an item id
 	var trade := ""  # their job's id
@@ -95,6 +99,7 @@ var gifts: Array = []  # of his that still lie about, as in a snapshot
 var visit := 0  # goes up with every welcome
 var stores := {}  # place id -> item -> count, as in a snapshot
 var resources := {}  # place id -> how many are left there, as in a snapshot
+var is_tide_low := false  # the sea has gone out for some hours
 var weather := {}  # as in a snapshot, or {} from an older sim
 var minute_of_day := -1  # -1 from an older sim
 var era := ""  # the id of the village's era, or "" from an older sim
@@ -162,6 +167,7 @@ var history: Array = []  # what the village keeps for good, oldest first
 var is_history_whole := false
 var news: Array = []  # the daily news of the last days, oldest first
 var today: Array = []  # what happened since midnight, oldest first
+var village_says: Array = []  # how the village sees its god right now, in plain words
 
 ## What happened while this viewer was away, until it's closed. "" without any.
 var recap := ""
@@ -445,6 +451,9 @@ func _apply_static(body: Dictionary) -> void:
 func _apply_snapshot(body: Dictionary, message_tick: int) -> void:
 	var slides := tick >= 0 and message_tick > tick and message_tick - tick <= MAX_SLIDE_TICKS
 	var present := {}
+	var has_sheep_out: bool = body.get("pens", []).any(
+		func(pen: Dictionary) -> bool: return pen.get("loose", {}).get("sheep", 0) > 0
+	)
 	for entry: Dictionary in body["villagers"]:
 		var id: String = entry["id"]
 		present[id] = true
@@ -461,6 +470,9 @@ func _apply_snapshot(body: Dictionary, message_tick: int) -> void:
 		villager.activity = entry["activity"]
 		villager.place = _word(entry, "place")
 		villager.doing = _word(entry, "doing")
+		villager.leads = villager.doing == LEAD
+		if villager.leads and not has_sheep_out:
+			villager.doing = "walk"  # nobody leads a hen
 		villager.gesture = _word(entry, "gesture")
 		villager.carrying = _word(entry, "carrying")
 		villager.trade = _word(entry, "trade")
@@ -509,6 +521,8 @@ func _apply_snapshot(body: Dictionary, message_tick: int) -> void:
 	time_text = body["time_text"]
 	_date = body
 	weather = body.get("weather", {})
+	is_tide_low = body.get("tide", "") == "low"
+	village_says = body.get("village_says", [])
 	minute_of_day = int(body.get("minute_of_day", -1))
 	_apply_speed(body["speed"])
 	# The first one after connecting says nothing about it.

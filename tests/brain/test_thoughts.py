@@ -380,6 +380,25 @@ def test_a_scholar_can_have_an_idea_or_none():
     assert answer_to(IDEA, {"reason": "It has to say so when there's none."})["status"] == "failed"
 
 
+LEARN = [
+    {"id": "carpentry", "label": "Carpentry", "line": "Sawing and joining wood makes stronger beams."},
+    {"id": "pottery", "label": "Pottery", "line": "Clay from the pit becomes pots."},
+]
+
+
+def test_a_scholar_thinks_about_what_can_be_learned():
+    request = IDEA | {"idea": IDEA["idea"] | {"learn": LEARN}}
+    tried = {"tech": "carpentry", "title": "a notch so that two beams hold"}
+    answer = answer_to(request, {"reason": "The beams slip when Oskar builds.", "idea": tried})
+    assert answer["status"] == "ok"
+    assert answer["idea"] == tried | {"reason": "The beams slip when Oskar builds."}
+    for bad in [tried | {"tech": "windmill"}, None, WINDMILL]:
+        assert answer_to(request, {"reason": "Hm.", "idea": bad})["status"] == "failed"
+    prompt = build_prompt(request)
+    assert "- pottery: Pottery. Clay from the pit becomes pots." in prompt
+    assert "$" not in prompt and "asks the god" not in prompt and "Already asked for" not in prompt
+
+
 def test_an_idea_prompt_has_the_problems_and_what_is_known():
     prompt = build_prompt(IDEA, {IDEA["villager"]["id"]: ["The god said no to a windmill"]})
     known = [line for line in IDEA["idea"]["known"] if not line.startswith("on the board: ")]

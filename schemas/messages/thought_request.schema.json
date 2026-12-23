@@ -427,6 +427,33 @@
             "$ref": "common.schema.json#/$defs/line"
           },
           "description": "what the village already has or knows: buildings, items, open requests, so the idea is new"
+        },
+        "learn": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 4,
+          "description": "#439: techs the village can learn now, the ones closest to done first. With it the thought is only about learning one of them, and nothing of it goes onto the board. Left out otherwise.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "label",
+              "line"
+            ],
+            "properties": {
+              "id": {
+                "$ref": "common.schema.json#/$defs/content_id"
+              },
+              "label": {
+                "$ref": "common.schema.json#/$defs/line"
+              },
+              "line": {
+                "$ref": "common.schema.json#/$defs/line",
+                "description": "as in content/techs/: what it's about"
+              }
+            }
+          }
         }
       }
     },

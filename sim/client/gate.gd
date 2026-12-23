@@ -1,4 +1,4 @@
-extends RefCounted
+extends "res://client/way_in.gd"
 ## The one way through a fence. The sim's people walk around fields and pens, so whoever works
 ## inside one goes around to its gate, and through it.
 
@@ -9,9 +9,6 @@ const STEP := 0.55
 ## How far from the fence they walk around it, and how close a way may pass by.
 const AROUND := 0.6
 const CLOSE := 0.35
-
-var outside := Vector2.ZERO
-var inside := Vector2.ZERO
 
 var _fence: Rect2
 
@@ -24,10 +21,6 @@ func _init(model: PlacedModel, size: Vector2) -> void:
 	var middle := Vector2(model.position.x, model.position.z)
 	var half := (corner - middle).abs()
 	_fence = Rect2(middle - half, half * 2.0)
-
-
-func is_same(other: RefCounted) -> bool:
-	return other != null and other.outside == outside and other.inside == inside
 
 
 func encloses(at: Vector2) -> bool:
@@ -45,6 +38,11 @@ func way_out(at: Vector2) -> Array[Vector2]:
 func around(from: Vector2, to: Vector2) -> Array[Vector2]:
 	var best: Array[Vector2] = []
 	if not _crosses(from, to):
+		return best
+	var clear := _clear_of_it(from)
+	if clear != from:  # right beside the fence, where every way seems to cross it
+		best.append(clear)
+		best.append_array(around(clear, to))
 		return best
 	var room := _fence.grow(AROUND)
 	var corners: Array[Vector2] = [
@@ -64,6 +62,24 @@ func around(from: Vector2, to: Vector2) -> Array[Vector2]:
 				if length < shortest:
 					shortest = length
 					best = way
+	return best
+
+
+## The closest spot that's far enough from the fence to walk around it.
+func _clear_of_it(at: Vector2) -> Vector2:
+	if not _fence.grow(CLOSE).has_point(at):
+		return at
+	var room := _fence.grow(AROUND)
+	var sides: Array[Vector2] = [
+		Vector2(room.position.x, at.y),
+		Vector2(room.end.x, at.y),
+		Vector2(at.x, room.position.y),
+		Vector2(at.x, room.end.y),
+	]
+	var best := sides[0]
+	for side in sides:
+		if at.distance_to(side) < at.distance_to(best):
+			best = side
 	return best
 
 

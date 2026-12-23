@@ -200,6 +200,27 @@ func test_the_inspector_names_friends_and_rivals() -> void:
 		assert_false("Friends" in text or "Rivals" in text)
 
 
+func test_family_is_not_listed_again_as_friends() -> void:
+	var ana := {"id": "ana", "name": "Ana Reed", "family": "reed", "parents": []}
+	ana["partner"] = {"villager_id": "tom", "stage": "married"}
+	var tom := {"id": "tom", "name": "Tom Holt", "family": "holt", "parents": []}
+	tom["partner"] = {"villager_id": "ana", "stage": "married"}
+	var feelings := [{"villager_id": "ana", "score": 0.9}]
+	_model.apply("families", {"people": [tom, ana]}, 1)
+	assert_false("Friends" in _inspect({"relationships": feelings}))
+	feelings[0]["score"] = -0.6
+	assert_string_contains(_inspect({"relationships": feelings}), "Rivals: Ana Reed", "that's news")
+	tom["partner"] = null
+	ana["partner"] = null
+	feelings[0]["score"] = 0.9
+	assert_string_contains(_inspect({"relationships": feelings}), "Friends: Ana Reed")
+	ana["parents"] = ["tom"]
+	assert_false("Friends" in _inspect({"relationships": feelings}), "a child")
+	ana["parents"] = []
+	tom["parents"] = ["ana"]
+	assert_false("Friends" in _inspect({"relationships": feelings}), "a parent")
+
+
 func test_an_answer_about_someone_else_is_ignored() -> void:
 	_snapshot(1, Vector2.ZERO)
 	_model.select("tom")

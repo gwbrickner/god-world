@@ -43,21 +43,28 @@ test("a command is what was typed, for everyone", () => {
   assert.equal(commandBody("x".repeat(MAX_COMMAND + 1)).text.length, MAX_COMMAND);
 });
 
+test("what can't be undone says so on the button", () => {
+  const world = after({ ...planned("c1"), body: { ...planned("c1").body, confirm: "Yes, Tom dies" } });
+  assert.equal(shownCommand(world).confirm, "Yes, Tom dies");
+});
+
 test("a command goes from thinking to a plan, an answer and the end", () => {
   let world = after(status("c1", "thinking"));
   assert.deepEqual(shownCommand(world), {
     id: "c1",
     text: "The village is thinking…",
     canAnswer: false,
+    confirm: "Confirm",
     canClose: false,
   });
   world = apply(world, planned("c1"));
-  assert.deepEqual(shownCommand(world), { id: "c1", text: PLAN, canAnswer: true, canClose: false });
+  assert.deepEqual(shownCommand(world), { id: "c1", text: PLAN, canAnswer: true, confirm: "Confirm", canClose: false });
   world = withAnswer(world, "c1");
   assert.deepEqual(shownCommand(world), {
     id: "c1",
     text: `${PLAN}\nTelling the village…`,
     canAnswer: false,
+    confirm: "Confirm",
     canClose: false,
   });
   assert.equal(shownCommand(apply(world, status("c1", "carried_out", { summary: PLAN }))), null);

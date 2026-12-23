@@ -31,6 +31,9 @@ const BEACH := 1.6
 const BEACH_SLOPE := 0.04
 const BAY_SLOPE := 0.2
 const BAY_BLEND := 4.0
+## A jetty keeps its water when the tide is out: so deep, and to either side of its middle.
+const DEEP := 0.85
+const DEEP_HALF := 1.5
 ## How much wider a bay gets for each metre outward, and how much more with each of them, so
 ## that the land beside it ends round.
 const BAY_WIDENS := 0.3
@@ -53,6 +56,7 @@ class Bay:
 	var line := 0.0
 	var half := 0.0
 	var inland := 0.0  # how far the low ground reaches the other way
+	var is_deep := false  # a jetty
 
 
 ## Goes up with every change of a height. A path that gets more worn is no reason to draw it all
@@ -303,7 +307,7 @@ static func _is_same(some: Array[Bay], others: Array[Bay]) -> bool:
 	if some.size() != others.size():
 		return false
 	for i in some.size():
-		for key: String in ["at", "out", "line", "half", "inland"]:
+		for key: String in ["at", "out", "line", "half", "inland", "is_deep"]:
 			if some[i].get(key) != others[i].get(key):
 				return false
 	return true
@@ -425,6 +429,10 @@ static func _cut_at(bay: Bay, spot: Vector2, height: float) -> float:
 		return height
 	var up := clampf(bay.line - along, -BEACH, BEACH) * BEACH_SLOPE
 	var low := maxf(SEA_LEVEL + up - maxf(past - BEACH, 0.0) * BAY_SLOPE, DEEPEST)
+	if bay.is_deep:
+		var beside := absf(way.dot(bay.out.orthogonal()))
+		var dug := 1.0 - smoothstep(DEEP_HALF, DEEP_HALF + 1.6, beside)
+		low = minf(low, lerpf(low, SEA_LEVEL - DEEP, dug * smoothstep(0.2, 1.4, past)))
 	return minf(height, lerpf(height, low, share))
 
 

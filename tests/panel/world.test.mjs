@@ -66,6 +66,9 @@ test("a card says when someone isn't well, and an empty village says so", () => 
   assert.deepEqual(cards(world).map((card) => card.health), ["ill", null]);
   assert.equal(world.villageEmpty, false);
   assert.equal(after(example("snapshot_empty")).villageEmpty, true);
+  assert.deepEqual(world.villageSays, []);
+  const says = after(example("snapshot_favor")).villageSays;
+  assert.deepEqual(says, ["People have started waiting for your gifts"]);
 });
 
 test("a recap stays until it's closed, also when the link comes back", () => {

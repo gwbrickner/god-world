@@ -90,6 +90,12 @@
       "minimum": 0.1,
       "maximum": 200,
       "description": "#331: how far around the spot it goes, in metres, for the ring clients show while he points. Only when `needs` is `spot`."
+    },
+    "confirm": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 60,
+      "description": "#434: only for dangerous ones, what the button says that uses it, with {name} for the villager or the place: \"Yes, {name} dies\". Left out: \"Confirm\""
     }
   },
   "oneOf": [

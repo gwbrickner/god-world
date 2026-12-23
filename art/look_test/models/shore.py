@@ -530,9 +530,101 @@ def crates(folder: str) -> None:
         box.finish(folder, budget=(1800, 600, 200))
 
 
+def small(thing: kit.Building, folder: str) -> None:
+    """The game draws many of each at once, so it's one mesh, with one step of detail."""
+    thing.finish(folder, budget=(600,), drop=(0.0,), levels=1)
+
+
+def valve(thing: kit.Building, at: Matrix, size: float, paint: str) -> None:
+    """One half of a shell, with its ribs, hollow side down."""
+    part = bmesh.new()
+    top = part.verts.new((0, -0.02 * size, 0.42 * size))
+    rim = []
+    for k in range(11):
+        angle = math.pi * (-0.12 + 1.24 * k / 10)
+        far = size * (1.0 if k % 2 else 0.88)
+        rim.append(part.verts.new((far * math.cos(angle), far * math.sin(angle) - 0.35 * size, -0.02)))
+    hinge = part.verts.new((0, -0.75 * size, 0.04 * size))
+    for k in range(10):
+        part.faces.new((rim[k], rim[k + 1], top))
+    part.faces.new((hinge, rim[0], top))
+    part.faces.new((rim[10], hinge, top))
+    thing.add(part, paint, at, tone=0.6, closed=False)
+
+
+def star(thing: kit.Building, at: Vector, size: float, paint: str, turn: float) -> None:
+    for k in range(5):
+        way = Vector((math.cos(turn + k * math.tau / 5), math.sin(turn + k * math.tau / 5), 0))
+        side = Vector((-way.y, way.x, 0)) * (0.10 if k % 2 else -0.08) * size
+        line = [at + Vector((0, 0, 0.022)), at + way * size * 0.55 + side + Vector((0, 0, 0.020))]
+        line.append(at + way * size + side * 2.2 + Vector((0, 0, 0.006)))
+        thing.add(kit.tube(line, [size * 0.30, size * 0.17, size * 0.05], 6), paint, tone=0.6)
+
+
+def tide_things(folder: str) -> None:
+    """What low tide uncovers. Bigger than real, like everything small in the game."""
+    shells = kit.Building("tide_shells", seed=151)
+    draw = shells.random
+    for i, paint in enumerate(("wall_lit", "clay-light", "skin_1-warm", "wall_shaded", "clothes_cool-light")):
+        far, angle = draw.uniform(0.06, 0.34), i * 1.9
+        lean = Matrix.Rotation(draw.uniform(-0.3, 0.3), 4, "X")
+        size = draw.uniform(0.07, 0.12)
+        valve(shells, put(far * math.cos(angle), far * math.sin(angle), 0.0, i * 77) @ lean, size, paint)
+    for i in range(3):
+        pebble = kit.blob(draw.uniform(0.035, 0.07), 0.6, 0.12, 1, i)
+        shells.add(pebble, ("stone", "stone-light", "stone-dark")[i], put(0.12 * i - 0.2, 0.22 - 0.2 * i, 0.012))
+    small(shells, folder)
+
+    weed = kit.Building("tide_weed", seed=157)
+    draw = weed.random
+    # Washed together in one direction, and flat, as wet things lie.
+    for i in range(14):
+        at = Vector((draw.uniform(-0.26, 0.26), draw.uniform(-0.07, 0.07), 0.05))
+        way = draw.gauss(0, 0.55) + (math.pi if i % 2 else 0)
+        long, bend, line = draw.uniform(0.22, 0.48), draw.uniform(-1.6, 1.6), []
+        for k in range(5):
+            line.append(at.copy())
+            turned = way + bend * k / 2
+            at += Vector((math.cos(turned), math.sin(turned), 0)) * long / 4
+            at.z = 0.05 if k < 2 else 0.02
+        strand = kit.tube(line, [0.010, 0.024, 0.030, 0.020, 0.005], 4)
+        for vert in strand.verts:
+            vert.co.z = max(vert.co.z * 0.5 + 0.002 * (i % 5), -0.01)
+        paint = ("green-dark", "leaves-dark", "timber-light", "green")[i % 4]
+        weed.add(strand, paint, tone=draw.uniform(0.25, 0.7))
+    small(weed, folder)
+
+    stick = kit.Building("tide_stick", seed=163)
+    line = [
+        Vector((-0.62, -0.06, 0.03)),
+        Vector((-0.2, 0.05, 0.07)),
+        Vector((0.25, 0.0, 0.05)),
+        Vector((0.66, 0.12, 0.09)),
+    ]
+    stick.add(kit.tube(line, [0.028, 0.062, 0.055, 0.014], 7), "hair_elder", tone=0.5)
+    stick.add(kit.tube([line[1], Vector((-0.1, 0.26, 0.20))], [0.034, 0.010], 5), "hair_elder", tone=0.6)
+    strand = [
+        Vector((0.16, -0.10, 0.02)),
+        Vector((0.20, 0.0, 0.112)),
+        Vector((0.25, 0.12, 0.02)),
+        Vector((0.33, 0.26, 0.012)),
+    ]
+    stick.add(kit.tube(strand, [0.014, 0.028, 0.026, 0.006], 4), "green", tone=0.5)
+    for i in range(4):
+        shell = kit.turned([(0.030, 0.0), (0.016, 0.022), (0.002, 0.030)], 7)
+        stick.add(shell, "wall_shaded", put(-0.24 + 0.06 * i, 0.04 - 0.012 * i, 0.118 + 0.004 * (i % 2)), tone=0.6)
+    small(stick, folder)
+
+    stars = kit.Building("sea_star", seed=167)
+    star(stars, Vector((0, 0, 0)), 0.17, "orange", 0.3)
+    star(stars, Vector((0.31, 0.17, 0)), 0.095, "clay-light", 1.0)
+    valve(stars, put(-0.19, 0.20, 0.0, 130), 0.065, "wall_lit")
+    small(stars, folder)
+
+
 if __name__ == "__main__":
     into = kit.start()
     chosen = sys.argv[sys.argv.index("--") + 2 :]
-    for make in (wreck, boat, crates):
+    for make in (wreck, boat, crates, tide_things):
         if not chosen or make.__name__ in chosen:
             make(into)

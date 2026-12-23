@@ -32,6 +32,9 @@ const PATCHES := 4
 const UNDER_A_CLOAK: Array[String] = [
 	"fur", "cape", "shawl", "straps", "puffs", "ruff", "half_cape"
 ]
+## The line hangs from the rod only while they fish. Whoever carries one has it wound up.
+const ROD := "rod"
+const ROD_LINE := "rod_line"
 
 var data: Dictionary
 var moves: Moves
@@ -260,6 +263,8 @@ func parts(who: Dictionary) -> Array[String]:
 		held = trade.get(held, "")
 	if held not in ["", "none"]:
 		shown.append(held)
+	if held == ROD and move.get("with", "") == ROD:
+		shown.append(ROD_LINE)
 	if who.get("eyes_shut", move.get("eyes_shut", false)):
 		shown.append("lids")
 	return shown

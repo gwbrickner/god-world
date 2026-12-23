@@ -1,7 +1,10 @@
 extends RefCounted
-## For the long village runs: when each tech is learned (#439). There's no model in them, so
-## every idea that a scholar would be asked for counts as one that leads nowhere new, which earns
-## `scholar_points`. With the real model some earn more (`idea_points`), so this is rather slow.
+## For the long village runs: when each tech is learned (#439). There's no model in them, so the
+## scholars' thoughts go by what the real one did: now and then nothing usable, mostly about
+## learning, since the board is often full, and otherwise something for the board.
+
+const FAILS := 0.1
+const ABOUT_LEARNING := 0.7
 
 const MINUTES_PER_YEAR := 40 * 1440.0
 
@@ -15,9 +18,17 @@ func _init(world: RefCounted) -> void:
 	world.minute_passed.connect(_on_minute)
 
 
-func _on_idea(world: RefCounted, _who: RefCounted) -> void:
-	world.techs.add_scholar_points(world)
+func _on_idea(world: RefCounted, who: RefCounted) -> void:
 	_year(world)["ideas"] += 1
+	var techs: RefCounted = world.techs
+	var can: Array = techs.closest().slice(0, 4)
+	if can.is_empty() or world.ageing.roll(who.id, "fails %d" % world.tick, world) < FAILS:
+		return
+	var luck: float = world.ageing.roll(who.id, "learns %d" % world.tick, world)
+	if luck < ABOUT_LEARNING:
+		techs.add_idea(can[int(luck / ABOUT_LEARNING * can.size())], world)
+	else:
+		techs.add_scholar_points(world)
 
 
 ## In the last minute before techs.gd turns the hour's work into points.

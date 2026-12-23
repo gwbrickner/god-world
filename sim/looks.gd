@@ -3,6 +3,7 @@ extends RefCounted
 ## top, what they carry, whether they're indoors, and their colours. Fixed words, unlike the
 ## activity text, which is only for reading. Nothing in the world depends on any of this.
 
+const Animals := preload("res://animals.gd")
 const Construction := preload("res://construction.gd")
 const Crafting := preload("res://crafting.gd")
 const Families := preload("res://families.gd")
@@ -12,6 +13,7 @@ const Jobs := preload("res://jobs.gd")
 const Place := preload("res://place.gd")
 const Relationships := preload("res://relationships.gd")
 const Villager := preload("res://villager.gd")
+const WashedAshore := preload("res://washed_ashore.gd")
 
 const CARE := "care_for"
 const SLEEP := "sleep"
@@ -30,6 +32,7 @@ const BY_ACTIVITY := {
 	"funeral": "mourn",
 	"wedding": "celebrate",
 	"boats": "watch_boats",
+	WashedAshore.ACTIVITY: "comb_beach",
 	CARE: "tend",
 }
 
@@ -95,6 +98,8 @@ static func trade_of(villager: Villager, world: RefCounted) -> String:
 static func is_inside(villager: Villager, world: RefCounted) -> bool:
 	if villager.is_walking():
 		return false
+	if villager.task.get("id") == Construction.BUILD and villager.activity == "work":
+		return false  # at their own home, while they rebuild it
 	var place := world.entities.get(villager.place) as Place
 	var is_caring: bool = villager.order.get("id") == CARE or villager.activity == CARE
 	return place != null and (place.id == villager.house or is_caring and SLEEP in place.provides)
@@ -117,6 +122,8 @@ static func doing(villager: Villager, world: RefCounted) -> String:
 
 ## With empty hands. What slows them most comes first.
 static func _walking(villager: Villager, world: RefCounted) -> String:
+	if Animals.is_leading(villager):
+		return "lead_animal"
 	if villager.injured_until > 0:
 		return "limp"
 	if not villager.order.is_empty() and villager.pace < 1.0:

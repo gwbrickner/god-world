@@ -50,6 +50,7 @@ OVERHANG = 0.6
 MEADOW = ["grass", "grass_02", "grass_03", "ground_tuft", "fern", "fern_02", "roots", "roots_02", "moss", "moss_02"]
 FLOWERS = ["daisy", "poppy", "buttercup", "daisies", "poppies", "buttercups", "cornflowers", "yarrow"]
 LITTER = ["leaf_drift", "fallen_branch", "toadstools"]
+TIDE = ["tide_shells", "tide_weed", "tide_stick", "sea_star"]
 BROOK = ["reeds", "reeds_02", "brook_stones", "brook_stones_02"]
 ALIVE = ["butterfly", "sparrow", "bee", "fish_jumping"]
 # How many columns a UV counts in, whatever the palette has by now: COLUMNS in kit.py.
@@ -133,7 +134,7 @@ def model(request) -> tuple[str, dict, Model]:
     return name, KNOWN[base_name(name)], Model(request.param)
 
 
-@pytest.mark.parametrize("name", MEADOW + FLOWERS + LITTER + BROOK + ALIVE)
+@pytest.mark.parametrize("name", MEADOW + FLOWERS + LITTER + BROOK + ALIVE + TIDE)
 def test_what_grows_is_drawn_in_one_go(name):
     made = Model(MODELS / f"{name}.glb")
     assert [len(made.primitives(mesh)) for mesh in made.meshes] == [1]
@@ -162,7 +163,7 @@ def test_a_crown_has_painted_leaves(name):
     assert "second_leaf" not in on["paint"]
 
 
-@pytest.mark.parametrize("name, part", [("reed_bed", "bank"), ("clay_pit", "ground"), ("ore_outcrop", "rock")])
+@pytest.mark.parametrize("name, part", [("reed_bed", "water"), ("clay_pit", "ground"), ("ore_outcrop", "rock")])
 def test_a_place_is_no_tile_on_the_meadow(name, part):
     """From high up one sees the outline of its ground first. A tile's rim goes out to a corner four times around."""
     made = Model(MODELS / f"{name}.glb")
@@ -217,6 +218,11 @@ def test_every_house_can_grow_old():
     houses = {path.stem for path in FILES if base_name(path.stem) == "house"}
     ages = {path.stem.replace("house_age", "house") for path in FILES if base_name(path.stem) == "house_age"}
     assert houses == ages
+    tiled = {path.stem for path in FILES if base_name(path.stem) == "house_tiled"}
+    ages = {path.stem.replace("_age", "") for path in FILES if base_name(path.stem) == "house_tiled_age"}
+    assert tiled == ages
+    rebuilt = {path.stem.replace("_rebuild", "") for path in FILES if base_name(path.stem) == "house_rebuild"}
+    assert houses == rebuilt
 
 
 @pytest.mark.parametrize("name", [*(f"house_0{i}" for i in range(2, 9)), "house", "workshop", "bakery"])
@@ -680,7 +686,7 @@ def test_stands_on_the_ground(model):
 
 def test_paints(model):
     _, _, made = model
-    assert {material["name"] for material in made.gltf["materials"]} <= {"paint", "leaf"}
+    assert {material["name"] for material in made.gltf["materials"]} <= {"paint", "leaf", "pond"}
     for column in made.columns():
         assert abs(column % 1.0 - 0.5) < 0.05, "a face lies between two paints"
 

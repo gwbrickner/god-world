@@ -24,6 +24,15 @@
       "items": {
         "$ref": "common.schema.json#/$defs/order"
       }
+    },
+    "powers": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 8,
+      "items": {
+        "$ref": "common.schema.json#/$defs/power_use"
+      },
+      "description": "#434: powers in this command, done after the orders, one after the other. `orders` can be empty then. Left out without any."
     }
   }
 }

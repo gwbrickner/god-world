@@ -57,6 +57,29 @@ func test_everything_wears_the_theme_and_the_text_size_is_remembered() -> void:
 	assert_eq(client._windows[0].theme.default_font_size, Cozy.TEXT_SIZE, "round again")
 
 
+func test_the_sign_has_a_moon_at_night() -> void:
+	for weather: String in ["clear", "cloudy"]:
+		assert_eq(ClockSign.picture_of(weather, 12.0), weather)
+		assert_eq(ClockSign.picture_of(weather, 19.9), weather, "the sun is still up")
+		for hour: float in [20.0, 23.5, 0.0, 4.9]:
+			var picture := ClockSign.picture_of(weather, hour)
+			assert_eq(picture, weather + "_night")
+			assert_true(ResourceLoader.exists("res://client/look/ui/weather/%s.svg" % picture))
+	assert_eq(ClockSign.picture_of("rain", 23.0), "rain")
+
+
+func test_the_open_tab_looks_different() -> void:
+	var made := Cozy.theme()
+	var boxes := ["tab_selected", "tab_unselected"].map(
+		func(look: String) -> Texture2D: return made.get_stylebox(look, "TabContainer").texture
+	)
+	assert_ne(boxes[0], boxes[1])
+	assert_ne(
+		made.get_color("font_selected_color", "TabContainer"),
+		made.get_color("font_unselected_color", "TabContainer")
+	)
+
+
 func test_the_app_opens_on_the_village_and_not_on_lists() -> void:
 	var client: Client = add_child_autofree(Client.new("127.0.0.1:1", SETTINGS))
 	var column := client.village_column

@@ -68,6 +68,7 @@ LOOK = [
     "shaders/water.gdshader",
     "shaders/ring.gdshader",
     "shaders/stream.gdshader",
+    "shaders/pond.gdshader",
     "shaders/flood.gdshader",
     "shaders/traces.gdshaderinc",
     "small_life.gd",
@@ -77,6 +78,7 @@ LOOK = [
     "streams.gd",
     "stream_water.gd",
     "flood_water.gd",
+    "low_tide.gd",
     "fire.gd",
     "blessing.gd",
     "landing.gd",
@@ -129,6 +131,8 @@ COVER += ["grass_02", "grass_03", "ground_tuft", "fern", "fern_02", "roots", "ro
 COVER += ["daisies", "poppies", "buttercups", "cornflowers", "yarrow"]
 COVER += ["leaf_drift", "fallen_branch", "toadstools"]
 COVER += ["dune_grass", "pebbles"]
+# What the sea leaves at low tide (low_tide.gd).
+COVER += ["tide_shells", "tide_weed", "tide_stick", "sea_star"]
 # Along a stream (stream_water.gd).
 COVER += ["reeds", "reeds_02", "brook_stones", "brook_stones_02"]
 # Small animals, drawn the same way (small_life.gd and flock.gd).
@@ -167,13 +171,14 @@ CLASSES = {
     "Streams": "streams",
     "StreamWater": "stream_water",
     "FloodWater": "flood_water",
+    "LowTide": "low_tide",
     "Blessing": "blessing",
     "Ray": "ray",
 }
 # What the god sends down.
 OTHERS += ["gift_crate", "gift_sack", "gift_bundle"]
 # What lies over a house as the years go by, and what a store has piled up around it.
-OTHERS += ["house_age", "stock_wood", "stock_stone", "stock_food", "woodpile"]
+OTHERS += ["house_age", "house_rebuild", "stock_wood", "stock_stone", "stock_food", "woodpile"]
 # What a place where people cut wood is drawn with: single trees, and what's left of them.
 WOODS = {"trees": ["tree", "old_oak"], "stumps": ["stump"], "bushes": ["bush"]}
 # In front of these lies the sea: in the model's own metres, how far along z it begins.
@@ -185,6 +190,7 @@ STAGES = ["foundation", "walls", "roof"]
 LATER = {
     "renaissance": {
         "house": "house_tiled",
+        "house_age": "house_tiled_age",
         "grand_house": "grand_house",
         "print_shop": "print_shop",
         "school": "school",
@@ -251,8 +257,11 @@ def index() -> dict[str, dict[str, dict]]:
         eras.setdefault(content.get("era", FIRST_ERA), {})[name] = entry
     for era, looks in LATER.items():
         for name, model in looks.items():
-            stages = things.get(name, {}).get("stages", STAGES)
-            eras.setdefault(era, {})[name] = {"files": variants(model), "stages": stages}
+            if name in OTHERS:
+                shape = {"states": about[model]["states"]}
+            else:
+                shape = {"stages": things.get(name, {}).get("stages", STAGES)}
+            eras.setdefault(era, {})[name] = {"files": variants(model), **shape}
     return eras
 
 

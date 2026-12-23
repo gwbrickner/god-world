@@ -9,6 +9,7 @@ const BigDays := preload("res://client/big_days.gd")
 const Creatures := preload("res://client/creatures.gd")
 const Crowd := preload("res://client/crowd.gd")
 const Daylight := preload("res://client/daylight.gd")
+const Fireside := preload("res://client/fireside.gd")
 const Forest := preload("res://client/forest.gd")
 const FlyCamera := preload("res://client/fly_camera.gd")
 const Gifts := preload("res://client/gifts.gd")
@@ -16,6 +17,7 @@ const GodLooks := preload("res://client/god_looks.gd")
 const Growing := preload("res://client/look/growing.gd")
 const Hills := preload("res://client/hills.gd")
 const LastEvening := preload("res://client/last_evening.gd")
+const HouseYears := preload("res://client/house_years.gd")
 const ModelLibrary := preload("res://client/model_library.gd")
 const Names := preload("res://client/names.gd")
 const OldWell := preload("res://client/old_well.gd")
@@ -31,6 +33,8 @@ const Stars := preload("res://client/stars.gd")
 const Surroundings := preload("res://client/surroundings.gd")
 const Viewpoint := preload("res://client/viewpoint.gd")
 const ViewModel := preload("res://client/view_model.gd")
+const Workplaces := preload("res://client/workplaces.gd")
+const Water := preload("res://client/look/water.gd")
 
 const STONE := Color("b8b8b0")
 ## How far he can point, and in what steps it's looked for, in metres.
@@ -87,6 +91,7 @@ var viewpoint: Viewpoint
 var _god_looks := GodLooks.new()
 var _sounds := Sounds.new()
 var _big_days := BigDays.new()
+var _house_years := HouseYears.new()
 var _creatures := Creatures.new()
 
 var _crowd: Crowd
@@ -100,6 +105,7 @@ var _library := ModelLibrary.new()
 var _ground: MeshInstance3D
 var _shipwreck := Shipwreck.new()
 var _bench := Bench.new()
+var _fireside := Fireside.new()
 var _last_evening := LastEvening.new()
 var _old_well := OldWell.new()
 var _stars := Stars.new()
@@ -164,8 +170,6 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	if _model.era in ModelLibrary.ERAS:
-		_library.era = _model.era  # for what's built from now on
 	var has_new_places := _drawn_static_version != _model.static_version
 	if has_new_places:
 		_drawn_static_version = _model.static_version
@@ -201,14 +205,22 @@ func _process(delta: float) -> void:
 	_plants.follow(_camera)
 	fit_shadows(_daylight.sun(), _camera.position.y)
 	_old_well.go(_model, place_shapes, _library)
+	_big_days.sea_is_down = _alive.tide.drop()
+	_crowd.sea_is_down = _alive.tide.drop()
 	_big_days.go(_model, _crowd, place_shapes)
 	_surroundings.make_room(_big_days.covers)
 	_last_evening.go(delta, _model, _crowd, place_shapes, _surroundings.square, _stars, _camera)
 	_bench.is_needed = _last_evening.needs_the_bench()
+	var campfire := _campfire()
+	_bench.is_needed = _bench.is_needed or campfire != null
 	_bench.go(_model, _crowd, _surroundings.square)
+	var around: Variant = _fireside.go(_model, campfire)
+	if around != null:
+		_crowd.sit_down(around)
 	_crowd.draw(delta, _camera, place_shapes.merged(project_shapes), _model.graves)
 	_alive.puddles = _daylight.puddles
 	var people := _crowd.seen_at()
+	_creatures.bodies = bodies
 	_creatures.go(delta, _model, _camera, place_shapes, people)
 	_alive.go(delta, _model, _daylight.look, people, _crowd.sizes())
 	_sounds.go(delta, _model, _daylight.look, _camera.position, bodies, _plants.trees_at)
@@ -596,6 +608,7 @@ func _follow_land() -> void:
 	gifts.stand(_model)
 	if hills.moving.has_area():
 		return
+	_find_beaches()
 	if _plants.look_for_water(area):
 		_planted = []
 	if _alive.is_at(area):
@@ -661,9 +674,10 @@ static func _is_on_shore(shape: Node3D) -> bool:
 ## Tells the ground where places want the sea right in front of them.
 func _open_bays() -> void:
 	var bays: Array[Hills.Bay] = []
-	for shape: Node3D in place_shapes.values():
-		if _is_on_shore(shape):
-			bays.append(_bay_of(shape as PlacedModel))
+	for id in place_shapes:
+		if _is_on_shore(place_shapes[id]):
+			bays.append(_bay_of(place_shapes[id] as PlacedModel))
+			bays[-1].is_deep = id in Water.POSTS
 	for landing: Dictionary in _model.landings:
 		# The beach stays as the ship made it, also for somebody who never saw the ship.
 		var ship := _library.of_place(landing.merged({"looks_like": Shipwreck.WRECK}, true))
@@ -693,6 +707,15 @@ func _ring_jetties() -> void:
 		if not _model.hills.is_flat() and _is_on_shore(place_shapes[id]):
 			jetties.append([id, place_shapes[id].transform])
 	_alive.set_jetties(jetties)
+	_find_beaches()
+
+
+func _find_beaches() -> void:
+	var beaches: Array[Vector2] = []
+	if Workplaces.BEACH in place_shapes:
+		var at: Vector3 = place_shapes[Workplaces.BEACH].position
+		beaches.append(Vector2(at.x, at.z))
+	_alive.set_beaches(beaches)
 
 
 ## Places that are still the same stay as they are: this comes with every birth too.
@@ -736,6 +759,12 @@ func _build_places() -> void:
 		_ring_jetties()
 
 
+## The one that stands where other villages have their well, or null.
+func _campfire() -> PlacedModel:
+	var shape: Node3D = place_shapes.get(Bench.WELL)
+	return shape as PlacedModel if Shipwreck.is_campfire(shape) else null
+
+
 static func _is_growing(shape: Node3D) -> bool:
 	return shape.get_children().any(func(child: Node) -> bool: return child is Growing)
 
@@ -773,6 +802,7 @@ func _show_states() -> void:
 				PlacedModel.GOODS, counts.any(func(count: float) -> bool: return count > 0)
 			)
 	_shipwreck.show_all(_model, place_shapes, _daylight.look.get("lamps", 0.0))
+	_house_years.show(_model, place_shapes, _library)
 
 
 ## Lamplight is only as strong as it's dark.
@@ -790,9 +820,10 @@ func _on_light_changed(look: Dictionary) -> void:
 ## Empty in winter, like the meadows.
 func _show_flower_boxes() -> void:
 	var has_flowers: bool = _daylight.look.get("flowers", 1.0) > FLOWERS_FROM
-	for shape: Node3D in place_shapes.values():
-		if shape is PlacedModel:
-			(shape as PlacedModel).show_part(FLOWER_BOX, has_flowers)
+	for id in place_shapes:
+		var shape := place_shapes[id] as PlacedModel
+		if shape != null:
+			shape.show_part(FLOWER_BOX, has_flowers and not _house_years.is_empty(id))
 
 
 ## Tells the plants what's in their way, when that has changed.

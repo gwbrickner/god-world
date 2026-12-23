@@ -7,6 +7,8 @@ const Entity := preload("res://entity.gd")
 ## How the name of a house that belongs to a family ends, as in "Holt house".
 const FAMILY_HOUSE := " house"
 
+const FIRST_ERA := "medieval"
+
 var label := ""
 var position := Vector2.ZERO
 var radius := 0.0
@@ -18,10 +20,24 @@ var open_ground := 0.0
 ## What villagers built here, an id from content/buildings/, and its footprint in
 ## meters. "" for a place that was always there.
 var building := ""
+
+## The era it was built or rebuilt in, and so what it looks like. A new era changes nothing that
+## stands (decision 0060).
+var era := FIRST_ERA
 var w := 0.0
 var d := 0.0
 
+## The tick when it was built or last rebuilt, so that one sees its years (#445). 0 for what was
+## there at the beginning.
+var since := 0
+
 ## While it's being built, how far that is (see construction.gd). {} once it's done.
+## For how many days nobody has lived in this house. See ruins.gd.
+var empty_days := 0
+
+## What a home becomes while its family rebuilds it, or {}. See rebuilding.gd.
+var rebuild := {}
+
 var project := {}
 
 ## Which of its kind's models the app shows: this number modulo how many there are (#382). Chosen
@@ -116,6 +132,7 @@ func setup(content: Dictionary) -> void:
 	is_store = content.get("stores", false)
 	_set_field(content.get("grows", ""), content.get("crop", {}))
 	building = content.get("building", "")
+	era = content.get("era", FIRST_ERA)  # new in #535, and before it all of them were medieval
 	w = content.get("w", 0.0)
 	d = content.get("d", 0.0)
 	project = content.get("project", {}).duplicate(true)
@@ -217,6 +234,10 @@ func save_state() -> Dictionary:
 		"has_many_rats": has_many_rats,
 		"gnawed": gnawed,
 		"building": building,
+		"era": era,
+		"since": since,
+		"rebuild": rebuild,
+		"empty_days": empty_days,
 		"w": w,
 		"d": d,
 		"project": project,
@@ -235,6 +256,11 @@ func load_state(state: Dictionary) -> void:
 	setup(state)
 	for item: String in project.get("delivered", {}):  # new in #199
 		project["delivered"][item] = int(project["delivered"][item])
+	empty_days = int(state.get("empty_days", 0))  # new in #535
+	since = int(state.get("since", 0))  # new in #445, and before it nobody knows
+	rebuild = state.get("rebuild", {}).duplicate(true)  # new in #535
+	for item: String in rebuild.get("delivered", {}):
+		rebuild["delivered"][item] = int(rebuild["delivered"][item])
 	if "blessed_until" in project:  # new in #326
 		project["blessed_until"] = int(project["blessed_until"])
 	if "waits_since" in project:  # new in #372

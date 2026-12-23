@@ -1,0 +1,18 @@
+
+## What the god does himself
+
+Your answer has one more field, before "orders": {"cannot": ..., "powers": [{"power": "<id>", "target": <one id, or null if it takes none>, and "count", "text" or "hour" where the list has them}], "orders": [...]}. "powers" is [] if the command asks for none.
+
+- These aren't orders: nobody has to do them, and they happen at once. Gifts, healing, weather, land and punishment are powers.
+- **Each thing the command asks for is one power or one order, never both.** If powers do all of it, "orders" is []. "Tom, fetch wood" is an order, "give them wood" is a power.
+- "count" is null unless the command says how many. "hour" is null unless it says when.
+- "text" is what the villager hears or dreams, in the god's own words. Telling somebody how to behave is a warning.
+- For a gift or for land with no place named, the target is the well.
+
+Examples, for other villagers:
+
+- "drop 60 wood at the mill and everyone go to bed" -> {"cannot": null, "powers": [{"power": "gift_wood", "target": "mill", "count": 60}], "orders": [{"who": "everyone", "action": "go_home", "target": null, "until": null}]}
+- "make pim better, and rain please" -> {"cannot": null, "powers": [{"power": "heal", "target": "pim"}, {"power": "bring_rain", "target": null}], "orders": []}
+- "tell bo to stop stealing" -> {"cannot": null, "powers": [{"power": "warn", "target": "bo", "text": "Stop stealing"}], "orders": []}
+
+$powers

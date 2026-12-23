@@ -20,6 +20,7 @@ TOO_BUSY = "There are too many commands waiting. Try again in a minute"
 @dataclass(frozen=True)
 class _Plan:
     orders: list[dict]
+    powers: list[dict]
     made_at: float
 
 
@@ -58,7 +59,8 @@ class Commands:
             log.warning("no plan for %s to carry out", command_id)
             await self._give_up(command_id, TOO_OLD)
             return
-        await self._send("god_orders", {"command_id": command_id, "orders": plan.orders})
+        powers = {"powers": plan.powers} if plan.powers else {}
+        await self._send("god_orders", {"command_id": command_id, "orders": plan.orders} | powers)
 
     def clear(self) -> None:
         """Forgets every plan. The sim gives up on its commands when the link drops."""
@@ -67,7 +69,7 @@ class Commands:
     async def _make_plan(self, command: dict, tick: int) -> str:
         command_id = command["command_id"]
         try:
-            summary, orders = await self._interpreter.plan(command, tick)
+            summary, orders, powers = await self._interpreter.plan(command, tick)
         except CannotDo as e:
             await self._give_up(command_id, str(e))
             return "failed" if e.is_failure else "ok"
@@ -76,8 +78,9 @@ class Commands:
             await self._give_up(command_id, "The brain hit a bug")
             return "failed"
         self._forget_old()
-        self._plans[command_id] = _Plan(orders, self._clock())
-        if not await self._send("command_plan", {"re": command_id, "summary": summary, "orders": orders}):
+        self._plans[command_id] = _Plan(orders, powers, self._clock())
+        plan = {"re": command_id, "summary": summary, "orders": orders} | ({"powers": powers} if powers else {})
+        if not await self._send("command_plan", plan):
             self._plans.pop(command_id, None)
         return "ok"
 

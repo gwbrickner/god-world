@@ -10,6 +10,8 @@ render_mode specular_disabled;
 uniform vec3 stone_color : source_color;
 uniform vec3 wet_sand : source_color;
 uniform float sea_level = -0.6;
+// How much lower than that it stands now, in metres.
+uniform float low_tide = 0.0;
 // Drifts of flowers: their colour, as strong as they stand there, and how many bloom now.
 uniform sampler2D flower_map : hint_default_transparent, filter_linear, repeat_disable;
 uniform float flower_area = 1.0;
@@ -184,6 +186,23 @@ void fragment() {
 		beach = mix(beach, wet_sand * 0.72, smoothstep(0.62, 0.74, crumbs) * left * 0.7 * (1.0 - smoothstep(14.0, 40.0, away)));
 		beach = mix(beach, snow_color.rgb, snow_cover * smoothstep(0.7, 1.2, inland) * 0.85);
 		color = mix(color, brushed(beach, stroke, 0.07), shore);
+	}
+	// What low tide has laid bare: ribs that the waves have left, along the shore.
+	float bare = low_tide > 0.0 ? smoothstep(0.0, 0.05, sea_level - world.y) * (1.0 - smoothstep(-0.02, 0.06, sea_level - low_tide - world.y)) : 0.0;
+	if (bare > 0.0) {
+		float rib = sin(length(at) * 23.0 + swell(at * 0.8) * 8.0 + swell(turned * 0.31) * 11.0);
+		rib *= bare * smoothstep(0.25, 0.6, swell(at * 0.5 + 40.0)) * (1.0 - smoothstep(9.0, 26.0, away));
+		high += rib * 0.010;
+		color *= (1.0 + rib * 0.07) * (1.0 - 0.24 * bare);
+		// Pools of the sea, with a dark wet edge.
+		float hollow = swell(at * 0.62 + 17.0) * 0.6 + swell(turned * 1.7) * 0.4;
+		hollow += (1.0 - bare) * -0.4;
+		color *= 1.0 - 0.20 * smoothstep(0.55, 0.64, hollow);
+		vec3 pool = mix(color, day_light.rgb * vec3(0.24, 0.47, 0.56), 0.45 + 0.35 * smoothstep(0.64, 0.80, hollow));
+		pool = mix(pool, day_light.rgb * vec3(0.80, 0.90, 0.95), smoothstep(0.60, 0.70, swell(vec2(at.x * 1.1 + at.y * 0.6 + TIME * 0.05, at.y * 3.0))) * 0.35);
+		float filled = smoothstep(0.64, 0.652, hollow);
+		color = mix(color, pool, filled);
+		high *= 1.0 - smoothstep(0.54, 0.64, hollow);
 	}
 	// Small stones that feet have pushed aside, and gravel here and there where they walk.
 	NORMAL = bumped(NORMAL, VERTEX, high * near * (1.0 - 0.6 * snow_cover));

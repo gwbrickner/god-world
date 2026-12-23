@@ -21,6 +21,9 @@ const SEEN_WITHIN := 2.0
 ## Up to the first share of its time a gesture begins, and from the second on it ends.
 const BEGINS := 0.3
 const ENDS := 0.75
+## Two who talk are never closer than this, in metres (#646). Only a hand on an arm is.
+const TALK := "talk"
+const TALK_APART := 1.0
 ## While they do these they can take a step toward each other. "" is just standing there.
 const FREE: Array[String] = ["", "talk", "think", "stand", "mourn"]
 
@@ -42,12 +45,17 @@ static func places(
 		var partner := bodies.get(other) as Person
 		if person == null or partner == null or one.to.distance_to(there) > REACH:
 			continue
+		if is_with_him(id, model) or is_with_him(other, model):
+			continue
 		if not _is_free(one) or not _is_free(model.villagers[other]):
 			continue
 		var way := (there - one.to).normalized()
 		if way.is_zero_approx():
 			way = Vector2.from_angle(TAU * (id.hash() % 100) / 100.0)
 		var about := person.together(STANCES.get(one.beside["how"], "friend"), partner)
+		var talk: bool = one.doing == TALK and model.villagers[other].doing == TALK
+		if talk and "comforts" not in [one.beside["how"], _how(model.villagers[other])]:
+			about[0] = maxf(about[0], TALK_APART)
 		var middle := (one.to + there) / 2.0
 		if other in at_work:
 			middle = there - way * about[0] / 2.0
@@ -55,7 +63,48 @@ static func places(
 		found[id] = [middle - way * about[0] / 2.0, turn + about[1]]
 		if other not in at_work:
 			found[other] = [middle + way * about[0] / 2.0, turn + PI - about[1]]
+	_part_talkers(model, found, at_work)
 	return found
+
+
+## Any other two who talk nose to nose each take half a step back.
+static func _part_talkers(model: ViewModel, found: Dictionary, at_work: Dictionary) -> void:
+	var talkers := model.villagers.keys().filter(
+		func(id: String) -> bool:
+			var one := model.villagers[id]
+			var is_busy := id in found or id in at_work or is_with_him(id, model)
+			return one.doing == TALK and not one.is_inside and not is_busy
+	)
+	while talkers.size() > 1:
+		var id: String = talkers.pop_front()
+		var here := model.villagers[id].to
+		var closest := ""
+		for other: String in talkers:
+			var far := here.distance_to(model.villagers[other].to)
+			if far < TALK_APART:
+				if closest == "" or far < here.distance_to(model.villagers[closest].to):
+					closest = other
+		if closest.is_empty():
+			continue
+		talkers.erase(closest)
+		var there := model.villagers[closest].to
+		var way := here.direction_to(there)
+		if way.is_zero_approx():
+			way = Vector2.from_angle(TAU * (id.hash() % 100) / 100.0)
+		var middle := (here + there) / 2.0
+		var turn := atan2(way.x, way.y)
+		found[id] = [middle - way * TALK_APART / 2.0, turn]
+		found[closest] = [middle + way * TALK_APART / 2.0, turn + PI]
+
+
+static func _how(villager: ViewModel.Villager) -> String:
+	return villager.beside.get("how", "")
+
+
+## Whether he's talking with them himself right now.
+static func is_with_him(id: String, model: ViewModel) -> bool:
+	var is_theirs: bool = model.chat.get("villager_id", "") == id and "ended" not in model.chat
+	return is_theirs and model.villagers[id].doing == TALK
 
 
 static func _is_free(villager: ViewModel.Villager) -> bool:

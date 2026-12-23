@@ -79,6 +79,37 @@ func test_who_mourns_alone_does_so_too() -> void:
 	assert_eq(_stance("ana"), "")
 
 
+func test_two_who_talk_keep_a_metre_apart() -> void:
+	for how: String in ["", "friend", "couple"]:
+		var talks := {"doing": "talk"}
+		_two(
+			talks.merged({} if how.is_empty() else _beside("ana", how)),
+			talks.merged({"x": 8.3}).merged({} if how.is_empty() else _beside("tom", how)),
+			6.0
+		)
+		assert_almost_eq(_flat("tom").distance_to(_flat("ana")), 1.0, 0.03, how)
+		for one: Array in [["tom", "ana"], ["ana", "tom"]]:
+			var way := _flat(one[1]) - _flat(one[0])
+			var off := angle_difference(_view.bodies[one[0]].rotation.y, atan2(way.x, way.y))
+			assert_lt(absf(off), deg_to_rad(45.0), "they still look at each other")
+	_two({"doing": "talk"}, {"doing": "talk", "x": 10.0}, 6.0)
+	assert_almost_eq(_flat("tom").distance_to(_flat("ana")), 2.0, 0.03, "nobody comes closer")
+
+
+func test_whoever_he_talks_to_turns_to_the_camera() -> void:
+	_two({"doing": "talk"}, _beside("tom", "friend").merged({"doing": "talk"}))
+	var talk := {"villager_id": "tom", "lines": [], "is_thinking": false}
+	_model.chat = talk
+	_two({"doing": "talk"}.merged(_beside("ana", "friend")), {"doing": "talk"})
+	var out: Vector3 = _view._camera.global_position - _view.bodies["tom"].position
+	var off := angle_difference(_view.bodies["tom"].rotation.y, atan2(out.x, out.z))
+	assert_lt(absf(off), 0.1)
+	_model.chat = talk.merged({"ended": "left"})
+	_two({"doing": "talk"}.merged(_beside("ana", "friend")), {"doing": "talk"})
+	off = angle_difference(_view.bodies["tom"].rotation.y, atan2(out.x, out.z))
+	assert_gt(absf(off), 0.3, "and back to Ana")
+
+
 func test_whoever_is_busy_stays_where_they_are() -> void:
 	_two(_beside("ana", "friend").merged({"doing": "chop"}), _beside("tom", "friend"))
 	assert_almost_eq(_flat("tom"), Vector2(8.0, 0.0), Vector2(0.01, 0.01))

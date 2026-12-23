@@ -36,6 +36,7 @@ function showCommand(command) {
   if (command === null) return;
   write(find("plan-text"), command.text);
   find("plan-answers").hidden = !command.canAnswer;
+  write(find("confirm"), command.confirm);
   find("close").hidden = !command.canClose;
 }
 
@@ -57,6 +58,8 @@ export function showLink(isOpen, reason, hasShown) {
 function showVillagers(list, world, talk) {
   find("count").hidden = list === null || list.length === 0;
   write(find("count"), villagerCount(list?.length ?? 0));
+  find("village-says").hidden = world.villageSays.length === 0;
+  write(find("village-says"), world.villageSays.join("\n"));
   const present = new Set((list ?? []).map((card) => card.id));
   for (const [id, card] of drawn) {
     if (present.has(id)) continue;

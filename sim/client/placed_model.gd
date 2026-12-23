@@ -33,6 +33,7 @@ var _parts: Dictionary[String, Array] = {}  # part -> its meshes, one for each l
 var _stages: Array
 var _states: Array
 var _amount: float
+var _growing := ""  # the state that isn't all there yet
 var _darkness := 0.0
 var _is_lit := false
 var _lit := 0.0  # on the way there, from 0 to 1
@@ -104,10 +105,18 @@ func show_part(part: String, is_shown: bool) -> void:
 
 
 ## Of the parts that are states, only one shows. None does for a word that the model has no
-## part for, like a field that's `empty`.
-func show_state(state: String) -> void:
+## part for, like a field that's `empty`. One that comes slowly over the years is there from the
+## ground `up_to` a share of its height.
+func show_state(state: String, up_to := 1.0) -> void:
 	for part: String in _states:
 		show_part(part, part == state)
+	if up_to < 1.0:
+		_growing = state
+		_grow(state, up_to)
+	elif not _growing.is_empty():
+		for mesh: MeshInstance3D in _parts.get(_growing, []):
+			_paint(mesh)
+		_growing = ""
 
 
 ## How much is left at a place where people gather.

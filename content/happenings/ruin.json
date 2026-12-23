@@ -1,0 +1,8 @@
+{
+  "id": "ruin",
+  "keep": true,
+  "memory": "did",
+  "hears": {
+    "near": 0.4
+  }
+}

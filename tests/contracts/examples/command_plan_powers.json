@@ -1,0 +1,22 @@
+{
+  "v": 1,
+  "type": "command_plan",
+  "id": "brain-000081",
+  "tick": 18243,
+  "body": {
+    "re": "cmd-0007",
+    "summary": "40 wood is left beside the well, and somebody gets well at once",
+    "orders": [],
+    "powers": [
+      {
+        "power": "gift_wood",
+        "target": "well",
+        "count": 40
+      },
+      {
+        "power": "heal",
+        "target": "mira"
+      }
+    ]
+  }
+}

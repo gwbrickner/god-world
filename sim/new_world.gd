@@ -59,6 +59,7 @@ static func populate(
 	world.relationships.load_stage_rows(_married_in_content(content_dir))
 	Looks.give_all(world)
 	Families.number_all(world)
+	Shelter.tell(world)
 	return ""
 
 

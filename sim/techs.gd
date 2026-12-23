@@ -34,6 +34,8 @@ var known: Dictionary[String, int] = {}
 var progress: Dictionary[String, float] = {}
 ## id -> the season in which a scholar last had an idea about it.
 var idea_seasons: Dictionary = {}
+## id -> the day on which the village last heard that a scholar had an idea about it.
+var ideas_told: Dictionary = {}
 
 var _rules: Dictionary
 ## What was done this hour: job or action id -> family -> minutes.

@@ -432,7 +432,7 @@ func _on_power_used(wish: Dictionary) -> void:
 	_used_at = Time.get_ticks_msec()
 	if "at" in wish:
 		var spot := Vector2(wish["at"]["x"], wish["at"]["z"])
-		view.aim.wait_for(id, func() -> Vector3: return model.on_ground(spot))
+		view.aim.wait_for(id, func() -> Vector3: return model.on_ground(spot), true)
 	elif "target" in wish:
 		var last := [view.room_of(wish["target"]).position]
 		view.aim.wait_for(id, func() -> Vector3: return _still_at(wish["target"], last))

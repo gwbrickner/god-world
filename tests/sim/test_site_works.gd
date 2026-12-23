@@ -74,14 +74,16 @@ func test_a_place_can_hold_another_amount_than_in_the_app() -> void:
 	assert_true(usual.is_showing("full"))
 
 
-func test_new_buildings_get_the_look_of_the_era() -> void:
-	var model := ViewModel.new()
-	var view: IslandView = add_child_autofree(IslandView.new(model))
-	view._process(0.0)
-	assert_eq(view._library.era, "medieval", "an older sim doesn't say")
-	model.era = "renaissance"
-	view._process(0.0)
-	assert_eq(view._library.era, "renaissance")
-	model.era = "stone age of the future"
-	view._process(0.0)
-	assert_eq(view._library.era, "renaissance")
+## Nothing changes by itself when an era begins (decision 0060).
+func test_a_building_looks_like_the_era_it_was_built_in() -> void:
+	var files := {}
+	for era: String in ["", "medieval", "renaissance", "stone age of the future"]:
+		var place := {"id": "house_1", "x": 0.0, "z": 0.0, "look": 0, "building": "house"}
+		if not era.is_empty():
+			place["era"] = era
+		var model := _library.of_place(place)
+		add_child_autofree(model)
+		files[era] = model.scene_file_path if model.get_child_count() == 0 else str(model.parts())
+	assert_eq(files[""], files["medieval"], "an older sim doesn't say")
+	assert_ne(files["renaissance"], files["medieval"])
+	assert_eq(files["stone age of the future"], files["renaissance"], "the newest it knows")
