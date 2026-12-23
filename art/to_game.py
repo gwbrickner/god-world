@@ -92,6 +92,11 @@ LOOK = [
     "wedding_flags.gd",
     "photo_frame.gd",
     "worn_well.gd",
+    "animals.gd",
+    "animals.json",
+    "animal_moves.gd",
+    "animal_moves.json",
+    "paws.gd",
     "remembered.gd",
     "shaders/remembered.gdshader",
     "shaders/afloat.gdshader",
@@ -111,6 +116,8 @@ OTHERS += ["door_garland", "fresh_grave", "well_marks"]
 # What stands around a house.
 OTHERS += ["chopping_block", "barrel", "bench"]
 OTHERS += ["washing", "vegetables", "fence", "crate", "crate_02"]
+# They walk about, in their pens and with their people.
+OTHERS += ["sheep", "chicken", "chick", "dog", "goose", "cat"]
 # What grows by itself. It's drawn many at a time, so the app needs to know nothing about it.
 COVER = ["grass", "tall_grass", "clover", "daisy", "poppy", "buttercup", "fallen_leaf", "rock", "rock_02"]
 # The lush ground.
@@ -133,6 +140,9 @@ CLASSES = {
     "Paints": "paints",
     "ModelSet": "model_set",
     "BigDays": "big_days",
+    "Animals": "animals",
+    "AnimalMoves": "animal_moves",
+    "Paws": "paws",
     "People": "people",
     "Moves": "moves",
     "Gestures": "gestures",
