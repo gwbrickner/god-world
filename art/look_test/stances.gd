@@ -14,8 +14,8 @@ extends RefCounted
 ## other: never by or with a child.
 
 const FILE := "res://stances.json"
-## Whether a smile gets a mouth. The art bible has none, so it's off until Graeson says yes.
-static var has_mouths := false
+## Whether a smile gets a mouth. It's only there while they smile (decision 0061).
+static var has_mouths := true
 
 var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(FILE))
 

@@ -344,7 +344,7 @@ _people.stances.hold(ann, "")   # lets go of it
 - Full hands stay where they are, and arms fold only when somebody stands still. Asleep, nobody looks.
 - Two on a bench sit at the model's own `seat` spots, with `doing: "sit"` and `seat: 0.42`, both
   holding `friend`.
-- **Mouths are off** (`Stances.has_mouths`): the art bible has none, and Graeson decides about it.
+- **A mouth** is only there while they smile (decision 0061). `Stances.has_mouths` turns them off.
 
 `stances.json` is explained at the top of `stances.gd`. The command for the movements checks stances
 too: nothing jumps, heads aren't in each other, the hand lies on the arm, and nothing stays behind.
