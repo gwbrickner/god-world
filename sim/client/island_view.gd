@@ -790,6 +790,7 @@ func _show_states() -> void:
 			)
 	_shipwreck.show_all(_model, place_shapes, _daylight.look.get("lamps", 0.0))
 	_house_years.show(_model, place_shapes, _library)
+	_surroundings.show_weather()
 
 
 ## Lamplight is only as strong as it's dark.
