@@ -208,8 +208,9 @@ func _process(delta: float) -> void:
 	_bench.go(_model, _crowd, _surroundings.square)
 	_crowd.draw(delta, _camera, place_shapes.merged(project_shapes), _model.graves)
 	_alive.puddles = _daylight.puddles
-	_creatures.go(delta, _model, _camera, place_shapes)
-	_alive.go(delta, _model, _daylight.look, _crowd.seen_at(), _crowd.sizes())
+	var people := _crowd.seen_at()
+	_creatures.go(delta, _model, _camera, place_shapes, people)
+	_alive.go(delta, _model, _daylight.look, people, _crowd.sizes())
 	_sounds.go(delta, _model, _daylight.look, _camera.position, bodies, _plants.trees_at)
 	if is_inside_tree():
 		var is_on_panel := get_viewport().gui_get_hovered_control() != null
@@ -452,6 +453,8 @@ static func box_of(shape: Node3D) -> AABB:
 func show_names(mouse: Vector2) -> void:
 	var is_over_world := mouse.is_finite()
 	var villager := _closest_to(mouse) if is_over_world else ""
+	if _creatures.roamers.show_names(mouse if villager.is_empty() else Vector2.INF, _camera):
+		is_over_world = false  # it's a dog that he points at
 	var grave := grave_at(mouse) if is_over_world and villager.is_empty() else ""
 	var is_free := is_over_world and villager.is_empty() and grave.is_empty()
 	var place := place_at(mouse) if is_free else ""
