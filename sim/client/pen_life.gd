@@ -76,8 +76,8 @@ static func arrange(pen: String, sheep: int, hens: int, tick: int, takes_cover: 
 	var found := []
 	for kind: String in [SHEEP, CHICKEN]:
 		var all := spots(kind)
-		var turn := (tick + _luck(pen, kind) % MOVES_ON) / MOVES_ON
-		var next := (_luck(pen, kind + " first") + turn * 3) % all.size()
+		var turn := (tick + luck([pen, kind]) % MOVES_ON) / MOVES_ON
+		var next := (luck([pen, kind, "first"]) + turn * 3) % all.size()
 		var step := _stride(all.size())
 		for i in mini(sheep if kind == SHEEP else hens, MOST):
 			var is_covered: bool = takes_cover and i < ROOF[kind].size()
@@ -107,11 +107,11 @@ static func _stride(count: int) -> int:
 
 ## A word of animal_moves.json.
 static func doing(pen: String, kind: String, i: int, tick: int, hour: float) -> String:
-	var luck := _luck(pen, "%s %d %d" % [kind, i, (tick + i * 3) / CHANGES])
+	var chance := luck([pen, kind, i, (tick + i * 3) / CHANGES])
 	if hour >= NIGHT_FROM or hour < NIGHT_TO:
 		return "sleep"
 	var words: Array = DAY[kind]
-	return words[luck % words.size()]
+	return words[chance % words.size()]
 
 
 ## The way from one spot in the pen to another, around what stands in it.
@@ -131,5 +131,7 @@ static func is_clear(from: Vector2, to: Vector2) -> bool:
 	return true
 
 
-static func _luck(pen: String, what: String) -> int:
-	return absi(("%s %s" % [pen, what]).hash())
+## A number that's always the same for the same things. The hash of a text alone is nearly the same
+## for "sheep 4" and "sheep 5", and they'd all do nearly the same.
+static func luck(of: Array) -> int:
+	return hash(of)
