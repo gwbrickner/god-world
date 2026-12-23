@@ -76,7 +76,7 @@ func test_never_in_a_house_or_a_tree() -> void:
 	var hill := func(x: float, _z: float) -> float: return maxf(x, 0.0)
 	for way in 8:
 		var view := Arrival._from(Vector2.ZERO, TAU * way / 8.0, Arrival.UP, hill)
-		assert_gt(view.origin.y, hill.call(view.origin.x, 0.0) + 8.0, "not in a hill")
+		assert_gt(view.origin.y, hill.call(view.origin.x, 0.0) + 6.0, "not in a hill")
 
 
 func test_next_time_it_opens_where_he_left_it() -> void:

@@ -3,10 +3,10 @@ extends RefCounted
 ## village, and on the side from where one sees the most of it. Never in a house, a tree or a hill.
 
 ## How far from the middle and how high above the ground, in metres, and how far down it looks.
-## Lead's placeholders.
-const BACK := 14.0
-const UP := 9.0
-const DOWN := deg_to_rad(25.0)
+## Tuned by the picture: from 14 m back and 9 m up faces were too small.
+const BACK := 11.5
+const UP := 6.4
+const DOWN := deg_to_rad(21.0)
 
 const WAYS := 24
 ## If no side is free it's tried again so much higher.
@@ -19,7 +19,9 @@ const TREE_ROOM := 3.4
 ## picture, the nearer the more.
 const SEES := 48.0
 const HALF_WIDE := deg_to_rad(44.0)
-const TOO_NEAR := 5.0
+const TOO_NEAR := 9.0
+## A roof right in front of the camera hides more than it shows.
+const IN_THE_WAY := 0.8
 ## What's looked at: about as high as people.
 const EYES := 1.2
 
@@ -81,6 +83,7 @@ static func _worth(from: Transform3D, buildings: Array[AABB]) -> float:
 		var center := box.get_center()
 		var way := Vector2(center.x - from.origin.x, center.z - from.origin.z)
 		var far := way.length()
-		if far > TOO_NEAR and far < SEES and absf(way.angle_to(ahead)) < HALF_WIDE:
-			worth += 1.0 - 0.6 * far / SEES
+		if far > SEES or absf(way.angle_to(ahead)) > HALF_WIDE:
+			continue
+		worth += 1.0 - 0.6 * far / SEES if far > TOO_NEAR else -IN_THE_WAY
 	return worth
