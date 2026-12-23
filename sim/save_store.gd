@@ -154,6 +154,8 @@ func _write_rows(db: Object, world: RefCounted) -> bool:
 	meta["powers"] = JSON.stringify(world.powers.save_state(), "", true, true)
 	meta["tech_ideas"] = JSON.stringify(world.techs.idea_seasons, "", true, true)
 	meta["omens"] = JSON.stringify(world.omens.save_state(), "", true, true)
+	meta["lantern_boats"] = JSON.stringify(world.lantern_boats.save_state(), "", true, true)
+	meta["letters"] = JSON.stringify(world.letters.save_state(), "", true, true)
 	meta["planting"] = JSON.stringify(world.planting.save_state(), "", true, true)
 	meta["terraform"] = JSON.stringify(world.terraform.save_state(), "", true, true)
 	meta["guilds"] = JSON.stringify(world.guilds.masters)
@@ -324,6 +326,8 @@ func _read_rows(db: Object) -> Dictionary:
 	saved["powers"] = JSON.parse_string(meta.get("powers", "{}"))  # new in #326
 	saved["tech_ideas"] = JSON.parse_string(meta.get("tech_ideas", "{}"))  # new in #311
 	saved["omens"] = JSON.parse_string(meta.get("omens", "{}"))  # new in #329
+	saved["lantern_boats"] = JSON.parse_string(meta.get("lantern_boats", "{}"))  # new in #470
+	saved["letters"] = JSON.parse_string(meta.get("letters", "{}"))  # new in #333
 	saved["planting"] = JSON.parse_string(meta.get("planting", "{}"))  # new in #351
 	saved["start"] = meta.get("start", "village")  # new in #385
 	saved["terraform"] = JSON.parse_string(meta.get("terraform", "{}"))  # new in #331

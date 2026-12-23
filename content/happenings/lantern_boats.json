@@ -1,0 +1,7 @@
+{
+  "id": "lantern_boats",
+  "memory": "did",
+  "hears": {
+    "them": 0.7
+  }
+}

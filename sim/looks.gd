@@ -29,6 +29,7 @@ const BY_ACTIVITY := {
 	"talk": "talk",
 	"funeral": "mourn",
 	"wedding": "celebrate",
+	"boats": "watch_boats",
 	CARE: "tend",
 }
 
@@ -192,6 +193,8 @@ static func gesture(villager: Villager, world: RefCounted) -> String:
 ## At a proposal, a wedding, or when someone gets well again, for a few minutes. Only a couple
 ## kisses or proposes, and only when both are there.
 static func _at_a_moment(villager: Villager, world: RefCounted) -> String:
+	if world.lantern_boats.lets_go(villager, world):
+		return "let_go"
 	var newest: Array = world.happenings.since(world.happenings.count - MOMENTS)
 	newest.reverse()
 	for one: Dictionary in newest:

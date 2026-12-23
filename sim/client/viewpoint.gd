@@ -7,6 +7,8 @@ const FlyCamera := preload("res://client/fly_camera.gd")
 const ViewModel := preload("res://client/view_model.gd")
 
 const WELL := "well"
+const WRECK := "wreck"
+const HOUSE := "house"
 
 ## Where the camera was left the last time, for this server. The identity for nowhere.
 var left_at := Transform3D.IDENTITY
@@ -50,15 +52,26 @@ func arrive() -> void:
 		_camera.arrive_at(village())
 
 
-## Close to the well, or to the middle of everything when there's none.
+## At the wreck until the first house stands. Then close to the well, or to the middle of
+## everything when there's none.
 func village() -> Transform3D:
 	var middle := Vector2.ZERO
+	var wrecks := _model.places.filter(func(one: Dictionary) -> bool: return one["id"] == WRECK)
+	if not wrecks.is_empty() and not _has_houses():
+		var at := Vector2(wrecks[0]["x"], wrecks[0]["z"])
+		return Arrival.wreck_view(at, _buildings.call(), _trees.call(), _model.hills.height_at)
 	for place: Dictionary in _model.places:
 		if place["id"] == WELL:
 			middle = Vector2(place["x"], place["z"])
 			break
 		middle += Vector2(place["x"], place["z"]) / _model.places.size()
 	return Arrival.view(middle, _buildings.call(), _trees.call(), _model.hills.height_at)
+
+
+func _has_houses() -> bool:
+	return _model.places.any(
+		func(place: Dictionary) -> bool: return place.get("building", "") == HOUSE
+	)
 
 
 func go_home() -> void:

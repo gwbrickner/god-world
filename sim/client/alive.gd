@@ -6,6 +6,7 @@ extends Node3D
 const Flock := preload("res://client/look/flock.gd")
 const Footprints := preload("res://client/look/footprints.gd")
 const Hills := preload("res://client/hills.gd")
+const Inland := preload("res://client/inland.gd")
 const ModelLibrary := preload("res://client/model_library.gd")
 const Plants := preload("res://client/plants.gd")
 const SmallLife := preload("res://client/look/small_life.gd")
@@ -47,6 +48,7 @@ const SAND_SOFT := 0.7
 const ON_FLOOR := 0.06
 
 var water: Water
+var inland: Inland
 var prints := Footprints.new()
 var life: SmallLife
 var flocks: Array[Flock] = []
@@ -79,6 +81,8 @@ func _init(hills: Hills) -> void:
 	_sea.position.y = Hills.SEA_LEVEL - SEA_DEPTH / 2.0
 	_sea.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_sea)
+	inland = Inland.new(hills)
+	add_child(inland)
 	prints.slope = _slope
 	add_child(prints)
 
@@ -87,6 +91,7 @@ func use_library(library: ModelLibrary) -> void:
 	_library = library
 	water = Water.new(library.materials().palette)
 	_sea.material_override = water.sea()
+	inland.use_library(library)
 	for node: Node in _nodes + _rings + flocks:
 		node.queue_free()
 	_nodes.clear()
@@ -100,7 +105,9 @@ func use_library(library: ModelLibrary) -> void:
 func show_light(look: Dictionary, toward_sun: Vector3) -> void:
 	water.recolor()
 	var clear: float = (1.0 - look["overcast"]) * (1.0 - look["stars"])
-	water.shine(toward_sun, clear * _library.materials().strength("water"))
+	var glitter: float = clear * _library.materials().strength("water")
+	water.shine(toward_sun, glitter)
+	inland.show_light(glitter)
 
 
 ## The picture of the heights, with its points to a side and its width in metres.
@@ -194,6 +201,7 @@ func go(
 	var season: String = model.date()["season"]
 	var out := SmallLife.who(season, model.hour() * 60.0, weather, is_fast)
 	life.show(out, delta)
+	inland.go(delta, model)
 	_wait -= delta
 	if _wait <= 0.0:
 		_wait = EVERY
@@ -229,7 +237,7 @@ func _leave_prints(
 ## How deep a foot sinks in there, from 0 to 1.
 func _softness(at: Vector3, is_snow: bool, stands: float, model: ViewModel) -> float:
 	var ground := _hills.height_at(at.x, at.z)
-	if at.y > ground + ON_FLOOR:
+	if at.y > ground + ON_FLOOR or _hills.is_wet(Vector2(at.x, at.z)):
 		return 0.0
 	if is_snow:
 		return 1.0
@@ -291,6 +299,8 @@ func _fits(places: Array[Vector3]) -> bool:
 
 
 func _is_open(at: Vector2) -> bool:
+	if _hills.off_stream(at) < ROOM or _hills.is_wet(at):
+		return false
 	return not _built.any(func(area: Rect2) -> bool: return area.grow(ROOM).has_point(at))
 
 

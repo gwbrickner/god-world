@@ -10,6 +10,8 @@ const ViewModel := preload("res://client/view_model.gd")
 
 const WRECK := "wreck"
 const SLEEP := "sleep"
+const WALLS := "walls"
+const SETTLED_FROM := 2
 
 ## What's left of the wreck, and until so many minutes of the game after it was given up.
 ## Placeholders.
@@ -33,6 +35,14 @@ var _visit := 0
 ## Whether this place is the campfire, which stands where other villages have their well.
 static func is_campfire(shape: Node3D) -> bool:
 	return shape is PlacedModel and Fire.STATES[0] in (shape as PlacedModel).parts()
+
+
+## Shipwrecked people have nothing to put around their fire until the second house stands.
+static func has_nothing(shapes: Dictionary) -> bool:
+	var houses := 0
+	for shape: Node3D in shapes.values():
+		houses += int(shape is PlacedModel and WALLS in (shape as PlacedModel).parts())
+	return houses < SETTLED_FROM and shapes.values().any(is_campfire)
 
 
 static func light(campfire: PlacedModel, library: ModelLibrary) -> void:

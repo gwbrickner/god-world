@@ -290,6 +290,17 @@
         "oil"
       ]
     },
+    "lantern_boat": {
+      "files": [
+        "lantern_boat"
+      ],
+      "states": [
+        "red",
+        "blue",
+        "yellow",
+        "green"
+      ]
+    },
     "lead": {
       "files": [
         "lead"
