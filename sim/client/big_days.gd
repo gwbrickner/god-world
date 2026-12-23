@@ -31,6 +31,8 @@ const BANDS := {
 
 ## What's built on the island. Nothing comes out where something stands already.
 var built: Array[Rect2] = []
+## What no string of flags may go through: () -> Array[AABB].
+var in_the_way := func() -> Array[AABB]: return [] as Array[AABB]
 ## Whether that's known yet. In the first frame it isn't.
 var knows_what_is_built := false
 
@@ -58,6 +60,8 @@ func use_library(library: ModelLibrary) -> void:
 ## Once a frame, before the crowd: it gets told where people have their places. `shapes` is what's
 ## drawn for each place.
 func go(model: ViewModel, crowd: Crowd, shapes: Dictionary) -> void:
+	_days_after.band_of = _band_of.bind(crowd)
+	_days_after.in_the_way = in_the_way
 	_days_after.go(model, shapes)
 	_go_to_the_shore(model, crowd)
 	_celebrate(model, crowd)
