@@ -56,11 +56,16 @@ const CLEARED_IN := 4320.0
 const CLOUDS_GO := 0.10
 const CLOUD_SHADE := 0.45
 
+const FALLS := ["rain", "storm", "snow"]
 const DRY := ["cloudy", "clear", "drought"]
 
 ## How long the light takes for most of the way to a new look, and how often it's worked out,
 ## in seconds.
 const FOLLOWS_IN := 1.6
+## While his clouds gather or part, the land gets dark or light as slowly as the sky.
+const FOLLOWS_CLOUDS_IN := 4.0
+## The weather he asked for comes within so many game minutes.
+const HIS_WEATHER_IN := 180
 const EVERY := 0.1
 ## Anything smaller than this can't be seen.
 const SAME := 0.0015
@@ -83,6 +88,9 @@ var _fall := WeatherFall.new()
 var _materials: Materials
 var _looks := {}  # season, weather and hour -> their look
 var _wait := 0.0
+var _kind := ""  # the weather of the last snapshot, or "" before the first one
+var _his_until := -1  # new weather up to this tick is his
+var _clouds_for := 0.0  # seconds that his clouds go on moving
 var _tick := -1
 var _cloud_turn := 0.0
 
@@ -104,12 +112,14 @@ func use_materials(materials: Materials) -> void:
 func _process(delta: float) -> void:
 	_cloud_turn = fmod(_cloud_turn + delta * CLOUDS_GO * _strength("clouds"), 360.0)
 	RenderingServer.global_shader_parameter_set("cloud_turn", _cloud_turn)
+	_clouds_for -= delta
+	_show_powers()
 	_leave_behind()
 	_wait += delta
 	if _wait < EVERY and not look.is_empty():
 		return
 	var target := wanted()
-	var share := 1.0 if look.is_empty() else 1.0 - exp(-_wait / FOLLOWS_IN)
+	var share := 1.0 if look.is_empty() else 1.0 - exp(-_wait / _follows_in())
 	_wait = 0.0
 	if not look.is_empty() and _is_same(look, target):
 		return
@@ -128,6 +138,7 @@ func sun() -> DirectionalLight3D:
 func skip() -> void:
 	look = {}
 	_tick = -1
+	_kind = ""
 	_process(0.0)
 
 
@@ -162,6 +173,36 @@ func _at(season: String, hour: float) -> Dictionary:
 		var gone := (hour - SUNRISE) / (SUNSET - SUNRISE)
 		now["sun_turn"] = lerpf(TURN_AT_SUNRISE, TURN_AT_SUNSET, gone)
 	return now
+
+
+## He has just asked for other weather. Only his gathers from the horizon, so that whoever
+## watches the sky can tell.
+func expect_his_weather() -> void:
+	_his_until = _model.tick + HIS_WEATHER_IN
+
+
+func _follows_in() -> float:
+	return FOLLOWS_CLOUDS_IN if _clouds_for > 0.0 else FOLLOWS_IN
+
+
+## The omen is there as long as the sim says so, and clouds gather or part when his weather comes.
+func _show_powers() -> void:
+	_mood.show_omen(_model.has_omen and not _model.is_fast())
+	var kind: String = _model.weather.get("kind", "")
+	if kind == _kind:
+		return
+	var before := _kind
+	_kind = kind
+	if before.is_empty() or _model.tick > _his_until or _model.is_fast():
+		return
+	if kind in FALLS and before not in FALLS:
+		_mood.gather()
+	elif kind == "clear":
+		_mood.part()
+	else:
+		return  # a storm that calms down is a small change, and there may be more to come
+	_clouds_for = Mood.CLOUD_SECONDS
+	_his_until = -1
 
 
 ## Rain fills puddles that dry up, and a drought turns the grass. When the app starts, nobody
