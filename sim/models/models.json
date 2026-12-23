@@ -78,6 +78,25 @@
         "candles"
       ]
     },
+    "cat": {
+      "files": [
+        "cat"
+      ]
+    },
+    "chick": {
+      "files": [
+        "chick"
+      ]
+    },
+    "chicken": {
+      "files": [
+        "chicken"
+      ],
+      "states": [
+        "hen",
+        "rooster"
+      ]
+    },
     "child": {
       "files": [
         "child"
@@ -117,6 +136,11 @@
     "crate_02": {
       "files": [
         "crate_02"
+      ]
+    },
+    "dog": {
+      "files": [
+        "dog"
       ]
     },
     "door_garland": {
@@ -253,6 +277,11 @@
       "states": [
         "closed",
         "open"
+      ]
+    },
+    "goose": {
+      "files": [
+        "goose"
       ]
     },
     "grave": {
@@ -443,6 +472,11 @@
     "scaffold": {
       "files": [
         "scaffold"
+      ]
+    },
+    "sheep": {
+      "files": [
+        "sheep"
       ]
     },
     "shell_beach": {

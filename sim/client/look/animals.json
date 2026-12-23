@@ -1,0 +1,106 @@
+{
+  "chicken": {
+    "coats": [
+      [
+        "snow",
+        "wall_shaded"
+      ],
+      [
+        "roof",
+        "timber"
+      ],
+      [
+        "hair_4",
+        "clothes_cool"
+      ],
+      [
+        "wall_shaded",
+        "clay"
+      ]
+    ]
+  },
+  "chick": {
+    "coats": [
+      [
+        "lamplight",
+        "lamplight"
+      ]
+    ]
+  },
+  "goose": {
+    "coats": [
+      [
+        "snow",
+        "wall_shaded"
+      ],
+      [
+        "snow",
+        "stone"
+      ],
+      [
+        "stone",
+        "hair_elder"
+      ]
+    ]
+  },
+  "sheep": {
+    "coats": [
+      [
+        "wall_lit",
+        "dark_wood"
+      ],
+      [
+        "snow",
+        "wall_shaded"
+      ],
+      [
+        "hair_3",
+        "hair_4"
+      ]
+    ]
+  },
+  "dog": {
+    "coats": [
+      [
+        "wall_shaded",
+        "timber"
+      ],
+      [
+        "snow",
+        "hair_4"
+      ],
+      [
+        "hair_3",
+        "hair_4"
+      ]
+    ]
+  },
+  "cat": {
+    "coats": [
+      [
+        "roof",
+        "clay"
+      ],
+      [
+        "stone",
+        "stone"
+      ],
+      [
+        "hair_4",
+        "hair_4"
+      ]
+    ]
+  },
+  "rat": {
+    "coats": [
+      [
+        "hair_3",
+        "hair_3"
+      ],
+      [
+        "stone",
+        "stone"
+      ]
+    ]
+  }
+}
