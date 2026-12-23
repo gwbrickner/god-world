@@ -224,6 +224,20 @@ func test_a_request_becomes_a_command_and_they_hear_when_he_takes_it_back() -> v
 	assert_has(_asked_for()["chat"]["lines"], {"from": "note", "text": Chats.TOOK_BACK})
 
 
+func test_a_request_taken_back_after_the_talk_tells_nobody() -> void:
+	_do("start")
+	_do("say", "Please go to the well.")
+	_says("If I must.", true)
+	var command: Dictionary = _of_type(_brain.got, "god_command")[-1]
+	var plan := {"re": command["command_id"], "summary": "Mira to the well"}
+	plan["orders"] = [{"scope": command["scope"], "action": "go_to", "target": "well"}]
+	_brain.received.emit(_world, "command_plan", plan)
+	_do("end")
+	var before := _of_type(_server.sent, "chat_state").size()
+	_server.command_confirmed.emit(command["command_id"], false)
+	assert_eq(_of_type(_server.sent, "chat_state").size(), before)
+
+
 func test_the_line_they_answered_becomes_the_command_and_not_a_newer_one() -> void:
 	_do("start")
 	_do("say", "Please go to the well.")

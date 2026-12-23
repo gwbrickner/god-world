@@ -228,7 +228,7 @@ func _on_command_finished(re: String, status: String) -> void:
 	if re not in _requests:
 		return
 	_requests.erase(re)
-	if status == "cancelled":
+	if status == "cancelled" and not villager_id.is_empty():  # it may be over by now
 		_add(NOTE, TOOK_BACK, _world)
 		_tell()
 
