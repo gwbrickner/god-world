@@ -89,6 +89,7 @@ LOOK = [
     "big_days.json",
     "lantern_boats.gd",
     "wedding_flags.gd",
+    "photo_frame.gd",
     "worn_well.gd",
     "shaders/afloat.gdshader",
     "frames.gd",
