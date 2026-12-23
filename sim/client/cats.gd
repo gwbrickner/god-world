@@ -6,6 +6,7 @@ extends Node3D
 
 const Animals := preload("res://client/look/animals.gd")
 const Beast := preload("res://client/beast.gd")
+const PenLife := preload("res://client/pen_life.gd")
 const PlacedModel := preload("res://client/placed_model.gd")
 const ViewModel := preload("res://client/view_model.gd")
 const Yard := preload("res://client/yard.gd")
@@ -87,7 +88,7 @@ func _tell(id: String, i: int, store: PlacedModel, model: ViewModel, animals: An
 		return
 	var is_night := model.hour() >= EVENING or model.hour() < MORNING
 	var turn := (model.tick + absi(id.hash()) % STAYS) / (PROWLS if is_night else STAYS)
-	var luck := absi(("%s %d" % [id, turn]).hash())
+	var luck := PenLife.luck([id, turn])
 	var around := walk_around(store)
 	var spot := (luck % 97) / 97.0
 	var goal := on_walk(around, spot)
