@@ -37,6 +37,10 @@
       "minLength": 1,
       "maxLength": 300,
       "description": "up to 300 characters, the same as command_plan.summary, so a plan is never cut off when Graeson confirms it"
+    },
+    "confirm": {
+      "$ref": "../common.schema.json#/$defs/line",
+      "description": "#434: with `planned`, what the button says that confirms it, because something in it can't be undone: \"Yes, Tom Holt dies\". Then only a click confirms it, never Enter. Left out for everything harmless and by older sims."
     }
   },
   "if": {
