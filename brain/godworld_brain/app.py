@@ -59,6 +59,8 @@ def create_app(config: Config, llm: LLM | None = None) -> FastAPI:
             forgotten = memories.roll_back(hello["world_id"], link.tick)
             if forgotten:
                 log.info("forgot %d memories from after tick %d", forgotten, link.tick)
+            powers = content.load_powers()
+            queue.put_when_idle(lambda: interpreter.warm_up(powers))
 
         async def on_memory(event: dict) -> None:
             try:
