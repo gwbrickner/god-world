@@ -433,7 +433,7 @@ func _hold_stance(villager: ViewModel.Villager, person: Person, distance: float)
 	var stance := Company.stance(villager)
 	var other := bodies.get(stance[1]) as Person
 	if other != null:
-		var is_near := person.position.distance_to(other.position) < Company.REACH + 1.0
+		var is_near := person.position.distance_to(other.position) <= Company.SEEN_WITHIN
 		other = other if other.visible and is_near else null
 	var is_seen := distance < Person.NEAR and not _model.is_fast()
 	if not is_seen or other == null and stance[0] != Company.GRIEF:
