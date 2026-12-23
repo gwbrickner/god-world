@@ -1,5 +1,11 @@
 {
   "wedding": {
+    "room": [
+      -5.0,
+      2.6,
+      10.0,
+      5.6
+    ],
     "things": [
       [
         "flower_arch",
@@ -486,6 +492,276 @@
           5.6
         ],
         "turn": -117
+      }
+    ]
+  },
+  "small_wedding": {
+    "room": [
+      -2.6,
+      2.3,
+      5.2,
+      3.2
+    ],
+    "things": [
+      [
+        "flower_arch",
+        [
+          0,
+          2.95
+        ],
+        0
+      ],
+      [
+        "banner",
+        [
+          -2.15,
+          2.7
+        ],
+        0,
+        [
+          "yellow"
+        ]
+      ],
+      [
+        "banner",
+        [
+          2.15,
+          2.7
+        ],
+        0,
+        [
+          "red"
+        ]
+      ],
+      [
+        "bouquet",
+        [
+          -1.25,
+          3.1
+        ],
+        -70
+      ],
+      [
+        "bouquet",
+        [
+          1.25,
+          3.1
+        ],
+        -110
+      ]
+    ],
+    "strings": [
+      [
+        "garland",
+        [
+          -2.15,
+          2.7,
+          2.95
+        ],
+        [
+          -0.62,
+          2.95,
+          1.95
+        ],
+        0.25
+      ],
+      [
+        "garland",
+        [
+          0.62,
+          2.95,
+          1.95
+        ],
+        [
+          2.15,
+          2.7,
+          2.95
+        ],
+        0.25
+      ]
+    ],
+    "stands": [
+      [
+        -2.05,
+        3.95,
+        116
+      ],
+      [
+        -1.45,
+        4.75,
+        141
+      ],
+      [
+        -0.55,
+        5.15,
+        166
+      ],
+      [
+        0.55,
+        5.15,
+        -166
+      ],
+      [
+        1.45,
+        4.75,
+        -141
+      ],
+      [
+        2.05,
+        3.95,
+        -116
+      ]
+    ],
+    "people": [
+      {
+        "who": {
+          "skin": 2,
+          "hair_colour": "hair_2",
+          "top": "wall_lit",
+          "family": "clothes_warm",
+          "cut": "dress",
+          "hair": "hair_long",
+          "trade": "",
+          "with": "none",
+          "wreath": {
+            "model": "wreath"
+          },
+          "pose": "stand"
+        },
+        "spot": [
+          0,
+          "couple"
+        ]
+      },
+      {
+        "who": {
+          "skin": 4,
+          "hair_colour": "hair_4",
+          "top": "clothes_cool",
+          "family": "lamplight",
+          "cut": "tunic",
+          "hair": "hair_short",
+          "trade": "",
+          "with": "none",
+          "wreath": {
+            "model": "wreath"
+          },
+          "pose": "stand"
+        },
+        "spot": [
+          0,
+          "couple_2"
+        ]
+      },
+      {
+        "who": {
+          "skin": 2,
+          "hair_colour": "hair_4",
+          "top": "clothes_warm",
+          "family": "clothes_cool",
+          "cut": "dress",
+          "hair": "hair_bun",
+          "trade": "",
+          "with": "none",
+          "doing": "stand"
+        },
+        "at": [
+          -2.05,
+          3.95
+        ],
+        "turn": 116
+      },
+      {
+        "who": {
+          "skin": 4,
+          "hair_colour": "hair_1",
+          "top": "clay",
+          "family": "orange",
+          "cut": "tunic",
+          "hair": "hair_braids",
+          "trade": "",
+          "with": "none",
+          "doing": "celebrate"
+        },
+        "at": [
+          -1.45,
+          4.75
+        ],
+        "turn": 141
+      },
+      {
+        "who": {
+          "skin": 1,
+          "hair_colour": "hair_2",
+          "top": "wall_lit",
+          "family": "snow",
+          "cut": "dress",
+          "hair": "hair_short",
+          "trade": "",
+          "with": "none",
+          "size": "child",
+          "doing": "stand"
+        },
+        "at": [
+          -0.55,
+          5.15
+        ],
+        "turn": 166
+      },
+      {
+        "who": {
+          "skin": 3,
+          "hair_colour": "hair_3",
+          "top": "stone",
+          "family": "clothes_warm",
+          "cut": "tunic",
+          "hair": "hair_long",
+          "trade": "",
+          "with": "none",
+          "doing": "celebrate"
+        },
+        "at": [
+          0.55,
+          5.15
+        ],
+        "turn": -166
+      },
+      {
+        "who": {
+          "skin": 5,
+          "hair_colour": "hair_elder",
+          "top": "clothes_cool",
+          "family": "lamplight",
+          "cut": "dress",
+          "hair": "hair_ring",
+          "trade": "",
+          "with": "none",
+          "size": "elder",
+          "doing": "stand"
+        },
+        "at": [
+          1.45,
+          4.75
+        ],
+        "turn": -141
+      },
+      {
+        "who": {
+          "skin": 2,
+          "hair_colour": "hair_1",
+          "top": "green",
+          "family": "green",
+          "cut": "tunic",
+          "hair": "hair_bun",
+          "trade": "",
+          "with": "none",
+          "doing": "celebrate"
+        },
+        "at": [
+          2.05,
+          3.95
+        ],
+        "turn": -116
       }
     ]
   },
