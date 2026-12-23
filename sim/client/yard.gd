@@ -19,6 +19,8 @@ const OUT := 0.45
 const CHILDREN: Array[String] = ["child", "small_child"]
 const CUTS_WOOD: Array[String] = ["woodcutter", "builder"]
 const FIRE_WOOD_IN: Array[String] = ["autumn", "winter"]
+## So far up or down from the house or the well the land may be, in metres.
+const LAND_MOVES := 8.0
 ## Farther away than this, small things aren't drawn, in metres.
 const SEEN := 55.0
 
@@ -245,7 +247,9 @@ static func _put_big(yard: Node3D, thing: String, at: Transform3D, models: Model
 static func show_only(thing: Node3D, part: String) -> void:
 	for mesh: MeshInstance3D in ModelSet.meshes(thing):
 		mesh.set_instance_shader_parameter("lit", 0.0)
-		mesh.set_instance_shader_parameter("follows_land", 1.0)  # the ground may slope there
+		# Each stands on the land under it, also while that moves. Its node stays where it is.
+		mesh.set_instance_shader_parameter("follows_land", 1.0)
+		mesh.extra_cull_margin = LAND_MOVES
 		mesh.visible = part.is_empty() or mesh.name.left(-5) == part
 		if mesh.name.ends_with("_lod2"):
 			mesh.visibility_range_end = maxf(SEEN, mesh.visibility_range_begin + 5.0)

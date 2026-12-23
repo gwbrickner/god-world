@@ -191,6 +191,21 @@ func test_children_get_a_fenced_patch_and_old_people_a_bench() -> void:
 	assert_true("bench" in Yard.things_for("h", _model, "summer"))
 
 
+func test_things_around_a_house_and_the_well_go_up_and_down_with_the_land() -> void:
+	var tom := {"id": "tom", "x": 0.0, "z": 0.0, "activity": "", "needs": {}}
+	var who := [{"id": "tom", "name": "", "family": "a"}]
+	var homes := [{"place": "house_1", "beds": 4, "residents": ["tom"]}]
+	var well := {"id": "well", "label": "The well", "x": 0.0, "z": 0.0, "radius": 2.0}
+	_show([well, _house("house_1", 30.0, 0.0)], {"villagers": [tom], "houses": homes}, who)
+	var yard: Node3D = _view.place_shapes["house_1"].get_node(Yard.YARD)
+	assert_gt(_view._square.get_child_count(), 3)
+	for around: Node3D in [yard, _view._square]:
+		for mesh: MeshInstance3D in around.find_children("*", "MeshInstance3D", true, false):
+			assert_eq(mesh.get_instance_shader_parameter("follows_land"), 1.0, mesh.name)
+			assert_gte(mesh.extra_cull_margin, 4.0, "or it's gone at the edge of the picture")
+			assert_eq(mesh.position, Vector3.ZERO, "the land is looked up under its middle")
+
+
 func test_flowers_at_the_front_corners_while_they_flower() -> void:
 	var flowers := func(season: String) -> int:
 		return (
