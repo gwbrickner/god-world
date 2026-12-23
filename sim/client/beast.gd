@@ -38,6 +38,7 @@ var _word := ""
 var _detail := -1
 var _frame := 0
 var _waiting := 0.0
+var _feet := Vector3.ZERO
 var _stood := []  # where it stood on the ground last
 
 
@@ -72,6 +73,11 @@ func goal() -> Vector2:
 	return at if route.is_empty() else route[-1]
 
 
+## Where it stands on the ground.
+func feet() -> Vector3:
+	return _feet
+
+
 ## What it does right now, for tests.
 func word() -> String:
 	return _word
@@ -94,6 +100,7 @@ func go(delta: float, ground: Callable, camera: Camera3D) -> void:
 	_move_legs()
 	var there := Vector3(at.x, 0.0, at.y)
 	there.y = ground.call(at.x, at.y)
+	_feet = there
 	_show(delta, there, ground, camera)
 
 

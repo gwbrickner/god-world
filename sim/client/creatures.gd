@@ -9,6 +9,7 @@ const ModelLibrary := preload("res://client/model_library.gd")
 const PathFinder := preload("res://path_finder.gd")
 const PenLife := preload("res://client/pen_life.gd")
 const PlacedModel := preload("res://client/placed_model.gd")
+const Roamers := preload("res://client/roamers.gd")
 const ViewModel := preload("res://client/view_model.gd")
 
 const STORM := "storm"
@@ -46,6 +47,9 @@ class Plan:
 ## "pen/kind/number" -> Beast. Loose ones are "pen/kind/loose/number".
 var beasts: Dictionary[String, Beast] = {}
 
+## Dogs and geese.
+var roamers := Roamers.new()
+
 var _model: ViewModel
 var _animals: Animals
 var _library: ModelLibrary
@@ -57,7 +61,12 @@ var _paths: PathFinder
 var _paths_for := -1  # the static_version that they were made for
 
 
+func _init() -> void:
+	add_child(roamers)
+
+
 func use_library(library: ModelLibrary) -> void:
+	roamers.forget()
 	_library = library
 	_animals = null
 	for beast: Beast in beasts.values():
@@ -67,10 +76,16 @@ func use_library(library: ModelLibrary) -> void:
 	_visit = -1
 
 
-## Once a frame. `shapes` is what's drawn for each place.
-func go(delta: float, model: ViewModel, camera: Camera3D, shapes: Dictionary) -> void:
+## Once a frame. `shapes` is what's drawn for each place, and `people` where everybody is who can
+## be seen.
+func go(delta: float, model: ViewModel, camera: Camera3D, shapes: Dictionary, people := {}) -> void:
 	_model = model
-	if _seen_snapshot != model.snapshot_version and _library.people() != null:
+	if _library.people() == null:
+		return  # the models aren't there
+	if _animals == null:
+		_animals = Animals.new(_library.model_set(), _library.materials().palette)
+	roamers.go(delta, model, camera, _animals, people)
+	if _seen_snapshot != model.snapshot_version:
 		_seen_snapshot = model.snapshot_version
 		_tell_them(shapes)
 		_visit = model.visit
@@ -96,8 +111,6 @@ func _ground_around(pen: PlacedModel) -> Callable:
 
 
 func _tell_them(shapes: Dictionary) -> void:
-	if _animals == null:
-		_animals = Animals.new(_library.model_set(), _library.materials().palette)
 	var plans: Dictionary[String, Plan] = {}
 	_pens.clear()
 	for id: String in _model.pens:
