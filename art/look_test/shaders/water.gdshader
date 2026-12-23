@@ -40,6 +40,23 @@ float web_of(vec2 at) {
 	return noise3(vec3(at.x * 0.95, TIME * 0.20, at.y * 1.25));
 }
 
+// The height of the land, on a smooth curve through the map's points. Straight from one point to
+// the next, the ground would be suddenly steeper at every one, and the foam suddenly thinner.
+float land_at(vec2 at) {
+	vec2 on_map = (at / height_area + 0.5) * (height_points - 1.0);
+	vec2 point = floor(on_map);
+	vec2 past = on_map - point;
+	vec2 w0 = (1.0 - past) * (1.0 - past) * (1.0 - past) / 6.0;
+	vec2 w1 = (4.0 - 6.0 * past * past + 3.0 * past * past * past) / 6.0;
+	vec2 w3 = past * past * past / 6.0;
+	vec2 left = w0 + w1;
+	vec2 low = (point - 0.5 + w1 / left) / height_points;
+	vec2 high = (point + 1.5 + w3 / (1.0 - left)) / height_points;
+	float one = mix(texture(height_map, vec2(high.x, low.y)).r, texture(height_map, low).r, left.x);
+	float two = mix(texture(height_map, high).r, texture(height_map, vec2(low.x, high.y)).r, left.x);
+	return mix(two, one, left.y);
+}
+
 void fragment() {
 	vec2 at = world.xz;
 	float away = -VERTEX.z;
@@ -47,8 +64,7 @@ void fragment() {
 	float ground = (INV_VIEW_MATRIX * vec4(seen.xyz / seen.w, 1.0)).y;
 	// How deep it is, with a slow breath that runs up the shore and back.
 	if (height_area > 0.0) {
-		vec2 on_map = (at / height_area + 0.5) * (height_points - 1.0) / height_points + 0.5 / height_points;
-		float land = texture(height_map, on_map).r;
+		float land = land_at(at);
 		// A post or a rock isn't on the map, and stands out of it.
 		ground = mix(land, ground, smoothstep(0.15, 0.30, ground - land));
 		// The land ends with its map, under water. Nobody should see where, least of all at low tide.
