@@ -84,6 +84,7 @@ var powers: Array = []  # what the god can do, as in world_static. Older sims ha
 var blessed := {}  # ids of fields and building sites that are blessed right now -> true
 var dreaming: Array = []  # who dreams what the god sent them right now
 var has_omen := false
+var is_festival := false
 ## As in a snapshot, or {} on any other day.
 var lantern_boats := {}
 var wedding := {}
@@ -470,6 +471,7 @@ func _apply_snapshot(body: Dictionary, message_tick: int) -> void:
 	gifts = body.get("gifts", [])
 	dreaming = body.get("dreaming", [])
 	has_omen = "omen" in body
+	is_festival = "festival" in body
 	lantern_boats = body.get("lantern_boats", {})
 	wedding = body.get("wedding", {})
 	funeral = body.get("funeral", {})
