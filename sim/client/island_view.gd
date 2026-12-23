@@ -40,6 +40,7 @@ const POINTS_TO := 500.0
 const POINTS_STEP := 0.6
 ## What's at least this high hides what lies behind it.
 const HIDES_FROM := 1.6
+const CROWN := 1.6  # half of how wide a tree is
 const GRAVE := Vector3(0.6, ViewModel.GRAVE_HEIGHT, 0.2)
 
 ## How far away shadows are drawn, in metres, for a camera at these two heights.
@@ -133,6 +134,7 @@ func _init(model: ViewModel) -> void:
 func _ready() -> void:
 	gifts.fell.connect(react_to)
 	_camera.ground = _model.hills.height_at
+	_big_days.in_the_way = _boxes_for_flags
 	_camera.under = _under
 	viewpoint = Viewpoint.new(_camera, _model, _high_boxes, _all_trees, _plants.trees_at)
 	for node: Node in [
@@ -178,7 +180,7 @@ func _process(delta: float) -> void:
 	_camera.stay_inside()
 	_plants.follow(_camera)
 	fit_shadows(_daylight.sun(), _camera.position.y)
-	_big_days.go(_model, _crowd)
+	_big_days.go(_model, _crowd, place_shapes)
 	_make_room_for_a_feast()
 	_crowd.draw(delta, _camera, place_shapes.merged(project_shapes), _model.graves)
 	_alive.puddles = _daylight.puddles
@@ -195,6 +197,15 @@ func _high_boxes() -> Array[AABB]:
 	for shape: Node3D in place_shapes.values() + project_shapes.values():
 		if shape is not Forest and box_of(shape).size.y > HIDES_FROM:
 			found.append(box_of(shape))
+	return found
+
+
+## What a string of flags has to go around: everything high, and the trees with their crowns.
+func _boxes_for_flags() -> Array[AABB]:
+	var found := _high_boxes()
+	for tree: Vector2 in _all_trees():
+		var foot := _model.on_ground(tree)
+		found.append(AABB(foot - Vector3(CROWN, 0.0, CROWN), Vector3(CROWN, 3.0, CROWN) * 2.0))
 	return found
 
 
