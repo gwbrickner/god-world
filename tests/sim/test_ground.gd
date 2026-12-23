@@ -4,12 +4,15 @@ extends GutTest
 const Construction := preload("res://construction.gd")
 const Content := preload("res://content.gd")
 const Ground := preload("res://ground.gd")
+const Levelling := preload("res://levelling.gd")
 const NewWorld := preload("res://new_world.gd")
 const Place := preload("res://place.gd")
+const SaveStore := preload("res://save_store.gd")
 const Villager := preload("res://villager.gd")
 const World := preload("res://world.gd")
 
 const DAY := 1440
+const SAVES := "user://gut_ground_saves"
 
 var _world: World
 var _ground: Ground
@@ -53,6 +56,97 @@ func test_a_new_building_levels_its_ground() -> void:
 	for i in 8:
 		var here := spot + Vector2.from_angle(i) * (site.radius - 1.5)
 		assert_almost_eq(_ground.height_at(here), at, 1)
+
+
+## A field in the dip and one on the hill, 13 m apart, as on staging (#658).
+func test_no_place_buries_part_of_another() -> void:
+	for is_dip_first: bool in [true, false]:
+		before_each()
+		var spots := _dip_and_hill()
+		if not is_dip_first:
+			spots.reverse()
+		for spot: Vector2 in spots:
+			Construction.begin("field", spot, _world)
+		_assert_all_are_level("the dip %s" % ("first" if is_dip_first else "last"))
+
+
+## Two free spots close to each other, one 1.4 m higher than the other.
+func _dip_and_hill() -> Array:
+	var dip := Construction.find_site("field", null, _world)
+	var out := dip.normalized()
+	var hill := dip + out * 13.0
+	for cell in Ground.COUNT:
+		var spot := Ground.spot_of(cell)
+		if minf(spot.distance_to(dip), spot.distance_to(hill)) < 14.0:
+			_ground.heights[cell] = 326 if (spot - dip).dot(out) > 6.5 else 186
+			_ground.is_water[cell] = 0
+	return [dip, hill]
+
+
+func _assert_all_are_level(text: String) -> void:
+	for place: Place in _world.entities_of("place"):
+		if place.building.is_empty():
+			continue
+		var middle := _ground.height_at(place.position)
+		for cell in Ground.cells_within(place.position, place.radius):
+			assert_almost_eq(_ground.heights[cell], middle, 10, "%s, %s" % [place.id, text])
+
+
+func test_a_new_building_does_not_touch_the_well_or_a_gathering_place() -> void:
+	for id: String in ["well", "forest_1", "food_store"]:
+		var place: Place = _world.entities[id]
+		var own := Ground.cells_within(place.position, place.radius + Levelling.EDGE)
+		var before := own.map(func(cell: int) -> int: return _ground.heights[cell])
+		var beside: Place = _world.spawn("place", "beside_%s" % id)
+		beside.radius = 3.0
+		beside.position = place.position + Vector2(place.radius + 5.0, 0.0)
+		_ground.heights[Ground.cell_of(beside.position)] = 390
+		Levelling.level(beside, _world)
+		var after := own.map(func(cell: int) -> int: return _ground.heights[cell])
+		assert_eq(after, before, id)
+		assert_eq(_ground.height_at(beside.position + Vector2(2.0, 0.0)), 390, "it's level itself")
+
+
+## Half a field is buried in a save from before #658. Loading makes it level again, and only once:
+## what's raised there later stays.
+func test_an_older_world_is_repaired_once() -> void:
+	for spot: Vector2 in _dip_and_hill():
+		Construction.begin("field", spot, _world)
+	var field: Place = _world.entities["field_1"]
+	var middle := _ground.height_at(field.position)
+	var buried := -1
+	for cell in Ground.cells_within(field.position, field.radius):
+		if Ground.spot_of(cell).distance_to(field.position) > 2.5:
+			_ground.heights[cell] = middle + 90
+			buried = cell
+	_ground.is_flat = false
+	var store := SaveStore.new(SAVES)
+	assert_true(store.write(_world), store.error)
+	var saved := store.read(store.path_for(_world.world_id))
+	saved["ground"].erase("is_flat")
+	var before := _ground.heights.duplicate()
+	assert_eq(_load(saved), "")
+	assert_true(_ground.is_flat)
+	assert_eq(_ground.heights[buried], middle)
+	_assert_all_are_level("repaired")
+	for cell in Ground.COUNT:
+		if not Levelling.belongs_to_any(_world.entities_of("place"), Ground.spot_of(cell)):
+			assert_eq(_ground.heights[cell], before[cell], "nothing else moved")
+
+	_ground.heights[buried] = 390
+	assert_true(store.write(_world), store.error)
+	assert_eq(_load(store.read(store.path_for(_world.world_id))), "")
+	assert_eq(_ground.heights[buried], 390, "never again")
+	for file in DirAccess.get_files_at(SAVES):
+		DirAccess.remove_absolute(SAVES.path_join(file))
+	DirAccess.remove_absolute(SAVES)
+
+
+## Loads it in place of the world of this test.
+func _load(saved: Dictionary) -> String:
+	_world = NewWorld.create(Content.load_object("config", "world"))
+	_ground = _world.ground
+	return _world.restore(saved)
 
 
 func test_a_field_prefers_higher_ground_close_by() -> void:
