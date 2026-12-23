@@ -49,6 +49,23 @@ func test_what_helps_right_now_comes_before_everything() -> void:
 	assert_eq(found[PowerOrder.LATER], ["bring_rain", "bless_field"])
 
 
+func test_short_groups_stand_side_by_side() -> void:
+	var menu: PowerMenu = add_child_autofree(PowerMenu.new())
+	_model.powers = _model.powers.filter(
+		func(one: Dictionary) -> bool:
+			return one["id"] in ["gift_wood", "gift_food", "dream", "warn"]
+	)
+	menu.show_powers(_model)
+	menu.button.pressed.emit()
+	for i in 4:
+		menu.show_powers(_model)
+		await get_tree().process_frame
+	var up := func(id: String) -> float: return menu._cards[id].global_position.y
+	assert_eq(up.call("gift_wood"), up.call("dream"))
+	assert_eq(up.call("dream"), up.call("warn"))
+	assert_gt(menu._cards["warn"].global_position.x, menu._cards["dream"].global_position.x)
+
+
 func test_the_weather_decides() -> void:
 	_model.weather = {"kind": "cloudy", "coming": "storm"}
 	assert_eq(_sorted()[PowerOrder.NOW], ["calm_storm"], "before it's there")

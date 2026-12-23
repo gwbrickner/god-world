@@ -195,8 +195,24 @@ func _input(event: InputEvent) -> void:
 		inspector.chat.input.release_focus()
 	elif recap_box.visible:
 		recap_box.close.pressed.emit()
-	elif chronicle.visible:
+	else:
+		_close_the_top_one()
+
+
+## Escape closes one window after the other, and the card of somebody at last.
+func _close_the_top_one() -> void:
+	if chronicle.visible:
 		chronicle.hide()
+	elif _keys.visible:
+		_keys.hide()
+	elif speed_panel.calendar.button_pressed:
+		speed_panel.calendar.button_pressed = false
+	elif village_column.ask.button_pressed:
+		village_column.ask.button_pressed = false
+	elif village_column.village.more.button_pressed:
+		village_column.village.more.button_pressed = false
+	elif not model.selected.is_empty():
+		_on_card_closed()
 
 
 func _unhandled_input(event: InputEvent) -> void:

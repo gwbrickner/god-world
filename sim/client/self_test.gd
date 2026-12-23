@@ -28,6 +28,9 @@ const STRAYS_MOST := 12.0
 const SMALL_WINDOW := Vector2i(1280, 720)
 const LAYOUT_FRAMES := 5
 
+## Of its own, and new each time: the app's real ones are somebody's.
+const SETTINGS := "user://self_test.cfg"
+
 var client: Client
 
 var _seconds := 0.0
@@ -42,7 +45,8 @@ var _entries: Array = []  # of the history and the news
 
 
 func _init(address: String) -> void:
-	client = Client.new(address)
+	DirAccess.remove_absolute(SETTINGS)
+	client = Client.new(address, SETTINGS)
 	client.connection.received.connect(_on_received)
 	add_child(client)
 

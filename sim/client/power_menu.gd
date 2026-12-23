@@ -21,6 +21,8 @@ const HOUR := "hour"
 
 const CARD := Vector2(236.0, 118.0)
 const COLUMNS := 4
+const GAP := 8
+const OUTLINE := 6  # around the headings, so that the planks don't go through them
 const UNDER_MOUSE := Color(1.0, 0.88, 0.62)
 const PRESSED := Color(0.92, 0.78, 0.52)
 const CARDS_HEIGHT := 400.0
@@ -73,7 +75,7 @@ var no := Button.new()
 var away := Button.new()
 
 var _model: ViewModel
-var _sections := VBoxContainer.new()
+var _sections := HFlowContainer.new()  # short groups stand side by side
 var _cards: Dictionary[String, Control] = {}  # by power
 var _shown_order := []
 var _shown_powers := []
@@ -323,7 +325,9 @@ static func places_for(one: Dictionary, model: ViewModel) -> Array:
 func _build_cards() -> void:
 	cards.hide()
 	cards.theme_type_variation = Cozy.BOARD
-	_sections.add_theme_constant_override("separation", 8)
+	_sections.add_theme_constant_override("h_separation", GAP)
+	_sections.add_theme_constant_override("v_separation", GAP)
+	_sections.custom_minimum_size.x = COLUMNS * CARD.x + (COLUMNS - 1) * GAP
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.add_child(_sections)
@@ -348,14 +352,19 @@ func _fill_cards() -> void:
 		_sections.remove_child(old)
 		old.queue_free()
 	for section: Array in order:
-		var heading := _label(Cozy.TITLE)
+		var heading := Label.new()
+		heading.theme_type_variation = Cozy.TITLE_ON_WOOD
+		heading.add_theme_color_override("font_outline_color", Cozy.INK)
+		heading.add_theme_constant_override("outline_size", OUTLINE)
 		heading.text = section[0]
-		_sections.add_child(heading)
 		var grid := GridContainer.new()
-		grid.columns = COLUMNS
-		grid.add_theme_constant_override("h_separation", 8)
-		grid.add_theme_constant_override("v_separation", 8)
-		_sections.add_child(grid)
+		grid.columns = mini(section[1].size(), COLUMNS)
+		grid.add_theme_constant_override("h_separation", GAP)
+		grid.add_theme_constant_override("v_separation", GAP)
+		var group := VBoxContainer.new()
+		group.add_child(heading)
+		group.add_child(grid)
+		_sections.add_child(group)
 		for one: Dictionary in section[1]:
 			_cards[one["id"]] = _card(one)
 			grid.add_child(_cards[one["id"]])
