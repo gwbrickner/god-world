@@ -1022,6 +1022,37 @@
       "flowers"
     ]
   },
+  "school": {
+    "kind": "landmark",
+    "size": [
+      7,
+      6
+    ],
+    "spots": [
+      "door",
+      "seat",
+      "work",
+      "smoke",
+      "light"
+    ],
+    "parts": [
+      "flowers"
+    ]
+  },
+  "market_hall": {
+    "kind": "landmark",
+    "size": [
+      8,
+      6
+    ],
+    "spots": [
+      "work",
+      "light"
+    ],
+    "parts": [
+      "flowers"
+    ]
+  },
   "print_shop": {
     "kind": "landmark",
     "size": [

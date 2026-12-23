@@ -18,6 +18,11 @@ import shell as parts
 BUDGET = (50000, 12000, 2800)
 
 
+def footing(thing: kit.Building, wide: float, deep: float, middle: float = 0.0) -> None:
+    """Stone that goes on into the ground, for where it falls away under a big building."""
+    thing.block("stone", (wide, deep, 0.41), (middle, 0, -0.37), bevel=0.0)
+
+
 def facing(x: float, y: float, z: float, turn: float) -> Matrix:
     """A place on a wall. Its -y looks out, turned by `turn` degrees."""
     return Matrix.Translation((x, y, z)) @ Matrix.Rotation(math.radians(turn), 4, "Z")
@@ -93,7 +98,7 @@ def tall_window(
     arch_stones(thing, at, radius, high, 0.11, 0.11)
     thing.box("stone-light", (wide + 0.36, 0.26, 0.09), at @ Matrix.Translation((0, -0.07, -0.09)), 0.025)
     broad = broad or wide * 0.5
-    for side in (-1, 1):
+    for side in (-1, 1) if shutters else ():
         fold = Matrix.Translation((side * (radius + 0.13), -0.075, 0.0)) @ Matrix.Rotation(side * 0.10, 4, "Z")
         where = at @ fold @ Matrix.Translation((side * broad / 2, 0, 0.0))
         fine.shutter(thing, where, broad, high + radius * 0.45, shutters)
@@ -101,8 +106,9 @@ def tall_window(
         fine.flower_box(thing, at, wide + 0.10)
 
 
-def hip_roof(thing: kit.Building, half: Vector, low: float, slope: float) -> float:
-    """A roof with four sides, tiled like the homes. Returns how high its ridge is."""
+def hip_roof(thing: kit.Building, half: Vector, low: float, slope: float, rounded=0.02) -> float:
+    """A roof with four sides, tiled like the homes. Returns how high its ridge is. `rounded` is
+    for the rafter ends."""
     rise = half.y * slope
     ridge = half.x - half.y  # half its length
     corner = [Vector((sx * half.x, sy * half.y, low)) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
@@ -131,7 +137,7 @@ def hip_roof(thing: kit.Building, half: Vector, low: float, slope: float) -> flo
         for i in range(count):
             x = (i + 0.5) / count * (wide * 2 - 0.5) - wide + 0.25
             spot = Matrix.Rotation(math.radians(turn), 4, "Z") @ Matrix.Translation((x, -out + 0.24, low - 0.12))
-            thing.box("timber", (0.10, 0.42, 0.12), spot, 0.02, lods=(0,))
+            thing.box("timber", (0.10, 0.42, 0.12), spot, rounded, lods=(0,))
     lift = Vector((0, 0, 0.10))
     for a, b in ((corner[0], ends[0]), (corner[1], ends[1]), (corner[2], ends[1]), (corner[3], ends[0]), tuple(ends)):
         fine.ridge_tiles(thing, a + lift, b + lift, 0.13)
@@ -195,6 +201,8 @@ def grand_house(folder: str) -> None:
     half = Vector((2.55, 2.10))
     front, paint = -half.y, "clothes_cool"
     home.block("stone", (half.x * 2 + 0.20, half.y * 2 + 0.20, 0.36), (0, 0, -0.04), bevel=0.05)
+    footing(home, half.x * 2 + 0.16, half.y * 2 + 0.16)
+    home.block("stone", (1.6, 0.48, 0.40), (0, front - 0.32, -0.36), bevel=0.0)
     home.block("stone-light", (1.7, 0.60, 0.17), (0, front - 0.32, -0.02), bevel=0.04)
     home.block("stone-light", (1.35, 0.38, 0.33), (0, front - 0.20, -0.02), bevel=0.04)
     home.part("walls")
@@ -324,6 +332,7 @@ def print_shop(folder: str) -> None:
     half = Vector((3.05, 2.25))
     front, floor, spring, top = -half.y, 0.20, 1.46, 2.52
     shop.block("stone", (half.x * 2 + 0.22, half.y * 2 + 0.22, floor), (0, 0, 0), bevel=0.05)
+    footing(shop, half.x * 2 + 0.18, half.y * 2 + 0.18)
     # Floor tiles, turned like diamonds, with a pale one every so often.
     shop.block("path-dark", (half.x * 2 - 0.3, half.y * 2 - 0.3, 0.02), (0, 0, floor - 0.005), bevel=0.0, lods=(0,))
     for i in range(12):
