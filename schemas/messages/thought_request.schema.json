@@ -32,7 +32,8 @@
             "recap",
             "news",
             "idea",
-            "chat"
+            "chat",
+            "letter"
           ]
         },
         "detail": {
@@ -664,6 +665,29 @@
           "description": "it's over: sum it up. Left out before that."
         }
       }
+    },
+    "letter": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "why",
+        "about"
+      ],
+      "description": "phase 7.6 (#333), only for the trigger letter: they write to the god. The answer is `letter`. As important as an evening_reflection.",
+      "properties": {
+        "why": {
+          "enum": [
+            "thanks",
+            "big",
+            "worry",
+            "hurt"
+          ]
+        },
+        "about": {
+          "$ref": "common.schema.json#/$defs/line",
+          "description": "what happened, in one line, like \"The god made Oskar well again\""
+        }
+      }
     }
   },
   "allOf": [
@@ -704,7 +728,8 @@
                 "enum": [
                   "recap",
                   "news",
-                  "chat"
+                  "chat",
+                  "letter"
                 ]
               }
             }
@@ -887,6 +912,31 @@
         "not": {
           "required": [
             "chat"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "trigger": {
+            "properties": {
+              "kind": {
+                "const": "letter"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "letter"
+        ]
+      },
+      "else": {
+        "not": {
+          "required": [
+            "letter"
           ]
         }
       }
