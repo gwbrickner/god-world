@@ -312,8 +312,8 @@ func _show_tile(tile: Array) -> void:
 			var at := Vector2(thing[1][0], thing[1][1])
 			model = _models.place(_stage, thing[0], Vector3(at.x, 0.0, at.y), thing[2])
 			parts = thing[3]
-			if thing[0] == "open_fire":
-				var fire := Fire.new(_palette)
+			if thing[0] in ["open_fire", "campfire"]:
+				var fire := Fire.new(_palette, Fire.CAMP if thing[0] == "campfire" else 1.0)
 				fire.bright = 2.2 if look_is_dark() else 1.0
 				model.add_child(fire)
 				fire.show_state(parts[-1])

@@ -32,7 +32,7 @@ const SWAY := {
 }
 
 ## States of a model that don't show unless somebody asks for them.
-const HIDDEN := {"woodpile": ["low", "half"]}
+const HIDDEN := {"woodpile": ["low", "half"], "wreck": ["low", "half"]}
 
 var _paints: Paints
 var _scenes := {}
