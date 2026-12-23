@@ -15,6 +15,7 @@ const SEATS: Array[String] = ["seat", "seat_2", "seat_3"]
 const STAND := "stand"
 const SIT := "sit"
 const BENCH_HEIGHT := 0.42
+const AROUND_A_GRAVE := 3.2
 
 ## The ground that a wedding needs, seen from the well, and which ways it's tried.
 const ROOM := Rect2(-5.0, 2.6, 10.0, 5.6)
@@ -73,10 +74,11 @@ static func _has_room(middle: Vector2, turn: float, is_free: Callable) -> bool:
 	return true
 
 
-## Whether something at a spot on the island would stand in the middle of a wedding.
+## Whether something at a spot on the island would stand in the middle of a wedding, or among the
+## people around a grave.
 func covers(spot: Vector2) -> bool:
-	if day != WEDDING:
-		return false
+	if day == FUNERAL:
+		return spot.distance_to(Vector2(_all.position.x, _all.position.z)) < AROUND_A_GRAVE
 	var at := _all.transform.affine_inverse() * Vector3(spot.x, 0.0, spot.y)
 	return ROOM.grow(0.5).has_point(Vector2(at.x, at.z))
 

@@ -45,6 +45,9 @@ const FIRST_RING := 1.5
 const RING_GAP := 0.8
 const RINGS := 4
 
+## So many minutes before a funeral the grave is dug, and everybody sets off.
+const COMES_EARLY := 15
+
 ## All of them, in the order they died.
 var dead: Array[Dictionary] = []
 
@@ -76,7 +79,7 @@ func step(world: RefCounted) -> void:
 		elif villager.is_starving and _hungry_for(villager, world) >= _days("sick_days", true):
 			die(villager, HUNGER, world)
 	for one in _waiting.duplicate():
-		if world.tick >= one["funeral_tick"] and "x" not in one:
+		if world.tick + COMES_EARLY >= one["funeral_tick"] and "x" not in one:
 			_dig_grave(one, world)
 			one["is_open"] = true
 		if world.tick >= one["funeral_tick"] + int(_rules["funeral_minutes"]):
@@ -86,14 +89,16 @@ func step(world: RefCounted) -> void:
 			_waiting.erase(one)
 
 
-## Whoever is being buried right now.
-func funeral_of(world: RefCounted) -> Array:
-	return _waiting.filter(func(one: Dictionary) -> bool: return world.tick >= one["funeral_tick"])
+## Whoever is being buried right now, or in the next `ahead` minutes.
+func funeral_of(world: RefCounted, ahead := 0) -> Array:
+	return _waiting.filter(
+		func(one: Dictionary) -> bool: return world.tick + ahead >= one["funeral_tick"]
+	)
 
 
 ## Everybody comes to the grave and stands around it. Returns false if there's no way there.
 func gather(villager: Villager, world: RefCounted) -> bool:
-	for one: Dictionary in funeral_of(world):
+	for one: Dictionary in funeral_of(world, COMES_EARLY):
 		if "x" not in one:
 			continue
 		for ring in RINGS:
@@ -103,9 +108,9 @@ func gather(villager: Villager, world: RefCounted) -> bool:
 	return false
 
 
-## As `funeral` in a snapshot, or {}.
+## As `funeral` in a snapshot, from when people set off, or {}.
 func describe_funeral(world: RefCounted) -> Dictionary:
-	for one: Dictionary in funeral_of(world):
+	for one: Dictionary in funeral_of(world, COMES_EARLY):
 		var until: int = one["funeral_tick"] + int(_rules["funeral_minutes"])
 		return {"villager_id": one["id"], "until_tick": until}
 	return {}
