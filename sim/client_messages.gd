@@ -187,7 +187,8 @@ static func snapshot(world: RefCounted, speed: Speed) -> Dictionary:
 	return body
 
 
-## Everyone who is buried. Sent once and when there's a new one, because it only grows.
+## Everyone who has a grave, from the beginning of their funeral. Sent once and when there's a new
+## one, because it only grows.
 static func graves(world: RefCounted) -> Dictionary:
 	return {"graves": world.deaths.buried().map(_describe_grave)}
 
@@ -403,7 +404,7 @@ static func _health(villager: Villager) -> String:
 
 
 static func _funeral_text(villager: Villager, world: RefCounted) -> String:
-	var names: Array = world.deaths.funeral_of(world).map(
+	var names: Array = world.deaths.funeral_of(world, world.deaths.COMES_EARLY).map(
 		func(one: Dictionary) -> String: return one["name"]
 	)
 	var whose := " and ".join(names)
@@ -412,7 +413,7 @@ static func _funeral_text(villager: Villager, world: RefCounted) -> String:
 
 static func _wedding_text(villager: Villager, world: RefCounted) -> String:
 	var whose := []
-	for pair: Array in world.courting.weddings(world):
+	for pair: Array in world.courting.weddings(world, world.courting.COMES_EARLY):
 		if villager in pair:
 			var other: Villager = pair[1] if pair[0] == villager else pair[0]
 			return "%s marry %s" % ["going to" if villager.is_walking() else "about to", other.name]

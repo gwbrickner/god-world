@@ -218,6 +218,11 @@
       ],
       "amount": 600
     },
+    "fresh_grave": {
+      "files": [
+        "fresh_grave"
+      ]
+    },
     "garland": {
       "files": [
         "garland"
@@ -581,6 +586,11 @@
         "foundation",
         "walls",
         "roof"
+      ]
+    },
+    "wreath": {
+      "files": [
+        "wreath"
       ]
     },
     "wreck": {

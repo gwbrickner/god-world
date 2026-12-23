@@ -510,6 +510,9 @@
       3
     ]
   },
+  "fresh_grave": {
+    "kind": "prop"
+  },
   "monument": {
     "kind": "place",
     "size": [

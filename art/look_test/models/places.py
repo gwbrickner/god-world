@@ -186,19 +186,47 @@ def well(folder: str) -> None:
     place.finish(folder, bend, budget=(12000, 3000, 800), drop=(0.03, 0.09))
 
 
-def mound(place: kit.Building) -> None:
+def mound(place: kit.Building, paint: str = "grass") -> None:
     """The bed of a grave, edged with small stones."""
     draw = place.random
     bed = kit.blob(1.0, 0.16, 0.06, 2, 2.0)
     for vert in bed.verts:
         vert.co.x *= 0.40
         vert.co.y = vert.co.y * 0.80 - 0.10
-    place.add(bed, "grass", lods=(0, 1, 2))
+    place.add(bed, paint, lods=(0, 1, 2))
     for i in range(16):
         angle = math.tau * (i + draw.uniform(-0.2, 0.2)) / 16
         at = put(0.47 * math.cos(angle), 0.88 * math.sin(angle) - 0.10, -0.02, math.degrees(angle))
         size = (0.13, draw.uniform(0.17, 0.25), draw.uniform(0.09, 0.14))
         place.box(draw.choice(["stone", "stone-light", "stone-dark"]), size, at, 0.035)
+
+
+def fresh_grave(folder: str) -> None:
+    """The grave while the funeral goes on: fresh earth and a spade, with no stone yet. The stones
+    round it are the ones that `grave` has, so only the grass and the stone come afterwards."""
+    place = kit.Building("fresh_grave", seed=111)
+    mound(place, "timber-dark")
+    draw = place.random
+    for i in range(26):
+        angle, far = draw.uniform(0, math.tau), math.sqrt(draw.random())
+        x, y = 0.33 * far * math.cos(angle), 0.70 * far * math.sin(angle) - 0.10
+        at = put(x, y, 0.155 * math.sqrt(1.0 - 0.8 * far * far), draw.uniform(0, 360))
+        clod = kit.blob(draw.uniform(0.035, 0.075), 0.65, 0.22, 1, i)
+        place.add(clod, draw.choice(["timber-dark", "timber", "timber-dark"]), at, lods=(0, 1) if i < 9 else (0,))
+    # What was left over lies beside it, and the spade stands in it.
+    heap = put(1.12, 0.12, -0.02, 20)
+    for i, (x, y, size) in enumerate(((0, 0, 0.24), (0.17, 0.10, 0.16), (-0.13, 0.13, 0.15), (0.05, -0.17, 0.13))):
+        place.add(kit.blob(size, 0.62, 0.14, 2, i * 3.0), "timber-dark", heap @ put(x, y, 0.02), lods=(0, 1, 2))
+    spade = heap @ put(0.02, 0.02, 0.05, 30) @ Matrix.Rotation(0.20, 4, "X")
+    place.box("stone-dark", (0.17, 0.03, 0.22), spade, 0.012, lods=(0, 1))
+    place.add(
+        kit.tube([spade @ Vector((0, 0, 0.18)), spade @ Vector((0, 0, 0.84))], [0.02, 0.017], 6),
+        "timber-light",
+        lods=(0, 1, 2),
+    )
+    grip = [spade @ Vector((-0.075, 0, 0.85)), spade @ Vector((0.075, 0, 0.85))]
+    place.add(kit.tube(grip, [0.019, 0.019], 6), "timber-light", lods=(0, 1))
+    place.finish(folder)
 
 
 def posy(place: kit.Building, at: Vector, count: int = 9) -> None:
@@ -553,6 +581,6 @@ def waterhole(folder: str) -> None:
 if __name__ == "__main__":
     into = kit.start()
     chosen = sys.argv[sys.argv.index("--") + 2 :]
-    for make in (well, well_marks, graves, monument, open_fire, campfire, waterhole):
+    for make in (well, well_marks, graves, fresh_grave, monument, open_fire, campfire, waterhole):
         if not chosen or make.__name__ in chosen:
             make(into)
