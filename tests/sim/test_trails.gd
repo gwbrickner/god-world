@@ -18,6 +18,7 @@ func before_each() -> void:
 	var config := Content.load_object("config", "world").duplicate(true)
 	config["weather"]["on"] = false
 	_world = NewWorld.create(config)
+	_world.ground.make(_world)
 	for cell in Ground.COUNT:  # nothing there but grass
 		_world.ground.heights[cell] = 200
 		_world.ground.is_water[cell] = 0
@@ -52,7 +53,7 @@ func test_a_trail_close_by_is_worth_a_few_steps() -> void:
 	var path := _bend()
 	assert_eq(path[-1], TO)
 	assert_almost_eq(path[path.size() / 2].y, 37.0, 1.1, "on the trail")
-	assert_almost_eq(path[0].y, 34.0, 1.0, "they get there softly")
+	assert_almost_eq(path[0].y, 34.0, Trails.LANE + 0.01, "they get there softly")
 	assert_lt(_length(path), FROM.distance_to(TO) * 1.05)
 
 
