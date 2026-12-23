@@ -290,7 +290,7 @@ def test_the_beach_has_no_sand_of_its_own():
             assert max(math.dist(one, two), math.dist(two, three), math.dist(three, one)) < 1.0
     for node in beach.nodes:
         if node["name"].startswith("work"):
-            assert 0.4 < 1.25 + node["translation"][2] < 1.1, "close to the water, and dry"
+            assert 0 <= 1.25 + node["translation"][2] < 0.2, "dry, and the line still reaches the water"
 
 
 def test_whoever_fishes_looks_at_the_sea():

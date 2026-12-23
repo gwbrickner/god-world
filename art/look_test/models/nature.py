@@ -396,8 +396,17 @@ def shell_beach(folder: str) -> None:
             twig = [Vector((-long, 0, 0.012)), Vector((0, 0.03, 0.03)), Vector((long, 0, 0.012))]
             place.add(kit.tube(twig, [0.010, 0.018, 0.008], 5), "hair_elder", at, lods=(0, 1))
         else:
-            weed = kit.blob(draw.uniform(0.07, 0.14), 0.28, 0.35, 1, i)
-            place.add(weed, draw.choice(["green", "leaves-dark", "timber-light"]), at, lods=(0, 1))
+            # A few strands of seaweed, as wet things lie: all from one spot, and bent.
+            paint = draw.choice(["green", "leaves-dark", "timber-light"])
+            for k in range(draw.choice([3, 4])):
+                long, bend = draw.uniform(0.14, 0.30), draw.uniform(-1.2, 1.2)
+                strand, spot = [], Vector((0, 0, 0.012))
+                for step in range(5):
+                    strand.append(spot.copy())
+                    way = k * 1.9 + bend * step / 2
+                    spot += Vector((math.cos(way), math.sin(way), 0)) * long / 4
+                leaf = kit.tube(strand, [0.010, 0.020, 0.024, 0.018, 0.004], 4)
+                place.add(leaf, paint, at.copy(), lods=(0, 1) if k == 0 else (0,))
 
     def shell(i: int) -> None:
         own = place.random
@@ -433,8 +442,8 @@ def shell_beach(folder: str) -> None:
     for piece in place.pieces:
         if piece["part"] != "water":
             piece["verts"] = [(at + Vector((0, 0, sand(at.y))), tone) for at, tone in piece["verts"]]
-    place.spot("work", (0.5, 0.5, sand(0.5)), 180)
-    place.spot("work", (-1.3, 0.4, sand(0.4)), 172)
+    place.spot("work", (0.5, 1.2, sand(1.2)), 180)
+    place.spot("work", (-1.3, 1.15, sand(1.15)), 172)
     place.finish(folder, budget=limits(place), drop=(0.02, 0.05))
 
 
