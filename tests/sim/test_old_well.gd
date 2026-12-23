@@ -88,3 +88,17 @@ func test_one_can_read_who_a_sign_is_for() -> void:
 			words, ["birth 10, spring day 1, year 1", "wedding 2000, spring day 2, year 1"][i]
 		)
 	assert_eq(_view._old_well.sign_on_line(Vector3(0.0, 9.0, 5.0), Vector3.UP), "")
+
+
+func test_a_well_dug_later_is_new_when_they_dig_it() -> void:
+	var fire := WELL.merged(CAMPFIRE, true).merged({"provides": []})
+	var places := [fire, _dug(1, 10.0)]
+	var dug := {"where": "dug_well_1", "date": "summer day 3, year 30"}
+	_village(places, 30)
+	_tell([_entry("first", 90).merged(dug, true)])
+	var rim: MeshInstance3D = _view.place_shapes["dug_well_1"].find_child("rim_lod0", true, false)
+	var new_mesh := rim.mesh
+	_village(places, 31)
+	assert_eq(rim.mesh, new_mesh, "one year hardly shows")
+	_village(places, 60)
+	assert_ne(rim.mesh, new_mesh, "but thirty do")

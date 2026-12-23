@@ -38,6 +38,14 @@ static func find(model: ViewModel, shapes: Dictionary) -> String:
 	return ""
 
 
+## The year from which its rim wears down: the first one, or the one when they dug it.
+static func _first_year(id: String, model: ViewModel) -> int:
+	for entry: Dictionary in model.history:
+		if entry["kind"] == FIRST and entry.get("where", "") == id:
+			return DaysAfter.year_in(entry["date"])
+	return 1
+
+
 ## Once a frame. It waits for the whole history, or the signs would change their places.
 func go(model: ViewModel, shapes: Dictionary, library: ModelLibrary) -> void:
 	var year := DaysAfter.year_in(model.time_text)
@@ -58,7 +66,7 @@ func go(model: ViewModel, shapes: Dictionary, library: ModelLibrary) -> void:
 		func(entry: Dictionary) -> bool: return entry["kind"] in WornWell.SIGNS
 	)
 	_worn.show_signs(_signs.map(func(entry: Dictionary) -> String: return entry["kind"]))
-	_worn.show_years(year - 1)
+	_worn.show_years(year - _first_year(id, model))
 
 
 ## What the sign says that a line from the camera hits first, like "Elsie was born, spring day 3,
