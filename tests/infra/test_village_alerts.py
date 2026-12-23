@@ -108,16 +108,21 @@ def test_one_letter_a_day_once_he_is_home_and_the_strongest():
     letters = Letters(NEW_YORK)
     letters.heard([letter(1)])
     assert letters.due(FIVE, False) is None, "it was there already"
-    letters.heard([letter(2)])
-    letters.heard([letter(3, "worry")])
-    letters.heard([letter(4, "big")])
+    for number, why in enumerate(["thanks", "big", "worry"], start=2):
+        letters.heard([letter(number, why)])
     assert letters.due(NOON, False) is None, "he's at work"
     assert letters.due(FIVE, True) is None, "never at night"
-    assert letters.due(FIVE, False) == "Tom Holt has written to you: Words 3."
+    assert letters.due(FIVE, False) == "Tom Holt has written to you: Words 3.", "the newest of the strongest"
     letters.heard([letter(5, "hurt")])
     assert letters.due(FIVE.replace(hour=20), False) is None, "one a day"
     assert letters.due(FIVE.replace(day=22, hour=9), False) is None
     assert letters.due(FIVE.replace(day=22), False) == "Tom Holt has written to you: Words 5."
+
+
+def test_reasons_weigh_as_much_as_in_the_village():
+    line = next(line for line in (ROOT / "sim/letters.gd").read_text().splitlines() if line.startswith("const WEIGHT"))
+    for why, weight in alerts_module.WEIGHT.items():
+        assert f"{why.upper()}: {weight}" in line
 
 
 def test_a_letter_he_has_read_is_not_pushed():

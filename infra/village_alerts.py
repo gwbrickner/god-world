@@ -37,7 +37,7 @@ AT_NIGHT = {p.stem for p in HAPPENINGS.glob("*.json") if json.loads(p.read_text(
 GAME_HOUR = 60  # ticks
 MAX_SUMMARY = 200  # notify.sh's limit
 RETRY_SECONDS = 10
-WHY = ("hurt", "worry", "big", "thanks")  # the strongest reason first, as in sim/letters.gd
+WEIGHT = {"thanks": 3, "big": 3, "worry": 2, "hurt": 2}  # how strong a reason is, as in sim/letters.gd
 
 
 class Letters:
@@ -69,7 +69,7 @@ class Letters:
             return None
         self._pushed_on = here.date()
         self._new = {}  # the others are on the phone's page, and tomorrow has its own
-        best = min(unread, key=lambda letter: (WHY.index(letter["why"]), letter["tick"]))
+        best = max(unread, key=lambda letter: (WEIGHT[letter["why"]], letter["tick"]))
         return summarize([f"{best['name']} has written to you: {best['text']}"])
 
 
