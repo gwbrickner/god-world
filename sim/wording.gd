@@ -15,11 +15,11 @@ static func name_of(villager: Villager, world: RefCounted) -> String:
 	return first
 
 
-## "the well", or "the Holt house" for a place someone lives in.
+## "the well", or "the Holt house" for a place someone lives in. The wreck is one too.
 static func place(id: String, world: RefCounted) -> String:
 	for villager: Villager in world.entities_of("villager"):
 		if villager.house == id:
-			return "the %s" % world.entities[id].label
+			return "the %s" % world.entities[id].label.trim_prefix("The ")
 	return Messages.place_text(id, world)
 
 

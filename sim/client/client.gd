@@ -33,6 +33,8 @@ const SETTINGS_PATH := "user://client.cfg"
 const STILL := 6.0
 ## A second quick click after a power does nothing, in milliseconds.
 const SECOND_CLICK := 450
+## Two clicks are a double click within this, in milliseconds.
+const DOUBLE_CLICK := 700
 ## The light around a place or a person is this much wider than they are, and at least this wide.
 const AROUND := 1.5
 const LEAST_ROOM := 1.7
@@ -86,6 +88,7 @@ var _address := LineEdit.new()
 var _address_row := HBoxContainer.new()
 var _asked_at_tick := -1
 var _has_talked := false
+var _clicked := ["", 0]  # whom he clicked on last, and when
 var _wishes := {}  # message id -> the use_power that waits for an answer
 var _used_at := -SECOND_CLICK  # when the last power was
 var _dragged := 0.0  # with the right button, in pixels
@@ -104,6 +107,8 @@ func _init(address := "", settings_path := SETTINGS_PATH) -> void:
 	connection.received.connect(_on_received)
 	speed_panel.chosen.connect(_on_speed_chosen)
 	village_column.requests.answered.connect(_on_request_answered)
+	village_column.village.people.chosen.connect(_on_person_listed)
+	village_column.village.people.followed.connect(_on_listed_followed)
 	inspector.person_chosen.connect(select)
 	inspector.close.pressed.connect(_on_card_closed)
 	inspector.chat.wanted.connect(_talk.bind("start"))
@@ -171,6 +176,10 @@ func _process(delta: float) -> void:
 
 ## Escape has to be seen before the text box takes it.
 func _input(event: InputEvent) -> void:
+	if _is_second_click(event):
+		view.viewpoint.follow(_clicked[0], view.bodies)
+		get_viewport().set_input_as_handled()
+		return
 	if not event.is_action_pressed("ui_cancel") or photo.is_on():
 		return
 	if power_menu.is_open():
@@ -219,9 +228,31 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 		elif event.button_index == MOUSE_BUTTON_LEFT:
 			var id := view.villager_at(event.position)
+			_clicked = [id, Time.get_ticks_msec()]
 			select(view.grave_at(event.position) if id.is_empty() else id)
-			if event.double_click and not id.is_empty():
-				view.viewpoint.follow(id, view.bodies)
+
+
+## The first click has chosen somebody. By the second one they've walked on, or their card has
+## opened just there, and it's still for them.
+func _is_second_click(event: InputEvent) -> bool:
+	var click := event as InputEventMouseButton
+	if click == null or not click.pressed or not click.double_click:
+		return false
+	if photo.is_on() or power_menu.is_open():
+		return false
+	if click.button_index != MOUSE_BUTTON_LEFT or _clicked[0].is_empty():
+		return false
+	return Time.get_ticks_msec() - _clicked[1] < DOUBLE_CLICK and model.selected == _clicked[0]
+
+
+func _on_person_listed(id: String) -> void:
+	select(id)
+	view.viewpoint.go_to(view.room_of(id))
+
+
+func _on_listed_followed(id: String) -> void:
+	select(id)
+	view.viewpoint.follow(id, view.bodies)
 
 
 ## A right click puts the power away, and dragging with it looks around.
@@ -341,8 +372,14 @@ func _write_down_seen_tick() -> void:
 	var server := Connection.url_of(_shown_address).uri_encode()
 	settings.set_value("seen", server, model.tick)
 	if view.viewpoint != null and view.viewpoint.now() != Transform3D.IDENTITY:
-		settings.set_value("camera", server, view.viewpoint.now())
+		settings.set_value("camera", _camera_key(server, model.world_id), view.viewpoint.now())
 	settings.save(_settings_path)
+
+
+## Where he looked last belongs to a world. A new one at the same address opens at its own first
+## view.
+static func _camera_key(server: String, world_id: String) -> String:
+	return "%s %s" % [server, world_id.uri_encode()]
 
 
 func _on_received(type: String, body: Dictionary, tick: int) -> void:
@@ -351,7 +388,9 @@ func _on_received(type: String, body: Dictionary, tick: int) -> void:
 		var settings := ConfigFile.new()
 		settings.load(_settings_path)
 		var server := Connection.url_of(connection.address).uri_encode()
-		view.viewpoint.left_at = settings.get_value("camera", server, Transform3D.IDENTITY)
+		view.viewpoint.left_at = settings.get_value(
+			"camera", _camera_key(server, body.get("world_id", "")), Transform3D.IDENTITY
+		)
 		_wishes.clear()
 		view.aim.forget()
 	elif type == "power_result":
