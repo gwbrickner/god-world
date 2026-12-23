@@ -77,7 +77,7 @@ func test_farmers_are_for_when_crops_are_needed_or_in_the_ground() -> void:
 	assert_false(_world.farming.is_food_short(_world))
 	assert_eq(_world.farming.farmers_needed(_world), 1, "for next year")
 	_stock(1000)
-	assert_eq(_world.farming.farmers_needed(_world), 0)
+	assert_eq(_world.farming.farmers_needed(_world), 1, "they plant every spring")
 	_field.crop["state"] = "growing"
 	_go_to_season(2)
 	assert_eq(_world.farming.farmers_needed(_world), 1)

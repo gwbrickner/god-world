@@ -225,7 +225,11 @@ func has_work(field: Place, world: RefCounted) -> bool:
 	var crop := field.crop
 	match crop["state"]:
 		EMPTY:
-			return world.calendar.season(world.tick) == SPRING and _has_seed(field, world)
+			return (
+				world.calendar.season(world.tick) == SPRING
+				and _has_seed(field, world)
+				and _is_wanted(field, world)
+			)
 		GROWING:
 			return crop["minutes"] < _rules["tend_minutes"]
 		RIPE:
@@ -233,14 +237,20 @@ func has_work(field: Place, world: RefCounted) -> bool:
 	return false
 
 
-## How many the village needs today: one for every few fields. They only plant while
-## they need crops, but look after whatever is in the ground.
-func farmers_needed(world: RefCounted) -> int:
-	var needs_more := needs_crops(world)
-	var busy := fields(world).filter(
-		func(field: Place) -> bool:
-			return has_work(field, world) and (needs_more or field.crop["state"] != EMPTY)
+## Whether this empty field is one of those they plant this spring.
+func _is_wanted(field: Place, world: RefCounted) -> bool:
+	if field.crop["minutes"] > 0.0:
+		return true
+	var planted := fields(world).filter(
+		func(other: Place) -> bool:
+			return other.crop["state"] != EMPTY or other.crop["minutes"] > 0.0
 	)
+	return planted.size() < world.food_year.fields_to_plant(world)
+
+
+## How many the village needs today: one for every few fields with something to do.
+func farmers_needed(world: RefCounted) -> int:
+	var busy := fields(world).filter(has_work.bind(world))
 	var pens: int = world.animals.pens(world).filter(world.animals.has_work.bind(world)).size()
 	return ceili((busy.size() + pens) / float(FIELDS_PER_FARMER))
 
