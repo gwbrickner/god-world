@@ -25,7 +25,9 @@ func test_a_harvest_is_more_while_one_stands() -> void:
 	site.finish(Construction.kind("hand_mill")["place"])
 	assert_almost_eq(_world.farming.harvest_share(_world), before * MORE, 0.0001)
 	_finished("hand_mill", Vector2(-25, 25))
-	assert_almost_eq(_world.farming.harvest_share(_world), before * MORE, 0.0001, "a second adds none")
+	assert_almost_eq(
+		_world.farming.harvest_share(_world), before * MORE, 0.0001, "a second adds none"
+	)
 
 
 func test_it_teaches_milling_also_before_they_could_learn_it() -> void:
@@ -88,8 +90,8 @@ func test_a_save_has_it() -> void:
 	for i in DAY:
 		_world.step()
 	var store := SaveStore.new("user://test_hand_mill")
-	store.save(_world)
+	assert_true(store.write(_world), store.error)
 	var loaded := NewWorld.create(Content.load_object("config", "world"))
-	assert_eq(loaded.restore(store.load_newest()), "")
+	assert_eq(loaded.restore(store.read(store.path_for(_world.world_id))), "")
 	assert_eq(loaded.techs.progress, _world.techs.progress)
 	assert_eq(loaded.farming.harvest_share(loaded), _world.farming.harvest_share(_world))
