@@ -61,6 +61,8 @@ const VIEWS := {
 	"garland": [Vector3(-5.2, 1.75, -2.2), Vector3(-6.0, 1.15, -6.6), 34.0],
 	"gifts": [Vector3(-2.6, 3.3, 11.4), Vector3(0.35, 1.25, 3.4), 36.0],
 	"festival": [Vector3(-5.6, 6.6, 15.4), Vector3(0.1, 0.9, 0.2), 45.0],
+	"stars": [Vector3(1.5, 1.4, 11.5), Vector3(0.4, 5.6, 0.0), 58.0],
+	"stars_pointed": [Vector3(1.5, 1.4, 11.5), Vector3(0.4, 5.6, 0.0), 58.0],
 	"funeral": [Vector3(-7.7, 2.0, 7.7), Vector3(-9.25, 0.62, 12.2), 42.0],
 }
 
@@ -238,6 +240,8 @@ var _small := false
 var _evening := false
 var _village := false
 var _day := ""
+var _remembered: Remembered
+var _name_tag := Label.new()
 var _rolling := false
 var _camera := Camera3D.new()
 var _noise := FastNoiseLite.new()
@@ -356,6 +360,8 @@ func _on_mood_changed(now: Dictionary) -> void:
 		_dressed_for = _mood.season + _mood.weather
 		_villagers.map(_dress)
 	_fall.show_look(now, _palette)
+	if _remembered:
+		_remembered.set_night(now["stars"])
 	_sign.text = "%s, %s, %s" % [_mood.season, _mood.weather, _mood.time]
 
 
@@ -363,6 +369,8 @@ func _show_view(view: String) -> void:
 	_camera.look_at_from_position(VIEWS[view][0], VIEWS[view][1])
 	_camera.fov = VIEWS[view][2]
 	_camera.far = 900.0
+	if _remembered:
+		_point_at_a_star("pointed" in view)
 
 
 ## Level round the house, rolling farther out, then two rings of hills.
@@ -565,7 +573,9 @@ func _add_small_village() -> void:
 		_add_gifts()
 	if _day in ["wedding", "small_wedding", "after"]:
 		_add_flags(well, made)
-	if _day not in ["", "gifts", "after"]:
+	if _day == "stars":
+		_add_stars()
+	elif _day not in ["", "gifts", "after"]:
 		_add_day()
 	else:
 		for person: Array in SmallVillage.evening() if _evening else SmallVillage.PEOPLE:
@@ -581,6 +591,42 @@ func _add_small_village() -> void:
 		var clear := at.length() > 14.5 and at.distance_to(SmallVillage.FIELD) > 6.5
 		if clear and not (at.y > 9.0 and at.x < 8.0):
 			_place(spot[0], at, spot[3], spot[2])
+
+
+## A village that has lived for a long time, and those it remembers.
+func _add_stars() -> void:
+	_remembered = Remembered.new(_palette)
+	add_child(_remembered)
+	_remembered.set_night(1.0 if _mood.time == "night" else 0.0)
+	_name_tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_name_tag.add_theme_font_size_override("font_size", 24)
+	_name_tag.add_theme_constant_override("outline_size", 8)
+	_name_tag.add_theme_color_override("font_outline_color", _palette.color("eyes"))
+	_camera.add_child(_name_tag)
+	var trades := Remembered.TRADES.keys() + ["", ""]
+	var dead := []
+	for i in 44:
+		var one := {"id": "villager_%d" % i, "trade": trades[i * 5 % trades.size()], "age": 60}
+		if i % 9 == 4:
+			one["age"] = 8
+		if i % 3 == 1:
+			one["partner"] = "villager_%d" % (i - 1)
+		one["is_their_day"] = i == 39
+		dead.append(one)
+	_remembered.show_dead(dead)
+
+
+## As the app would do it: the lines of the group under the mouse, and the name below it.
+func _point_at_a_star(is_pointing: bool) -> void:
+	var whose := _remembered.at(_camera, Vector2(487.0, 320.0)) if is_pointing else ""
+	_remembered.point_at(whose)
+	_name_tag.visible = whose != ""
+	if whose:
+		_name_tag.text = "Hanne Fenn, farmer\nspring of year 1 to autumn of year 62"
+		_name_tag.reset_size()
+		_name_tag.position = (
+			_remembered.under(_camera, whose) - Vector2(_name_tag.size.x / 2.0, 0.0)
+		)
 
 
 ## Everyone in the village at a wedding, a festival or a funeral.

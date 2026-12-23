@@ -93,6 +93,7 @@ With 30 different houses, an earlier version of this village took the same time.
 | `small_village.gd` | What stands in the small village, and who lives there |
 | `model_set.gd` | Puts a model in the scene: paint, levels of detail, wind |
 | `wedding_flags.gd` | Flags over the square after a wedding, and the garland at a couple's door |
+| `remembered.gd`, `shaders/remembered.gdshader` | The stars of those who died |
 | `worn_well.gd` | What the years do to the well: a worn rim, and a sign for each birth and wedding |
 | `big_days.gd`, `big_days.json` | Puts up a wedding, a festival or a funeral, on any ground. `big_day_checks.gd` checks it |
 | `growing.gd` | How a forest from the god shoots out of the ground |
@@ -463,6 +464,27 @@ worn.show_signs(["birth", "wedding", "birth"])         # all of its history, old
   is, and the next one comes beside it. There's room for 288. After that the oldest ones have worn away.
 - `sign_at(point)` says which one is there, seen from the well, or -1. So a click can say who it was.
 - The rim is as worn as it gets after 40 years, and the first years do the most.
+
+**The stars that remember** (`remembered.gd`). Everybody who died has a small group of warm stars, in the
+shape of what they did all their life: an axe, a fish, a key, wheat. Somebody without a trade has a heart, a
+bird or a boat, and a child a kite.
+
+```gdscript
+var stars := Remembered.new(palette)
+add_child(stars)
+stars.show_dead([{"id": "hanne", "trade": "farmer", "partner": "jory", "age": 62}])   # the oldest first
+stars.set_night(look["stars"])                         # every time the look changes
+var id := stars.at(camera, mouse)                      # whose stars those are, or ""
+stars.point_at(id)                                     # the lines between them show
+var spot := stars.under(camera, id)                    # where their name goes on the screen
+```
+
+- The same people always have the same places, and a couple's stars are next to each other.
+- `is_their_day` on somebody makes them brighter for that night, with thin lines, so that one finds them.
+- There's room for 90. After that the oldest ones go out.
+- Hills, roofs and the sky's small clouds stand in front of them.
+
+`-- --day=stars --shots=stars_pointed --look=summer,clear,night` makes the picture.
 
 **Lantern boats** (`lantern_boats.gd`) are for the evening after a funeral. Everybody who was there kneels
 at the edge of the water and sets a small paper boat on it, with a band in the colour of their family. The
