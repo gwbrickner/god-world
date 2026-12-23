@@ -165,7 +165,7 @@ static func _short_of_food(id: String, world: RefCounted) -> String:
 		return ""
 	if _has_people_in_the_wreck(world) and fields >= FIELDS_BEFORE_HOMES:
 		return ""
-	if fields >= _fields_wanted(world):
+	if fields >= _fields_wanted(world) or world.food_year.has_plenty(world):
 		return ""
 	var label: String = Construction.kind(id)["label"]
 	var days := floori(world.farming.days_of_food(world))

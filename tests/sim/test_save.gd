@@ -167,6 +167,11 @@ func test_save_format_v6() -> void:
 				"type": "text"
 			},
 			{
+				"key": "planting",
+				"value": '{"at_first":{},"last_day":{},"minutes":{},"told":-1,"young":[]}',
+				"type": "text"
+			},
+			{
 				"key": "powers",
 				"value": '{"bringing":[],"count":0,"gifts":[],"thanked":{},"thanked_day":-1}',
 				"type": "text"

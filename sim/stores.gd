@@ -248,28 +248,6 @@ func give_back(from: RefCounted, goods: Dictionary, world: RefCounted) -> void:
 		_note(LOST, item, -int(goods[item]))
 
 
-## A store is given up: all of it goes to the nearest other one, and what it's made of too.
-func clear_out(store: Place, made_of: Dictionary, world: RefCounted) -> void:
-	var nearest: Place = null
-	for place: Place in world.entities_of("place"):
-		if place == store or not place.is_store:
-			continue
-		var distance := place.position.distance_to(store.position)
-		if nearest == null or distance < nearest.position.distance_to(store.position):
-			nearest = place
-	if nearest == null:
-		return
-	for item: String in store.stock:
-		_change(nearest.stock, item, store.stock[item])
-	for source: String in store.food_from:
-		nearest.food_from[source] = nearest.food_from.get(source, 0) + store.food_from[source]
-	store.stock.clear()
-	store.food_from.clear()
-	for item: String in made_of:
-		_change(nearest.stock, item, int(made_of[item]))
-		_change(made, item, int(made_of[item]))
-
-
 ## The nearest store with some that nobody has reserved, or null.
 func nearest_with(item: String, villager: Villager, world: RefCounted) -> Place:
 	var has_some := func(place: Place) -> bool: return available(place.id, item, world) > 0

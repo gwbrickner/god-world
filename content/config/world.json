@@ -226,7 +226,11 @@
     "avoid_below": 0.5,
     "overused_below": 0.05,
     "recovered_from": 0.5,
-    "hungry_days": 2
+    "hungry_days": 2,
+    "plant_minutes": 60,
+    "plant_wood": 5,
+    "plant_days": 40,
+    "plant_most": 2.0
   },
   "seed": {
     "on": true,
@@ -321,7 +325,7 @@
     "hearth_per_hour": 25,
     "too_cold": 25,
     "warm_again": 60,
-    "hours_per_wood": 2,
+    "hours_per_wood": 4,
     "tired_per_hour": 0.02,
     "sick_factor": 2,
     "weak_sick_factor": 3,
@@ -722,7 +726,8 @@
   "food_year": {
     "spare": 1.1,
     "ahead": 3,
-    "average_summer": 0.8
+    "average_summer": 0.8,
+    "enough_days": 50
   },
   "punishment": {
     "withhold_days": 10,

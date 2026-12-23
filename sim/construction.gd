@@ -6,6 +6,7 @@ extends RefCounted
 ## Builders fetch what's missing from the stores and work with what is there: with
 ## half of the wood, half of the building goes up.
 
+const Clearing := preload("res://clearing.gd")
 const Content := preload("res://content.gd")
 const Items := preload("res://items.gd")
 const Place := preload("res://place.gd")
@@ -160,36 +161,7 @@ static func begin(id: String, site: Vector2, world: RefCounted) -> Place:
 ## was there or on the way walks off.
 static func cancel(site: Place, world: RefCounted) -> void:
 	world.stores.give_back(site, site.project["delivered"], world)
-	remove(site, world)
-
-
-## Takes a place away. Whoever was there, on the way, or had something to do or fetch there, walks
-## off and looks for something else.
-static func remove(site: Place, world: RefCounted) -> void:
-	var leaving := []
-	for villager: Villager in world.entities_of("villager"):
-		villager.settle(world)
-		if villager.order.get("target") == site.id:
-			villager.order = {}
-			villager.activity = "idle"
-			villager.reserved = {}
-		if villager.task.get("target") == site.id:
-			villager.task = {}
-			villager.reserved = {}
-		if villager.reserved.get("place") == site.id:
-			villager.task = {}
-			villager.reserved = {}
-		var is_there: bool = not villager.is_walking() and villager.place == site.id
-		if is_there or villager.is_walking() and villager.destination == site.id:
-			villager.leave_talk(world)
-			leaving.append(villager)
-	world.remove_place(site)
-	for villager: Villager in leaving:
-		var others: Array = world.entities_of("place").filter(
-			func(place: Place) -> bool: return place.is_built()
-		)
-		villager.walk_to(Place.nearest(others, villager, world).id, world)
-	world.routine.work.hand_out_again(world)
+	Clearing.remove(site, world)
 
 
 ## How much of the work on a site is done, 0 to 1.

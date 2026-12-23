@@ -4,7 +4,7 @@ extends RefCounted
 ## room for them. Once nobody sleeps there and the village has a store of its own, they take the
 ## ship apart. The numbers are `shelter` in content/starts/.
 
-const Construction := preload("res://construction.gd")
+const Clearing := preload("res://clearing.gd")
 const Families := preload("res://families.gd")
 const Households := preload("res://households.gd")
 const Place := preload("res://place.gd")
@@ -90,7 +90,7 @@ static func _move_out(wreck: Place, world: RefCounted) -> void:
 
 ## What's left in it goes to the nearest store, and the ship itself is good wood.
 static func _take_apart(wreck: Place, world: RefCounted) -> void:
-	world.stores.clear_out(wreck, wreck.shelter["gives"], world)
-	Construction.remove(wreck, world)
+	Clearing.empty(wreck, wreck.shelter["gives"], world)
+	Clearing.remove(wreck, world)
 	var line := "They took the ship apart. Nobody is leaving"
 	world.happenings.tell("ship_gone", line, [], world)

@@ -172,6 +172,7 @@ func die(villager: Villager, cause: String, world: RefCounted) -> void:
 	world.relationships.set_stage(villager.id, world.relationships.partner_of(villager.id), "")
 	world.relationships.forget(villager.id)
 	world.feuds.forget(villager.id)
+	world.planting.forget(villager.id)
 	world.entities.erase(villager.id)
 	dead.append(one)
 	_waiting.append(one)

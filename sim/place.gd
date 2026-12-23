@@ -59,8 +59,8 @@ var cat_days := 0  # since when there are any
 ## In a pen: the animals, what they gave, and its fence. See animals.gd.
 var herd: Dictionary = {}
 
-## Of a wreck that people sleep in until they have a home (shelter.gd): `beds`, `rest_share` and what
-## it `gives` in the end. {} for everything else.
+## Of a wreck that people sleep in until they have a home (shelter.gd): `beds`, `rest_share` and
+## what it `gives` in the end. {} for everything else.
 var shelter: Dictionary = {}
 
 ## How many baskets the rats ate here since they came (mistakes.gd).
@@ -250,6 +250,17 @@ func load_state(state: Dictionary) -> void:
 ## As a 32-bit float, like `left`.
 func set_spoiling(item: String, value: float) -> void:
 	spoiling[item] = PackedFloat32Array([value])[0]
+
+
+## A planted tree is big enough now: there's room for so much more, it's there already, and more
+## grows back each day.
+func grow_bigger(by: float) -> void:
+	var before: float = resource["amount"]
+	resource["amount"] = before + by
+	if "regrow_per_day" in resource:
+		var a_day: float = resource["regrow_per_day"] * resource["amount"] / before
+		resource["regrow_per_day"] = snappedf(a_day, 0.001)
+	_set_left(left + by)
 
 
 ## As a 32-bit float, so that it's exactly the same after a save and load.
