@@ -50,7 +50,7 @@ func _on_died(world: RefCounted, one: Dictionary, _mourners: Array) -> void:
 
 func _on_happened(w: RefCounted, one: Dictionary, _memory: String, _heard: Dictionary) -> void:
 	_happened[one["kind"]] = _happened.get(one["kind"], 0) + 1
-	if one["kind"] == "built" and one["where"] in w.entities:
+	if one["kind"] in ["built", "first"] and one["where"] in w.entities:
 		var building: String = w.entities[one["where"]].building
 		if building not in first_days:
 			first_days[building] = w.calendar.days_elapsed(w.tick) + 1
