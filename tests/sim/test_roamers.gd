@@ -75,6 +75,38 @@ func test_while_its_person_is_indoors_it_is_where_the_sim_has_it() -> void:
 	assert_almost_eq(_beast("dog_1").at, Vector2(9.0, 1.0), Vector2(0.05, 0.05))
 
 
+func test_a_dog_never_loses_its_person_while_the_sim_has_it_elsewhere() -> void:
+	_minute([_dog(9.0, 1.0)])
+	_wait(1.0)
+	for minute in 50:
+		_minute([_dog(9.0, 1.0)], {"x": 8.0 + minute, "doing": "walk"})
+		for i in 45:
+			_wait(FRAME)
+	_wait(3.0)
+	assert_gt(_feet().x, 40.0, "that's far from where the sim has it")
+	assert_lt(_beast("dog_1").at.distance_to(_feet()), Roamers.FOLLOWS_FROM + 0.1)
+
+
+func test_when_the_app_opens_a_dog_is_beside_its_person() -> void:
+	_minute([_dog(-20.0, 1.0)])
+	_wait(0.2)
+	assert_lt(_beast("dog_1").at.distance_to(_feet()), Roamers.FOLLOWS_FROM)
+
+
+func test_a_dog_walks_to_where_the_sim_has_it_when_its_person_goes_in() -> void:
+	_minute([_dog(-30.0, 1.0)])
+	_wait(1.0)
+	var last := _beast("dog_1").at
+	_minute([_dog(-30.0, 1.0)], {"inside": true, "place": "h"})
+	for i in 30 * 15:
+		_wait(FRAME)
+		var now := _beast("dog_1").at
+		if now.distance_to(last) > (Roamers.FASTEST + 0.1) * FRAME:
+			fail_test("it jumped %.2f m" % now.distance_to(last))
+		last = now
+	assert_almost_eq(last, Vector2(-30.0, 1.0), Vector2(0.1, 0.1))
+
+
 func test_geese_go_where_the_sim_has_them_and_turn_to_whoever_comes_close() -> void:
 	_minute([_goose(-20.0, 10.0)])
 	_minute([_goose(-17.0, 10.0)])

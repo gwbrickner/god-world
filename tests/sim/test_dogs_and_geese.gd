@@ -123,6 +123,58 @@ func test_the_geese_take_one_thing_a_day_and_the_books_stay_right() -> void:
 	assert_between(gone, 3, 4)
 
 
+func test_every_goose_gets_to_the_store_and_home_again() -> void:
+	_give("food", 500)
+	_hours(24)
+	var flock := Geese.flock(_world)
+	for i in flock.size():
+		for k in i:
+			assert_gt(flock[i].position.distance_to(flock[k].position), 0.5, "not on one point")
+	for visit in 3:
+		_until_they_come()
+		var store: Place = _world.entities[_world.geese.visiting]
+		_hours(1)
+		# They've just turned round, and are still there.
+		for goose: Animal in flock:
+			var far := goose.position.distance_to(store.position)
+			assert_lt(far, store.radius + 4.0, "%s at the store" % goose.id)
+		_hours(2)
+		for goose: Animal in flock:
+			assert_lt(goose.position.distance_to(_world.geese.nest), 1.3, "%s at home" % goose.id)
+
+
+func test_a_goose_without_a_way_to_its_own_spot_goes_where_the_others_go() -> void:
+	_give("food", 500)
+	_hours(24)
+	var goose: Animal = Geese.flock(_world)[0]
+	var spot: Vector2 = _store.position + Vector2(_store.radius + 1.5, 0)
+	var own := Geese._beside(spot, 0, Geese.flock(_world).size(), _world)
+	var world := NoWay.new(_world, own)
+	_world.geese._all_go(spot, world)
+	assert_true(goose.is_walking())
+	assert_eq(goose._path[-1], spot)
+
+
+## A world in which nobody gets to one spot.
+class NoWay:
+	extends RefCounted
+	var _real: World
+	var _spot: Vector2
+
+	func _init(real: World, spot: Vector2) -> void:
+		_real = real
+		_spot = spot
+
+	func entities_of(kind: String) -> Array:
+		return _real.entities_of(kind)
+
+	func can_stand_on(at: Vector2) -> bool:
+		return _real.can_stand_on(at)
+
+	func find_path(from: Vector2, to: Vector2) -> PackedVector2Array:
+		return PackedVector2Array() if to == _spot else _real.find_path(from, to)
+
+
 func test_they_never_take_the_last_food_or_the_last_tool() -> void:
 	_give("tool", 1)
 	_store.stock["food"] = 10

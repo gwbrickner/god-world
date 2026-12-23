@@ -1,8 +1,8 @@
 extends Node3D
 ## The cats that live at a store (#630). The sim only says how many there are. By day they lie on
-## a barrel or by the wall and wash themselves, and at night, when the mice come out, they go
-## round the store. Where each one is comes from the store, its number and the clock alone, so
-## it's the same on every device.
+## a crate or by the wall and wash themselves, and at night, when the mice come out, they go
+## round the store. In the rain they're inside it. Where each one is comes from the store, its
+## number and the clock alone, so it's the same on every device.
 
 const Animals := preload("res://client/look/animals.gd")
 const Beast := preload("res://client/beast.gd")
@@ -11,10 +11,16 @@ const PlacedModel := preload("res://client/placed_model.gd")
 const ViewModel := preload("res://client/view_model.gd")
 const Yard := preload("res://client/yard.gd")
 
+const WET: Array[String] = ["rain", "storm"]
+
 ## More than so many at one store don't show.
 const MOST := 4
-## How far from the wall they go, in metres, and how fast, by day and at night.
+## How far from the wall they go, in metres, and how far they rest, where the grass is low.
 const OUT := 0.95
+const RESTS_OUT := 0.5
+## So far from whatever else stands by the wall, in metres.
+const APART := 0.9
+## How fast they go, by day and at night.
 const BY_DAY := 0.5
 const AT_NIGHT := 0.9
 const EVENING := 20.5
@@ -22,8 +28,8 @@ const MORNING := 5.0
 ## So many minutes of the game they stay somewhere, by day and at night.
 const STAYS := 100
 const PROWLS := 9
-## What they can lie on, and how high that is.
-const PERCHES := {"barrel": 0.93, "crate": 0.58}
+## What they can lie on, and how high that is. A barrel is open, with rain water in it.
+const PERCHES := {"crate": 0.58, "crate_02": 0.56}
 const RESTS: Array[String] = ["sleep", "lie", "sit", "wash", "sleep", "stretch"]
 const STAND := "stand"
 ## A cat is up there from the first distance to its middle on, and on the ground from the second,
@@ -60,7 +66,8 @@ func go(
 
 func _meet(model: ViewModel, animals: Animals, shapes: Dictionary) -> void:
 	var there := {}
-	for store: String in model.cats:
+	var is_wet: bool = model.weather.get("kind", "") in WET
+	for store: String in {} if is_wet else model.cats:
 		var shape := shapes.get(store) as PlacedModel
 		if shape == null:
 			continue
@@ -98,6 +105,7 @@ func _tell(id: String, i: int, store: PlacedModel, model: ViewModel, animals: An
 		beast.doing = "sit" if luck % 3 == 0 else STAND
 	else:
 		beast.doing = RESTS[luck % RESTS.size()]
+		goal = _by_the_wall(store, spot)
 		# Every other one lies on something of its own, if there's enough.
 		if i % 2 == 0 and i / 2 < perches.size():
 			goal = perches[(i / 2 + model.tick / STAYS) % perches.size()][0]
@@ -108,7 +116,22 @@ func _tell(id: String, i: int, store: PlacedModel, model: ViewModel, animals: An
 		beast.route = way_around(around, beast.at, goal)
 
 
-## Barrels and crates by the wall: [where on the island, how high] for each.
+## The first spot from there on, by the wall, where nothing else stands.
+static func _by_the_wall(store: PlacedModel, share: float) -> Vector2:
+	var close := walk_around(store, RESTS_OUT)
+	var yard := store.get_node_or_null(Yard.YARD)
+	var things: Array[Vector2] = []
+	for thing: Node3D in yard.get_children() if yard != null else []:
+		var at := store.transform * thing.position
+		things.append(Vector2(at.x, at.z))
+	for i in 20:
+		var spot := on_walk(close, share + i / 20.0)
+		if things.all(func(at: Vector2) -> bool: return at.distance_to(spot) > APART):
+			return spot
+	return on_walk(walk_around(store), share)
+
+
+## Crates by the wall: [where on the island, how high] for each.
 static func _find_perches(store: PlacedModel) -> Array:
 	var found := []
 	var yard := store.get_node_or_null(Yard.YARD)
@@ -131,8 +154,8 @@ static func _height_at(x: float, z: float, perches: Array, model: ViewModel) -> 
 
 
 ## The four corners of the way around a store, on the island.
-static func walk_around(store: PlacedModel) -> Array[Vector2]:
-	var box := store.walls().grow(OUT)
+static func walk_around(store: PlacedModel, out := OUT) -> Array[Vector2]:
+	var box := store.walls().grow(out)
 	var found: Array[Vector2] = []
 	for corner: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]:
 		var at := Vector3(
