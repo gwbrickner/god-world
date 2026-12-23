@@ -172,3 +172,19 @@ static func _is(relation: String, other: Villager, villager: Villager) -> bool:
 
 static func _kin(other: Villager, relation: String) -> Dictionary:
 	return {"villager_id": other.id, "name": other.name, "relation": relation}
+
+
+## A number for every family that has ever lived here, for good (#533): their colour goes by it, on
+## clothes, flags and old patches. New ones get theirs when they come. In a world from before there
+## were numbers the living go first, by name, as the app had coloured them.
+static func number_all(world: RefCounted) -> void:
+	var names := []
+	for villager: Villager in world.entities_of("villager"):
+		if villager.family not in names:
+			names.append(villager.family)
+	names.sort()
+	for one: Dictionary in world.deaths.dead:
+		names.append(one["family"])
+	for family: String in names:
+		if not family.is_empty() and family not in world.family_numbers:
+			world.family_numbers[family] = world.family_numbers.size()

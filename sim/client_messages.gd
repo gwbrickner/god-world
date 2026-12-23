@@ -268,7 +268,7 @@ static func families(world: RefCounted) -> Dictionary:
 		person.merge({"age": one["age"], "parents": one["parents"].duplicate()})
 		person.merge({"partner": _partner(one["partner"], "married"), "died": died})
 		people.append(person)
-	return {"people": people}
+	return {"people": people, "numbers": world.family_numbers}
 
 
 static func _partner(id: String, stage: String) -> Variant:

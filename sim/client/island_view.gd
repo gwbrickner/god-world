@@ -16,6 +16,7 @@ const Growing := preload("res://client/look/growing.gd")
 const Hills := preload("res://client/hills.gd")
 const ModelLibrary := preload("res://client/model_library.gd")
 const Names := preload("res://client/names.gd")
+const OldWell := preload("res://client/old_well.gd")
 const People := preload("res://client/people.gd")
 const PlacedModel := preload("res://client/placed_model.gd")
 const Plants := preload("res://client/plants.gd")
@@ -98,6 +99,7 @@ var _library := ModelLibrary.new()
 var _ground: MeshInstance3D
 var _shipwreck := Shipwreck.new()
 var _bench := Bench.new()
+var _old_well := OldWell.new()
 var _stars := Stars.new()
 var _square: Node3D  # what stands around the well
 var _square_layout := []
@@ -191,6 +193,7 @@ func _process(delta: float) -> void:
 	_camera.stay_inside()
 	_plants.follow(_camera)
 	fit_shadows(_daylight.sun(), _camera.position.y)
+	_old_well.go(_model, place_shapes, _library)
 	_big_days.go(_model, _crowd, place_shapes)
 	_make_room_for_a_feast()
 	_bench.go(_model, _crowd, _square)
@@ -444,9 +447,23 @@ func show_names(mouse: Vector2) -> void:
 	for shapes: Dictionary in [place_shapes, project_shapes]:
 		for id: String in shapes:
 			shapes[id].get_child(0).visible = id == place
+	_read_the_well(place, mouse)
 	show_grave_text(grave)
 	for id in bodies:
 		bodies[id].get_child(0).visible = id == villager
+
+
+## With the mouse on one of the signs, its name says who that was.
+func _read_the_well(place: String, mouse: Vector2) -> void:
+	var well := _old_well.shape()
+	if well == null or place.is_empty() or place_shapes.get(place) != well:
+		return
+	var from := _camera.project_ray_origin(mouse)
+	var words := _old_well.sign_on_line(from, _camera.project_ray_normal(mouse))
+	var label: Label3D = well.get_child(0)
+	var text := Names.capital(words if not words.is_empty() else _drawn_places[place]["label"])
+	if label.text != text:  # setting it draws the text again
+		label.text = text
 
 
 ## Whether he points at the sky at night, where the stars are: over the hills, and past every
