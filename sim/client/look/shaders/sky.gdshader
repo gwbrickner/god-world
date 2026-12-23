@@ -10,6 +10,8 @@ uniform vec3 sky_color : source_color;
 uniform vec3 top_color : source_color;
 uniform vec3 glow_color : source_color;
 uniform vec3 cloud_color : source_color;
+// How bright the light is that comes from the sky, wherever the sun doesn't reach.
+uniform float shade_strength = 1.0;
 uniform vec3 shade_from_above : source_color;
 uniform vec3 shade_from_below : source_color;
 uniform vec3 sun_direction = vec3(0.0, 1.0, 0.0);
@@ -61,6 +63,7 @@ vec4 lights(vec3 eye) {
 void sky() {
 	if (AT_CUBEMAP_PASS) {
 		COLOR = mix(shade_from_below, shade_from_above, smoothstep(-0.6, 0.5, EYEDIR.y));
+		COLOR *= shade_strength;
 	} else {
 		float up = clamp(EYEDIR.y, 0.0, 1.0);
 		vec3 color = mix(sky_color, top_color, smoothstep(0.0, top_height, up));
