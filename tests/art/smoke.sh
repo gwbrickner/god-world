@@ -28,7 +28,7 @@ run "village" --quit-after 5 -- --village
 grep -q 'look-test: scene ready' "$LOG" || fail "ready marker missing in the village"
 run "small village" --quit-after 5 -- --small-village
 grep -q 'look-test: scene ready' "$LOG" || fail "ready marker missing in the small village"
-for day in wedding after festival funeral gifts; do
+for day in wedding small_wedding after festival funeral gifts; do
   run "$day" --quit-after 5 -- --day=$day
   grep -q 'look-test: scene ready' "$LOG" || fail "ready marker missing in the $day"
 done

@@ -27,9 +27,9 @@ const HOUSE_ARG := "--house="
 const VILLAGE_ARG := "--village"
 ## A small village round its well, in place of the house and its yard.
 const SMALL_ARG := "--small-village"
-## A big day in the small village: `--day=wedding`, `festival` or `funeral`. Its picture has the
-## same name: `--day=festival --shots=festival`. `--day=gifts` is what the god sends, and
-## `--day=after` the days after a wedding.
+## A big day in the small village: `--day=wedding`, `small_wedding`, `festival` or `funeral`. Its
+## picture has the same name: `--day=festival --shots=festival`. `--day=gifts` is what the god
+## sends, and `--day=after` the days after a wedding.
 const DAY_ARG := "--day="
 const GIFTS := "res://gifts.json"
 ## Makes the ground round the well roll, to see that everything still stands on it.
@@ -56,6 +56,7 @@ const VIEWS := {
 	"small_village": [Vector3(-8.5, 11.5, 22.5), Vector3(0.2, 0.9, -3.6), 43.0],
 	"small_village_people": [Vector3(-3.2, 4.4, 14.2), Vector3(0.9, 0.9, 0.6), 44.0],
 	"wedding": [Vector3(2.0, 3.3, 11.6), Vector3(-0.05, 1.15, 3.6), 40.0],
+	"small_wedding": [Vector3(1.9, 2.7, 9.6), Vector3(-0.05, 1.1, 3.2), 40.0],
 	"after": [Vector3(-10.5, 10.5, 15.5), Vector3(-1.6, 1.0, -4.4), 47.0],
 	"garland": [Vector3(-5.2, 1.75, -2.2), Vector3(-6.0, 1.15, -6.6), 34.0],
 	"gifts": [Vector3(-2.6, 3.3, 11.4), Vector3(0.35, 1.25, 3.4), 36.0],
@@ -562,7 +563,7 @@ func _add_small_village() -> void:
 		_add_lamp(light + Vector3(0.0, 1.1, 0.0), 8.5, 0.62)
 	if _day == "gifts":
 		_add_gifts()
-	if _day in ["wedding", "after"]:
+	if _day in ["wedding", "small_wedding", "after"]:
 		_add_flags(well, made)
 	if _day not in ["", "gifts", "after"]:
 		_add_day()
