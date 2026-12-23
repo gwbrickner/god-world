@@ -6,7 +6,8 @@ VM setup notes, systemd units, and deploy and backup scripts. Only lead has a sh
 - `run-server.sh`: runs the headless world and turns SIGTERM or SIGINT into a save and a clean exit. A systemd unit that runs it needs `KillMode=mixed`, because the default also signals Godot directly and kills it before it can save.
 - `deploy-staging.sh` and `systemd/godworld-staging.service`: the staging world, below.
 - `agent-msg.sh`: the lead ↔ builder mailbox in `/srv/godworld/mailbox` (group `godworld`): `send`, `read`, `list`, and `watch` for Claude Code's Monitor tool. Both Linux users must be in `godworld` (`sudo usermod -aG godworld builder`).
-- `auto-deploy-staging.sh` and `systemd/godworld-staging-deploy.{service,timer}`: deploy `main` to staging on their own, below.
+- `auto-deploy-staging.sh` and `systemd/godworld-staging-deploy.{service,timer}`: deploy `stable` to staging on their own, below.
+- `set-stable.sh`: makes a commit of `main` the version that Graeson plays (decision 0065), below.
 - `live.py`, `live_watch.py`, `world_ping.py`, `pull-live-backups.sh` and `systemd/godworld-live-*`: the real world, below.
 - `backup-staging.sh`, `restore-staging.sh` and `systemd/godworld-staging-backup.{service,timer}`: backups of the staging world, below.
 - `systemd/godworld-model.service`: the shared dev model server on `127.0.0.1:8080` (Gemma 4 E4B, the decision 0001 settings), run by `lead`. Check it with `curl localhost:8080/health`. The brain's real-model checks and the staging world use it. CI never does.
@@ -60,7 +61,7 @@ Once, with `sudo`: put his user name in `/etc/godworld-owner`, add him to the gr
 
 ## Playing from Windows
 
-`infra/windows/play.cmd` gets the newest client and connects it to the staging world (decision 0038). CI publishes a build of every `main` as the `latest` pre-release.
+`infra/windows/play.cmd` gets the newest client and connects it to the staging world (decision 0038). CI publishes a build of every `stable` as the `latest` pre-release, so the client and the staging world are always the same version.
 
 **The first time, on the PC:**
 
@@ -78,18 +79,19 @@ After that, double-click `play.cmd` to play. It only downloads a build that's ne
 
 ## Staging world
 
-The staging world runs around the clock on `godworld-dev` as `lead`'s systemd user service. Everything is in `~/godworld-staging`: `repo/` is its own checkout of `main` and `saves/` holds the world. Don't edit either by hand.
+The staging world runs around the clock on `godworld-dev` as `lead`'s systemd user service. Everything is in `~/godworld-staging`: `repo/` is its own checkout of `stable` and `saves/` holds the world. Don't edit either by hand.
 
 | To do this | Run |
 | --- | --- |
-| Install, or deploy the latest `main` | `infra/deploy-staging.sh` (add `--dry-run` to only see what it would do) |
+| Make a commit of `main` the version he plays | `infra/set-stable.sh <commit>` (only one whose CI passed on `main`; staging and the PC follow by themselves) |
+| Install, or deploy the latest `stable` | `infra/deploy-staging.sh` (add `--dry-run` to only see what it would do) |
 | See logs | `journalctl --user -u godworld-staging` (add `-f` to follow) |
 | Check on it | `systemctl --user status godworld-staging` |
 | Stop it (saves first) | `systemctl --user stop godworld-staging` |
 
 **One manual step, once:** user services stop when their user logs out. Graeson runs `sudo loginctl enable-linger lead` so this one keeps running and starts at boot.
 
-A deploy stops the world, which saves it, and the new version resumes that save. It refuses to run if the staging checkout has local changes, isn't on `main` or can't be fast-forwarded. If the world can't start 5 times within 5 minutes, systemd gives up: read the logs, then run `systemctl --user reset-failed godworld-staging` before starting it again.
+A deploy stops the world, which saves it, and the new version resumes that save. It refuses to run if the staging checkout has local changes, isn't on `stable` or can't be fast-forwarded. If the world can't start 5 times within 5 minutes, systemd gives up: read the logs, then run `systemctl --user reset-failed godworld-staging` before starting it again.
 
 ### The staging panel
 
@@ -102,7 +104,7 @@ A deploy stops the world, which saves it, and the new version resumes that save.
 
 ### Deploying on its own
 
-`godworld-staging-deploy.timer` checks every 10 minutes whether `main` has moved, and deploys it if so. Install the staging world first, then run this once as `lead`:
+`godworld-staging-deploy.timer` checks every 10 minutes whether `stable` has moved, and deploys it if so. Install the staging world first, then run this once as `lead`:
 
 ```sh
 systemctl --user link ~/godworld-staging/repo/infra/systemd/godworld-staging-deploy.service
@@ -121,7 +123,7 @@ Both units are links into the staging checkout, so later deploys keep them up to
 | See what it would do | `~/godworld-staging/repo/infra/auto-deploy-staging.sh --dry-run` |
 | Turn it off | `systemctl --user disable --now godworld-staging-deploy.timer` (this also removes the link, so turn it on again with the full `enable` command above) |
 
-A failed deploy sends one phone push per commit. A deploy that was refused (local changes, say) is tried again every 10 minutes. If the new version was installed but the world didn't stay up, it isn't restarted again until `main` moves: fix it on `main`, or run `infra/deploy-staging.sh` by hand. Not reaching GitHub is only logged.
+A failed deploy sends one phone push per commit. A deploy that was refused (local changes, say) is tried again every 10 minutes. If the new version was installed but the world didn't stay up, it isn't restarted again until `stable` moves: fix it on `main`, or run `infra/deploy-staging.sh` by hand. Not reaching GitHub is only logged.
 
 ### Backups
 
