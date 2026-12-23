@@ -15,13 +15,23 @@ const COALS := 24
 const PUFFS := 14
 const FLAME_FOOT := 0.09
 const SMOKE_FROM := 0.62
-const LIGHT_FROM := 0.55
+## Above the campfire's tripod, or its legs would throw shadows as wide as houses. And from low
+## down the light would only graze the ground and leave it dark.
+const LIGHT_FROM := 1.7
+## How strong the orange of the light is. The night is blue, so a paler one looks beige there.
+const WARM := 0.82
 ## How far the light reaches, and how bright it is when the fire burns and when it glows.
-const REACH := 6.5
-const BRIGHT := {"burning": 0.8, "glowing": 0.3, "cold": 0.0}
+const REACH := 8.2
+const BRIGHT := {"burning": 1.45, "glowing": 0.6, "cold": 0.0}
 const SMOKE := {"burning": 0.42, "glowing": 0.24}
 ## How much bigger the fire is in the middle of a village.
 const CAMP := 1.7
+## From which `bright` on it gets dark, and from which on it is. By day no fire colours the grass,
+## so there it only gives this share of its light.
+const DARK := [1.15, 1.7]
+const BY_DAY := 0.35
+## In the dark, people around the big one throw shadows. Farther away nobody sees them.
+const SHADOWS_END := 45.0
 
 ## How much light it gives. Next to the sun a little is enough; in the dark, 2 is right.
 var bright := 1.0
@@ -63,11 +73,12 @@ func _ready() -> void:
 	_smoke.set_instance_shader_parameter("start", fposmod(_time * 0.21, 1.0))
 	# A light doesn't grow with its node.
 	_light.omni_range = REACH * scale.x
-	_light.omni_attenuation = 1.2
-	_light.light_color = _palette.color("lamplight").lerp(_palette.color("orange"), 0.7)
+	_light.omni_attenuation = 1.0
+	_light.light_color = Color.from_hsv(_palette.color("orange").h, WARM, 1.0)
 	_light.position.y = LIGHT_FROM
 	_light.distance_fade_enabled = true
 	_light.distance_fade_begin = 60.0
+	_light.distance_fade_shadow = SHADOWS_END
 	add_child(_light)
 	show_state(state if state else "burning")
 
@@ -75,7 +86,7 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	_time += delta
 	var flicker := 0.9 + 0.07 * sin(_time * 9.1) + 0.05 * sin(_time * 14.7 + 1.3)
-	_light.light_energy = float(BRIGHT[state]) * bright * scale.x * flicker
+	_shine(flicker)
 
 
 ## Burning, glowing or cold. An unknown word leaves it cold, and the log says so.
@@ -97,7 +108,16 @@ func show_state(wanted: String) -> void:
 	_smoke.scale = Vector3.ONE * float(SMOKE.get(state, 1.0))
 	_light.visible = state != "cold"
 	set_process(state != "cold")
-	_light.light_energy = float(BRIGHT[state]) * bright * scale.x
+	_shine(1.0)
+
+
+func _shine(flicker: float) -> void:
+	var dark := smoothstep(float(DARK[0]), float(DARK[1]), bright)
+	_light.light_energy = (
+		float(BRIGHT[state]) * bright * lerpf(BY_DAY, 1.0, dark) * scale.x * flicker
+	)
+	_light.shadow_opacity = dark
+	_light.shadow_enabled = scale.x >= CAMP and dark > 0.0
 
 
 func _many(mesh: Mesh, count: int, shader: String) -> MultiMeshInstance3D:

@@ -60,12 +60,23 @@ func test_a_campfire_stands_in_the_middle_and_burns_as_it_should() -> void:
 	var by_day: float = fire.bright
 	_at("22:00", 2)
 	assert_gt(fire.bright, by_day)
+	var light: OmniLight3D = fire.find_children("*", "OmniLight3D", true, false)[0]
+	fire._process(0.1)
+	assert_true(light.shadow_enabled, "people around it throw shadows at night")
+	var tripod: MeshInstance3D = campfire.find_children("stones_lod0", "", true, false)[0]
+	var top := (tripod.global_transform * tripod.get_aabb()).end.y
+	assert_gt(light.global_position.y, top, "or its legs throw shadows as wide as houses")
+	var at_night := light.light_energy
 	assert_true(campfire.is_showing("burning"))
 	_at("03:00", 3)
 	assert_true(campfire.is_showing("glowing"), "it's let down for the night")
 	assert_false(campfire.is_showing("burning"))
 	_at("12:00", 4, {"weather": {"kind": "rain"}})
 	assert_true(campfire.is_showing("glowing"))
+	_at("12:00", 5)
+	fire._process(0.1)
+	assert_false(light.shadow_enabled, "by day the sun has them")
+	assert_lt(light.light_energy, at_night / 4.0, "and no fire colours the grass")
 
 
 func test_a_village_with_a_well_has_no_fire_in_the_middle() -> void:
