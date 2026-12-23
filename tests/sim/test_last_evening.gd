@@ -2,6 +2,9 @@ extends "people_case.gd"
 ## Somebody old says goodbye, in the app (#533). The look has tests of its own.
 
 const Farewell := preload("res://client/look/farewell.gd")
+const Crowd := preload("res://client/crowd.gd")
+const GestureLayer := preload("res://client/look/gesture_layer.gd")
+const People := preload("res://client/look/people.gd")
 const LastEvening := preload("res://client/last_evening.gd")
 const Remembered := preload("res://client/look/remembered.gd")
 
@@ -94,12 +97,15 @@ func test_they_look_until_the_light_is_there() -> void:
 	_now()
 	_wait(Farewell.NOTICED_AT + 1.5)
 	var ana := _person("ana")
-	assert_ne(ana._people.gestures.holds(ana.model), "")
+	var layer := People.skeleton(ana._body).get_node_or_null(GestureLayer.NAME) as GestureLayer
+	assert_not_null(layer, "she looks up")
+	var long: Dictionary = ana._people.gestures.data[Crowd.LOOK_UP_LONG]
+	assert_same(layer._move, long)
+	assert_almost_eq(float(long["seconds"]), Farewell.SECONDS - Farewell.NOTICED_AT, 0.01)
 	_wait(Farewell.SECONDS - Farewell.NOTICED_AT - 3.5)
-	assert_ne(ana._people.gestures.holds(ana.model), "", "still, and it's nine seconds")
-	assert_gt(_view._crowd._poses["ana"].looks_for, 0.0)
+	assert_gt(_view._crowd._poses["ana"].looks_for, 0.0, "she's still turned there")
 	_wait(6.0)
-	assert_eq(ana._people.gestures.holds(ana.model), "", "and then they go on")
+	assert_lt(_view._crowd._poses["ana"].looks_for, 0.0, "and then she isn't")
 
 
 ## Whoever is too old to work still has the trade that they had all their life.

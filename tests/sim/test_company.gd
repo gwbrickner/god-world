@@ -132,7 +132,7 @@ func test_trust_and_fear_show_when_he_does_something_near() -> void:
 	assert_eq(_view._crowd._poses["ana"].reaction, "flinch")
 	_wait(1.2)
 	assert_eq(_view._crowd._poses["tom"].reaction, "")
-	assert_ne(_person("ana")._people.gestures.holds(_person("ana")._body), "", "her hands are up")
+	assert_eq(_gesture("ana"), "flinch", "her hands are up")
 
 
 func test_a_longer_gesture_begins_and_ends_as_fast() -> void:
