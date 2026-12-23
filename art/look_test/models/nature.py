@@ -370,6 +370,20 @@ def sand(y: float) -> float:
     return -0.08 + 0.04 * max(-1.6, min(1.6, 1.25 - y))
 
 
+SHELLS = (
+    "wall_lit",
+    "skin_1",
+    "wall_lit",
+    "path",
+    "skin_1-light",
+    "wall_lit",
+    "clay-light",
+    "skin_1",
+    "wall_shaded",
+    "stone-light",
+)
+
+
 def shell_beach(folder: str) -> None:
     """Driftwood, seaweed and shells that the sea brought. The land has the sand: a sheet of our own
     would lie on it with an edge, and people who fish here stand close to the water."""
@@ -410,32 +424,44 @@ def shell_beach(folder: str) -> None:
 
     def shell(i: int) -> None:
         own = place.random
-        x = -2.5 + 5.0 * ((i * 0.7549 + 0.3) % 1.0)
-        y = -1.9 + 2.9 * ((i * 0.5698 + 0.1) % 1.0)
-        at = put(x, y, 0.012, own.uniform(0, 360)) @ Matrix.Scale(own.uniform(0.85, 1.35), 4)
-        paint = ("clay-light", "wall_lit", "skin_1-warm", "wall_shaded")[i % 4]
+        # The waves leave them in small drifts, and only some lie on their own.
+        spot = i if i % 4 == 0 else 60 + i % 9
+        apart = 0.0 if i % 4 == 0 else 0.24
+        x = -2.5 + 5.0 * ((spot * 0.7549 + 0.3) % 1.0) + own.gauss(0, apart)
+        y = min(-1.9 + 2.9 * ((spot * 0.5698 + 0.1) % 1.0) + own.gauss(0, apart * 0.7), 1.0)
+        size = own.uniform(0.95, 1.4) if i % 5 == 0 else own.uniform(0.5, 0.95)
+        at = put(x, y, 0.012, own.uniform(0, 360)) @ Matrix.Scale(size, 4)
+        # Pale, or they'd be stones: cream, rose and sand, and a dark one now and then.
+        paint = SHELLS[i % len(SHELLS)]
         if i % 3 == 0:
             # A pointed one, lying on its side.
-            cone = [(0.012, 0.0), (0.05, 0.04), (0.042, 0.07), (0.075, 0.10), (0.062, 0.14), (0.09, 0.19), (0.05, 0.25)]
-            lies = at @ Matrix.Translation((0, 0, 0.05)) @ Matrix.Rotation(math.pi / 2, 4, "Y")
+            cone = [(0.006, 0.0), (0.026, 0.055), (0.022, 0.065), (0.046, 0.12), (0.040, 0.13)]
+            cone += [(0.070, 0.19), (0.060, 0.20), (0.078, 0.25), (0.030, 0.33)]
+            lies = at @ Matrix.Translation((0, 0, 0.045)) @ Matrix.Rotation(math.pi / 2 + 0.13, 4, "Y")
             place.add(kit.turned(cone, 7), paint, lies, lods=(0, 1))
             return
+        # One half of a cockle, hollow side down: ribs from the hinge to a wavy rim.
         fan = bmesh.new()
-        hinge = fan.verts.new((0, -0.09, 0.0))
-        rim, crest = [], []
-        for k in range(9):
-            angle = math.pi * (0.06 + 0.88 * k / 8)
-            far = 0.125 * (1.0 if k % 2 else 0.91)
-            rim.append(fan.verts.new((far * math.cos(angle), far * math.sin(angle) - 0.03, 0.0)))
-            up = 0.062 if k % 2 else 0.036
-            crest.append(fan.verts.new((far * 0.6 * math.cos(angle), far * 0.6 * math.sin(angle) - 0.03, up)))
-        for k in range(8):
-            fan.faces.new((rim[k], rim[k + 1], crest[k + 1], crest[k]))
-            fan.faces.new((crest[k], crest[k + 1], hinge))
-        fan.faces.new([hinge, rim[8], crest[8]])
-        fan.faces.new([hinge, crest[0], rim[0]])
-        fan.faces.new([hinge, *rim][::-1])
-        place.add(fan, paint, at, lods=(0, 1))
+        hinge = fan.verts.new((0, -0.10, 0.022))
+        rows = []
+        for out, high in ((0.55, 0.058), (0.86, 0.040), (1.0, 0.0)):
+            row = []
+            for k in range(13):
+                angle, rib = math.pi * (-0.06 + 1.12 * k / 12), k % 2
+                far = 0.125 * out * (1.0 if rib else 0.93)
+                up = high * (1.0 if rib else 0.78)
+                row.append(fan.verts.new((far * math.cos(angle), far * math.sin(angle) - 0.03 * out, up)))
+            rows.append(row)
+        for k in range(12):
+            fan.faces.new((hinge, rows[0][k], rows[0][k + 1]))
+            for near, far in ((rows[0], rows[1]), (rows[1], rows[2])):
+                fan.faces.new((near[k], far[k], far[k + 1], near[k + 1]))
+        # The two ears beside the hinge.
+        for near, far in ((rows[0], rows[1]), (rows[1], rows[2])):
+            fan.faces.new((hinge, far[0], near[0]))
+            fan.faces.new((hinge, near[-1], far[-1]))
+        fan.normal_update()
+        place.add(fan, paint, at, closed=False, lods=(0, 1))
 
     left_over(place, 56, shell)
     # The land here goes down to the sea (`client/hills.gd`), and all of it lies on that.
