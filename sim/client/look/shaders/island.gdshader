@@ -84,14 +84,23 @@ vec4 pebble(vec2 p, float many, float seed) {
 	return vec4(inside, (1.0 - smoothstep(1.0, 1.5, far)) * (1.0 - inside), lean * inside * far);
 }
 
+// The same number for the same whole spot, always. `hash31` rounds a little differently from one
+// square to the next once the spot is far from the middle, and a surface shows that as cracks.
+float lot(ivec2 cell) {
+	uint n = uint(cell.x) * 1597334677u ^ uint(cell.y) * 3812015801u;
+	n = (n ^ (n >> 15u)) * 2246822519u;
+	n = (n ^ (n >> 13u)) * 3266489917u;
+	return float((n ^ (n >> 16u)) & 65535u) / 65535.0;
+}
+
 // Even swells, for a surface: the noise of the paint has steps, which would look like cracks.
 float swell(vec2 p) {
-	vec2 i = floor(p);
-	vec2 f = fract(p);
+	ivec2 i = ivec2(floor(p));
+	vec2 f = p - floor(p);
 	f = f * f * (3.0 - 2.0 * f);
 	return mix(
-			mix(hash31(vec3(i, 71.0)), hash31(vec3(i + vec2(1.0, 0.0), 71.0)), f.x),
-			mix(hash31(vec3(i + vec2(0.0, 1.0), 71.0)), hash31(vec3(i + vec2(1.0, 1.0), 71.0)), f.x), f.y);
+			mix(lot(i), lot(i + ivec2(1, 0)), f.x),
+			mix(lot(i + ivec2(0, 1)), lot(i + ivec2(1, 1)), f.x), f.y);
 }
 
 // The normal of a surface that's `high` metres higher here, from how that changes to the pixels
