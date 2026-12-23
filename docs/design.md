@@ -171,7 +171,7 @@ Punishments escalate, and every villager who sees one remembers it.
 - **High trust:** more voluntary help, more inventions, villagers talk to you more and ask for bigger things.
 - **Uneven favor:** villages notice who you favor. The favored one gets confident; the others get jealous, which can sour trade or start rivalries.
 
-Trust grows when you keep promises, grant fair requests and treat people evenly. It drops when you ignore warnings, break deals or punish unfairly.
+Trust grows when you keep promises, grant fair requests and treat people evenly. It drops when you ignore warnings, break deals or punish unfairly. How you talk to a villager moves it a little too, up or down, at most once a day (decision 0061).
 
 ## Danger
 

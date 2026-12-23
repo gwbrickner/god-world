@@ -277,6 +277,7 @@ func test_everything_stands_on_the_hills() -> void:
 
 	var cell := 30 * 60 + 40  # its middle is at 21, 1
 	_model.apply("ground", {"changed": [[cell, 500, 0, false], [99999, 1, 0, false]]}, 2)
+	_model.hills.go(60.0)  # it takes a game minute (#541)
 	_view._process(0.0)
 	assert_almost_eq(_model.hills.height_at(21.0, 1.0), 5.0, 0.001)
 	assert_almost_eq(_view.place_shapes["old_ruin"].position.y, flat + 3.9, 0.001, "not twice")

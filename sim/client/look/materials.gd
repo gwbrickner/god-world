@@ -21,6 +21,7 @@ var paints := Paints.new(palette)
 var _effects: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(EFFECTS))
 var _ground: ShaderMaterial
 var _carpets: Dictionary[String, ShaderMaterial] = {}  # by the name in carpet.gd
+var _land := []  # its picture, points and width
 var _puddles := 0.0
 var _parched := 0.0
 var _growing: ShaderMaterial
@@ -66,6 +67,21 @@ func ground() -> ShaderMaterial:
 	return _ground
 
 
+## The heights of the land: `points` to a side of a square that's `wide` metres across. The ground
+## and its grass read them in their shaders, so when this picture changes, they move.
+func show_land(heights: Texture2D, points: int, wide: float) -> void:
+	_land = [heights, points, wide]
+	for paint: ShaderMaterial in [ground()] + _carpets.values():
+		_put_land(paint)
+
+
+func _put_land(paint: ShaderMaterial) -> void:
+	if not _land.is_empty():
+		paint.set_shader_parameter("height_map", _land[0])
+		paint.set_shader_parameter("height_points", _land[1])
+		paint.set_shader_parameter("height_area", _land[2])
+
+
 ## The thick grass that stands on it, close to the camera.
 func carpet(kind := "high") -> ShaderMaterial:
 	if kind not in _carpets:
@@ -73,6 +89,7 @@ func carpet(kind := "high") -> ShaderMaterial:
 		_carpets[kind].shader = load("res://client/look/shaders/carpet.gdshader")
 		color_ground()
 		_show_what_is_left()
+		_put_land(_carpets[kind])
 	return _carpets[kind]
 
 
