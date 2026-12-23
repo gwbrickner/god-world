@@ -80,6 +80,8 @@ const FLAT_THINGS: Array[String] = ["grass", "clover", "fallen_leaf", "dune_gras
 ## The same for what's so small and dense that it ends sooner.
 const LOW_THINGS: Array[String] = ["grass_02", "grass_03", "moss", "moss_02", "leaf_drift"]
 const LOW_FADES_AT := 52.0
+## Nothing grows closer to a stream than this. The artist's reeds do.
+const FROM_STREAM := 0.6
 ## Never closer to the water's level than this.
 ## The picture of the flower drifts, in pixels to a side.
 const BLOOM_WIDE := 128
@@ -610,10 +612,16 @@ func _find_low_ground() -> void:
 		var out := at.length()
 		if out > _radius * SHORE_FROM:  # only bays and the beach are low
 			_low[i] = int(_is_low(at))
+		else:
+			_low[i] = int(_hills.off_stream(at) < FROM_STREAM)
 
 
 func _is_low(at: Vector2) -> bool:
-	return at.length() > _radius or _hills.height_at(at.x, at.y) < Hills.SEA_LEVEL + ABOVE_SEA
+	return (
+		at.length() > _radius
+		or _hills.height_at(at.x, at.y) < Hills.SEA_LEVEL + ABOVE_SEA
+		or _hills.off_stream(at) < FROM_STREAM
+	)
 
 
 ## The land has come to rest there. The plants went along by themselves, but some may stand in
