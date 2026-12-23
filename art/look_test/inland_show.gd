@@ -1,6 +1,6 @@
 extends Node3D
 ## A small island with two streams that meet, and low land that floods.
-##   godot --path art/look_test res://inland.tscn    # F flood, B a new stream, N next hour, W winter
+##   godot --path art/look_test res://inland.tscn   # F flood, B new stream, N next hour, W winter
 ## Without a window it checks that streams run down to the sea in their own cells, that their beds
 ## hold the water, and that a flood rises and goes again.
 
@@ -10,11 +10,28 @@ const CELL := 2.0
 const HOURS := ["noon", "dusk", "night"]
 ## The cells of the streams, as the sim sends them: in no order.
 const STREAMS: Array[Vector2] = [
-	Vector2(23, 11), Vector2(-5, -5), Vector2(-3, -5), Vector2(-1, -3), Vector2(1, -1),
-	Vector2(3, -1), Vector2(5, 1), Vector2(7, 3), Vector2(9, 5), Vector2(11, 5),
-	Vector2(13, 7), Vector2(15, 7), Vector2(17, 9), Vector2(19, 9), Vector2(21, 11),
-	Vector2(9, -9), Vector2(9, -7), Vector2(9, -5), Vector2(11, -3), Vector2(11, -1),
-	Vector2(11, 1), Vector2(11, 3)
+	Vector2(23, 11),
+	Vector2(-5, -5),
+	Vector2(-3, -5),
+	Vector2(-1, -3),
+	Vector2(1, -1),
+	Vector2(3, -1),
+	Vector2(5, 1),
+	Vector2(7, 3),
+	Vector2(9, 5),
+	Vector2(11, 5),
+	Vector2(13, 7),
+	Vector2(15, 7),
+	Vector2(17, 9),
+	Vector2(19, 9),
+	Vector2(21, 11),
+	Vector2(9, -9),
+	Vector2(9, -7),
+	Vector2(9, -5),
+	Vector2(11, -3),
+	Vector2(11, -1),
+	Vector2(11, 1),
+	Vector2(11, 3)
 ]
 const FLOODS_BELOW := 0.9
 ## Minutes of the game for each real second, to look at a flood.

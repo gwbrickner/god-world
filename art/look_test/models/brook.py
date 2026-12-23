@@ -13,6 +13,10 @@ sys.path.insert(0, str(Path(__file__).parent))
 import kit
 from cover import blade
 
+# Where the light on a clump seems to come from, the same as for the blades. With it all of a clump
+# is one paint, so the game draws it in one go.
+UP = Vector((0, 0, -0.6))
+
 
 def reeds(folder: str) -> None:
     """Lower than people, so nobody is lost behind them. One clump has cattails, the other doesn't."""
@@ -30,9 +34,9 @@ def reeds(folder: str) -> None:
             angle = 0.7 + i * 2.2
             foot = Vector((math.cos(angle), math.sin(angle), 0)) * 0.06
             top = foot * 2.1 + Vector((0, 0, 0.62 + 0.09 * i))
-            clump.add(kit.tube([foot, top], [0.008, 0.006], 3), "near_hills", tone=0.5)
+            clump.add(kit.tube([foot, top], [0.008, 0.006], 3), "near_hills", tone=0.5, puff=UP)
             head = kit.turned([(0.006, -0.13), (0.022, -0.11), (0.022, -0.02), (0.005, 0.0)], 6)
-            clump.add(head, "hair_3", Matrix.Translation(top), tone=0.55)
+            clump.add(head, "hair_3", Matrix.Translation(top), tone=0.55, puff=UP)
         clump.finish(folder, levels=1)
 
 

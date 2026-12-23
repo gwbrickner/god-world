@@ -104,9 +104,7 @@ func _process(delta: float) -> void:
 ## One strip along the line. It starts a little behind the spring, for the back of the pool. Each
 ## point knows how far it is from the water of the streams that meet this one, so that where two
 ## meet it's one water and no bank runs across.
-func _lay(
-	tool: SurfaceTool, line: Streams.Line, others: Array[Streams.Line], first: int
-) -> int:
+func _lay(tool: SurfaceTool, line: Streams.Line, others: Array[Streams.Line], first: int) -> int:
 	var rows := 0
 	for i in range(-3, line.points.size()):
 		var at := line.points[maxi(i, 0)]
@@ -136,7 +134,9 @@ func _lay(
 	return first + rows * (ACROSS + 1)
 
 
-func _put_around(line: Streams.Line, streams: Streams, height_at: Callable, spots: Dictionary) -> void:
+func _put_around(
+	line: Streams.Line, streams: Streams, height_at: Callable, spots: Dictionary
+) -> void:
 	var random := RandomNumberGenerator.new()
 	random.seed = hash(Vector2i(roundi(line.points[0].x), roundi(line.points[0].z)))
 	# A ring of stones round the spring, open where the water leaves.

@@ -179,7 +179,10 @@ func _trace(cells: Array[Vector2]) -> Array:
 		if joins and way.size() - 1 < LEAST_CELLS:
 			continue
 		# The last cells of a stream can all lie at the sea. It runs out only once.
-		if way.size() == 1 and _beside(spring).any(func(at: Vector2) -> bool: return at in is_taken):
+		if (
+			way.size() == 1
+			and _beside(spring).any(func(at: Vector2) -> bool: return at in is_taken)
+		):
 			continue
 		for at in way:
 			is_taken[at] = true

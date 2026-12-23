@@ -70,9 +70,7 @@ func risen() -> float:
 	return _risen
 
 
-func show_flood(
-	cells: Array[Vector2], cell: float, height_at: Callable, at_once := false
-) -> void:
+func show_flood(cells: Array[Vector2], cell: float, height_at: Callable, at_once := false) -> void:
 	_rises = not cells.is_empty()
 	if _rises:
 		_lay(cells, cell, height_at)
