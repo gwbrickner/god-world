@@ -36,6 +36,13 @@ static func places(id: String, content_dir := Content.default_dir()) -> Array[Di
 	return all.filter(func(place: Dictionary) -> bool: return place["id"] in start["places"])
 
 
+## The id of the place where everybody sleeps at first, or "".
+static func shelter(id: String, content_dir := Content.default_dir()) -> String:
+	if not exists(id, content_dir):
+		return ""
+	return Content.load_object(FOLDER, id, content_dir).get("shelter", {}).get("place", "")
+
+
 ## What they have on the first morning: place id -> item -> how many. The village's is
 ## `starting_stock` in the config, as before.
 static func stock(id: String, content_dir := Content.default_dir()) -> Dictionary:

@@ -25,7 +25,7 @@ static func is_shelter(place: Place) -> bool:
 	return not place.shelter.is_empty()
 
 
-## When a world begins: everybody whose house isn't there lives in the shelter.
+## When a world begins: gives the wreck its beds. Who lives there is up to new_world.gd.
 static func begin(start: Dictionary, world: RefCounted) -> void:
 	if "shelter" not in start:
 		return

@@ -92,6 +92,21 @@ func test_families_move_out_one_by_one_and_then_the_ship_is_wood() -> void:
 	assert_eq(_world.chronicle.history[-1]["text"], "They took the ship apart. Nobody is leaving")
 
 
+func test_the_ship_does_not_come_back_after_a_restart() -> void:
+	for i in 3:
+		_build("house")
+	_build("storehouse")
+	_hour()
+	assert_does_not_have(_world.entities, "wreck")
+	var store := SaveStore.new(DIR)
+	assert_true(store.write(_world), store.error)
+	var again := _new_world()
+	assert_eq(again.restore(store.read(store.find_saves()[0])), "")
+	assert_eq(NewWorld.add_new_places(again), "")
+	assert_does_not_have(again.entities, "wreck")
+	assert_eq(again.stores.totals(again), _world.stores.totals(_world))
+
+
 func test_nobody_moves_back_into_the_wreck() -> void:
 	var house := _build("house")
 	var tom: Villager = _world.entities["tom"]
