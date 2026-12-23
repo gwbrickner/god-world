@@ -1229,7 +1229,11 @@
         "avoid_below",
         "overused_below",
         "recovered_from",
-        "hungry_days"
+        "hungry_days",
+        "plant_minutes",
+        "plant_wood",
+        "plant_days",
+        "plant_most"
       ],
       "description": "phase 7.5 (#318, decision 0046): the emptier a place, the slower it grows back. Regrowth is regrow_per_day times a factor going straight from slowest at empty to 1 at full_rate_from. Placeholders.",
       "properties": {
@@ -1278,6 +1282,30 @@
           "minimum": 0,
           "maximum": 100,
           "description": "under this many days of food in the village, gatherers use places under avoid_below too"
+        },
+        "plant_minutes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 480,
+          "description": "minutes of work for a young tree"
+        },
+        "plant_wood": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 50,
+          "description": "how much more a wood can hold with each planted tree, or gets back"
+        },
+        "plant_days": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 400,
+          "description": "days until a planted tree counts"
+        },
+        "plant_most": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 5,
+          "description": "planting makes a wood at most so many times as big as it was"
         }
       }
     },
@@ -3632,7 +3660,8 @@
       "required": [
         "spare",
         "ahead",
-        "average_summer"
+        "average_summer",
+        "enough_days"
       ],
       "description": "phase 7.5 (#351): when the village has food for more people, and how many fields it wants",
       "properties": {
@@ -3653,6 +3682,12 @@
           "minimum": 0.1,
           "maximum": 1,
           "description": "what a field gives in an average year, as a share of a perfect one"
+        },
+        "enough_days": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200,
+          "description": "with so many days of food in store nobody waits with more people"
         }
       }
     },
