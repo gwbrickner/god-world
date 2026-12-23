@@ -3,6 +3,7 @@ extends RefCounted
 ## that already has them gets the places that content/ has gained since.
 
 const Content := preload("res://content.gd")
+const Families := preload("res://families.gd")
 const Looks := preload("res://looks.gd")
 const Gathering := preload("res://gathering.gd")
 const Relationships := preload("res://relationships.gd")
@@ -57,6 +58,7 @@ static func populate(
 		world.ageing.set_birth_tick(villager, world)
 	world.relationships.load_stage_rows(_married_in_content(content_dir))
 	Looks.give_all(world)
+	Families.number_all(world)
 	return ""
 
 
