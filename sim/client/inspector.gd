@@ -12,7 +12,7 @@ const Portraits := preload("res://client/portraits.gd")
 const ViewModel := preload("res://client/view_model.gd")
 
 const WIDTH := 340.0
-const MARGIN := 16.0  # to the edge of the window
+const MARGIN := 12.0  # to the edge of the window
 const FACE := 92.0
 
 ## The most of the window's height it takes up. A placeholder.

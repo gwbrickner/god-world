@@ -36,7 +36,7 @@ const AROUND := 1.5
 const LEAST_ROOM := 1.7
 
 ## From every window to the edge of the app's.
-const EDGE := 14.0
+const EDGE := 12.0
 
 ## How much larger all text gets with each press on the "Aa" button.
 const TEXT_SIZES: Array[float] = [1.0, 1.2, 1.4]
