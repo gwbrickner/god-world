@@ -37,6 +37,7 @@ Then open `http://<the machine>:9001/?port=9000`.
 | `requests.mjs` | The request board: what a card says, which answers it takes, and the GitHub link (`REPO_URL`) |
 | `powers/` | The artist's pictures of the powers, copied from `sim/client/look/ui/powers/`. A power without one has a star |
 | `powers.mjs` | The powers: what one still needs, what it can be used on, and what came of it. The world lists them, so a new one shows up by itself |
+| `updates.mjs` | The switch that stops updates of the real world. Only that world's `panel-server.py` answers it, so other panels don't show it |
 | `format.mjs` | The sim's words, made ready to show |
 | `view.mjs`, `map-view.mjs`, `requests-view.mjs`, `chronicle-view.mjs`, `families-view.mjs`, `powers-view.mjs`, `main.mjs` | Drawing the page, the map, the board, the news and the family tree, and putting it all together |
 
