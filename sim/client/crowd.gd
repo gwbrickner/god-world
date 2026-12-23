@@ -569,6 +569,8 @@ func _look_at_company(id: String, delta: float) -> void:
 		pose.facing = _turned(pose.facing, deg_to_rad(pose.pair.places[id][1]), delta)
 	elif not pose.beside.is_empty():
 		pose.facing = _turned(pose.facing, pose.beside[1], delta)
+	elif pose.stand != null and pose.stand.seat > 0.0:  # nobody turns round on a bench to talk
+		pose.facing = _turned(pose.facing, pose.stand.facing, delta)
 	elif villager.doing == TALK:
 		pose.looks_again_in -= delta
 		if not _is_company(pose, pose.company, TALK_REACH):
