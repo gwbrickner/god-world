@@ -242,20 +242,34 @@ def rain(rng: random.Random) -> Sound:
 
 
 def leaves(rng: random.Random) -> Sound:
-    """Wind in a tree: thousands of leaves, brighter and quicker than wind over the land."""
-    seconds, over = 14.0, 2.5
-    swell = slow(rng, seconds, 1.9)
-    flutter = slow(rng, seconds, 0.16)
-    middle, thin = Filter(), Filter()
+    """Wind in a tree: a soft breath, and in it thousands of leaves that touch each other. Only slow
+    gusts, and next to nothing between them: a hiss that stays, or a quick flutter, is a machine."""
+    seconds, over = 18.0, 4.0
+    gusts = slow(rng, seconds, 3.1)
+    lesser = slow(rng, seconds, 1.7)
+    count = round(seconds * RATE)
+    strong = [(0.75 * gusts(i / RATE) + 0.25 * lesser(i / RATE)) ** 1.6 for i in range(count)]
+    deep, middle = Filter(), Filter()
     sound = []
-    for i in range(round(seconds * RATE)):
-        time = i / RATE
-        strong = swell(time) * (0.55 + 0.45 * flutter(time))
+    for i in range(count):
         noise = rng.uniform(-1.0, 1.0)
-        low = middle.step(noise, 1500.0 + 700.0 * strong, 0.7)[1]
-        high = thin.step(noise, 2700.0 + 700.0 * strong, 1.2)[1]
-        sound.append((low * 0.55 + high * 0.6) * (0.12 + strong))
-    return loud_as(round_loop(soften(sound, 4200.0), over), 0.55)
+        breath = deep.step(noise, 420.0 + 500.0 * strong[i], 0.6)[0]
+        air = middle.step(noise, 1300.0 + 500.0 * strong[i], 0.5)[1]
+        sound.append((breath * 0.9 + air * 0.35) * (0.03 + strong[i]))
+    # Each touch of two leaves is a tiny, dry tick. More of them the stronger it blows.
+    time = 0.0
+    while time < seconds - 0.05:
+        now = strong[round(time * RATE)]
+        time += rng.expovariate(20.0 + 520.0 * now)
+        start = round(time * RATE)
+        length = round(rng.uniform(0.003, 0.011) * RATE)
+        loud = 0.10 + 0.55 * rng.random() ** 3
+        dull = rng.uniform(0.25, 0.6)
+        value = 0.0
+        for k in range(min(length, count - start)):
+            value += dull * (rng.uniform(-1.0, 1.0) - value)
+            sound[start + k] += value * loud * now**0.5 * (1.0 - k / length) ** 2
+    return loud_as(round_loop(soften(sound, 3800.0), over), 0.5)
 
 
 def rumble(rng: random.Random, seconds: float, comes: float, deep: float) -> Sound:
@@ -274,18 +288,32 @@ def rumble(rng: random.Random, seconds: float, comes: float, deep: float) -> Sou
 
 
 def thunder_near(rng: random.Random) -> Sound:
-    """Close by: it tears first, and then it rolls."""
-    sound = rumble(rng, 5.0, 14.0, 125.0)
-    tears = Filter()
-    ends = [0.0, rng.uniform(0.07, 0.13), rng.uniform(0.18, 0.30)]
-    crack = []
-    for i in range(round(0.9 * RATE)):
+    """Close by: the air tears in many quick cracks, the blow lands, and then it rolls away for a long
+    time, darker and darker."""
+    seconds = 8.5
+    count = round(seconds * RATE)
+    blow = 0.22 + rng.uniform(0.0, 0.10)
+    cracks = sorted(rng.uniform(0.0, blow) for _ in range(rng.randint(9, 14))) + [blow, blow + 0.09]
+    rolls = [(blow + 0.25, 1.0)]
+    while rolls[-1][0] < seconds - 2.5:
+        rolls.append((rolls[-1][0] + rng.uniform(0.35, 0.95), rng.uniform(0.45, 1.0)))
+    tear, body, roll, floor = Filter(), Filter(), Filter(), Filter()
+    sound = []
+    for i in range(count):
         time = i / RATE
-        strong = sum(after(time - at, 400.0, 11.0) for at in ends)
-        crack.append(tears.step(rng.uniform(-1.0, 1.0), 1500.0 * math.exp(-time * 2.5) + 250.0, 0.7)[1])
-        crack[-1] *= strong * min((0.9 - time) / 0.2, 1.0)
-    add(sound, loud_as(soften(crack, 5200.0), 0.62))
-    return loud_as(sound, 0.85)
+        noise = rng.uniform(-1.0, 1.0)
+        near = [time - at for at in cracks if 0.0 <= time - at < 0.35]
+        tears = sum(math.exp(-since * 55.0) for since in near)
+        lands = after(time - blow, 90.0, 3.2)
+        rolling = sum(size * after(time - at, 5.0, 2.1) for at, size in rolls if time > at)
+        darker = 110.0 + 1000.0 * math.exp(-max(time - blow, 0.0) * 0.75)
+        value = tear.step(noise, 2600.0, 0.5)[1] * tears * 0.9
+        value += body.step(noise, 95.0, 1.1)[0] * lands * 5.0
+        value += roll.step(noise, darker, 0.7)[0] * rolling * 1.25 * math.exp(-time * 0.24)
+        value += floor.step(noise, 70.0, 0.9)[0] * rolling * 1.8 * math.exp(-time * 0.2)
+        # What's too loud gets pressed together, as in the ear, and not cut off.
+        sound.append(math.tanh(value * 1.4) * min((seconds - time) / 1.8, 1.0))
+    return loud_as(soften(sound, 6500.0), 0.88)
 
 
 def thunder_far(rng: random.Random) -> Sound:
@@ -294,16 +322,40 @@ def thunder_far(rng: random.Random) -> Sound:
 
 
 def cricket(rng: random.Random) -> Sound:
-    """A few chirps, each of them three quick strokes, the way a cricket sits in the grass."""
-    pitch = rng.uniform(4100.0, 4700.0)
-    sound = silence(0.02)
-    at = 0.02
+    """One cricket somewhere in the grass: bursts of three or four strokes, never quite even, with
+    pauses of their own, and a little of the meadow around it."""
+    pitch = rng.uniform(4250.0, 4750.0)
+    dry = silence(0.02)
+    at = 0.03
     for _ in range(rng.randint(3, 5)):
-        for stroke in range(3):
-            add(sound, chirp(pitch, pitch * 0.985, 0.017, 0.0, 0.0), at + 0.026 * stroke, 0.8)
-        at += rng.uniform(0.24, 0.30)
-    sound.extend(silence(0.05))
-    return loud_as(sound, 0.35)
+        strokes = rng.randint(3, 4)
+        loud = rng.uniform(0.7, 1.0)
+        for stroke in range(strokes):
+            length = rng.uniform(0.013, 0.018)
+            own = pitch * rng.uniform(0.992, 1.008)
+            count = round(length * RATE)
+            wing = []
+            angle = 0.0
+            for i in range(count):
+                share = i / count
+                angle += math.tau * own * (1.0 - 0.02 * share) / RATE
+                # The teeth of the wing make it a little rough.
+                rough = 1.0 + 0.22 * rng.uniform(-1.0, 1.0)
+                wing.append(math.sin(angle) * math.sin(math.pi * share) ** 0.7 * rough)
+            grows = 0.55 + 0.45 * (stroke + 1) / strokes
+            add(dry, wing, at, loud * grows)
+            at += rng.uniform(0.030, 0.037)
+        at += rng.uniform(0.28, 0.75)
+    dry.extend(silence(0.35))
+    # The grass and the ground give a little of it back.
+    sound = [value * 0.75 for value in dry]
+    for _ in range(14):
+        away = rng.uniform(0.008, 0.16)
+        back = round(away * RATE)
+        loud = 0.16 * math.exp(-away * 16.0) * rng.choice([-1.0, 1.0])
+        for i in range(back, len(sound)):
+            sound[i] += dry[i - back] * loud
+    return loud_as(soften(sound, 5200.0), 0.26)
 
 
 # How each is made, and whether it goes on and on.
@@ -323,6 +375,7 @@ SOUNDS: dict[str, tuple[Callable[[random.Random], Sound], bool]] = {
 GROUPS = {
     "first": ["wind", "waves", "bird", "axe", "hammer"],
     "weather": ["rain", "leaves", "thunder_near", "thunder_far", "cricket"],
+    "again": ["leaves", "thunder_near", "cricket"],
 }
 
 
