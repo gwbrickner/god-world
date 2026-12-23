@@ -93,6 +93,7 @@ OTHERS = ["building_site", "grave", "scaffold", "open_fire", "lead", "adult", "e
 OTHERS += ["flower_arch", "garland", "string", "paper_lantern", "pennant", "banner", "banner_cloth"]
 # What stands around a house.
 OTHERS += ["chopping_block", "barrel", "bench"]
+OTHERS += ["washing", "vegetables", "fence", "crate", "crate_02"]
 # What grows by itself. It's drawn many at a time, so the app needs to know nothing about it.
 COVER = ["grass", "tall_grass", "clover", "daisy", "poppy", "buttercup", "fallen_leaf", "rock", "rock_02"]
 # The lush ground.

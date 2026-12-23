@@ -1,19 +1,25 @@
 extends RefCounted
-## What stands around a house, by rule: it tells who lives there without a word. Nobody places
-## anything by hand, and it's the same on every device. See the table in
-## docs/plans/art-in-the-world.md; what has no model yet is left out.
+## What stands around a house, by rule: it tells who lives there without a word (#556). Nobody
+## places anything by hand, and it's the same on every device. Small things stand by the wall.
+## A washing line and a vegetable patch need ground of their own, and only get it where nobody
+## walks, builds or grows anything. See the table in docs/plans/art-in-the-world.md.
 
 const ModelSet := preload("res://client/look/model_set.gd")
 const PlacedModel := preload("res://client/placed_model.gd")
 const ViewModel := preload("res://client/view_model.gd")
 
 const YARD := "Yard"
-const MOST := 6
-## How far from the wall things stand, in metres. People walk farther out.
+const LEAST := 4
+const MOST := 8
+## By the wall there's only so much room.
+const MOST_BY_WALL := 6
+## How far from the wall small things stand, in metres. People walk farther out.
 const OUT := 0.45
 const CHILDREN: Array[String] = ["child", "small_child"]
 const CUTS_WOOD: Array[String] = ["woodcutter", "builder"]
 const FIRE_WOOD_IN: Array[String] = ["autumn", "winter"]
+## Farther away than this, small things aren't drawn, in metres.
+const SEEN := 55.0
 
 ## Which part of a model to show, for those that have several, and how it's turned next to a
 ## wall on the right-hand side, so that its long side lies along it.
@@ -24,71 +30,217 @@ const THINGS := {
 	"food": ["basket", 0.0],
 	"barrel": ["", 0.0],
 	"bench": ["", 90.0],
+	"crate": ["", 12.0],
+	"crate_02": ["", 0.0],
 }
-## Where they can stand: which side of the house, and how far along it from its middle.
+## What needs ground of its own: how wide and how deep that is, in metres, with room around it.
+const WASHING := "washing"
+const PATCH := "vegetables"
+const BIG_PATCH := "big vegetables"  # with a fence, for a family with children
+const GROUND := {WASHING: Vector2(4.2, 1.8), PATCH: Vector2(3.2, 2.6), BIG_PATCH: Vector2(4.4, 4.2)}
+## Between that ground and the wall.
+const WALK := 0.9
+## What anybody may have, when their life doesn't say enough.
+const FILLERS: Array[String] = ["barrel", "bench", "crate", "crate_02"]
+
+## Where small things can stand: which side of the house, and how far along it from its middle.
 const SPOTS := [
 	["right", -1.0], ["left", -1.0], ["back", 1.1], ["back", -1.1], ["right", 1.0], ["left", 1.0]
 ]
 const TURNS := {"right": 0.0, "back": 90.0, "left": 180.0}
+## The same for what needs ground: which side, and how far along.
+const PLOTS := [
+	["back", 0.0], ["right", -0.6], ["left", -0.6], ["back", 2.6], ["back", -2.6], ["right", 1.6]
+]
 ## At the door of a house where nobody lives.
 const WEEDS := 9
+const WEED := "tall_grass"
+## A store and the well get so many of the fillers.
+const AT_PLACES := 3
+const WELL := "well"
 
 
-## What this house has around it: names of models, or weeds for an empty one.
+## What this house has around it: names of models, or weeds for an empty one. The most telling
+## things come first.
 static func things_for(id: String, model: ViewModel, season: String) -> Array[String]:
 	var found: Array[String] = []
 	if id not in model.homes:
-		return found
+		return _by_luck(id).slice(0, AT_PLACES) if id in model.stores or id == WELL else found
 	var residents: Array = model.homes[id].get("residents", [])
 	if residents.is_empty():
 		for i in WEEDS:
-			found.append("tall_grass")
+			found.append(WEED)
 		return found
 	var trades := {}
+	var bodies := {}
 	for resident: String in residents:
 		if resident in model.villagers:
 			trades[model.villagers[resident].trade] = true
+			bodies[model.villagers[resident].looks.get("body", "")] = true
+	var has_children := CHILDREN.any(func(body: String) -> bool: return body in bodies)
 	var cuts_wood := CUTS_WOOD.any(func(trade: String) -> bool: return trade in trades)
+	if residents.size() > 1:
+		found.append(WASHING)
+	if has_children:
+		found.append(BIG_PATCH)
+	elif _luck(id, PATCH) < 5:
+		found.append(PATCH)
 	if cuts_wood or season in FIRE_WOOD_IN:
 		found.append("woodpile")
 	if cuts_wood:
 		found.append("chopping_block")
 	if "stonecutter" in trades:
 		found.append("stone")
-	if "gatherer" in trades or "healer" in trades:
+	if "gatherer" in trades or "healer" in trades or model.homes[id].get("food", 0) > 0:
 		found.append("food")
-	for always: String in ["barrel", "bench"]:
-		if (id + always).hash() % 10 < 6:
-			found.append(always)
+	if "elder" in bodies:
+		found.append("bench")
+	return _filled(id, found)
+
+
+## Some of the fillers on top, more for one house and fewer for another.
+static func _filled(id: String, found: Array[String]) -> Array[String]:
+	var by_wall := func(thing: String) -> bool: return thing not in GROUND
+	var small := found.filter(by_wall).size()
+	var wanted := LEAST + _luck(id, "number") % (MOST - LEAST)
+	for thing in _by_luck(id):
+		if found.size() < wanted and small < MOST_BY_WALL and thing not in found:
+			found.append(thing)
+			small += 1
 	return found.slice(0, MOST)
 
 
-## Puts it there, and takes away what's there from before if it's something else.
+## The fillers in another order for each house.
+static func _by_luck(id: String) -> Array[String]:
+	var found := FILLERS.duplicate()
+	found.sort_custom(
+		func(one: String, other: String) -> bool: return (id + one).hash() < (id + other).hash()
+	)
+	return found
+
+
+static func _luck(id: String, what: String) -> int:
+	return (id + what).hash() % 10
+
+
+## Puts it there, and takes away what's there from before if it's something else. `is_free` says
+## whether ground on the island, a Rect2, belongs to nobody. What finds no ground is left out.
+## Returns the ground that's taken, where no plants should grow.
 static func set_out(
-	house: PlacedModel, id: String, things: Array[String], models: ModelSet
-) -> void:
+	house: PlacedModel, id: String, things: Array[String], models: ModelSet, is_free: Callable
+) -> Array[Rect2]:
+	var walls := _walls_of(house)
+	var plots := _plots(house, id, things, is_free)
+	var taken: Array[Rect2] = []
+	for thing: String in plots:
+		taken.append(_ground_of(house, plots[thing], GROUND[thing]))
 	var old := house.get_node_or_null(YARD)
 	if old != null:
-		if old.get_meta("things") == things:
-			return
+		if old.get_meta("things") == things and old.get_meta("plots") == plots:
+			return taken
 		house.remove_child(old)
 		old.free()
 	var yard := Node3D.new()
 	yard.name = YARD
 	yard.set_meta("things", things)
+	yard.set_meta("plots", plots)
 	house.add_child(yard)
-	var walls := house.walls()
 	var first := id.hash() % SPOTS.size()
+	var small := 0
 	for i in things.size():
-		if things[i] == "tall_grass":
+		if things[i] == WEED:
 			_put_weed(yard, walls, i, models)
+		elif things[i] in plots:
+			_put_big(yard, things[i], plots[things[i]], models)
+		elif things[i] in THINGS and small < SPOTS.size():
+			var spot: Array = SPOTS[(first + small) % SPOTS.size()]
+			var about: Array = THINGS[things[i]]
+			var thing := models.place(yard, things[i], _at(walls, spot), about[1] + TURNS[spot[0]])
+			_show_only(thing, about[0])
+			small += 1
+	return taken
+
+
+## Where each big thing goes: its middle and turn, seen from the house. It's the first of the
+## plots that's free, and which one is tried first is up to the house.
+static func _plots(
+	house: PlacedModel, id: String, things: Array[String], is_free: Callable
+) -> Dictionary:
+	var found := {}
+	var used: Array[Rect2] = []
+	var first := (id + "plots").hash() % 3
+	for thing in things:
+		if thing not in GROUND:
 			continue
-		var spot: Array = SPOTS[(first + i) % SPOTS.size()]
-		var about: Array = THINGS[things[i]]
-		var thing := models.place(yard, things[i], _at(walls, spot), about[1] + TURNS[spot[0]])
-		for mesh: MeshInstance3D in ModelSet.meshes(thing):
-			mesh.set_instance_shader_parameter("lit", 0.0)
-			mesh.visible = about[0] == "" or mesh.name.left(-5) == about[0]
+		for i in PLOTS.size():
+			var plot: Array = PLOTS[(first + i) % 3 if i < 3 else i]
+			var at := _plot_at(_walls_of(house), plot, GROUND[thing])
+			var ground := _ground_of(house, at, GROUND[thing])
+			var is_used := used.any(func(other: Rect2) -> bool: return other.intersects(ground))
+			if not is_used and is_free.call(ground):
+				found[thing] = at
+				used.append(ground)
+				break
+	return found
+
+
+## A well has no walls, and then it's all of it.
+static func _walls_of(house: PlacedModel) -> AABB:
+	return house.walls() if "walls" in house.parts() else house.size()
+
+
+static func _plot_at(walls: AABB, plot: Array, room: Vector2) -> Transform3D:
+	var middle := walls.get_center()
+	var out := WALK + room.y / 2.0
+	match plot[0]:
+		"right":
+			var right := Vector3(walls.end.x + out, 0.0, middle.z + plot[1])
+			return Transform3D(Basis(Vector3.UP, PI / 2.0), right)
+		"left":
+			var left := Vector3(walls.position.x - out, 0.0, middle.z + plot[1])
+			return Transform3D(Basis(Vector3.UP, -PI / 2.0), left)
+	var back := Vector3(middle.x + plot[1], 0.0, walls.position.z - out)
+	return Transform3D(Basis(Vector3.UP, PI), back)
+
+
+static func _ground_of(house: PlacedModel, at: Transform3D, room: Vector2) -> Rect2:
+	var box := AABB(Vector3(-room.x / 2.0, 0.0, -room.y / 2.0), Vector3(room.x, 1.0, room.y))
+	var there := house.transform * (at * box)
+	return Rect2(there.position.x, there.position.z, there.size.x, there.size.z)
+
+
+static func _put_big(yard: Node3D, thing: String, at: Transform3D, models: ModelSet) -> void:
+	var turn := rad_to_deg(at.basis.get_euler().y)
+	if thing == WASHING:
+		_show_only(models.place(yard, thing, at.origin, turn), "")
+		return
+	var is_big := thing == BIG_PATCH
+	_show_only(models.place(yard, PATCH, at.origin, turn, 1.2 if is_big else 1.0), "")
+	if not is_big:
+		return
+	# A fence on three sides. On the house's side it's open.
+	var half: Vector2 = GROUND[BIG_PATCH] / 2.0 - Vector2(0.15, 0.15)
+	for along: float in [-1.0, 1.0]:
+		for piece: Array in [
+			[Vector3(along, 0.0, half.y), 0.0],
+			[Vector3(-half.x, 0.0, along), 90.0],
+			[Vector3(half.x, 0.0, along), 90.0]
+		]:
+			var fence := models.place(yard, "fence", at * (piece[0] as Vector3), turn + piece[1])
+			_show_only(fence, "whole")
+
+
+## Only one of its parts, or all of them for "". Small things end sooner than houses do, and only
+## the finest of them cast a shadow.
+static func _show_only(thing: Node3D, part: String) -> void:
+	for mesh: MeshInstance3D in ModelSet.meshes(thing):
+		mesh.set_instance_shader_parameter("lit", 0.0)
+		mesh.set_instance_shader_parameter("follows_land", 1.0)  # the ground may slope there
+		mesh.visible = part.is_empty() or mesh.name.left(-5) == part
+		if mesh.name.ends_with("_lod2"):
+			mesh.visibility_range_end = maxf(SEEN, mesh.visibility_range_begin + 5.0)
+		if not mesh.name.ends_with("_lod0"):
+			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 static func _at(walls: AABB, spot: Array) -> Vector3:
@@ -104,4 +256,4 @@ static func _at(walls: AABB, spot: Array) -> Vector3:
 static func _put_weed(yard: Node3D, walls: AABB, i: int, models: ModelSet) -> void:
 	var across := (i % 5 - 2) * 0.36
 	var at := Vector3(walls.get_center().x + across, 0.0, walls.end.z + 0.2 + 0.3 * (i / 5))
-	models.place(yard, "tall_grass", at, i * 77.0, 1.0 + 0.2 * (i % 3))
+	models.place(yard, WEED, at, i * 77.0, 1.0 + 0.2 * (i % 3))

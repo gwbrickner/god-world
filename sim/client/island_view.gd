@@ -45,6 +45,9 @@ const SHADOWS_FAR := 240.0
 const LOW_CAMERA := 14.0
 const HIGH_CAMERA := 50.0
 const PEN := "pen"
+## A yard keeps so far from paths and other houses, and from the shore, in metres.
+const YARD_ROOM := 0.3
+const SHORE_ROOM := 6.0
 const SAND := "sand"
 
 ## Whoever stands behind a place is hidden. Its box reaches out as far as the roof, but at the
@@ -631,9 +634,6 @@ func _show_states() -> void:
 		if model == null:
 			continue
 		var home: Dictionary = _model.homes.get(id, {})
-		if WALLS in model.parts():
-			var things := Yard.things_for(id, _model, _model.date()["season"])
-			Yard.set_out(model, id, things, _library.model_set())
 		model.show_hearth(home.get("hearth", false))
 		model.show_lamp(home.get("lamp", false))
 		if _drawn_places[id].get("building") == PEN:
@@ -680,7 +680,8 @@ func _plant() -> void:
 		_model.worn.version,
 		_growing(),
 		project_shapes.keys(),
-		grave_shapes.keys()
+		grave_shapes.keys(),
+		_yard_things()
 	]
 	if _planted == now:
 		return
@@ -713,11 +714,44 @@ func _plant() -> void:
 		busy.append(
 			Rect2(Vector2(shape.position.x, shape.position.z) - GRAVE_ROOM / 2.0, GRAVE_ROOM)
 		)
+	busy.append_array(_set_out_yards(busy, walls.values(), now[-1]))
 	_plants.grow(walls, busy, fences, woods)
 	var built: Array[Rect2] = busy.slice(trodden.size())
 	for area: Rect2 in walls.values():
 		built.append(area)
 	_alive.set_ground(_model.world_id, trodden, built)
+
+
+## What each house, store and well has around it, by place id.
+func _yard_things() -> Dictionary:
+	var found := {}
+	var season: String = _model.date()["season"]
+	for id in place_shapes:
+		if place_shapes[id] is PlacedModel:
+			found[id] = Yard.things_for(id, _model, season)
+	return found
+
+
+## `busy` and `walls` are taken already. Returns what the yards take on top of that.
+func _set_out_yards(busy: Array[Rect2], walls: Array, things: Dictionary) -> Array[Rect2]:
+	var trees := []
+	for shape: Node3D in place_shapes.values():
+		if shape is Forest:
+			trees.append_array((shape as Forest).trees().values())
+	var yards: Array[Rect2] = []
+	var is_free := func(ground: Rect2) -> bool:
+		var room := ground.grow(YARD_ROOM)
+		return (
+			ground.get_center().length() < _model.island_radius - SHORE_ROOM
+			and not (busy + walls + yards).any(func(it: Rect2) -> bool: return it.intersects(room))
+			and not trees.any(func(tree: Vector2) -> bool: return room.has_point(tree))
+		)
+	for id: String in things:
+		if place_shapes[id].get_node_or_null(Yard.YARD) != null or not things[id].is_empty():
+			yards.append_array(
+				Yard.set_out(place_shapes[id], id, things[id], _library.model_set(), is_free)
+			)
+	return yards
 
 
 static func _ground_of(box: AABB) -> Rect2:
