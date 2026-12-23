@@ -15,6 +15,7 @@ import bmesh
 from mathutils import Matrix, Vector
 
 sys.path.insert(0, str(Path(__file__).parent))
+import age
 import kit
 import land as fields
 import tree as trees
@@ -50,21 +51,66 @@ def limits(place: kit.Building, states=(12500, 3000, 750), water=(1200, 300, 120
     return {name: water if name == "water" else tuple(left) for name in rest} | dict.fromkeys(SHARES, states)
 
 
-def water(place: kit.Building, half: Vector, at=(0.0, 0.0)) -> None:
+def bays(half: Vector, seed: float, share: float = 1.0, count: int = 72) -> list[Vector]:
+    """An outline as nature makes it, with bays and tongues, so that no place looks like a tile laid
+    on the meadow from high up. It stays inside `half`. The same seed gives the same bays, and
+    `share` pulls them in: that's how a rim of the same width goes all around."""
+    edge = []
+    for i in range(count):
+        angle = math.tau * i / count
+        way = Vector((math.cos(angle), math.sin(angle), 0.0))
+        far = 1.0 / (abs(way.x) ** 2.4 + abs(way.y) ** 2.4) ** (1 / 2.4)
+        far *= 0.90 + 0.050 * math.sin(2 * angle + seed) + 0.055 * math.sin(3 * angle + seed * 2.3)
+        far += 0.040 * math.sin(5 * angle + seed * 3.1) + 0.022 * math.sin(11 * angle + seed * 1.7)
+        far += 0.030 * math.sin(i * 2.4 + seed)
+        far = min(far, 1.0 / max(abs(way.x), abs(way.y))) * share
+        edge.append(Vector((way.x * far * half.x, way.y * far * half.y, 0.0)))
+    return edge
+
+
+def ground(place: kit.Building, half: Vector, high: float, paint: str, seed: float, rim: str = "path-dark") -> None:
+    """Bare ground: a rim that sinks into the meadow, the ground itself, and grass that comes in."""
+    draw = place.random
+    for share, up, color in ((1.0, high * 0.6, rim), (0.90, high, paint)):
+        edge = bays(half, seed, share)
+        part = bmesh.new()
+        low = [part.verts.new(at + Vector((0, 0, -0.04))) for at in edge]
+        top = [part.verts.new(at * 0.955 + Vector((0, 0, up))) for at in edge]
+        for i in range(len(edge)):
+            j = (i + 1) % len(edge)
+            part.faces.new((low[i], low[j], top[j], top[i]))
+        part.faces.new(top)
+        place.add(part, color, tone=0.4, lods=(0, 1, 2))
+    edge = bays(half, seed, 0.95)
+    for i in range(0, len(edge), 3):
+        if draw.random() < 0.72:
+            grow(place, edge[i] * draw.uniform(0.93, 1.02), draw.uniform(0.16, 0.34))
+
+
+def grow(place: kit.Building, at: Vector, tall: float) -> None:
+    """A tuft of grass, low from far away."""
+    age.weeds(place, at, tall, 4)
+
+
+def pond(place: kit.Building, half: Vector, seed: float, at=(0.0, 0.0)) -> None:
     """A part of its own, for places where the game has real water."""
     now = place.now
     place.part("water")
-    pieces = len(place.pieces)
-    fields.soil(place, half, 0.02, "clothes_cool-light")
-    for piece in place.pieces[pieces:]:
-        piece["verts"] = [(spot + Vector((at[0], at[1], 0)), 0.5) for spot, _ in piece["verts"]]
+    part = bmesh.new()
+    part.faces.new([part.verts.new((spot.x + at[0], spot.y + at[1], 0.024)) for spot in bays(half, seed)])
+    place.add(part, "clothes_cool-light", tone=0.4, lods=(0, 1, 2))
+    rings(place, half, at)
+    place.part(now)
+
+
+def rings(place: kit.Building, half: Vector, at) -> None:
+    """Small waves on still water."""
     for i in range(5):
         angle = i * 2.4
         x, y = at[0] + half.x * 0.6 * math.cos(angle), at[1] + half.y * 0.6 * math.sin(angle)
         wide = place.random.uniform(0.18, 0.34)
         ring = [Vector((x + wide * math.cos(a), y + wide * 0.6 * math.sin(a), 0.028)) for a in (0.3, 1.0, 1.8, 2.6)]
         place.add(kit.tube(ring, [0.004, 0.012, 0.012, 0.004], 4), "snow", lods=(0,))
-    place.part(now)
 
 
 def flat(place: kit.Building, edge: list[tuple[float, float]], high: float, paint: str, slope: float = 0.0) -> None:
@@ -327,9 +373,9 @@ def shell_beach(folder: str) -> None:
     dry = []
     for i in range(41):
         angle = math.pi * i / 40
-        wobble = 0.98 + 0.03 * math.sin(i * 0.55) + 0.012 * math.sin(i * 1.7)
-        dry.append((-3.4 * math.cos(angle) * wobble, 0.6 - 2.95 * math.sin(angle) ** 0.75 * wobble))
-    flat(place, [*dry, *[(x, y + 0.5) for x, y in reversed(line)]], 0.012, "path-light")
+        wobble = 0.93 + 0.05 * math.sin(i * 0.33) + 0.03 * math.sin(i * 0.95) + 0.02 * math.sin(i * 2.4)
+        dry.append((-3.4 * math.cos(angle) * (wobble if 3 < i < 37 else 1.0), 0.6 - 2.95 * math.sin(angle) * wobble))
+    flat(place, [*dry, *[(x, y + 0.5) for x, y in reversed(line)]], 0.012, "path")
     sea(place, 3.4, 1.25, 2.9, 0.12)
     wood = [Vector((-2.2, -0.2, 0.12)), Vector((-1.4, 0.15, 0.17)), Vector((-0.5, 0.1, 0.12)), Vector((0.2, 0.4, 0.2))]
     place.add(kit.tube(wood, [0.05, 0.125, 0.11, 0.03], 8), "hair_elder", lods=(0, 1, 2))
@@ -382,8 +428,8 @@ def reed_bed(folder: str) -> None:
     """Tall reeds in shallow water. Cut ones leave short stubs."""
     place = kit.Building("reed_bed", seed=89, part="bank")
     draw = place.random
-    fields.soil(place, Vector((2.95, 2.75)), 0.012, "timber-light")
-    water(place, Vector((2.6, 2.3)), (0.05, 0.25))
+    ground(place, Vector((3.0, 2.85)), 0.012, "path-dark", 1.3, rim="grass-dark")
+    pond(place, Vector((2.62, 2.42)), 1.3, (0.0, 0.1))
     count = 84
     spots = []
     for i in range(count):
@@ -426,7 +472,7 @@ def clay_pit(folder: str) -> None:
     """A cut bank of red clay with a puddle, planks to walk on and a spade."""
     place = kit.Building("clay_pit", seed=91, part="ground")
     draw = place.random
-    fields.soil(place, Vector((2.95, 2.8)), 0.03, "skin_4-light")
+    ground(place, Vector((3.0, 2.9)), 0.03, "skin_4-light", 4.1)
     fields.soil(place, Vector((1.9, 1.5)), 0.045, "skin_4")
     puddle = kit.turned([(0.72, 0.03), (0.70, 0.058)], 14)
     for vert in puddle.verts:
@@ -478,7 +524,7 @@ def quarry(folder: str) -> None:
     """A stepped rock face, with cut blocks and a tripod for lifting them."""
     place = kit.Building("quarry_1", seed=97, part="ground")
     draw = place.random
-    fields.soil(place, Vector((4.9, 4.7)), 0.03, "stone-light")
+    ground(place, Vector((5.1, 4.9)), 0.03, "stone-light", 2.2)
     for i in range(46):
         chip = kit.blob(draw.uniform(0.05, 0.16), 0.6, 0.3, 1, i)
         at = put(draw.uniform(-4.2, 4.2), draw.uniform(-3.9, 1.0), 0.03)
@@ -559,7 +605,7 @@ def ore_outcrop(folder: str) -> None:
     """Dark rocks that break out of the ground, with rusty ore in the cracks."""
     place = kit.Building("ore_outcrop", seed=101, part="rock")
     draw = place.random
-    fields.soil(place, Vector((2.4, 2.2)), 0.02, "stone-dark")
+    ground(place, Vector((2.5, 2.35)), 0.02, "stone-dark", 5.4)
     crags = [(0.0, 0.7, 1.9, 0.95), (-1.05, 0.55, 1.35, 0.8), (1.1, 0.6, 1.2, 0.85), (0.5, 1.35, 1.5, 0.8)]
     crags += [(-0.55, -0.25, 0.75, 0.6), (0.85, -0.35, 0.6, 0.55), (-1.55, -0.2, 0.5, 0.45)]
     for i, (x, y, tall, wide) in enumerate(crags):
