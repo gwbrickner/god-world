@@ -1,0 +1,20 @@
+{
+  "v": 1,
+  "type": "letters",
+  "id": "sim-000900",
+  "tick": 2400,
+  "body": {
+    "entries": [
+      {
+        "id": "letter-1",
+        "villager_id": "mira",
+        "name": "Lise Fenn",
+        "tick": 2400,
+        "why": "thanks",
+        "text": "I didn't think Oskar would get up again. Then you came by. I've put a loaf on the bench for you, even if you don't eat.",
+        "is_read": true,
+        "answer": "Bread smells good from up here."
+      }
+    ]
+  }
+}

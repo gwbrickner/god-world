@@ -317,6 +317,12 @@
           ]
         }
       }
+    },
+    "letter": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 400,
+      "description": "phase 7.6 (#333), letter only: what they write, at most about 60 words"
     }
   },
   "allOf": [
@@ -347,6 +353,11 @@
             {
               "required": [
                 "chat"
+              ]
+            },
+            {
+              "required": [
+                "letter"
               ]
             }
           ]
