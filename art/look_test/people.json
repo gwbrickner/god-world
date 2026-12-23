@@ -124,8 +124,58 @@
   },
   "covers_hair": [
     "hood",
-    "headscarf"
+    "headscarf",
+    "round_hood"
   ],
+  "eras": {
+    "renaissance": {
+      "fine": {
+        "cuts": {
+          "tunic": "doublet",
+          "dress": "gown",
+          "robe": "coat"
+        },
+        "hats": {
+          "doublet": "beret",
+          "gown": "round_hood",
+          "coat": "beret"
+        },
+        "wears": {
+          "doublet": [
+            "puffs",
+            "sleeves",
+            "ruff"
+          ],
+          "gown": [
+            "puffs",
+            "sleeves",
+            "ruff"
+          ],
+          "coat": [
+            "puffs",
+            "sleeves"
+          ]
+        },
+        "without": [
+          "apron",
+          "leather",
+          "straps",
+          "vest",
+          "shawl",
+          "flour"
+        ]
+      },
+      "plain": {
+        "cuts": {
+          "tunic": "jerkin",
+          "dress": "kirtle"
+        },
+        "hats": {},
+        "wears": {},
+        "without": []
+      }
+    }
+  },
   "weather": {
     "autumn": {
       "hats": {
@@ -148,7 +198,10 @@
       "without": [
         "shawl",
         "straps",
-        "flour"
+        "flour",
+        "puffs",
+        "ruff",
+        "half_cape"
       ]
     },
     "rain": {
@@ -162,7 +215,10 @@
       "without": [
         "shawl",
         "straps",
-        "fur"
+        "fur",
+        "puffs",
+        "ruff",
+        "half_cape"
       ]
     },
     "storm": {
@@ -176,7 +232,10 @@
       "without": [
         "shawl",
         "straps",
-        "fur"
+        "fur",
+        "puffs",
+        "ruff",
+        "half_cape"
       ]
     }
   },
