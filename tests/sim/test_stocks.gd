@@ -15,6 +15,7 @@ func before_each() -> void:
 		_place("store_1", "storehouse", 0.0, 5, 4),
 		_place("far_store", "storehouse", 40.0, 5, 4),
 		_place("rack", "drying_rack", 8.0, 3, 2),
+		_place("jars", "clay_jars", -7.0, 3, 2),
 		_place("bakery", "bakery", -14.0, 6, 6)
 	]
 	_introduce({}, places)
@@ -46,26 +47,25 @@ func _stack(kind: String, id := "store_1") -> String:
 
 
 func test_a_storehouse_goes_from_empty_to_full() -> void:
-	var steps := {
-		0: "", 1: "low", 13: "low", 14: "half", 26: "half", 27: "full", 40: "full", 99: "full"
-	}
+	var steps := {0: "", 1: "low", 50: "low", 51: "half", 100: "half", 101: "full", 150: "full"}
+	steps[400] = "full"
 	for wood: int in steps:
 		_hold({"wood": wood})
 		assert_eq(_stack("stock_wood"), steps[wood], "%d wood" % wood)
 		assert_eq(_stack("stock_food"), "")
 		assert_eq(_stack("stock_stone"), "")
-	_hold({"wood": 40, "food": 30, "stone": 2})
+	_hold({"wood": 150, "food": 100, "stone": 9})
 	assert_eq(STACKS.map(_stack), ["half", "full", "low"])
 	assert_eq(_stack("stock_wood", "far_store"), "", "each store for itself")
 	assert_false(_shape("store_1").is_showing("goods"), "stock_food stands there")
 
 
 func test_it_does_not_flicker_around_a_step() -> void:
-	_hold({"wood": 27})
+	_hold({"wood": 101})
 	for i in 6:
-		_hold({"wood": 26 + i % 2})
+		_hold({"wood": 100 + i % 2})
 		assert_eq(_stack("stock_wood"), "full")
-	_hold({"wood": 22})
+	_hold({"wood": 85})
 	assert_eq(_stack("stock_wood"), "half", "clearly less")
 	_hold({"wood": 0})
 	assert_eq(_stack("stock_wood"), "", "empty is empty")
@@ -83,48 +83,63 @@ func test_pieces() -> void:
 	assert_eq(Stocks.pieces(0.9, 1, 1), 1)
 
 
-func test_the_rack_keeps_what_the_store_next_to_it_has() -> void:
-	_hold({}, {"food": 60})
-	assert_false(_shape("rack").is_showing("goods"), "the food is far away")
-	assert_true(_shape("rack").is_showing("frame"), "and an empty one still stands there")
-	_hold({"food": 1})
-	assert_true(_shape("rack").is_showing("goods"))
-	_hold({"wood": 9})
-	assert_false(_shape("rack").is_showing("goods"))
+## How many pieces of it show. Never the third one without the second.
+func _pieces(id: String) -> int:
+	var shape := _shape(id)
+	var count := 0
+	while shape.is_showing("goods_%d" % (count + 1)):
+		count += 1
+	for i in range(count + 1, 12):
+		assert_false(shape.is_showing("goods_%d" % i), "%s, piece %d" % [id, i])
+	return count
+
+
+func test_the_rack_and_the_jars_keep_what_the_store_next_to_them_has() -> void:
+	for id: String in ["rack", "jars"]:
+		_hold({}, {"food": 200})
+		assert_eq(_pieces(id), 0, "the food is far away")
+		assert_true(_shape(id).visible, "and an empty one still stands there")
+		_hold({"food": 1})
+		assert_eq(_pieces(id), 1)
+		_hold({"food": 100})
+		assert_between(_pieces(id), 3, 4, "half of them")
+		_hold({"food": 86})
+		var some := _pieces(id)
+		_hold({"food": 200})
+		assert_gt(_pieces(id), some, "one sees the difference")
+		_hold({"wood": 9})
+		assert_eq(_pieces(id), 0)
 
 
 func test_a_bakery_shows_the_bread_there_is() -> void:
-	_hold({"food": 60})
+	_hold({"food": 200})
 	assert_false(_shape("bakery").is_showing("goods"))
 	_hold({}, {"bread": 3})
 	assert_true(_shape("bakery").is_showing("goods"))
 
 
-## The artist makes models with pieces next. This one has four.
-func test_a_model_with_pieces_fills_one_by_one() -> void:
-	_hold({})
-	var rack := _shape("rack")
-	for i in range(1, 5):
-		var piece := MeshInstance3D.new()
-		autofree(piece)
-		rack._parts["goods_%d" % i] = [piece]
-	var showing := func() -> Array:
-		return range(1, 5).filter(func(i: int) -> bool: return rack.is_showing("goods_%d" % i))
-	for one: Array in [
-		[0, []], [1, [1]], [30, [1, 2]], [60, [1, 2, 3, 4]], [47, [1, 2, 3, 4]], [30, [1, 2]]
-	]:
-		_hold({"food": one[0]})
-		assert_eq(showing.call(), one[1], "%d food" % one[0])
+func test_a_rack_fills_one_by_one() -> void:
+	var before := 0
+	for food in range(0, 201, 5):
+		_hold({"food": food})
+		assert_between(_pieces("rack") - before, 0, 1, "%d food" % food)
+		before = _pieces("rack")
+	assert_eq(before, 8)
+	for food in range(200, -1, -5):
+		_hold({"food": food})
+		assert_between(before - _pieces("rack"), 0, 1, "%d food" % food)
+		before = _pieces("rack")
+	assert_eq(before, 0)
 
 
 func test_it_shows_when_whoever_brings_it_has_arrived() -> void:
 	_hold({}, {}, {"x": 0.0, "z": 8.0})
 	_wait(0.5)
 	var there := {"x": 0.0, "z": -15.0, "place": "store_1"}
-	_hold({"wood": 40}, {}, there)
+	_hold({"wood": 150}, {}, there)
 	assert_eq(_stack("stock_wood"), "", "Tom is still on his way with it")
 	for i in 12:
-		_hold({"wood": 40}, {}, there)
+		_hold({"wood": 150}, {}, there)
 		_wait(5.0)
 	assert_eq(_stack("stock_wood"), "full")
 	_hold({"wood": 0}, {}, {"x": 0.0, "z": 8.0, "place": null})
@@ -132,16 +147,16 @@ func test_it_shows_when_whoever_brings_it_has_arrived() -> void:
 
 
 func test_at_once_in_fast_speed_and_for_whoever_comes_later() -> void:
-	_hold({"wood": 27})
+	_hold({"wood": 101})
 	assert_eq(_stack("stock_wood"), "full", "it was there already")
 	_hold({}, {}, {"x": 0.0, "z": 8.0})
-	_hold({"wood": 27}, {}, {"x": 0.0, "z": -15.0, "place": "store_1"}, FAST)
+	_hold({"wood": 101}, {}, {"x": 0.0, "z": -15.0, "place": "store_1"}, FAST)
 	assert_eq(_stack("stock_wood"), "full")
 
 
 func test_nothing_of_the_yard_stands_in_the_stacks() -> void:
-	_hold({"wood": 40, "stone": 20, "food": 60})
-	_hold({"wood": 40, "stone": 20, "food": 60})
+	_hold({"wood": 150, "stone": 80, "food": 200})
+	_hold({"wood": 150, "stone": 80, "food": 200})
 	var walls := _shape("store_1").walls()
 	var yard := _shape("store_1").get_node_or_null(Yard.YARD)
 	assert_not_null(yard)
@@ -159,10 +174,10 @@ func test_the_cats_have_a_crate_at_every_store() -> void:
 
 
 func test_a_store_that_is_drawn_again_has_its_stacks() -> void:
-	_hold({"wood": 40})
+	_hold({"wood": 150})
 	var moved := _model.places.map(
 		func(place: Dictionary) -> Dictionary: return place.merged({"label": "New"}, true)
 	)
 	_model.apply("world_static", {"island_radius": 60.0, "places": moved, "villagers": []}, _tick)
-	_hold({"wood": 40})
+	_hold({"wood": 150})
 	assert_eq(_stack("stock_wood"), "full")
