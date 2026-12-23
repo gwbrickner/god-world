@@ -48,8 +48,10 @@ SUMMARY = {
 LAST = '\nAnswer the god\'s last line as {name}, with "says" and "asks".\n'
 ENDED = (
     "\nThe talk is over. Now sum it up instead. Answer only with JSON:"
-    ' {{"about": "<what you two talked about, as in: the leaking roof and whether winter will be hard;'
-    ' at most 100 characters>", "tone": "<how it went for {name}: warm, neutral or tense>"}}\n'
+    ' {{"about": "<what the two talked about, told by somebody else, as in: the leaking roof and whether winter'
+    ' will be hard. Never I or my; at most 100 characters>", "tone": "<how the god treated {name}: warm if the god'
+    " was kind anywhere in it, with praise, thanks, comfort or care; tense if the god scolded, doubted or threatened;"
+    ' neutral if it was only questions and news>"}}\n'
 )
 
 # The words so far in an answer that isn't finished: everything up to a quote that isn't escaped.
@@ -203,7 +205,9 @@ def _others(request: dict) -> str:
         told = f"{other['name']} ({', '.join(about)})" if about else other["name"]
         by_feeling.setdefault(thoughts.feeling(other["relationship"]), []).append(told)
     lines = "".join(f"- You {feeling}: {', '.join(names)}\n" for feeling, names in by_feeling.items())
-    more = "- A few more live here whom you hardly know. You don't name them.\n" if len(others) >= MANY else ""
+    more = "- A few more live here whom you hardly know. You don't name them.\n"
+    if len(others) < MANY:
+        more = f"- With you that's everybody: {len(others) + 1} people live here.\n"
     return f"\n## The people who live here\n\n{lines}{more}"
 
 

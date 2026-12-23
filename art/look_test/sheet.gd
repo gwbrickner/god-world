@@ -155,6 +155,7 @@ const SHEETS := {
 ## More sheets, written the same way.
 const FILES: Array[String] = [
 	"res://sheet_ages.json",
+	"res://sheet_rebuild.json",
 	"res://sheet_leaves.json",
 	"res://sheet_people.json",
 	"res://sheet_places.json",

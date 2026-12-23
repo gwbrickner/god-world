@@ -94,6 +94,7 @@ class Pose:
 
 
 var way: String = JSON.parse_string(FileAccess.get_file_as_string(WALKING))["way"]
+var sea_is_down := 0.0  # at low tide, in metres
 
 ## What's drawn, by villager id. The first child is always the label.
 var bodies: Dictionary[String, Node3D] = {}
@@ -283,7 +284,14 @@ func _send_to_work(shapes: Dictionary, graves: Array) -> void:
 		elif villager.place in places and villager.place in shapes:
 			var place: Dictionary = places[villager.place]
 			var shape: Node3D = shapes[villager.place]
-			if Workplaces.is_field(shape):
+			var beach: Workplaces.Stand = null
+			if villager.place == Workplaces.BEACH and sea_is_down > 0.0:
+				var ground := _model.hills.height_at
+				var now := 0 if _model.is_fast() else _model.tick
+				beach = _workplaces.on_wet_sand(id, shape, ground, sea_is_down, now)
+			if beach != null:
+				pose.stand = beach
+			elif Workplaces.is_field(shape):
 				var tick := 0 if _model.is_fast() else _model.tick
 				pose.stand = _workplaces.in_a_field(id, villager.to, place, shape, tick)
 				if villager.doing == BUILD and place.get("stage_label", "") != FENCE:

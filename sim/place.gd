@@ -27,6 +27,10 @@ var era := FIRST_ERA
 var w := 0.0
 var d := 0.0
 
+## The tick when it was built or last rebuilt, so that one sees its years (#445). 0 for what was
+## there at the beginning.
+var since := 0
+
 ## While it's being built, how far that is (see construction.gd). {} once it's done.
 ## For how many days nobody has lived in this house. See ruins.gd.
 var empty_days := 0
@@ -231,6 +235,7 @@ func save_state() -> Dictionary:
 		"gnawed": gnawed,
 		"building": building,
 		"era": era,
+		"since": since,
 		"rebuild": rebuild,
 		"empty_days": empty_days,
 		"w": w,
@@ -251,8 +256,9 @@ func load_state(state: Dictionary) -> void:
 	setup(state)
 	for item: String in project.get("delivered", {}):  # new in #199
 		project["delivered"][item] = int(project["delivered"][item])
-	empty_days = int(state.get("empty_days", 0))  # these two: new in #535
-	rebuild = state.get("rebuild", {}).duplicate(true)
+	empty_days = int(state.get("empty_days", 0))  # new in #535
+	since = int(state.get("since", 0))  # new in #445, and before it nobody knows
+	rebuild = state.get("rebuild", {}).duplicate(true)  # new in #535
 	for item: String in rebuild.get("delivered", {}):
 		rebuild["delivered"][item] = int(rebuild["delivered"][item])
 	if "blessed_until" in project:  # new in #326

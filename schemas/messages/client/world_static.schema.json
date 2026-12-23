@@ -105,6 +105,10 @@
           "era": {
             "$ref": "../common.schema.json#/$defs/content_id",
             "description": "#535: the era in whose way it was built or last rebuilt, a file in content/eras/. It never changes by itself. Left out for medieval and by older sims."
+          },
+          "since": {
+            "$ref": "../common.schema.json#/$defs/tick",
+            "description": "#445: when it was built or last rebuilt, so that a client can show its years: a new one is clean, an old one has moss. 0 for what was there at the beginning. Left out for places that nobody built, and by older sims."
           }
         }
       }

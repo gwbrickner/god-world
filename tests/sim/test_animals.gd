@@ -4,6 +4,7 @@ extends GutTest
 const Animals := preload("res://animals.gd")
 const Construction := preload("res://construction.gd")
 const Content := preload("res://content.gd")
+const Looks := preload("res://looks.gd")
 const Messages := preload("res://client_messages.gd")
 const NewWorld := preload("res://new_world.gd")
 const Place := preload("res://place.gd")
@@ -183,6 +184,30 @@ func test_a_farmer_brings_them_back_mends_the_fence_and_gathers() -> void:
 	assert_eq(_world.stores.totals(_world)["fibre"], 4)
 	assert_eq(_world.stores.used["wood"], 1)
 	assert_eq(_world.animals.task_for(_tom, _world), {})
+
+
+func test_loose_ones_are_led_all_the_way_home() -> void:
+	var field := _field("ripe")
+	_pen.herd.merge({"chicken": 5, "sheep": 3}, true)
+	_pen.herd["loose"] = {"field": field.id, "sheep": 1, "chicken": 1}
+	_tom.job = "farmer"
+	_tom.task = _world.animals.task_for(_tom, _world)
+	var led := 0
+	for i in 600:
+		_world._tick += 1
+		_tom.step(_world)
+		var is_over: bool = led > 0  # his day ends on the way, and he goes on
+		if not _tom.is_walking() and not _world.animals.step_work(_tom, _tom.task, is_over, _world):
+			break
+		if Looks.doing(_tom, _world) == "lead_animal":
+			led += 1
+			assert_gt(Animals.loose_from(_pen), 0, "they're with him")
+			assert_eq(Animals.doing_text(_pen), "bringing back the animals")
+	assert_gt(led, 0)
+	assert_eq(Animals.loose_from(_pen), 0)
+	assert_eq([_pen.herd["chicken"], _pen.herd["sheep"]], [6, 4])
+	assert_eq(_tom.place, _pen.id)
+	assert_false(Animals.is_leading(_tom))
 
 
 func test_the_village_builds_a_pen_once_it_knows_how() -> void:

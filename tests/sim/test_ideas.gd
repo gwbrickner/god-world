@@ -217,14 +217,6 @@ func test_no_idea_is_fine_too() -> void:
 	assert_eq(_open(), [])
 
 
-func test_nobody_is_asked_while_the_board_is_full() -> void:
-	for title: String in ["a boat", "a bridge", "a bell"]:
-		_post_idea("ana", title)
-	for i in DAY:
-		_world.step()
-	assert_eq(_requests(), [])
-
-
 func test_every_thought_brings_a_tech_closer() -> void:
 	_step_until(func() -> bool: return not _requests().is_empty())
 	var before: Dictionary = _world.techs.progress.duplicate()

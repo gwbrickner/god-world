@@ -31,6 +31,7 @@ const BANDS := {
 
 ## What's built on the island. Nothing comes out where something stands already.
 var built: Array[Rect2] = []
+var sea_is_down := 0.0  # at low tide, in metres
 ## What no string of flags may go through: () -> Array[AABB].
 var in_the_way := func() -> Array[AABB]: return [] as Array[AABB]
 ## Whether that's known yet. In the first frame it isn't.
@@ -38,6 +39,7 @@ var knows_what_is_built := false
 
 var _library: ModelLibrary
 var _boats: LanternBoats
+var _boats_from := 0.0  # how far the sea was down when they set out
 var _days_after := DaysAfter.new()
 var _feast: Feast
 var _feast_for := []  # the day that it's for
@@ -143,6 +145,7 @@ func _go_to_the_shore(model: ViewModel, crowd: Crowd) -> void:
 		if not now.is_empty():
 			_set_out(evening, model, crowd)
 	if _boats != null:
+		_boats.position.y = _boats_from - sea_is_down
 		_boats.go(_tick_now(model) - evening["since_tick"])
 
 
@@ -163,11 +166,12 @@ func _set_out(evening: Dictionary, model: ViewModel, crowd: Crowd) -> void:
 	var out := middle.normalized()
 	var by: Array = evening["by"]
 	var spots := LanternBoats.along_the_shore(
-		middle, out, by.size(), model.hills.height_at, Hills.SEA_LEVEL
+		middle, out, by.size(), model.hills.height_at, Hills.SEA_LEVEL - sea_is_down
 	)
 	var bands := by.map(func(id: String) -> String: return _band_of(id, model))
 	var key := "%s %d" % [model.world_id, evening["since_tick"]]
 	var materials := _library.materials()
+	_boats_from = sea_is_down
 	_boats = LanternBoats.new(_library.model_set(), materials.palette, spots, out, bands, key)
 	add_child(_boats)
 	var places := {}

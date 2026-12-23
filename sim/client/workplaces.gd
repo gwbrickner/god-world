@@ -5,6 +5,7 @@ extends RefCounted
 
 const Forest := preload("res://client/forest.gd")
 const Gate := preload("res://client/gate.gd")
+const Hills := preload("res://client/hills.gd")
 const ModelLibrary := preload("res://client/model_library.gd")
 const PlacedModel := preload("res://client/placed_model.gd")
 
@@ -29,6 +30,14 @@ const FENCED: Array[String] = [SOIL, "shelter"]
 const SHARED := 100.0
 ## At the water: how far from the side of the place, and from the waterline.
 const BESIDE := 0.7
+## When the sea is out, people look for shells where it was, going to and fro like in a field: how
+## far from the usual waterline the first of them is, and how far apart, in metres.
+const BEACH := "shell_beach"
+const COMBS := "comb_beach"
+const FIRST_OUT := 0.7
+const OUT_APART := 0.8
+const MOST_OUT := 4
+const DAMP := 0.05  # so much higher than the water their feet are
 const DRY_FEET := 0.35
 
 
@@ -87,6 +96,38 @@ func _at_the_water(from: Vector2, model: PlacedModel) -> Stand:
 	var stand := Stand.new()
 	stand.at = _flat(there)
 	stand.facing = facing(Vector2.ZERO, -_flat(model.basis.z))
+	return stand
+
+
+## Null while there's no room between the usual waterline and the one there is.
+func on_wet_sand(
+	id: String, shape: Node3D, height_at: Callable, sea_is_down: float, tick: int
+) -> Stand:
+	var model := shape as PlacedModel
+	if model == null or is_nan(model.shore):
+		return null
+	var half := model.size().end.x - BESIDE
+	var steps := maxi(floori(2.0 * half / ROW_STEP), 1)
+	var turn := posmod(tick / MOVES_ON + absi(id.hash()) % 100, 2 * steps)
+	var gone := turn if turn < steps else 2 * steps - turn
+	var rows := 0
+	var there: Array[Vector2] = []
+	for row in MOST_OUT:
+		var out := model.shore - FIRST_OUT - row * OUT_APART
+		var at := _flat(model.transform * Vector3(gone * ROW_STEP - half, 0.0, out))
+		if height_at.call(at.x, at.y) < Hills.SEA_LEVEL - sea_is_down + DAMP:
+			break
+		there.append(at)
+		rows += 1
+	if rows == 0:
+		return null
+	var row := _free_row(id, 0.0, BEACH, rows)
+	_take(id, BEACH, row)
+	var along := _flat(model.basis.x) * (1.0 if turn < steps else -1.0)
+	var stand := Stand.new()
+	stand.at = there[row]
+	stand.facing = facing(Vector2.ZERO, along)
+	stand.doing = COMBS
 	return stand
 
 

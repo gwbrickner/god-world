@@ -76,6 +76,8 @@ class Building:
         self.spot_bones = {}
         # Nothing lower than this gets snow on it, because the roof keeps it dry.
         self.dry = -9.0
+        # The parts that are still water: each has a tone that says how far it is from its edge.
+        self.ponds = set()
 
     def part(self, name: str) -> None:
         """What's added from here on belongs to this stage or state."""
@@ -306,7 +308,7 @@ class Building:
             both.to_mesh(data)
             both.free()
             bpy.data.objects.remove(round_ones)
-        paint_faces(data)
+        paint_faces(data, own="pond" if name.rsplit("_lod", 1)[0] in self.ponds else "")
         mark_bevels(data, self.dry)
         data.normals_split_custom_set(soft_normals(data))
         thing = bpy.data.objects.new(name, data)
@@ -368,9 +370,10 @@ def spread(points) -> float:
     return (high - low).length
 
 
-def paint_faces(data: bpy.types.Mesh) -> None:
+def paint_faces(data: bpy.types.Mesh, own: str = "") -> None:
     """Writes each face's paint into its UV, as a place in the palette texture. Everything
-    then shares one material, but for the crowns, whose second leaf can drop."""
+    then shares one material, but for the crowns, whose second leaf can drop, and for a part with
+    a material of its `own`."""
     uv = data.uv_layers.new(name="paint")
     falls = {paint_index(f"{leaf}-{end}".strip("-")) for leaf in ("second_leaf", "near_hills") for end in SUFFIXES}
     crown = [item.value > 0.5 for item in data.attributes["leafy"].data]
@@ -385,7 +388,7 @@ def paint_faces(data: bpy.types.Mesh) -> None:
         face.material_index = 1 if on_top else 0
     kinds = [face.material_index for face in data.polygons]
     data.materials.clear()
-    for name in ("paint", "leaf") if leafy else ("paint",):
+    for name in (own,) if own else ("paint", "leaf") if leafy else ("paint",):
         data.materials.append(bpy.data.materials.get(name) or bpy.data.materials.new(name))
     data.polygons.foreach_set("material_index", kinds)
 

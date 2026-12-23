@@ -35,6 +35,7 @@ SHORT_FOR = ("meeting", "evening_reflection")
 
 # A scholar has nothing to pick from a menu, so an idea has a prompt of its own.
 IDEA_TEMPLATE = template("idea_prompt.txt")
+LEARN_TEMPLATE = template("learn_prompt.txt")
 
 TRIGGERS = {
     "command": "the god gave you an order",
@@ -262,6 +263,8 @@ async def think(request: dict, llm: LLM, thought_log: ThoughtLog | None = None, 
         }
         if "request_id" in answer.get("propose", {}):
             answer["back"] = answer.pop("propose")
+    if "tech" in (answer.get("idea") or {}):
+        answer["idea"] |= {"reason": answer["reason"]}  # asked for only once
     if kind == "meeting":
         talks.keep_told(request, to_tell, minds)
         if "mood" in request:
@@ -302,6 +305,10 @@ def _what_is_left_of_plan(request: dict, raw: str, failure: Failure) -> dict | F
 
 def answer_schema(request: dict) -> dict:
     """Allows only the menu's actions, each with one of its own targets. An idea has no action."""
+    if request["trigger"]["kind"] == "idea" and "learn" in request["idea"]:
+        techs = {"enum": [tech["id"] for tech in request["idea"]["learn"]]}
+        tried = _object({"tech": techs, "title": LINE | {"maxLength": MAX_IDEA_TITLE}})
+        return _object({"reason": LINE, "idea": tried})
     if request["trigger"]["kind"] == "idea":
         idea = _object({"title": LINE | {"maxLength": MAX_IDEA_TITLE}, "reason": LINE})
         # What they noticed comes first, so that the idea follows from it.
@@ -461,7 +468,12 @@ def era(request: dict) -> dict[str, str]:
 
 def _idea_prompt(request: dict, memories: Mapping[str, list[str]]) -> str:
     villager, about = request["villager"], request["idea"]
-    return IDEA_TEMPLATE.substitute(
+    if "learn" in about:
+        own = {"learn": "\n".join(f"- {tech['id']}: {tech['label']}. {tech['line']}" for tech in about["learn"])}
+    else:
+        known = [f"- {known}" for known in about["known"] if not known.startswith(ON_THE_BOARD)]
+        own = {"known": "\n".join(known), "asked": _asked_section(about["known"])}
+    return (LEARN_TEMPLATE if "learn" in about else IDEA_TEMPLATE).substitute(
         **era(request),
         name=villager["name"],
         age=villager["age"],
@@ -471,9 +483,8 @@ def _idea_prompt(request: dict, memories: Mapping[str, list[str]]) -> str:
         place=villager["place"],
         stores=numbers(request["situation"]["stores"]),
         problems="\n".join(f"- {problem}" for problem in about["problems"]) or "Nothing in particular",
-        known="\n".join(f"- {known}" for known in about["known"] if not known.startswith(ON_THE_BOARD)),
         people=_memory_section(villager["name"], memories.get(villager["id"], [])),
-        asked=_asked_section(about["known"]),
+        **own,
     )
 
 

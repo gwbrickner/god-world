@@ -51,8 +51,16 @@ def test_they_are_told_who_lives_here_and_make_nobody_up():
     assert "- You don't like each other: Hanne Fenn (62, your families are feuding)\n" in head
     assert "Never make anybody up." in head
     assert "hardly know" not in head
+    assert "- With you that's everybody: 3 people live here.\n" in head
     asked["others"] *= 6
-    assert "A few more live here whom you hardly know." in chat.build_head(asked, [], None)
+    many = chat.build_head(asked, [], None)
+    assert "A few more live here whom you hardly know." in many and "that's everybody" not in many
+
+
+def test_how_it_went_goes_by_how_the_god_treated_them():
+    end = chat._talk([HELLO, BACK], "Mira Holt", True)
+    assert "how the god treated Mira Holt: warm if the god was kind anywhere in it" in end
+    assert "Never I or my" in end and "{" in end and "{{" not in end
 
 
 def plan(name: str) -> dict:
