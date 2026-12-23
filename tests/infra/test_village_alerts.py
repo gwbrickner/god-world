@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[2]
 spec = importlib.util.spec_from_file_location("village_alerts", ROOT / "infra/village_alerts.py")
 alerts_module = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(alerts_module)
-Alerts, summarize = alerts_module.Alerts, alerts_module.summarize
+Alerts, Letters, summarize = alerts_module.Alerts, alerts_module.Letters, alerts_module.summarize
 
 NEW_YORK = ZoneInfo("America/New_York")
 NOON = datetime(2026, 12, 21, 12, 0, tzinfo=NEW_YORK)
@@ -96,6 +96,41 @@ def test_a_summary_fits_a_push():
     assert len(long) <= 200 and long.endswith("…, and 2 more")
 
 
+def letter(number: int, why: str = "thanks", is_read: bool = False) -> dict:
+    who = {"id": f"letter-{number}", "villager_id": "tom", "name": "Tom Holt", "tick": number, "why": why}
+    return who | {"text": f"Words {number}.", "is_read": is_read}
+
+
+FIVE = datetime(2026, 12, 21, 17, 0, tzinfo=NEW_YORK)
+
+
+def test_one_letter_a_day_once_he_is_home_and_the_strongest():
+    letters = Letters(NEW_YORK)
+    letters.heard([letter(1)])
+    assert letters.due(FIVE, False) is None, "it was there already"
+    letters.heard([letter(2)])
+    letters.heard([letter(3, "worry")])
+    letters.heard([letter(4, "big")])
+    assert letters.due(NOON, False) is None, "he's at work"
+    assert letters.due(FIVE, True) is None, "never at night"
+    assert letters.due(FIVE, False) == "Tom Holt has written to you: Words 3."
+    letters.heard([letter(5, "hurt")])
+    assert letters.due(FIVE.replace(hour=20), False) is None, "one a day"
+    assert letters.due(FIVE.replace(day=22, hour=9), False) is None
+    assert letters.due(FIVE.replace(day=22), False) == "Tom Holt has written to you: Words 5."
+
+
+def test_a_letter_he_has_read_is_not_pushed():
+    letters = Letters(NEW_YORK)
+    letters.heard([])
+    letters.heard([letter(1, "worry")])
+    letters.heard([letter(2)])
+    letters.heard([letter(1, "worry", is_read=True)])
+    assert letters.due(FIVE, False) == "Tom Holt has written to you: Words 2."
+    letters.heard([letter(1, is_read=True), letter(2)])  # after a reconnect
+    assert letters.due(FIVE.replace(day=22), False) is None
+
+
 def test_against_a_world(tmp_path):
     """A fake world sends history and snapshots; a fake notify.sh writes down what it got."""
     sent = tmp_path / "sent.txt"
@@ -127,7 +162,7 @@ def test_against_a_world(tmp_path):
                 ["--client", f"ws://127.0.0.1:{server.sockets[0].getsockname()[1]}", "--notify", str(notify)]
             )
             args.off_file = off
-            await alerts_module.watch(args, Alerts(NEW_YORK), lambda: NOON)
+            await alerts_module.watch(args, Alerts(NEW_YORK), Letters(NEW_YORK), lambda: NOON)
 
     asyncio.run(asyncio.wait_for(scenario(), 10))
     assert sent.read_text().splitlines() == ["village|Pip Holt was born|-"], "the old one isn't, and off is off"

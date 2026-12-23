@@ -4,14 +4,16 @@ Which kinds is in content/happenings/ (`push`).
 
     uv run --frozen python infra/village_alerts.py
 
-It connects to the world as a client and reads its `history` messages. The sim never knows
+It connects to the world as a client and reads its `history` and `letters` messages. The sim never knows
 the ntfy topic: this calls `infra/notify.sh village`, which reads it from outside the repo.
 
 - At most one push per game hour. What happens in the same hour goes into the next one.
 - None at night (22:00 to 07:00 in --timezone). What happens then comes in one push at 07:00.
   Only what is as rare as a new age goes out at any hour (`push_at_night`).
+- At most one letter a day (#333), from --letters-at on, when he's home: the unread one with the strongest
+  reason. One that he reads before that is never pushed.
 - No push while --off-file exists. It's read before every push, so there's no restart.
-- What was in the history before it started is never pushed, also after a reconnect.
+- What was there before it started is never pushed, also after a reconnect.
 """
 
 import argparse
@@ -20,7 +22,7 @@ import json
 import subprocess
 import sys
 from collections.abc import Callable
-from datetime import datetime, time
+from datetime import date, datetime, time
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -35,6 +37,40 @@ AT_NIGHT = {p.stem for p in HAPPENINGS.glob("*.json") if json.loads(p.read_text(
 GAME_HOUR = 60  # ticks
 MAX_SUMMARY = 200  # notify.sh's limit
 RETRY_SECONDS = 10
+WHY = ("hurt", "worry", "big", "thanks")  # the strongest reason first, as in sim/letters.gd
+
+
+class Letters:
+    """Which letter goes on his phone, and when. Pure, like Alerts."""
+
+    def __init__(self, timezone: ZoneInfo, at: time = time(17)) -> None:
+        self._timezone = timezone
+        self._at = at
+        self._known: set[str] | None = None  # None until the first message, which has all that are kept
+        self._new: dict[str, dict] = {}
+        self._pushed_on: date | None = None
+
+    def heard(self, entries: list[dict]) -> None:
+        """A `letters` message: all of them after connecting, and then each that's new or has changed."""
+        if self._known is None:
+            self._known = {letter["id"] for letter in entries}
+            return
+        for letter in entries:
+            if letter["id"] in self._known and letter["id"] not in self._new:
+                continue
+            self._known.add(letter["id"])
+            self._new[letter["id"]] = letter
+
+    def due(self, now: datetime, is_night: bool) -> str | None:
+        """The push to send now, if there is one."""
+        here = now.astimezone(self._timezone)
+        unread = [letter for letter in self._new.values() if not letter["is_read"]]
+        if is_night or not unread or self._pushed_on == here.date() or here.time() < self._at:
+            return None
+        self._pushed_on = here.date()
+        self._new = {}  # the others are on the phone's page, and tomorrow has its own
+        best = min(unread, key=lambda letter: (WHY.index(letter["why"]), letter["tick"]))
+        return summarize([f"{best['name']} has written to you: {best['text']}"])
 
 
 class Alerts:
@@ -96,7 +132,7 @@ def send(summary: str, notify: Path) -> None:
         print(f"village-alerts: push not sent: {result.stderr.strip()}", file=sys.stderr, flush=True)
 
 
-async def watch(args: argparse.Namespace, alerts: Alerts, clock: Callable[[], datetime]) -> None:
+async def watch(args: argparse.Namespace, alerts: Alerts, letters: Letters, clock: Callable[[], datetime]) -> None:
     """One connection, until the world goes away."""
     async with websockets.connect(args.client, max_size=None) as ws:
         hello = {"client_version": "village-alerts", "kind": args.kind}
@@ -105,10 +141,15 @@ async def watch(args: argparse.Namespace, alerts: Alerts, clock: Callable[[], da
             message = json.loads(raw)
             if message["type"] == "history":
                 alerts.heard(message["body"]["entries"], message["body"].get("older", False))
+            elif message["type"] == "letters":
+                letters.heard(message["body"]["entries"])
             elif message["type"] == "snapshot":
                 if args.off_file.exists():
                     alerts.drop()
                     continue
+                letter = letters.due(clock(), alerts.is_night(clock()))
+                if letter is not None:
+                    send(letter, args.notify)
                 summary = alerts.due(message["tick"], clock())
                 if summary is not None:
                     send(summary, args.notify)
@@ -116,9 +157,10 @@ async def watch(args: argparse.Namespace, alerts: Alerts, clock: Callable[[], da
 
 async def run(args: argparse.Namespace, clock: Callable[[], datetime] = lambda: datetime.now().astimezone()) -> None:
     alerts = Alerts(ZoneInfo(args.timezone), time.fromisoformat(args.night_start), time.fromisoformat(args.night_end))
+    letters = Letters(ZoneInfo(args.timezone), time.fromisoformat(args.letters_at))
     while True:
         try:
-            await watch(args, alerts, clock)
+            await watch(args, alerts, letters, clock)
         except (OSError, websockets.WebSocketException) as e:
             print(f"village-alerts: lost the world: {e!r}", file=sys.stderr, flush=True)
         await asyncio.sleep(args.retry_seconds)
@@ -133,6 +175,7 @@ def parser() -> argparse.ArgumentParser:
     out.add_argument("--timezone", default="America/New_York", help="Graeson's, for the night")
     out.add_argument("--night-start", default="22:00")
     out.add_argument("--night-end", default="07:00")
+    out.add_argument("--letters-at", default="17:00", help="from when on a letter may come, his time")
     out.add_argument("--retry-seconds", type=float, default=RETRY_SECONDS)
     return out
 
