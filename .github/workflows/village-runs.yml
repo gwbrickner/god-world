@@ -34,9 +34,11 @@ on:
 permissions:
   contents: read
 
-# One set at a time, so that PR checks still get runners. GitHub keeps only one more waiting.
+# One set at a time for each branch, so that a change can be compared with main while both run.
+# GitHub keeps only one more waiting for each. Not more than two branches at once, please: PR checks
+# need runners too.
 concurrency:
-  group: village-runs
+  group: village-runs-${{ inputs.branch }}
 
 env:
   # Keep in step with ci.yml.

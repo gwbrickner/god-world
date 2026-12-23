@@ -1,0 +1,15 @@
+{
+  "v": 1,
+  "type": "action_response",
+  "id": "brain-000077",
+  "tick": 18262,
+  "body": {
+    "re": "tr-000045",
+    "villager_id": "v-mira",
+    "status": "ok",
+    "chat": {
+      "says": "Ugh, it's freezing. What do you want now, God?",
+      "asks": false
+    }
+  }
+}

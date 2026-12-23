@@ -1,0 +1,29 @@
+{
+  "v": 1,
+  "type": "chat_state",
+  "id": "sim-000901",
+  "tick": 2400,
+  "body": {
+    "villager_id": "mira",
+    "lines": [
+      {
+        "from": "god",
+        "text": "Good morning, Mira. How are you today?",
+        "tick": 2398
+      },
+      {
+        "from": "villager",
+        "text": "I am well, thank you. The rain is steady this morning.",
+        "tick": 2399
+      },
+      {
+        "from": "god",
+        "text": "Please go and gather some berries for the store.",
+        "tick": 2400,
+        "asks": true
+      }
+    ],
+    "is_thinking": false,
+    "ended": "Mira has to go: a storm is coming."
+  }
+}

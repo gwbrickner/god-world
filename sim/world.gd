@@ -106,6 +106,7 @@ const Diet := preload("res://diet.gd")
 const Tide := preload("res://tide.gd")
 const Tiredness := preload("res://tiredness.gd")
 const Accidents := preload("res://accidents.gd")
+const Starts := preload("res://starts.gd")
 const Stores := preload("res://stores.gd")
 const Villager := preload("res://villager.gd")
 const Water := preload("res://water.gd")
@@ -198,6 +199,9 @@ var walk_speed := 0.0  # meters per tick
 var is_light: bool:
 	get:
 		return _is_light
+
+## How it began: a file in content/starts/. Never changes either.
+var start := Starts.VILLAGE
 
 ## Entity id -> Entity.
 var entities: Dictionary[String, Entity] = {}
@@ -483,6 +487,7 @@ func restore(saved: Dictionary) -> String:
 	births.load_rows(saved.get("births", []))
 	stores.load_rows(saved.get("goods", []))
 	stores.has_starting_stock = saved.get("has_starting_stock", false)
+	start = saved.get("start", Starts.VILLAGE)  # new in #385
 	var rows: Array = saved.get("requests", [])
 	requests.load_rows(rows, saved.get("requests_made", rows.size()))
 	chronicle.load_rows(saved.get("chronicle", []))

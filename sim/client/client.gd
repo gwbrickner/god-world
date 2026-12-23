@@ -44,7 +44,8 @@ const TEXT_SIZES: Array[float] = [1.0, 1.2, 1.4]
 const HELP := (
 	"WASD fly · Q/E down, up · Shift faster · right-drag look · wheel zoom\n"
 	+ "click a villager or a grave · Enter to give a command · C for the chronicle\n"
-	+ "P for the powers · F11 for a window or the whole screen"
+	+ "P for the powers · F11 for a window or the whole screen\n"
+	+ "Home for the village · double-click somebody to go along with them"
 )
 
 var model := ViewModel.new()
@@ -174,6 +175,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 		elif event.keycode == KEY_C and connection.is_open():
 			chronicle.toggle()
+		elif event.keycode == KEY_HOME and connection.is_open():
+			view.viewpoint.go_home()
 	if event is InputEventMouseButton and event.pressed:
 		get_viewport().gui_release_focus()  # so the keys fly the camera again
 		if event.button_index == MOUSE_BUTTON_LEFT and power_menu.is_open():
@@ -183,6 +186,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif event.button_index == MOUSE_BUTTON_LEFT:
 			var id := view.villager_at(event.position)
 			select(view.grave_at(event.position) if id.is_empty() else id)
+			if event.double_click and not id.is_empty():
+				view.viewpoint.follow(id, view.bodies)
 
 
 ## A right click puts the power away, and dragging with it looks around.
@@ -297,13 +302,20 @@ func _write_down_seen_tick() -> void:
 		return
 	var settings := ConfigFile.new()
 	settings.load(_settings_path)
-	settings.set_value("seen", Connection.url_of(_shown_address).uri_encode(), model.tick)
+	var server := Connection.url_of(_shown_address).uri_encode()
+	settings.set_value("seen", server, model.tick)
+	if view.viewpoint != null and view.viewpoint.now() != Transform3D.IDENTITY:
+		settings.set_value("camera", server, view.viewpoint.now())
 	settings.save(_settings_path)
 
 
 func _on_received(type: String, body: Dictionary, tick: int) -> void:
 	if type == "welcome":
 		_asked_at_tick = -1
+		var settings := ConfigFile.new()
+		settings.load(_settings_path)
+		var server := Connection.url_of(connection.address).uri_encode()
+		view.viewpoint.left_at = settings.get_value("camera", server, Transform3D.IDENTITY)
 		_wishes.clear()
 		view.aim.forget()
 	elif type == "power_result":
