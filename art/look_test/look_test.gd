@@ -241,7 +241,7 @@ var _evening := false
 var _village := false
 var _day := ""
 var _remembered: Remembered
-var _name_tag := Label.new()
+var _name_tag: Label
 var _rolling := false
 var _camera := Camera3D.new()
 var _noise := FastNoiseLite.new()
@@ -598,6 +598,7 @@ func _add_stars() -> void:
 	_remembered = Remembered.new(_palette)
 	add_child(_remembered)
 	_remembered.set_night(1.0 if _mood.time == "night" else 0.0)
+	_name_tag = Label.new()
 	_name_tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_name_tag.add_theme_font_size_override("font_size", 24)
 	_name_tag.add_theme_constant_override("outline_size", 8)
