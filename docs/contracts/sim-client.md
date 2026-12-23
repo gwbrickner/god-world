@@ -210,3 +210,5 @@ Adding an optional field isn't a breaking change. Removing or renaming a field, 
 #333. **Letters.** After connecting a client gets `letters` with all that are kept, and later each one that's new or has changed. `letter_answer` says that he has read one, or carries one line back, which they remember. `chat` with `do` `start` can have a `letter_id`: then the letter is their first line in the talk.
 
 #470. **Big days.** A snapshot has `wedding` from the hour before until it's over, `funeral` while people stand at the grave, and `lantern_boats` on the evening after a funeral: whoever was there kneels at the shore (`doing` `watch_boats`) and sets a boat down (`gesture` `let_go`). It's there from when they set off, half an hour before the first boat, so that everybody finds their place. The app works out where each boat is from the minutes since `since_tick`, also when it was closed in between. No boats in a storm: then it's the next evening.
+
+#533. **The handed-down cloak.** A villager in a snapshot has `cloak` while they wear one that was handed down: on cold days only. `patches` has a family for each generation.
