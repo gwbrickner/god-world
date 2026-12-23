@@ -1,7 +1,7 @@
 extends RefCounted
 ## Two old friends on the bench by the well in the evening (#532). In the evening people come to
-## the well by themselves and stand with those they like. Of those pairs the oldest one sits down,
-## and keeps the bench until one of them goes.
+## the well by themselves and stand with those they like. Of those pairs the oldest one sits down on
+## the first bench, the next one on the second (#646), and they keep it until one of them goes.
 
 const Company := preload("res://client/company.gd")
 const Crowd := preload("res://client/crowd.gd")
@@ -21,48 +21,62 @@ const TURNS := 0.3
 ## Somebody else needs it tonight, and the two make room.
 var is_needed := false
 
-var _pair := []  # who sits there, or []
-var _bench: Node3D
+var _pairs := []  # for each bench who sits there, or []
+var _benches: Array[Node3D] = []
 
 
 ## Once a frame, before the crowd. `square` is what stands around the well, or null.
 func go(model: ViewModel, crowd: Crowd, square: Node3D) -> void:
-	var bench := find(square)
-	var pair := [] if bench == null or is_needed else _who(model)
-	if pair == _pair and bench == _bench:
+	var benches := all_in(square)
+	var pairs := []
+	var free := _pairs_there(model) if not is_needed and not benches.is_empty() else []
+	for i in benches.size():
+		var before: Array = _pairs[i] if i < _pairs.size() else []
+		pairs.append(before if before in free else [])
+		free.erase(before)
+	for i in benches.size():
+		if pairs[i].is_empty() and not free.is_empty():
+			pairs[i] = free.pop_front()
+	if pairs == _pairs and benches == _benches:
 		return
-	_pair = pair
-	_bench = bench
-	crowd.sit_down({} if pair.is_empty() else _seats(pair, bench, model.hills))
+	_pairs = pairs
+	_benches = benches
+	var places := {}
+	for i in benches.size():
+		if not pairs[i].is_empty():
+			places.merge(_seats(pairs[i], benches[i], model.hills))
+	crowd.sit_down(places)
 
 
 ## The first bench that isn't put away, or null.
 static func find(square: Node3D) -> Node3D:
+	var found := all_in(square)
+	return null if found.is_empty() else found[0]
+
+
+static func all_in(square: Node3D) -> Array[Node3D]:
+	var found: Array[Node3D] = []
 	if square == null or square.is_queued_for_deletion():
-		return null
+		return found
 	for group: Node3D in square.get_children():
 		if group.visible and group.find_children("seat*", "Node3D", true, false).size() >= 2:
-			return group
-	return null
+			found.append(group)
+	return found
 
 
-func _who(model: ViewModel) -> Array:
+## The oldest first.
+static func _pairs_there(model: ViewModel) -> Array:
 	var is_evening := model.hour() >= EVENING and not model.is_festival and not model.is_fast()
 	if not is_evening or model.weather.get("kind", "") == STORM:
 		return []
-	if not _pair.is_empty() and _sit_together(_pair[0], _pair[1], model):
-		return _pair
-	var best := []
-	var oldest := -1
+	var found := []
 	for id: String in model.villagers:
 		var other: String = model.villagers[id].beside.get("id", "")
 		# Each pair once, whoever of them comes first.
 		if id < other and _sit_together(id, other, model):
-			var age := _age_of(id, model) + _age_of(other, model)
-			if age > oldest:
-				oldest = age
-				best = [id, other]
-	return best
+			found.append([-_age_of(id, model) - _age_of(other, model), id, other])
+	found.sort()
+	return found.map(func(one: Array) -> Array: return one.slice(1))
 
 
 static func _sit_together(one: String, other: String, model: ViewModel) -> bool:

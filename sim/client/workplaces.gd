@@ -7,6 +7,7 @@ const Forest := preload("res://client/forest.gd")
 const Gate := preload("res://client/gate.gd")
 const ModelLibrary := preload("res://client/model_library.gd")
 const PlacedModel := preload("res://client/placed_model.gd")
+const WayIn := preload("res://client/way_in.gd")
 
 ## Farther than this nobody goes from where the sim has them.
 const MOST := 4.5
@@ -38,7 +39,7 @@ class Stand:
 	extends RefCounted
 	var at := Vector2.ZERO
 	var level := NAN
-	var gate: Gate  # the way in, or null
+	var gate: WayIn  # the way in, or null
 	var facing := 0.0
 	var doing := ""  # what they do there, if it isn't what the sim says
 	var seat := 0.0  # how high they sit, in metres

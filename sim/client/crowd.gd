@@ -4,13 +4,13 @@ extends Node3D
 
 const Blankets := preload("res://client/blankets.gd")
 const Company := preload("res://client/company.gd")
-const Gate := preload("res://client/gate.gd")
 const Looks := preload("res://client/looks.gd")
 const ModelLibrary := preload("res://client/model_library.gd")
 const Names := preload("res://client/names.gd")
 const Person := preload("res://client/person.gd")
 const Trail := preload("res://client/trail.gd")
 const ViewModel := preload("res://client/view_model.gd")
+const WayIn := preload("res://client/way_in.gd")
 const Workplaces := preload("res://client/workplaces.gd")
 
 const FAMILY_COLORS: Array[Color] = [
@@ -71,7 +71,7 @@ class Pose:
 	var trail := Trail.new()
 	var was_put := true  # at once, instead of walking there
 	var steps: Array[Vector2] = []  # their own, that the sim knows nothing of
-	var gate: Gate  # of the last fence they were behind, or null
+	var gate: WayIn  # of the last fence they were behind, or null
 	var was_there := true
 	var strayed_from := Vector2.INF  # where the sim's way goes on after steps of their own
 	var carried := ""  # as in the last snapshot
@@ -142,7 +142,8 @@ func draw(delta: float, camera: Camera3D, shapes: Dictionary, graves: Array) -> 
 		_act(id, delta, camera)
 
 
-## Who sits down on the bench by the well, and where: villager id -> Workplaces.Stand.
+## Who sits down on the bench by the well or around a campfire, and where: villager id ->
+## Workplaces.Stand.
 func sit_down(places: Dictionary) -> void:
 	_on_bench.assign(places)
 	_drawn_snapshot = 0
@@ -404,7 +405,7 @@ func _plan_steps(pose: Pose, goal: Vector2) -> void:
 	pose.steps.clear()
 	var trail := pose.trail
 	var is_there := trail.is_there()
-	var next: Gate = null
+	var next: WayIn = null
 	if is_there and pose.pair == null and pose.stand != null:
 		next = pose.stand.gate
 	var then := next.outside if next != null else goal if is_there else trail.next()

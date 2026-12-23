@@ -9,6 +9,7 @@ const BigDays := preload("res://client/big_days.gd")
 const Creatures := preload("res://client/creatures.gd")
 const Crowd := preload("res://client/crowd.gd")
 const Daylight := preload("res://client/daylight.gd")
+const Fireside := preload("res://client/fireside.gd")
 const Forest := preload("res://client/forest.gd")
 const FlyCamera := preload("res://client/fly_camera.gd")
 const Gifts := preload("res://client/gifts.gd")
@@ -100,6 +101,7 @@ var _library := ModelLibrary.new()
 var _ground: MeshInstance3D
 var _shipwreck := Shipwreck.new()
 var _bench := Bench.new()
+var _fireside := Fireside.new()
 var _last_evening := LastEvening.new()
 var _old_well := OldWell.new()
 var _stars := Stars.new()
@@ -203,7 +205,12 @@ func _process(delta: float) -> void:
 	_surroundings.make_room(_big_days.covers)
 	_last_evening.go(delta, _model, _crowd, place_shapes, _surroundings.square, _stars, _camera)
 	_bench.is_needed = _last_evening.needs_the_bench()
+	var campfire := _campfire()
+	_bench.is_needed = _bench.is_needed or campfire != null
 	_bench.go(_model, _crowd, _surroundings.square)
+	var around: Variant = _fireside.go(_model, campfire)
+	if around != null:
+		_crowd.sit_down(around)
 	_crowd.draw(delta, _camera, place_shapes.merged(project_shapes), _model.graves)
 	_alive.puddles = _daylight.puddles
 	var people := _crowd.seen_at()
@@ -732,6 +739,12 @@ func _build_places() -> void:
 		_drawn_landings = _model.landings
 		_open_bays()
 		_ring_jetties()
+
+
+## The one that stands where other villages have their well, or null.
+func _campfire() -> PlacedModel:
+	var shape: Node3D = place_shapes.get(Bench.WELL)
+	return shape as PlacedModel if Shipwreck.is_campfire(shape) else null
 
 
 static func _is_growing(shape: Node3D) -> bool:
