@@ -66,7 +66,9 @@ func test_a_short_text_is_shown_whole_and_the_panel_shrinks_to_it() -> void:
 	_long.people = {}
 	_long.people_version += 1
 	await _show(_long)
-	assert_lt(_inspector.size.y, tall - 50.0)
+	# A long one stops at MAX_HEIGHT whatever is in it, so the button for a talk takes from its text.
+	assert_lt(_inspector.size.y, tall - 50.0 + _inspector.chat.talk.size.y)
+	assert_almost_eq(_inspector.size.y, _inspector.get_combined_minimum_size().y, 1.0, "no more")
 	assert_almost_eq(_inspector._scroll.size.y, _inspector._scrolled.size.y, 1.0)
 
 
