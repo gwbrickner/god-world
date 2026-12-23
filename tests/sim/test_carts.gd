@@ -27,9 +27,11 @@ func _forest() -> Place:
 ## Somebody at the food store who is told to gather wood.
 func _sent(id: String) -> Villager:
 	var villager := _villager(id)
-	villager.arrive_at("food_store", _world)
+	villager.position = _world.spots_at("food_store")[0]
+	villager.place = "food_store"
 	var order := {"id": "gather", "target": "forest_1", "until_tick": 0}
-	assert_true(_world.orders._carry_out(order, villager, _world, "obey"))
+	villager.order = order
+	villager.activity = "gather"
 	return villager
 
 

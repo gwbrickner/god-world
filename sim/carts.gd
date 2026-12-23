@@ -1,18 +1,17 @@
 extends RefCounted
-## Hand carts (#709): a building with a `carry_factor` has one. Whoever sets off right beside it, to
-## bring goods from far away to a store beside it, takes it along and carries so many times as much.
-## Nobody makes a detour for it. It's back once they've unloaded there. If something comes in between,
-## it stays with them until they come by the shelter with empty hands, or go to bed.
+## Hand carts (#709): a building with a `carry_factor` has one. It belongs to the store nearest to
+## it. Whoever sets off there, to bring goods from far away to that store, takes it along and
+## carries so many times as much. It's back once they've unloaded. If something comes in between, it
+## stays with them until they come by with empty hands, or go to bed.
 
 const Construction := preload("res://construction.gd")
-const Entity := preload("res://entity.gd")
 const Items := preload("res://items.gd")
 const Place := preload("res://place.gd")
 const Villager := preload("res://villager.gd")
 
 ## In metres: goods that go farther than this are worth a cart, and it has to be this close by.
 const FAR := 20.0
-const BESIDE := 12.0
+const BESIDE := 6.0
 
 const SLEEP := "sleep"
 const WORK := "work"
@@ -33,11 +32,10 @@ func take(villager: Villager, spot: Place, world: RefCounted) -> void:
 		in_use[mine].merge({"target": spot.id, "loaded": false}, true)
 		return
 	for shelter: Place in world.entities_of("place"):
-		if _factor(shelter) <= 1.0 or shelter.id in in_use or not _is_beside(shelter, villager):
+		if _factor(shelter) <= 1.0 or shelter.id in in_use:
 			continue
-		var is_store := func(place: Place) -> bool: return place.is_store
-		var stores: Array = world.entities_of("place").filter(is_store)
-		if _is_beside(shelter, Place.nearest(stores, spot, world)):
+		var is_its_store := _store_of(shelter, world) == _store_of(spot, world)
+		if is_its_store and _is_there(shelter, villager, world):
 			in_use[shelter.id] = {"by": villager.id, "target": spot.id, "loaded": false}
 			return
 
@@ -64,7 +62,7 @@ func step(world: RefCounted) -> void:
 		elif not villager.carrying.is_empty():
 			use["loaded"] = true
 		elif (
-			_is_beside(shelter, villager)
+			_is_there(shelter, villager, world)
 			and (use["loaded"] or not _is_for(use["target"], villager))
 		):
 			in_use.erase(id)
@@ -102,5 +100,21 @@ static func _factor(place: Place) -> float:
 	return Construction.kind(place.building)["place"].get("carry_factor", 1.0)
 
 
-static func _is_beside(shelter: Place, other: Entity) -> bool:
-	return other != null and shelter.position.distance_to(other.position) <= BESIDE
+## The nearest: where goods from a spot are brought, and the store that a cart belongs to.
+static func _store_of(spot: Place, world: RefCounted) -> Place:
+	var closest: Place = null
+	var shortest := INF
+	for place: Place in world.entities_of("place"):
+		var distance := place.position.distance_to(spot.position)
+		if place.is_store and distance < shortest:
+			closest = place
+			shortest = distance
+	return closest
+
+
+## At the store that the cart belongs to, or right beside the shelter.
+static func _is_there(shelter: Place, villager: Villager, world: RefCounted) -> bool:
+	if villager.position.distance_to(shelter.position) <= BESIDE:
+		return true
+	var store := _store_of(shelter, world)
+	return store != null and villager.place == store.id
