@@ -36,6 +36,7 @@ const DOING_TEXT := {
 	"eat": "eating",
 	"sleep": "sleeping",
 	"talk": "talking",
+	"boats": "watching the lantern boats",
 }
 
 ## What someone in bed is doing, by their health.
@@ -140,6 +141,14 @@ static func snapshot(world: RefCounted, speed: Speed) -> Dictionary:
 	var dreaming: Array = world.omens.dreaming(world)
 	if not dreaming.is_empty():
 		body["dreaming"] = dreaming
+	var big_days := {
+		"wedding": world.courting.describe_wedding(world),
+		"funeral": world.deaths.describe_funeral(world),
+		"lantern_boats": world.lantern_boats.describe(world),
+	}
+	for day: String in big_days:
+		if not big_days[day].is_empty():
+			body[day] = big_days[day]
 	if world.omens.is_there(world):
 		body["omen"] = {"until_tick": world.omens.until_tick}
 	if not world.powers.gifts.is_empty():

@@ -69,6 +69,7 @@ const Households := preload("res://households.gd")
 const PathFinder := preload("res://path_finder.gd")
 const Omens := preload("res://omens.gd")
 const Punishments := preload("res://punishments.gd")
+const LanternBoats := preload("res://lantern_boats.gd")
 const Planting := preload("res://planting.gd")
 const Terraform := preload("res://terraform.gd")
 const Powers := preload("res://powers.gd")
@@ -180,6 +181,7 @@ var omens := Omens.new()
 var punishments: Punishments
 var terraform: Terraform
 var planting: Planting
+var lantern_boats := LanternBoats.new()
 var favor: Favor
 var food_year: FoodYear
 var tiredness: Tiredness
@@ -307,6 +309,7 @@ func step() -> void:
 	for id in entities:
 		entities[id].step(self)
 	ageing.step(self)
+	lantern_boats.step(self)
 	deaths.step(self)
 	courting.step(self)
 	Households.step(self)
@@ -517,6 +520,7 @@ func restore(saved: Dictionary) -> String:
 	water.load_state(saved.get("water", {}))  # new in #350
 	powers.load_state(saved.get("powers", {}))  # new in #326
 	omens.load_state(saved.get("omens", {}))  # new in #329
+	lantern_boats.load_state(saved.get("lantern_boats", {}))  # new in #470
 	planting.load_state(saved.get("planting", {}))  # new in #351
 	terraform.load_state(saved.get("terraform", {}))  # new in #331
 	favor.load_state(saved.get("favor", {}))  # new in #327

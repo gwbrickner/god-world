@@ -158,6 +158,7 @@ func test_save_format_v6() -> void:
 			{"key": "guilds", "value": "{}", "type": "text"},
 			{"key": "has_starting_stock", "value": "0", "type": "text"},
 			{"key": "is_outbreak", "value": "0", "type": "text"},
+			{"key": "lantern_boats", "value": "{}", "type": "text"},
 			{"key": "last_bark_day", "value": "-99", "type": "text"},
 			{"key": "mistakes", "value": "[]", "type": "text"},
 			{"key": "newcomers", "value": '{"came":0,"due_day":-1,"last_day":-99}', "type": "text"},
