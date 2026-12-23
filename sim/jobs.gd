@@ -20,6 +20,8 @@ const FARM := "farm"
 const HEAL := "heal"
 const THINK := "think"
 
+const BREAD := "bread"
+
 ## The kinds of work that are done inside.
 const INDOORS := [CRAFT, HEAL, THINK]
 
@@ -316,8 +318,8 @@ func _lowest_item(job: String, stock: Dictionary, world: RefCounted) -> String:
 		var item: String = Crafting.recipe(recipe)["outputs"].keys()[0]
 		if item not in world.stores.wanted() or Crafting.shops(recipe, world).is_empty():
 			continue
-		if item == Light.OIL and world.farming.is_food_short(world):
-			continue
+		if item in [Light.OIL, BREAD] and world.farming.is_food_short(world):
+			continue  # not now
 		if Crafting.batches(recipe, _spare_for_tools(world)) == 0:
 			continue
 		if best.is_empty() or _share(item, stock, world) < _share(best, stock, world):

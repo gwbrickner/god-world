@@ -96,6 +96,7 @@
   "economy": {
     "stock_targets": {
       "food": 60,
+      "bread": 20,
       "wood": 40,
       "stone": 20,
       "clay": 10,

@@ -90,11 +90,23 @@ static func step(villager: Villager, task: Dictionary, is_time_up: bool, world: 
 	task["minutes"] = task.get("minutes", 0.0) + world.routine.work_pace(villager, world)
 	if task["minutes"] >= about["minutes"]:
 		task.erase("minutes")
+		var before := _food_in(about["inputs"])
 		for item: String in about["inputs"]:
 			world.stores.use(villager, item, int(about["inputs"][item]))
 		for item: String in about["outputs"]:
-			world.stores.make(villager, item, int(about["outputs"][item]))
+			var source: String = world.stores.BAKED if before > 0.0 else ""
+			world.stores.make(villager, item, int(about["outputs"][item]), source)
+		if before > 0.0:  # only what it makes more of is new food (food_year.gd)
+			world.stores.food_today["wild"] += int(_food_in(about["outputs"]) - before)
 	return true
+
+
+## How much hunger these goods fill, all together.
+static func _food_in(goods: Dictionary) -> float:
+	var sum := 0.0
+	for item: String in goods:
+		sum += Items.food(item) * int(goods[item])
+	return sum
 
 
 ## Gets so many of an item into their hands. Returns false when there are none to get.

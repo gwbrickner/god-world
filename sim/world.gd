@@ -482,6 +482,11 @@ func find_path(from: Vector2, to: Vector2) -> PackedVector2Array:
 	return _paths().find_path(from, to)
 
 
+## Whether find_path() would find a way, found more quickly.
+func has_path(from: Vector2, to: Vector2) -> bool:
+	return _paths().has_path(from, to)
+
+
 ## Replaces this world's state with a loaded save (see SaveStore.read()).
 ## Returns an error message, and changes nothing, if the save can't be used.
 func restore(saved: Dictionary) -> String:

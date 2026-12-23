@@ -13,7 +13,7 @@ function noMap() {
 }
 
 export function emptyWorld() {
-  return { id: null, tick: 0, timeText: "", speed: null, names: new Map(), villagers: null, villageEmpty: false, graves: [], people: [], familyNumbers: {}, history: [], news: [], recap: null, era: null, festivalUntil: null, techs: { known: [], learnable: [] }, ...noMap(), ...noControls(), ...noRequests(), ...noPowers(), ...noLetters(), ...noTalk() };
+  return { id: null, tick: 0, timeText: "", speed: null, names: new Map(), villagers: null, villageEmpty: false, graves: [], people: [], familyNumbers: {}, history: [], news: [], today: [], recap: null, era: null, festivalUntil: null, techs: { known: [], learnable: [] }, ...noMap(), ...noControls(), ...noRequests(), ...noPowers(), ...noLetters(), ...noTalk() };
 }
 
 /** The world after a message. Types this panel doesn't show change nothing. */
@@ -33,6 +33,7 @@ export function apply(world, { type, tick, body }) {
         speed: body.speed,
         history: [], // the sim sends them again, whole
         news: [],
+        today: [], // what happened since midnight
         letters: new Map(),
         chat: null, // the same for a talk that goes on
       };
@@ -73,7 +74,7 @@ export function apply(world, { type, tick, body }) {
     case "history":
       return { ...world, history: body.older ? [...body.entries, ...world.history] : [...world.history, ...body.entries] };
     case "news":
-      return { ...world, news: [...world.news, ...body.entries] };
+      return { ...world, news: [...world.news, ...body.entries], today: body.today ?? [] };
     case "recap":
       return { ...world, recap: body.text };
     case "letters":

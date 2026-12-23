@@ -233,10 +233,10 @@ func test_a_building_keeps_its_look() -> void:
 ## A new era changes nothing that stands (decision 0060).
 func test_what_stands_keeps_the_era_it_was_built_in() -> void:
 	var old := Construction.begin("house", Vector2(20, 20), _world)
+	assert_does_not_have(Construction.describe(old, _world), "era")
 	old.finish(Construction.kind("house")["place"])
 	_world.eras.current = "renaissance"
 	var new := Construction.begin("house", Vector2(-20, 20), _world)
-	assert_does_not_have(Construction.describe(old, _world), "era")
 	assert_eq(Construction.describe(new, _world)["era"], "renaissance")
 	new.finish(Construction.kind("house")["place"])
 	var shown := {}

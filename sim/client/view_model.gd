@@ -156,10 +156,12 @@ var family_numbers := {}
 var hills := Hills.new()
 var worn := Worn.new()
 var graves: Array = []  # as in the `graves` message
+var happenings: Array = []  # what has happened since the app connected, oldest first
 var history: Array = []  # what the village keeps for good, oldest first
 ## Whether all of it is there. A long history comes in parts.
 var is_history_whole := false
 var news: Array = []  # the daily news of the last days, oldest first
+var today: Array = []  # what happened since midnight, oldest first
 
 ## What happened while this viewer was away, until it's closed. "" without any.
 var recap := ""
@@ -200,6 +202,7 @@ func apply(type: String, body: Dictionary, message_tick: int) -> void:
 			hills.clear()
 			worn.clear()
 			graves = []
+			happenings = []
 			history = []
 			is_history_whole = false
 			news = []
@@ -231,8 +234,11 @@ func apply(type: String, body: Dictionary, message_tick: int) -> void:
 			history = body["entries"] + history if older else history + body["entries"]
 			if older or history.size() == body["entries"].size():
 				is_history_whole = not body.get("more", false)
+		"happenings":
+			happenings.append_array(body["happenings"])
 		"news":
 			news.append_array(body["entries"])
+			today = body.get("today", [])
 		"recap":
 			recap = body["text"]
 

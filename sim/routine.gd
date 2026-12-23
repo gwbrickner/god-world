@@ -271,7 +271,11 @@ func _choose(villager: Villager, villagers: Array, world: RefCounted) -> void:
 		return
 	if villager.activity == TALK and world.tick >= villager.talk_until:
 		villager.end_talk(world)
-	if _warms_up(villager, world) or _works(villager, villagers, world):
+	if (
+		_warms_up(villager, world)
+		or _works(villager, villagers, world)
+		or _waits_to_begin(villager, world)
+	):
 		return
 
 	if world.light.sits_up(villager, world):
@@ -302,6 +306,15 @@ func _choose(villager: Villager, villagers: Array, world: RefCounted) -> void:
 		_seek_company(villager, villagers, world)
 	elif best == WANDER and not villager.is_walking():
 		_spend_free_time(villager, world)
+
+
+## A few minutes late for work, like everyone else, and no walk of their own meanwhile, so
+## both detail levels stay the same.
+func _waits_to_begin(villager: Villager, world: RefCounted) -> bool:
+	var is_off: bool = world.is_bedtime() or world.eras.is_festival(world)
+	return (
+		not is_off and work.is_waiting_to_begin(villager, world) and not _has_urgent_need(villager)
+	)
 
 
 ## Too cold to go on: they go home to the fire, unless it's night or they have to eat first.
