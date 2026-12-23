@@ -11,6 +11,9 @@ signal command_confirmed(command_id: String, confirmed: bool)
 ## `reply` is "yes", "no" or "build_it".
 signal request_answered(world: RefCounted, request_id: String, reply: String)
 
+## `body` is a chat message: `villager_id`, what to `do`, and with "say" a `text`.
+signal chatted(world: RefCounted, client: Client, body: Dictionary)
+
 ## A client has just been welcomed. Use send() for what it needs to catch up on.
 signal client_joined(client: Client)
 
@@ -43,6 +46,7 @@ const POLICY_VIOLATION := 1008
 const MAX_FAST_FORWARD_DAYS := 40
 
 const MAX_COMMAND_LENGTH := 500
+const MAX_CHAT_LENGTH := 240
 
 ## The highest number a message can ask for, and the furthest spot. The rules can have less.
 const MAX_COUNT := 1000
@@ -195,6 +199,8 @@ func _handle(client: Client, text: String, world: RefCounted) -> String:
 			problem = _on_command(client, message, world)
 		"command_confirm":
 			problem = _on_command_confirm(client, message["body"])
+		"chat":
+			problem = _on_chat(client, message["body"], world)
 		"use_power":
 			problem = _on_use_power(client, message, world)
 		"request_answer":
@@ -338,6 +344,25 @@ func _on_use_power(client: Client, message: Dictionary, world: RefCounted) -> St
 	var result: Dictionary = world.powers.use(body, world)
 	result.merge({"re": message["id"], "power": body["power"]})
 	send(client, "power_result", result)
+	return ""
+
+
+func _on_chat(client: Client, body: Dictionary, world: RefCounted) -> String:
+	var is_right := false
+	match body.get("do"):
+		"start", "end":
+			is_right = _has_exactly(body, ["villager_id", "do"])
+		"say":
+			var text: Variant = body.get("text")
+			is_right = (
+				_has_exactly(body, ["villager_id", "do", "text"])
+				and text is String
+				and not text.strip_edges().is_empty()
+				and text.length() <= MAX_CHAT_LENGTH
+			)
+	if not is_right or not _is_id(body["villager_id"]):
+		return "bad chat"
+	chatted.emit(world, client, body)
 	return ""
 
 

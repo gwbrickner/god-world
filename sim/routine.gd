@@ -99,7 +99,8 @@ func step(world: RefCounted) -> void:
 		_plan_day(villager, world)
 	_event = _event_now(world)
 	for villager: Villager in villagers:
-		_choose(villager, villagers, world)
+		if not villager.is_listening:  # to the god, and everything else waits
+			_choose(villager, villagers, world)
 	work.trades.step(world)
 
 
