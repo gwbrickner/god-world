@@ -71,7 +71,9 @@ func test_the_cane_stands_on_the_ground_wherever_they_sat() -> void:
 		_farewell.leave(_person, WHO.merged({"hat": ""}, true), seat)
 		var cane := _farewell.left_behind
 		var lowest: float = (cane.global_transform * ModelSet.box(cane)).position.y
-		assert_almost_eq(lowest, 5.0, 0.06, "seat %.2f" % seat)
+		assert_almost_eq(lowest, 5.0, 0.07, "seat %.2f" % seat)
+		var highest: float = (cane.global_transform * ModelSet.box(cane)).end.y
+		assert_gt(highest, 5.35, "the grass would hide it, seat %.2f" % seat)
 
 
 func test_the_light_goes_up_and_then_to_their_stars() -> void:

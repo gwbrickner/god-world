@@ -547,7 +547,7 @@ farewell.arrived.connect(_stars.welcome.bind(id))
 ```
 
 - Without a bench give `begin` and `leave` the height of the seat too, 0 on the ground: a cane leans on a
-  bench, and lies beside somebody who sits low.
+  bench, and stands in the ground beside somebody who sits low, so the grass doesn't hide it.
 - **Let the person be until `Farewell.FADED_AT`** seconds have passed. After that they're hidden, and can go.
 - **Whoever is within `NOTICED_WITHIN` metres** makes the gesture `look_up` at `NOTICED_AT` seconds.
 - **Keep the farewell until the funeral**, because the hat is in it. When the app opens in between, `leave()`
