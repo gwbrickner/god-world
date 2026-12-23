@@ -51,7 +51,7 @@ godot --path art/look_test -s icon_sheet.gd                        # shots/sheet
 godot --path art/look_test res://windows.tscn -- --shots           # shots/windows.jpg and sheet_portraits.jpg
 ```
 
-The sheets are `buildings`, `houses`, `land`, `places`, `gather`, `dig`, `memory`, `people`,
+The sheets are `buildings`, `houses`, `land`, `places`, `worn_well`, `gather`, `dig`, `memory`, `people`,
 `people_any`, `people_at_work`, `moves`, `more_moves`, `walks`, `gestures`, `pairs`, `animals`,
 `animal_moves`, `ages`, `stores`, `scaffold`, `fire`, `weather`, `weather_trades`, `big_days`, `gifts`,
 `blessings`, `shore`, `ground` and `items`.
@@ -92,6 +92,7 @@ With 30 different houses, an earlier version of this village took the same time.
 | `small_village.gd` | What stands in the small village, and who lives there |
 | `model_set.gd` | Puts a model in the scene: paint, levels of detail, wind |
 | `wedding_flags.gd` | Flags over the square after a wedding, and the garland at a couple's door |
+| `worn_well.gd` | What the years do to the well: a worn rim, and a sign for each birth and wedding |
 | `big_days.gd`, `big_days.json` | Puts up a wedding, a festival or a funeral, on any ground. `big_day_checks.gd` checks it |
 | `growing.gd` | How a forest from the god shoots out of the ground |
 | `landing.gd`, `gifts.json` | How a gift from the god comes down, and the picture of it by the well |
@@ -444,6 +445,21 @@ colours of the two families, from the well to the houses round it and from house
   tiled and the grand ones.
 
 `-- --day=after --shots=after,garland` makes its pictures.
+
+**The well remembers** (`worn_well.gd`). Its rim wears down: dips where people lean on it, and a groove for
+the rope. For every birth and every wedding a small sign is carved into the stones: a sprout, or two rings.
+
+```gdscript
+var worn := WornWell.new(_models, well)                # `well` is the model
+well.add_child(worn)
+worn.show_years(12.0)                                  # how old the village is
+worn.show_signs(["birth", "wedding", "birth"])         # all of its history, oldest first
+```
+
+- Calling `show_years` once a year is enough, and `show_signs` when there's a new one. A sign stays where it
+  is, and the next one comes beside it. There's room for 288. After that the oldest ones have worn away.
+- `sign_at(point)` says which one is there, seen from the well, or -1. So a click can say who it was.
+- The rim is as worn as it gets after 40 years, and the first years do the most.
 
 **Lantern boats** (`lantern_boats.gd`) are for the evening after a funeral. Everybody who was there kneels
 at the edge of the water and sets a small paper boat on it, with a band in the colour of their family. The
