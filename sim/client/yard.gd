@@ -168,6 +168,7 @@ static func set_out(
 			var spot: Array = SPOTS[(first + small) % SPOTS.size()]
 			var about: Array = THINGS[things[i]]
 			var thing := models.place(yard, things[i], _at(walls, spot), about[1] + TURNS[spot[0]])
+			thing.set_meta("kind", things[i])  # a cat may want to lie on it
 			show_only(thing, about[0])
 			small += 1
 	return taken

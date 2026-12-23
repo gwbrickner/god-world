@@ -5,6 +5,7 @@ extends Node3D
 
 const Animals := preload("res://client/look/animals.gd")
 const Beast := preload("res://client/beast.gd")
+const Cats := preload("res://client/cats.gd")
 const ModelLibrary := preload("res://client/model_library.gd")
 const PathFinder := preload("res://path_finder.gd")
 const PenLife := preload("res://client/pen_life.gd")
@@ -49,6 +50,7 @@ var beasts: Dictionary[String, Beast] = {}
 
 ## Dogs and geese.
 var roamers := Roamers.new()
+var cats := Cats.new()
 
 var _model: ViewModel
 var _animals: Animals
@@ -63,10 +65,12 @@ var _paths_for := -1  # the static_version that they were made for
 
 func _init() -> void:
 	add_child(roamers)
+	add_child(cats)
 
 
 func use_library(library: ModelLibrary) -> void:
 	roamers.forget()
+	cats.forget()
 	_library = library
 	_animals = null
 	for beast: Beast in beasts.values():
@@ -85,6 +89,7 @@ func go(delta: float, model: ViewModel, camera: Camera3D, shapes: Dictionary, pe
 	if _animals == null:
 		_animals = Animals.new(_library.model_set(), _library.materials().palette)
 	roamers.go(delta, model, camera, _animals, people)
+	cats.go(delta, model, camera, _animals, shapes)
 	if _seen_snapshot != model.snapshot_version:
 		_seen_snapshot = model.snapshot_version
 		_tell_them(shapes)
