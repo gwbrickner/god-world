@@ -190,6 +190,24 @@ def test_a_family_knows_its_cloth():
         assert sum(abs(v - 0.5) > 0.01 for _, v in places) > len(places) / 4
 
 
+HOLDS_GOODS = [name for name, known in KNOWN.items() if "goods_1" in known.get("parts", [])]
+
+
+@pytest.mark.parametrize("name", HOLDS_GOODS)
+def test_what_holds_things_fills_step_by_step(name):
+    """Decision 0067: `goods_1` to `goods_n`, four to eight of them, seen also from afar. Without
+    any of them there's still something standing there."""
+    made = Model(MODELS / f"{name}.glb")
+    parts = {re.sub(r"_lod\d$", "", mesh) for mesh in made.meshes}
+    goods = {part for part in parts if part.startswith("goods")}
+    assert 4 <= len(goods) <= 8
+    assert goods == {f"goods_{i + 1}" for i in range(len(goods))}
+    assert goods <= set(KNOWN[name]["parts"])
+    assert parts - goods
+    for part in goods:
+        assert all(made.triangles(f"{part}_lod{level}") > 0 for level in range(3)), f"{part} is gone from afar"
+
+
 def test_what_is_sewn_on_the_cloth_faces_the_street():
     """The game doesn't draw a face from behind, and nobody sees that in Blender."""
     order = json.loads(PALETTE.read_text(encoding="utf-8"))["order"]
