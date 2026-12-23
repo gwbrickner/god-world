@@ -172,7 +172,8 @@ func _watch_right_button(event: InputEvent) -> void:
 func aim_at(at: Vector2) -> void:
 	var where := _meant_at(at) if at.is_finite() else {}
 	if "at" in where:
-		view.aim.mark(model.on_ground(Vector2(where["at"]["x"], where["at"]["z"])))
+		var spot := model.on_ground(Vector2(where["at"]["x"], where["at"]["z"]))
+		view.aim.mark_spot(spot, power_menu.power.get("reach", 0.0))
 	elif "target" in where:
 		var room := view.room_of(where["target"])
 		var wide := maxf(maxf(room.size.x, room.size.z) * AROUND, LEAST_ROOM)
@@ -279,7 +280,9 @@ func _on_power_used(wish: Dictionary) -> void:
 	if id.is_empty():
 		power_menu.say("There's no connection.")
 		return
-	_wishes[id] = wish
+	_wishes[id] = wish.duplicate()
+	if wish.get("target", "") in model.villagers:
+		_wishes[id]["was_ill"] = not model.villagers[wish["target"]].health.is_empty()
 	_used_at = Time.get_ticks_msec()
 	if "at" in wish:
 		var spot := Vector2(wish["at"]["x"], wish["at"]["z"])
@@ -306,8 +309,25 @@ func _on_power_result(body: Dictionary) -> void:
 		view.aim.say(body["re"], body["text"])
 	else:
 		power_menu.say(body["text"])
-	if body["done"] and "target" in wish:
-		view.bless(wish["target"])
+	if not body["done"]:
+		return
+	if wish.get("was_ill", false):
+		view.heal(wish["target"])
+	elif _is_over_the_sky(wish):
+		view.expect_his_weather()
+
+
+## The sim doesn't say which powers change the weather, or whose weather it is. It's those that
+## need nothing and ask for nothing. An omen asks for its hour.
+func _is_over_the_sky(wish: Dictionary) -> bool:
+	return model.powers.any(
+		func(power: Dictionary) -> bool:
+			return (
+				power["id"] == wish["power"]
+				and power["needs"] == PowerMenu.NOTHING
+				and "asks" not in power
+			)
+	)
 
 
 func _on_speed_chosen(body: Dictionary) -> void:

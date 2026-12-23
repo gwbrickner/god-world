@@ -21,6 +21,7 @@ const TRUNK := 0.3
 const SMALLEST := 0.9
 const BIGGEST := 1.12
 ## How much they give in the wind, as in the look test.
+const LAND_MOVES := 8.0
 const TREE_SWAYS := 0.045
 const BUSH_SWAYS := 0.05
 
@@ -68,6 +69,15 @@ func show_left(count: float) -> void:
 		_stumps[i].visible = i >= standing
 
 
+## The trees that stand and the bushes, for a forest that shoots up.
+func plants() -> Array[Node3D]:
+	var found: Array[Node3D] = []
+	for child in get_children():
+		if child is PlacedModel and child.visible and child not in _stumps:
+			found.append(child)
+	return found
+
+
 func standing() -> int:
 	return _trees.filter(func(tree: PlacedModel) -> bool: return tree.visible).size()
 
@@ -106,6 +116,7 @@ func _plant(file: String, spot: Vector2, sways: float, load_model: Callable) -> 
 	model.rotation.y = _random.randf() * TAU
 	model.scale = Vector3.ONE * _random.randf_range(SMALLEST, BIGGEST)
 	model.sway(sways)
+	model.follow_land(LAND_MOVES)
 	add_child(model)
 	_size = _size.merge(model.transform * model.size())
 	return model

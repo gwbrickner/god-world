@@ -170,6 +170,39 @@
             "minimum": 1,
             "maximum": 4,
             "description": "phase 7.6 (#330): the highest step of the ladder used on them, as in villager_detail, so that menus offer the last step only for somebody at 4. Left out for everybody else."
+          },
+          "beside": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "how"
+            ],
+            "description": "#532: who stands or works near them and matters most to them right now, and how. `comforts`: they comfort the other, who mourns. Left out with nobody like that within a few metres, and never `couple` with a child.",
+            "properties": {
+              "id": {
+                "$ref": "../common.schema.json#/$defs/id"
+              },
+              "how": {
+                "enum": [
+                  "friend",
+                  "couple",
+                  "rival",
+                  "comforts"
+                ]
+              }
+            }
+          },
+          "mourns": {
+            "const": true,
+            "description": "#532: they lost somebody a short while ago. Left out otherwise."
+          },
+          "feels": {
+            "enum": [
+              "trust",
+              "fear"
+            ],
+            "description": "#532: a lot of trust in the god, or a lot of fear, for how they look up when he does something near. Left out for everybody in between."
           }
         }
       }
