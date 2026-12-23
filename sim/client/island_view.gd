@@ -6,6 +6,7 @@ extends Node3D
 const Alive := preload("res://client/alive.gd")
 const Bench := preload("res://client/bench.gd")
 const BigDays := preload("res://client/big_days.gd")
+const Creatures := preload("res://client/creatures.gd")
 const Crowd := preload("res://client/crowd.gd")
 const Daylight := preload("res://client/daylight.gd")
 const Forest := preload("res://client/forest.gd")
@@ -87,6 +88,7 @@ var viewpoint: Viewpoint
 
 var _god_looks := GodLooks.new()
 var _big_days := BigDays.new()
+var _creatures := Creatures.new()
 
 var _crowd: Crowd
 var _daylight: Daylight
@@ -129,6 +131,7 @@ func _init(model: ViewModel) -> void:
 	_god_looks.use_library(_library)
 	_big_days.use_library(_library)
 	_stars.use_library(_library)
+	_creatures.use_library(_library)
 	_plants = Plants.new(model.hills)
 	_plants.settled.connect(func() -> void: _alive.settle(_plants))
 	_plants.trees_changed.connect(func() -> void: _drawn_worn_version = -1)
@@ -147,6 +150,7 @@ func _ready() -> void:
 		_stars,
 		_god_looks,
 		_big_days,
+		_creatures,
 		_daylight,
 		_plants,
 		_camera,
@@ -199,6 +203,7 @@ func _process(delta: float) -> void:
 	_bench.go(_model, _crowd, _square)
 	_crowd.draw(delta, _camera, place_shapes.merged(project_shapes), _model.graves)
 	_alive.puddles = _daylight.puddles
+	_creatures.go(delta, _model, _camera, place_shapes)
 	_alive.go(delta, _model, _daylight.look, _crowd.seen_at(), _crowd.sizes())
 	if is_inside_tree():
 		var is_on_panel := get_viewport().gui_get_hovered_control() != null
@@ -271,6 +276,7 @@ func use_models(library: ModelLibrary) -> void:
 	_crowd.use_models(library)
 	_big_days.use_library(library)
 	_stars.use_library(library)
+	_creatures.use_library(library)
 	_daylight.use_materials(library.materials())
 	_alive.use_library(library)
 	_god_looks.use_library(library)
