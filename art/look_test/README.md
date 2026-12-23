@@ -52,7 +52,7 @@ godot --path art/look_test res://windows.tscn -- --shots           # shots/windo
 godot --path art/look_test res://photo_show.tscn                   # shots/sheet_photos.jpg
 ```
 
-The sheets are `buildings`, `houses`, `land`, `places`, `worn_well`, `cloak`, `gather`, `dig`, `memory`, `people`,
+The sheets are `buildings`, `houses`, `land`, `places`, `worn_well`, `cloak`, `town`, `gather`, `dig`, `memory`, `people`,
 `people_any`, `people_at_work`, `moves`, `more_moves`, `walks`, `gestures`, `pairs`, `animals`,
 `animal_moves`, `ages`, `stores`, `scaffold`, `fire`, `weather`, `weather_trades`, `big_days`, `gifts`,
 `blessings`, `shore`, `ground` and `items`.
@@ -670,6 +670,10 @@ parts. `models/fine.py` has what's new: roof tiles, glass in lead, brick, cut st
   its door and its timbers, so a family that rebuilds still lives in the same house.
 - **`grand_house` and `print_shop`** (`models/grand.py`): one of each in a village, so they may
   have more triangles than a home (`landmark` in the tests).
+- **`school` and `market_hall`** (`models/town.py`): one of each too. The school has a bell in its
+  gable and a porch with benches: six `seat`s for children, 0.29 above the floor, and a `work`
+  for the teacher in front of the slate. The market hall stands on arches, with a `work` behind
+  each of its four stalls, and people can walk through it in both directions.
 - **Glass** is a paint of its own. By day it shows the sky, each small pane a little different,
   and with a lamp lit behind it it glows like today's windows.
 - **`dry` on a `kit.Building`** says how high its roof starts. Nothing below that gets snow.
@@ -679,6 +683,7 @@ parts. `models/fine.py` has what's new: roof tiles, glass in lead, brick, cut st
 ```bash
 blender --background --factory-startup --python models/house_tiled.py -- models 1 8
 blender --background --factory-startup --python models/grand.py -- models
+blender --background --factory-startup --python models/town.py -- models
 godot --path sim -s "$PWD/tests/sim/village_show.gd" -- --half-new   # from the repo's root
 ```
 

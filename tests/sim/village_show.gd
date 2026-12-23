@@ -31,7 +31,7 @@ const TRADES := ["woodcutter", "gatherer", "farmer", "stonecutter", "fisher", "b
 const BODIES := ["adult", "adult", "adult", "child", "elder"]
 ## With `--half-new`: the homes that are rebuilt, and what else is new.
 const REBUILT := [1, 7, 9, 11, 12, 14, 15, 18, 20, 21, 23, 26, 28]
-const NEW := {2: "print_shop", 4: "grand_house"}
+const NEW := {2: "print_shop", 4: "grand_house", 8: "market_hall", 10: "school"}
 const GRID := 60
 const CELL := 2.0
 
@@ -50,6 +50,9 @@ const WOOD := [Vector3(14, 1.9, 44), Vector3(22, 0.8, 49)]
 const FIREFLIES := [Vector3(30, 1.2, 30), Vector3.ZERO]
 const JETTY := [Vector3(30, 1.2, 30), Vector3.ONE]
 const HILL := [Vector3(37, 3.2, 40), Vector3(27, 1.2, 27)]
+## Both only with `--half-new`.
+const SCHOOL := [Vector3(15.6, 2.9, 11.6), Vector3(21.9, 1.5, 7.9)]
+const MARKET := [Vector3(13.4, 2.8, -10.0), Vector3(13.7, 1.7, -18.6)]
 ## Where the app opens (viewpoint.gd).
 const OPENING := [Vector3.ZERO, Vector3.ZERO]
 ## The house with the fullest yard, from behind, with its neighbours.
@@ -57,6 +60,10 @@ const YARDS := [Vector3.ONE, Vector3.ZERO]
 const LOOKS := {
 	"yards": ["summer", 900, "clear", YARDS],
 	"yards_autumn": ["autumn", 900, "clear", YARDS],
+	"school": ["summer", 640, "clear", SCHOOL],
+	"school_night": ["summer", 1380, "clear", SCHOOL],
+	"market": ["summer", 640, "clear", MARKET],
+	"market_night": ["summer", 1380, "clear", MARKET],
 	"opening": ["summer", 720, "clear", OPENING],
 	"opening_evening": ["summer", 1170, "clear", OPENING],
 	"opening_night": ["summer", 1380, "clear", OPENING],
@@ -430,5 +437,5 @@ func _home(i: int, minute: int) -> Dictionary:
 		"beds": 4,
 		"residents": [] if i % 9 == 8 else ["p%d" % i, "p%d" % ((i + 7) % PEOPLE)],
 		"hearth": i % 3 != 0,
-		"lamp": is_dark and i % 4 != 0,
+		"lamp": is_dark and (i % 4 != 0 or i in NEW),
 	}
