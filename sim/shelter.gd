@@ -76,7 +76,7 @@ static func _move_out(wreck: Place, world: RefCounted) -> void:
 	)
 	for name: String in names:
 		for house: Place in Households.houses(world):
-			if is_shelter(house) or world.births.free_beds(house, world) < families[name].size():
+			if world.births.free_beds(house, world) < families[name].size():
 				continue
 			for villager: Villager in families[name]:
 				villager.house = house.id

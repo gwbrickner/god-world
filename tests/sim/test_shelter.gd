@@ -3,6 +3,7 @@ extends GutTest
 
 const Construction := preload("res://construction.gd")
 const Content := preload("res://content.gd")
+const Households := preload("res://households.gd")
 const NewWorld := preload("res://new_world.gd")
 const Place := preload("res://place.gd")
 const SaveStore := preload("res://save_store.gd")
@@ -89,6 +90,18 @@ func test_families_move_out_one_by_one_and_then_the_ship_is_wood() -> void:
 	assert_eq(store.stock["food"], before["food"], "nothing is lost")
 	assert_eq(store.stock["wood"], before["wood"] + 60)
 	assert_eq(_world.chronicle.history[-1]["text"], "They took the ship apart. Nobody is leaving")
+
+
+func test_nobody_moves_back_into_the_wreck() -> void:
+	var house := _build("house")
+	var tom: Villager = _world.entities["tom"]
+	var mira: Villager = _world.entities["mira"]
+	for id: String in ["tom", "mira", "elsie", "ana"]:
+		_world.entities[id].house = house.id
+	assert_eq(_world.births.free_beds(_wreck, _world), 0, "though four beds are empty")
+	Households._make_room(tom, mira, _world)
+	assert_eq(tom.house, house.id, "a full house is still better than a sail")
+	assert_does_not_have(Households.houses(_world), _wreck)
 
 
 func test_a_home_comes_before_a_third_field() -> void:
