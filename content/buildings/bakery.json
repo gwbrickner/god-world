@@ -3,7 +3,7 @@
   "label": "bakery",
   "era": "medieval",
   "requires_tech": [
-    "milling"
+    "baking"
   ],
   "cost": {
     "wood": 40,
