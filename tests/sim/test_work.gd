@@ -187,6 +187,20 @@ func test_a_talk_is_finished_before_work() -> void:
 	assert_eq(_tom.activity, "work")
 
 
+func test_what_is_expected_is_counted_again_for_every_pick() -> void:
+	var work = _world.routine.work
+	var ana: Villager = _world.entities["ana"]
+	var none: int = work._expected("wood", _tom, _world)
+	work._next_task(_tom, _world)  # forgets what it counted
+	ana.carrying["wood"] = 3
+	assert_eq(work._expected("wood", _tom, _world), none + 3, "what the others hold")
+	work._next_task(_tom, _world)
+	ana.carrying["wood"] = 5
+	assert_eq(work._expected("wood", _tom, _world), none + 5, "not what it was last time")
+	work._next_task(ana, _world)
+	assert_eq(work._expected("wood", ana, _world), none, "never their own")
+
+
 func test_the_same_on_every_tick_at_both_detail_levels_and_after_a_save() -> void:
 	var slow := {"walk_speed": 3.3}
 	var full := _new_world(slow)
