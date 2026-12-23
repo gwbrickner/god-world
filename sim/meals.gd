@@ -59,7 +59,7 @@ static func set_off_to_eat(villager: Villager, hunger: float, world: RefCounted)
 	if not _held(villager).is_empty():
 		return true
 	var store := _store_with_food(villager, world)
-	var some := ceili(maxf(FULL - hunger - villager.meal, 1.0) / Items.food(Items.foods()[0]))
+	var some := ceili(maxf(FULL - hunger - villager.meal, 1.0) / Items.food(Items.BASKET))
 	if world.belongings.eats_at_home(villager, some, store, world):
 		return true
 	if store == null or not _join_at_meal(villager, world):
@@ -95,7 +95,9 @@ static func bite(villager: Villager, most: float, world: RefCounted) -> float:
 		var item := _held(villager)
 		if item.is_empty():
 			return 0.0
-		var source := Diet.next_source(villager.food_from, villager.carrying[item])
+		var source := item
+		if item == Items.BASKET:
+			source = Diet.next_source(villager.food_from, villager.carrying[item])
 		world.diet.ate(villager, source, world)
 		world.reputation.ate(villager, world)
 		world.stores.use(villager, item, 1)

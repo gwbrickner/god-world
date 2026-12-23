@@ -47,6 +47,11 @@ func lines_since(tick: int, most: int) -> Array:
 ## Lines from `from` up to and without `to`, oldest first. When there are more than `most`,
 ## what's in the history stays and the oldest of the rest go.
 func lines_between(from: int, to: int, most: int) -> Array:
+	return rows_between(from, to, most).map(func(entry: Array) -> String: return entry[1])
+
+
+## The same as [tick, line].
+func rows_between(from: int, to: int, most: int) -> Array:
 	var found := _entries.filter(
 		func(entry: Array) -> bool: return entry[0] >= from and entry[0] < to
 	)
@@ -54,7 +59,7 @@ func lines_between(from: int, to: int, most: int) -> Array:
 	for entry: Array in found.duplicate():
 		if found.size() > most and entry[1] not in notable:
 			found.erase(entry)
-	return found.slice(-most).map(func(entry: Array) -> String: return entry[1])
+	return found.slice(-most)
 
 
 ## Something for the history, and with it for the recent lines.

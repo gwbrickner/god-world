@@ -113,7 +113,7 @@ func test_what_needs_a_tech_waits_for_it() -> void:
 	assert_eq(Construction.problem_with("bakery", null, _world), "nobody knows how to build that")
 	var menu := Construction.menu_entry({"id": Construction.BUILD, "hint": ""}, _world)
 	assert_false(menu["targets"].any(func(t: Dictionary) -> bool: return t["id"] == "bakery"))
-	for id: String in ["crop_rotation", "carpentry", "the_wheel", "milling"]:
+	for id: String in ["crop_rotation", "carpentry", "the_wheel", "baking"]:
 		_world.techs.known[id] = 1
 	assert_has(Construction.known(_world), "bakery")
 	assert_eq(Construction.problem_with("bakery", null, _world), "")
