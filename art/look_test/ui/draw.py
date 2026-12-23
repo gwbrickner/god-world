@@ -119,6 +119,18 @@ def sun(x: float, y: float, r: float, around: int = 8) -> str:
     return band(beams, "lamplight", 2.4) + shape(disc(x, y, r), "lamplight")
 
 
+def moon(x: float, y: float, r: float) -> str:
+    """A crescent, open to the right."""
+    tip = 0.62 * r
+    d = f"M{x + tip:g} {y - 0.78 * r:.1f}A{r:g} {r:g} 0 1 0 {x + tip:g} {y + 0.78 * r:.1f}"
+    d += f"A{0.82 * r:.1f} {0.82 * r:.1f} 0 1 1 {x + tip:g} {y - 0.78 * r:.1f}Z"
+    return shape(d, "lamplight")
+
+
+def star(x: float, y: float, r: float) -> str:
+    return band(f"M{x - r:g} {y:g}H{x + r:g}M{x:g} {y - r:g}V{y + r:g}", "lamplight", 2.4)
+
+
 def cloud(paint: str, shaded: str, low: float) -> str:
     y = low - 40
     d = f"M17 {40 + y}C6 {40 + y} 5 {26 + y} 16 {25 + y}C17 {13 + y} 33 {10 + y} 38 {20 + y}"
@@ -544,6 +556,8 @@ ICONS = {
     "weather": {
         "clear": lambda: sun(32, 32, 13),
         "cloudy": lambda: sun(40, 24, 8) + cloud("snow", "sky", 52),
+        "clear_night": lambda: moon(30, 32, 20) + star(49, 20, 4) + star(51, 42, 3),
+        "cloudy_night": lambda: moon(42, 22, 14) + cloud("snow", "sky", 52),
         "rain": lambda: cloud("rain-light", "rain", 38) + drops((19, 43), (33, 47), (46, 43)),
         "storm": lambda: cloud("rain", "rain-dark", 38) + bolt() + drops((49, 43)),
         "snow": lambda: cloud("snow", "sky", 36) + flake(18, 49, 7, 2) + flake(34, 53, 7, 2) + flake(49, 48, 7, 2),
