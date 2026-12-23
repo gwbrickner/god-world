@@ -8,6 +8,7 @@ signal person_chosen(id: String)
 const ChatBox := preload("res://client/chat_box.gd")
 const Cozy := preload("res://client/cozy.gd")
 const Frames := preload("res://client/look/frames.gd")
+const NeedWords := preload("res://client/need_words.gd")
 const People := preload("res://client/people.gd")
 const Portraits := preload("res://client/portraits.gd")
 const ViewModel := preload("res://client/view_model.gd")
@@ -39,6 +40,7 @@ var _about := Label.new()
 var _activity := Label.new()
 var _needs := GridContainer.new()
 var _bars: Dictionary[String, ProgressBar] = {}
+var _words: Dictionary[String, Label] = {}  # by need, beside its bar
 var _rows := VBoxContainer.new()
 var _scroll := ScrollContainer.new()
 var _scrolled := VBoxContainer.new()
@@ -145,6 +147,7 @@ func show_villager(model: ViewModel) -> void:
 		_make_bars(villager.needs.keys())
 	for need in _bars:
 		_bars[need].value = villager.needs[need]
+		_words[need].text = NeedWords.of(need, villager.needs[need])
 	_known.text = _known_text(model.details)
 	_known.visible = not _known.text.is_empty()
 	_people.text = _people_text(model)
@@ -251,7 +254,7 @@ func _fit() -> void:
 func text() -> String:
 	var lines := [_title.text, _about.text, _activity.text]
 	for need in _bars:
-		lines.append("%s %d" % [need, roundi(_bars[need].value)])
+		lines.append("%s %d: %s" % [need, roundi(_bars[need].value), _words[need].text])
 	lines.append_array([_family.get_parsed_text(), _known.text, _people.text, _mind.text])
 	return "\n".join(lines)
 
@@ -310,12 +313,15 @@ func _make_bars(needs: Array) -> void:
 		_needs.remove_child(child)
 		child.queue_free()
 	_bars.clear()
+	_words.clear()
 	for need: String in needs:
 		var label := Label.new()
-		label.text = need.capitalize()
+		label.tooltip_text = "%s. A full bar is good." % need.replace("_", " ").capitalize()
+		label.mouse_filter = Control.MOUSE_FILTER_PASS
 		var bar := ProgressBar.new()
 		bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		bar.step = 0.1
 		_needs.add_child(label)
 		_needs.add_child(bar)
 		_bars[need] = bar
+		_words[need] = label
