@@ -91,17 +91,19 @@ func _lend_tools(workers: Array, world: RefCounted) -> void:
 		if villager.tool_uses > 0.0 or not _needs_a_tool(villager) or _owes(villager, TOOL):
 			continue
 		if not is_listed:
-			# Once for all of them: only workers borrow, and only others lend.
+			# Once for all of them: only workers borrow, and only others lend. A tool that
+			# is lent leaves the list, so nobody is asked twice.
 			is_listed = true
 			lenders = world.entities_of("villager").filter(
-				func(other: Villager) -> bool: return not world.routine.work.is_worker(other)
+				func(other: Villager) -> bool:
+					return other.tool_uses > 0.0 and not world.routine.work.is_worker(other)
 			)
-		var with_tools := lenders.filter(
-			func(other: Villager) -> bool: return other.tool_uses > 0.0
-		)
-		var lender := _who_lends(villager, with_tools, world)
+		if lenders.is_empty():
+			return
+		var lender := _who_lends(villager, lenders, world)
 		if lender == null:
 			continue
+		lenders.erase(lender)
 		villager.tool_uses = lender.tool_uses
 		lender.tool_uses = 0.0
 		world.belongings.hand_over(lender, villager)
