@@ -365,35 +365,45 @@ def fishing_spot(folder: str) -> None:
     place.finish(folder, budget=limits(place), drop=(0.02, 0.06))
 
 
+def sand(y: float) -> float:
+    """How high the game's beach is at this y, seen from a place with its sea at 1.25."""
+    return -0.08 + 0.04 * max(-1.6, min(1.6, 1.25 - y))
+
+
 def shell_beach(folder: str) -> None:
-    """Pale sand with driftwood, and shells that the sea brought."""
+    """Driftwood, seaweed and shells that the sea brought. The land has the sand: a sheet of our own
+    would lie on it with an edge, and people who fish here stand close to the water."""
     place = kit.Building("shell_beach", seed=83, part="sand")
     draw = place.random
-    line = waterline(3.4, 1.25, 0.12, 16)
-    dry = []
-    for i in range(41):
-        angle = math.pi * i / 40
-        wobble = 0.93 + 0.05 * math.sin(i * 0.33) + 0.03 * math.sin(i * 0.95) + 0.02 * math.sin(i * 2.4)
-        dry.append((-3.4 * math.cos(angle) * (wobble if 3 < i < 37 else 1.0), 0.6 - 2.95 * math.sin(angle) * wobble))
-    flat(place, [*dry, *[(x, y + 0.5) for x, y in reversed(line)]], 0.012, "path")
     sea(place, 3.4, 1.25, 2.9, 0.12)
-    wood = [Vector((-2.2, -0.2, 0.12)), Vector((-1.4, 0.15, 0.17)), Vector((-0.5, 0.1, 0.12)), Vector((0.2, 0.4, 0.2))]
+    wood = [Vector((-2.4, -1.5, 0.12)), Vector((-1.6, -1.15, 0.17)), Vector((-0.7, -1.2, 0.12)), Vector((0, -0.9, 0.2))]
     place.add(kit.tube(wood, [0.05, 0.125, 0.11, 0.03], 8), "hair_elder", lods=(0, 1, 2))
     place.add(
-        kit.tube([wood[1], Vector((-1.25, -0.2, 0.42)), Vector((-1.0, -0.35, 0.62))], [0.06, 0.04, 0.012], 6),
+        kit.tube([wood[1], Vector((-1.45, -1.5, 0.42)), Vector((-1.2, -1.65, 0.62))], [0.06, 0.04, 0.012], 6),
         "hair_elder",
     )
     for i in range(5):
         pebble = kit.blob(draw.uniform(0.07, 0.17), 0.55, 0.15, 2, i)
         place.add(
-            pebble, draw.choice(["stone", "stone-light"]), put(1.4 + draw.uniform(-0.5, 0.9), 0.5 + 0.12 * i, 0.03)
+            pebble, draw.choice(["stone", "stone-light"]), put(2.3 + draw.uniform(-0.3, 0.6), 0.2 + 0.16 * i, 0.02)
         )
+    # How far the last storm came.
+    for i in range(26):
+        x = -2.9 + 5.8 * (i + draw.uniform(0.1, 0.9)) / 26
+        at = put(x, -1.95 + 0.22 * math.sin(x * 1.3) + draw.uniform(-0.13, 0.13), 0.01, draw.uniform(0, 360))
+        if i % 4 == 1:
+            long = draw.uniform(0.10, 0.22)
+            twig = [Vector((-long, 0, 0.012)), Vector((0, 0.03, 0.03)), Vector((long, 0, 0.012))]
+            place.add(kit.tube(twig, [0.010, 0.018, 0.008], 5), "hair_elder", at, lods=(0, 1))
+        else:
+            weed = kit.blob(draw.uniform(0.07, 0.14), 0.28, 0.35, 1, i)
+            place.add(weed, draw.choice(["green", "leaves-dark", "timber-light"]), at, lods=(0, 1))
 
     def shell(i: int) -> None:
         own = place.random
         x = -2.5 + 5.0 * ((i * 0.7549 + 0.3) % 1.0)
         y = -1.9 + 2.9 * ((i * 0.5698 + 0.1) % 1.0)
-        at = put(x, y, 0.045, own.uniform(0, 360)) @ Matrix.Scale(own.uniform(0.85, 1.35), 4)
+        at = put(x, y, 0.012, own.uniform(0, 360)) @ Matrix.Scale(own.uniform(0.85, 1.35), 4)
         paint = ("clay-light", "wall_lit", "skin_1-warm", "wall_shaded")[i % 4]
         if i % 3 == 0:
             # A pointed one, lying on its side.
@@ -419,8 +429,12 @@ def shell_beach(folder: str) -> None:
         place.add(fan, paint, at, lods=(0, 1))
 
     left_over(place, 56, shell)
-    place.spot("work", (0.0, -0.9, 0.03), 180)
-    place.spot("work", (1.6, -0.4, 0.03), 60)
+    # The land here goes down to the sea (`client/hills.gd`), and all of it lies on that.
+    for piece in place.pieces:
+        if piece["part"] != "water":
+            piece["verts"] = [(at + Vector((0, 0, sand(at.y))), tone) for at, tone in piece["verts"]]
+    place.spot("work", (0.5, 0.5, sand(0.5)), 180)
+    place.spot("work", (-1.3, 0.4, sand(0.4)), 172)
     place.finish(folder, budget=limits(place), drop=(0.02, 0.05))
 
 
