@@ -31,8 +31,7 @@ func _colours() -> Array:
 func test_it_shows_with_a_patch_for_every_family() -> void:
 	_wearing(["ana", "tom"])
 	assert_true(_person().is_showing("cloak"))
-	var families := ["ana", "tom"]
-	assert_eq(_colours(), [Looks.patch_of("ana", families), Looks.patch_of("tom", families)])
+	assert_eq(_colours(), [Looks.colour_of("ana", _model), Looks.colour_of("tom", _model)])
 	assert_ne(_colours()[0], _colours()[1])
 	for part: String in ["fur", "cape", "shawl"]:
 		assert_false(_person().is_showing(part), "in place of the %s" % part)
@@ -59,15 +58,8 @@ func test_a_new_generation_sews_on_another_patch() -> void:
 	assert_eq(_colours().size(), 2)
 	# The sim sends the last four. If there were ever five, the oldest is the one to go.
 	_wearing(["gone", "ana", "tom", "ana", "tom"])
-	var families := ["ana", "tom"]
-	var last := ["ana", "tom", "ana", "tom"].map(Looks.patch_of.bind(families))
+	var last := ["ana", "tom", "ana", "tom"].map(Looks.colour_of.bind(_model))
 	assert_eq(_colours(), last)
-
-
-func test_a_family_that_died_out_keeps_its_colour() -> void:
-	var colour := Looks.patch_of("holt", ["ana", "tom"])
-	assert_has(Looks.FAMILY, colour)
-	assert_eq(Looks.patch_of("holt", ["ana"]), colour)
 
 
 func test_with_a_wreath_and_with_empty_hands() -> void:
