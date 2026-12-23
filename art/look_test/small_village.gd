@@ -11,6 +11,8 @@ const BUILDINGS := [
 	["house_07", Vector2(9.0, -7.8), 8.0],
 	["workshop", Vector2(11.2, 1.0), 40.0],
 ]
+## Which of them have a couple, and for how many years.
+const MARRIED := [[1, 0], [0, 4], [3, 10]]
 const FIELD := Vector2(-15.6, -13.6)
 ## What else stands there: model, place, turn, and the parts to show.
 const THINGS := [

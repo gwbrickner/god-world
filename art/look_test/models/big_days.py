@@ -109,6 +109,108 @@ def garland(folder: str) -> None:
     piece.finish(folder, budget=(1500, 300, 24), drop=(0.0, 0.0))
 
 
+# How far a door garland comes down on each side in every year, as a share of the way from the
+# middle of the door's top to just above the ground.
+YEARS = (0.46, 0.54, 0.61, 0.68, 0.74, 0.79, 0.84, 0.88, 0.92, 0.96, 1.0)
+
+
+def round_the_door(share: float, draw=None) -> Vector:
+    """A point on a door's frame: 0 is the middle of its top, -1 and 1 are low on both sides."""
+    side = -1 if share < 0 else 1
+    far = abs(share) * 1.96
+    bend, half, rise, top = 0.74, 0.51, 0.40, -0.06
+    if far < bend:
+        angle = far / bend * math.pi / 2
+        at = Vector((side * half * math.sin(angle), 0.0, top - rise + rise * math.cos(angle)))
+    else:
+        at = Vector((side * half, 0.0, top - rise - (far - bend)))
+    if draw:
+        at += Vector((draw.uniform(-0.014, 0.014), draw.uniform(-0.008, 0.004), draw.uniform(-0.014, 0.014)))
+    return at
+
+
+def drop_shape(long: float, wide: float, thick: float):
+    """A leaf or a petal with a point at both ends, in only eight triangles. It grows along x."""
+    part = bmesh.new()
+    ends = [part.verts.new((x, 0, 0)) for x in (0.0, long)]
+    rim = [part.verts.new((long * 0.45, y, z)) for y, z in ((wide, 0), (0, thick), (-wide, 0), (0, -thick))]
+    for i in range(4):
+        part.faces.new((ends[0], rim[(i + 1) % 4], rim[i]))
+        part.faces.new((ends[1], rim[i], rim[(i + 1) % 4]))
+    part.normal_update()
+    return part
+
+
+def door_garland(folder: str) -> None:
+    """Hangs round the door of a married couple. `year_0` is from their wedding, and every year
+    after it adds a part: a few more leaves and flowers, and a bit more down both sides. The
+    origin is just above the top in the middle, on the face of the door's frame."""
+    bough = kit.Building("door_garland", seed=761, part="year_0")
+    draw = bough.random
+
+    def twig(low: float, high: float, thick: float) -> None:
+        steps = max(2, round((high - low) * 9))
+        way = [round_the_door(low + (high - low) * i / steps, draw) for i in range(steps + 1)]
+        bough.add(kit.tube(way, [thick] * len(way), 4), "green-dark", lods=(0,))
+        bough.add(kit.tube([way[0], *way[2:-1:2], way[-1]], [thick] * (2 + len(way[2:-1:2])), 3), "green", lods=(1, 2))
+
+    def hang(at: Vector, along: Vector, size: float, count: int, thick: float) -> None:
+        for _ in range(count):
+            out = Vector((draw.uniform(-1, 1), draw.uniform(-1.0, -0.15), draw.uniform(-0.8, 0.8))).normalized()
+            way = (out + along * draw.uniform(-0.8, 0.8) + Vector((0, 0, -0.25))).normalized()
+            turn = Matrix.Translation(at + out * thick) @ way.to_track_quat("X", "Z").to_matrix().to_4x4()
+            long = size * draw.uniform(1.7, 2.5)
+            bough.add(drop_shape(long, long * 0.30, long * 0.11), draw.choice(GREENS), turn, lods=(0,))
+
+    def bloom(share: float, size: float, paint: str, is_plain=True) -> None:
+        out = Vector((draw.uniform(-0.45, 0.45), -1.0, draw.uniform(-0.1, 0.5))).normalized()
+        at = round_the_door(share) + out * (0.04 + size * 0.25)
+        turn = Matrix.Translation(at) @ out.to_track_quat("Z", "Y").to_matrix().to_4x4()
+        for k in range(5):
+            petal = turn @ Matrix.Rotation(k * math.tau / 5, 4, "Z") @ Matrix.Rotation(-0.30, 4, "Y")
+            bough.add(drop_shape(size * 1.25, size * 0.44, size * 0.20), paint, petal, tone=0.5, lods=(0,))
+        heart = turn @ Matrix.Translation((0, 0, size * 0.18))
+        bough.add(kit.blob(size * 0.36, 0.8, 0.0, 1), "hair_1" if paint != "hair_1" else "orange", heart, lods=(0,))
+        if is_plain:
+            bough.add(kit.blob(size * 0.92, 0.6, 0.0, 1), paint, turn, lods=(1,))
+
+    GREENS = ("green", "green-light", "leaves")
+    reach = YEARS[0]
+    twig(-reach, reach, 0.020)
+    for i in range(21):
+        share = -reach + 2 * reach * (i + 0.5) / 21
+        along = (round_the_door(share + 0.02) - round_the_door(share - 0.02)).normalized()
+        hang(round_the_door(share), along, 0.056, 1, 0.012)
+    for i, share in enumerate((-0.40, -0.21, 0.21, 0.40)):
+        bloom(share, 0.056, PETALS[i % 2])
+    ribbon(bough, round_the_door(0.0) + Vector((0, -0.055, 0.0)), "snow", 0.85)
+    for year in range(1, len(YEARS)):
+        bough.part(f"year_{year}")
+        before, reach = YEARS[year - 1], YEARS[year]
+        for side in (-1, 1):
+            low, high = sorted((side * (before - 0.01), side * reach))
+            twig(low, high, 0.020)
+            hang(round_the_door(side * reach), Vector((0, 0, -1)), 0.058, 2, 0.010)
+            # Fuller all the way, a little farther out than the years before.
+            for k in range(3):
+                share = side * reach * ((k + (year * 0.382) % 1.0) / 3.0)
+                hang(round_the_door(share, draw), Vector((side, 0, -0.3)).normalized(), 0.064, 1, 0.022 + 0.004 * year)
+            bloom(
+                side * reach * ((year * 0.618 + 0.25 * side) % 1.0),
+                draw.uniform(0.052, 0.070),
+                PETALS[year % 3],
+                year not in (5, 10),
+            )
+        if year in (5, 10):
+            # A ribbon for five years, and one for ten.
+            for side in (-1, 1):
+                at = round_the_door(side * (0.40 if year == 5 else 0.72)) + Vector((0, -0.075, 0))
+                ribbon(bough, at, "clothes_warm-light" if year == 5 else "hair_1", 0.62)
+    budget = {"year_0": (800, 260, 60), **{f"year_{y}": (260, 70, 30) for y in range(1, len(YEARS))}}
+    budget |= {f"year_{y}": (480, 190, 30) for y in (5, 10)}
+    bough.finish(folder, budget=budget, drop=(0.0, 0.0))
+
+
 def string(folder: str) -> None:
     """Half a metre of string, along x."""
     piece = kit.Building("string", seed=711)
@@ -460,6 +562,7 @@ def bouquet(folder: str) -> None:
 MAKE = (
     flower_arch,
     garland,
+    door_garland,
     string,
     paper_lantern,
     lantern_boat,

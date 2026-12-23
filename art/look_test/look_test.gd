@@ -28,7 +28,8 @@ const VILLAGE_ARG := "--village"
 ## A small village round its well, in place of the house and its yard.
 const SMALL_ARG := "--small-village"
 ## A big day in the small village: `--day=wedding`, `festival` or `funeral`. Its picture has the
-## same name: `--day=festival --shots=festival`. `--day=gifts` is what the god sends.
+## same name: `--day=festival --shots=festival`. `--day=gifts` is what the god sends, and
+## `--day=after` the days after a wedding.
 const DAY_ARG := "--day="
 const GIFTS := "res://gifts.json"
 ## Makes the ground round the well roll, to see that everything still stands on it.
@@ -55,6 +56,8 @@ const VIEWS := {
 	"small_village": [Vector3(-8.5, 11.5, 22.5), Vector3(0.2, 0.9, -3.6), 43.0],
 	"small_village_people": [Vector3(-3.2, 4.4, 14.2), Vector3(0.9, 0.9, 0.6), 44.0],
 	"wedding": [Vector3(2.0, 3.3, 11.6), Vector3(-0.05, 1.15, 3.6), 40.0],
+	"after": [Vector3(-10.5, 10.5, 15.5), Vector3(-1.6, 1.0, -4.4), 47.0],
+	"garland": [Vector3(-5.2, 1.75, -2.2), Vector3(-6.0, 1.15, -6.6), 34.0],
 	"gifts": [Vector3(-2.6, 3.3, 11.4), Vector3(0.35, 1.25, 3.4), 36.0],
 	"festival": [Vector3(-5.6, 6.6, 15.4), Vector3(0.1, 0.9, 0.2), 45.0],
 	"funeral": [Vector3(-7.7, 2.0, 7.7), Vector3(-9.25, 0.62, 12.2), 42.0],
@@ -528,7 +531,7 @@ func _taken(at: Vector2) -> bool:
 
 func _add_small_village() -> void:
 	_marks = GroundMap.new(Vector2.ZERO, 64.0)
-	_add_house("well", Vector2.ZERO, 15.0)
+	var well := _add_house("well", Vector2.ZERO, 15.0)
 	_marks.circle(Vector2.ZERO, 1.7, 4.2)
 	var made: Array[Node3D] = []
 	for thing: Array in SmallVillage.BUILDINGS:
@@ -559,7 +562,9 @@ func _add_small_village() -> void:
 		_add_lamp(light + Vector3(0.0, 1.1, 0.0), 8.5, 0.62)
 	if _day == "gifts":
 		_add_gifts()
-	elif _day:
+	if _day in ["wedding", "after"]:
+		_add_flags(well, made)
+	if _day not in ["", "gifts", "after"]:
 		_add_day()
 	else:
 		for person: Array in SmallVillage.evening() if _evening else SmallVillage.PEOPLE:
@@ -598,6 +603,18 @@ func _add_day() -> void:
 			_add_person(one["who"], Vector2(there.x, there.z), 0.0, one["turn"] + turn)
 	for lamp: Array in days.data[_day].get("lamps", []):
 		_add_lamp(feast.transform * Vector3(lamp[0], lamp[2], lamp[1]), 7.0, 0.7)
+
+
+## Flags from house to house, and the garlands of couples who've been married for a while.
+func _add_flags(well: Node3D, made: Array[Node3D]) -> void:
+	var in_the_way: Array[AABB] = []
+	for thing: Node3D in made:
+		in_the_way.append(thing.global_transform * ModelSet.box(thing))
+	var flags := WeddingFlags.new(_models, well, made, in_the_way, _ground_at, ["blue", "yellow"])
+	add_child(flags)
+	flags.show_share(1.0)
+	for i in SmallVillage.MARRIED.size():
+		WeddingFlags.garland(_models, made[SmallVillage.MARRIED[i][0]], SmallVillage.MARRIED[i][1])
 
 
 ## Gifts from the god by the well: one open, one just down, one still in the air, and people who
