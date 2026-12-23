@@ -246,7 +246,8 @@ func _check_odd_streams() -> void:
 		var cells: Array[Vector2] = []
 		cells.assign(cases[name])
 		var streams := Streams.new(cells, CELL, _natural, RADIUS)
-		if streams.lines.is_empty() != cells.is_empty():
+		# One cell that a hill has left over isn't drawn.
+		if streams.lines.is_empty() != (name in ["none", "one cell"]):
 			push_error("%s: %d streams" % [name, streams.lines.size()])
 		var drawn := StreamWater.new(_palette, _models)
 		add_child(drawn)
