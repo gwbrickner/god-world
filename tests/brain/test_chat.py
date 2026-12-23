@@ -47,8 +47,8 @@ def test_they_are_told_who_lives_here_and_make_nobody_up():
         {"id": "hanne", "name": "Hanne Fenn", "traits": {}, "relationship": -0.4, "age": 62, "feud": True},
     ]
     head = chat.build_head(asked, [], None)
-    assert "- Tom Holt, 31, fisher: your partner, you are close friends\n" in head
-    assert "- Hanne Fenn, 62: you don't like each other, and your families are feuding\n" in head
+    assert "- You are close friends: Tom Holt (your partner, 31, fisher)\n" in head
+    assert "- You don't like each other: Hanne Fenn (62, your families are feuding)\n" in head
     assert "Never make anybody up." in head
     assert "hardly know" not in head
     asked["others"] *= 6
