@@ -1,0 +1,12 @@
+{
+  "id": "wreck",
+  "label": "The wreck",
+  "x": -16,
+  "z": 47,
+  "radius": 4,
+  "provides": [
+    "eat",
+    "sleep"
+  ],
+  "stores": true
+}

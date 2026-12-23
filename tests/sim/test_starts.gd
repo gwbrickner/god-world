@@ -52,13 +52,23 @@ func test_a_world_only_gets_new_places_of_its_own_start() -> void:
 	assert_has(world.entities, "shell_beach", "it's on the village's list")
 
 
+func test_a_start_nobody_knows_adds_nothing() -> void:
+	var world := _new_world()
+	assert_eq(NewWorld.populate(world), "")
+	world.start = "lost_file"
+	world.entities.erase("food_store")
+	assert_eq(NewWorld.add_new_places(world), "")
+	assert_push_error("has no such file")
+	assert_does_not_have(world.entities, "food_store")
+
+
 func test_the_save_keeps_the_start_and_an_old_one_is_a_village() -> void:
 	var world := _new_world()
 	assert_eq(NewWorld.populate(world), "")
 	world.start = "shipwreck"
 	var store := SaveStore.new(DIR)
 	assert_true(store.write(world), store.error)
-	var saved := store.read(world.world_id)
+	var saved := store.read(store.find_saves()[0])
 	var again := _new_world()
 	assert_eq(again.restore(saved), "")
 	assert_eq(again.start, "shipwreck")

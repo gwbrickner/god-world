@@ -85,9 +85,9 @@ static func has_fire(house: Place, world: RefCounted) -> bool:
 	return world.tick < house.fire_until and not is_torn(house, world)
 
 
-## With the roof open it's as cold inside as outside.
+## With the roof open it's as cold inside as outside, and under a sail too.
 static func is_torn(house: Place, world: RefCounted) -> bool:
-	return world.tick < house.torn_until
+	return world.tick < house.torn_until or not house.shelter.is_empty()
 
 
 ## Whether they drop what they're doing to warm up at home. They stay until they're warm again.

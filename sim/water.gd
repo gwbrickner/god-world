@@ -9,10 +9,14 @@ const Ageing := preload("res://ageing.gd")
 const Construction := preload("res://construction.gd")
 const Light := preload("res://light.gd")
 const Place := preload("res://place.gd")
+const Starts := preload("res://starts.gd")
 const Villager := preload("res://villager.gd")
 
 const WELL := "well"
 const DUG_WELL := "dug_well"
+
+## A simple one that shipwrecked people dig first (#385), beside their campfire.
+const WATERHOLE := "waterhole"
 const TECH := "wells"
 
 ## Fresh water comes out of the rocks there, whatever the weather.
@@ -47,7 +51,8 @@ func _init(config: Dictionary) -> void:
 static func wells(world: RefCounted) -> Array:
 	return world.entities_of("place").filter(
 		func(place: Place) -> bool:
-			return place.id == WELL or place.building == DUG_WELL and place.is_built()
+			var is_first: bool = place.id == WELL and not Starts.has_other_name(world.start, WELL)
+			return is_first or place.building in [DUG_WELL, WATERHOLE] and place.is_built()
 	)
 
 
@@ -124,7 +129,7 @@ func source_for(spot: Vector2, world: RefCounted) -> Place:
 	for well: Place in wells(world):
 		if best == null or well.position.distance_to(spot) < best.position.distance_to(spot):
 			best = well
-	return best
+	return world.entities.get(SPRING) as Place if best == null else best
 
 
 func _look_who_is_there(world: RefCounted) -> void:
@@ -159,6 +164,13 @@ func pace_of(villager: Villager, world: RefCounted) -> float:
 
 ## Whether the village should dig another well: it knows how, and there are many people for each
 ## one, or a home is far from all of them and a new one would help it.
+func wants_waterhole(world: RefCounted) -> bool:
+	var is_coming: bool = world.entities_of("place").any(
+		func(place: Place) -> bool: return place.building == WATERHOLE
+	)
+	return is_on and not is_coming and wells(world).is_empty()
+
+
 func wants_well(world: RefCounted) -> bool:
 	if not is_on or TECH not in world.techs.known:
 		return false
