@@ -121,6 +121,86 @@
         }
       },
       "description": "the orders the sim can carry out right now, generated from content/ (same shape as a thought_request menu)"
+    },
+    "powers": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 100,
+      "description": "#434: what the god can do himself right now, from content/powers/, so that a power can be typed like an order. The brain only picks from it. Left out by older sims.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "label",
+          "line",
+          "needs",
+          "dangerous"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "common.schema.json#/$defs/content_id"
+          },
+          "label": {
+            "$ref": "common.schema.json#/$defs/line"
+          },
+          "line": {
+            "$ref": "common.schema.json#/$defs/line"
+          },
+          "needs": {
+            "enum": [
+              "spot",
+              "villager",
+              "place",
+              "nothing"
+            ]
+          },
+          "dangerous": {
+            "type": "boolean",
+            "description": "it can't be undone: the read-back says so"
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000,
+            "description": "for a gift: the usual number, unless he says another"
+          },
+          "asks": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 2,
+            "uniqueItems": true,
+            "items": {
+              "enum": [
+                "text",
+                "hour"
+              ]
+            }
+          },
+          "targets": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 200,
+            "description": "for `place`, the ones it's for; for `spot`, places it can be done beside. For `villager` it's one of `villagers`.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "label"
+              ],
+              "properties": {
+                "id": {
+                  "$ref": "common.schema.json#/$defs/id"
+                },
+                "label": {
+                  "$ref": "common.schema.json#/$defs/line"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   }
 }

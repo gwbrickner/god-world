@@ -1,0 +1,70 @@
+{
+  "v": 1,
+  "type": "god_command",
+  "id": "sim-000124",
+  "tick": 18241,
+  "body": {
+    "command_id": "cmd-0007",
+    "text": "drop 40 wood by the well and make hanne better",
+    "source": "pc",
+    "scope": {
+      "all": true
+    },
+    "villagers": [
+      {
+        "id": "mira",
+        "name": "Mira Holt",
+        "family": "holt"
+      },
+      {
+        "id": "tom",
+        "name": "Tom Holt",
+        "family": "holt"
+      },
+      {
+        "id": "ana",
+        "name": "Ana Reed",
+        "family": "reed"
+      }
+    ],
+    "menu": [
+      {
+        "id": "go_to",
+        "hint": "Walk to a place",
+        "targets": [
+          {
+            "id": "well",
+            "label": "The well"
+          },
+          {
+            "id": "food_store",
+            "label": "The food store"
+          }
+        ]
+      }
+    ],
+    "powers": [
+      {
+        "id": "gift_wood",
+        "label": "Wood",
+        "line": "Logs, left where you point.",
+        "needs": "spot",
+        "dangerous": false,
+        "count": 20,
+        "targets": [
+          {
+            "id": "well",
+            "label": "The well"
+          }
+        ]
+      },
+      {
+        "id": "heal",
+        "label": "Heal",
+        "line": "Someone sick or hurt gets well at once.",
+        "needs": "villager",
+        "dangerous": false
+      }
+    ]
+  }
+}

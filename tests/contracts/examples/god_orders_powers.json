@@ -1,0 +1,21 @@
+{
+  "v": 1,
+  "type": "god_orders",
+  "id": "brain-000082",
+  "tick": 18244,
+  "body": {
+    "command_id": "cmd-0007",
+    "orders": [],
+    "powers": [
+      {
+        "power": "gift_wood",
+        "target": "well",
+        "count": 40
+      },
+      {
+        "power": "heal",
+        "target": "mira"
+      }
+    ]
+  }
+}
