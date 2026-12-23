@@ -130,6 +130,7 @@ func _write_rows(db: Object, world: RefCounted) -> bool:
 
 	var meta := {"save_version": SAVE_VERSION, "world_id": world.world_id, "tick": world.tick}
 	meta["has_starting_stock"] = int(world.stores.has_starting_stock)
+	meta["start"] = world.start
 	meta["requests_made"] = world.requests.made
 	meta["self_build_on"] = int(world.self_build.is_on)
 	meta["seed"] = JSON.stringify(world.farming.save_seed())
@@ -322,6 +323,7 @@ func _read_rows(db: Object) -> Dictionary:
 	saved["powers"] = JSON.parse_string(meta.get("powers", "{}"))  # new in #326
 	saved["tech_ideas"] = JSON.parse_string(meta.get("tech_ideas", "{}"))  # new in #311
 	saved["omens"] = JSON.parse_string(meta.get("omens", "{}"))  # new in #329
+	saved["start"] = meta.get("start", "village")  # new in #385
 	saved["terraform"] = JSON.parse_string(meta.get("terraform", "{}"))  # new in #331
 	saved["guilds"] = JSON.parse_string(meta.get("guilds", "{}"))  # new in #340
 	saved["is_outbreak"] = meta.get("is_outbreak", "0") == "1"  # new in #317
