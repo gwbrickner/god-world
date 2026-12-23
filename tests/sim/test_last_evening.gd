@@ -155,3 +155,31 @@ func test_who_is_healed_just_gets_up() -> void:
 	assert_eq(_view._crowd._last_seat.size(), 0)
 	assert_false(_view._bench.is_needed)
 	assert_true("tom" in _view.bodies)
+
+
+## Tom's light is on its way, and his stars are dark.
+func _fly() -> void:
+	_soon()
+	_now()
+	_wait(0.5)
+	assert_lt(_view._stars._stars._expected["tom"], 0.0, "dark until it's there")
+
+
+func test_his_stars_light_up_when_he_goes_on_to_fast_speed() -> void:
+	_fly()
+	_now(FAST)
+	assert_gte(_view._stars._stars._expected.get("tom", 0.0), 0.0)
+
+
+func test_his_stars_light_up_after_connecting_again() -> void:
+	_fly()
+	_model.visit += 1
+	_view._process(0.0)
+	assert_gte(_view._stars._stars._expected.get("tom", 0.0), 0.0)
+
+
+func test_his_stars_light_up_when_the_models_are_loaded_again() -> void:
+	_fly()
+	_evening.use_library(_view._library)
+	_view._process(0.0)
+	assert_gte(_view._stars._stars._expected.get("tom", 0.0), 0.0)

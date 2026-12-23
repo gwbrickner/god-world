@@ -41,6 +41,7 @@ var _person: Person  # who's falling asleep right now, or null
 var _light: Farewell  # of the one that goes up right now, or null
 var _time := 0.0  # since then, in seconds
 var _was_noticed := false
+var _dark := ""  # whose stars are still waiting for their light
 var _in_bed := {}  # id -> true: nothing of theirs stays outside
 var _seen := []
 var _visit := -1
@@ -72,6 +73,9 @@ func go(
 ) -> void:
 	if _library.people() == null:
 		return  # the models aren't there
+	var is_cut_off := _visit != model.visit or model.is_fast() or not farewells.has(_dark)
+	if is_cut_off:
+		_light_up(_dark, stars)
 	if _visit != model.visit:
 		_visit = model.visit
 		_coming = {}
@@ -81,6 +85,14 @@ func go(
 	_seat(model, crowd, shapes, square)
 	_go_on(delta, crowd, camera)
 	_show_what_stays(model, shapes, square)
+
+
+## Their stars don't wait any more: the light is there, or it won't come, because he has left the
+## world, reconnected or gone on to fast speed meanwhile.
+func _light_up(id: String, stars: Stars) -> void:
+	if not id.is_empty() and id == _dark:
+		_dark = ""
+		stars.welcome(id)
 
 
 func _seat(model: ViewModel, crowd: Crowd, shapes: Dictionary, square: Node3D) -> void:
@@ -151,7 +163,8 @@ func _fall_asleep(
 		way = stars.expect(_star, model)
 	_light = _new_farewell(id)
 	if has_stars:
-		_light.arrived.connect(stars.welcome.bind(id))
+		_dark = id
+		_light.arrived.connect(_light_up.bind(id, stars))
 	_let_go_of_the_person()
 	_time = 0.0
 	_was_noticed = false
