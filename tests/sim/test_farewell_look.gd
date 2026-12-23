@@ -64,6 +64,16 @@ func test_without_a_hat_the_cane_stays() -> void:
 	assert_string_starts_with(ModelSet.meshes(_farewell.left_behind)[0].name, "stick")
 
 
+func test_the_cane_stands_on_the_ground_wherever_they_sat() -> void:
+	for seat: float in [Farewell.BENCH, 0.0]:
+		_sit(WHO.merged({"hat": ""}, true))
+		_person.position = Vector3(3.0, 5.0 + seat, 2.0)
+		_farewell.leave(_person, WHO.merged({"hat": ""}, true), seat)
+		var cane := _farewell.left_behind
+		var lowest: float = (cane.global_transform * ModelSet.box(cane)).position.y
+		assert_almost_eq(lowest, 5.0, 0.06, "seat %.2f" % seat)
+
+
 func test_the_light_goes_up_and_then_to_their_stars() -> void:
 	_sit(WHO)
 	var chest := _farewell.place_at(0.0)
