@@ -129,6 +129,21 @@ func give(model: Node3D, held: String, what: Dictionary) -> Node3D:
 	return hook
 
 
+## One thing of somebody's alone, like the hat of `who` in its own colours, where it would be if
+## they stood there.
+func only(parent: Node3D, who: Dictionary, part: String) -> Node3D:
+	var model := _models.place(parent, who.get("size", "adult"), Vector3.ZERO)
+	var colour := _order.find(who.get("family", "clothes_warm"))
+	for mesh: MeshInstance3D in ModelSet.meshes(model):
+		mesh.set_instance_shader_parameter("own_accent", colour)
+		if mesh.name.left(-5) != part:
+			mesh.free()
+		else:
+			mesh.visible = true
+			mesh.set_instance_shader_parameter("person", 0.0)
+	return model
+
+
 ## Somebody made up, for filling a village: the same numbers give the same person.
 func someone(random: RandomNumberGenerator) -> Dictionary:
 	var pick := func(from: Array) -> Variant: return from[random.randi() % from.size()]

@@ -98,6 +98,8 @@ LOOK = [
     "animal_moves.json",
     "paws.gd",
     "remembered.gd",
+    "farewell.gd",
+    "shaders/fading.gdshader",
     "shaders/remembered.gdshader",
     "shaders/afloat.gdshader",
     "frames.gd",
@@ -162,6 +164,7 @@ CLASSES = {
     "Streams": "streams",
     "StreamWater": "stream_water",
     "FloodWater": "flood_water",
+    "Blessing": "blessing",
     "Ray": "ray",
 }
 # What the god sends down.

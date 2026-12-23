@@ -39,6 +39,10 @@ instance uniform float sways = 0.0;
 instance uniform float late = 0.0;
 // How much its lamps and windows glow. In the game, 0 where nobody has a lamp lit.
 instance uniform float lit = 1.0;
+#ifdef FADING
+// How much of somebody who dies is gone already.
+instance uniform float gone = 0.0;
+#endif
 #ifdef GROWING
 // How high it's built so far, in the model's own metres. What's above isn't there yet.
 instance uniform float built = 0.0;
@@ -59,6 +63,9 @@ instance uniform float blush = 0.0;
 instance uniform float smile = 0.0;
 // SMILE in kit.py: how thick the mouth is, where the vertex colour's blue is 1.
 const float SMILE = 0.008;
+// How much more moonlight dark skin, hair and clothes get, in their own colour, or nobody would
+// find those people in the shade of a house.
+const float DARK_CLOTHES = 2.0;
 const vec3 BLUSH = vec3(0.80, 0.16, 0.13);
 
 varying vec3 local;
@@ -140,6 +147,13 @@ void fragment() {
 		discard;
 	}
 #endif
+#ifdef FADING
+	// Fewer and fewer pixels, so nothing inside shows through as it would with a real glass body.
+	float pixel = fract(52.9829189 * fract(dot(floor(FRAGCOORD.xy), vec2(0.06711056, 0.00583715))));
+	if (pixel < smoothstep(0.15, 1.0, gone)) {
+		discard;
+	}
+#endif
 #ifdef LEAF
 	if (noise3(local * 3.1 + 3.0) < bare * 1.01) {
 		discard;
@@ -192,8 +206,13 @@ void fragment() {
 		color = clouded(color, (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xz);
 	}
 	ALBEDO = color;
+	float found = 1.0 + DARK_CLOTHES * pow(1.0 - dot(color, vec3(0.30, 0.59, 0.11)), 5.0);
 	// Lamps glow, but a yellow scarf doesn't.
-	EMISSION = base.rgb * more.w * lamps * lit * (1.0 - person) + color * vec3(0.72, 0.84, 1.0) * moonlit * person * outside;
+	EMISSION = base.rgb * more.w * lamps * lit * (1.0 - person) + color * found * vec3(0.72, 0.84, 1.0) * moonlit * person * outside;
+#ifdef FADING
+	// They turn to light first.
+	EMISSION += lamp_color * 0.55 * smoothstep(0.0, 0.7, gone);
+#endif
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
 }

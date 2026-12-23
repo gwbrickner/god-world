@@ -94,6 +94,8 @@ With 30 different houses, an earlier version of this village took the same time.
 | `model_set.gd` | Puts a model in the scene: paint, levels of detail, wind |
 | `wedding_flags.gd` | Flags over the square after a wedding, and the garland at a couple's door |
 | `remembered.gd`, `shaders/remembered.gdshader` | The stars of those who died |
+| `farewell.gd`, `shaders/fading.gdshader` | How somebody old goes: the light, and what they leave |
+| `farewell_show.gd` | Every moment of it on one page |
 | `worn_well.gd` | What the years do to the well: a worn rim, and a sign for each birth and wedding |
 | `big_days.gd`, `big_days.json` | Puts up a wedding, a festival or a funeral, on any ground. `big_day_checks.gd` checks it |
 | `growing.gd` | How a forest from the god shoots out of the ground |
@@ -525,6 +527,33 @@ boats drift out, each at its own pace, and their lanterns go out one by one far 
 
 `-- --day=festival --shots=festival` saves `shots/festival.jpg`, and it's the same with `wedding`,
 `small_wedding` and `funeral`. `--look=summer,clear,night` changes the hour, and `--rolling` makes the ground roll.
+
+## A farewell
+
+`-- --day=farewell --shots=farewell_page --look=summer,clear,dusk` makes `shots/farewell.jpg`.
+
+Somebody old sits down in the evening and falls asleep. A warm light grows on their chest, goes up over
+the roofs and flies to where their own stars are. They turn to light and fade. Only their hat stays on
+the seat, or their cane when they wear nothing that can lie there. That's 14 seconds.
+
+```gdscript
+_stars.expect(id)                               # they stay dark until the light is there
+_stars.show_dead(dead)                          # now they have a place in the sky
+var farewell := Farewell.new(people, palette)
+village.add_child(farewell)
+farewell.begin(person, who, _stars.ways[id])    # they already sit and do `drift_off`
+farewell.arrived.connect(_stars.welcome.bind(id))
+```
+
+- Without a bench give `begin` and `leave` the height of the seat too, 0 on the ground: a cane leans on a
+  bench, and lies beside somebody who sits low.
+- **Let the person be until `Farewell.FADED_AT`** seconds have passed. After that they're hidden, and can go.
+- **Whoever is within `NOTICED_WITHIN` metres** makes the gesture `look_up` at `NOTICED_AT` seconds.
+- **Keep the farewell until the funeral**, because the hat is in it. When the app opens in between, `leave()`
+  puts only the hat there: place the person as they sat, call it, and take the person away again.
+- **In a bed:** `begin_at(top_of_the_roof, way)` has only the light. In a storm there's no star to fly to, so
+  leave `way` out, and it's gone high up in the sky.
+- In fast speed only `leave()`: 14 seconds are hours then.
 
 ## Gifts, blessings and healing
 

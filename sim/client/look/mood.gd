@@ -344,6 +344,8 @@ func _show(now: Dictionary) -> void:
 	)
 	_sun.light_energy = now["sun"]
 	_sun.shadow_opacity = now["shadow"]
+	# The moon's shadows are long and lie on open ground, so their edges have to be softer.
+	_sun.shadow_blur = lerpf(2.2, 5.5, float(now["stars"]))
 
 	var sky: Color = (now["sky"] as Color).lerp(now["light_sky"], now["sky_tint"])
 	var dimmed := rain_color * (0.35 + 0.65 * (now["light_sky"] as Color).get_luminance())

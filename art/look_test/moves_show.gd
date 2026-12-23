@@ -23,6 +23,7 @@ const THINGS := {
 	"plant": [["vegetables", Vector2(0.0, 0.0), 0.0, []]],
 	"harvest": [["vegetables", Vector2(0.0, 0.0), 0.0, []]],
 	"sit": [["bench", Vector2(0.0, 0.0), 0.0, []]],
+	"drift_off": [["bench", Vector2(0.0, 0.0), 0.0, []]],
 	"eat": [["bench", Vector2(0.0, 0.0), 0.0, []]],
 	"mourn": [["grave", Vector2(0.0, 0.0), 180.0, []]],
 	"fetch_water": [["well", Vector2(0.0, 0.0), 180.0, []]],
@@ -39,7 +40,7 @@ const FRIENDS := {
 	],
 	"lead_animal": [["sheep", Vector2(-0.2, -1.05), 0.0, "walk"]],
 }
-const SEATS := {"sit": 0.42, "eat": 0.42, "row": 0.467}
+const SEATS := {"sit": 0.42, "drift_off": 0.42, "eat": 0.42, "row": 0.467}
 ## What's big stands farther in front, turned so that it doesn't hide who's at it.
 const BIG := {"fetch_water": 75.0, "row": 0.0}
 const FORWARD := 1.0
