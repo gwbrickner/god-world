@@ -663,14 +663,14 @@ def _people(request: dict, memories: Mapping[str, list[str]]) -> str:
     text = _memory_section(villager["name"], memories.get(villager["id"], []))
     if kind == "morning_plan":
         text += _dream_section(villager["name"], request.get("dream", ""))
-        others = [f"- {o['name']}: they {_feeling(o['relationship'])}\n" for o in request.get("others", [])]
+        others = [f"- {o['name']}: they {feeling(o['relationship'])}\n" for o in request.get("others", [])]
         return text + (f"\n## How {villager['name']} gets along with others\n\n" + "".join(others) if others else "")
     for other in request.get("others", []):
         text += f"\n## {other['name']}\n\n- Traits: {numbers(other['traits'])}\n"
         text += _reputation_line(other)
         if "needs" in other:
             text += _needs_line(talks.needs_for_talk(other["needs"]))
-        text += f"- {villager['name']} and {other['name']} {_feeling(other['relationship'])}.\n"
+        text += f"- {villager['name']} and {other['name']} {feeling(other['relationship'])}.\n"
         if other.get("feud"):
             text += "- Their families are feuding.\n"
         shared = memories.get(villager["id"], [])
@@ -709,7 +709,7 @@ def _needs_in_words(needs: Mapping[str, float]) -> str:
     return ", ".join(f"{name} {limits.describe(name, value)}" for name, value in needs.items())
 
 
-def _feeling(score: float) -> str:
+def feeling(score: float) -> str:
     """In words, because the model hardly reacted to the number. The steps are placeholders."""
     return _in_words(score, FEELINGS, "are rivals and can't stand each other")
 

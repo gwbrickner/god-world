@@ -1,9 +1,10 @@
 extends SceneTree
 ## A small PC client for tests: connects, says hello, inspects two villagers,
 ## fast-forwards to the next morning, gives a command and cancels its plan, gives
-## it again and confirms it, and prints every message it gets as one JSON line.
-## Quits once that's carried out (or, without a brain, the first one failed) and
-## the second snapshot is in, with exit code 1 if that takes over 20 seconds.
+## it again and confirms it, talks with a villager, and prints every message it
+## gets as one JSON line. Quits once that's carried out (or, without a brain, the
+## first one failed), the talk has its answer or is over, and the second snapshot
+## is in, with exit code 1 if that takes over 20 seconds.
 ##
 ##   godot --headless --path sim -s <this file> -- <port>
 
@@ -15,6 +16,7 @@ var _greeted := false
 var _snapshots := 0
 var _has_cancelled := false
 var _is_command_over := false
+var _is_answered := false
 
 
 func _initialize() -> void:
@@ -30,6 +32,8 @@ func _process(_delta: float) -> bool:
 		_send("inspect", {"villager_id": "nobody"})
 		_send("set_speed", {"mode": "fast", "until": {"next": "morning"}})
 		_send("command", COMMAND)
+		_send("chat", {"villager_id": "tom", "do": "start"})
+		_send("chat", {"villager_id": "tom", "do": "say", "text": "How is the well?"})
 	while _peer.get_available_packet_count() > 0:
 		var text := _peer.get_packet().get_string_from_utf8()
 		print(text)
@@ -38,7 +42,13 @@ func _process(_delta: float) -> bool:
 			_snapshots += 1
 		elif message["type"] == "command_status":
 			_on_status(message["body"])
-	if _snapshots >= 2 and _is_command_over:
+		elif message["type"] == "chat_state":
+			var lines: Array = message["body"]["lines"]
+			var has_answer: bool = lines.any(
+				func(line: Dictionary) -> bool: return line["from"] == "villager"
+			)
+			_is_answered = _is_answered or has_answer or "ended" in message["body"]
+	if _snapshots >= 2 and _is_command_over and _is_answered:
 		quit(0)
 	elif Time.get_ticks_msec() > GIVE_UP_MSEC:
 		printerr("ERROR: gave up waiting for the server")

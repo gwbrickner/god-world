@@ -20,6 +20,8 @@ TEMPLATE = thoughts.template("chat_prompt.txt")
 ABOUT_YOU = thoughts.template("about_you.txt")
 
 MAX_SAYS = 240
+# The sim never lists more people than this, so there may be others.
+MANY = 12
 MAX_ABOUT = 120
 MAX_TOKENS = 120
 TONES = ("warm", "neutral", "tense")
@@ -174,9 +176,35 @@ def about_you(request: dict, doing: str, memories: list[str], reflection: str | 
         weather=f"- Weather: {situation['weather']}\n" if "weather" in situation else "",
         place=villager["place"],
         doing=doing,
+        others=_others(request),
         memories=f"\n## What you remember, newest first\n\n{remembered}" if memories else "",
         reflection=f"\n## What you thought at the end of an earlier day\n\n{reflection}\n" if reflection else "",
     )
+
+
+def _others(request: dict) -> str:
+    """Who lives here, as they see them. Without it the model makes up a neighbor when it's asked for one.
+
+    One line for each feeling and not for each person, because the first answer waits until all of it is read.
+    """
+    others = request.get("others", [])
+    if not others:
+        return ""
+    relations = {one["villager_id"]: one["relation"] for one in request["villager"].get("kin", [])}
+    by_feeling: dict[str, list[str]] = {}
+    for other in others:
+        about = [f"your {relations[other['id']]}"] if other["id"] in relations else []
+        if "age" in other:
+            about.append(str(other["age"]))
+        if "trade" in other:
+            about.append(other["trade"])
+        if other.get("feud"):
+            about.append("your families are feuding")
+        told = f"{other['name']} ({', '.join(about)})" if about else other["name"]
+        by_feeling.setdefault(thoughts.feeling(other["relationship"]), []).append(told)
+    lines = "".join(f"- You {feeling}: {', '.join(names)}\n" for feeling, names in by_feeling.items())
+    more = "- A few more live here whom you hardly know. You don't name them.\n" if len(others) >= MANY else ""
+    return f"\n## The people who live here\n\n{lines}{more}"
 
 
 def _talk(lines: list[dict], name: str, has_ended: bool) -> str:

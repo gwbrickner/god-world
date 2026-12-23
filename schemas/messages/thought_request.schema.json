@@ -251,7 +251,7 @@
     "others": {
       "type": "array",
       "maxItems": 12,
-      "description": "other villagers this thought is about: the partner in a meeting, or people the villager knows for a morning plan (Phase 4, #112). Left out when there are none. At most 12: with more, the sim sends the 12 the villager feels most strongly about (largest |relationship|).",
+      "description": "other villagers this thought is about: the partner in a meeting, or people the villager knows for a morning plan (Phase 4, #112). Left out when there are none. At most 12: with more, the sim sends the 12 the villager feels most strongly about (largest |relationship|). In a `chat` and a `letter` (#332): the people who live here, family first, then those they feel most strongly about.",
       "items": {
         "type": "object",
         "additionalProperties": false,
@@ -297,6 +297,18 @@
           "feud": {
             "const": true,
             "description": "phase 7.5 (#339, decision 0046): their family and the villager's are feuding. Left out otherwise."
+          },
+          "age": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 200,
+            "description": "#332: optional, for a chat and a letter"
+          },
+          "trade": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40,
+            "description": "#332: optional, what they do, in words, like \"fisher\". Left out without a trade"
           }
         }
       }

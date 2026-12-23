@@ -16,7 +16,7 @@ const World := preload("res://world.gd")
 const VERSION := 1
 
 ## The types the brain may send. The schemas don't say which way a message goes.
-const FROM_BRAIN := ["action_response", "command_plan", "god_orders", "mind_reply"]
+const FROM_BRAIN := ["action_response", "chat_part", "command_plan", "god_orders", "mind_reply"]
 
 ## How long a connection has to last before it's worth a line in the log. A brain
 ## that turns the sim away does so at once, and again on every retry.

@@ -9,4 +9,4 @@ $skills- You: this villager $trust, and $fear.
 - Time: $time_text
 $weather- Place: $place
 - $doing
-$memories$reflection
+$others$memories$reflection

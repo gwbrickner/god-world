@@ -164,6 +164,31 @@ func test_invalid_messages_are_ignored_and_the_link_stays() -> void:
 	assert_eq(_brain.connections, 1)
 
 
+func test_the_words_so_far_in_a_talk_get_through() -> void:
+	_link.start(_url(_brain.listen()))
+	if not _until(_has_hellos(1), "hello"):
+		return
+	var part := {"re": "tr-1", "villager_id": "mira", "so_far": "The well"}
+	_brain.say("chat_part", part)
+	_until(func() -> bool: return not _received.is_empty(), "the words")
+	assert_eq(_received, [["chat_part", part]])
+
+
+## So that the next new message can't be forgotten here (#641).
+func test_every_message_has_a_direction() -> void:
+	var from_sim := ["command_confirm", "god_command", "hello", "memory_event", "mind_request"]
+	from_sim.append_array(["request_post", "thought_request"])
+	var folder: String = BrainLink.MessageSchemas.default_dir()
+	var all := []
+	for file in DirAccess.get_files_at(folder):
+		if file.get_slice(".", 0) not in ["common", "envelope"]:
+			all.append(file.get_slice(".", 0))
+	var known := from_sim + BrainLink.FROM_BRAIN
+	known.sort()
+	all.sort()
+	assert_eq(known, all)
+
+
 func test_hangs_up_on_another_contract_version() -> void:
 	_link.start(_url(_brain.listen()))
 	if not _until(_has_hellos(1), "hello"):

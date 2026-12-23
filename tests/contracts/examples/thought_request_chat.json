@@ -67,6 +67,28 @@
         }
       ],
       "was_asleep": true
-    }
+    },
+    "others": [
+      {
+        "id": "tom",
+        "name": "Tom Holt",
+        "age": 31,
+        "trade": "fisher",
+        "traits": {
+          "kind": 0.6
+        },
+        "relationship": 0.6
+      },
+      {
+        "id": "hanne",
+        "name": "Hanne Fenn",
+        "age": 62,
+        "trade": "weaver",
+        "traits": {
+          "kind": 0.6
+        },
+        "relationship": -0.3
+      }
+    ]
   }
 }

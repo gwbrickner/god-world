@@ -271,6 +271,25 @@ func test_a_talk_about_a_letter_begins_with_it() -> void:
 		_do("end", "", id)
 
 
+func test_they_know_who_lives_here() -> void:
+	_do("start")
+	_do("say", "Who do you like most?")
+	var others: Array = _asked_for()["others"]
+	var names: Array = others.map(func(one: Dictionary) -> String: return one["id"])
+	assert_eq(names.size(), 7, "everybody else")
+	var family: Array = names.slice(0, 2)
+	family.sort()
+	assert_eq(family, ["elsie", "tom"], "the family first")
+	for one: Dictionary in others:
+		assert_has(one, "age")
+	_world.entities["tom"].trade = "fisher"
+	_do("say", "And who catches the fish?")
+	_answer({"says": "Tom does.", "asks": false})
+	others = _asked_for()["others"]
+	var tom := others.filter(func(one: Dictionary) -> bool: return one["id"] == "tom")
+	assert_eq(tom[0]["trade"], "fisher")
+
+
 func test_reading_along() -> void:
 	_do("start")
 	_do("say", "Hello.")

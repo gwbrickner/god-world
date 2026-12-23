@@ -13,7 +13,7 @@ MAX_LETTER = 400
 MAX_TOKENS = 160
 
 WHY = {
-    "thanks": "You're grateful to the god.",
+    "thanks": "You're grateful to the god for it. Say thank you, in your own way.",
     "big": "Something big happened in your life.",
     "worry": "You're worried, and it has been going on for days.",
     "hurt": "The god hurt you, and you don't know what for.",

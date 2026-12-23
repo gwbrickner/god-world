@@ -52,6 +52,8 @@ for expected in '"type": "mind_request"' '"type": "god_command"' '"confirmed": f
   grep -q "$expected" "$TMP/brain.log" || fail "the brain never got $expected"
 done
 
+grep -q '"so_far": *"The well"' "$TMP/client.log" || fail "the client never saw a villager's words while they were written"
+
 # The real client app draws that server's world.
 timeout 60 "$GODOT" --headless --path "$ROOT/sim" -- --self-test "ws://127.0.0.1:$port/v1/client" >"$TMP/app.log" 2>&1 \
   || fail "client self-test failed"
