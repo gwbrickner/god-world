@@ -26,8 +26,15 @@ uniform float height_points = 2.0;
 varying vec3 world;
 varying float stroke;
 
+// The corners of the ground's triangles stand out of the water in front of the edge that the foam
+// follows, and would bite pieces out of it. So the water is drawn as if it were this much closer
+// to the camera, and what's really in front of it is found out for every pixel.
+const float CLOSER = 0.12;
+
 void vertex() {
 	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	POSITION = PROJECTION_MATRIX * (MODELVIEW_MATRIX * vec4(VERTEX, 1.0));
+	POSITION.z += PROJECTION_MATRIX[3][2] * (1.0 / (1.0 - CLOSER) - 1.0);
 }
 
 // Bent and turned, or the threads would show the squares that the noise is made of.
@@ -38,6 +45,10 @@ vec2 web_at(vec2 at) {
 
 float web_of(vec2 at) {
 	return noise3(vec3(at.x * 0.95, TIME * 0.20, at.y * 1.25));
+}
+
+float point_at(ivec2 point) {
+	return texelFetch(height_map, clamp(point, ivec2(0), ivec2(int(height_points) - 1)), 0).r;
 }
 
 // The height of the land, on a smooth curve through the map's points. Straight from one point to
@@ -54,26 +65,60 @@ float land_at(vec2 at) {
 	vec2 high = (point + 1.5 + w3 / (1.0 - left)) / height_points;
 	float one = mix(texture(height_map, vec2(high.x, low.y)).r, texture(height_map, low).r, left.x);
 	float two = mix(texture(height_map, high).r, texture(height_map, vec2(low.x, high.y)).r, left.x);
-	return mix(two, one, left.y);
+	float land = mix(two, one, left.y);
+	// The texture unit goes from one point to the next in 256 steps, and on a steep bank each of
+	// them was a rib in the foam. So by the edge it's added up exactly.
+	if (abs(land - world.y) < 0.35) {
+		vec4 across = vec4(w0.x, w1.x, 1.0 - left.x - w3.x, w3.x);
+		vec4 along = vec4(w0.y, w1.y, 1.0 - left.y - w3.y, w3.y);
+		land = 0.0;
+		for (int row = 0; row < 4; row++) {
+			ivec2 first = ivec2(point) + ivec2(-1, row - 1);
+			land += along[row] * dot(across, vec4(point_at(first), point_at(first + ivec2(1, 0)),
+					point_at(first + ivec2(2, 0)), point_at(first + ivec2(3, 0))));
+		}
+	}
+	return land;
+}
+
+// The height of the ground as it's drawn, with two flat triangles in every square of the map.
+float drawn_at(vec2 at) {
+	vec2 on_map = (at / height_area + 0.5) * (height_points - 1.0);
+	ivec2 point = ivec2(floor(on_map));
+	vec2 past = on_map - floor(on_map);
+	float right = point_at(point + ivec2(1, 0));
+	float below = point_at(point + ivec2(0, 1));
+	if (past.x + past.y <= 1.0) {
+		float corner = point_at(point);
+		return corner + (right - corner) * past.x + (below - corner) * past.y;
+	}
+	float opposite = point_at(point + ivec2(1, 1));
+	return opposite + (below - opposite) * (1.0 - past.x) + (right - opposite) * (1.0 - past.y);
 }
 
 void fragment() {
 	vec2 at = world.xz;
 	float away = -VERTEX.z;
 	vec4 seen = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, texture(behind, SCREEN_UV).r, 1.0);
-	float ground = (INV_VIEW_MATRIX * vec4(seen.xyz / seen.w, 1.0)).y;
+	vec3 hit = (INV_VIEW_MATRIX * vec4(seen.xyz / seen.w, 1.0)).xyz;
+	float ground = hit.y;
 	// How deep it is, with a slow breath that runs up the shore and back.
 	if (height_area > 0.0) {
 		float land = land_at(at);
-		// A post or a rock isn't on the map, and stands out of it.
-		ground = mix(land, ground, smoothstep(0.15, 0.30, ground - land));
+		// A post or a rock isn't on the map, and stands out of it. The ground itself does only
+		// where it's a real rise and not the corner of a triangle beside the edge.
+		float thing = smoothstep(0.02, 0.06, hit.y - drawn_at(hit.xz));
+		float rise = smoothstep(0.06, 0.12, hit.y - world.y) * smoothstep(0.35, 0.60, distance(hit.xz, at));
+		float over = smoothstep(0.0, 0.02, hit.y - world.y);
+		ground = mix(land, hit.y, mix(thing * smoothstep(0.15, 0.30, hit.y - land), max(thing, rise), over));
 		// The land ends with its map, under water. Nobody should see where, least of all at low tide.
 		float to_end = height_area * 0.5 - length(at) + 0.7 * sin(at.x * 0.31 + 1.0) * sin(at.y * 0.27) - 0.7;
 		ground = mix(min(ground, -4.0), ground, smoothstep(0.0, 2.0, to_end));
 	}
 	float still = max(world.y - ground, 0.0);
 	float breath = 0.034 * sin(TIME * 0.55 + at.x * 0.07 + at.y * 0.05) + 0.016 * sin(TIME * 0.83 - at.x * 0.21 + at.y * 0.17);
-	float deepness = still + breath - 0.05;
+	// Less than 0 on land: at the top of its breath it would be foam up to the hills otherwise.
+	float deepness = world.y - ground + breath - 0.05;
 	stroke = strokes(vec3(at.x * 0.5, TIME * 0.08, at.y), vec3(0.9, 1.0, 2.2), away);
 	float calm = smoothstep(45.0, 200.0, away);
 
@@ -134,8 +179,9 @@ void fragment() {
 	color = mix(color, foam, white * (1.0 - smoothstep(120.0, 320.0, away)));
 
 	ALBEDO = clouded(weathered(color, 1.0), at);
-	// The sand shows through at the edge.
-	ALPHA = clamp(max(smoothstep(-0.01, 0.30, deepness) * 0.62 + smoothstep(0.2, 0.9, still) * 0.38, white) * step(-0.012 + lace * 0.02, deepness), 0.0, 1.0);
+	// The sand shows through at the edge, and the edge itself is a pixel wide, without steps.
+	float inside = clamp((deepness + 0.012 - lace * 0.02) / max(fwidth(deepness), 0.0001) + 0.5, 0.0, 1.0);
+	ALPHA = clamp(max(smoothstep(-0.01, 0.30, deepness) * 0.62 + smoothstep(0.2, 0.9, still) * 0.38, white) * inside, 0.0, 1.0);
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
 }
