@@ -45,6 +45,8 @@ const NAME := "name"
 const TALK := "talk"
 const SLEEP := "sleep"
 const MOURN := "mourn"
+## So many minutes before a wedding the couple and the guests set off.
+const SETS_OFF := 15
 const BIG_DAYS: Array[String] = ["watch_boats", "celebrate"]
 const PROPOSE := "propose"
 
@@ -452,7 +454,8 @@ func _comes_with_empty_hands(id: String) -> bool:
 	if id in _model.lantern_boats.get("by", []):
 		return true
 	var is_big: bool = (
-		not _model.funeral.is_empty() or _model.tick >= _model.wedding.get("start_tick", INF)
+		not _model.funeral.is_empty()
+		or _model.tick >= _model.wedding.get("start_tick", INF) - SETS_OFF
 	)
 	var doing := _model.villagers[id].doing
 	return is_big and (doing in Person.TRAVELS or doing in BIG_DAYS or doing in ["", MOURN])

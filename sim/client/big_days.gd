@@ -79,7 +79,7 @@ func _celebrate(model: ViewModel, crowd: Crowd) -> void:
 			crowd.gather_at({})
 		if not now.is_empty():
 			_put_up(now[0], now[1], model)
-	if _feast == null or _feast.day != Feast.WEDDING:
+	if _feast == null or not _feast.is_wedding():
 		return
 	var couple: Array = model.wedding["villager_ids"]
 	var guests := model.villagers.keys().filter(
@@ -98,9 +98,11 @@ func _put_up(day: String, where: String, model: ViewModel) -> void:
 	var middle := Vector2(found[0]["x"], found[0]["z"])
 	var turn := 0.0
 	if day == Feast.WEDDING:
-		turn = Feast.turn_for(middle, _is_free.bind(model))
-		if is_nan(turn):
+		var wedding := Feast.wedding_for(middle, _is_free.bind(model))
+		if wedding.is_empty():
 			return  # it's a wedding all the same, just with nothing in anybody's way
+		day = wedding[0]
+		turn = wedding[1]
 	var is_there_already := _quiet_visit != model.visit or model.is_fast()
 	var on_ground := model.on_ground(middle)
 	_feast = Feast.new(day, _library, on_ground, model.hills.height_at, turn, is_there_already)

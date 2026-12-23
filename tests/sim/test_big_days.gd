@@ -1,6 +1,7 @@
 extends "people_case.gd"
 ## The village's big days in the app (#470).
 
+const Feast := preload("res://client/feast.gd")
 const Hills := preload("res://client/hills.gd")
 const LanternBoats := preload("res://client/look/lantern_boats.gd")
 
@@ -130,6 +131,48 @@ func test_guests_sit_on_the_benches() -> void:
 		)
 		assert_almost_eq(up, 0.42, 0.1, "on the bench")
 	assert_gt(_flat("tom").distance_to(_flat("ana")), 0.5)
+
+
+## Whether nothing's built there: free ground up to a wall all around the well.
+func _within(metres: float) -> Callable:
+	return func(spot: Vector2) -> bool: return spot.length() < metres
+
+
+func test_a_wide_square_has_the_big_wedding_and_a_narrow_one_the_small() -> void:
+	assert_eq(Feast.wedding_for(Vector2.ZERO, _within(20.0))[0], "wedding")
+	assert_eq(Feast.wedding_for(Vector2.ZERO, _within(7.0))[0], "small_wedding")
+	assert_eq(Feast.wedding_for(Vector2.ZERO, _within(4.0)), [])
+	# Only on one side there's room for the big one, and it's found.
+	var strip := func(spot: Vector2) -> bool: return spot.x > 0.0 and absf(spot.y) < 5.6
+	var found := Feast.wedding_for(Vector2.ZERO, strip)
+	assert_eq(found[0], "wedding")
+	assert_almost_eq(found[1], 90.0, 0.1)
+
+
+func test_every_guest_has_a_place_of_their_own_on_free_ground() -> void:
+	_introduce({}, [WELL.merged({"provides": []})])
+	_snapshot({})
+	_wait(0.1)
+	var guests := range(40).map(func(i: int) -> String: return "g%d" % i)
+	var library: Object = _view._library
+	for which: String in ["wedding", "small_wedding"]:
+		var feast := Feast.new(which, library, Vector3.ZERO, _model.hills.height_at, 90.0, true)
+		add_child_autofree(feast)
+		var places := feast.places(["tom", "ana"], guests)
+		assert_eq(places.size(), 2 + (23 if which == "wedding" else 6), which)
+		var spots := places.values().map(func(stand: Object) -> Vector2: return stand.at)
+		var room := Feast.room_of(which).grow(0.01)
+		for i in spots.size():
+			# As it was before the feast was turned: from x back to z.
+			assert_true(room.has_point(spots[i].rotated(PI / 2.0)), "%s %s" % [which, spots[i]])
+			for k in i:
+				assert_gt(spots[i].distance_to(spots[k]), 0.5, "no spot is given twice")
+		var couple: Vector2 = (places["tom"].at + places["ana"].at) / 2.0
+		for id: String in guests.filter(func(id: String) -> bool: return id in places):
+			if places[id].doing != "sit":
+				var way: Vector2 = couple - places[id].at
+				var off := angle_difference(places[id].facing, atan2(way.x, way.y))
+				assert_lt(absf(off), 0.1, "they look at the couple")
 
 
 func test_nothing_comes_out_where_there_is_no_room() -> void:
