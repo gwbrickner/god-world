@@ -112,6 +112,13 @@ func test_a_worry_takes_some_days() -> void:
 	assert_eq(_letters.pick(_world)["about"], "Tom has been very hungry for 3 days now")
 
 
+func test_a_midnight_with_somebody_who_has_no_needs_yet() -> void:
+	_villager("elsie").needs.clear()
+	_world._tick += DAY - _world.calendar.minute_of_day(_world.tick)
+	_letters.step(_world)
+	assert_eq(_letters.pick(_world), {})
+
+
 func test_who_writes_when_somebody_dies_or_is_born() -> void:
 	_world.deaths.die(_villager("tom"), "old_age", _world)
 	assert_eq(_letters.pick(_world)["who"], "mira", "their partner")

@@ -123,7 +123,8 @@ func step(world: RefCounted) -> void:
 
 
 static func _what_is_bad(villager: Villager, world: RefCounted) -> String:
-	if world.routine.is_very_hungry(villager):
+	# Whoever was born this minute has no needs yet.
+	if "hunger" in villager.needs and world.routine.is_very_hungry(villager):
 		return "has been very hungry"
 	var house := world.entities.get(villager.house) as Place
 	var today: int = world.calendar.days_elapsed(world.tick)
