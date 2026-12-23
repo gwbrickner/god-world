@@ -104,6 +104,7 @@ func test_the_same_idea_under_another_name_backs_the_one_that_is_there() -> void
 
 func test_one_word_in_common_is_not_the_same_idea() -> void:
 	assert_false(IdeaWords.is_same("Stone bridge", "Stone path"))
+	assert_false(IdeaWords.is_same("Fishing boat", "Fishing net"))
 	assert_false(IdeaWords.is_same("The new one", "A bigger one for us all"))
 	assert_true(IdeaWords.is_same("A tall stone tower", "Tall tower of stone"))
 
