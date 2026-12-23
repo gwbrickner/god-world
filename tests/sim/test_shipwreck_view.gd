@@ -119,6 +119,52 @@ func test_who_connects_again_finds_the_beach_as_it_is() -> void:
 	assert_null(_view._shipwreck._remains)
 
 
+## The heights all around where the ship lay, along the beach and out to the sea.
+func _beach() -> Array[float]:
+	var found: Array[float] = []
+	for x in range(-32, 1, 2):
+		for z in range(36, 62, 2):
+			found.append(_model.hills.height_at(x, z))
+	return found
+
+
+func test_the_beach_is_the_same_before_during_and_after() -> void:
+	var landing := {"id": "landing", "looks_like": "landing", "label": "The landing"}
+	landing.merge({"x": WRECK["x"], "z": WRECK["z"], "radius": 4.0})
+	var heights := range(3600).map(func(i: int) -> int: return 150 + i % 60)
+	var ground := {"size": 60, "cell": 2.0, "heights": heights, "trodden": [], "water": []}
+	_model.apply("ground", ground, 0)
+	_places([FIRE])
+	_at("08:00", 99)
+	var without := _beach()
+	_places([FIRE, WRECK])
+	_at("08:00", 100)
+	var before := _beach()
+	assert_ne(before, without, "the ship lies in a bay of its own")
+	_places([FIRE, landing])
+	_at("08:00", 101)
+	assert_eq(_beach(), before, "while it comes apart")
+	assert_false("landing" in _view.place_shapes, "nothing stands there")
+	assert_eq(_model.places.size(), 1, "and no list offers it")
+	_at("20:00", 900)
+	assert_null(_view._shipwreck._remains)
+	assert_eq(_beach(), before, "and afterwards")
+
+	var later := ViewModel.new()
+	var view: IslandView = add_child_autofree(IslandView.new(later))
+	view.set_process(false)
+	var all := [FIRE, landing].map(
+		func(place: Dictionary) -> Dictionary: return place.merged({"provides": []})
+	)
+	later.apply("welcome", {"world_id": "beach", "time_text": "", "speed": SPEED}, 0)
+	later.apply("world_static", {"island_radius": 60.0, "places": all, "villagers": []}, 0)
+	later.apply("ground", ground, 0)
+	later.apply("snapshot", {"time_text": "", "speed": SPEED, "villagers": []}, 5000)
+	view._process(0.1)
+	_model = later
+	assert_eq(_beach(), before, "for somebody who comes years later too")
+
+
 func test_a_waterhole_goes_up_in_its_stages() -> void:
 	var model := _view._library.make("waterhole", {"id": "h", "x": 0.0, "z": 0.0})
 	assert_eq(model.stages(), ["shaft", "rim"])
