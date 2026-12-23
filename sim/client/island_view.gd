@@ -77,6 +77,8 @@ var bodies: Dictionary[String, Node3D]:
 
 ## For the god's powers: what he points at, and what he gave.
 var aim := PowerAim.new()
+## Nobody has a name over their head in a picture.
+var is_being_photographed := false
 var gifts := Gifts.new()
 
 var viewpoint: Viewpoint
@@ -194,7 +196,11 @@ func _process(delta: float) -> void:
 	_alive.go(delta, _model, _daylight.look, _crowd.seen_at(), _crowd.sizes())
 	if is_inside_tree():
 		var is_on_panel := get_viewport().gui_get_hovered_control() != null
-		var mouse := Vector2.INF if is_on_panel else get_viewport().get_mouse_position()
+		var mouse := (
+			Vector2.INF
+			if is_on_panel or is_being_photographed
+			else get_viewport().get_mouse_position()
+		)
 		show_names(mouse)
 		gifts.show_names(mouse, _camera)
 		_stars.go(_model, _camera, mouse if _is_sky_at(mouse) else Vector2.INF)
@@ -430,7 +436,8 @@ func show_names(mouse: Vector2) -> void:
 	var is_free := is_over_world and villager.is_empty() and grave.is_empty()
 	var place := place_at(mouse) if is_free else ""
 	if villager.is_empty() and grave.is_empty() and place.is_empty():
-		villager = _model.selected if _can_be_seen(_model.selected) else ""
+		var is_shown := _can_be_seen(_model.selected) and not is_being_photographed
+		villager = _model.selected if is_shown else ""
 	for shapes: Dictionary in [place_shapes, project_shapes]:
 		for id: String in shapes:
 			shapes[id].get_child(0).visible = id == place
