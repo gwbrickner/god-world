@@ -642,6 +642,26 @@
         "walls",
         "roof"
       ]
+    },
+    "school": {
+      "files": [
+        "school"
+      ],
+      "stages": [
+        "foundation",
+        "walls",
+        "roof"
+      ]
+    },
+    "market_hall": {
+      "files": [
+        "market_hall"
+      ],
+      "stages": [
+        "foundation",
+        "walls",
+        "roof"
+      ]
     }
   }
 }
