@@ -190,6 +190,13 @@ def test_a_family_knows_its_cloth():
         assert sum(abs(v - 0.5) > 0.01 for _, v in places) > len(places) / 4
 
 
+def test_the_mill_stone_turns_round_its_middle():
+    """The app turns the part `stone` round the model's own middle, so it mustn't wobble."""
+    low, high = Model(MODELS / "hand_mill.glb").bounds(["stone_lod0"])
+    assert low[0] == pytest.approx(-high[0], abs=0.01)
+    assert low[2] == pytest.approx(-high[2], abs=0.01)
+
+
 HOLDS_GOODS = [name for name, known in KNOWN.items() if "goods_1" in known.get("parts", [])]
 
 
@@ -531,6 +538,8 @@ DOING += "comb_beach fetch_water row".split()
 DOING += ["watch_boats"]
 # Only the app says this one: how somebody old goes, who sat down for the sim (#533).
 DOING += ["drift_off"]
+# Whoever walks round the hand mill (#708).
+DOING += ["grind"]
 
 
 # What they do when the game says a word that nobody knows here.
