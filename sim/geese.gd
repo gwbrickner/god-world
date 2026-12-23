@@ -99,7 +99,7 @@ func _settle_down(today: int, world: RefCounted) -> void:
 		var spot: Vector2 = Vector2.from_angle(turn) * far * world.island_radius
 		var is_quiet: bool = middle.all(
 			func(place: Place) -> bool:
-				return spot.distance_to(place.position) > place.radius + NEST_APART
+				return spot.distance_to(place.position) > place.room() + NEST_APART
 		)
 		if (
 			is_quiet

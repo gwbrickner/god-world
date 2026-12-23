@@ -114,7 +114,55 @@ func test_the_ship_does_not_come_back_after_a_restart() -> void:
 	assert_eq(again.restore(store.read(store.find_saves()[0])), "")
 	assert_eq(NewWorld.add_new_places(again), "")
 	assert_does_not_have(again.entities, "wreck")
+	assert_eq(again.entities["landing"].save_state(), _world.entities["landing"].save_state())
 	assert_eq(again.stores.totals(again), _world.stores.totals(_world))
+
+
+func _take_the_ship_apart() -> Place:
+	for i in 3:
+		_build("house")
+	_build("storehouse")
+	_hour()
+	return _world.entities.get("landing")
+
+
+func test_the_beach_stays_as_a_place_without_a_use() -> void:
+	assert_does_not_have(_world.entities, "landing", "not while the ship is there")
+	var landing := _take_the_ship_apart()
+	assert_eq(landing.label, "The landing")
+	assert_eq(landing.position, _wreck.position)
+	assert_eq(landing.provides, [] as Array[String])
+	assert_false(landing.is_store)
+	for place: Dictionary in Messages.world_static(_world)["places"]:
+		if place["id"] == "landing":
+			assert_eq(place["looks_like"], "landing")
+			assert_eq(place["radius"], _wreck.radius)
+
+
+func test_people_walk_across_the_landing_but_nobody_builds_there() -> void:
+	var landing := _take_the_ship_apart()
+	var beside := Vector2(1.0, 0.0)
+	assert_true(_world.can_stand_on(landing.position + beside))
+	assert_true(
+		_world.is_clear(landing.position + Vector2(1, -3), landing.position + Vector2(1, 3))
+	)
+	assert_false(Construction._fits(landing.position + beside * 3.0, 1.0, _world))
+	assert_eq(_world.spots_at("landing").size(), 16, "somebody may still go there")
+
+
+func test_the_ground_there_never_changes() -> void:
+	var cell: int = _world.ground.cell_of(_wreck.position)
+	var before: int = _world.ground.heights[cell]
+	_take_the_ship_apart()
+	assert_eq(_world.ground.heights[cell], before)
+
+
+func test_a_world_whose_ship_went_before_gets_its_beach_back() -> void:
+	_take_the_ship_apart()
+	_world.remove_place(_world.entities["landing"])
+	assert_eq(NewWorld.add_new_places(_world), "")
+	assert_eq(_world.entities["landing"].position, _wreck.position)
+	assert_eq(_world.entities["landing"].room(), _wreck.radius)
 
 
 func test_nobody_moves_back_into_the_wreck() -> void:
