@@ -48,7 +48,10 @@ const GROUPS := [
 ## How far from the well they can be, in metres. The well needs room itself.
 const NEAREST := 4.6
 const FARTHEST := 11.0
-const TRIES := 60
+const TRIES := 240
+## In a big village some find no gap. Then small ones come again, until there are so many things.
+const AGAIN: Array[int] = [1, 5, 2, 5, 1]
+const ENOUGH := 14
 ## Half as wide as people need on their way.
 const WAY := 0.6
 ## Things of two groups keep this far from each other, so that one can walk around them.
@@ -62,9 +65,13 @@ const APART := 1.2
 static func lay_out(world: String, ways: Array[Vector2], is_free: Callable) -> Array:
 	var found := []
 	var taken := []  # [place, room] of every thing
-	for number in GROUPS.size():
+	var numbers: Array = range(GROUPS.size()) + AGAIN
+	for turn_number in numbers.size():
+		var number: int = numbers[turn_number]
+		if turn_number >= GROUPS.size() and taken.size() >= ENOUGH:
+			break
 		var random := RandomNumberGenerator.new()
-		random.seed = ("square %s %d" % [world, number]).hash()
+		random.seed = ("square %s %d" % [world, turn_number]).hash()
 		var best := []
 		for i in TRIES:
 			# Closer first, because there one sees it best.

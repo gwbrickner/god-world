@@ -96,6 +96,7 @@ var _library := ModelLibrary.new()
 var _ground: MeshInstance3D
 var _square: Node3D  # what stands around the well
 var _square_layout := []
+var _square_for := []  # the houses and ways it was laid out for
 var _land: ImageTexture  # the heights, for the shaders
 var _alive: Alive
 var _drawn_places := {}  # place id -> its entry in world_static
@@ -740,36 +741,41 @@ func _yard_things() -> Dictionary:
 ## so what counts are the ways from the well to every door. Returns what it takes.
 func _furnish_square(built: Array[Rect2], walls: Array) -> Array[Rect2]:
 	var well := place_shapes.get(Viewpoint.WELL) as PlacedModel
-	var layout := []
-	if well != null and _library.people() != null:  # the models are there
-		var middle := Vector2(well.position.x, well.position.z)
-		var ways: Array[Vector2] = []
-		for id in place_shapes:
-			var shape := place_shapes[id]
-			if shape != well:
-				var door: Node3D = (shape as PlacedModel).door() if shape is PlacedModel else null
-				var to := shape.transform * door.position if door != null else shape.position
-				ways.append(Vector2(to.x, to.z) - middle)
+	if well == null or _library.people() == null:  # the models aren't there
+		return []
+	var middle := Vector2(well.position.x, well.position.z)
+	var ways: Array[Vector2] = []
+	for id in place_shapes:
+		if place_shapes[id] != well:
+			ways.append(_door_of(place_shapes[id]) - middle)
+	var now := [_model.world_id, middle, ways, built, walls]
+	if now != _square_for:  # looking for gaps takes a while
+		_square_for = now
 		var is_free := func(room: Rect2) -> bool:
 			var there := Rect2(room.position + middle, room.size)
 			return (
 				not (walls + built).any(func(it: Rect2) -> bool: return it.intersects(there))
 				and there.get_center().length() < _model.island_radius - SHORE_ROOM
 			)
-		layout = Square.lay_out(_model.world_id, ways, is_free)
-	if layout != _square_layout:
-		_square_layout = layout
+		_square_layout = Square.lay_out(_model.world_id, ways, is_free)
 		if _square != null:
 			_square.queue_free()
-		_square = Square.build(layout, _library.model_set())
-		_square.position = well.position if well != null else Vector3.ZERO
+		_square = Square.build(_square_layout, _library.model_set())
+		_square.position = well.position
 		add_child(_square)
 	var taken: Array[Rect2] = []
-	for one: Array in layout:
+	for one: Array in _square_layout:
 		for thing: int in one[3]:
-			var at := Square.spot_of(one, thing) + Vector2(well.position.x, well.position.z)
+			var at := Square.spot_of(one, thing) + middle
 			taken.append(Rect2(at, Vector2.ZERO).grow(Square.room_of(one[0], thing)))
 	return taken
+
+
+## Where people go in, or the middle of what has no door.
+static func _door_of(shape: Node3D) -> Vector2:
+	var door: Node3D = (shape as PlacedModel).door() if shape is PlacedModel else null
+	var at := shape.transform * door.position if door != null else shape.position
+	return Vector2(at.x, at.z)
 
 
 ## `busy` and `walls` are taken already. Returns what the yards take on top of that.
