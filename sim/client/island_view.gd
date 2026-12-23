@@ -19,6 +19,7 @@ const PlacedModel := preload("res://client/placed_model.gd")
 const Plants := preload("res://client/plants.gd")
 const PowerAim := preload("res://client/power_aim.gd")
 const SiteWorks := preload("res://client/site_works.gd")
+const Viewpoint := preload("res://client/viewpoint.gd")
 const Yard := preload("res://client/yard.gd")
 const ViewModel := preload("res://client/view_model.gd")
 
@@ -76,6 +77,8 @@ var bodies: Dictionary[String, Node3D]:
 var aim := PowerAim.new()
 var gifts := Gifts.new()
 
+var viewpoint: Viewpoint
+
 var _god_looks := GodLooks.new()
 
 var _crowd: Crowd
@@ -115,6 +118,9 @@ func _init(model: ViewModel) -> void:
 
 
 func _ready() -> void:
+	_camera.ground = _model.hills.height_at
+	_camera.under = _under
+	viewpoint = Viewpoint.new(_camera, _model, _high_boxes, _all_trees, _plants.trees_at)
 	for node: Node in [aim, gifts, _god_looks, _daylight, _plants, _camera, _crowd, _alive]:
 		add_child(node)
 
@@ -151,10 +157,10 @@ func _process(delta: float) -> void:
 	gifts.show_gifts(_model, _library)
 	_god_looks.show_all(_model, _shape_of, box_of)
 	_plant()
+	viewpoint.arrive()
+	_camera.stay_inside()
 	_plants.follow(_camera.position)
 	fit_shadows(_daylight.sun(), _camera.position.y)
-	var under_camera := _model.hills.height_at(_camera.position.x, _camera.position.z)
-	_camera.position.y = maxf(_camera.position.y, under_camera + FlyCamera.MIN_HEIGHT)
 	_crowd.draw(delta, _camera, place_shapes.merged(project_shapes), _model.graves)
 	_alive.puddles = _daylight.puddles
 	_alive.go(delta, _model, _daylight.look, _crowd.seen_at(), _crowd.sizes())
@@ -163,6 +169,37 @@ func _process(delta: float) -> void:
 		var mouse := Vector2.INF if is_on_panel else get_viewport().get_mouse_position()
 		show_names(mouse)
 		gifts.show_names(mouse, _camera)
+
+
+func _high_boxes() -> Array[AABB]:
+	var found: Array[AABB] = []
+	for shape: Node3D in place_shapes.values() + project_shapes.values():
+		if shape is not Forest and box_of(shape).size.y > HIDES_FROM:
+			found.append(box_of(shape))
+	return found
+
+
+func _all_trees() -> Array:
+	var found: Array = _plants.trees_at()
+	for shape: Node3D in place_shapes.values():
+		if shape is Forest:
+			found.append_array((shape as Forest).trees().values())
+	return found
+
+
+## What's under a point on the screen, for the wheel: a building, the ground, or Vector3.INF.
+func _under(screen_position: Vector2) -> Vector3:
+	var from := _camera.project_ray_origin(screen_position)
+	var way := _camera.project_ray_normal(screen_position)
+	var place := place_at(screen_position)
+	var ground := _ground_on(from, way)
+	if not place.is_empty():
+		var hit: Vector3 = (
+			box_of(place_shapes.get(place, project_shapes.get(place))).intersects_ray(from, way)
+		)
+		if not ground.is_finite() or from.distance_to(hit) < from.distance_to(ground):
+			return hit
+	return ground
 
 
 ## Close by, shadows have to reach people's feet, so they're drawn for a small part of the
@@ -239,6 +276,13 @@ func place_at(screen_position: Vector2) -> String:
 func ground_at(screen_position: Vector2) -> Vector3:
 	var from := _camera.project_ray_origin(screen_position)
 	var way := _camera.project_ray_normal(screen_position)
+	var at := _ground_on(from, way)
+	var is_seen := at.is_finite() and _is_free_ground(at) and not _is_behind_a_house(from, way, at)
+	return at if is_seen else Vector3.INF
+
+
+## Where a line meets the ground, or Vector3.INF.
+func _ground_on(from: Vector3, way: Vector3) -> Vector3:
 	var at := from
 	for i in int(POINTS_TO / POINTS_STEP):
 		var next := at + way * POINTS_STEP
@@ -249,8 +293,7 @@ func ground_at(screen_position: Vector2) -> Vector3:
 					next = half
 				else:
 					at = half
-			var is_seen := _is_free_ground(at) and not _is_behind_a_house(from, way, at)
-			return at if is_seen else Vector3.INF
+			return at
 		at = next
 	return Vector3.INF
 
