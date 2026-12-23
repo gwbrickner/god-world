@@ -157,6 +157,9 @@ const FILES: Array[String] = [
 	"res://sheet_ages.json",
 	"res://sheet_people.json",
 	"res://sheet_places.json",
+	"res://sheet_worn_well.json",
+	"res://sheet_cloak.json",
+	"res://sheet_town.json",
 	"res://sheet_animals.json",
 	"res://sheet_animal_moves.json",
 	"res://sheet_scaffold.json",
@@ -299,6 +302,19 @@ func _show_tile(tile: Array) -> void:
 			elif thing.has("effect"):
 				_show_effect(thing, spot)
 				continue
+			elif thing.has("garland"):
+				crowd = false
+				model = _models.place(_stage, thing["garland"][0], spot, thing["turn"])
+				WeddingFlags.garland(_models, model, thing["garland"][1])
+			elif thing.has("worn_well"):
+				model = _models.place(_stage, "well", spot, thing["turn"])
+				var worn := WornWell.new(_models, model)
+				model.add_child(worn)
+				worn.show_years(thing["worn_well"][0])
+				var signs := range(int(thing["worn_well"][1]))
+				worn.show_signs(
+					signs.map(func(i: int) -> String: return "wedding" if i % 5 == 3 else "birth")
+				)
 			elif thing.has("banner"):
 				model = BigDays.banner(_models, _stage, thing["banner"], spot)
 			elif thing.has("animal"):

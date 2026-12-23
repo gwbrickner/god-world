@@ -91,7 +91,7 @@ func use_library(library: ModelLibrary) -> void:
 	_library = library
 	water = Water.new(library.materials().palette)
 	_sea.material_override = water.sea()
-	inland.use_library(library)
+	inland.use_library(library, water)
 	for node: Node in _nodes + _rings + flocks:
 		node.queue_free()
 	_nodes.clear()
@@ -202,6 +202,7 @@ func go(
 	var out := SmallLife.who(season, model.hour() * 60.0, weather, is_fast)
 	life.show(out, delta)
 	inland.go(delta, model)
+	inland.wade(people, sizes)
 	_wait -= delta
 	if _wait <= 0.0:
 		_wait = EVERY

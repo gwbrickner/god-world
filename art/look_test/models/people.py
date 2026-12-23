@@ -597,21 +597,29 @@ def haircuts(person: kit.Building, styles: tuple) -> None:
             person.add(kit.tube(line, [0.018, 0.019, 0.006], 6), paint, tone=0.8)
 
 
-def mantle(person: kit.Building, paint: str, wide: float, hem, tufts=None, sides: int = 32) -> None:
+def mantle_radius(wide: float, angle: float, z: float) -> float:
+    behind = max(math.sin(angle), 0.0)
+    # Wider where the shoulders are, so they stay inside when an arm goes up.
+    side = math.cos(angle) ** 2 * kit.smoothstep(0.705, 0.645, z) * (1.0 - 0.6 * kit.smoothstep(0.58, 0.48, z))
+    wide_here = (wide - 0.030 * behind) * kit.smoothstep(0.70, 0.50, z) + 0.088 * side
+    # And over whatever hangs down in front.
+    wide_here += 0.026 * max(-math.sin(angle), 0.0) * kit.smoothstep(0.700, 0.640, z)
+    return 0.110 + wide_here + 0.05 * kit.smoothstep(0.48, 0.24, z)
+
+
+# How far down each row of a mantle's points is, close by.
+ROWS = (0.0, 0.16, 0.36, 0.56, 0.78, 1.0)
+
+
+def mantle(person: kit.Building, paint: str, wide: float, hem, tufts=None, sides: int = 32, rows: tuple = ROWS) -> None:
     """Something round the shoulders that opens downward. `hem` says how far down it goes at
     each angle, and `tufts` how much its surface goes in and out. Inside it's folded back up."""
 
     def radius(angle: float, z: float) -> float:
-        behind = max(math.sin(angle), 0.0)
-        # Wider where the shoulders are, so they stay inside when an arm goes up.
-        side = math.cos(angle) ** 2 * kit.smoothstep(0.705, 0.645, z) * (1.0 - 0.6 * kit.smoothstep(0.58, 0.48, z))
-        wide_here = (wide - 0.030 * behind) * kit.smoothstep(0.70, 0.50, z) + 0.088 * side
-        # And over whatever hangs down in front.
-        wide_here += 0.026 * max(-math.sin(angle), 0.0) * kit.smoothstep(0.700, 0.640, z)
-        return 0.110 + wide_here + 0.05 * kit.smoothstep(0.48, 0.24, z)
+        return mantle_radius(wide, angle, z)
 
     for lods, count, shares in (
-        ((0,), sides, (0.0, 0.16, 0.36, 0.56, 0.78, 1.0)),
+        ((0,), sides, rows),
         ((1,), 14, (0.0, 0.35, 0.70, 1.0)),
     ):
         part = bmesh.new()
@@ -713,6 +721,71 @@ def weather_clothes(person: kit.Building) -> None:
             out = 1.0 + 0.09 * wool(i, 1)
             vert.co = Vector((vert.co.x * out, vert.co.y * out, vert.co.z))
         person.add(ring, "path", put(side * 0.082, 0, 0))
+
+
+# Where the patches are on the cloak, in the order they're sewn on: the angle round the body, how
+# high, how big, and how crooked. Two behind, one on each side in front.
+PATCHES = ((70, 0.375, 0.076, 9), (128, 0.500, 0.068, -13), (-50, 0.548, 0.052, 7), (104, 0.275, 0.066, -6))
+CLOAK_WIDE = 0.158
+
+
+def cloak(person: kit.Building) -> None:
+    """Handed down from parent to child: heavy brown wool with a sheepskin collar, longer behind
+    than a cape and open in front. Whoever gets it sews on a patch in their family's colour."""
+    person.part("cloak")
+    person.bone = hanging
+
+    def hem(angle: float) -> float:
+        behind = max(math.sin(angle), 0.0)
+        front = kit.smoothstep(0.88, 1.0, -math.sin(angle))
+        return 0.470 - 0.265 * kit.smoothstep(0.05, 0.60, behind) + 0.135 * front + 0.007 * math.sin(angle * 7)
+
+    mantle(person, "timber", CLOAK_WIDE, hem, None, 20, (0.0, 0.20, 0.45, 0.72, 1.0))
+    person.bone = "spine"
+    collar = hoop(0.128, 0.672, 0.044, 0.80, 0.10, 9, 4)
+    person.add(collar, "path", put(0, 0.008, 0), lods=(0,))
+    person.add(kit.blob(0.033, 1.0, 0.0, 0), "lamplight", Matrix.Translation((0.0, -0.186, 0.622)))
+
+    def on_it(angle: float, z: float, out: float) -> Vector:
+        r = mantle_radius(CLOAK_WIDE, angle, z) + out
+        return Vector((r * math.cos(angle), r * math.sin(angle) * FLAT, z))
+
+    for i, (middle, high, size, crooked) in enumerate(PATCHES):
+        person.part(f"patch_{i + 1}")
+        person.bone = hanging
+        around = math.radians(middle)
+        turn = math.radians(crooked)
+        far = mantle_radius(CLOAK_WIDE, around, high)
+
+        def at(x: float, y: float, out: float, around=around, turn=turn, far=far, high=high) -> Vector:
+            along = x * math.cos(turn) - y * math.sin(turn)
+            up = x * math.sin(turn) + y * math.cos(turn)
+            return on_it(around + along / far, high + up, out)
+
+        # Far away they're too small to see.
+        piece = bmesh.new()
+        rows = []
+        for a in (-1, 0, 1):
+            # The edges are turned in, and lie a little lower than the middle.
+            rows.append([piece.verts.new(at(a * size, b * size, 0.006 if a or b else 0.014)) for b in (-1, 0, 1)])
+        for a, b in zip(rows, rows[1:], strict=False):
+            for k in range(2):
+                piece.faces.new((a[k], b[k], b[k + 1], a[k + 1]))
+        person.add(piece, "own_accent", tone=0.6, closed=False, lods=(0, 1))
+        # Big stitches over the edge, flat.
+        sewn = bmesh.new()
+        for side in range(4):
+            for k in (-0.62, 0.0, 0.62):
+                rows = []
+                for much, out in ((0.72, 0.017), (1.15, 0.007)):
+                    pair = []
+                    for off in (-0.075, 0.075):
+                        x, y = ((k + off, much), (much, k - off), (k - off, -much), (-much, k + off))[side]
+                        pair.append(sewn.verts.new(at(x * size, y * size, out)))
+                    rows.append(pair)
+                for a, b in zip(rows, rows[1:], strict=False):
+                    sewn.faces.new((a[0], a[1], b[1], b[0]))
+        person.add(sewn, "path-light", closed=False, lods=(0,))
 
 
 def flat_band(points: list, wide: float, thick: float) -> bmesh.types.BMesh:
@@ -1236,6 +1309,7 @@ def from_afar(person: kit.Building, parts: list) -> None:
         ],
         "cape": [([(0.255, 0.44), (0.12, 0.70)], "own_accent", "spine")],
         "fur": [([(0.265, 0.50), (0.13, 0.70)], "path", "spine")],
+        "cloak": [([(0.285, 0.36), (0.14, 0.70)], "timber", hanging)],
         "brim_hat": [([(0.30, 0.92), (0.215, 0.98), (0.07, 1.10)], "green-dark", "neck")],
         "scholar_cap": [([(0.225, 0.95), (0.27, 1.00), (0.10, 1.08)], "own_top-dark", "neck")],
         "linen_cap": [([(0.235, 0.89), (0.23, 1.01), (0.09, 1.10)], "snow", "neck")],
@@ -1325,6 +1399,8 @@ OWN_BUDGETS = {
     "hair_fringe": (270, 110, 30),
     "cape": (560, 120, 40),
     "fur": (500, 110, 40),
+    "cloak": (370, 90, 40),
+    **{f"patch_{i + 1}": (36, 12, 0) for i in range(4)},
     "fur_hat": (500, 120, 48),
     "scarf": (400, 70, 20),
     "mittens": (240, 56, 20),
@@ -1384,6 +1460,8 @@ def person(folder: str, size: str) -> None:
     garments(who)
     overclothes(who)
     weather_clothes(who)
+    if not small:  # it goes to children who are grown
+        cloak(who)
     haircuts(who, has(HAIR))
     hats(who, has(HATS))
     tools(who, has(TOOLS))

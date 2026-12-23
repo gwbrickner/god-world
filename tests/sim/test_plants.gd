@@ -101,6 +101,21 @@ func test_nothing_grows_where_people_build() -> void:
 	assert_eq(_plants(kinds).size(), all, "and it all comes back")
 
 
+func test_nothing_grows_through_the_earth_of_an_open_grave() -> void:
+	_show([])
+	var room := Rect2(8.6, -20.8, 0.8, 1.6)
+	var kinds := ["grass", "grass_02", "daisies", "bush", "tall_grass", "clover"]
+	var grave := {"id": "g", "name": "G", "age": 60, "cause": "hunger", "x": 9.0, "z": -20.0}
+	_model.apply("graves", {"graves": [grave]}, 1)
+	_snapshot({"funeral": {"villager_id": "g", "until_tick": 99}})
+	assert_eq(_view.grave_shapes.size(), 0, "no stone yet")
+	assert_false(_view._plants.is_free(Vector2(9.0, -20.0)))
+	assert_eq(_within(room, _plants(kinds)), 0)
+	_snapshot()
+	assert_eq(_view.grave_shapes.size(), 1)
+	assert_eq(_within(room, _plants(kinds)), 0, "nor afterwards")
+
+
 func test_paths_and_the_beach_stay_bare() -> void:
 	_show([])
 	var trodden := []

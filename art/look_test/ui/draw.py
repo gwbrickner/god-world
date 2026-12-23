@@ -750,6 +750,79 @@ def rule() -> str:
     return ends + f'<path d="M6 6H58" stroke="{C["ink"]}" stroke-width="2"/>'
 
 
+def blossom(x: float, y: float, size: float) -> str:
+    """Five round petals, like on a cherry tree."""
+    petal = shape("M0 -4C-13 -10 -12 -27 -3 -28L0 -25L3 -28C12 -27 13 -10 0 -4Z", "blossom")
+    petals = "".join(f'<g transform="rotate({i * 72})">{petal}</g>' for i in range(5))
+    middle = shape(disc(0, 0, 6), "lamplight")
+    return f'<g transform="translate({x:g} {y:g}) scale({size:g})">{petals}{middle}</g>'
+
+
+def berries(x: float, y: float, r: float = 6) -> str:
+    drawn = ""
+    for dx, dy in ((-0.9, 0.3), (0.9, 0.1), (0.0, 1.5)):
+        at = (x + dx * r, y + dy * r)
+        shine = flat(disc(at[0] - r * 0.3, at[1] - r * 0.3, r * 0.25), "clothes_warm-light")
+        drawn += shape(disc(*at, r), "clothes_warm", shine)
+    return drawn
+
+
+def twig(x: float, y: float, turn: float, size: float) -> str:
+    """A piece of a fir's branch, that grows from a point."""
+    needles = "".join(f"M0 {-y}L{side * (15 - y * 0.2):.1f} {-y - 9}" for y in range(4, 44, 6) for side in (-1, 1))
+    thick = f'<path d="{needles}M0 0V-52" stroke="{C["ink"]}" stroke-width="8"/>'
+    green = f'<path d="{needles}M0 -40V-52" stroke="{C["leaf"]}" stroke-width="4.5"/>'
+    wood = f'<path d="M0 0V-42" stroke="{C["timber"]}" stroke-width="3"/>'
+    return f'<g transform="translate({x:g} {y:g}) rotate({turn:g}) scale({size:g})">{thick}{green}{wood}</g>'
+
+
+# The photo's corner in the drawing below. The photo is to the right of it and under it.
+PHOTO_CORNER = 76
+
+
+def photo_corner(season: str) -> str:
+    """What grows round the upper left corner of a photo. Mirrored it fits the others."""
+    c = PHOTO_CORNER
+    along = [(c + 28, 62, 1), (c + 66, 72, -1), (c + 104, 60, 1), (c + 138, 70, -1)]
+    drawn = ""
+    for upright in (False, True):
+        way = f"M{c - 6} {c - 6}C{c + 30} {c - 26} {c + 58} {c + 8} {c + 92} {c - 10}"
+        way += f"S{c + 140} {c - 14} {c + 158} {c - 6}"
+        arm = band(way, "timber" if season == "winter" else "leaf-dark", 3)
+        for i, (x, y, side) in enumerate(along):
+            size = 1.0 - i * 0.12
+            if season == "winter":
+                arm += twig(x - 14, y + 4, 90 - side * 32, size * 0.95)
+            else:
+                paint = ("autumn", "lamplight")[i % 2] if season == "autumn" else ("leaf", "grass")[i % 2]
+                arm += leaf(x - 8, y + 4, 90 - side * 48, size * 0.95, paint)
+            if season == "spring" and i in (1, 3):
+                arm += blossom(x + 8, y - 6 * side, 0.52)
+            if season in ("autumn", "winter") and i in (1, 3):
+                arm += berries(x - 10, y + 2, 5.5)
+            if season == "summer" and i == 2:
+                arm += moved(x - 16, y - 22, 0.62, sunflower())
+        drawn += f'<g transform="matrix(0 1 1 0 0 0)">{arm}</g>' if upright else arm
+    if season == "spring":
+        drawn += blossom(c - 22, c + 6, 0.8) + blossom(c + 8, c - 22, 0.7) + blossom(c - 6, c - 4, 1.15)
+    elif season == "summer":
+        drawn += moved(c - 58, c - 58, 1.65, sunflower())
+    elif season == "autumn":
+        drawn += moved(c - 58, c - 32, 1.0, turned(-60, maple())) + moved(c - 40, c - 58, 1.25, turned(24, maple()))
+    else:
+        for turn in (-45, -88, -2, 135):
+            drawn += twig(c - 6, c - 6, turn, 0.95)
+        drawn += berries(c - 6, c - 10, 9)
+    return drawn
+
+
+def photo_seal() -> str:
+    """The seal on two ends of ribbon, for the lower right corner of a photo."""
+    tails = shape("M66 84L40 168L58 160L70 174L92 90Z", "clothes_warm-dark")
+    tails += shape("M78 88L92 176L106 164L122 170L104 84Z", "clothes_warm")
+    return tails + moved(10, 0, 1.5, seal())
+
+
 def other() -> str:
     """For whatever has no icon of its own yet: a plain sack."""
     bag = "M24 22C10 32 6 46 12 54C18 59 46 59 52 54C58 46 54 32 40 22Z"
@@ -805,7 +878,10 @@ PARTS = {
     "pin": (pin, (30, 30)),
     "ring": (ring, (160, 164)),
     "behind": (behind, (128, 128)),
+    "photo_seal": (photo_seal, (164, 180)),
 }
+for season in ("spring", "summer", "autumn", "winter"):
+    PARTS[f"photo_{season}"] = (lambda season=season: photo_corner(season), (244, 244))
 
 
 def picture(drawn: str, wide: int, high: int) -> str:

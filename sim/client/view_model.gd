@@ -17,6 +17,8 @@ const MAX_SLIDE_SECONDS := 15.0
 ## The first one may have been on its way when the request was sent.
 const MAX_REQUEST_SNAPSHOTS := 2
 
+const LANDING := "landing"
+
 ## The sim calls messages like this that come out of a talk.
 const FROM_CHAT := "chat-"
 
@@ -52,6 +54,9 @@ class Villager:
 	var trade := ""  # their job's id
 	var health := ""  # what's wrong with them, or "" while they're well
 	var punished := 0  # the highest step of the ladder used on them (#330)
+	var beside := {}  # who matters most to them of those near: {id, how}, or {} (#532)
+	var mourns := false
+	var feels := ""  # `trust` or `fear` of the god, when it's a lot
 	var is_inside := false
 	var looks := {}  # as in world_static
 
@@ -69,11 +74,18 @@ class Villager:
 var time_text := ""
 var world_id := ""  # the same world has the same plants
 var island_radius := 0.0
-var places: Array = []  # as in world_static
+var places: Array = []  # as in world_static, without the landings
+## Where a ship once lay. Nothing stands there and nobody can do anything with it, but the beach is
+## still the same (#593).
+var landings: Array = []
 var powers: Array = []  # what the god can do, as in world_static. Older sims have none.
 var blessed := {}  # ids of fields and building sites that are blessed right now -> true
 var dreaming: Array = []  # who dreams what the god sent them right now
 var has_omen := false
+## As in a snapshot, or {} on any other day.
+var lantern_boats := {}
+var wedding := {}
+var funeral := {}
 var gifts: Array = []  # of his that still lie about, as in a snapshot
 var visit := 0  # goes up with every welcome
 var stores := {}  # place id -> item -> count, as in a snapshot
@@ -393,7 +405,9 @@ func _apply_command_status(body: Dictionary) -> void:
 
 func _apply_static(body: Dictionary) -> void:
 	island_radius = body["island_radius"]
-	places = body["places"]
+	var is_landing := func(place: Dictionary) -> bool: return place.get("looks_like", "") == LANDING
+	landings = body["places"].filter(is_landing)
+	places = body["places"].filter(func(place: Dictionary) -> bool: return place not in landings)
 	powers = body.get("powers", [])
 	era = body.get("era", {}).get("id", "")
 	_who.clear()
@@ -429,6 +443,9 @@ func _apply_snapshot(body: Dictionary, message_tick: int) -> void:
 		villager.health = _word(entry, "health")
 		villager.punished = int(entry.get("punished", 0))
 		villager.is_inside = entry.get("inside", false)
+		villager.beside = entry.get("beside", {})
+		villager.mourns = entry.get("mourns", false)
+		villager.feels = _word(entry, "feels")
 		villager.needs = entry["needs"]
 	for id: String in villagers.keys():
 		if id not in present:
@@ -439,6 +456,9 @@ func _apply_snapshot(body: Dictionary, message_tick: int) -> void:
 	gifts = body.get("gifts", [])
 	dreaming = body.get("dreaming", [])
 	has_omen = "omen" in body
+	lantern_boats = body.get("lantern_boats", {})
+	wedding = body.get("wedding", {})
+	funeral = body.get("funeral", {})
 	blessed = {}
 	for site: Dictionary in projects:
 		if site.get("blessed", false):

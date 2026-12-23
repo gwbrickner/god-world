@@ -119,6 +119,11 @@
         "crate_02"
       ]
     },
+    "door_garland": {
+      "files": [
+        "door_garland"
+      ]
+    },
     "drying_rack": {
       "files": [
         "drying_rack"
@@ -212,6 +217,11 @@
         "bush"
       ],
       "amount": 600
+    },
+    "fresh_grave": {
+      "files": [
+        "fresh_grave"
+      ]
     },
     "garland": {
       "files": [
@@ -544,6 +554,11 @@
         "well"
       ]
     },
+    "well_marks": {
+      "files": [
+        "well_marks"
+      ]
+    },
     "wood": {
       "files": [
         "wood"
@@ -571,6 +586,11 @@
         "foundation",
         "walls",
         "roof"
+      ]
+    },
+    "wreath": {
+      "files": [
+        "wreath"
       ]
     },
     "wreck": {
@@ -616,6 +636,26 @@
     "print_shop": {
       "files": [
         "print_shop"
+      ],
+      "stages": [
+        "foundation",
+        "walls",
+        "roof"
+      ]
+    },
+    "school": {
+      "files": [
+        "school"
+      ],
+      "stages": [
+        "foundation",
+        "walls",
+        "roof"
+      ]
+    },
+    "market_hall": {
+      "files": [
+        "market_hall"
       ],
       "stages": [
         "foundation",

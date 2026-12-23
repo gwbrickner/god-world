@@ -2,6 +2,8 @@ extends Node3D
 ## Everybody on the island: who they are, where they are between two snapshots, what they turn
 ## to and who they're with. Each one is a Person, or a capsule while the kit isn't there.
 
+const Blankets := preload("res://client/blankets.gd")
+const Company := preload("res://client/company.gd")
 const Gate := preload("res://client/gate.gd")
 const Looks := preload("res://client/looks.gd")
 const ModelLibrary := preload("res://client/model_library.gd")
@@ -41,7 +43,11 @@ const GETS_WET: Array[String] = ["rain", "storm"]
 const SIZES := {"small_child": 0.6, "child": 0.78}
 const NAME := "name"
 const TALK := "talk"
+const SLEEP := "sleep"
 const MOURN := "mourn"
+## So many minutes before a wedding the couple and the guests set off.
+const SETS_OFF := 15
+const BIG_DAYS: Array[String] = ["watch_boats", "celebrate"]
 const PROPOSE := "propose"
 
 
@@ -73,6 +79,9 @@ class Pose:
 	var company := ""  # who they're with, or ""
 	var looks_again_in := 0.0  # seconds until they look for company
 	var pair: Pair  # what they do together with somebody, or null
+	var beside := []  # where they stand with somebody, and which way they look, or []
+	var reaction := ""  # to something he did near, in so many seconds
+	var reacts_in := 0.0
 	var tried := ""  # the gesture for two that's been dealt with
 	var is_still_for := STOPS_AFTER
 
@@ -85,6 +94,10 @@ var bodies: Dictionary[String, Node3D] = {}
 var _model: ViewModel
 var _library: ModelLibrary
 var _workplaces := Workplaces.new()
+## Their places on a big day, by villager id: at the shore, on a bench, under the arch.
+var _big_day: Dictionary[String, Workplaces.Stand] = {}
+var _blankets := Blankets.new()
+var _in_wreck := {}  # villager id -> where they are in it
 var _poses: Dictionary[String, Pose] = {}
 var _drawn_snapshot := 0
 var _drawn_static := 0
@@ -111,12 +124,20 @@ func draw(delta: float, camera: Camera3D, shapes: Dictionary, graves: Array) -> 
 		_drawn_static = _model.static_version
 		_meet_everyone()
 		_send_to_work(shapes, graves)
+		_stand_together()
 	for id in bodies:
 		_move(id, delta)
 	for id in bodies:
 		_find_a_pair(id)
 	for id in bodies:
 		_act(id, delta, camera)
+
+
+## Where people have their places on a big day: villager id -> Workplaces.Stand. They count while
+## those people do what the day is for.
+func gather_at(places: Dictionary) -> void:
+	_big_day.assign(places)
+	_drawn_snapshot = 0  # they go there at once
 
 
 ## Where everybody is who can be seen, by villager id.
@@ -161,7 +182,8 @@ func _meet_everyone() -> void:
 			add_child(bodies[id])
 		var person := bodies[id] as Person
 		if person != null:
-			person.dress(_model.date()["season"], _model.weather.get("kind", ""))
+			var marries: bool = id in _model.wedding.get("villager_ids", [])
+			person.dress(_model.date()["season"], _model.weather.get("kind", ""), marries)
 		if id not in _poses:
 			_poses[id] = Pose.new()
 		_go_on(_poses[id], villager)
@@ -187,13 +209,20 @@ func _send_to_work(shapes: Dictionary, graves: Array) -> void:
 	var places := {}
 	for place: Dictionary in _model.places + _model.projects:
 		places[place["id"]] = place
+	_in_wreck = _blankets.places(_model, shapes)
 	for id in _model.villagers:
 		var villager := _model.villagers[id]
 		var person := bodies[id] as Person
 		var pose := _poses[id]
 		pose.stand = null
 		var away := -1.0 if person == null else person.away(villager.doing)
-		if away < 0.0 or villager.is_inside:
+		if id in _in_wreck:
+			_workplaces.leave(id)
+			pose.stand = _in_wreck[id]
+		elif person != null and villager.doing in BIG_DAYS and id in _big_day:
+			_workplaces.leave(id)
+			pose.stand = _big_day[id]
+		elif away < 0.0 or villager.is_inside:
 			_workplaces.leave(id)
 		elif villager.doing == MOURN:
 			_workplaces.leave(id)
@@ -203,8 +232,40 @@ func _send_to_work(shapes: Dictionary, graves: Array) -> void:
 			pose.stand = _workplaces.stand_at(id, villager.to, place, shapes[villager.place], away)
 
 
+## Friends step closer, and rivals apart. In fast time nobody has the time.
+func _stand_together() -> void:
+	var at_work := {}
+	for id in _poses:
+		_poses[id].beside = []
+		if _poses[id].stand != null:
+			at_work[id] = _poses[id].stand.at
+	if _model.is_fast():
+		return
+	var places := Company.places(_model, bodies, at_work)
+	for id: String in places:
+		_poses[id].beside = places[id]
+
+
+## He did something there. Whoever trusts him a lot looks up and smiles, and whoever fears him
+## ducks, one a little after the other.
+func react_to(spot: Vector3) -> void:
+	for id in bodies:
+		var pose := _poses[id]
+		var word: String = Company.REACTIONS.get(_model.villagers[id].feels, "")
+		if not word.is_empty() and pose.feet.distance_to(spot) < Company.NOTICES:
+			pose.reaction = word
+			pose.reacts_in = randf() * Company.NOTICES_AFTER
+
+
+## Whoever mourns alone steps close. At a funeral the sim gives everybody a place of their own
+## around the grave, and they only turn to it.
 func _at_a_grave(from: Vector2, graves: Array, away: float) -> Workplaces.Stand:
 	var closest := Vector2.INF
+	if not _model.funeral.is_empty():
+		away = INF
+		graves = graves.filter(
+			func(grave: Dictionary) -> bool: return grave["id"] == _model.funeral["villager_id"]
+		)
 	for grave: Dictionary in graves:
 		var at := Vector2(grave["x"], grave["z"])
 		if from.distance_to(at) < minf(from.distance_to(closest), Workplaces.GRAVE_NEAR):
@@ -255,7 +316,7 @@ func _move(id: String, delta: float) -> void:
 	elif trail.next() == pose.strayed_from and trail.at != trail.next():
 		villager.strays = true
 	# Whoever goes inside is seen until they get there.
-	villager.is_drawn = not villager.is_inside or not trail.is_there()
+	villager.is_drawn = not villager.is_inside or not trail.is_there() or id in _in_wreck
 	bodies[id].visible = villager.is_drawn
 	pose.feet = _model.drawn_at(id)
 	var is_person := bodies[id] is Person
@@ -271,6 +332,8 @@ func _goal_of(id: String) -> Vector2:
 		return Vector2(place.x, place.z)
 	if pose.trail.is_there() and pose.stand != null:
 		return pose.stand.at
+	if pose.trail.is_there() and not pose.beside.is_empty():
+		return pose.beside[0]
 	return pose.trail.last
 
 
@@ -326,6 +389,7 @@ func _step_speed(id: String, top: float, pose: Pose) -> float:
 	if person == null:
 		return OWN_PACE
 	var villager := _model.villagers[id]
+	person.has_empty_hands = _comes_with_empty_hands(id)
 	var most := person.set_gait(villager.doing, pose.trail.carrying(), false)
 	return most if length > FAR_STEPS else most / Person.Moves.FASTEST
 
@@ -342,6 +406,7 @@ func _top_speed(id: String) -> float:
 		or person.who["size"] in CHILDREN
 		or _model.weather.get("kind", "") in GETS_WET
 	)
+	person.has_empty_hands = _comes_with_empty_hands(id)
 	return person.set_gait(villager.doing, pose.trail.carrying(), way == RUN and is_in_a_hurry)
 
 
@@ -367,8 +432,62 @@ func _act(id: String, delta: float, camera: Camera3D) -> void:
 		person.gesture(villager.gesture)
 	_do_together(id, person, delta)
 	var is_there := pose.trail.is_there()
-	person.act(villager.doing, villager.carrying if is_there else pose.trail.carrying(), pose.speed)
-	person.advance(delta, _distance(camera, feet))
+	var doing := villager.doing
+	var seat := 0.0
+	if pose.stand != null and pose.trail.at == pose.stand.at and not pose.stand.doing.is_empty():
+		doing = pose.stand.doing
+		seat = pose.stand.seat
+	if id in _in_wreck and not _is_ready_for_bed(pose):
+		doing = ""  # nobody lies down before they're at their blanket
+	person.has_empty_hands = _comes_with_empty_hands(id)
+	var carrying := villager.carrying if is_there else pose.trail.carrying()
+	person.act(doing, carrying, pose.speed, seat)
+	var distance := _distance(camera, feet)
+	_hold_stance(villager, person, distance)
+	_react(pose, villager, person, delta)
+	person.advance(delta, distance)
+
+
+## Nobody brings their fishing rod to a funeral. The sim keeps what they have. Whoever works at
+## something meanwhile needs their tools.
+func _comes_with_empty_hands(id: String) -> bool:
+	if id in _model.lantern_boats.get("by", []):
+		return true
+	var is_big: bool = (
+		not _model.funeral.is_empty()
+		or _model.tick >= _model.wedding.get("start_tick", INF) - SETS_OFF
+	)
+	var doing := _model.villagers[id].doing
+	return is_big and (doing in Person.TRAVELS or doing in BIG_DAYS or doing in ["", MOURN])
+
+
+## Only close by, where one can see it.
+func _hold_stance(villager: ViewModel.Villager, person: Person, distance: float) -> void:
+	var stance := Company.stance(villager)
+	var other := bodies.get(stance[1]) as Person
+	if other != null:
+		var is_near := person.position.distance_to(other.position) <= Company.SEEN_WITHIN
+		other = other if other.visible and is_near else null
+	var is_seen := distance < Person.NEAR and not _model.is_fast()
+	if not is_seen or other == null and stance[0] != Company.GRIEF:
+		person.hold("")
+	else:
+		person.hold(stance[0], other)
+
+
+func _react(pose: Pose, villager: ViewModel.Villager, person: Person, delta: float) -> void:
+	if pose.reaction.is_empty():
+		return
+	pose.reacts_in -= delta
+	if pose.reacts_in <= 0.0:
+		if pose.pair == null and villager.gesture.is_empty() and villager.doing != SLEEP:
+			person.react(pose.reaction)
+		pose.reaction = ""
+
+
+func _is_ready_for_bed(pose: Pose) -> bool:
+	var is_turned := absf(angle_difference(pose.facing, pose.stand.facing)) < 0.1
+	return pose.trail.at == pose.stand.at and is_turned
 
 
 ## A new gesture for two needs somebody who stands close by. Both go to their places for it.
@@ -438,6 +557,8 @@ func _look_at_company(id: String, delta: float) -> void:
 	var villager := _model.villagers[id]
 	if pose.pair != null:
 		pose.facing = _turned(pose.facing, deg_to_rad(pose.pair.places[id][1]), delta)
+	elif not pose.beside.is_empty():
+		pose.facing = _turned(pose.facing, pose.beside[1], delta)
 	elif villager.doing == TALK:
 		pose.looks_again_in -= delta
 		if not _is_company(pose, pose.company, TALK_REACH):

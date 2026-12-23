@@ -154,10 +154,10 @@ func _blows(camera: Vector3, bodies: Dictionary) -> Array:
 			_moments.erase(id)
 	for id: String in bodies:
 		var person := bodies[id] as Person
-		if person == null or not person.visible or person.movement() not in BLOWS:
+		if person == null or not person.visible or person.word() not in BLOWS:
 			_moments.erase(id)
 			continue
-		var word := person.movement()
+		var word := person.word()
 		var now := person.moment()
 		var before: Array = _moments.get(id, [])
 		_moments[id] = [word, now]

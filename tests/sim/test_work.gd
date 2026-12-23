@@ -187,12 +187,27 @@ func test_a_talk_is_finished_before_work() -> void:
 	assert_eq(_tom.activity, "work")
 
 
+func test_what_is_expected_is_counted_again_for_every_pick() -> void:
+	var work = _world.routine.work
+	var ana: Villager = _world.entities["ana"]
+	var none: int = work._expected("wood", _tom, _world)
+	work._next_task(_tom, _world)  # forgets what it counted
+	ana.carrying["wood"] = 3
+	assert_eq(work._expected("wood", _tom, _world), none + 3, "what the others hold")
+	work._next_task(_tom, _world)
+	ana.carrying["wood"] = 5
+	assert_eq(work._expected("wood", _tom, _world), none + 5, "not what it was last time")
+	work._next_task(ana, _world)
+	assert_eq(work._expected("wood", ana, _world), none, "never their own")
+
+
 func test_the_same_on_every_tick_at_both_detail_levels_and_after_a_save() -> void:
 	var slow := {"walk_speed": 3.3}
 	var full := _new_world(slow)
 	var light := _new_world(slow)
 	light.world_id = full.world_id  # chance goes by it
 	light.set_light(true)
+	var at_first: Dictionary = full.stores.made.duplicate()
 	var store := SaveStore.new(DIR)
 	for i in 3 * DAY:
 		full.step()
@@ -219,7 +234,10 @@ func test_the_same_on_every_tick_at_both_detail_levels_and_after_a_save() -> voi
 			if not is_same:
 				fail_test("%s differs at tick %d" % [id, full.tick])
 				return
-	assert_gt(full.stores.totals(full).size(), 4)
+	# What's in the stores at one moment is chance: wood gets built away the day it comes.
+	for item: String in ["food", "wood", "stone", "clay", "fibre"]:
+		assert_gt(full.stores.made.get(item, 0), at_first.get(item, 0), "they worked for %s" % item)
+	assert_eq(full.stores.made, light.stores.made)
 
 
 static func _is_same(one: RefCounted, other: RefCounted) -> bool:

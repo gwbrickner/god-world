@@ -205,6 +205,25 @@
               "fear"
             ],
             "description": "#532: a lot of trust in the god, or a lot of fear, for how they look up when he does something near. Left out for everybody in between."
+          },
+          "cloak": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "patches"
+            ],
+            "description": "#533: only on a cold day, for whoever has a cloak that was handed down to them. Left out otherwise.",
+            "properties": {
+              "patches": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 4,
+                "items": {
+                  "$ref": "../common.schema.json#/$defs/id"
+                },
+                "description": "a family id for each generation that has had it, the oldest first and at most the last four. Each is a patch in that family's colour."
+              }
+            }
           }
         }
       }
@@ -909,7 +928,7 @@
         "z",
         "by"
       ],
-      "description": "#470, decision 0060: on the evening after a funeral, while the boats are out. All of it comes from the minutes since `since_tick`, so it looks the same on every device.",
+      "description": "#470, decision 0060: on the evening after a funeral, from when people set off for the shore until the last lantern is out. All of it comes from the minutes since `since_tick`, so it looks the same on every device.",
       "properties": {
         "villager_id": {
           "$ref": "../common.schema.json#/$defs/id",
@@ -917,7 +936,7 @@
         },
         "since_tick": {
           "$ref": "../common.schema.json#/$defs/tick",
-          "description": "when the first boat is set down"
+          "description": "when the first boat is set down. At first that's still to come: people walk to their places and wait."
         },
         "x": {
           "type": "number",

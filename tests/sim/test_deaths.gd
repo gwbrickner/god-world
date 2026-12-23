@@ -149,7 +149,9 @@ func test_what_is_left_when_someone_dies() -> void:
 	assert_eq(_world.requests.board[0]["askers"].size(), 1)
 	var one := _world.deaths.find("hanne")
 	assert_eq([one["name"], one["age"], one["cause"]], ["Hanne Fenn", 62, "old_age"])
-	assert_eq(_world.chronicle.lines_since(-1, 5)[-1], "Hanne Fenn died of old age at 62")
+	var lines: Array = _world.chronicle.lines_since(-1, 5)
+	assert_eq(lines[-2], "Hanne Fenn died of old age at 62")
+	assert_eq(lines[-1], "Oskar has the cloak that was Hanne's", "her son")
 	var orders := Orders.new()
 	var order := {"scope": {"villagers": ["hanne"]}, "action": "go_to", "target": "well"}
 	assert_eq(orders.hand_out(order, _world), "nobody here is called hanne")
@@ -251,17 +253,30 @@ func test_everyone_comes_to_the_funeral_the_next_morning() -> void:
 	_run(10 * 60)
 	_die(_hanne)
 	assert_eq(_world.deaths.funeral_of(_world), [])
+	assert_eq(Messages.graves(_world), {"graves": []})
+	_run_to_clock(7 * 60 + 50)
+	assert_eq(_tom.activity, "funeral", "they set off early")
+	assert_eq(_world.deaths.funeral_of(_world), [], "and nobody's late")
+	assert_eq(_world.deaths.describe_funeral(_world)["villager_id"], "hanne")
 	_run_to_clock(8 * 60 + 30)
+	var grave: Dictionary = Messages.graves(_world)["graves"][0]
+	var at := Vector2(grave["x"], grave["z"])
 	for villager: Villager in _world.entities_of("villager"):
-		assert_eq([villager.activity, villager.place], ["funeral", "well"], villager.id)
+		assert_eq(villager.activity, "funeral", villager.id)
+		assert_false(villager.is_walking(), villager.id)
+		assert_between(villager.position.distance_to(at), 1.4, 4.0, "around the grave")
+	assert_eq(_world.deaths.count_buried(), 0)
+	var copy := Deaths.new(Content.load_object("config", "world"))
+	copy.load_rows(JSON.parse_string(JSON.stringify(_world.deaths.save_rows())))
+	assert_eq(copy.funeral_of(_world).size(), 1, "it goes on after a save")
 	var text := Messages.activity_text(_tom, _world)
 	assert_eq(text, "at the funeral of Hanne Fenn")
-	assert_eq(Messages.graves(_world), {"graves": []})
 	_run_to_clock(9 * 60 + 1)
 	assert_ne(_tom.activity, "funeral")
-	var grave: Dictionary = Messages.graves(_world)["graves"][0]
+	assert_eq(_world.deaths.count_buried(), 1)
+	assert_eq(Messages.graves(_world)["graves"], [grave], "in the same spot")
 	assert_eq([grave["name"], grave["cause"]], ["Hanne Fenn", "old_age"])
-	assert_between(Vector2(grave["x"], grave["z"]).length(), 3.0, 12.0)
+	assert_between(Vector2(grave["x"], grave["z"]).length(), _world.self_build.square, 16.0)
 
 
 func test_graves_have_room_and_nothing_gets_built_on_them() -> void:

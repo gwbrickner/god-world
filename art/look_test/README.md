@@ -49,9 +49,10 @@ godot --path art/look_test -- --small-village --evening --look=winter,clear,dusk
 godot --path art/look_test res://sheet.tscn -- --sheet=buildings   # shots/sheet_buildings.jpg
 godot --path art/look_test -s icon_sheet.gd                        # shots/sheet_icons.jpg
 godot --path art/look_test res://windows.tscn -- --shots           # shots/windows.jpg and sheet_portraits.jpg
+godot --path art/look_test res://photo_show.tscn                   # shots/sheet_photos.jpg
 ```
 
-The sheets are `buildings`, `houses`, `land`, `places`, `gather`, `dig`, `memory`, `people`,
+The sheets are `buildings`, `houses`, `land`, `places`, `worn_well`, `cloak`, `town`, `gather`, `dig`, `memory`, `people`,
 `people_any`, `people_at_work`, `moves`, `more_moves`, `walks`, `gestures`, `pairs`, `animals`,
 `animal_moves`, `ages`, `stores`, `scaffold`, `fire`, `weather`, `weather_trades`, `big_days`, `gifts`,
 `blessings`, `shore`, `ground` and `items`.
@@ -91,6 +92,9 @@ With 30 different houses, an earlier version of this village took the same time.
 | `look_test.gd` | The scene: ground, house, yard, trees, village, views |
 | `small_village.gd` | What stands in the small village, and who lives there |
 | `model_set.gd` | Puts a model in the scene: paint, levels of detail, wind |
+| `wedding_flags.gd` | Flags over the square after a wedding, and the garland at a couple's door |
+| `remembered.gd`, `shaders/remembered.gdshader` | The stars of those who died |
+| `worn_well.gd` | What the years do to the well: a worn rim, and a sign for each birth and wedding |
 | `big_days.gd`, `big_days.json` | Puts up a wedding, a festival or a funeral, on any ground. `big_day_checks.gd` checks it |
 | `growing.gd` | How a forest from the god shoots out of the ground |
 | `landing.gd`, `gifts.json` | How a gift from the god comes down, and the picture of it by the well |
@@ -99,6 +103,7 @@ With 30 different houses, an earlier version of this village took the same time.
 | `frames.gd` | Gives the app a window, a button, an icon or a portrait in its ring |
 | `portrait.gd` | Takes a small round picture of any villager |
 | `windows.gd`, `icon_sheet.gd` | A mock-up of the app's windows, and all the icons |
+| `photo_frame.gd`, `photo_show.gd` | The parchment round a photo of the village, and four examples |
 | `people.gd`, `people.json` | Puts together a villager: size, trade, clothes, hair, colours and pose |
 | `animals.gd`, `animals.json` | Puts an animal in the scene: its coat, what it's doing, hen or rooster. Leans it with a slope |
 | `sheet.gd`, `sheet_*.json` | The contact sheets |
@@ -197,6 +202,16 @@ cape in the family's colour. In winter they have a scarf, mittens, long sleeves 
 and whoever had a straw hat or nothing on their head gets a woolly hat. Straw hats come out in
 spring and summer only. Trades keep their own hat, apron and tools. In the look test people change
 when you press S or W, and `shots/small_village_people_rain.jpg` and `_winter.jpg` show it.
+
+**The handed-down cloak** goes from parent to child, and each of them sews on a patch in their family's
+colour. Adults and elders have one, and it's worn in place of the sheepskin and the cape:
+
+```gdscript
+{"trade": "farmer", "family": "green", "cloak": ["orange", "green"]}     # the first patch first
+```
+
+Only the last four show. Give somebody a `cloak` on cold days only. Whoever puts parts on by hand, as the
+app's wardrobe does, calls `_people.sew_on(meshes, who)` after it, or all patches have the wearer's colour.
 
 Anyone can hold anything from `items.py`, whatever their trade, or wear a wreath:
 
@@ -415,14 +430,71 @@ each day it has the things, the strings between them, places for lamps, and the 
 have. A place for somebody is either a point, or a marked spot on one of the things: `[2, "seat_3"]`
 is the third seat on the third thing, and `spot` says where that is.
 
+- **How much room:** a wedding needs `room` (x, z, width and depth, seen from the middle). In a grown
+  village the houses stand too near to the well for that. `small_wedding` is for there: it needs 5.2 by
+  3.2 metres, has no benches, and guests stand in a half circle at its `stands` (x, z, and which way
+  they look). Try the big one first, each way round, and then the small one.
 - **On a slope:** `height_at(x, z)` gives the ground's height. Tables, benches and the stage stay level
   on the highest ground under them, and their legs go on below it. That's enough for ground that rises
   one metre in four. The check without a window tries every day on ground like that.
 - **Strings** hang in a curve, over everyone's heads. `slack` is how far down the middle hangs.
 - **Colours:** `paper_lantern`, `pennant` and `banner_cloth` have a part for each of `red`, `yellow`,
   `blue` and `green`. Show only one of them.
+- **A funeral** has `fresh_grave`: earth, a ring of stones and a spade. Take it away with the rest when the
+  funeral is over, and put `grave` in the same place. It has the same ring.
 - **Later or gone:** the food on `long_table` and the flames of `candles` are parts of their own.
 - **Wreaths** are `{"wreath": {"model": "wreath"}}` on a person. Under a hood they stay off.
+
+**After a wedding** (`wedding_flags.gd`) strings of flags hang over the square for some days, in the
+colours of the two families, from the well to the houses round it and from house to house.
+
+- **It finds the places itself:** where a roof is high enough, nothing's in the way, no string crosses
+  another, and the flags hang over everybody's head. Where the ground is too high, a pole with a cloth
+  holds the string up halfway, a step beside the path. Where that doesn't help, there's no string.
+- **Round a campfire** nothing is tied to the middle: the strings go round it from house to house.
+- `show_share(share)` is how many of them hang, so they can go up and come down one by one.
+- `WeddingFlags.garland(models, house, years)` hangs the garland round a married couple's door. It gets
+  a few more leaves and flowers in every year, and comes farther down both sides, up to ten years. The
+  fifth year brings red ribbons and the tenth yellow ones. It fits every house, also the long, the
+  tiled and the grand ones.
+
+`-- --day=after --shots=after,garland` makes its pictures.
+
+**The well remembers** (`worn_well.gd`). Its rim wears down: dips where people lean on it, and a groove for
+the rope. For every birth and every wedding a small sign is carved into the stones: a sprout, or two rings.
+
+```gdscript
+var worn := WornWell.new(_models, well)                # `well` is the model
+well.add_child(worn)
+worn.show_years(12.0)                                  # how old the village is
+worn.show_signs(["birth", "wedding", "birth"])         # all of its history, oldest first
+```
+
+- Calling `show_years` once a year is enough, and `show_signs` when there's a new one. A sign stays where it
+  is, and the next one comes beside it. There's room for 288. After that the oldest ones have worn away.
+- `sign_at(point)` says which one is there, seen from the well, or -1. So a click can say who it was.
+- The rim is as worn as it gets after 40 years, and the first years do the most.
+
+**The stars that remember** (`remembered.gd`). Everybody who died has a small group of warm stars, in the
+shape of what they did all their life: an axe, a fish, a key, wheat. Somebody without a trade has a heart, a
+bird or a boat, and a child a kite.
+
+```gdscript
+var stars := Remembered.new(palette)
+add_child(stars)
+stars.show_dead([{"id": "hanne", "trade": "farmer", "partner": "jory", "age": 62}])   # the oldest first
+stars.set_night(look["stars"])                         # every time the look changes
+var id := stars.at(camera, mouse)                      # whose stars those are, or ""
+stars.point_at(id)                                     # the lines between them show
+var spot := stars.under(camera, id)                    # where their name goes on the screen
+```
+
+- The same people always have the same places, and a couple's stars are next to each other.
+- `is_their_day` on somebody makes them brighter for that night, with thin lines, so that one finds them.
+- There's room for 90. After that the oldest ones go out.
+- Hills, roofs and the sky's small clouds stand in front of them.
+
+`-- --day=stars --shots=stars_pointed --look=summer,clear,night` makes the picture.
 
 **Lantern boats** (`lantern_boats.gd`) are for the evening after a funeral. Everybody who was there kneels
 at the edge of the water and sets a small paper boat on it, with a band in the colour of their family. The
@@ -435,8 +507,8 @@ boats drift out, each at its own pace, and their lanterns go out one by one far 
 - `go(minutes)` puts everything where it belongs, and nothing else counts. The last lantern is out after
   about two hours, and then `is_over` says so.
 
-`-- --day=festival --shots=festival` saves `shots/festival.jpg`, and it's the same with `wedding` and
-`funeral`. `--look=summer,clear,night` changes the hour, and `--rolling` makes the ground roll.
+`-- --day=festival --shots=festival` saves `shots/festival.jpg`, and it's the same with `wedding`,
+`small_wedding` and `funeral`. `--look=summer,clear,night` changes the hour, and `--rolling` makes the ground roll.
 
 ## Gifts, blessings and healing
 
@@ -583,6 +655,21 @@ picture.texture = Frames.icon("items", "food")
   Something new without an icon gets a plain sack.
 - On `board`, text goes in the `snow` colour, and on `paper` in dark brown.
 
+**A photo** (`photo_frame.gd`) lies on a torn sheet of parchment. What grows in the season climbs round its
+corners, his line and the date stand under it, and the god's seal is on it.
+
+```gdscript
+var frame := PhotoFrame.new(title_font)
+frame.show_photo(photo, "autumn")                      # an Image of any size, wide or upright
+frame.write("The first bread", "Autumn, day 4, year 2")
+var whole: Image = await frame.picture(self)           # see-through round the edges, so save a PNG
+```
+
+- The photo keeps its own size, and the border comes on top: 1920x1080 becomes 2128x1400.
+- A long line gets smaller letters, then a second row, and at last it's cut with "…". Without a line there's
+  only the date.
+- It's a `Control`, so it can also be shown in a window while he types. `write` draws it anew.
+
 A portrait comes from the villager's own model, so it always has their clothes and hair:
 
 ```gdscript
@@ -605,6 +692,10 @@ parts. `models/fine.py` has what's new: roof tiles, glass in lead, brick, cut st
   its door and its timbers, so a family that rebuilds still lives in the same house.
 - **`grand_house` and `print_shop`** (`models/grand.py`): one of each in a village, so they may
   have more triangles than a home (`landmark` in the tests).
+- **`school` and `market_hall`** (`models/town.py`): one of each too. The school has a bell in its
+  gable and a porch with benches: six `seat`s for children, 0.29 above the floor, and a `work`
+  for the teacher in front of the slate. The market hall stands on arches, with a `work` behind
+  each of its four stalls, and people can walk through it in both directions.
 - **Glass** is a paint of its own. By day it shows the sky, each small pane a little different,
   and with a lamp lit behind it it glows like today's windows.
 - **`dry` on a `kit.Building`** says how high its roof starts. Nothing below that gets snow.
@@ -614,6 +705,7 @@ parts. `models/fine.py` has what's new: roof tiles, glass in lead, brick, cut st
 ```bash
 blender --background --factory-startup --python models/house_tiled.py -- models 1 8
 blender --background --factory-startup --python models/grand.py -- models
+blender --background --factory-startup --python models/town.py -- models
 godot --path sim -s "$PWD/tests/sim/village_show.gd" -- --half-new   # from the repo's root
 ```
 

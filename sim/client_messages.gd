@@ -4,6 +4,7 @@ extends RefCounted
 
 const Animal := preload("res://animal.gd")
 const Animals := preload("res://animals.gd")
+const Cloaks := preload("res://cloaks.gd")
 const Closeness := preload("res://closeness.gd")
 const Construction := preload("res://construction.gd")
 const Crafting := preload("res://crafting.gd")
@@ -21,6 +22,7 @@ const Jobs := preload("res://jobs.gd")
 const Meals := preload("res://meals.gd")
 const Mistakes := preload("res://mistakes.gd")
 const Place := preload("res://place.gd")
+const Shelter := preload("res://shelter.gd")
 const Speed := preload("res://speed.gd")
 const Punishments := preload("res://punishments.gd")
 const Rats := preload("res://rats.gd")
@@ -64,12 +66,14 @@ static func world_static(world: RefCounted) -> Dictionary:
 	for place: Place in world.entities_of("place"):
 		if not place.is_built():
 			continue  # it's in the snapshot
-		var known := {"id": place.id, "label": place.label, "radius": place.radius}
+		var known := {"id": place.id, "label": place.label, "radius": place.room()}
 		known["x"] = place.position.x
 		known["z"] = place.position.y
 		known["provides"] = place.provides
 		known["look"] = place.look
 		var looks_like := Starts.looks_like(world.start, place.id)
+		if place.id == Shelter.LANDING:
+			looks_like = Shelter.LANDING  # it has no model, and the app keeps its bay
 		if not looks_like.is_empty():
 			known["looks_like"] = looks_like
 		if "amount" in place.resource:
@@ -104,10 +108,13 @@ static func snapshot(world: RefCounted, speed: Speed) -> Dictionary:
 			resources[place.id] = int(place.left)
 	var villagers := []
 	var beside := Closeness.all(world)
+	var cloaks := Cloaks.worn(world)
 	for villager: Villager in world.entities_of("villager"):
 		var moving := _current_state(villager, world)
 		if villager.id in beside:
 			moving["beside"] = beside[villager.id]
+		if villager.id in cloaks:
+			moving["cloak"] = cloaks[villager.id]
 		if not villager.mourning.is_empty():
 			moving["mourns"] = true
 		var feels := Closeness.feels(villager)
@@ -184,15 +191,21 @@ static func snapshot(world: RefCounted, speed: Speed) -> Dictionary:
 	return body
 
 
-## Everyone who is buried. Sent once and when there's a new one, because it only grows.
+## Everyone who has a grave, from the beginning of their funeral. Sent once and when there's a new
+## one, because it only grows.
 static func graves(world: RefCounted) -> Dictionary:
-	return {"graves": world.deaths.buried().map(_describe_grave)}
+	return {"graves": world.deaths.buried().map(_describe_grave.bind(world))}
 
 
-static func _describe_grave(one: Dictionary) -> Dictionary:
+static func _describe_grave(one: Dictionary, world: RefCounted) -> Dictionary:
 	var grave := {}
 	for field: String in ["id", "name", "age", "tick", "cause", "x", "z"]:
 		grave[field] = one[field]
+	if not one.get("trade", "").is_empty():  # new in #533
+		grave["trade"] = one["trade"]
+	var partner: String = world.deaths.partner_of(one)
+	if not partner.is_empty():
+		grave["partner"] = partner
 	return grave
 
 
@@ -400,7 +413,7 @@ static func _health(villager: Villager) -> String:
 
 
 static func _funeral_text(villager: Villager, world: RefCounted) -> String:
-	var names: Array = world.deaths.funeral_of(world).map(
+	var names: Array = world.deaths.funeral_of(world, world.deaths.COMES_EARLY).map(
 		func(one: Dictionary) -> String: return one["name"]
 	)
 	var whose := " and ".join(names)
@@ -409,7 +422,7 @@ static func _funeral_text(villager: Villager, world: RefCounted) -> String:
 
 static func _wedding_text(villager: Villager, world: RefCounted) -> String:
 	var whose := []
-	for pair: Array in world.courting.weddings(world):
+	for pair: Array in world.courting.weddings(world, world.courting.COMES_EARLY):
 		if villager in pair:
 			var other: Villager = pair[1] if pair[0] == villager else pair[0]
 			return "%s marry %s" % ["going to" if villager.is_walking() else "about to", other.name]
