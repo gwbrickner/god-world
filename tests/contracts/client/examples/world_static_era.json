@@ -12,7 +12,8 @@
         "x": 0,
         "z": 0,
         "radius": 1.5,
-        "provides": []
+        "provides": [],
+        "era": "renaissance"
       },
       {
         "id": "holt_house",
@@ -36,10 +37,6 @@
         "name": "Tom Holt",
         "family": "holt"
       }
-    ],
-    "era": {
-      "id": "medieval",
-      "label": "Medieval"
-    }
+    ]
   }
 }
