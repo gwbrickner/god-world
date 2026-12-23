@@ -52,7 +52,7 @@ godot --path art/look_test res://windows.tscn -- --shots           # shots/windo
 godot --path art/look_test res://photo_show.tscn                   # shots/sheet_photos.jpg
 ```
 
-The sheets are `buildings`, `houses`, `land`, `places`, `worn_well`, `gather`, `dig`, `memory`, `people`,
+The sheets are `buildings`, `houses`, `land`, `places`, `worn_well`, `cloak`, `gather`, `dig`, `memory`, `people`,
 `people_any`, `people_at_work`, `moves`, `more_moves`, `walks`, `gestures`, `pairs`, `animals`,
 `animal_moves`, `ages`, `stores`, `scaffold`, `fire`, `weather`, `weather_trades`, `big_days`, `gifts`,
 `blessings`, `shore`, `ground` and `items`.
@@ -201,6 +201,16 @@ cape in the family's colour. In winter they have a scarf, mittens, long sleeves 
 and whoever had a straw hat or nothing on their head gets a woolly hat. Straw hats come out in
 spring and summer only. Trades keep their own hat, apron and tools. In the look test people change
 when you press S or W, and `shots/small_village_people_rain.jpg` and `_winter.jpg` show it.
+
+**The handed-down cloak** goes from parent to child, and each of them sews on a patch in their family's
+colour. Adults and elders have one, and it's worn in place of the sheepskin and the cape:
+
+```gdscript
+{"trade": "farmer", "family": "green", "cloak": ["orange", "green"]}     # the first patch first
+```
+
+Only the last four show. Give somebody a `cloak` on cold days only. Whoever puts parts on by hand, as the
+app's wardrobe does, calls `_people.sew_on(meshes, who)` after it, or all patches have the wearer's colour.
 
 Anyone can hold anything from `items.py`, whatever their trade, or wear a wreath:
 

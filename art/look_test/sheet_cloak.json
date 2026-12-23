@@ -1,0 +1,663 @@
+{
+  "cloak": [
+    2,
+    [
+      [
+        "1 to 4 patches",
+        3.0,
+        0.55,
+        [
+          {
+            "who": {
+              "skin": 2,
+              "hair_colour": "hair_2",
+              "top": "clothes_cool",
+              "family": "clothes_warm",
+              "cut": "tunic",
+              "hair": "hair_short",
+              "with": "none",
+              "pose": "stand",
+              "cloak": [
+                "clothes_cool"
+              ]
+            },
+            "for": [
+              "winter",
+              "clear"
+            ],
+            "at": [
+              -0.96,
+              0
+            ],
+            "turn": 16
+          },
+          {
+            "who": {
+              "skin": 4,
+              "hair_colour": "hair_4",
+              "top": "path",
+              "family": "green",
+              "cut": "dress",
+              "hair": "hair_long",
+              "with": "none",
+              "pose": "stand",
+              "cloak": [
+                "clothes_cool",
+                "green"
+              ]
+            },
+            "for": [
+              "winter",
+              "clear"
+            ],
+            "at": [
+              -0.31999999999999995,
+              0
+            ],
+            "turn": 16
+          },
+          {
+            "who": {
+              "size": "elder",
+              "skin": 1,
+              "top": "clay",
+              "family": "lamplight",
+              "cut": "robe",
+              "hair": "hair_ring",
+              "beard": true,
+              "with": "stick",
+              "pose": "stand",
+              "cloak": [
+                "clothes_cool",
+                "green",
+                "lamplight"
+              ]
+            },
+            "for": [
+              "winter",
+              "clear"
+            ],
+            "at": [
+              0.32000000000000006,
+              0
+            ],
+            "turn": 16
+          },
+          {
+            "who": {
+              "skin": 5,
+              "hair_colour": "hair_4",
+              "top": "green",
+              "family": "orange",
+              "cut": "tunic",
+              "hair": "hair_bun",
+              "with": "none",
+              "pose": "stand",
+              "cloak": [
+                "clothes_cool",
+                "green",
+                "lamplight",
+                "clothes_warm"
+              ]
+            },
+            "for": [
+              "winter",
+              "clear"
+            ],
+            "at": [
+              0.96,
+              0
+            ],
+            "turn": 16
+          }
+        ],
+        12.0
+      ],
+      [
+        "from behind",
+        3.0,
+        0.55,
+        [
+          {
+            "who": {
+              "skin": 2,
+              "hair_colour": "hair_2",
+              "top": "clothes_cool",
+              "family": "clothes_warm",
+              "cut": "tunic",
+              "hair": "hair_short",
+              "with": "none",
+              "pose": "stand",
+              "cloak": [
+                "clothes_cool"
+              ]
+            },
+            "for": [
+              "winter",
+              "clear"
+            ],
+            "at": [
+              -0.96,
+              0
+            ],
+            "turn": 166
+          },
+          {
+            "who": {
+              "skin": 4,
+              "hair_colour": "hair_4",
+              "top": "path",
+              "family": "green",
+              "cut": "dress",
+              "hair": "hair_long",
+              "with": "none",
+              "pose": "stand",
+              "cloak": [
+                "clothes_cool",
+                "green"
+              ]
+            },
+            "for": [
+              "winter",
+              "clear"
+            ],
+            "at": [
+              -0.31999999999999995,
+              0
+            ],
+            "turn": 166
+          },
+          {
+            "who": {
+              "size": "elder",
+              "skin": 1,
+              "top": "clay",
+              "family": "lamplight",
+              "cut": "robe",
+              "hair": "hair_ring",
+              "beard": true,
+              "with": "stick",
+              "pose": "stand",
+              "cloak": [
+                "clothes_cool",
+                "green",
+                "lamplight"
+              ]
+            },
+            "for": [
+              "winter",
+              "clear"
+            ],
+            "at": [
+              0.32000000000000006,
+              0
+            ],
+            "turn": 166
+          },
+          {
+            "who": {
+              "skin": 5,
+              "hair_colour": "hair_4",
+              "top": "green",
+              "family": "orange",
+              "cut": "tunic",
+              "hair": "hair_bun",
+              "with": "none",
+              "pose": "stand",
+              "cloak": [
+                "clothes_cool",
+                "green",
+                "lamplight",
+                "clothes_warm"
+              ]
+            },
+            "for": [
+              "winter",
+              "clear"
+            ],
+            "at": [
+              0.96,
+              0
+            ],
+            "turn": 166
+          }
+        ],
+        12.0
+      ],
+      [
+        "at work",
+        3.6,
+        0.55,
+        [
+          {
+            "who": {
+              "skin": 2,
+              "hair_colour": "hair_2",
+              "top": "clothes_cool",
+              "family": "clothes_warm",
+              "cut": "tunic",
+              "hair": "hair_short",
+              "doing": "walk",
+              "cloak": [
+                "clothes_cool",
+                "green",
+                "lamplight",
+                "clothes_warm"
+              ],
+              "start": 0.2,
+              "still": true
+            },
+            "for": [
+              "winter",
+              "clear"
+            ],
+            "at": [
+              -1.25,
+              0
+            ],
+            "turn": 60
+          },
+          {
+            "who": {
+              "skin": 5,
+              "hair_colour": "hair_4",
+              "top": "green",
+              "family": "orange",
+              "cut": "tunic",
+              "hair": "hair_bun",
+              "doing": "chop",
+              "cloak": [
+                "clothes_cool",
+                "green",
+                "lamplight"
+              ],
+              "start": 0.45,
+              "still": true
+            },
+            "for": [
+              "winter",
+              "clear"
+            ],
+            "at": [
+              -0.45,
+              0
+            ],
+            "turn": 120
+          },
+          {
+            "who": {
+              "skin": 4,
+              "hair_colour": "hair_4",
+              "top": "path",
+              "family": "green",
+              "cut": "dress",
+              "hair": "hair_long",
+              "doing": "dig",
+              "cloak": [
+                "clothes_cool",
+                "green"
+              ],
+              "start": 0.3,
+              "still": true
+            },
+            "for": [
+              "winter",
+              "clear"
+            ],
+            "at": [
+              0.45,
+              0
+            ],
+            "turn": 150
+          },
+          {
+            "who": {
+              "skin": 2,
+              "hair_colour": "hair_2",
+              "top": "clothes_cool",
+              "family": "clothes_warm",
+              "cut": "tunic",
+              "hair": "hair_short",
+              "doing": "carry",
+              "cloak": [
+                "clothes_cool",
+                "green",
+                "lamplight",
+                "clothes_warm"
+              ],
+              "start": 0.3,
+              "still": true
+            },
+            "for": [
+              "winter",
+              "clear"
+            ],
+            "at": [
+              1.2,
+              0
+            ],
+            "turn": 200
+          }
+        ],
+        12.0
+      ],
+      [
+        "in winter rain and storm",
+        3.0,
+        0.55,
+        [
+          {
+            "who": {
+              "skin": 2,
+              "hair_colour": "hair_2",
+              "top": "clothes_cool",
+              "family": "clothes_warm",
+              "cut": "tunic",
+              "hair": "hair_short",
+              "with": "none",
+              "pose": "stand",
+              "cloak": [
+                "clothes_cool"
+              ]
+            },
+            "for": [
+              "autumn",
+              "storm"
+            ],
+            "at": [
+              -0.96,
+              0
+            ],
+            "turn": 150
+          },
+          {
+            "who": {
+              "skin": 4,
+              "hair_colour": "hair_4",
+              "top": "path",
+              "family": "green",
+              "cut": "dress",
+              "hair": "hair_long",
+              "with": "none",
+              "pose": "stand",
+              "cloak": [
+                "clothes_cool",
+                "green"
+              ]
+            },
+            "for": [
+              "autumn",
+              "storm"
+            ],
+            "at": [
+              -0.31999999999999995,
+              0
+            ],
+            "turn": 150
+          },
+          {
+            "who": {
+              "size": "elder",
+              "skin": 1,
+              "top": "clay",
+              "family": "lamplight",
+              "cut": "robe",
+              "hair": "hair_ring",
+              "beard": true,
+              "with": "stick",
+              "pose": "stand",
+              "cloak": [
+                "clothes_cool",
+                "green",
+                "lamplight"
+              ]
+            },
+            "for": [
+              "autumn",
+              "storm"
+            ],
+            "at": [
+              0.32000000000000006,
+              0
+            ],
+            "turn": 150
+          },
+          {
+            "who": {
+              "skin": 5,
+              "hair_colour": "hair_4",
+              "top": "green",
+              "family": "orange",
+              "cut": "tunic",
+              "hair": "hair_bun",
+              "with": "none",
+              "pose": "stand",
+              "cloak": [
+                "clothes_cool",
+                "green",
+                "lamplight",
+                "clothes_warm"
+              ]
+            },
+            "for": [
+              "autumn",
+              "storm"
+            ],
+            "at": [
+              0.96,
+              0
+            ],
+            "turn": 150
+          }
+        ],
+        12.0
+      ],
+      [
+        "sitting",
+        3.0,
+        0.5,
+        [
+          [
+            "bench",
+            [
+              -0.6,
+              0
+            ],
+            20,
+            []
+          ],
+          {
+            "who": {
+              "skin": 2,
+              "hair_colour": "hair_2",
+              "top": "clothes_cool",
+              "family": "clothes_warm",
+              "cut": "tunic",
+              "hair": "hair_short",
+              "cloak": [
+                "clothes_cool",
+                "green",
+                "lamplight",
+                "clothes_warm"
+              ],
+              "doing": "sit",
+              "start": 0.3,
+              "still": true
+            },
+            "for": [
+              "winter",
+              "clear"
+            ],
+            "at": [
+              -0.6,
+              0
+            ],
+            "turn": 20,
+            "up": 0.42
+          },
+          [
+            "bench",
+            [
+              0.7,
+              0
+            ],
+            150,
+            []
+          ],
+          {
+            "who": {
+              "skin": 5,
+              "hair_colour": "hair_4",
+              "top": "green",
+              "family": "orange",
+              "cut": "tunic",
+              "hair": "hair_bun",
+              "cloak": [
+                "clothes_cool",
+                "green",
+                "lamplight",
+                "clothes_warm"
+              ],
+              "doing": "sit",
+              "start": 0.3,
+              "still": true
+            },
+            "for": [
+              "winter",
+              "clear"
+            ],
+            "at": [
+              0.7,
+              0
+            ],
+            "turn": 150,
+            "up": 0.42
+          }
+        ],
+        14.0
+      ],
+      [
+        "asleep, mourning, dancing",
+        3.6,
+        0.5,
+        [
+          {
+            "who": {
+              "skin": 2,
+              "hair_colour": "hair_2",
+              "top": "clothes_cool",
+              "family": "clothes_warm",
+              "cut": "tunic",
+              "hair": "hair_short",
+              "cloak": [
+                "clothes_cool",
+                "green",
+                "lamplight",
+                "clothes_warm"
+              ],
+              "doing": "sleep",
+              "start": 0.3,
+              "still": true
+            },
+            "for": [
+              "winter",
+              "clear"
+            ],
+            "at": [
+              -0.9,
+              0
+            ],
+            "turn": 100
+          },
+          {
+            "who": {
+              "skin": 4,
+              "hair_colour": "hair_4",
+              "top": "path",
+              "family": "green",
+              "cut": "dress",
+              "hair": "hair_long",
+              "cloak": [
+                "clothes_cool",
+                "green",
+                "lamplight",
+                "clothes_warm"
+              ],
+              "doing": "mourn",
+              "start": 0.3,
+              "still": true
+            },
+            "for": [
+              "winter",
+              "clear"
+            ],
+            "at": [
+              0.1,
+              0
+            ],
+            "turn": 20
+          },
+          {
+            "who": {
+              "skin": 5,
+              "hair_colour": "hair_4",
+              "top": "green",
+              "family": "orange",
+              "cut": "tunic",
+              "hair": "hair_bun",
+              "cloak": [
+                "clothes_cool",
+                "green",
+                "lamplight",
+                "clothes_warm"
+              ],
+              "doing": "celebrate",
+              "start": 0.5,
+              "still": true
+            },
+            "for": [
+              "winter",
+              "clear"
+            ],
+            "at": [
+              0.75,
+              0
+            ],
+            "turn": 160
+          },
+          {
+            "who": {
+              "size": "elder",
+              "skin": 1,
+              "top": "clay",
+              "family": "lamplight",
+              "cut": "robe",
+              "hair": "hair_ring",
+              "beard": true,
+              "with": "stick",
+              "cloak": [
+                "clothes_cool",
+                "green",
+                "lamplight",
+                "clothes_warm"
+              ],
+              "doing": "mourn",
+              "start": 0.3,
+              "still": true
+            },
+            "for": [
+              "winter",
+              "clear"
+            ],
+            "at": [
+              1.35,
+              0
+            ],
+            "turn": 200
+          }
+        ],
+        14.0
+      ]
+    ]
+  ]
+}
