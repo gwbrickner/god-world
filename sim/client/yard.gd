@@ -9,6 +9,7 @@ const PlacedModel := preload("res://client/placed_model.gd")
 const ViewModel := preload("res://client/view_model.gd")
 
 const YARD := "Yard"
+## So many things, and flowers on top.
 const LEAST := 4
 const MOST := 8
 ## By the wall there's only so much room.
@@ -52,6 +53,10 @@ const TURNS := {"right": 0.0, "back": 90.0, "left": 180.0}
 const PLOTS := [
 	["back", 0.0], ["right", -0.6], ["left", -0.6], ["back", 2.6], ["back", -2.6], ["right", 1.6]
 ]
+## At the front corners of a house, quiet ones, in the half of the year when they flower.
+const FLOWERS: Array[String] = ["daisies", "clover", "yarrow", "cornflowers"]
+const FLOWER_IN: Array[String] = ["spring", "summer"]
+const CORNER := 0.35
 ## At the door of a house where nobody lives.
 const WEEDS := 9
 const WEED := "tall_grass"
@@ -95,7 +100,10 @@ static func things_for(id: String, model: ViewModel, season: String) -> Array[St
 		found.append("food")
 	if "elder" in bodies:
 		found.append("bench")
-	return _filled(id, found)
+	found = _filled(id, found)
+	if season in FLOWER_IN:
+		found.append(FLOWERS[_luck(id, "flowers") % FLOWERS.size()])
+	return found
 
 
 ## Some of the fillers on top, more for one house and fewer for another.
@@ -150,6 +158,8 @@ static func set_out(
 	for i in things.size():
 		if things[i] == WEED:
 			_put_weed(yard, walls, i, models)
+		elif things[i] in FLOWERS:
+			_put_flowers(yard, walls, things[i], models)
 		elif things[i] in plots:
 			_put_big(yard, things[i], plots[things[i]], models)
 		elif things[i] in THINGS and small < SPOTS.size():
@@ -251,6 +261,12 @@ static func _at(walls: AABB, spot: Array) -> Vector3:
 		"left":
 			return Vector3(walls.position.x - OUT, 0.0, middle.z + spot[1])
 	return Vector3(middle.x + spot[1], 0.0, walls.position.z - OUT)
+
+
+static func _put_flowers(yard: Node3D, walls: AABB, flower: String, models: ModelSet) -> void:
+	for side: float in [walls.position.x - OUT, walls.end.x + OUT]:
+		var at := Vector3(side, 0.0, walls.end.z - CORNER)
+		show_only(models.place(yard, flower, at, side * 50.0, 0.9), "")
 
 
 static func _put_weed(yard: Node3D, walls: AABB, i: int, models: ModelSet) -> void:

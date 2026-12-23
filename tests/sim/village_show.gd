@@ -257,6 +257,7 @@ func _raise(middle: Vector2, reach: float, high: float) -> void:
 
 
 func _look_at_a_yard() -> void:
+	_view._camera.was_moved = true  # or it flees from a tree close by
 	_view._process(0.0)
 	var fullest: Node3D
 	var most := -1

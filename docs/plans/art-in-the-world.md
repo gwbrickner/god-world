@@ -43,6 +43,7 @@ The square around the well has benches, barrels, crates, flowers and a washing l
 
 | Thing | When |
 | --- | --- |
+| flowers at the front corners | spring and summer |
 | woodpile, chopping block | a woodcutter or builder lives here, or it's autumn or winter |
 | fishing net and rod, a row of drying fish | a fisher |
 | baskets, herbs hung to dry | a gatherer or healer |

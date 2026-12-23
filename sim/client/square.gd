@@ -18,7 +18,7 @@ const GROUPS := [
 	[
 		["bench", "", 0.0, 0.0, 0.0, 1.0],
 		["daisies", "", -1.15, 0.1, 0.0, 1.0],
-		["poppies", "", 1.2, -0.1, 40.0, 0.9],
+		["clover", "", 1.2, -0.1, 40.0, 0.9],
 		["cornflowers", "", 0.3, -0.75, 110.0, 1.0],
 	],
 	[
@@ -40,7 +40,7 @@ const GROUPS := [
 		["cornflowers", "", -1.1, -0.2, 0.0, 1.0],
 	],
 	[
-		["poppies", "", 0.0, 0.0, 0.0, 1.2],
+		["yarrow", "", 0.0, 0.0, 0.0, 1.2],
 		["daisies", "", 0.8, 0.35, 60.0, 1.1],
 		["buttercups", "", -0.7, 0.4, 10.0, 1.1],
 	],
@@ -49,6 +49,8 @@ const GROUPS := [
 const NEAREST := 4.6
 const FARTHEST := 11.0
 const TRIES := 240
+## Fewer than this in one place look lost.
+const TOGETHER := 2
 ## In a big village some find no gap. Then small ones come again, until there are so many things.
 const AGAIN: Array[int] = [1, 5, 2, 5, 1]
 const ENOUGH := 14
@@ -79,7 +81,7 @@ static func lay_out(world: String, ways: Array[Vector2], is_free: Callable) -> A
 			var at := Vector2.from_angle(random.randf() * TAU) * out
 			var turn := atan2(-at.x, -at.y) + random.randf_range(-0.25, 0.25)
 			var kept := _what_fits(number, at, turn, ways, taken, is_free)
-			if kept.size() > (best[3].size() if not best.is_empty() else 0):
+			if kept.size() > (best[3].size() if not best.is_empty() else TOGETHER - 1):
 				best = [number, at, turn, kept]
 			if kept.size() == GROUPS[number].size():
 				break

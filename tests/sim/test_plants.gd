@@ -191,6 +191,17 @@ func test_children_get_a_fenced_patch_and_old_people_a_bench() -> void:
 	assert_true("bench" in Yard.things_for("h", _model, "summer"))
 
 
+func test_flowers_at_the_front_corners_while_they_flower() -> void:
+	var flowers := func(season: String) -> int:
+		return (
+			_live("h", ["farmer"], season)
+			. filter(func(thing: String) -> bool: return thing in Yard.FLOWERS)
+			. size()
+		)
+	assert_eq(flowers.call("summer"), 1)
+	assert_eq(flowers.call("winter"), 0)
+
+
 func test_houses_next_to_each_other_are_not_alike() -> void:
 	var kinds := {}
 	for i in 12:

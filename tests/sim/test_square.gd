@@ -42,6 +42,12 @@ func test_a_big_village_has_something_there_too() -> void:
 		assert_gte(_things(Square.lay_out(world, _ways(24), _is_all_free)).size(), 6, world)
 
 
+func test_nothing_stands_there_alone() -> void:
+	for number: int in [5, 24, 30]:
+		for group: Array in Square.lay_out("world", _ways(number), _is_all_free):
+			assert_gte(group[3].size(), Square.TOGETHER)
+
+
 func test_nothing_stands_in_the_way_to_a_door() -> void:
 	for number: int in [3, 8, 24]:
 		for thing: Array in _things(Square.lay_out("world", _ways(number), _is_all_free)):
