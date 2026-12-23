@@ -3,7 +3,6 @@ extends Node3D
 ## how fast they go, and this picks the movement, what's in their hands, and how much of it is
 ## worth working out for somebody that far away.
 
-const Farewell := preload("res://client/look/farewell.gd")
 const Gestures := preload("res://client/look/gestures.gd")
 const Moves := preload("res://client/look/moves.gd")
 const People := preload("res://client/look/people.gd")
@@ -52,6 +51,8 @@ var who: Dictionary
 var is_seated := false
 ## Whether they show nothing of what they carry, and no tool.
 var has_empty_hands := false
+## The kit's model of them, for what the artist's own scripts do with it.
+var model: Node3D
 
 var _dressed: Dictionary  # the same, in clothes for the weather
 
@@ -92,6 +93,7 @@ func _init(id: String, looks: Dictionary, people: People, wardrobe: Wardrobe) ->
 		moves.data[HOLD] = moves.data[Moves.QUIET].merged({"based": CARRY, "with": "load"}, true)
 	_start = id.hash() % 100 / 100.0
 	_body = people.place(self, who.merged({"doing": Moves.QUIET, "start": _start}), Vector3.ZERO)
+	model = _body
 	_bones = People.skeleton(_body)
 	_player = _body.get_node(Moves.PLAYER)
 	_player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
@@ -215,14 +217,6 @@ func together(stance: String, other: Person) -> Array[float]:
 ## Once, because of something that happened, and not because the sim says so.
 func react(gesture_word: String) -> void:
 	_people.gestures.play(_body, gesture_word, who["size"])
-
-
-## They fall asleep where they sit, and `farewell` does the rest.
-func say_goodbye(farewell: Farewell, way: Vector3, seat: float) -> void:
-	hold("")
-	stop_gesture()
-	act("drift_off", "", 0.0, seat)
-	farewell.begin(_body, _dressed, way, seat)
 
 
 func takes_two(word: String) -> bool:

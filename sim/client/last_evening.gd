@@ -161,7 +161,11 @@ func _fall_asleep(
 	_person = person
 	_person.reparent(self)
 	var stand := place_for(_coming.get("place", ""), model, shapes, square)
-	_person.say_goodbye(_light, way, stand.seat if stand != null else 0.0)
+	var seat := stand.seat if stand != null else 0.0
+	_person.hold("")
+	_person.stop_gesture()
+	_person.act("drift_off", "", 0.0, seat)
+	_light.begin(_person.model, _who, way, seat)
 
 
 func _new_farewell(id: String) -> Farewell:
@@ -225,6 +229,8 @@ func _leave(id: String, stand: Workplaces.Stand) -> void:
 	add_child(seat)
 	seat.position = Vector3(stand.at.x, stand.level, stand.at.y)
 	seat.rotation.y = stand.facing
-	var who: Dictionary = _who if _star.get("id", "") == id and not _who.is_empty() else SOMEBODY_OLD
+	var who: Dictionary = (
+		_who if _star.get("id", "") == id and not _who.is_empty() else SOMEBODY_OLD
+	)
 	_new_farewell(id).leave(seat, who, stand.seat)
 	seat.queue_free()
