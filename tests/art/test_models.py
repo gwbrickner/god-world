@@ -293,6 +293,16 @@ def test_the_beach_has_no_sand_of_its_own():
             assert 0 <= 1.25 + node["translation"][2] < 0.2, "dry, and the line still reaches the water"
 
 
+def test_cut_reeds_leave_clumps_and_open_water():
+    """Their stubble stood in rings, evenly spread, like something planted."""
+    bed = Model(MODELS / "reed_bed.glb")
+    spots = [at for part in bed.primitives("bank_lod0") for at in bed.numbers(part, "POSITION")]
+    stalks = {(round(x, 1), round(z, 1)) for x, y, z in spots if 0.06 < y < 0.30 and math.hypot(x, z) < 2.3}
+    steps = [0.1 * i for i in range(-15, 16)]
+    open_water = max(min(math.dist((x, z), stalk) for stalk in stalks) for x in steps for z in steps)
+    assert open_water > 0.35
+
+
 def test_whoever_fishes_looks_at_the_sea():
     """The front of a spot is its +z, and the sea is on the -z side of the jetty."""
     nodes = {node["name"]: node for node in Model(MODELS / "fishing_spot.glb").nodes}

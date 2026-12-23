@@ -447,24 +447,74 @@ def shell_beach(folder: str) -> None:
     place.finish(folder, budget=limits(place), drop=(0.02, 0.05))
 
 
+CLUMPS = [
+    (0, 0.10),
+    *((k, 0.38 + 0.05 * (k % 3)) for k in range(1, 5)),
+    *((k, 0.80 + 0.07 * (k % 3)) for k in range(5, 15)),
+]
+STUBBLE = ["path", "near_hills", "path-light", "timber-light"]
+
+
 def reed_bed(folder: str) -> None:
     """Tall reeds in shallow water. Cut ones leave short stubs."""
     place = kit.Building("reed_bed", seed=89, part="bank")
     draw = place.random
     ground(place, Vector((3.0, 2.85)), 0.012, "path-dark", 1.3, rim="grass-dark")
     pond(place, Vector((2.62, 2.42)), 1.3, (0.0, 0.1))
-    count = 84
-    spots = []
-    for i in range(count):
-        far = math.sqrt((i + 0.6) / count)
-        angle = i * 2.39996
-        spots.append(Vector((2.45 * far * math.cos(angle), 2.2 * far * math.sin(angle) + 0.15, 0)))
-    for i, spot in enumerate(spots):
-        for k in range(3):
-            off = Vector((0.07 * math.cos(k * 2.1 + i), 0.07 * math.sin(k * 2.1 + i), 0))
-            tall = draw.uniform(0.10, 0.20)
-            stub = kit.turned([(0.018, -0.02), (0.018, tall)], 4)
-            place.add(stub, "path", Matrix.Translation(spot + off), lods=(0,))
+    # They grow in clumps with open water between them, never in rings.
+    count, spots = 84, []
+    middles = [Vector((2.0 * far * math.cos(k * 2.4), 1.75 * far * math.sin(k * 2.4) + 0.12, 0)) for k, far in CLUMPS]
+    while len(spots) < count:
+        middle = middles[len(spots) % len(middles)]
+        spot = middle + Vector((draw.gauss(0, 0.27), draw.gauss(0, 0.24), 0))
+        inside = (spot.x / 2.45) ** 2 + ((spot.y - 0.12) / 2.2) ** 2 < 1.0
+        if inside and all((spot - other).length > 0.13 for other in spots):
+            spots.append(spot)
+    for spot in spots:
+        # What the sickle leaves: short stalks at a slant, some still green, and a new shoot.
+        for _ in range(draw.choice([3, 4, 5])):
+            foot = spot + Vector((draw.uniform(-0.10, 0.10), draw.uniform(-0.10, 0.10), -0.02))
+            tall = draw.uniform(0.07, 0.26)
+            top = foot + Vector((draw.uniform(-0.06, 0.06), draw.uniform(-0.06, 0.06), tall))
+            place.add(kit.tube([foot, top], [0.017, 0.013], 4), draw.choice(STUBBLE), lods=(0,))
+        if draw.random() < 0.45:
+            way = draw.uniform(0, math.tau)
+            out = Vector((math.cos(way), math.sin(way), 0))
+            line = [spot, spot + out * 0.04 + Vector((0, 0, 0.20)), spot + out * 0.15 + Vector((0, 0, 0.36))]
+            place.add(kit.tube(line, [0.012, 0.018, 0.003], 3), "green-light", tone=0.8, lods=(0, 1))
+    for i in range(7):
+        # Stalks that nobody picked up lie on the water.
+        at = put(draw.uniform(-1.7, 1.7), draw.uniform(-1.3, 1.5), 0.034, draw.uniform(0, 360))
+        long = draw.uniform(0.25, 0.5)
+        stalk = [Vector((-long, 0, 0)), Vector((0, draw.uniform(-0.05, 0.05), 0.004)), Vector((long, 0, 0))]
+        place.add(kit.tube(stalk, [0.014, 0.016, 0.005], 4), STUBBLE[i % 3], at, lods=(0,))
+
+    # Water lilies where the water is open.
+    pads = []
+    for _ in range(900):
+        at = Vector((draw.uniform(-2.2, 2.2), draw.uniform(-1.9, 2.0), 0.032))
+        wide = draw.uniform(0.11, 0.19)
+        inside = (at.x / 2.35) ** 2 + ((at.y - 0.1) / 2.1) ** 2 < 1.0
+        free = all((Vector((at.x, at.y, 0)) - spot).length > wide + 0.13 for spot in spots)
+        if len(pads) < 11 and inside and free and all((at - pad).length > wide + far for pad, far in pads):
+            pads.append((at, wide))
+    for i, (at, wide) in enumerate(pads):
+        leaf, turn = bmesh.new(), draw.uniform(0, math.tau)
+        rim = [Vector((math.cos(turn + 0.25 + a * 0.578), math.sin(turn + 0.25 + a * 0.578), 0)) for a in range(11)]
+        leaf.faces.new([leaf.verts.new(at), *[leaf.verts.new(at + way * wide) for way in rim]])
+        place.add(leaf, "green" if i % 3 else "near_hills", tone=0.6, lods=(0, 1))
+        if i % 4 == 0:
+            for k in range(7):
+                way = Vector((math.cos(k * 0.9), math.sin(k * 0.9), 0))
+                petal = [
+                    at + way * 0.012,
+                    at + way * 0.05 + Vector((0, 0, 0.03)),
+                    at + way * 0.075 + Vector((0, 0, 0.075)),
+                ]
+                place.add(kit.tube(petal, [0.012, 0.026, 0.004], 4), "snow", lods=(0,))
+            place.add(
+                kit.blob(0.026, 0.8, 0.0, 1), "lamplight", Matrix.Translation(at + Vector((0, 0, 0.035))), lods=(0,)
+            )
 
     def reeds(i: int) -> None:
         own, spot = place.random, spots[i]
