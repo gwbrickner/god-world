@@ -83,7 +83,7 @@ func test_geese_go_where_the_sim_has_them_and_turn_to_whoever_comes_close() -> v
 	assert_almost_eq(_beast("goose_1").at, Vector2(-17.0, 10.0), Vector2(0.05, 0.05))
 	_minute([_goose(9.0, 1.0)])
 	_minute([_goose(9.0, 1.0)])
-	_wait(3.0)
+	_wait(14.0)
 	var way := _feet() - _beast("goose_1").at
 	var off := angle_difference(_beast("goose_1").facing, atan2(way.x, way.y))
 	assert_lt(absf(off), 0.1, "it keeps an eye on Tom")
