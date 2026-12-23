@@ -131,6 +131,15 @@
         "stack"
       ]
     },
+    "clay_jars": {
+      "files": [
+        "clay_jars"
+      ],
+      "stages": [
+        "ground",
+        "jars"
+      ]
+    },
     "clay_pit": {
       "files": [
         "clay_pit"
