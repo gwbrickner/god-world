@@ -12,7 +12,7 @@ VERSION = 1
 FROM_SIM = frozenset(
     {"hello", "thought_request", "god_command", "command_confirm", "request_post", "memory_event", "mind_request"}
 )
-FROM_BRAIN = frozenset({"action_response", "command_plan", "god_orders", "mind_reply"})
+FROM_BRAIN = frozenset({"action_response", "command_plan", "god_orders", "mind_reply", "chat_part"})
 
 SCHEMAS = Path(__file__).resolve().parents[2] / "schemas/messages"
 

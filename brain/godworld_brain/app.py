@@ -9,6 +9,7 @@ from collections.abc import AsyncIterator
 from fastapi import FastAPI, WebSocket
 
 from godworld_brain import content
+from godworld_brain.chat import Chats
 from godworld_brain.commands import Commands
 from godworld_brain.config import Config
 from godworld_brain.interpreter import Interpreter
@@ -44,7 +45,12 @@ def create_app(config: Config, llm: LLM | None = None) -> FastAPI:
         memories = MemoryStore(config.memory_db, config.memory_rules)
         app.state.memories = memories
 
-        queue = ThoughtQueue(llm or server, respond, config.queue_limit, stats=stats, thought_log=thought_log)
+        async def send_part(part: dict) -> None:
+            await link.send("chat_part", part)
+
+        queue = ThoughtQueue(
+            llm or server, respond, config.queue_limit, stats=stats, thought_log=thought_log, chats=Chats(send_part)
+        )
         interpreter = Interpreter(llm or server, content.load_orders(), content.load_start_minute(), thought_log)
         commands = Commands(interpreter, queue, link.send)
 
