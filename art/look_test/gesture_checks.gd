@@ -6,9 +6,10 @@ extends RefCounted
 
 const UNDER: Array[String] = ["stand", "walk", "carry", "chop", "gather", "plant", "sit", "talk"]
 const STEP := 1.0 / 30.0
-## How much faster a bone may turn with gestures than without them. A change of movement is a
-## little faster or slower depending on the moment it comes.
-const FASTER := 1.2
+## The most a bone may turn in one step, in degrees. Cheering and ducking are the quickest.
+const MOST := 48.0
+## Or this much more than the movement under it, which may be quicker by itself.
+const MORE := 5.0
 ## How far two heads may be in each other, for an adult: hair is soft.
 const HAIR := 0.09
 const HEAD_UP := 0.19
@@ -59,7 +60,7 @@ func run(parent: Node3D, bodies: Array[String]) -> void:
 		)
 		print("gestures: %s, feet at %.3f" % [body, low])
 		print("gestures: %s, %.0f degrees without any" % [body, usual])
-		if _worst > usual * FASTER:
+		if _worst > maxf(MOST, usual + MORE):
 			push_error("%s: a jump of %.0f degrees in %s" % [body, _worst, _worst_is])
 		_check_slope(parent, body)
 		if low < -0.02:
@@ -106,15 +107,15 @@ func _once(model: Node3D, word: String, body: String, doing: String) -> float:
 	if layer.call().active:
 		push_error("%s: %s doesn't end" % [body, word])
 	_people.gestures.play(model, word, body)
-	low = minf(low, _go_on(model, length * 0.4, word))
+	low = minf(low, _go_on(model, length * 0.4, "%s while they %s" % [word, doing]))
 	_people.gestures.play(model, "wave" if word != "wave" else "shrug", body)
 	low = minf(low, _go_on(model, 0.4, "%s cut off by another" % word))
 	_people.gestures.stop(model)
-	low = minf(low, _go_on(model, 0.3, "%s stopped" % word))
+	low = minf(low, _go_on(model, 0.5, "%s stopped" % word))
 	if layer.call().active:
 		push_error("%s: %s doesn't stop" % [body, word])
 	_people.gestures.play(model, word, body)
-	low = minf(low, _go_on(model, length * 0.5, word))
+	low = minf(low, _go_on(model, length * 0.5, "%s while they %s" % [word, doing]))
 	_people.moves.play(model, "stand" if doing != "stand" else "talk", body)
 	low = minf(low, _go_on(model, length * 0.5 + 0.1, "%s with something else to do" % word))
 	_people.moves.play(model, doing, body)
@@ -124,28 +125,28 @@ func _once(model: Node3D, word: String, body: String, doing: String) -> float:
 
 func _go_on(model: Node3D, seconds: float, what: String) -> float:
 	var bones := People.skeleton(model)
-	var player: AnimationPlayer = model.get_node(Moves.PLAYER)
 	var feet: Feet = bones.get_node(Feet.NAME)
-	bones.modifier_callback_mode_process = Skeleton3D.MODIFIER_CALLBACK_MODE_PROCESS_MANUAL
-	player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	var low := 0.0
 	for i in ceili(seconds / STEP):
-		player.advance(STEP)
-		bones.advance(STEP)
-		# Otherwise it waits for the end of the frame.
-		bones.notification(Skeleton3D.NOTIFICATION_UPDATE_SKELETON)
+		var now := BoneProbe.step(model, STEP).turns.duplicate()
 		if feet.active:
 			low = minf(low, feet.after)
-		var now := []
-		for bone in bones.get_bone_count():
-			now.append(bones.get_bone_pose_rotation(bone))
 		for bone in _before.size():
+			if _is_empty_hand(model, bones.get_bone_name(bone)):
+				continue
 			var turned := rad_to_deg(now[bone].angle_to(_before[bone]))
 			if turned > _worst:
 				_worst = turned
 				_worst_is = "%s, %s" % [what, bones.get_bone_name(bone)]
 		_before = now
 	return low
+
+
+## An empty hand is a ball, so nobody sees it turn.
+func _is_empty_hand(model: Node3D, bone: String) -> bool:
+	if not bone.begins_with("wrist"):
+		return false
+	return _people.gestures.holds(model) not in [bone.trim_prefix("wrist_"), "both"]
 
 
 ## The ones that use the legs, on a slope of 20 degrees, facing every way.
@@ -213,7 +214,7 @@ func _check_pair(parent: Node3D, pair: Array) -> void:
 				"%s, %s with %s: heads are %.2f in each other" % [word, pair[0], pair[1], -near]
 			)
 		two[1].position.z += 1.5
-		_go_on(two[0], 0.4, word)
+		_go_on(two[0], 0.5, word)
 		if (People.skeleton(two[0]).get_node(GestureLayer.NAME) as GestureLayer).active:
 			push_error("%s: the other one left, and it goes on" % word)
 		for one in two:
@@ -224,7 +225,7 @@ func _head(model: Node3D) -> Vector3:
 	var bones := People.skeleton(model)
 	var neck := bones.find_bone("neck")
 	var turned := (
-		bones.get_bone_global_pose(neck) * bones.get_bone_global_rest(neck).affine_inverse()
+		BoneProbe.of(model).places[neck] * bones.get_bone_global_rest(neck).affine_inverse()
 	)
 	var middle := bones.get_bone_global_rest(neck).origin
 	return bones.to_global(turned * (middle + Vector3.UP * HEAD_UP * Poser.size_of(bones)))

@@ -80,8 +80,9 @@ func play(model: Node3D, word: String, body: String, other: Node3D = null, at :=
 		layer.name = GestureLayer.NAME
 		layer.model = model
 		bones.add_child(layer)
-		# Before the feet, which then stay on the ground.
-		bones.move_child(layer, 0)
+		# After the stance, which it covers, and before the feet, which then stay on the ground.
+		var stance := bones.get_node_or_null(StanceLayer.NAME)
+		bones.move_child(layer, 0 if stance == null else stance.get_index() + 1)
 	var way := {"word": word, "body": body, "holds": holds(model), "size": 1.0, "left": false}
 	way["left"] = data[word].get("hands", 0) == 1 and way["holds"] == "right"
 	if other != null:

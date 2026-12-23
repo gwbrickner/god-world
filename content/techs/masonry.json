@@ -13,5 +13,11 @@
       "houses"
     ]
   },
-  "line": "Cut stone laid with mortar makes walls that last for generations."
+  "line": "Cut stone laid with mortar makes walls that last for generations.",
+  "words": [
+    "mason",
+    "mortar",
+    "stone wall",
+    "cut stone"
+  ]
 }

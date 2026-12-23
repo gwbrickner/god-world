@@ -18,5 +18,11 @@
   "effects": {
     "farming_harvest": 1.2
   },
-  "line": "Ditches from the wells bring water to the fields in a dry summer."
+  "line": "Ditches from the wells bring water to the fields in a dry summer.",
+  "words": [
+    "irrigat",
+    "ditch",
+    "water to the field",
+    "water the field"
+  ]
 }

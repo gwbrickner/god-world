@@ -12,5 +12,15 @@
       "food"
     ]
   },
-  "line": "Keeping and breeding goats and sheep gives milk, wool and meat."
+  "line": "Keeping and breeding goats and sheep gives milk, wool and meat.",
+  "words": [
+    "goat",
+    "sheep",
+    "livestock",
+    "herd",
+    "chicken",
+    "animal pen",
+    "pen for",
+    "milking"
+  ]
 }

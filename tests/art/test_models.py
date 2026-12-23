@@ -369,10 +369,10 @@ def check_moments(bones: dict) -> None:
         assert all(len(moment) == 2 or moment[2] in {"even", "fast", "slow"} for moment in moments)
 
 
-# The game's words for gestures: issue 382.
+# The game's words for gestures: issue 382, and 532 for the last two.
 GESTURE_WORDS = (
     "wave nod shake_head laugh shrug point argue hug hold_hands propose kiss look_up cheer duck sulk "
-    "shiver cough wipe_brow yawn stumble"
+    "shiver cough wipe_brow yawn stumble smile_up flinch"
 ).split()
 
 
@@ -404,7 +404,19 @@ def test_no_picture_shows_them_with_a_child():
 def test_gestures(word):
     gesture = GESTURES[word]
     legs = {"up", "down", "turn", "leg_left", "leg_right"}
-    known = {"seconds", "starts", "hands", "whole", "pair", "apart", "eyes_shut", "grown", "moments"}
+    known = {
+        "seconds",
+        "starts",
+        "hands",
+        "whole",
+        "pair",
+        "apart",
+        "eyes_shut",
+        "grown",
+        "smile",
+        "to_other",
+        "moments",
+    }
     assert set(gesture) <= known
     assert 1.0 <= gesture["seconds"] <= 4.0
     assert gesture["hands"] in {0, 1, 2}
@@ -417,6 +429,34 @@ def test_gestures(word):
     if gesture["hands"] == 1:
         assert not any("left" in bone for bone in moved), "it's written for the right hand"
     check_moments(gesture["moments"])
+
+
+STANCES = json.loads((REPO_ROOT / "art" / "look_test" / "stances.json").read_text(encoding="utf-8"))
+
+
+def test_every_stance_is_there():
+    """How people stand by each other: issue 532."""
+    assert list(STANCES) == ["friend", "couple", "rival", "grief", "comfort"]
+
+
+def test_a_couple_is_never_with_a_child():
+    """stance_checks.gd tries that it's refused, by a child and with one."""
+    assert [word for word, stance in STANCES.items() if stance.get("grown")] == ["couple"]
+    assert all("blush" not in str(stance) for word, stance in STANCES.items() if word != "couple")
+
+
+@pytest.mark.parametrize("word", STANCES)
+def test_stances(word):
+    stance = STANCES[word]
+    held = {"spine", "neck", "to", "blush", "smile"}
+    meets = {"apart", "turn", "every", "looks", "gaze", "in_turn", "away", "folded", "hand", "then"}
+    assert set(stance) <= held | meets | {"slow", "grown"}
+    assert set(stance.get("then", {})) <= held
+    assert ("looks" in stance) == ("every" in stance) == ("then" in stance) == ("apart" in stance)
+    for way in (stance, stance.get("then", {})):
+        # Slow and small: nobody notices a stance that they'd have to act.
+        assert all(abs(angle) <= 25 for bone in ("spine", "neck") for angle in way.get(bone, []))
+        assert abs(way.get("to", 0)) <= 10
 
 
 # What every animal can do, and what only one kind does: issue 444.

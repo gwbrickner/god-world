@@ -9,5 +9,11 @@
       "gatherer"
     ]
   },
-  "line": "Threads crossed on a loom make cloth."
+  "line": "Threads crossed on a loom make cloth.",
+  "words": [
+    "weav",
+    "loom",
+    "woven",
+    "spinning"
+  ]
 }

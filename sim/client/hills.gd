@@ -51,6 +51,13 @@ class Bay:
 ## again.
 var version := 0
 
+## Goes up when a part of the land has come to rest at new heights, and where that was.
+var settled := 0
+var settled_at := Rect2()
+
+## Where the land is moving right now. Empty when it isn't.
+var moving := Rect2()
+
 var _size := 0  # cells along each side, with the margin
 var _cell := 1.0
 var _radius := 0.0
@@ -63,8 +70,15 @@ var _fine_size := 0
 var _fine_cell := 1.0
 var _corners := PackedInt32Array()
 
+## The points that are on their way: where each began and where it goes, for so many seconds.
+var _from: Dictionary[int, float] = {}
+var _to: Dictionary[int, float] = {}
+var _takes := 0.0
+var _gone := 0.0
 
-func apply(body: Dictionary, island_radius: float) -> void:
+
+## Changes take `seconds`, so that a hill rises softly.
+func apply(body: Dictionary, island_radius: float, seconds := 0.0) -> void:
 	if "heights" in body:
 		_cell = body["cell"]
 		_radius = island_radius
@@ -74,11 +88,56 @@ func apply(body: Dictionary, island_radius: float) -> void:
 			_sent[i] = _shore(i)
 		for i: int in body["heights"].size():
 			_set_height(i, body["heights"][i])
-	var is_other := "heights" in body
-	for one: Array in body.get("changed", []):
-		is_other = _set_height(int(one[0]), one[1]) or is_other
-	if is_other:
 		_refine()
+	var changed: Array[int] = []
+	for one: Array in body.get("changed", []):
+		if _set_height(int(one[0]), one[1]):
+			changed.append(_inner_to_sent(int(one[0])))
+	if not changed.is_empty():
+		_set_off(changed, seconds)
+
+
+## The land goes on toward its new heights. Returns whether anything has moved.
+func go(seconds: float) -> bool:
+	if _to.is_empty():
+		return false
+	_gone += seconds
+	var share := 1.0 if _gone >= _takes else _gone / _takes
+	for i in _to:
+		_fine[i] = lerpf(_from[i], _to[i], share)
+	if share == 1.0:
+		_from.clear()
+		_to.clear()
+		settled_at = moving
+		settled += 1
+		moving = Rect2()
+	return true
+
+
+## Only the points around these cells of the sim's grid. Those that were on their way already go
+## on from where they are.
+func _set_off(cells: Array[int], seconds: float) -> void:
+	var half := (_fine_size - 1) / 2.0
+	for i in cells:
+		var middle := Vector2i(i % _size, i / _size) * FINER
+		for row in range(maxi(middle.y - FINER, 0), mini(middle.y + FINER, _fine_size - 1) + 1):
+			for column in range(
+				maxi(middle.x - FINER, 0), mini(middle.x + FINER, _fine_size - 1) + 1
+			):
+				_to[row * _fine_size + column] = 0.0
+	for i in _to:
+		var spot := Vector2(i % _fine_size - half, i / _fine_size - half) * _fine_cell
+		var height := _between(_sent, _size, _cell, spot.x, spot.y)
+		for bay in _bays:
+			height = _cut_at(bay, spot, height)
+		_from[i] = _fine[i]
+		_to[i] = height
+		var point := Rect2(spot, Vector2.ZERO).grow(_fine_cell)
+		moving = moving.merge(point) if moving.has_area() else point
+	_takes = seconds
+	_gone = 0.0
+	if seconds <= 0.0:
+		go(0.0)
 
 
 func clear() -> void:
@@ -93,11 +152,21 @@ func is_flat() -> bool:
 
 
 func set_bays(bays: Array[Bay]) -> void:
-	if bays.is_empty() and _bays.is_empty():
+	if _is_same(bays, _bays):
 		return
 	_bays = bays
 	if not _sent.is_empty():
 		_refine()
+
+
+static func _is_same(some: Array[Bay], others: Array[Bay]) -> bool:
+	if some.size() != others.size():
+		return false
+	for i in some.size():
+		for key: String in ["at", "out", "line", "half", "inland"]:
+			if some[i].get(key) != others[i].get(key):
+				return false
+	return true
 
 
 ## In metres. Between the points of the grid there are two triangles, as in the mesh.
@@ -114,6 +183,10 @@ func picture() -> Image:
 	return Image.create_from_data(
 		_fine_size, _fine_size, false, Image.FORMAT_RF, _fine.to_byte_array()
 	)
+
+
+func radius() -> float:
+	return _radius
 
 
 func reach() -> float:
@@ -173,6 +246,9 @@ func _refine() -> void:
 		_fine[i] = _between(_sent, _size, _cell, x, z)
 	for bay in _bays:
 		_cut(bay)
+	_from.clear()
+	_to.clear()
+	moving = Rect2()
 	version += 1
 
 
@@ -187,19 +263,24 @@ func _cut(bay: Bay) -> void:
 		var column := room.position.x + n % room.size.x
 		var row := room.position.y + n / room.size.x
 		var i := row * _fine_size + column
-		var way := Vector2(column - half, row - half) * _fine_cell - bay.at
-		var along := way.dot(bay.out)
-		var past := maxf(along - bay.line, 0.0)
-		var wide := bay.half + past * BAY_WIDENS + past * past * BAY_ROUNDS
-		var beyond := Vector2(
-			maxf(absf(way.dot(bay.out.orthogonal())) - wide, 0.0), maxf(-along - bay.inland, 0.0)
-		)
-		var share := 1.0 - smoothstep(0.0, BAY_BLEND, beyond.length())
-		if share <= 0.0:
-			continue
-		var up := clampf(bay.line - along, -BEACH, BEACH) * BEACH_SLOPE
-		var low := maxf(SEA_LEVEL + up - maxf(past - BEACH, 0.0) * BAY_SLOPE, DEEPEST)
-		_fine[i] = minf(_fine[i], lerpf(_fine[i], low, share))
+		_fine[i] = _cut_at(bay, Vector2(column - half, row - half) * _fine_cell, _fine[i])
+
+
+## The height there with the bay in it.
+static func _cut_at(bay: Bay, spot: Vector2, height: float) -> float:
+	var way := spot - bay.at
+	var along := way.dot(bay.out)
+	var past := maxf(along - bay.line, 0.0)
+	var wide := bay.half + past * BAY_WIDENS + past * past * BAY_ROUNDS
+	var beyond := Vector2(
+		maxf(absf(way.dot(bay.out.orthogonal())) - wide, 0.0), maxf(-along - bay.inland, 0.0)
+	)
+	var share := 1.0 - smoothstep(0.0, BAY_BLEND, beyond.length())
+	if share <= 0.0 or way.length() > BAY_REACH * sqrt(2.0):
+		return height
+	var up := clampf(bay.line - along, -BEACH, BEACH) * BEACH_SLOPE
+	var low := maxf(SEA_LEVEL + up - maxf(past - BEACH, 0.0) * BAY_SLOPE, DEEPEST)
+	return minf(height, lerpf(height, low, share))
 
 
 static func _between(grid: PackedFloat32Array, size: int, cell: float, x: float, z: float) -> float:
@@ -217,12 +298,17 @@ static func _between(grid: PackedFloat32Array, size: int, cell: float, x: float,
 	return opposite + (below - opposite) * (1.0 - u) + (right - opposite) * (1.0 - v)
 
 
+func _inner_to_sent(cell: int) -> int:
+	var inner := _size - 2 * MARGIN
+	return (cell / inner + MARGIN) * _size + cell % inner + MARGIN
+
+
 ## `cell` is the sim's number, and its height is in centimetres. Returns whether it's a new one.
 func _set_height(cell: int, centimetres: float) -> bool:
 	var inner := _size - 2 * MARGIN
 	if inner <= 0 or cell >= inner * inner:
 		return false
-	var i := (cell / inner + MARGIN) * _size + cell % inner + MARGIN
+	var i := _inner_to_sent(cell)
 	var is_outside := _spot_of(i).length() >= _radius
 	var before := _sent[i]
 	_sent[i] = _shore(i) if is_outside else centimetres / 100.0

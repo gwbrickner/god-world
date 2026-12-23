@@ -30,6 +30,7 @@ const WEATHER := {
 }
 
 const PLANT_FOREST := "plant_forest"
+const CARVE_STREAM := "carve_stream"
 
 ## Raising and lowering land: up or down, what people tell, and why it couldn't be done.
 const WAYS := {"raise_land": 1, "lower_land": -1}
@@ -40,6 +41,10 @@ const NOTHING_TO_CHANGE := {
 	"raise_land": "The land there can't go any higher, or something stands on it.",
 	"lower_land": "The land there can't go any lower, or something stands on it.",
 }
+
+## Below this share of what he asked for, the answer says that hardly anything moved.
+const A_LITTLE := 0.33
+const ONLY_A_LITTLE := " Only a little of the land could move: the rest is in use or at its limit."
 
 const OMEN := "omen"
 const DREAM := "dream"
@@ -140,11 +145,19 @@ func _change_land(does: String, at: Vector2, world: RefCounted) -> Dictionary:
 		var planted := "The god planted a forest by %s" % where
 		_tell("god_land", planted, at, [], [], forest, world)
 		return _yes("%s." % planted)
-	if not world.terraform.shape(at, WAYS[does], world):
+	if does == CARVE_STREAM:
+		var why_not: String = world.terraform.carve(at, world)
+		if not why_not.is_empty():
+			return _no(why_not)
+		var carved := "The god made a stream spring up by %s" % where
+		_tell("god_land", carved, at, [], [], near, world)
+		return _yes("%s. It runs down to the sea." % carved)
+	var share: float = world.terraform.shape(at, WAYS[does], world)
+	if share == 0.0:
 		return _no(NOTHING_TO_CHANGE[does])
 	var line: String = LAND_LINES[does] % where
 	_tell("god_land", line, at, [], [], near, world)
-	return _yes("%s." % line)
+	return _yes("%s.%s" % [line, ONLY_A_LITTLE if share < A_LITTLE else ""])
 
 
 func _on_villager(kind: Dictionary, wish: Dictionary, world: RefCounted) -> Dictionary:

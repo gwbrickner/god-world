@@ -22,7 +22,26 @@ uniform float in_bloom = 0.0;
 varying vec3 world;
 varying float stroke;
 
+// The heights of the ground as they are right now, a point for each one of the mesh. So a hill
+// can grow without a new mesh.
+uniform sampler2D height_map : filter_nearest, repeat_disable;
+uniform float height_area = 0.0;
+uniform float height_points = 2.0;
+
+float height_of(ivec2 point) {
+	return texelFetch(height_map, clamp(point, ivec2(0), ivec2(int(height_points) - 1)), 0).r;
+}
+
 void vertex() {
+	if (height_area > 0.0) {
+		ivec2 point = ivec2(round((VERTEX.xz / height_area + 0.5) * (height_points - 1.0)));
+		VERTEX.y = height_of(point);
+		float left = height_of(point - ivec2(1, 0));
+		float right = height_of(point + ivec2(1, 0));
+		float before = height_of(point - ivec2(0, 1));
+		float behind = height_of(point + ivec2(0, 1));
+		NORMAL = normalize(vec3(left - right, 2.0 * height_area / (height_points - 1.0), before - behind));
+	}
 	world = VERTEX;
 }
 

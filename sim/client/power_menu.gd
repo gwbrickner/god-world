@@ -20,6 +20,8 @@ const HOUR := "hour"
 const INK := Color("3b2f25")
 const CARD := Vector2(236.0, 118.0)
 const COLUMNS := 4
+const UNDER_MOUSE := Color(1.0, 0.88, 0.62)
+const PRESSED := Color(0.92, 0.78, 0.52)
 const CARDS_HEIGHT := 400.0
 const SHEET_WIDTH := 470.0
 const NAMES_HEIGHT := 96.0
@@ -37,6 +39,9 @@ const SITE := "site"
 const NONE_THERE := {
 	FIELD: "There's no field right now.", SITE: "Nothing is being built right now."
 }
+
+## The same for a power that's only for one kind of place.
+const POINT_ON := {FIELD: "Click a field.", SITE: "Click a building site."}
 
 const POINT := {
 	SPOT: "Click a spot on the island.",
@@ -232,6 +237,8 @@ func _show_sheet() -> void:
 	var needs: String = power["needs"]
 	var asks: Array = power.get("asks", [])
 	_hint.text = str(POINT.get(needs, ""))
+	if needs == PLACE:
+		_hint.text = POINT_ON.get(power.get("on", ""), _hint.text)
 	if is_asking:
 		_hint.text = "%s%s? This can't be taken back." % [power["label"], _named]
 	elif power.get("step", 0) == LAST_STEP and _shown_names is Array and _shown_names.is_empty():
@@ -354,6 +361,10 @@ func _card(one: Dictionary) -> Control:
 	card.custom_minimum_size = CARD
 	card.add_child(rows)
 	card.add_child(chosen)
+	# The paper itself gets warmer and darker, and the writing on it stays as it is.
+	chosen.mouse_entered.connect(func() -> void: card.self_modulate = UNDER_MOUSE)
+	chosen.mouse_exited.connect(func() -> void: card.self_modulate = Color.WHITE)
+	chosen.button_down.connect(func() -> void: card.self_modulate = PRESSED)
 	return card
 
 
@@ -447,15 +458,8 @@ static func _theme() -> Theme:
 		for kind: String in ["Button", "OptionButton"]:
 			made.set_color(color, kind, INK)
 	made.set_type_variation("Card", "Button")
-	var over := StyleBoxFlat.new()
-	over.bg_color = Color(1.0, 0.9, 0.6, 0.22)
-	over.set_border_width_all(2)
-	over.border_color = Color(INK, 0.6)
-	over.set_corner_radius_all(6)
-	for look: String in ["normal", "disabled", "focus"]:
+	for look: String in ["normal", "hover", "pressed", "disabled", "focus"]:
 		made.set_stylebox(look, "Card", StyleBoxEmpty.new())
-	for look: String in ["hover", "pressed"]:
-		made.set_stylebox(look, "Card", over)
 	made.set_stylebox("normal", "LineEdit", Frames.box("field"))
 	made.set_color("font_color", "LineEdit", INK)
 	made.set_color("caret_color", "LineEdit", INK)

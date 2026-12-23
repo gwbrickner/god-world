@@ -1,9 +1,8 @@
 extends MultiMeshInstance3D
 ## The thick grass around the camera (look/shaders/carpet.gdshader). The shader puts each tuft in
-## its place. This only says where the camera is, how high the ground is, and where nothing
-## grows.
+## its place. This only says where the camera is and where nothing grows. The heights are in
+## its material.
 
-const Hills := preload("res://client/hills.gd")
 const ModelLibrary := preload("res://client/model_library.gd")
 
 ## The high grass, and the low grass that closes the gaps right in front of the camera: tufts to
@@ -64,16 +63,13 @@ func show_share(share: float) -> void:
 
 
 ## `taken` has a byte for each cell of a square `wide` metres across: 0 where grass grows.
-func set_land(hills: Hills, taken: PackedByteArray, wide: float) -> void:
+func set_land(taken: PackedByteArray, wide: float) -> void:
 	var side := int(sqrt(taken.size()))
 	if side == 0 or _paint == null:
 		return
 	var free := Image.create_from_data(side, side, false, Image.FORMAT_R8, taken)
 	_paint.set_shader_parameter("taken_map", ImageTexture.create_from_image(free))
 	_paint.set_shader_parameter("taken_area", wide)
-	_paint.set_shader_parameter("height_map", ImageTexture.create_from_image(hills.picture()))
-	_paint.set_shader_parameter("height_area", maxf(hills.reach(), 1.0))
-	_paint.set_shader_parameter("height_points", hills.picture().get_width())
 
 
 func follow(camera: Vector3, ground: float) -> void:
