@@ -134,6 +134,10 @@ static func _door_of(shape: Node3D) -> Vector2:
 	return Vector2(at.x, at.z)
 
 
+func _spots_at(id: String) -> Array:
+	return Yard.BEHIND if id in _model.stores else Yard.SPOTS
+
+
 ## `busy` and `walls` are taken already. Returns what the yards take on top of that.
 func set_out_yards(busy: Array[Rect2], walls: Array, wanted: Dictionary) -> Array[Rect2]:
 	var trees := []
@@ -152,6 +156,8 @@ func set_out_yards(busy: Array[Rect2], walls: Array, wanted: Dictionary) -> Arra
 	for id: String in wanted:
 		if _shapes[id].get_node_or_null(Yard.YARD) != null or not wanted[id].is_empty():
 			yards.append_array(
-				Yard.set_out(_shapes[id], id, wanted[id], _library.model_set(), is_free)
+				Yard.set_out(
+					_shapes[id], id, wanted[id], _library.model_set(), is_free, _spots_at(id)
+				)
 			)
 	return yards

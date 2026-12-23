@@ -30,6 +30,7 @@ const Sounds := preload("res://client/sounds.gd")
 const SiteWorks := preload("res://client/site_works.gd")
 const StandIns := preload("res://client/stand_ins.gd")
 const Stars := preload("res://client/stars.gd")
+const Stocks := preload("res://client/stocks.gd")
 const Surroundings := preload("res://client/surroundings.gd")
 const Viewpoint := preload("res://client/viewpoint.gd")
 const ViewModel := preload("res://client/view_model.gd")
@@ -92,6 +93,7 @@ var _god_looks := GodLooks.new()
 var _sounds := Sounds.new()
 var _big_days := BigDays.new()
 var _house_years := HouseYears.new()
+var _stocks := Stocks.new()
 var _creatures := Creatures.new()
 
 var _crowd: Crowd
@@ -218,6 +220,7 @@ func _process(delta: float) -> void:
 	if around != null:
 		_crowd.sit_down(around)
 	_crowd.draw(delta, _camera, place_shapes.merged(project_shapes), _model.graves)
+	_stocks.go(_model, place_shapes, _library, _crowd.awaits)
 	_alive.puddles = _daylight.puddles
 	var people := _crowd.seen_at()
 	_creatures.bodies = bodies
@@ -796,11 +799,6 @@ func _show_states() -> void:
 			model.show_state(_model.fields[id])
 		if id in _model.resources:
 			model.show_left(_model.resources[id])
-		if id in _model.stores:
-			var counts: Array = _model.stores[id].values()
-			model.show_part(
-				PlacedModel.GOODS, counts.any(func(count: float) -> bool: return count > 0)
-			)
 	_shipwreck.show_all(_model, place_shapes, _daylight.look.get("lamps", 0.0))
 	_house_years.show(_model, place_shapes, _library)
 	_surroundings.show_weather()
