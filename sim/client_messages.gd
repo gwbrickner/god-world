@@ -68,6 +68,13 @@ static func welcome(world: RefCounted, speed: Speed, max_snapshots_per_second: f
 	}
 
 
+## By somebody, once: what was built, and the homes and stores that were there at the beginning.
+static func _is_made(place: Place) -> bool:
+	if not place.building.is_empty():
+		return true
+	return not Shelter.is_shelter(place) and (place.is_store or "sleep" in place.provides)
+
+
 static func world_static(world: RefCounted) -> Dictionary:
 	var places := []
 	for place: Place in world.entities_of("place"):
@@ -87,6 +94,8 @@ static func world_static(world: RefCounted) -> Dictionary:
 			known["amount"] = int(place.resource["amount"])
 		if not place.building.is_empty():
 			known.merge({"building": place.building, "w": place.w, "d": place.d})
+		if _is_made(place):
+			known["since"] = place.since
 		if place.era != Place.FIRST_ERA:
 			known["era"] = place.era
 		if place.building == Mistakes.MONUMENT:

@@ -16,6 +16,7 @@ const GodLooks := preload("res://client/god_looks.gd")
 const Growing := preload("res://client/look/growing.gd")
 const Hills := preload("res://client/hills.gd")
 const LastEvening := preload("res://client/last_evening.gd")
+const HouseYears := preload("res://client/house_years.gd")
 const ModelLibrary := preload("res://client/model_library.gd")
 const Names := preload("res://client/names.gd")
 const OldWell := preload("res://client/old_well.gd")
@@ -89,6 +90,7 @@ var viewpoint: Viewpoint
 var _god_looks := GodLooks.new()
 var _sounds := Sounds.new()
 var _big_days := BigDays.new()
+var _house_years := HouseYears.new()
 var _creatures := Creatures.new()
 
 var _crowd: Crowd
@@ -786,6 +788,7 @@ func _show_states() -> void:
 				PlacedModel.GOODS, counts.any(func(count: float) -> bool: return count > 0)
 			)
 	_shipwreck.show_all(_model, place_shapes, _daylight.look.get("lamps", 0.0))
+	_house_years.show(_model, place_shapes, _library)
 
 
 ## Lamplight is only as strong as it's dark.
@@ -803,9 +806,10 @@ func _on_light_changed(look: Dictionary) -> void:
 ## Empty in winter, like the meadows.
 func _show_flower_boxes() -> void:
 	var has_flowers: bool = _daylight.look.get("flowers", 1.0) > FLOWERS_FROM
-	for shape: Node3D in place_shapes.values():
-		if shape is PlacedModel:
-			(shape as PlacedModel).show_part(FLOWER_BOX, has_flowers)
+	for id in place_shapes:
+		var shape := place_shapes[id] as PlacedModel
+		if shape != null:
+			shape.show_part(FLOWER_BOX, has_flowers and not _house_years.is_empty(id))
 
 
 ## Tells the plants what's in their way, when that has changed.

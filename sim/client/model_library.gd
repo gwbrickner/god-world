@@ -157,6 +157,11 @@ static func _ids_of(place: Dictionary) -> Array[String]:
 	return ids
 
 
+## Whether it has the model of a home, also one that was there from the start.
+static func is_house(place: Dictionary) -> bool:
+	return _ids_of(place).has(STANDS_FOR["sleep"])
+
+
 ## The paint and the palette that everything on the island shares.
 func materials() -> Materials:
 	_use_materials()
