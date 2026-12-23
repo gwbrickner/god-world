@@ -474,7 +474,7 @@ func _act(id: String, delta: float, camera: Camera3D) -> void:
 	if person == null or not body.visible:
 		return
 	if pose.speed == 0.0:
-		_look_at_company(id, delta)
+		_look_at_company(id, delta, camera)
 	body.rotation.y = pose.facing
 	# A floor is flat, and so is the ground without a function.
 	person.stand_on(Callable() if pose.up > 0.0 else _model.hills.height_at)
@@ -494,7 +494,7 @@ func _act(id: String, delta: float, camera: Camera3D) -> void:
 	var carrying := villager.carrying if is_there else pose.trail.carrying()
 	person.act(doing, carrying, pose.speed, seat)
 	var distance := _distance(camera, feet)
-	_hold_stance(villager, person, distance)
+	_hold_stance(id, person, distance)
 	_react(pose, villager, person, delta)
 	person.advance(delta, distance)
 
@@ -513,13 +513,16 @@ func _comes_with_empty_hands(id: String) -> bool:
 
 
 ## Only close by, where one can see it.
-func _hold_stance(villager: ViewModel.Villager, person: Person, distance: float) -> void:
+func _hold_stance(id: String, person: Person, distance: float) -> void:
+	var villager := _model.villagers[id]
 	var stance := Company.stance(villager)
 	var other := bodies.get(stance[1]) as Person
 	if other != null:
 		var is_near := person.position.distance_to(other.position) <= Company.SEEN_WITHIN
 		other = other if other.visible and is_near else null
 	var is_seen := distance < Person.NEAR and not _model.is_fast()
+	if Company.is_with_him(id, _model):
+		is_seen = false  # they look at him
 	if not is_seen or other == null and stance[0] != Company.GRIEF:
 		person.hold("")
 	else:
@@ -603,7 +606,7 @@ func _is_in_place(id: String) -> bool:
 
 
 ## People turn to their work, or to whoever they're with.
-func _look_at_company(id: String, delta: float) -> void:
+func _look_at_company(id: String, delta: float, camera: Camera3D) -> void:
 	var pose := _poses[id]
 	var villager := _model.villagers[id]
 	pose.looks_for -= delta
@@ -616,6 +619,9 @@ func _look_at_company(id: String, delta: float) -> void:
 		pose.facing = _turned(pose.facing, pose.beside[1], delta)
 	elif pose.stand != null and pose.stand.seat > 0.0:  # nobody turns round on a bench to talk
 		pose.facing = _turned(pose.facing, pose.stand.facing, delta)
+	elif Company.is_with_him(id, _model):
+		var way := camera.global_position - pose.feet
+		pose.facing = _turned(pose.facing, atan2(way.x, way.z), delta)
 	elif villager.doing == TALK:
 		pose.looks_again_in -= delta
 		if not _is_company(pose, pose.company, TALK_REACH):
