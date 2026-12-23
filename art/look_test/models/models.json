@@ -50,21 +50,28 @@
       "work"
     ],
     "parts": [
-      "goods"
+      "goods_1",
+      "goods_2",
+      "goods_3",
+      "goods_4",
+      "goods_5",
+      "goods_6",
+      "goods_7",
+      "goods_8"
     ]
   },
   "clay_jars": {
     "kind": "place",
-    "size": [
-      3,
-      2
-    ],
+    "content": "buildings/clay_jars",
     "spots": [
       "work"
     ],
     "parts": [
-      "ground",
-      "jars"
+      "goods_1",
+      "goods_2",
+      "goods_3",
+      "goods_4",
+      "goods_5"
     ]
   },
   "open_fire": {
