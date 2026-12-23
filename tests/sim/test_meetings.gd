@@ -82,7 +82,7 @@ func _add_brain(world: World) -> PretendBrain:
 	var config := Content.load_object("config", "world")
 	var thoughts := Thoughts.new(brain, config)
 	var memories := Memories.new(world, brain)
-	_listeners.append(Meetings.new(world, thoughts, memories))
+	_listeners.append(Meetings.new(world, thoughts, memories, config))
 	_listeners.append(Plans.new(world, thoughts))
 	return brain
 
@@ -111,6 +111,25 @@ func test_a_talk_asks_once_about_the_two_of_them() -> void:
 	assert_string_starts_with(request["trigger"]["detail"], "talking with %s at the " % b.name)
 	assert_eq(request["menu"].size(), 1)
 	assert_eq(request["menu"][0]["targets"], [{"id": b.id, "label": b.name}])
+
+
+func test_the_lazy_and_set_in_their_ways_are_asked_about_fewer_talks() -> void:
+	var asked := []
+	for level: float in [1.0, 0.0]:
+		before_each()
+		for villager: Villager in _world.entities_of("villager"):
+			villager.traits.merge({"curious": level, "driven": level}, true)
+		var talks := []
+		var on_talk := func(world: World, a: Villager, b: Villager) -> void:
+			if world.ageing.thinks_freely(a) or world.ageing.thinks_freely(b):
+				talks.append(a.id)
+		_world.talk_started.connect(on_talk)
+		for i in 2 * DAY:
+			_world.step()
+		asked.append(_brain.meetings().size() / float(talks.size()))
+	assert_eq(asked[0], 1.0, "about every talk")
+	assert_gt(_brain.talks().size(), 0, "small talk is remembered, without waiting for an answer")
+	assert_between(asked[1], 0.1, 0.6)
 
 
 func test_by_rule_the_model_gets_the_mood_and_its_answer_changes_nothing() -> void:

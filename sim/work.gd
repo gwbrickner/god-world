@@ -6,6 +6,7 @@ const Animals := preload("res://animals.gd")
 const Ageing := preload("res://ageing.gd")
 const Construction := preload("res://construction.gd")
 const Crafting := preload("res://crafting.gd")
+const Curiosity := preload("res://curiosity.gd")
 const Families := preload("res://families.gd")
 const Farming := preload("res://farming.gd")
 const Gathering := preload("res://gathering.gd")
@@ -31,7 +32,8 @@ var _start := 0
 var _end := 0
 var _meal := 0
 var _ageing: Ageing
-var _idea_times: Array[int] = []  # minutes of the day
+var _curiosity: Curiosity
+var _daily_ideas := 0  # for an ordinary scholar
 
 
 ## Takes the parsed content/config/world.json.
@@ -43,7 +45,8 @@ func _init(config: Dictionary) -> void:
 	_ageing = Ageing.new(config)
 	trades = Trades.new(config)
 	_jobs = Jobs.new(config, _end - _start)
-	_idea_times = Thinking.times(int(config["thinking"]["scholar_extra_thoughts"]), _start, _end)
+	_curiosity = Curiosity.new(config)
+	_daily_ideas = int(config["thinking"]["scholar_extra_thoughts"])
 
 
 ## Has a job of their own. Older children only help with a parent's.
@@ -88,10 +91,14 @@ func _job_to_help_with(villager: Villager, world: RefCounted) -> String:
 
 ## The scholars' extra thoughts, each at its time of the day.
 func hand_out_thoughts(world: RefCounted) -> void:
-	if world.calendar.minute_of_day(world.tick) not in _idea_times:
+	if not is_time(world):
 		return
+	var minute: int = world.calendar.minute_of_day(world.tick)
 	for villager: Villager in world.entities_of("villager"):
 		if villager.job == Jobs.scholar() and is_worker(villager):
+			var count := _curiosity.daily(_daily_ideas, villager)
+			if minute not in Thinking.times(count, _start, _end):
+				continue
 			var luck := Ageing.roll(villager.id, "idea %d" % world.tick, world)
 			if luck >= world.punishments.idea_factor(villager):
 				continue  # fear leaves little room for ideas

@@ -2,8 +2,10 @@ extends RefCounted
 ## Asks what each talk was about and how it went (decision 0022). How it went
 ## changes how the two feel about each other, and what it was about goes in their
 ## memory of it. Each talk is remembered once, when it has ended and the answer is
-## in. Without an answer the talk still happens, but nobody knows what was said.
+## in. Without an answer the talk still happens, but nobody knows what was said. Some
+## talks are small talk that nobody is asked about, more so for the lazy (decision 0034).
 
+const Curiosity := preload("res://curiosity.gd")
 const Goals := preload("res://goals.gd")
 const Memories := preload("res://memories.gd")
 const Menu := preload("res://menu.gd")
@@ -24,17 +26,20 @@ class Talk:
 
 var _thoughts: Thoughts
 var _memories: Memories
+var _curiosity: Curiosity
 var _going_on: Dictionary[String, Talk] = {}  # both ids -> the talk
 
 
-func _init(world: World, thoughts: Thoughts, memories: Memories) -> void:
+## `config` is content/config/world.json.
+func _init(world: World, thoughts: Thoughts, memories: Memories, config: Dictionary) -> void:
 	_thoughts = thoughts
 	_memories = memories
+	_curiosity = Curiosity.new(config)
 	world.talk_started.connect(_on_talk_started)
 	world.talk_ended.connect(_on_talk_ended)
 
 
-## One thought for the two of them, by the one who isn't a child. Children among themselves
+## At most one thought for the two of them, by the one who isn't a child. Children among themselves
 ## just chat.
 func _on_talk_started(world: World, a: Villager, b: Villager) -> void:
 	if world.ageing.thinks_freely(a):
@@ -44,6 +49,8 @@ func _on_talk_started(world: World, a: Villager, b: Villager) -> void:
 
 
 func _ask(world: World, a: Villager, b: Villager) -> void:
+	if not _curiosity.is_worth_a_thought(a, world.tick):
+		return
 	var detail := "talking with %s" % b.name
 	if not a.place.is_empty():
 		detail += " at %s" % Messages.place_text(a.place, world)

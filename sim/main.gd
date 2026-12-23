@@ -201,7 +201,7 @@ func _start_server(save_dir: String) -> void:
 			world.requests.answer(id, reply, world)
 	)
 	_plans = Plans.new(_world, _thoughts)
-	_meetings = Meetings.new(_world, _thoughts, _memories)
+	_meetings = Meetings.new(_world, _thoughts, _memories, _config)
 	_reflections = Reflections.new(_world, _thoughts, Drift.new(_config["drift"]))
 	_recaps = Recaps.new(_client_server, _thoughts)
 	_news = News.new(_world, _thoughts)
