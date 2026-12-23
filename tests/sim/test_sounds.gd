@@ -51,10 +51,11 @@ func _go(seconds: float) -> int:
 
 
 func test_every_sound_is_there_and_loops_go_on() -> void:
-	for file: String in ["wind", "waves"]:
+	for file: String in ["wind", "waves", "rain", "leaves"]:
 		var loop := load("res://sounds/%s.wav" % file) as AudioStreamWAV
 		assert_eq(loop.loop_mode, AudioStreamWAV.LOOP_FORWARD, file)
-	for sound: String in ["bird"] + Sounds.BLOWS.values():
+	var others := ["bird", "thunder_near", "thunder_far", "cricket"]
+	for sound: String in others + Sounds.BLOWS.values():
 		for i in Sounds.VERSIONS:
 			assert_not_null(_sounds._stream("%s_%d" % [sound, i + 1]), sound)
 
@@ -113,7 +114,7 @@ func test_birds_sing_by_day_and_only_near_trees() -> void:
 	assert_eq(_playing(Sounds.NATURE).size(), 0, "asleep")
 
 
-func test_the_trees_are_only_counted_when_a_bird_sings() -> void:
+func test_the_trees_are_not_counted_on_every_frame() -> void:
 	_snapshot("sit")
 	var asked := []
 	var trees := func() -> Array:
@@ -122,7 +123,7 @@ func test_the_trees_are_only_counted_when_a_bird_sings() -> void:
 	_sounds._bird_in = 1.0
 	for i in 21:
 		_sounds.go(0.05, _model, _view._daylight.look, _view._camera.position, _view.bodies, trees)
-	assert_eq(asked.size(), 1)
+	assert_between(asked.size(), 1, 4, "for the leaves now and then, and for a bird")
 
 
 func test_in_fast_speed_only_wind_and_sea() -> void:
@@ -145,3 +146,66 @@ func test_each_part_has_a_volume() -> void:
 	assert_true(AudioServer.is_bus_mute(bus))
 	Sounds.set_volume(Sounds.VILLAGE, 1.0)
 	assert_false(AudioServer.is_bus_mute(bus))
+
+
+## Lets time go by for the sounds alone, and stops each one when it has begun. Returns which began.
+func _hear(seconds: float, trees := []) -> Array[String]:
+	var found: Array[String] = []
+	var look: Dictionary = _view._daylight.look
+	for i in ceili(seconds / 0.1):
+		_sounds.go(0.1, _model, look, _view._camera.position, {}, func() -> Array: return trees)
+		for voice in _playing(Sounds.NATURE):
+			found.append(voice.stream.resource_path.get_file().rstrip("123.wav").trim_suffix("_"))
+			voice.stop()
+	return found
+
+
+func test_rain_is_as_loud_as_it_falls() -> void:
+	assert_eq(Sounds.rain_at(0.0, 3.0), Sounds.SILENT)
+	assert_gt(Sounds.rain_at(1.0, 3.0), Sounds.rain_at(0.3, 3.0))
+	assert_gt(Sounds.rain_at(1.0, 3.0), Sounds.rain_at(1.0, 200.0), "softer from high above")
+	_view._camera.position = Vector3(2.0, 3.0, 12.0)
+	_snapshot("sit", {"weather": {"kind": "rain"}})
+	_hear(6.0)
+	assert_gt(_sounds._rain.volume_db, -20.0)
+	_snapshot("sit")
+	_hear(6.0)
+	assert_eq(_sounds._rain.volume_db, Sounds.SILENT)
+
+
+func test_leaves_rustle_close_to_a_tree_when_the_wind_blows() -> void:
+	assert_eq(Sounds.leaves_at(1.0, INF), Sounds.SILENT)
+	assert_eq(Sounds.leaves_at(0.0, 2.0), Sounds.SILENT)
+	assert_gt(Sounds.leaves_at(1.0, 2.0), Sounds.leaves_at(1.0, 15.0))
+	assert_gt(Sounds.leaves_at(1.0, 2.0), Sounds.leaves_at(0.3, 2.0))
+
+
+func test_it_only_thunders_in_a_storm() -> void:
+	_view._camera.position = Vector3(2.0, 3.0, 12.0)
+	_snapshot("sit", {"weather": {"kind": "rain"}})
+	assert_eq(_hear(120.0), [] as Array[String])
+	_snapshot("sit", {"weather": {"kind": "storm"}})
+	var heard := _hear(400.0)
+	assert_between(heard.size(), 10, 40)
+	assert_true("thunder_near" in heard and "thunder_far" in heard)
+	assert_false("cricket" in heard or "bird" in heard)
+
+
+func test_crickets_sing_on_a_dry_summer_night_near_the_ground() -> void:
+	_view._camera.position = Vector3(2.0, 3.0, 12.0)
+	_snapshot("sit")
+	assert_false("cricket" in _hear(20.0), "not by day")
+	_snapshot("sit", {"time_text": "summer day 5, year 1, 23:30"})
+	assert_true("cricket" in _hear(20.0))
+	_view._camera.position.y = 60.0
+	assert_false("cricket" in _hear(20.0), "nobody hears them from up there")
+	_view._camera.position.y = 3.0
+	_snapshot("sit", {"time_text": "autumn day 5, year 1, 23:30"})
+	assert_false("cricket" in _hear(20.0))
+
+
+func test_no_weather_in_fast_speed() -> void:
+	_view._camera.position = Vector3(2.0, 3.0, 12.0)
+	_snapshot("sit", {"weather": {"kind": "storm"}, "speed": FAST})
+	assert_eq(_hear(100.0), [] as Array[String])
+	assert_eq(_sounds._rain.volume_db, Sounds.SILENT)

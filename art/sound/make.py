@@ -2,7 +2,7 @@
 
     python3 art/sound/make.py                  # all of them, into sim/sounds
     python3 art/sound/make.py <folder> axe     # only these, somewhere else
-    python3 art/sound/make.py --demo demo.wav  # one after the other, to listen to
+    python3 art/sound/make.py --demo demo.wav weather  # one group after the other, to listen to
 
 Only Python's own library, and the same files every time. A sound that happens often has a few
 versions, so that it's never the same twice. A sound that goes on ends the way it begins.
@@ -40,6 +40,18 @@ class Filter:
         self.low += speed * self.band
         self.band += speed * (value - self.low - self.band / narrow)
         return self.low, self.band
+
+
+def soften(sound: Sound, pitch: float) -> Sound:
+    """Takes the sharpness away above a pitch, as air and distance do."""
+    share = 1.0 - math.exp(-math.tau * pitch / RATE)
+    first = second = 0.0
+    softer = []
+    for value in sound:
+        first += share * (value - first)
+        second += share * (first - second)
+        softer.append(second)
+    return softer
 
 
 def silence(seconds: float) -> Sound:
@@ -210,6 +222,90 @@ def hammer(rng: random.Random) -> Sound:
     return loud_as(knock(rng, tones, (3000.0, 170.0, 2.4)), 0.75)
 
 
+def rain(rng: random.Random) -> Sound:
+    """Rain on grass and thatch: a soft, even rush with single drops in front of it."""
+    seconds, over = 13.0, 2.0
+    swell = slow(rng, seconds, 1.7)
+    body, thin = Filter(), Filter()
+    sound = []
+    for i in range(round(seconds * RATE)):
+        strong = 0.8 + 0.2 * swell(i / RATE)
+        noise = rng.uniform(-1.0, 1.0)
+        sound.append((body.step(noise, 1100.0, 0.6)[1] * 0.5 + thin.step(noise, 2900.0, 1.1)[1] * 0.42) * strong)
+    sound = soften(sound, 3400.0)
+    for _ in range(round(seconds * 34)):
+        pitch = rng.uniform(1300.0, 3600.0)
+        drop = chirp(pitch, pitch * rng.uniform(0.7, 1.25), rng.uniform(0.006, 0.02), 0.0, 0.0)
+        # Many are far away, and only a few close by.
+        add(sound, drop, rng.uniform(0.0, seconds - 0.05), 0.75 * rng.random() ** 4)
+    return loud_as(round_loop(sound, over), 0.6)
+
+
+def leaves(rng: random.Random) -> Sound:
+    """Wind in a tree: thousands of leaves, brighter and quicker than wind over the land."""
+    seconds, over = 14.0, 2.5
+    swell = slow(rng, seconds, 1.9)
+    flutter = slow(rng, seconds, 0.16)
+    middle, thin = Filter(), Filter()
+    sound = []
+    for i in range(round(seconds * RATE)):
+        time = i / RATE
+        strong = swell(time) * (0.55 + 0.45 * flutter(time))
+        noise = rng.uniform(-1.0, 1.0)
+        low = middle.step(noise, 1500.0 + 700.0 * strong, 0.7)[1]
+        high = thin.step(noise, 2700.0 + 700.0 * strong, 1.2)[1]
+        sound.append((low * 0.55 + high * 0.6) * (0.12 + strong))
+    return loud_as(round_loop(soften(sound, 4200.0), over), 0.55)
+
+
+def rumble(rng: random.Random, seconds: float, comes: float, deep: float) -> Sound:
+    """Thunder rolling over the hills: low noise that swells a few times and dies away."""
+    first, second = Filter(), Filter()
+    rolls = [(0.0, 1.0)] + [(rng.uniform(0.12, 0.62) * seconds, rng.uniform(0.35, 0.8)) for _ in range(4)]
+    sound = []
+    for i in range(round(seconds * RATE)):
+        time = i / RATE
+        strong = sum(size * after(time - at, comes, 1.5) for at, size in rolls)
+        noise = first.step(rng.uniform(-1.0, 1.0), deep * (1.0 + strong), 0.8)[0]
+        # Once more, or it hisses.
+        noise = second.step(noise, deep * 2.4, 0.8)[0]
+        sound.append(noise * strong * min((seconds - time) / 0.8, 1.0))
+    return loud_as(sound, 1.0)
+
+
+def thunder_near(rng: random.Random) -> Sound:
+    """Close by: it tears first, and then it rolls."""
+    sound = rumble(rng, 5.0, 14.0, 125.0)
+    tears = Filter()
+    ends = [0.0, rng.uniform(0.07, 0.13), rng.uniform(0.18, 0.30)]
+    crack = []
+    for i in range(round(0.9 * RATE)):
+        time = i / RATE
+        strong = sum(after(time - at, 400.0, 11.0) for at in ends)
+        crack.append(tears.step(rng.uniform(-1.0, 1.0), 1500.0 * math.exp(-time * 2.5) + 250.0, 0.7)[1])
+        crack[-1] *= strong * min((0.9 - time) / 0.2, 1.0)
+    add(sound, loud_as(soften(crack, 5200.0), 0.62))
+    return loud_as(sound, 0.85)
+
+
+def thunder_far(rng: random.Random) -> Sound:
+    """Behind the hills: only the roll, which comes slowly."""
+    return loud_as(rumble(rng, 6.5, 2.2, 115.0), 0.7)
+
+
+def cricket(rng: random.Random) -> Sound:
+    """A few chirps, each of them three quick strokes, the way a cricket sits in the grass."""
+    pitch = rng.uniform(4100.0, 4700.0)
+    sound = silence(0.02)
+    at = 0.02
+    for _ in range(rng.randint(3, 5)):
+        for stroke in range(3):
+            add(sound, chirp(pitch, pitch * 0.985, 0.017, 0.0, 0.0), at + 0.026 * stroke, 0.8)
+        at += rng.uniform(0.24, 0.30)
+    sound.extend(silence(0.05))
+    return loud_as(sound, 0.35)
+
+
 # How each is made, and whether it goes on and on.
 SOUNDS: dict[str, tuple[Callable[[random.Random], Sound], bool]] = {
     "wind": (wind, True),
@@ -217,6 +313,16 @@ SOUNDS: dict[str, tuple[Callable[[random.Random], Sound], bool]] = {
     "bird": (bird, False),
     "axe": (axe, False),
     "hammer": (hammer, False),
+    "rain": (rain, True),
+    "leaves": (leaves, True),
+    "thunder_near": (thunder_near, False),
+    "thunder_far": (thunder_far, False),
+    "cricket": (cricket, False),
+}
+# What's listened to together.
+GROUPS = {
+    "first": ["wind", "waves", "bird", "axe", "hammer"],
+    "weather": ["rain", "leaves", "thunder_near", "thunder_far", "cricket"],
 }
 
 
@@ -238,17 +344,19 @@ def write(path: Path, sound: Sound) -> None:
         out.writeframes(data)
 
 
-def demo(path: Path) -> None:
+def demo(path: Path, names: list[str]) -> None:
     """Each loop once around and into itself again, and each blow a few times, as people work."""
     whole = silence(0.3)
-    for name, (_, goes_on) in SOUNDS.items():
+    for name in names:
         at = len(whole) / RATE
         versions = list(made(name).values())
-        if goes_on:
+        if SOUNDS[name][1]:
             add(whole, versions[0] + versions[0][: 6 * RATE], at)
         else:
-            for i in range(6):
-                add(whole, versions[i % VERSIONS], at + i * (1.9 if name == "bird" else 0.85))
+            longest = max(len(version) for version in versions) / RATE
+            for i in range(6 if longest < 3.0 else VERSIONS):
+                apart = 1.9 if name == "bird" else max(0.85, longest + 0.3)
+                add(whole, versions[i % VERSIONS], at + i * apart)
         whole.extend(silence(1.2))
     write(path, whole)
 
@@ -256,7 +364,8 @@ def demo(path: Path) -> None:
 def main() -> None:
     args = sys.argv[1:]
     if args[:1] == ["--demo"]:
-        demo(Path(args[1]))
+        names = [name for group in args[2:] or GROUPS for name in GROUPS[group]]
+        demo(Path(args[1]), names)
         return
     folder = Path(args[0]) if args else OUT
     folder.mkdir(parents=True, exist_ok=True)

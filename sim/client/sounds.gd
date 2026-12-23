@@ -1,6 +1,7 @@
 extends Node3D
-## What one hears (#529): wind and sea all around, a bird in a tree, and the blows of people who
-## work, from where they work and just when they strike. The files are made in art/sound.
+## What one hears (#529): wind, sea and rain all around, the leaves of trees close by, thunder in a
+## storm, a bird by day and crickets on a summer night, and the blows of people who work, from
+## where they work and just when they strike. The files are made in art/sound.
 ##
 ## Never a wall of noise: the nearest come first, and there are only so many voices. In fast speed
 ## only wind and sea are left, and from high up it's those and the birds.
@@ -37,23 +38,50 @@ const SEA_HEIGHT := 140.0
 const BIRD_EVERY := Vector2(2.5, 9.0)
 const BIRD_NEAR := 32.0
 const BIRD_UP := 4.0
+## Rain, and wind in the trees, for the nearest one so many metres away.
+const RAIN_LOUDEST := -9.0
+const LEAVES_LOUDEST := -11.0
+const LEAVES_REACH := 20.0
+## How much softer everything is under snow, in decibels.
+const HUSH := 6.0
+## In a storm it thunders every so many seconds. It's close by for this share of the times.
+const THUNDER_EVERY := Vector2(11.0, 34.0)
+const CLOSE_THUNDER := 0.35
+const THUNDER_NEAR := 13.0
+const THUNDER_FAR := 24.0
+const THUNDER_HEARS := 500.0
+## Crickets sit in the grass around whoever listens close to the ground, on a dry summer night.
+const CRICKET_EVERY := Vector2(0.7, 2.6)
+const CRICKET_NEAR := Vector2(6.0, 18.0)
+const CRICKET_HEARS := 30.0
+const CRICKET_UP := 25.0
+const NIGHT := 0.6
+const SHORE := 6.0
+## How often it looks for the nearest tree, in seconds.
+const TREES_EVERY := 0.5
 ## How fast wind and sea get louder, in decibels a second.
 const FOLLOWS := 12.0
 
 var _wind := AudioStreamPlayer.new()
 var _sea := AudioStreamPlayer.new()
+var _rain := AudioStreamPlayer.new()
+var _leaves := AudioStreamPlayer.new()
 var _voices: Array[AudioStreamPlayer3D] = []
 var _streams: Dictionary[String, AudioStream] = {}
 var _last_version := {}  # sound -> the version played last
 var _moments := {}  # villager id -> [movement, where in it they were]
 var _blow_times := {}  # movement -> when it strikes, as shares of its time
 var _bird_in := BIRD_EVERY.x
+var _thunder_in := THUNDER_EVERY.x / 2.0
+var _cricket_in := CRICKET_EVERY.x
+var _trees_in := 0.0
+var _nearest_tree := INF  # how far away it is, in metres
 var _random := RandomNumberGenerator.new()
 
 
 func _init() -> void:
 	_make_buses()
-	for loop: Array in [[_wind, "wind"], [_sea, "waves"]]:
+	for loop: Array in [[_wind, "wind"], [_sea, "waves"], [_rain, "rain"], [_leaves, "leaves"]]:
 		loop[0].stream = _stream(loop[1])
 		loop[0].bus = NATURE
 		loop[0].volume_db = SILENT
@@ -97,10 +125,17 @@ func go(
 		return
 	var up := camera.y - model.hills.height_at(camera.x, camera.z)
 	var most := FOLLOWS * delta
-	_wind.volume_db = move_toward(_wind.volume_db, wind_at(look["wind"], up), most)
+	var hush: float = HUSH * look.get("snow", 0.0)
+	_wind.volume_db = move_toward(_wind.volume_db, wind_at(look["wind"], up) - hush, most)
 	var off := model.island_radius - Vector2(camera.x, camera.z).length()
-	_sea.volume_db = move_toward(_sea.volume_db, sea_at(off, up, look["wind"]), most)
-	if model.is_fast():
+	_sea.volume_db = move_toward(_sea.volume_db, sea_at(off, up, look["wind"]) - hush, most)
+	var is_fast := model.is_fast()
+	_look_for_trees(delta, camera, trees)
+	var rain := SILENT if is_fast else rain_at(look.get("rain", 0.0), up)
+	var leaves := SILENT if is_fast else leaves_at(look["wind"], _nearest_tree) - hush
+	_rain.volume_db = move_toward(_rain.volume_db, rain, most)
+	_leaves.volume_db = move_toward(_leaves.volume_db, leaves, most)
+	if is_fast:
 		_moments.clear()
 		return
 	for blow: Array in _blows(camera, bodies):
@@ -109,6 +144,8 @@ func go(
 	if _bird_in <= 0.0:
 		_bird_in = _random.randf_range(BIRD_EVERY.x, BIRD_EVERY.y)
 		_sing(model, camera, trees.call())
+	_thunder(delta, model, camera)
+	_chirp(delta, model, look, camera, up)
 
 
 ## How loud the wind is, in decibels: as strong as it blows, and stronger high up.
@@ -126,6 +163,18 @@ static func sea_at(off: float, up: float, wind: float) -> float:
 	if near <= 0.01:
 		return SILENT
 	return SEA_LOUDEST + linear_to_db(near * lerpf(0.7, 1.0, clampf(wind, 0.0, 1.0)))
+
+
+## How loud the rain is, in decibels, from 0 for none to 1. High up one is over most of it.
+static func rain_at(rain: float, up: float) -> float:
+	var much := rain * (1.0 - 0.7 * smoothstep(40.0, 160.0, up))
+	return SILENT if much <= 0.02 else RAIN_LOUDEST + linear_to_db(sqrt(much))
+
+
+## How loud the leaves are, for a tree so many metres away.
+static func leaves_at(wind: float, away: float) -> float:
+	var much := (1.0 - clampf(away / LEAVES_REACH, 0.0, 1.0)) * clampf(wind, 0.0, 1.0)
+	return SILENT if much <= 0.01 else LEAVES_LOUDEST + linear_to_db(sqrt(much))
 
 
 ## When a movement strikes, as shares of its time: the moments that the hand gets to fast.
@@ -185,6 +234,48 @@ func _sing(model: ViewModel, camera: Vector3, trees: Array) -> void:
 		return
 	var tree: Vector2 = near[_random.randi() % near.size()]
 	_say("bird", model.on_ground(tree) + Vector3.UP * BIRD_UP, NATURE, BIRD_HEARS)
+
+
+func _look_for_trees(delta: float, camera: Vector3, trees: Callable) -> void:
+	_trees_in -= delta
+	if _trees_in > 0.0:
+		return
+	_trees_in = TREES_EVERY
+	_nearest_tree = INF
+	for tree: Vector2 in trees.call():
+		var there := Vector3(tree.x, camera.y, tree.y)
+		_nearest_tree = minf(_nearest_tree, there.distance_to(camera))
+	# A tree is about as high as people see it from, and from far above one hears none.
+	_nearest_tree += maxf(camera.y - LEAVES_REACH, 0.0)
+
+
+## Nobody knows where the lightning is, so it comes from anywhere around.
+func _thunder(delta: float, model: ViewModel, camera: Vector3) -> void:
+	if model.weather.get("kind", "") != "storm" or model.date()["season"] == "winter":
+		return
+	_thunder_in -= delta
+	if _thunder_in > 0.0:
+		return
+	_thunder_in = _random.randf_range(THUNDER_EVERY.x, THUNDER_EVERY.y)
+	var is_close := _random.randf() < CLOSE_THUNDER
+	var way := Vector3.BACK.rotated(Vector3.UP, _random.randf() * TAU)
+	var there := camera + way * (THUNDER_NEAR if is_close else THUNDER_FAR)
+	_say("thunder_near" if is_close else "thunder_far", there, NATURE, THUNDER_HEARS)
+
+
+func _chirp(delta: float, model: ViewModel, look: Dictionary, camera: Vector3, up: float) -> void:
+	var is_dry: bool = look.get("rain", 0.0) <= 0.02 and model.weather.get("kind", "") != "storm"
+	var is_night: bool = look.get("stars", 0.0) > NIGHT
+	if not is_dry or not is_night or model.date()["season"] != "summer" or up > CRICKET_UP:
+		return
+	_cricket_in -= delta
+	if _cricket_in > 0.0:
+		return
+	_cricket_in = _random.randf_range(CRICKET_EVERY.x, CRICKET_EVERY.y)
+	var far := _random.randf_range(CRICKET_NEAR.x, CRICKET_NEAR.y)
+	var at := Vector2(camera.x, camera.z) + Vector2.from_angle(_random.randf() * TAU) * far
+	if at.length() < model.island_radius - SHORE and not model.hills.is_wet(at):
+		_say("cricket", model.on_ground(at), NATURE, CRICKET_HEARS)
 
 
 ## Plays a sound there, if one of the voices is free. Whoever comes last is left out, because
