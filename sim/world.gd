@@ -68,6 +68,7 @@ const Farming := preload("res://farming.gd")
 const Favor := preload("res://favor.gd")
 const FoodYear := preload("res://food_year.gd")
 const Households := preload("res://households.gd")
+const Levelling := preload("res://levelling.gd")
 const PathFinder := preload("res://path_finder.gd")
 const Omens := preload("res://omens.gd")
 const Punishments := preload("res://punishments.gd")
@@ -542,6 +543,8 @@ func restore(saved: Dictionary) -> String:
 	stores.food_today = food_year.today_from(saved.get("food_year", {}))
 	if not ground.is_made():
 		ground.make(self)
+	elif not ground.is_flat:
+		Levelling.flatten_buildings(self, ground)
 	guilds.masters = saved.get("guilds", {}).duplicate()  # new in #340
 	sickness.is_outbreak = saved.get("is_outbreak", false)  # new in #317
 	self_build.is_on = saved.get("self_build_on", self_build.is_on)  # new in #302

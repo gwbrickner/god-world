@@ -5,6 +5,7 @@ extends RefCounted
 ## numbers are `ground` in the config.
 
 const Ageing := preload("res://ageing.gd")
+const Levelling := preload("res://levelling.gd")
 const Place := preload("res://place.gd")
 
 const SIZE := 60
@@ -24,9 +25,6 @@ const WET_STEP := 1.0 / 1024.0
 const SEEN_FROM := 8
 
 const WELL := "well"
-
-## The slope from level ground back to the hills, in metres.
-const SLOPE := 8.0
 
 ## How often a new world rolls its hills before it takes what it has.
 const MOST_ROLLS := 20
@@ -51,6 +49,10 @@ var wet := 0.0
 ## How fast people get through a stream, as a share of their usual speed. World sets it.
 var wade := 1.0
 
+## Whether every building stands on level ground. Not in a world from before #658, where the slope
+## around one could bury part of another.
+var is_flat := false
+
 var _rules: Dictionary
 var _mud: Dictionary
 
@@ -72,6 +74,7 @@ func make(world: RefCounted) -> void:
 		_roll_hills(roll, world)
 		if _count_high_near_middle() >= _rules["field_room"] * CELLS_PER_FIELD:
 			break
+	Levelling.flatten_buildings(world, self)
 
 
 func _roll_hills(roll: int, world: RefCounted) -> void:
@@ -97,10 +100,10 @@ func _roll_hills(roll: int, world: RefCounted) -> void:
 		heights[cell] = roundi(hill * clampf(inland / _rules["beach"], 0.0, 1.0))
 	for place: Place in world.entities_of("place"):
 		if place.id != WELL:
-			level(place.position, place.radius)
+			Levelling.around(place.position, place.radius, [], self)
 	var middle := world.entities.get(WELL) as Place
 	if middle != null:  # last, so that it's one level around it
-		level(middle.position, _rules["level_radius"])
+		Levelling.around(middle.position, _rules["level_radius"], [], self)
 	version += 1
 
 
@@ -110,19 +113,6 @@ func _count_high_near_middle() -> int:
 		if spot_of(cell).length() <= NEAR_MIDDLE and heights[cell] >= _rules["high_from"]:
 			count += 1
 	return count
-
-
-## Makes the ground flat within `radius`, at its height in the middle, with a slope around it.
-func level(at: Vector2, radius: float) -> void:
-	if not is_made():
-		return
-	var flat := height_at(at)
-	for cell in cells_within(at, radius + SLOPE):
-		if is_water[cell]:
-			continue
-		var beyond := spot_of(cell).distance_to(at) - radius
-		heights[cell] = roundi(lerpf(flat, heights[cell], smoothstep(0.0, SLOPE, beyond)))
-	version += 1
 
 
 ## Someone walks this way. All of it counts now, whatever happens on the way.
@@ -315,6 +305,7 @@ func save_state() -> Dictionary:
 		"water": Marshalls.raw_to_base64(is_water),
 		"stream": Marshalls.raw_to_base64(is_stream),
 		"wet": wet,
+		"is_flat": is_flat,
 	}
 
 
@@ -324,6 +315,7 @@ func load_state(saved: Dictionary) -> void:
 	trodden.clear()
 	is_water.clear()
 	is_stream.clear()
+	is_flat = saved.get("is_flat", false)  # new in #658
 	if saved.is_empty():
 		return
 	heights = Marshalls.base64_to_raw(saved["heights"]).to_int32_array()

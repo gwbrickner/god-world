@@ -9,6 +9,7 @@ extends RefCounted
 const Clearing := preload("res://clearing.gd")
 const Content := preload("res://content.gd")
 const Items := preload("res://items.gd")
+const Levelling := preload("res://levelling.gd")
 const Place := preload("res://place.gd")
 const Starts := preload("res://starts.gd")
 const Villager := preload("res://villager.gd")
@@ -156,7 +157,7 @@ static func begin(id: String, site: Vector2, world: RefCounted) -> Place:
 			}
 		)
 	)
-	world.ground.level(site, place.radius)
+	Levelling.level(place, world)
 	world.terraform.keep_flat(site, place.radius)
 	for villager: Villager in world.entities_of("villager"):
 		villager.make_way(world)
