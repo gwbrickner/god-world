@@ -203,7 +203,7 @@ The world stands still for about a minute. Only commits of `main` are taken, and
 | --- | --- |
 | `infra/live.py status` | which version runs, how old the newest backup is, whether updates are frozen |
 | `infra/live.py update <commit>` | an update, as above |
-| `infra/live.py freeze "why"` and `infra/live.py unfreeze` | no updates until you say so |
+| `infra/live.py freeze "why"` and `infra/live.py unfreeze` | no updates until you say so. The panel of the real world has a button for it, below the villagers. An update that has already begun still finishes |
 | `infra/live.py restore <backup folder>` | after a crash or a bug only: the world has no rewind (core rule 3). What was there is kept in `backups/before-restore/` |
 | `journalctl --user -u godworld-live-world -n 50` | what the world said last |
 

@@ -75,7 +75,14 @@ func test_gatherers_pass_over_places_that_run_low() -> void:
 	assert_eq(_world.overuse.leave_alone([nuts, berries], _world), [nuts, berries], "hungry")
 	var forest: Place = _world.entities["forest_1"]
 	forest._set_left(5.0)
-	assert_eq(_world.overuse.leave_alone([forest], _world), [forest], "nobody waits for wood")
+	_world.cold.is_on = false
+	assert_eq(_world.overuse.leave_alone([forest], _world), [], "building waits for the trees")
+	_world.cold.is_on = true
+	_world.cold._rules["below"] = 100  # degrees
+	_world.entities["food_store"].stock["wood"] = 0
+	assert_eq(_world.overuse.leave_alone([forest], _world), [forest], "nobody freezes for trees")
+	_world.entities["food_store"].stock["wood"] = 100
+	assert_eq(_world.overuse.leave_alone([forest], _world), [], "there's enough for a day")
 	_world = _new_world()
 	nuts = _world.entities["nut_trees"]
 	berries = _world.entities["berry_bushes"]

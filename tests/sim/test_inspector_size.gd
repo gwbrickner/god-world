@@ -1,6 +1,7 @@
 extends GutTest
 ## The inspector in a real window size, with short and long texts.
 
+const Cozy := preload("res://client/cozy.gd")
 const Inspector := preload("res://client/inspector.gd")
 const SelfTest := preload("res://client/self_test.gd")
 const ViewModel := preload("res://client/view_model.gd")
@@ -16,6 +17,7 @@ func before_each() -> void:
 	_window = add_child_autofree(SubViewport.new())
 	_window.size = Vector2i(1280, 720)
 	_inspector = Inspector.new()
+	_inspector.theme = Cozy.theme()
 	_window.add_child(_inspector)
 	_long = SelfTest.longest_model()
 

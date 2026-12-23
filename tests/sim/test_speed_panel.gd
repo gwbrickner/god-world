@@ -48,6 +48,14 @@ func test_days_stay_between_1_and_40() -> void:
 		assert_eq(_last(), {"mode": "fast", "until": {"days": clampi(typed, 1, 40)}})
 
 
+func test_the_days_wait_behind_the_calendar() -> void:
+	assert_false(_panel._slip.visible)
+	_panel.calendar.button_pressed = true
+	assert_true(_panel._slip.visible)
+	_panel.for_days.pressed.emit()
+	assert_false(_panel._slip.visible, "chosen, and put away")
+
+
 func test_fast_forward_is_a_toggle() -> void:
 	_show(FAST, 2)
 	assert_true(_panel.fast.button_pressed)

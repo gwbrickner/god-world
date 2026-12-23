@@ -7,6 +7,7 @@ const Looks := preload("res://looks.gd")
 const Gathering := preload("res://gathering.gd")
 const Relationships := preload("res://relationships.gd")
 const Routine := preload("res://routine.gd")
+const Starts := preload("res://starts.gd")
 const World := preload("res://world.gd")
 
 
@@ -18,9 +19,17 @@ static func create(config: Dictionary, content_dir := Content.default_dir()) -> 
 	return world
 
 
-## Returns an error message if the content can't make a working island.
-static func populate(world: World, content_dir := Content.default_dir()) -> String:
-	for data in Content.load_all("places", content_dir):
+## Returns an error message if the content can't make a working island. `start` is a file in
+## content/starts/.
+static func populate(
+	world: World, content_dir := Content.default_dir(), start := Starts.VILLAGE
+) -> String:
+	world.start = start
+	if start != Starts.VILLAGE:
+		if not Starts.exists(start, content_dir):
+			return "there's no start called %s" % start
+		world.stores.starting_stock = Starts.stock(start, content_dir)
+	for data in Starts.places(start, content_dir):
 		world.spawn("place", data["id"]).setup(data)
 	var problem := _check_places(world)
 	if not problem.is_empty():
@@ -89,7 +98,7 @@ static func _married_in_content(content_dir: String) -> Array:
 ## message if a new place would break the island.
 static func add_new_places(world: World, content_dir := Content.default_dir()) -> String:
 	var added := PackedStringArray()
-	for data in Content.load_all("places", content_dir):
+	for data in Starts.places(world.start, content_dir):
 		var id: String = data["id"]
 		if id not in world.entities:
 			world.spawn("place", id).setup(data)

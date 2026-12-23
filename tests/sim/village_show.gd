@@ -50,7 +50,12 @@ const WOOD := [Vector3(14, 1.9, 44), Vector3(22, 0.8, 49)]
 const FIREFLIES := [Vector3(30, 1.2, 30), Vector3.ZERO]
 const JETTY := [Vector3(30, 1.2, 30), Vector3.ONE]
 const HILL := [Vector3(37, 3.2, 40), Vector3(27, 1.2, 27)]
+## Where the app opens (viewpoint.gd).
+const OPENING := [Vector3.ZERO, Vector3.ZERO]
 const LOOKS := {
+	"opening": ["summer", 720, "clear", OPENING],
+	"opening_evening": ["summer", 1170, "clear", OPENING],
+	"opening_night": ["summer", 1380, "clear", OPENING],
 	"morning": ["summer", 390, "clear", VILLAGE],
 	"noon": ["summer", 720, "clear", VILLAGE],
 	"evening": ["summer", 1170, "clear", VILLAGE],
@@ -87,6 +92,8 @@ const LOOKS := {
 }
 ## What `--times` measures: name, look, with people, with plants.
 const TIMES := [
+	["where it opens, noon", "opening", true, true],
+	["where it opens, night", "opening_night", true, true],
 	["everything, noon", "noon", true, true],
 	["everything, night", "night", true, true],
 	["everything, autumn storm", "storm", true, true],
@@ -203,7 +210,10 @@ func _show(look: Array) -> void:
 	await process_frame
 	_view._daylight.skip()
 	_view._plants.finish()
-	root.get_camera_3d().look_at_from_position(look[3][0], look[3][1])
+	if look[3] == OPENING:
+		root.get_camera_3d().transform = _view.viewpoint.village()
+	else:
+		root.get_camera_3d().look_at_from_position(look[3][0], look[3][1])
 	for i in 150:  # somebody walks by, and birds and butterflies need a while to come
 		var step := Vector3(i * 0.04, 0.0, 12.0 + sin(i * 0.05))
 		step.y = _model.hills.height_at(step.x, step.z)

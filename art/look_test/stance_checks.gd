@@ -58,7 +58,9 @@ func _check_left(parent: Node3D) -> void:
 		for step in 120:
 			BoneProbe.step(one, STEP)
 		var layer := Stances.layer_of(one)
-		if layer.blush > 0.0 or layer.smile > 0.0 or layer._arms.now.y + layer._arms.now.z > 0.01:
+		if layer.blush > 0.0 or layer.smile > 0.0 or _mouth(one) > 0.0:
+			push_error("%s: the other one left, and the face stays" % word)
+		if layer._arms.now.y + layer._arms.now.z > 0.01:
 			push_error("%s: the other one left, and it goes on" % word)
 		one.free()
 
@@ -77,17 +79,21 @@ func _check_pair(parent: Node3D, pair: Array, word: String) -> void:
 	stances.hold(two[1], "grief" if word == "comfort" else word, two[0])
 	var near := INF
 	var smiled := 0.0
+	var mouth := 0.0
 	for step in 360:
 		for one in two:
 			BoneProbe.step(one, STEP)
 		var heads := _head(two[0]).distance_to(_head(two[1]))
 		near = minf(near, heads - HEAD * (_size(two[0]) + _size(two[1])))
 		smiled = maxf(smiled, Stances.layer_of(two[0]).smile)
+		mouth = maxf(mouth, _mouth(two[0]))
 	print("stances: %s, %s with %s, heads %.3f apart" % [word, pair[0], pair[1], near])
 	if near < -HAIR:
 		push_error("%s, %s with %s: heads are %.2f in each other" % [word, pair[0], pair[1], -near])
 	if (smiled > 0.5) != (word in ["friend", "couple"]):
 		push_error("%s: a smile of %.2f" % [word, smiled])
+	if absf(mouth - smiled) > 0.05:
+		push_error("%s: a smile of %.2f, and a mouth of %.2f" % [word, smiled, mouth])
 	if word == "comfort" and pair == ["adult", "adult"]:
 		var off := _hand_off(two[0], two[1])
 		print("stances: a hand is %.3f from the arm it lies on" % off)
@@ -98,10 +104,16 @@ func _check_pair(parent: Node3D, pair: Array, word: String) -> void:
 		for step in 120:
 			BoneProbe.step(one, STEP)
 		var layer := Stances.layer_of(one)
-		if layer.active or layer.smile > 0.0 or layer.blush > 0.0:
+		if layer.active or layer.smile > 0.0 or layer.blush > 0.0 or _mouth(one) > 0.0:
 			push_error("%s: something of it stays" % word)
 	for one in two:
 		one.free()
+
+
+## How much of a mouth is drawn on their face.
+func _mouth(model: Node3D) -> float:
+	var much: Variant = Stances.layer_of(model)._face.get_instance_shader_parameter("smile")
+	return much if much != null else 0.0
 
 
 ## From one stance to the next, over a change of movement and a gesture, on top of everything.
