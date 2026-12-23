@@ -44,6 +44,9 @@ const EDGE := 12.0
 ## How much larger all text gets with each press on the "Aa" button.
 const TEXT_SIZES: Array[float] = [1.0, 1.2, 1.4]
 
+## How the ids of the powers begin that let something fall from the sky.
+const GIFTS := "gift_"
+
 const HELP := (
 	"WASD fly · Q/E down, up · Shift faster · right-drag look · wheel zoom\n"
 	+ "click a villager or a grave · Enter to give a command · C for the chronicle\n"
@@ -382,7 +385,9 @@ func _on_power_result(body: Dictionary) -> void:
 		power_menu.say(body["text"])
 	if not body["done"]:
 		return
-	if "at" in wish:
+	if wish["power"].begins_with(GIFTS):
+		pass  # they look up once it falls (gifts.gd)
+	elif "at" in wish:
 		view.react_to(model.on_ground(Vector2(wish["at"]["x"], wish["at"]["z"])))
 	elif "target" in wish:
 		view.react_to(view.room_of(wish["target"]).position)
