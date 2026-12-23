@@ -121,6 +121,27 @@ def test_at_the_end_it_is_summed_up():
     assert '"about"' in llm.asked[1].messages[0]["content"].split("The talk is over")[1]
 
 
+@pytest.mark.parametrize(
+    ("line", "is_possible"),
+    [
+        ("Hello Elsie! What did you do today?", False),
+        ("How is Tom doing?", False),
+        ("What should I build next?", False),
+        ("Are you tired?  ", False),
+        ("Go to bed.", True),
+        ("Please go and gather some berries.", True),
+        ("Can you help your mother at the well tomorrow?", True),
+        ("Would you\nfetch some wood?", True),
+        ("Could you build a house, please?", True),
+    ],
+)
+def test_a_plain_question_is_no_request_whatever_the_model_says(line, is_possible):
+    llm = FakeLLM([FINE | {"asks": True}, FINE])
+    asked = request({"from": "god", "text": line}, {"from": "note", "text": "Something happened."})
+    answers = think(chat.Chats(), llm, asked, asked)
+    assert [answer["chat"]["asks"] for answer in answers] == [is_possible, False]
+
+
 def test_no_answer_is_a_failure():
     answers = think(chat.Chats(), FakeLLM([Failure("too slow"), {"says": " ", "asks": False}]), request(), request())
     assert [answer["status"] for answer in answers] == ["failed", "failed"]

@@ -52,6 +52,9 @@ ENDED = (
 # The words so far in an answer that isn't finished: everything up to a quote that isn't escaped.
 _SAYS = re.compile(r'"says"\s*:\s*"((?:[^"\\]|\\(?:["\\/bfnrt]|u[0-9a-fA-F]{4}))*)')
 
+# A question is only a request if it has one of these in it. The model often takes "What did you do today?" for one.
+ASKING = ("can you", "could you", "will you", "would you", "please")
+
 SendPart = Callable[[dict], Awaitable[object]]
 
 
@@ -91,7 +94,10 @@ class Chats:
         text = " ".join(reply.answer[words].split())
         if not text:
             return thoughts.failed(request, "they said nothing")
-        return thoughts.response_to(request, "ok") | {"chat": reply.answer | {words: text}}
+        said = reply.answer | {words: text}
+        if not has_ended:
+            said["asks"] = said["asks"] and may_be_a_request(lines)
+        return thoughts.response_to(request, "ok") | {"chat": said}
 
     def _begin(self, request: dict, minds: Minds) -> None:
         villager = request["villager"]
@@ -118,6 +124,13 @@ class Chats:
                 )
 
         return on_text
+
+
+def may_be_a_request(lines: list[dict]) -> bool:
+    """Whether the god's last line can be one at all, whatever the model says."""
+    last = next((line["text"] for line in reversed(lines) if line["from"] == "god"), "")
+    words = " ".join(last.lower().split())
+    return not words.endswith("?") or any(ask in words for ask in ASKING)
 
 
 def words_so_far(raw: str) -> str:
