@@ -62,7 +62,8 @@ function askersText([first, ...others]) {
 
 function numbersText(request) {
   const near = request.near_label === undefined ? "" : `Near: ${request.near_label}`;
-  return [capitalize(request.detail ?? ""), near].filter((line) => line !== "").join("\n");
+  const step = request.builds_on === undefined ? "" : `Grows out of: ${request.builds_on}`;
+  return [capitalize(request.detail ?? ""), near, step].filter((line) => line !== "").join("\n");
 }
 
 /** GitHub's new-issue page, filled in. Nothing is sent until Graeson submits it there. */

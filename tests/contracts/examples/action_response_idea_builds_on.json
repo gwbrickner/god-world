@@ -1,0 +1,17 @@
+{
+  "v": 1,
+  "type": "action_response",
+  "id": "brain-000077",
+  "tick": 18262,
+  "body": {
+    "re": "tr-000045",
+    "villager_id": "v-mira",
+    "status": "ok",
+    "idea": {
+      "title": "a stone hand mill for the grain",
+      "reason": "The fields give more grain than we can grind between two stones.",
+      "builds_on": "field"
+    },
+    "reason": "everybody's arms are tired from grinding"
+  }
+}

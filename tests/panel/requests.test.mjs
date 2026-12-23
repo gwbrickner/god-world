@@ -61,6 +61,14 @@ test("a card says what, why, who and how much", () => {
   assert.equal(requestCards(board(two))[0].askers, "Ana asks, and Tom agrees");
 });
 
+test("a card says what an idea grows out of", () => {
+  const idea = { ...building, id: "request-3", kind: "idea", builds_on: "field", issue_text: "Why: hm" };
+  delete idea.near_label;
+  delete idea.detail;
+  const [card] = requestCards({ ...emptyWorld(), requests: [idea] });
+  assert.equal(card.numbers, "Grows out of: field");
+});
+
 test("yes is only for what the game has, and build it for what it doesn't", () => {
   assert.deepEqual(repliesFor(building), ["yes", "no"]);
   assert.deepEqual(repliesFor({ ...building, can_grant: false }), ["no"], "no room for it anymore");

@@ -380,6 +380,18 @@ def test_a_scholar_can_have_an_idea_or_none():
     assert answer_to(IDEA, {"reason": "It has to say so when there's none."})["status"] == "failed"
 
 
+def test_every_idea_grows_out_of_something_that_is_there():
+    steps = [{"id": "field", "label": "field"}, {"id": "clay", "label": "clay"}]
+    asked = IDEA | {"idea": IDEA["idea"] | {"builds_on": steps}}
+    grown = {"builds_on": "clay", "title": "a clay whistle", "reason": "Then we hear each other."}
+    assert answer_to(asked, {"reason": "It's a long way.", "idea": grown})["idea"] == grown
+    assert answer_to(asked, {"reason": "All is well.", "idea": None})["idea"] is None
+    for bad in [grown | {"builds_on": "moon"}, WINDMILL]:
+        assert answer_to(asked, {"reason": "Hm.", "idea": bad})["status"] == "failed"
+    prompt = build_prompt(asked)
+    assert "## What an idea can grow out of\n\n- field: field\n- clay: clay\n" in prompt and "$" not in prompt
+
+
 LEARN = [
     {"id": "carpentry", "label": "Carpentry", "line": "Sawing and joining wood makes stronger beams."},
     {"id": "pottery", "label": "Pottery", "line": "Clay from the pit becomes pots."},
