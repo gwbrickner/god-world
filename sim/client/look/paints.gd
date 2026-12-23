@@ -17,7 +17,8 @@ const FEET := {
 	"grass": ["grass-deep", 0.0, 0.13, 0.45],
 }
 ## Materials with a shader of their own name. All others are "painted".
-const SHADERS: Array[String] = ["leaf", "butterfly", "bird", "bee", "fish"]
+const SHADERS: Array[String] = ["leaf", "pond", "butterfly", "bird", "bee", "fish"]
+const POND := "pond"
 const CLAY := Color(0.72, 0.71, 0.70)
 
 var clay := false
@@ -31,7 +32,8 @@ func _init(palette: Palette) -> void:
 	_palette = palette
 
 
-## The material for a mesh's surface: "paint", or "leaf" for the leaves that can drop. The game
+## The material for a mesh's surface: "paint", "leaf" for the leaves that can drop, or "pond" for
+## still water. The game
 ## asks for "butterfly", "bird", "bee" and "fish" itself, for what those shaders move.
 func material(kind: String) -> ShaderMaterial:
 	if _texture == null:
@@ -45,6 +47,8 @@ func material(kind: String) -> ShaderMaterial:
 		made.set_shader_parameter("leaf_columns", Vector2i(leaves, leaves + 2 * SUFFIXES.size()))
 		made.set_shader_parameter("lamp_color", _palette.color("lamplight"))
 		made.set_shader_parameter("still_green", _palette.color("green").lightened(0.12))
+		if kind == POND:
+			_color_pond(made)
 		_made[kind] = made
 	return _made[kind]
 
@@ -52,6 +56,18 @@ func material(kind: String) -> ShaderMaterial:
 func recolor() -> void:
 	if _texture:
 		_texture.update(_image())
+	if _made.has(POND):
+		_color_pond(_made[POND])
+
+
+## As the streams have it (stream_water.gd), but still water shows more of the sky.
+func _color_pond(made: ShaderMaterial) -> void:
+	var sea := _palette.color("clothes_cool").lerp(_palette.color("sky"), 0.22)
+	made.set_shader_parameter("deep", sea)
+	made.set_shader_parameter("shallow", sea.lerp(_palette.color("sky"), 0.45))
+	made.set_shader_parameter("foam", _palette.color("snow"))
+	made.set_shader_parameter("mud", _palette.color("path-dark"))
+	made.set_shader_parameter("gravel", _palette.color("stone"))
 
 
 func _image() -> Image:

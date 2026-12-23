@@ -51,7 +51,7 @@ def limits(place: kit.Building, states=(12500, 3000, 750), water=(1200, 300, 120
     return {name: water if name == "water" else tuple(left) for name in rest} | dict.fromkeys(SHARES, states)
 
 
-def bays(half: Vector, seed: float, share: float = 1.0, count: int = 72) -> list[Vector]:
+def bays(half: Vector, seed: float, share: float = 1.0, count: int = 72, rough: float = 0.030) -> list[Vector]:
     """An outline as nature makes it, with bays and tongues, so that no place looks like a tile laid
     on the meadow from high up. It stays inside `half`. The same seed gives the same bays, and
     `share` pulls them in: that's how a rim of the same width goes all around."""
@@ -62,7 +62,7 @@ def bays(half: Vector, seed: float, share: float = 1.0, count: int = 72) -> list
         far = 1.0 / (abs(way.x) ** 2.4 + abs(way.y) ** 2.4) ** (1 / 2.4)
         far *= 0.90 + 0.050 * math.sin(2 * angle + seed) + 0.055 * math.sin(3 * angle + seed * 2.3)
         far += 0.040 * math.sin(5 * angle + seed * 3.1) + 0.022 * math.sin(11 * angle + seed * 1.7)
-        far += 0.030 * math.sin(i * 2.4 + seed)
+        far += rough * math.sin(i * 2.4 + seed)
         far = min(far, 1.0 / max(abs(way.x), abs(way.y))) * share
         edge.append(Vector((way.x * far * half.x, way.y * far * half.y, 0.0)))
     return edge
@@ -92,25 +92,34 @@ def grow(place: kit.Building, at: Vector, tall: float) -> None:
     age.weeds(place, at, tall, 4)
 
 
-def pond(place: kit.Building, half: Vector, seed: float, at=(0.0, 0.0)) -> None:
-    """A part of its own, for places where the game has real water."""
+def pond(place: kit.Building, half: Vector, seed: float, at=(0.0, 0.0)) -> list[Vector]:
+    """Still water and its wet bank, in a part of its own. shaders/pond.gdshader draws both, and has
+    to know of each point how far it is from the edge. Returns the edge."""
     now = place.now
     place.part("water")
-    part = bmesh.new()
-    part.faces.new([part.verts.new((spot.x + at[0], spot.y + at[1], 0.024)) for spot in bays(half, seed)])
-    place.add(part, "clothes_cool-light", tone=0.4, lods=(0, 1, 2))
-    rings(place, half, at)
+    place.ponds.add("water")
+    edge = [spot + Vector((*at, 0.0)) for spot in bays(half, seed, 0.97, 48, 0.0)]
+    middle = Vector((*at, 0.0))
+    sheet = bmesh.new()
+    tone = sheet.verts.layers.float.new("tone")
+    rows = []
+    # Metres from the edge, and how high: the bank sinks into the meadow.
+    for off, up in ((0.62, -0.03), (0.40, 0.022), (0.0, 0.024), (-0.35, 0.024), (-0.70, 0.024)):
+        row = []
+        for spot in edge:
+            way = spot - middle
+            vert = sheet.verts.new(middle + way * (1 + off / way.length) + Vector((0, 0, up)))
+            vert[tone] = (off + 0.7) / 1.4
+            row.append(vert)
+        rows.append(row)
+    for outer, inner in zip(rows, rows[1:], strict=False):
+        for i in range(len(edge)):
+            j = (i + 1) % len(edge)
+            sheet.faces.new((outer[i], outer[j], inner[j], inner[i]))
+    sheet.faces.new(rows[-1])
+    place.add(sheet, "clothes_cool-light", closed=False, lods=(0, 1, 2))
     place.part(now)
-
-
-def rings(place: kit.Building, half: Vector, at) -> None:
-    """Small waves on still water."""
-    for i in range(5):
-        angle = i * 2.4
-        x, y = at[0] + half.x * 0.6 * math.cos(angle), at[1] + half.y * 0.6 * math.sin(angle)
-        wide = place.random.uniform(0.18, 0.34)
-        ring = [Vector((x + wide * math.cos(a), y + wide * 0.6 * math.sin(a), 0.028)) for a in (0.3, 1.0, 1.8, 2.6)]
-        place.add(kit.tube(ring, [0.004, 0.012, 0.012, 0.004], 4), "snow", lods=(0,))
+    return edge
 
 
 def flat(place: kit.Building, edge: list[tuple[float, float]], high: float, paint: str, slope: float = 0.0) -> None:
@@ -482,11 +491,27 @@ STUBBLE = ["path", "near_hills", "path-light", "timber-light"]
 
 
 def reed_bed(folder: str) -> None:
-    """Tall reeds in shallow water. Cut ones leave short stubs."""
+    """Tall reeds in shallow water. Cut ones leave short stubs. The part `water` has the pond and its
+    bank, and `bank` what stands and lies there."""
     place = kit.Building("reed_bed", seed=89, part="bank")
     draw = place.random
-    ground(place, Vector((3.0, 2.85)), 0.012, "path-dark", 1.3, rim="grass-dark")
-    pond(place, Vector((2.62, 2.42)), 1.3, (0.0, 0.1))
+    middle = Vector((0.0, 0.1, 0.0))
+    edge = pond(place, Vector((2.62, 2.42)), 1.3, (middle.x, middle.y))
+    for i, spot in enumerate(edge):
+        # Grass and rushes hang over the bank, thick in places, and stones lie in between. It stays
+        # open where people stand to cut.
+        way = (spot - middle).normalized()
+        thick = math.sin(i * 0.52 + 0.8) + 0.5 * math.sin(i * 1.27)
+        if spot.y < -1.5 and abs(spot.x) < 1.0 or spot.x < -1.9 and -1.6 < spot.y < -0.3:
+            continue
+        for _ in range(2 if thick > 0.75 else 1 if thick > -0.45 else 0):
+            foot = spot + way * draw.uniform(0.16, 0.46) + Vector((-way.y, way.x, 0)) * draw.uniform(-0.14, 0.14)
+            grow(place, foot, draw.uniform(0.16, 0.44))
+        if thick < 0.1 and draw.random() < 0.55:
+            stone = kit.blob(draw.uniform(0.07, 0.17), 0.55, 0.15, 1, i * 0.7)
+            foot = spot + way * draw.uniform(-0.12, 0.26)
+            paint = draw.choice(["stone", "stone", "stone-light", "stone-warm"])
+            place.add(stone, paint, put(foot.x, foot.y, 0.03, i * 37), lods=(0, 1, 2))
     # They grow in clumps with open water between them, never in rings.
     count, spots = 84, []
     middles = [Vector((2.0 * far * math.cos(k * 2.4), 1.75 * far * math.sin(k * 2.4) + 0.12, 0)) for k, far in CLUMPS]
@@ -556,8 +581,13 @@ def reed_bed(folder: str) -> None:
         if i % 2 == 0:
             top = spot + lean * 1.1 + Vector((0, 0, tall + 0.12))
             place.add(kit.tube([spot, top], [0.012, 0.008], 3), "near_hills", lods=(0,))
-            head = kit.turned([(0.015, -0.30), (0.045, -0.26), (0.045, -0.05), (0.012, 0.0)], 6)
-            place.add(head, "hair_3", Matrix.Translation(top), lods=(0, 1))
+            # As thick as a thumb, round at both ends, with what's left of its flower on top.
+            thick = own.uniform(0.030, 0.040)
+            line = [(0.012, -0.31), (thick * 0.8, -0.295), (thick, -0.25), (thick, -0.09), (thick * 0.7, -0.05)]
+            head = kit.turned([*line, (0.012, -0.03), (0.007, 0.06)], 7)
+            place.add(head, "hair_3-light" if i % 4 else "hair_3", Matrix.Translation(top), lods=(0,))
+            far = kit.turned([(0.02, -0.30), (0.042, -0.24), (0.036, -0.05)], 4)
+            place.add(far, "hair_3-light", Matrix.Translation(top), lods=(1,))
         far = kit.turned([(0.05, 0.0), (0.17, tall * 0.62), (0.03, tall)], 4)
         place.add(far, "green" if i % 2 else "near_hills", Matrix.Translation(spot + lean * 0.5), lods=(1, 2))
 

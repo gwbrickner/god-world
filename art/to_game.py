@@ -68,6 +68,7 @@ LOOK = [
     "shaders/water.gdshader",
     "shaders/ring.gdshader",
     "shaders/stream.gdshader",
+    "shaders/pond.gdshader",
     "shaders/flood.gdshader",
     "shaders/traces.gdshaderinc",
     "small_life.gd",
