@@ -35,6 +35,9 @@ const SECOND_CLICK := 450
 const AROUND := 1.5
 const LEAST_ROOM := 1.7
 
+## Why a server hangs up that's older than the message.
+const UNKNOWN_MESSAGE := "unknown message type"
+
 ## From every window to the edge of the app's.
 const EDGE := 12.0
 
@@ -75,6 +78,7 @@ var _status := Label.new()
 var _address := LineEdit.new()
 var _address_row := HBoxContainer.new()
 var _asked_at_tick := -1
+var _has_talked := false
 var _wishes := {}  # message id -> the use_power that waits for an answer
 var _used_at := -SECOND_CLICK  # when the last power was
 var _dragged := 0.0  # with the right button, in pixels
@@ -94,7 +98,13 @@ func _init(address := "", settings_path := SETTINGS_PATH) -> void:
 	speed_panel.chosen.connect(_on_speed_chosen)
 	village_column.requests.answered.connect(_on_request_answered)
 	inspector.person_chosen.connect(select)
-	inspector.close.pressed.connect(select.bind(""))
+	inspector.close.pressed.connect(_on_card_closed)
+	inspector.chat.wanted.connect(_talk.bind("start"))
+	inspector.chat.left.connect(_on_talk_left)
+	inspector.chat.said.connect(_on_said)
+	inspector.chat.ordered.connect(_on_line_ordered)
+	inspector.chat.answered.connect(_on_command_answered)
+	inspector.chat.dismissed.connect(func(id: String) -> void: model.commands.erase(id))
 	chronicle.person_chosen.connect(select)
 	recap_box.close.pressed.connect(func() -> void: model.recap = "")
 	power_menu.used.connect(_on_power_used)
@@ -124,6 +134,8 @@ func _process(delta: float) -> void:
 	_saved_seconds += delta
 	if _saved_seconds >= SAVE_SECONDS:
 		_write_down_seen_tick()
+	if _has_talked and UNKNOWN_MESSAGE in connection.close_reason:
+		model.can_chat = false  # an older server, which hangs up at what it doesn't know
 	_ask_for_details()
 	inspector.show_villager(model)
 	chronicle.show_chronicle(model)
@@ -155,6 +167,8 @@ func _input(event: InputEvent) -> void:
 		power_menu.put_away()
 	elif command_box.input.visible:
 		command_box.close_input()
+	elif inspector.chat.input.has_focus():
+		inspector.chat.input.release_focus()
 	elif recap_box.visible:
 		recap_box.close.pressed.emit()
 	elif chronicle.visible:
@@ -171,7 +185,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif power_menu.is_open():
 			return
 		elif event.keycode in [KEY_ENTER, KEY_KP_ENTER] and connection.is_open():
-			command_box.open()
+			if inspector.visible and inspector.chat.input.is_visible_in_tree():
+				inspector.chat.input.edit()
+			else:
+				command_box.open()
 			get_viewport().set_input_as_handled()
 		elif event.keycode == KEY_C and connection.is_open():
 			chronicle.toggle()
@@ -263,6 +280,8 @@ func use_address(address: String) -> void:
 		_status.text = '"%s" isn\'t a server address' % address
 		return
 	_write_down_seen_tick()
+	model.can_chat = true
+	_has_talked = false
 	connection.seen_tick = _seen_at(address)
 	_address.release_focus()
 	var settings := ConfigFile.new()
@@ -402,6 +421,42 @@ func _on_command_answered(id: String, confirmed: bool) -> void:
 	var body := {"command_id": id, "confirmed": confirmed}
 	if not connection.send("command_confirm", body).is_empty():
 		model.answered_commands.append(id)
+
+
+func _talk(villager_id: String, what: String) -> void:
+	connection.send("chat", {"villager_id": villager_id, "do": what})
+	_has_talked = true
+
+
+## Keeps the text if it couldn't be sent.
+func _on_said(villager_id: String, text: String) -> void:
+	var body := {"villager_id": villager_id, "do": "say", "text": text}
+	if not connection.send("chat", body).is_empty():
+		inspector.chat.input.clear()
+
+
+## When it's over already, there's only the page to close.
+func _on_talk_left(villager_id: String) -> void:
+	if "ended" in model.chat:
+		model.chat = {}
+	else:
+		_talk(villager_id, "end")
+
+
+## Nobody has to stand and wait for a god who has closed their card.
+func _on_card_closed() -> void:
+	if model.chat.get("villager_id", "") == model.selected:
+		_on_talk_left(model.selected)
+	select("")
+
+
+## A line that they didn't take for a request, as if he had typed it as a command to them.
+func _on_line_ordered(villager_id: String, line: Dictionary) -> void:
+	var body := {"text": line["text"], "scope": {"villagers": [villager_id]}}
+	var id := connection.send("command", body)
+	if not id.is_empty():
+		model.chat_orders.append(id)
+		model.ordered_lines.append(line)
 
 
 ## Build it also opens the issue in the browser, for the person here to submit.

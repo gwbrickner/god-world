@@ -17,6 +17,9 @@ const MAX_SLIDE_SECONDS := 15.0
 ## The first one may have been on its way when the request was sent.
 const MAX_REQUEST_SNAPSHOTS := 2
 
+## The sim calls messages like this that come out of a talk.
+const FROM_CHAT := "chat-"
+
 ## A villager as a capsule standing on the ground, for clicks. Wider than what's
 ## drawn, so they're easy to hit from far away.
 const CLICK_RADIUS := 0.9
@@ -108,6 +111,16 @@ var speed := {"mode": "idle", "until_tick": null}
 ## The set_speed this client sent that no snapshot has confirmed yet, or {}.
 var requested_speed := {}
 
+## The talk with one villager, as in chat_state, or {} for none. When it's over it stays until he
+## closes it.
+var chat := {}
+## Villager id -> why a talk with them couldn't begin.
+var chat_refusal := {}
+var can_chat := true  # an older sim can't
+## Lines of his in this talk that he made an order himself, and the ids of those messages.
+var ordered_lines: Array[Dictionary] = []
+var chat_orders: Array[String] = []
+
 ## Command id -> its last command_status: the ones still open, and the ones that
 ## went wrong until they're dismissed.
 var commands: Dictionary[String, Dictionary] = {}
@@ -153,6 +166,8 @@ func apply(type: String, body: Dictionary, message_tick: int) -> void:
 			commands.clear()  # the sim sends the open ones again
 			answered_commands.clear()
 			answered_requests.clear()
+			chat = {}  # and the talk, if one is going on
+			chat_refusal = {}
 			visit += 1
 			gifts = []
 			tick = -1  # the first snapshot places everyone without sliding
@@ -170,6 +185,8 @@ func apply(type: String, body: Dictionary, message_tick: int) -> void:
 			_apply_snapshot(body, message_tick)
 		"villager_detail":
 			_apply_detail(body)
+		"chat_state":
+			_apply_chat(body)
 		"command_status":
 			_apply_command_status(body)
 		"families":
@@ -271,10 +288,11 @@ func request_speed(body: Dictionary) -> void:
 
 ## The command to show: a plan waiting for an answer first, then what went wrong,
 ## then what's being thought about. The oldest of each. "" if there are none.
-func shown_command() -> String:
+## Those from a talk are only shown there, with `in_chat`, while it's on the card.
+func shown_command(in_chat := false) -> String:
 	for statuses: Array in [["planned"], ["failed", "carried_out"], ["thinking"]]:
 		for id in commands:
-			if commands[id]["status"] in statuses:
+			if commands[id]["status"] in statuses and _is_from_chat(commands[id]) == in_chat:
 				return id
 	return ""
 
@@ -337,6 +355,28 @@ func grave_on_line(from: Vector3, direction: Vector3, length := 1000.0) -> Dicti
 			hit = grave
 			hit_distance = distance
 	return hit
+
+
+## Only whoever asked hears that a talk couldn't begin, and another may be going on.
+func _apply_chat(body: Dictionary) -> void:
+	if body["villager_id"].is_empty():
+		return  # about a talk that's over
+	var partner: String = "" if "ended" in chat else chat.get("villager_id", "")
+	if "ended" in body and body["lines"].is_empty() and body["villager_id"] != partner:
+		chat_refusal = {body["villager_id"]: body["ended"]}
+		return
+	if body["villager_id"] != partner:
+		ordered_lines.clear()
+	chat = body
+	chat_refusal = {}
+
+
+## Whether a command came out of the talk that's on the card. The sim calls those that a villager
+## noticed "chat-…".
+func _is_from_chat(command: Dictionary) -> bool:
+	if selected.is_empty() or chat.get("villager_id", "") != selected:
+		return false
+	return command["re"].begins_with(FROM_CHAT) or command["re"] in chat_orders
 
 
 func _apply_command_status(body: Dictionary) -> void:

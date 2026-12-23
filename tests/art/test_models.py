@@ -177,6 +177,22 @@ def test_every_house_can_grow_old():
     assert houses == ages
 
 
+@pytest.mark.parametrize("name", [*(f"house_0{i}" for i in range(2, 9)), "house", "workshop", "bakery"])
+def test_the_chimney_pot_stays_round(name):
+    """It stands against the sky. Thinned out, it was a flat red triangle on one of the houses."""
+    made = Model(MODELS / f"{name}.glb")
+    smoke = next(node["translation"] for node in made.nodes if node["name"] == "smoke")
+    for level in (0, 1):
+        near = set()
+        for part in made.meshes:
+            if part.endswith(f"_lod{level}"):
+                for primitive in made.primitives(part):
+                    for x, y, z in made.numbers(primitive, "POSITION"):
+                        if abs(x - smoke[0]) < 0.3 and abs(z - smoke[2]) < 0.3 and -0.25 < y - smoke[1] < 0.1:
+                            near.add((round(x, 3), round(y, 3), round(z, 3)))
+        assert len(near) >= 16, f"level {level}"
+
+
 @pytest.mark.parametrize("kind", ["wood", "stone", "food"])
 def test_a_stock_grows(kind):
     made = Model(MODELS / f"stock_{kind}.glb")

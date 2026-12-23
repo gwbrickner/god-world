@@ -33,6 +33,9 @@ const NOTE := "Note"
 const RIBBON := "Ribbon"
 const CARD := "Card"
 const ANSWER := "Answer"
+const HIS_LINE := "HisLine"
+const THEIR_LINE := "TheirLine"
+const LINK := "Link"
 
 ## The frames are drawn for a big window. This much of their inner room is enough here. Paper
 ## has a line on it that text has to stay clear of.
@@ -55,6 +58,7 @@ static func theme(bigger := 1.0) -> Theme:
 	_add_fields(made)
 	_add_bars(made, bigger)
 	_add_cards(made)
+	_add_talk(made, bigger)
 	return made
 
 
@@ -143,6 +147,22 @@ static func _add_cards(made: Theme) -> void:
 	made.set_type_variation(ANSWER, "Label")
 	made.set_stylebox("normal", ANSWER, _box("paper"))
 	made.set_color("font_color", ANSWER, INK)
+
+
+## What's said in a talk, and a button that's only text.
+static func _add_talk(made: Theme, bigger: float) -> void:
+	for kind: Array in [[HIS_LINE, SHADE], [THEIR_LINE, LIGHT]]:
+		made.set_type_variation(kind[0], "PanelContainer")
+		var box := _flat(kind[1], 8)
+		box.set_content_margin_all(7.0)
+		made.set_stylebox("panel", kind[0], box)
+	made.set_type_variation(LINK, "Button")
+	for look: String in ["normal", "hover", "pressed", "disabled", "focus"]:
+		made.set_stylebox(look, LINK, StyleBoxEmpty.new())
+	made.set_color("font_color", LINK, SOFT_INK)
+	for state: String in ["_hover", "_pressed", "_focus"]:
+		made.set_color("font%s_color" % state, LINK, INK)
+	made.set_font_size("font_size", LINK, roundi((SMALL_SIZE - 2) * bigger))
 
 
 static func _add_fields(made: Theme) -> void:
