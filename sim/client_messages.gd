@@ -26,6 +26,7 @@ const Punishments := preload("res://punishments.gd")
 const Rats := preload("res://rats.gd")
 const Thinking := preload("res://thinking.gd")
 const Tools := preload("res://tools.gd")
+const Starts := preload("res://starts.gd")
 const Techs := preload("res://techs.gd")
 const Villager := preload("res://villager.gd")
 const Work := preload("res://work.gd")
@@ -67,6 +68,9 @@ static func world_static(world: RefCounted) -> Dictionary:
 		known["z"] = place.position.y
 		known["provides"] = place.provides
 		known["look"] = place.look
+		var looks_like := Starts.looks_like(world.start, place.id)
+		if not looks_like.is_empty():
+			known["looks_like"] = looks_like
 		if "amount" in place.resource:
 			known["amount"] = int(place.resource["amount"])
 		if not place.building.is_empty():

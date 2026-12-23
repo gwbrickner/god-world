@@ -40,7 +40,9 @@
         "use_power",
         "power_result",
         "chat",
-        "chat_state"
+        "chat_state",
+        "letters",
+        "letter_answer"
       ]
     },
     "id": {

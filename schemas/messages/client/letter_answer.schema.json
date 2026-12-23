@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/gwbrickner/god-world/schemas/messages/client/letter_answer.schema.json",
+  "title": "letter_answer (client -> sim)",
+  "description": "phase 7.6 (#333): he has read a letter, or writes one line back. They remember the line. It moves nothing else, and there's one for each letter.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "do"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^letter-[0-9]+$"
+    },
+    "do": {
+      "enum": [
+        "read",
+        "answer"
+      ]
+    },
+    "text": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 240
+    }
+  },
+  "if": {
+    "properties": {
+      "do": {
+        "const": "answer"
+      }
+    }
+  },
+  "then": {
+    "required": [
+      "text"
+    ]
+  },
+  "else": {
+    "not": {
+      "required": [
+        "text"
+      ]
+    }
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "v": 1,
+  "type": "action_response",
+  "id": "brain-000077",
+  "tick": 18262,
+  "body": {
+    "re": "tr-000045",
+    "villager_id": "v-mira",
+    "status": "ok",
+    "letter": "I didn't think Oskar would get up again. Then you came by. I've put a loaf on the bench for you, even if you don't eat."
+  }
+}
