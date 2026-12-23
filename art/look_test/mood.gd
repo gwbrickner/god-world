@@ -112,6 +112,9 @@ var season := "summer"
 var weather := "clear"
 var time := "noon"
 
+## Flashes over the hills in a storm, for whoever wants them: `lightning.let(true)`.
+var lightning: Lightning
+
 var _sun := DirectionalLight3D.new()
 var _environment := Environment.new()
 var _sky := ShaderMaterial.new()
@@ -165,6 +168,9 @@ func _init() -> void:
 	_sky.set_shader_parameter("omen_low", _constant.color("lamplight-light"))
 	_sky.set_shader_parameter("omen_middle", _constant.color("clothes_warm-light"))
 	_sky.set_shader_parameter("omen_high", _constant.color("clothes_cool-light"))
+	var pale := _constant.color("snow").lerp(_constant.color("clothes_cool-light"), 0.38)
+	lightning = Lightning.new(_sky, pale)
+	add_child(lightning)
 	_show_powers()
 
 
@@ -358,6 +364,8 @@ func _show(now: Dictionary) -> void:
 		rain_color.lightened(0.3), now["overcast"] * 0.45
 	)
 	_sky.set_shader_parameter("sky_color", sky)
+	# Not when it snows, and rain alone has none.
+	lightning.storm = smoothstep(0.35, 0.58, now["gloom"]) * (1.0 - now["snow"])
 	# High up, a clear sky is a deeper blue, and violet at dusk.
 	var top := sky * Color(0.62, 0.82, 0.95)
 	var dusky: float = now["sky_tint"] * (1.0 - now["stars"]) * (1.0 - now["overcast"])
