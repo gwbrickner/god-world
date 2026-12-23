@@ -10,8 +10,8 @@ const DaysAfter := preload("res://client/days_after.gd")
 const Feast := preload("res://client/feast.gd")
 const Hills := preload("res://client/hills.gd")
 const LanternBoats := preload("res://client/look/lantern_boats.gd")
+const Looks := preload("res://client/looks.gd")
 const ModelLibrary := preload("res://client/model_library.gd")
-const Person := preload("res://client/person.gd")
 const ViewModel := preload("res://client/view_model.gd")
 const Workplaces := preload("res://client/workplaces.gd")
 
@@ -60,7 +60,7 @@ func use_library(library: ModelLibrary) -> void:
 ## Once a frame, before the crowd: it gets told where people have their places. `shapes` is what's
 ## drawn for each place.
 func go(model: ViewModel, crowd: Crowd, shapes: Dictionary) -> void:
-	_days_after.band_of = _band_of.bind(crowd)
+	_days_after.band_of = _band_of.bind(model)
 	_days_after.in_the_way = in_the_way
 	_days_after.go(model, shapes)
 	_go_to_the_shore(model, crowd)
@@ -133,6 +133,7 @@ func _is_free(spot: Vector2, model: ViewModel) -> bool:
 func _go_to_the_shore(model: ViewModel, crowd: Crowd) -> void:
 	var evening := model.lantern_boats
 	var now := [model.world_id, evening.get("since_tick", 0), model.hills.version, model.visit]
+	now.append(model.family_numbers)  # they may come a moment later
 	# Without a shore there's no water, and until people are drawn nobody knows their colours.
 	if evening.is_empty() or model.hills.is_flat() or crowd.bodies.is_empty():
 		now = []
@@ -164,7 +165,7 @@ func _set_out(evening: Dictionary, model: ViewModel, crowd: Crowd) -> void:
 	var spots := LanternBoats.along_the_shore(
 		middle, out, by.size(), model.hills.height_at, Hills.SEA_LEVEL
 	)
-	var bands := by.map(func(id: String) -> String: return _band_of(id, crowd))
+	var bands := by.map(func(id: String) -> String: return _band_of(id, model))
 	var key := "%s %d" % [model.world_id, evening["since_tick"]]
 	var materials := _library.materials()
 	_boats = LanternBoats.new(_library.model_set(), materials.palette, spots, out, bands, key)
@@ -179,6 +180,9 @@ func _set_out(evening: Dictionary, model: ViewModel, crowd: Crowd) -> void:
 	crowd.gather_at(places)
 
 
-static func _band_of(id: String, crowd: Crowd) -> String:
-	var person := crowd.bodies.get(id) as Person
-	return BANDS.get(person.who.get("family", ""), "yellow") if person != null else "yellow"
+## By their family alone, so it's the same as on their clothes, also for somebody who isn't drawn.
+static func _band_of(id: String, model: ViewModel) -> String:
+	var family: String = model.people.get(id, {}).get("family", "")
+	if id in model.villagers:
+		family = model.villagers[id].family
+	return BANDS.get(Looks.colour_of(family, model), "yellow")

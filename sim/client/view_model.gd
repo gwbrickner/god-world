@@ -146,6 +146,8 @@ var answered_commands: Array[String] = []
 ## Everyone who ever lived here, by id, as in the `families` message, and how often it came.
 var people := {}
 var people_version := 0
+## Family id -> its number for good, also when it has died out. {} from an older sim.
+var family_numbers := {}
 
 var hills := Hills.new()
 var worn := Worn.new()
@@ -189,6 +191,7 @@ func apply(type: String, body: Dictionary, message_tick: int) -> void:
 			gifts = []
 			tick = -1  # the first snapshot places everyone without sliding
 			people = {}  # an older server sends none of these
+			family_numbers = {}
 			people_version += 1
 			hills.clear()
 			worn.clear()
@@ -211,6 +214,7 @@ func apply(type: String, body: Dictionary, message_tick: int) -> void:
 			people = {}
 			for person: Dictionary in body["people"]:
 				people[person["id"]] = person
+			family_numbers = body.get("numbers", {})
 			people_version += 1
 		"ground":
 			hills.apply(body, island_radius, _minute_seconds())
