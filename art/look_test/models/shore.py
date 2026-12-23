@@ -280,8 +280,8 @@ def tent(ship: kit.Building, hull: Hull) -> None:
         ship.box("wall_lit", (0.55, 0.12, 0.06), fold @ Matrix.Translation((0, 0.37, 0.004)), 0.025, lods=(0,))
         roll = at @ Matrix.Translation((-0.16, 0.50, 0.13)) @ Matrix.Rotation(math.pi / 2, 4, "Y")
         ship.add(kit.turned([(0.05, 0.0), (0.072, 0.03), (0.072, 0.29), (0.05, 0.32)], 8), "wall_shaded", roll)
-        # Whoever lies down does it from the feet up.
-        ship.spot("sleep", at @ Vector((0.0, -0.58, 0.12)), 0)
+        # Whoever sleeps lies around their spot, with the head half a metre behind it: on the roll.
+        ship.spot("sleep", at @ Vector((0.0, 0.14, 0.12)), 0)
     # A lantern under the sail, for the night.
     hook = Vector((0.05, FRONT.y + 0.05, FRONT.z - 0.02))
     ship.add(kit.tube([hook, hook - Vector((0, 0, 0.16))], [0.010] * 2, 4), "stone-deep", lods=(0,))
