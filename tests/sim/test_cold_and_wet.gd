@@ -102,7 +102,7 @@ func test_a_fire_keeps_them_warm_and_burns_wood() -> void:
 	assert_true(_world.light.is_hearth_lit(_house, _world))
 	assert_eq(_tom.needs["warmth"], 100.0)
 	var homes := Light.homes(_world).size()
-	assert_eq(_world.stores.used["wood"], 2 * homes, "one piece every two hours in each house")
+	assert_eq(_world.stores.used["wood"], 2 * homes, "one piece every four hours in each house")
 	_tom.place = "forest_1"
 	var before: float = _tom.needs["warmth"]
 	_hour(["cold"])
