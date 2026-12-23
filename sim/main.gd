@@ -71,6 +71,7 @@ const THROWAWAY_FILE := ".throwaway"
 const BRAIN_URL_ARG := "--brain-url"
 const CONNECT_ARG := "--connect"
 const SELF_TEST_ARG := "--self-test"
+const SOUNDS_END := 0.3  # seconds
 
 ## A brain on the same machine.
 const DEFAULT_BRAIN_URL := "ws://localhost:8765/v1/sim"
@@ -165,15 +166,18 @@ func _test_client(address: String) -> void:
 		_fail("%s needs a server address" % SELF_TEST_ARG)
 		return
 	var test := ClientSelfTest.new(address)
-	test.finished.connect(_on_client_tested)
+	test.finished.connect(_on_client_tested.bind(test))
 	add_child(test)
 
 
-func _on_client_tested(problem: String) -> void:
+func _on_client_tested(problem: String, test: Node) -> void:
 	if not problem.is_empty():
 		_fail("self-test: %s" % problem)
 		return
 	print("self-test: the client works")
+	# The sound card lets go of a stream a little after it has stopped.
+	test.queue_free()
+	await get_tree().create_timer(SOUNDS_END).timeout
 	get_tree().quit(0)
 
 

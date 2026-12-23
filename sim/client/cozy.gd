@@ -192,6 +192,18 @@ static func _add_bars(made: Theme, bigger: float) -> void:
 	made.set_stylebox("scroll", "VScrollBar", _flat(Color(SHADE, 0.6), 4))
 	for look: String in ["grabber", "grabber_highlight", "grabber_pressed"]:
 		made.set_stylebox(look, "VScrollBar", _flat(SOFT_INK, 4))
+	# A slider's line is as high as its box has room above and below.
+	for look: Array in [
+		["slider", SHADE], ["grabber_area", LEAF], ["grabber_area_highlight", LEAF]
+	]:
+		var line := _flat(look[1], 4)
+		line.content_margin_top = 4.0
+		line.content_margin_bottom = 4.0
+		made.set_stylebox(look[0], "HSlider", line)
+	for state: String in ["", "_hover", "_pressed", "_hover_pressed", "_focus"]:
+		made.set_color("font%s_color" % state, "CheckBox", INK)
+	for look: String in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
+		made.set_stylebox(look, "CheckBox", StyleBoxEmpty.new())
 
 
 static func _box(name: String) -> StyleBoxTexture:

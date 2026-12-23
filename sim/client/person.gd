@@ -147,6 +147,17 @@ func act(doing: String, carrying: String, speed: float, seat := 0.0) -> void:
 		_people.moves.pace(_body, word, who["size"], speed)
 
 
+## What moves.json says about a movement.
+func move_data(word: String) -> Dictionary:
+	return _people.moves.data[word]
+
+
+## Where in it they are, from 0 to 1.
+func moment() -> float:
+	var length := _player.current_animation_length if _player.is_playing() else 0.0
+	return _player.current_animation_position / length if length > 0.0 else 0.0
+
+
 ## How they go when there's nothing else about it: they walk, or run if they `may_run`. Returns
 ## how fast that is at most, in metres a second.
 func set_gait(doing: String, carrying: String, may_run: bool) -> float:
@@ -226,7 +237,7 @@ func seconds_of(word: String) -> float:
 	return _people.gestures.data[word]["seconds"]
 
 
-## The movement they're in, and what's in their hands, for tests.
+## The movement they're in, and what's in their hands, for sounds and tests.
 func word() -> String:
 	return _word
 
