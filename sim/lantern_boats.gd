@@ -90,9 +90,10 @@ func lets_go(villager: Villager, world: RefCounted) -> bool:
 	return world.tick == _evening["since"] + floori(number * MINUTES_EACH)
 
 
-## As `lantern_boats` in a snapshot, or {} while there are none.
+## As `lantern_boats` in a snapshot, or {} while there are none. The app hears of them from when
+## people set off, before the first boat, so everybody kneels at their place in time.
 func describe(world: RefCounted) -> Dictionary:
-	if _evening.get("since", -1) < 0 or world.tick < _evening["since"]:
+	if _evening.get("since", -1) < 0:
 		return {}
 	var out: Vector2 = world.entities[SHORE].position.normalized()
 	var middle: Vector2 = out * (world.island_radius - FROM_THE_EDGE)

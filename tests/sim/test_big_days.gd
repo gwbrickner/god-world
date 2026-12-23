@@ -45,6 +45,7 @@ func test_everybody_kneels_at_the_water_with_a_place_of_their_own() -> void:
 
 func test_the_boats_come_from_the_minutes_alone() -> void:
 	_evening(60)
+	_view._process(0.05)  # the boats come once people are drawn, for their colours
 	assert_eq(_boats()._boats.size(), 2)
 	_wait(1.0)
 	var there := _boats().place_of(0, 60.0)
@@ -54,6 +55,21 @@ func test_the_boats_come_from_the_minutes_alone() -> void:
 	var before := _boats()
 	_evening(62)
 	assert_eq(_boats(), before, "not laid out again")
+
+
+func test_they_kneel_at_their_places_before_the_first_boat() -> void:
+	_evening(-20)
+	_wait(6.0)
+	var before := [_flat("tom"), _flat("ana")]
+	assert_gt(before[0].distance_to(before[1]), 0.5)
+	assert_true(_boats()._boats.all(func(boat: Node3D) -> bool: return not boat.visible))
+	_evening(0)
+	_wait(3.0)
+	assert_eq([_flat("tom"), _flat("ana")], before, "nobody gets up again")
+	_evening(1)
+	_wait(12.0)
+	assert_true(_boats()._boats[0].visible, "a minute later it's on the water")
+	assert_eq([_flat("tom"), _flat("ana")], before)
 
 
 func test_they_never_jump_between_two_snapshots() -> void:
