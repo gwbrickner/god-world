@@ -24,6 +24,7 @@ func show_people(model: ViewModel) -> void:
 			words = villager.name.get_slice(" ", 0)
 		if _rows[id].text != words:  # setting it lays everything out again
 			_rows[id].text = words
+			_rows[id].tooltip_text = words  # a long one is cut off
 
 
 ## [family, id] for each, by the families' names and then their own.
@@ -46,10 +47,10 @@ func _make_rows(people: Array) -> void:
 			family = one[0]
 			var heading := Label.new()
 			heading.text = family.capitalize()
-			heading.theme_type_variation = Cozy.SMALL
+			heading.add_theme_color_override("font_color", Cozy.SOFT_INK)
 			add_child(heading)
 		var row := Button.new()
-		row.theme_type_variation = Cozy.LINK
+		row.theme_type_variation = Cozy.BIG_LINK
 		row.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		row.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		row.focus_mode = Control.FOCUS_NONE

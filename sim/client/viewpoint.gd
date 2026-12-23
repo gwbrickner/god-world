@@ -80,8 +80,8 @@ func go_home() -> void:
 
 
 ## Glides to somebody, or to the house that they're in, and stays there. `room` is where they are
-## and how much space that takes.
-func go_to(room: AABB) -> void:
+## and how much space that takes. Whoever walks on meanwhile is still in the picture.
+func go_to(room: AABB, id: String, bodies: Dictionary) -> void:
 	var spot := room.get_center()
 	spot.y = room.position.y + minf(room.size.y / 2.0, FlyCamera.FACE)
 	var back := FlyCamera.BESIDE + maxf(room.size.x, room.size.z)
@@ -99,16 +99,23 @@ func go_to(room: AABB) -> void:
 		if Arrival.is_free(there.origin, _buildings.call(), _trees.call()):
 			best = there
 			break
-	_camera.glide_to(best)
+	_camera.glide_to(best, _feet_of.bind(id, bodies))
 	_camera.was_moved = true
 
 
-## Glides to somebody who can be seen, and goes along with them. `bodies` is who's drawn.
+## Glides to somebody and goes along with them, or does it once they've come out. `bodies` is
+## who's drawn.
 func follow(id: String, bodies: Dictionary) -> void:
-	_camera.follow(
-		func() -> Vector3:
-			return bodies[id].position if id in bodies and bodies[id].visible else Vector3.INF
-	)
+	_camera.follow(_feet_of.bind(id, bodies))
+
+
+## He looks at somebody else now.
+func stop_waiting() -> void:
+	_camera.stop_waiting()
+
+
+static func _feet_of(id: String, bodies: Dictionary) -> Vector3:
+	return bodies[id].position if id in bodies and bodies[id].visible else Vector3.INF
 
 
 ## Where the camera is, to open there next time. The identity before it has arrived.

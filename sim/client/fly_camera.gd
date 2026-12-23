@@ -46,6 +46,7 @@ var _left := Vector3.ZERO  # what's left of the way that the wheel asked for
 var _glide: Tween
 var _whom := Callable()  # () -> Vector3, the feet of whoever it goes along with
 var _was_at := Vector3.INF
+var _awaited := Callable()  # the same for somebody who's still inside
 
 
 func _ready() -> void:
@@ -124,17 +125,23 @@ func zoom(step: int, at: Vector2) -> void:
 		_left += way * minf(maxf(far, CLOSEST) * ZOOM_SHARE, ZOOM_MOST)
 
 
-## Glides there. Any other movement stops it.
-func glide_to(where: Transform3D) -> void:
+## Glides there. Any other movement stops it. When it's to look at somebody, `whom` gives their
+## feet, or Vector3.INF, and it arrives where they are by then.
+func glide_to(where: Transform3D, whom := Callable()) -> void:
 	let_go()
 	var from := Transform3D(basis.orthonormalized(), position)
 	_glide = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
-	_glide.tween_method(
-		func(share: float) -> void: transform = from.interpolate_with(where, share),
-		0.0,
-		1.0,
-		GLIDE_SECONDS
-	)
+	var start: Vector3 = whom.call() if whom.is_valid() else Vector3.INF
+	var go := func(share: float) -> void:
+		var there := where
+		if start.is_finite():
+			var feet: Vector3 = whom.call()
+			if feet.is_finite():
+				_was_at = feet
+			there = where.translated(_was_at - start)
+		transform = from.interpolate_with(there, share)
+	_was_at = start
+	_glide.tween_method(go, 0.0, 1.0, GLIDE_SECONDS)
 
 
 func arrive_at(where: Transform3D) -> void:
@@ -148,6 +155,7 @@ func arrive_at(where: Transform3D) -> void:
 func follow(whom: Callable) -> void:
 	var feet: Vector3 = whom.call()
 	if not feet.is_finite():
+		_awaited = whom
 		return
 	let_go()
 	var face := feet + Vector3.UP * FACE
@@ -155,17 +163,22 @@ func follow(whom: Callable) -> void:
 	out.y = 0.0
 	out = out.normalized() * BESIDE if out.length() > 0.1 else Vector3.BACK * BESIDE
 	var there := feet + out + Vector3.UP * ABOVE
-	glide_to(Transform3D(Basis.looking_at(face - there), there))
+	glide_to(Transform3D(Basis.looking_at(face - there), there), whom)
 	_whom = whom
-	_was_at = feet
 	was_moved = true
 
 
 func let_go() -> void:
 	_whom = Callable()
+	_awaited = Callable()
 	_was_at = Vector3.INF
 	_left = Vector3.ZERO
 	_stop_gliding()
+
+
+## Doesn't wait any more for somebody to come out.
+func stop_waiting() -> void:
+	_awaited = Callable()
 
 
 func is_following() -> bool:
@@ -181,6 +194,9 @@ func farthest() -> float:
 
 ## Goes as far as they have gone.
 func _go_along() -> void:
+	if _awaited.is_valid() and (_awaited.call() as Vector3).is_finite():
+		follow(_awaited)
+		return
 	if not _whom.is_valid():
 		return
 	var feet: Vector3 = _whom.call()

@@ -36,6 +36,7 @@ const ANSWER := "Answer"
 const HIS_LINE := "HisLine"
 const THEIR_LINE := "TheirLine"
 const LINK := "Link"
+const BIG_LINK := "BigLink"  # as large as the text around it
 
 ## The frames are drawn for a big window. This much of their inner room is enough here. Paper
 ## has a line on it that text has to stay clear of.
@@ -163,6 +164,9 @@ static func _add_talk(made: Theme, bigger: float) -> void:
 	for state: String in ["_hover", "_pressed", "_focus"]:
 		made.set_color("font%s_color" % state, LINK, INK)
 	made.set_font_size("font_size", LINK, roundi((SMALL_SIZE - 2) * bigger))
+	made.set_type_variation(BIG_LINK, LINK)
+	made.set_color("font_color", BIG_LINK, INK)
+	made.set_font_size("font_size", BIG_LINK, roundi(TEXT_SIZE * bigger))
 
 
 static func _add_fields(made: Theme) -> void:

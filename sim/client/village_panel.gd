@@ -10,15 +10,28 @@ const ViewModel := preload("res://client/view_model.gd")
 
 const WIDTH := 330.0
 const ICON := 28.0
+## The board is no higher than so many kinds of goods, and than this share of the room that the
+## window has. More of them get another column, up to so many.
+const ROWS := 8
+const BOARD_SHARE := 0.4
+const COLUMNS := 4
+## In pixels, between the text and what scrolls it.
+const SCROLL_BAR := 12.0
+## One step of the wheel, in pixels. Its own is a share of what shows, and next to nothing when
+## little does.
+const WHEEL := 80
 
 var more := Button.new()
 var people := PeopleList.new()
 
 var _counts_board := PanelContainer.new()
-var _rows := VBoxContainer.new()
+var _rows := GridContainer.new()
 var _numbers: Dictionary[String, Label] = {}  # by item
 var _paper := PanelContainer.new()
+var _scroll := ScrollContainer.new()  # inside the paper, so the board stays where it is
+var _page := VBoxContainer.new()
 var _text := Label.new()
+var _gather := Label.new()
 
 
 func _init() -> void:
@@ -26,13 +39,16 @@ func _init() -> void:
 	_counts_board.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_counts_board.add_child(_rows)
 	_paper.visible = false
-	_paper.custom_minimum_size.x = WIDTH
-	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	var page := VBoxContainer.new()
-	page.add_child(_text)
-	page.add_child(HSeparator.new())
-	page.add_child(people)
-	_paper.add_child(page)
+	_paper.custom_minimum_size.x = WIDTH + SCROLL_BAR
+	_scroll.gui_input.connect(roll.bind(_scroll))
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for label: Label in [_text, _gather]:
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	for part: Control in [_text, HSeparator.new(), people, HSeparator.new(), _gather]:
+		_page.add_child(part)
+	_scroll.add_child(_page)
+	_paper.add_child(_scroll)
 	more.text = "Village"
 	more.toggle_mode = true
 	more.tooltip_text = "Who lives here, each store, building site and gathering place"
@@ -50,13 +66,50 @@ func show_village(model: ViewModel) -> void:
 		lines.append("%s: %s" % [_label_of(id, model), _counts(model.stores[id], "empty")])
 	for project: Dictionary in model.projects:
 		lines.append(_project_text(project))
-	if not model.resources.is_empty():
-		var left := PackedStringArray()
-		for id: String in model.resources:
-			left.append("%s %d" % [_label_of(id, model), model.resources[id]])
-		lines.append("Left to gather: %s" % ", ".join(left))
+	var left := PackedStringArray()
+	for id: String in model.resources:
+		left.append("%s %d" % [_label_of(id, model), model.resources[id]])
+	_gather.text = "" if left.is_empty() else "Left to gather: %s" % ", ".join(left)
+	_gather.visible = not left.is_empty()
+	(_page.get_child(_gather.get_index() - 1) as Control).visible = _gather.visible
 	_text.text = "\n".join(lines)
 	people.show_people(model)
+
+
+static func roll(event: InputEvent, what: ScrollContainer) -> void:
+	var button := event as InputEventMouseButton
+	if button == null or not button.pressed:
+		return
+	var way := {MOUSE_BUTTON_WHEEL_UP: -1, MOUSE_BUTTON_WHEEL_DOWN: 1}
+	if button.button_index in way:
+		var step := minf(WHEEL, what.size.y / 2.0)  # so that no line is skipped
+		what.scroll_vertical += roundi(way[button.button_index] * step * button.factor)
+		what.accept_event()  # and the camera never zooms
+
+
+## The board, as high as it may be where there's so much room for everything.
+func fit_board(room: float) -> void:
+	if _numbers.is_empty():
+		return
+	var now := ceilf(_numbers.size() / float(_rows.columns))
+	var row := maxf(_rows.get_combined_minimum_size().y / now, 1.0)
+	var most := clampi(floori(room * BOARD_SHARE / row), 1, ROWS)
+	var columns := mini(ceili(_numbers.size() / float(most)), COLUMNS)
+	if columns != _rows.columns:
+		_rows.columns = columns
+
+
+## How high the paper's text is, and how much of that shows. The rest scrolls.
+func wants() -> float:
+	return _page.get_combined_minimum_size().y if _paper.visible else 0.0
+
+
+func shows() -> float:
+	return _scroll.custom_minimum_size.y if _paper.visible else 0.0
+
+
+func show_as_much_as(height: float) -> void:
+	_scroll.custom_minimum_size.y = height
 
 
 ## How much of an item the board says there is, or -1 when it isn't on it.
@@ -95,7 +148,7 @@ func _make_rows(items: Array) -> void:
 
 ## What's on the paper, for tests, also while it's folded away.
 func text() -> String:
-	return _text.text
+	return "\n".join([_text.text, _gather.text]).strip_edges()
 
 
 ## For example "Storehouse: walls, 40%, needs 12 wood, 2 building".
