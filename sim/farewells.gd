@@ -22,6 +22,8 @@ const COMES_EARLY := 15
 ## Farther than this is too far for them, in metres, and then it's their own door.
 const FAR := 50.0
 const IN_FRONT := 1.0
+## Only below so many degrees do they stay in bed. An evening over the snow is worth it.
+const TOO_COLD := 0
 
 ## {id, at_tick, place}, the next one first. `place` is null until they set off, and "" for whoever
 ## stays in bed.
@@ -82,11 +84,11 @@ func step(world: RefCounted) -> void:
 			_all.erase(one)
 
 
-## In a storm, in the cold and at a festival they stay in bed.
+## In a storm, in frost and at a festival they stay in bed.
 static func _where(villager: Villager, world: RefCounted) -> String:
 	if (
 		world.weather.is_storming()
-		or world.cold.is_cold(world)
+		or world.weather.is_on and world.weather.temperature(world) < TOO_COLD
 		or world.eras.is_festival(world)
 		or villager.is_starving
 	):
@@ -110,6 +112,7 @@ func takes(villager: Villager, world: RefCounted) -> bool:
 		villager.leave_talk(world)
 		villager.task = {}
 		villager.reserved = {}
+		world.stores.leave_everything(villager, world, true)
 		villager.activity = FAREWELL
 		if place == WELL:
 			villager.walk_to(WELL, world)

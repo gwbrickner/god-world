@@ -2,7 +2,11 @@ extends "people_case.gd"
 ## Somebody old says goodbye, in the app (#533). The look has tests of its own.
 
 const Farewell := preload("res://client/look/farewell.gd")
+const Crowd := preload("res://client/crowd.gd")
+const GestureLayer := preload("res://client/look/gesture_layer.gd")
+const People := preload("res://client/look/people.gd")
 const LastEvening := preload("res://client/last_evening.gd")
+const Remembered := preload("res://client/look/remembered.gd")
 
 const WELL := {"id": "well", "label": "", "x": 0.0, "z": 0.0, "radius": 2.0, "provides": []}
 const TIME := "summer day 5, year 1, 20:00"
@@ -86,6 +90,38 @@ func test_whoever_is_near_looks_up() -> void:
 	var way := _evening.farewells["tom"].place_at(0.0) - _view.bodies["ana"].position
 	var off := angle_difference(_view.bodies["ana"].rotation.y, atan2(way.x, way.z))
 	assert_lt(absf(off), 0.2)
+
+
+func test_they_look_until_the_light_is_there() -> void:
+	_soon()
+	_now()
+	_wait(Farewell.NOTICED_AT + 1.5)
+	var ana := _person("ana")
+	var layer := People.skeleton(ana._body).get_node_or_null(GestureLayer.NAME) as GestureLayer
+	assert_not_null(layer, "she looks up")
+	var long: Dictionary = ana._people.gestures.data[Crowd.LOOK_UP_LONG]
+	assert_same(layer._move, long)
+	assert_almost_eq(float(long["seconds"]), Farewell.SECONDS - Farewell.NOTICED_AT, 0.01)
+	_wait(Farewell.SECONDS - Farewell.NOTICED_AT - 3.5)
+	assert_gt(_view._crowd._poses["ana"].looks_for, 0.0, "she's still turned there")
+	_wait(6.0)
+	assert_lt(_view._crowd._poses["ana"].looks_for, 0.0, "and then she isn't")
+
+
+## Whoever is too old to work still has the trade that they had all their life.
+func test_the_light_flies_to_the_same_stars_that_the_grave_has() -> void:
+	_soon({}, {"trade": "fisher", "job": ""})
+	_now()
+	var stars: Object = _view._stars
+	var tonight: Dictionary = stars._lately["tom"]
+	var way: Vector3 = stars._stars.ways["tom"]
+	assert_eq(Remembered.shape_of(tonight), Remembered.shape_of({"id": "tom", "trade": "fisher"}))
+	assert_ne(Remembered.shape_of(tonight), Remembered.shape_of({"id": "tom"}), "not just anything")
+	var grave := {"id": "tom", "name": "Tom", "age": 80, "tick": 1, "cause": "old_age"}
+	_model.graves = [grave.merged({"x": 9.0, "z": 9.0, "trade": "fisher"})]
+	stars._show_dead(_model)
+	assert_eq(stars._stars.ways["tom"], way, "in the same place")
+	assert_eq(Remembered.shape_of(_model.graves[0]), Remembered.shape_of(tonight))
 
 
 func test_their_star_waits_for_the_light() -> void:

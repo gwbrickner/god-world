@@ -119,6 +119,37 @@ func test_at_a_festival_they_stay_in_bed() -> void:
 	assert_does_not_have(_world.entities, "hanne")
 
 
+## Between 0 and 8 degrees it's cold, but not too cold for a last evening outside.
+func test_only_frost_keeps_them_in_bed() -> void:
+	_give_up_hope()
+	_world.weather.is_on = true
+	for degrees: int in [1, -1]:
+		_make_it(degrees)
+		assert_eq(_world.weather.temperature(_world), degrees)
+		var is_in_bed := Farewells._where(_hanne, _world).is_empty()
+		assert_eq(is_in_bed, degrees < 0, "%d degrees" % degrees)
+
+
+func _make_it(degrees: int) -> void:
+	var rules: Dictionary = _world.weather._rules
+	rules["kind_degrees"] = {}
+	var more := degrees - _world.weather.temperature(_world)
+	for kind: String in ["clear", "cloudy", "rain", "storm", "snow", "drought"]:
+		rules["kind_degrees"][kind] = more
+
+
+func test_they_put_down_what_they_carry_first() -> void:
+	var at := _give_up_hope()
+	while _world.tick < at - Farewells.COMES_EARLY - 1:
+		_world.step()
+	var before: int = _world.stores.totals(_world).get("wood", 0)
+	_world.stores.make(_hanne, "wood", 3)
+	_world.step()
+	assert_eq(_hanne.activity, Farewells.FAREWELL)
+	assert_eq(_hanne.carrying, {} as Dictionary[String, int])
+	assert_gte(_world.stores.totals(_world).get("wood", 0), before + 3 - 1, "in a store, not gone")
+
+
 func test_nobody_has_to_stay_at_their_bedside() -> void:
 	_run_to(9 * 60 - 1)
 	_world.ageing._fall_ill(_hanne, _world)

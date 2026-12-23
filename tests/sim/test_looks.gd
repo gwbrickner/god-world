@@ -244,3 +244,16 @@ func test_clients_get_the_body_that_goes_with_the_age() -> void:
 			if villager["id"] == "tom":
 				bodies[age] = villager["looks"]["body"]
 	assert_eq(bodies, {2.0: "small_child", 9.0: "child", 30.0: "adult", 71.0: "elder"})
+
+
+## Or no hat could ever stay on the bench, and their light would fly to the wrong stars (#533).
+func test_the_old_keep_the_look_of_what_they_did() -> void:
+	_tom.trade = "fisher"
+	_tom.job = ""
+	assert_does_not_have(Looks.now(_tom, _world), "trade", "he could work, and has nothing today")
+	_tom.age = 70.0
+	assert_eq(Looks.now(_tom, _world)["trade"], "fisher")
+	assert_eq(_tom.job, "", "he doesn't work for it")
+	_tom.is_dying = true
+	_world.step()
+	assert_eq(_world.deaths.dead[-1]["trade"], "fisher", "the same stars as his grave's")

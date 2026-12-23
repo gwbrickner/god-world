@@ -3,6 +3,7 @@ extends "people_case.gd"
 
 const GestureLayer := preload("res://client/look/gesture_layer.gd")
 const People := preload("res://client/look/people.gd")
+const Company := preload("res://client/company.gd")
 const Stances := preload("res://client/look/stances.gd")
 
 const CLOSE := Vector3(9.0, 2.0, 6.0)
@@ -131,4 +132,18 @@ func test_trust_and_fear_show_when_he_does_something_near() -> void:
 	assert_eq(_view._crowd._poses["ana"].reaction, "flinch")
 	_wait(1.2)
 	assert_eq(_view._crowd._poses["tom"].reaction, "")
-	assert_ne(_person("ana")._people.gestures.holds(_person("ana")._body), "", "her hands are up")
+	assert_eq(_gesture("ana"), "flinch", "her hands are up")
+
+
+func test_a_longer_gesture_begins_and_ends_as_fast() -> void:
+	var short: Dictionary = _view._library.people().gestures.data["look_up"]
+	var long := Company.lasting(short, 9.4)
+	assert_eq(long["seconds"], 9.4)
+	var before: Array = short["moments"]["neck"]
+	var after: Array = long["moments"]["neck"]
+	assert_almost_eq(after[1][0] * 9.4, before[1][0] * short["seconds"], 0.01, "the head goes up")
+	var ends: float = (1.0 - before[-1][0]) * short["seconds"]
+	assert_almost_eq((1.0 - after[-1][0]) * 9.4, ends, 0.01, "and down")
+	for i in after.size() - 1:
+		assert_lt(after[i][0], after[i + 1][0], "in the same order")
+	assert_eq(Company.lasting(short, 1.0), short, "never shorter")

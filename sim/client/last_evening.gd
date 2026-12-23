@@ -198,7 +198,9 @@ func _go_on(delta: float, crowd: Crowd, camera: Camera3D) -> void:
 			_let_go_of_the_person()
 	if not _was_noticed and _time >= Farewell.NOTICED_AT:
 		_was_noticed = true
-		crowd.look_up_at(_light.place_at(0.0), Farewell.NOTICED_WITHIN)
+		# Until the light is among the stars.
+		var seconds := Farewell.SECONDS - Farewell.NOTICED_AT
+		crowd.look_up_at(_light.place_at(0.0), Farewell.NOTICED_WITHIN, seconds)
 	if _time >= Farewell.SECONDS:
 		_light = null
 
