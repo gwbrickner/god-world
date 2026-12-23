@@ -325,6 +325,8 @@ rest_ill mourn celebrate play""".split()
 DOING += "dance feed lead_animal warm_up hold_baby teach shovel_snow".split()
 DOING += "run walk_cane limp walk_tired walk_grumpy".split()
 DOING += "comb_beach fetch_water row".split()
+# The evening after a funeral (#470).
+DOING += ["watch_boats"]
 
 
 # What they do when the game says a word that nobody knows here.
@@ -392,10 +394,10 @@ def check_moments(bones: dict) -> None:
         assert all(len(moment) == 2 or moment[2] in {"even", "fast", "slow"} for moment in moments)
 
 
-# The game's words for gestures: issue 382, and 532 for the last two.
+# The game's words for gestures: issue 382, 532 for smile_up and flinch, and 470 for let_go.
 GESTURE_WORDS = (
     "wave nod shake_head laugh shrug point argue hug hold_hands propose kiss look_up cheer duck sulk "
-    "shiver cough wipe_brow yawn stumble smile_up flinch"
+    "shiver cough wipe_brow yawn stumble smile_up flinch let_go"
 ).split()
 
 

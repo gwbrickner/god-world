@@ -126,6 +126,7 @@ With 30 different houses, an earlier version of this village took the same time.
 | `water.gd`, `shaders/water.gdshader` | The sea of the game: waves, foam, glitter, and rings around posts |
 | `streams.gd` | Makes smooth streams of the cells the sim sends, and digs their beds |
 | `stream_water.gd`, `shaders/stream.gdshader` | The water in them, with a spring, stones and reeds |
+| `lantern_boats.gd`, `shaders/afloat.gdshader` | The paper boats with lanterns, on the evening after a funeral |
 | `flood_water.gd`, `shaders/flood.gdshader` | Still brown water over low land, that rises and falls |
 | `inland_show.gd` | Two streams and a flood on a small island, and their check |
 | `footprints.gd` | Prints in snow, mud and sand that fill up again |
@@ -209,7 +210,7 @@ With `doing` in place of `pose`, a villager moves. The words are the game's own 
 carry, chop, dig, gather, fish, plant, harvest, build, craft, tend, talk, think, eat, sit, sleep,
 rest_ill, mourn, celebrate and play. And the ones from issue 444: dance, feed, lead_animal, warm_up,
 hold_baby, teach, shovel_snow, comb_beach, fetch_water and row. There are five more ways to walk: run,
-walk_cane, limp, walk_tired and walk_grumpy.
+walk_cane, limp, walk_tired and walk_grumpy. `watch_boats` is for the evening after a funeral.
 
 ```gdscript
 var ann := _people.place(self, {"trade": "farmer", "doing": "plant", "start": 0.3}, Vector3.ZERO)
@@ -319,6 +320,7 @@ A gesture is short, plays once on top of what somebody is doing, and then they g
 the game's (issue 382): wave, nod, shake_head, laugh, shrug, point, argue, hug, hold_hands, propose,
 kiss, look_up, cheer, duck, sulk, shiver, cough, wipe_brow, yawn and stumble. Two more are for when
 the god does something close by: `smile_up` for whoever trusts him, `flinch` for whoever fears him.
+With `let_go`, somebody who kneels at the water gives a lantern boat a push.
 
 ```gdscript
 _people.gestures.play(ann, "wave", "adult")
@@ -419,6 +421,17 @@ is the third seat on the third thing, and `spot` says where that is.
   `blue` and `green`. Show only one of them.
 - **Later or gone:** the food on `long_table` and the flames of `candles` are parts of their own.
 - **Wreaths** are `{"wreath": {"model": "wreath"}}` on a person. Under a hood they stay off.
+
+**Lantern boats** (`lantern_boats.gd`) are for the evening after a funeral. Everybody who was there kneels
+at the edge of the water and sets a small paper boat on it, with a band in the colour of their family. The
+boats drift out, each at its own pace, and their lanterns go out one by one far away.
+
+- `along_the_shore` gives each a place to kneel and a place for the boat, from the middle to both sides.
+  About a metre of shore for each, and at most 40.
+- While they're there they do `watch_boats`, and `let_go` in the moment when their boat appears: boat
+  number i after `i * EVERY` game minutes.
+- `go(minutes)` puts everything where it belongs, and nothing else counts. The last lantern is out after
+  about two hours, and then `is_over` says so.
 
 `-- --day=festival --shots=festival` saves `shots/festival.jpg`, and it's the same with `wedding` and
 `funeral`. `--look=summer,clear,night` changes the hour, and `--rolling` makes the ground roll.
