@@ -1,6 +1,8 @@
 extends "people_case.gd"
 ## How people stand with each other, and how they look up when he does something (#532).
 
+const GestureLayer := preload("res://client/look/gesture_layer.gd")
+const People := preload("res://client/look/people.gd")
 const Stances := preload("res://client/look/stances.gd")
 
 const CLOSE := Vector3(9.0, 2.0, 6.0)
@@ -19,6 +21,17 @@ func _look_from(at: Vector3) -> void:
 func _stance(id := "tom") -> String:
 	var layer := Stances.layer_of(_person(id)._body)
 	return "" if layer == null else layer.word
+
+
+## What one can see them do with their body right now, or "".
+func _gesture(id: String) -> String:
+	var bones := People.skeleton(_person(id)._body)
+	var layer := bones.get_node_or_null(GestureLayer.NAME) as GestureLayer
+	var all: Dictionary = _person(id)._people.gestures.data
+	var found := all.keys().filter(
+		func(word: String) -> bool: return layer != null and is_same(all[word], layer._move)
+	)
+	return found[0] if not found.is_empty() else ""
 
 
 ## The sim has Tom and Ana 2.4 metres from each other.
@@ -97,11 +110,16 @@ func test_far_away_nobody_works_it_out() -> void:
 
 func test_they_look_up_when_a_gift_falls() -> void:
 	_two({"feels": "trust"}, {}, 0.5)
-	assert_eq(_view._crowd._poses["tom"].reaction, "")
+	assert_eq(_gesture("tom"), "")
 	var gift := {"id": "gift-1", "item": "wood", "count": 5, "x": 6.0, "z": 3.0}
 	_snapshot({"feels": "trust"}, {"x": 10.4}, {"gifts": [gift]})
-	_view._process(0.01)
-	assert_eq(_view._crowd._poses["tom"].reaction, "smile_up")
+	# Everybody notices it a little later or sooner.
+	var waited := 0.0
+	while _gesture("tom").is_empty() and waited < 1.5:
+		_wait(0.1)
+		waited += 0.1
+	assert_eq(_gesture("tom"), "smile_up")
+	assert_eq(_gesture("ana"), "", "she doesn't feel a lot about him")
 
 
 func test_trust_and_fear_show_when_he_does_something_near() -> void:
