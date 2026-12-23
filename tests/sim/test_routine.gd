@@ -250,3 +250,38 @@ func test_a_villager_saved_before_routines_existed_still_loads() -> void:
 	assert_eq(loaded.save_state(), villager.save_state())
 	world.step()
 	assert_eq(loaded.activity, "eat")
+
+
+## What _wants_company() said before it was made quicker.
+func _wanted_before(world: World, villager: Villager) -> bool:
+	var routine: Routine = world.routine
+	if villager.activity not in [Routine.IDLE, Routine.WANDER] or world.ageing.stays_home(villager):
+		return false
+	var talk: float = routine._score(villager, Routine.TALK, world)
+	return talk > maxf(Routine.FREE_TIME_SCORE, routine._score(villager, Routine.EAT, world))
+
+
+func test_wanting_company_is_decided_as_before_for_every_mix_of_needs_and_doings() -> void:
+	var world := _world(NOON)
+	var villager := _add_villager(world, "a", "home_a")
+	var other := _add_villager(world, "b", "home_b")
+	var is_asked := {}
+	for activity: String in ["idle", "wander", "talk", "eat", "sleep", "work", "forage"]:
+		for hunger: int in [0, 20, 49, 50, 51, 80, 100]:
+			for social: int in [0, 25, 49, 50, 51, 99, 100]:
+				villager.activity = activity
+				villager.set_need("hunger", hunger)
+				villager.set_need("social", social)
+				var wants: bool = world.routine._wants_company(villager, world)
+				assert_eq(
+					wants, _wanted_before(world, villager), "%s %d %d" % [activity, hunger, social]
+				)
+				is_asked[wants] = true
+				# and for the one who asks about someone else
+				other.activity = "wander"
+				assert_eq(
+					world.routine._has_company(other, [other, villager], world),
+					wants,
+					"%s" % activity
+				)
+	assert_eq(is_asked.size(), 2, "both answers came up")
