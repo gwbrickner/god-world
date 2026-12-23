@@ -1,0 +1,10 @@
+{
+  "id": "bread",
+  "inputs": {
+    "food": 4
+  },
+  "outputs": {
+    "bread": 5
+  },
+  "minutes": 60
+}

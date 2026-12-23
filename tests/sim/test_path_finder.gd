@@ -105,6 +105,31 @@ func test_paths_are_as_short_as_with_every_line_there_is() -> void:
 			_assert_clear(places, ends[0], path)
 
 
+func test_has_path_says_what_find_path_would_find() -> void:
+	var without := 0
+	for i in LAYOUTS:
+		var gap: float = [0.0, 0.5, 1.05, 3.0][i % 4]
+		var places := _layout(8 + i, gap)
+		var finder := PathFinder.new(ISLAND, [])
+		for place: Place in places:
+			finder.add_place(place)
+			var middle := Vector2(_rng.randf_range(-5.0, 5.0), _rng.randf_range(-5.0, 5.0))
+			assert_eq(
+				finder.has_path(Vector2(-50.0, 0.0), middle),
+				not finder.find_path(Vector2(-50.0, 0.0), middle).is_empty(),
+				"layout %d with %s" % [i, place.id]
+			)
+		for trip in TRIPS * 3:
+			var from := _random_point(0.0)  # also from where nobody can stand
+			var to := _random_point(0.0)
+			if trip % 2 == 0:
+				to = places[trip % places.size()].position
+			var has: bool = finder.has_path(from, to)
+			without += 0 if has else 1
+			assert_eq(has, not finder.find_path(from, to).is_empty(), "layout %d, %s" % [i, trip])
+	assert_gt(without, 0, "some of them have no way")
+
+
 func test_adding_a_place_and_finding_a_path_stay_quick() -> void:
 	var places := _layout(41, 3.0)
 	var last: Place = places.pop_back()

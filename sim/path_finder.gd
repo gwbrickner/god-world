@@ -42,6 +42,11 @@ var _rings: Dictionary[String, Array] = {}  # place id -> RING_POINTS RingPoints
 var _points: Dictionary[int, RingPoint] = {}
 var _graph := AStar2D.new()
 var _next_id := TO_ID + 1
+## Point id -> which stretch of the map it's in (points linked to each other share one). Made when
+## first asked for, forgotten when a place is added.
+var _stretch_of: Dictionary[int, int] = {}
+## Where a path was going to -> the stretches that can be reached from there.
+var _reached_from: Dictionary[Vector2, Dictionary] = {}
 
 
 func _init(island_radius: float, places: Array) -> void:
@@ -53,6 +58,8 @@ func _init(island_radius: float, places: Array) -> void:
 ## Changes only what the place affects. The result is the same as starting over
 ## with all the places in the same order.
 func add_place(place: RefCounted) -> void:
+	_stretch_of.clear()
+	_reached_from.clear()
 	var reach: float = place.radius + CLEARANCE
 	_centers.append(place.position)
 	_reaches.append(reach)
@@ -116,6 +123,48 @@ func find_path(from: Vector2, to: Vector2) -> PackedVector2Array:
 	_graph.remove_point(TO_ID)
 	_graph.remove_point(FROM_ID)
 	return path.slice(1)
+
+
+## Whether find_path() would find a way, without finding it: a point it could set off for from
+## here has to be in the same stretch of the map as one that can be reached from there.
+func has_path(from: Vector2, to: Vector2) -> bool:
+	if is_clear(from, to):
+		return true
+	if _stretch_of.is_empty():
+		_find_stretches()
+	if to not in _reached_from:
+		var found := {}
+		for id in _points:
+			if _can_turn_at(_points[id], to) and is_clear(to, _points[id].position):
+				found[_stretch_of[id]] = true
+		_reached_from[to] = found
+	var reached: Dictionary = _reached_from[to]
+	if reached.is_empty():
+		return false
+	for id in _points:
+		var other := _points[id]
+		if (
+			_stretch_of[id] in reached
+			and _can_turn_at(other, from)
+			and is_clear(from, other.position)
+		):
+			return true
+	return false
+
+
+func _find_stretches() -> void:
+	var next := 0
+	for id in _points:
+		if id in _stretch_of:
+			continue
+		var todo := [id]
+		_stretch_of[id] = next
+		while not todo.is_empty():
+			for other in _graph.get_point_connections(todo.pop_back()):
+				if other not in _stretch_of:
+					_stretch_of[other] = next
+					todo.append(other)
+		next += 1
 
 
 static func _is_blocked_by(center: Vector2, reach: float, from: Vector2, to: Vector2) -> bool:
