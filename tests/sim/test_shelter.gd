@@ -185,6 +185,22 @@ func test_a_home_comes_before_a_third_field() -> void:
 	assert_eq(VillageNeeds._short_of_food("field", _world), "")
 
 
+func test_nobody_digs_a_field_too_late_while_food_is_short() -> void:
+	var day: int = _world.calendar.MINUTES_PER_DAY
+	var is_asked := func(on_day: int, food: int) -> bool:
+		_world._tick = (on_day - 1) * day + 600
+		_wreck.stock["food"] = food
+		return not VillageNeeds._short_of_food("field", _world).is_empty()
+	assert_true(is_asked.call(2, 60), "in spring it can still be planted")
+	assert_false(is_asked.call(9, 60), "it wouldn't be ready before summer")
+	assert_false(is_asked.call(15, 60), "they bring food instead")
+	assert_false(is_asked.call(25, 60), "in autumn too")
+	assert_true(is_asked.call(35, 60), "in winter they dig for the spring")
+	var plenty := ceili(60 * 10.5 / _world.farming.days_of_food(_world))
+	assert_gt(plenty, 60)
+	assert_true(is_asked.call(15, plenty), "with enough in store they can dig early")
+
+
 func test_a_workshop_waits_until_everybody_has_a_home() -> void:
 	_build("storehouse")
 	_build("field")

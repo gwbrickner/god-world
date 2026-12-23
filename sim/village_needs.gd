@@ -31,6 +31,15 @@ const LATER := ["spoiling", "tools"]
 
 ## While somebody still sleeps in the wreck, the wood is for houses after so many fields.
 const FIELDS_BEFORE_HOMES := 2
+
+## A field is only planted in spring, and it takes some days to dig. Whoever would dig one too late
+## for this year brings food instead while the stores hold less than this. In winter there's little
+## else to do, so they dig for the spring. Placeholders, from villages on the beach (#351).
+const DAYS_BEFORE_DIGGING := 10.0
+const DAYS_TO_DIG := 2
+const SPRING := 1
+const WINTER := 4
+
 const ALL_IN_THE_WRECK := "Everything they have lies in the wreck on the beach"
 
 
@@ -171,6 +180,8 @@ static func _short_of_food(id: String, world: RefCounted) -> String:
 		return ""
 	if fields >= _fields_wanted(world) or world.food_year.has_plenty(world):
 		return ""
+	if _is_too_late_to_dig(world):
+		return ""
 	var label: String = Construction.kind(id)["label"]
 	var days := floori(world.farming.days_of_food(world))
 	var have := "there's no %s" % label
@@ -180,6 +191,15 @@ static func _short_of_food(id: String, world: RefCounted) -> String:
 		"The stores hold food for %d day%s, and %s to grow more"
 		% [days, "" if days == 1 else "s", have]
 	)
+
+
+static func _is_too_late_to_dig(world: RefCounted) -> bool:
+	var season: int = world.calendar.season(
+		world.tick + DAYS_TO_DIG * world.calendar.MINUTES_PER_DAY
+	)
+	if season == SPRING or world.calendar.season(world.tick) == WINTER:
+		return false
+	return world.farming.days_of_food(world) < DAYS_BEFORE_DIGGING
 
 
 static func _short_of_homes(world: RefCounted) -> String:
