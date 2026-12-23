@@ -145,3 +145,14 @@ func test_each_part_has_a_volume() -> void:
 	assert_true(AudioServer.is_bus_mute(bus))
 	Sounds.set_volume(Sounds.VILLAGE, 1.0)
 	assert_false(AudioServer.is_bus_mute(bus))
+
+
+func test_nothing_goes_on_sounding_when_the_app_closes() -> void:
+	var sounds := Sounds.new()
+	add_child(sounds)
+	remove_child(sounds)
+	for player: Node in sounds.get_children():
+		assert_false(player.playing)
+		assert_null(player.stream)
+	assert_eq(sounds._streams.size(), 0)
+	sounds.free()

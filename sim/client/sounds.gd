@@ -67,6 +67,14 @@ func _init() -> void:
 		add_child(voice)
 
 
+## Nothing goes on sounding when the app closes, or its streams would never be let go.
+func _exit_tree() -> void:
+	for player: Node in get_children():
+		player.stop()
+		player.stream = null
+	_streams.clear()
+
+
 ## Whoever comes first, the sounds or the sliders, makes them.
 static func _make_buses() -> void:
 	for bus in BUSES:
