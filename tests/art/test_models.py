@@ -294,6 +294,10 @@ def looks(parts: set[str], weather: bool = False) -> list[set[str]]:
                         under = "hair_fringe" if hat in PEOPLE["covers_hair"] else style
                         worn = {*trade["wears"], *clothes["wears"]} - {*clothes["without"]}
                         found.append({"body", cut, under, hat or "hair_top", beard, held, *worn} & parts)
+                        # The one that was handed down, with all of its patches.
+                        worn = worn - {"fur", "cape", "shawl", "straps"} | {"cloak"}
+                        worn |= {f"patch_{i}" for i in range(1, 5)}
+                        found.append({"body", cut, under, hat or "hair_top", beard, held, *worn} & parts)
     return found
 
 
