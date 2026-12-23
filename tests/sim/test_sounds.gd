@@ -234,6 +234,8 @@ func _worker(doing: String, where: String) -> Dictionary:
 func test_each_work_sounds_like_what_it_falls_on() -> void:
 	var shop := {"id": "shop", "label": "", "x": 40.0, "z": 0.0, "radius": 4.0, "provides": []}
 	shop.merge({"building": "workshop", "w": 6, "d": 5})
+	# After the first frame, so that it isn't built: she'd walk there, and nobody would hear her.
+	_snapshot("sit")
 	_model.places = [shop]
 	for case: Array in [
 		["dig", "quarry_1", "pick"],
