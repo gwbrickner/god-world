@@ -17,6 +17,11 @@ const Shelter := preload("res://shelter.gd")
 const Villager := preload("res://villager.gd")
 
 const HOUSE := "house"
+## For the few who got rich, once they have tiles and glass.
+const GRAND := "grand_house"
+
+## How much a talk that went badly counts, when the others see what they can't have (#535).
+const ENVY := 0.5
 
 ## Whoever is younger than this wants something new as much as they ever will, and from the other
 ## age on nobody does. Placeholders.
@@ -54,18 +59,32 @@ func step(world: RefCounted) -> void:
 func _begin_one(world: RefCounted) -> void:
 	var best: Place = null
 	var strongest: float = _rules["wish_from"]
+	var middle: float = world.wealth.middle(world.wealth.all(world))
 	for house: Place in Light.homes(world):
-		var is_old: bool = house.era != world.eras.current and house.rebuild.is_empty()
-		if not is_old or Shelter.is_shelter(house):
-			continue
-		if world.wealth.of(house, world) < _rules["wealth_from"]:
+		if _next_for(house, middle, world).is_empty():
 			continue
 		var wish := wish_of(house, world)
 		if wish >= strongest and (best == null or wish > strongest):
 			best = house
 			strongest = wish
-	if best != null and _has_material(HOUSE, world):
-		_begin(best, HOUSE, world)
+	if best == null:
+		return
+	var becomes := _next_for(best, middle, world)
+	if _has_material(becomes, world):
+		_begin(best, becomes, world)
+
+
+## What a home would become next, if its family can afford it, or "".
+func _next_for(house: Place, middle: float, world: RefCounted) -> String:
+	if not house.rebuild.is_empty() or Shelter.is_shelter(house):
+		return ""
+	var wealth: float = world.wealth.of(house, world)
+	if wealth < _rules["wealth_from"]:
+		return ""
+	if house.era != world.eras.current:
+		return HOUSE
+	var is_rich: bool = wealth >= maxf(middle, 1.0) * _rules["grand_from"]
+	return GRAND if is_rich and house.building != GRAND else ""
 
 
 ## How much the one of them who wants it most wants something new, 0 to 1.
@@ -111,6 +130,7 @@ static func _give_up(house: Place, world: RefCounted) -> void:
 
 ## The last stroke of work.
 static func finish(house: Place, world: RefCounted) -> void:
+	var is_grand: bool = house.rebuild["building"] == GRAND
 	house.era = house.rebuild["era"]
 	house.building = house.rebuild["building"]
 	var footprint: Dictionary = Construction.kind(house.building)["footprint"]
@@ -118,8 +138,23 @@ static func finish(house: Place, world: RefCounted) -> void:
 	house.d = footprint["d"]
 	house.rebuild = {}
 	var line := "%s finished their home, with tiles and glass" % _who(house, world)
+	if is_grand:
+		line = "%s finished a grand house, the finest far and wide" % _who(house, world)
+		_make_envious(house, world)
 	world.happenings.tell("rebuilt", line, _ids(house, world), world, {"where": house.id})
 	print("world: %s" % line)
+
+
+## The others see what they can't have.
+static func _make_envious(house: Place, world: RefCounted) -> void:
+	var owners := Households.residents(house, world)
+	for villager: Villager in world.entities_of("villager"):
+		if villager.house == house.id or not world.ageing.thinks_freely(villager):
+			continue
+		for owner: Villager in owners:
+			var is_kin: bool = Families.are_related(villager, owner, world)
+			if world.ageing.thinks_freely(owner) and not is_kin:
+				world.relationships.nudge(villager, owner, "tense", ENVY)
 
 
 ## As `rebuilding` of a house in a snapshot, or {}.
