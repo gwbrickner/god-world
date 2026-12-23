@@ -426,6 +426,8 @@ is the third seat on the third thing, and `spot` says where that is.
 - **Strings** hang in a curve, over everyone's heads. `slack` is how far down the middle hangs.
 - **Colours:** `paper_lantern`, `pennant` and `banner_cloth` have a part for each of `red`, `yellow`,
   `blue` and `green`. Show only one of them.
+- **A funeral** has `fresh_grave`: earth, a ring of stones and a spade. Take it away with the rest when the
+  funeral is over, and put `grave` in the same place. It has the same ring.
 - **Later or gone:** the food on `long_table` and the flames of `candles` are parts of their own.
 - **Wreaths** are `{"wreath": {"model": "wreath"}}` on a person. Under a hood they stay off.
 

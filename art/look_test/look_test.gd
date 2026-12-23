@@ -590,7 +590,6 @@ func _add_day() -> void:
 	var turn := GRAVE_TURN if _day == "funeral" else 0.0
 	var middle := Vector3(at.x, _height_at(at), at.y)
 	if _day == "funeral":
-		_place("grave", at, turn)
 		_marks.circle(at, 0.9, 1.7)
 	var feast := days.put_up(self, _day, middle, _ground_at, turn)
 	for one: Dictionary in days.data[_day]["people"]:
