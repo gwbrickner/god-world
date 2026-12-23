@@ -2,7 +2,6 @@ extends "board_test.gd"
 ## The hand mill that Mira asked for (#708): ground grain goes further, and who works with one
 ## every day learns milling sooner.
 
-const BuildingEffects := preload("res://building_effects.gd")
 const IdeaWords := preload("res://idea_words.gd")
 const Place := preload("res://place.gd")
 const Techs := preload("res://techs.gd")
@@ -41,18 +40,18 @@ func test_it_teaches_milling_also_before_they_could_learn_it() -> void:
 		_world.step()
 	assert_almost_eq(_world.techs.progress.get("milling", 0.0), 3.0, 0.01, "an hour's worth a day")
 	_world.techs.progress["milling"] = Techs.tech("milling")["cost"] * 2.0
-	BuildingEffects.teach(_at_midnight())
+	_until_midnight()
 	assert_false(_world.techs.knows("milling"), "not without what comes before it")
 	for id: String in Techs.tech("milling")["requires"]:
 		_world.techs.known[id] = 1
-	BuildingEffects.teach(_at_midnight())
+	_until_midnight()
 	assert_true(_world.techs.knows("milling"), "and then all of it counts")
 
 
-func _at_midnight() -> World:
+func _until_midnight() -> void:
+	_world.step()
 	while _world.calendar.minute_of_day(_world.tick) != 0:
-		_world.tick += 1
-	return _world
+		_world.step()
 
 
 func test_a_village_with_fields_lacks_one() -> void:
