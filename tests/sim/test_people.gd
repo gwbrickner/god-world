@@ -235,6 +235,17 @@ func test_water_comes_home_in_a_bucket() -> void:
 	assert_false(_person().is_showing("bucket"))
 
 
+func test_the_line_hangs_from_the_rod_only_while_they_fish() -> void:
+	_introduce({"tom": {"skin": 3, "hair": 2, "body": "adult"}})
+	_snapshot({"doing": "fish", "trade": "fisher"})
+	_wait(0.5)
+	assert_true(_person().is_showing("rod") and _person().is_showing("rod_line"))
+	_snapshot({"x": 14.0, "doing": "walk", "trade": "fisher"})
+	_wait(0.5)
+	assert_true(_person().is_showing("rod"))
+	assert_false(_person().is_showing("rod_line"), "it would drag along the ground")
+
+
 func test_the_sims_own_walks() -> void:
 	_introduce()
 	_snapshot({})
