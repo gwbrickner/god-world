@@ -102,6 +102,61 @@ func test_a_bay_brings_the_sea_to_a_place() -> void:
 	assert_almost_eq(hills.height_at(-20.0, 0.0), before, 0.001)
 
 
+func _stream() -> Array:
+	return range(5).map(func(i: int) -> int: return 30 * 60 + 25 + i)  # along x, from -9 to -1
+
+
+func test_a_stream_has_a_bed_that_people_stand_in() -> void:
+	var plain := Hills.new()
+	plain.apply(_ground(), 60.0)
+	var hills := Hills.new()
+	hills.apply(_ground().merged({"water": _stream(), "streams": _stream()}, true), 60.0)
+	assert_eq(hills.stream_cells.size(), 5)
+	assert_eq(hills.flooded(), [] as Array[Vector2])
+	var line: PackedVector3Array = hills.streams.lines[0].points
+	var middle := line[line.size() / 2]
+	var bed := hills.height_at(middle.x, middle.z)
+	assert_lt(bed, plain.height_at(middle.x, middle.z) - 0.15)
+	assert_lt(bed, middle.y, "under the water")
+	assert_true(hills.is_wet(Vector2(middle.x, middle.z)))
+	assert_false(hills.is_wet(Vector2(20.0, 20.0)))
+	assert_true(hills.has_stream_in(Rect2(-6.0, 0.0, 2.0, 2.0)), "no bench there")
+	assert_false(hills.has_stream_in(Rect2(-6.0, 10.0, 2.0, 2.0)))
+	assert_almost_eq(hills.height_at(20.0, 20.0), plain.height_at(20.0, 20.0), 0.0001)
+
+
+func test_a_new_stream_digs_its_bed_softly_and_leaves_none_behind() -> void:
+	var hills := Hills.new()
+	hills.apply(_ground(), 60.0)
+	var was := hills.height_at(-5.0, 1.0)
+	var heights: Array = _ground()["heights"]
+	var changed := _stream().map(func(i: int) -> Array: return [i, heights[i], 0, true])
+	hills.apply({"changed": changed, "streams": _stream()}, 60.0, 5.0)
+	assert_eq(hills.height_at(-5.0, 1.0), was, "not at once")
+	var line: PackedVector3Array = hills.streams.lines[0].points
+	var middle := line[line.size() / 2]
+	assert_true(hills.moving.has_point(Vector2(middle.x, middle.z)))
+	hills.go(5.0)
+	assert_lt(hills.height_at(middle.x, middle.z), middle.y)
+	var dry := _stream().map(func(i: int) -> Array: return [i, heights[i], 0, false])
+	hills.apply({"changed": dry}, 60.0)
+	assert_null(hills.streams)
+	assert_almost_eq(hills.height_at(-5.0, 1.0), was, 0.0001)
+
+
+func test_a_flood_digs_nothing_and_the_sea_is_no_flood() -> void:
+	var hills := Hills.new()
+	hills.apply(_ground().merged({"water": [0, 1830]}, true), 60.0)
+	assert_eq(hills.flooded(), [Vector2(1.0, 1.0)] as Array[Vector2])
+	assert_true(hills.is_wet(Vector2(1.5, 0.5)))
+	assert_null(hills.streams)
+	var version := hills.water_version
+	hills.apply({"changed": [[1830, _ground()["heights"][1830], 0, false]]}, 60.0)
+	assert_eq(hills.flooded(), [] as Array[Vector2])
+	assert_gt(hills.water_version, version)
+	assert_eq(hills.settled, 0, "the land hasn't moved")
+
+
 ## A message with hills that go up by 10 cm for each metre along x.
 func _ground() -> Dictionary:
 	var heights := range(3600).map(func(i: int) -> int: return (i % 60) * 20)

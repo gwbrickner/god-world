@@ -704,7 +704,8 @@ func _plant() -> void:
 		_growing(),
 		project_shapes.keys(),
 		grave_shapes.keys(),
-		_yard_things()
+		_yard_things(),
+		_model.hills.stream_cells.keys()
 	]
 	if _planted == now:
 		return
@@ -737,7 +738,7 @@ func _plant() -> void:
 		busy.append(
 			Rect2(Vector2(shape.position.x, shape.position.z) - GRAVE_ROOM / 2.0, GRAVE_ROOM)
 		)
-	busy.append_array(_set_out_yards(busy, walls.values(), now[-1]))
+	busy.append_array(_set_out_yards(busy, walls.values(), now[-2]))
 	busy.append_array(_furnish_square(busy.slice(trodden.size()), walls.values()))
 	_plants.grow(walls, busy, fences, woods)
 	var built: Array[Rect2] = busy.slice(trodden.size())
@@ -750,9 +751,11 @@ func _plant() -> void:
 func _yard_things() -> Dictionary:
 	var found := {}
 	var season: String = _model.date()["season"]
+	var none: Array[String] = []
+	var is_bare := Shipwreck.has_nothing(place_shapes)
 	for id in place_shapes:
 		if place_shapes[id] is PlacedModel:
-			found[id] = Yard.things_for(id, _model, season)
+			found[id] = none if is_bare else Yard.things_for(id, _model, season)
 	return found
 
 
@@ -767,10 +770,11 @@ func _furnish_square(built: Array[Rect2], walls: Array) -> Array[Rect2]:
 	for id in place_shapes:
 		if place_shapes[id] != well:
 			ways.append(_door_of(place_shapes[id]) - middle)
+	var streams := _model.hills.stream_cells.keys()
 	var homes := 0
 	for shape: Node3D in place_shapes.values():
 		homes += int(shape is PlacedModel and WALLS in (shape as PlacedModel).parts())
-	var now := [_model.world_id, middle, ways, built, walls, homes]
+	var now := [_model.world_id, middle, ways, built, walls, homes, streams]
 	if now != _square_for:  # looking for gaps takes a while
 		_square_for = now
 		var is_free := func(room: Rect2) -> bool:
@@ -778,8 +782,13 @@ func _furnish_square(built: Array[Rect2], walls: Array) -> Array[Rect2]:
 			return (
 				not (walls + built).any(func(it: Rect2) -> bool: return it.intersects(there))
 				and there.get_center().length() < _model.island_radius - SHORE_ROOM
+				and not _model.hills.has_stream_in(there)
 			)
-		_square_layout = Square.lay_out(_model.world_id, ways, is_free, homes)
+		_square_layout = (
+			[]
+			if Shipwreck.has_nothing(place_shapes)
+			else Square.lay_out(_model.world_id, ways, is_free, homes)
+		)
 		if _square != null:
 			_square.queue_free()
 		_square = Square.build(_square_layout, _library.model_set())
@@ -811,6 +820,7 @@ func _set_out_yards(busy: Array[Rect2], walls: Array, things: Dictionary) -> Arr
 		var room := ground.grow(YARD_ROOM)
 		return (
 			ground.get_center().length() < _model.island_radius - SHORE_ROOM
+			and not _model.hills.has_stream_in(room)
 			and not (busy + walls + yards).any(func(it: Rect2) -> bool: return it.intersects(room))
 			and not trees.any(func(tree: Vector2) -> bool: return room.has_point(tree))
 		)

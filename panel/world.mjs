@@ -2,7 +2,9 @@
 
 import { noControls, requestAfter, withStatus } from "./controls.mjs";
 import { noPowers, withLostPower, withPowerResult } from "./powers.mjs";
+import { noLetters, withLetters } from "./letters.mjs";
 import { boardAfter, noRequests } from "./requests.mjs";
+import { noTalk, withChat } from "./talk.mjs";
 
 /** What only the map shows. `radius` is the island's, null until it's known. `resources` is
  * how much is left at a place, and `stores` what's in one, both by place id. */
@@ -11,7 +13,7 @@ function noMap() {
 }
 
 export function emptyWorld() {
-  return { id: null, tick: 0, timeText: "", speed: null, names: new Map(), villagers: null, villageEmpty: false, graves: [], people: [], history: [], news: [], recap: null, era: null, festivalUntil: null, techs: { known: [], learnable: [] }, ...noMap(), ...noControls(), ...noRequests(), ...noPowers() };
+  return { id: null, tick: 0, timeText: "", speed: null, names: new Map(), villagers: null, villageEmpty: false, graves: [], people: [], history: [], news: [], recap: null, era: null, festivalUntil: null, techs: { known: [], learnable: [] }, ...noMap(), ...noControls(), ...noRequests(), ...noPowers(), ...noLetters(), ...noTalk() };
 }
 
 /** The world after a message. Types this panel doesn't show change nothing. */
@@ -31,6 +33,8 @@ export function apply(world, { type, tick, body }) {
         speed: body.speed,
         history: [], // the sim sends them again, whole
         news: [],
+        letters: new Map(),
+        chat: null, // the same for a talk that goes on
       };
     }
     case "world_static":
@@ -72,6 +76,10 @@ export function apply(world, { type, tick, body }) {
       return { ...world, news: [...world.news, ...body.entries] };
     case "recap":
       return { ...world, recap: body.text };
+    case "letters":
+      return withLetters(world, body.entries);
+    case "chat_state":
+      return withChat(world, body);
     case "power_result":
       return withPowerResult(world, body);
     case "command_status":
