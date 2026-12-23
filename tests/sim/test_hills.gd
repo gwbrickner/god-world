@@ -15,6 +15,24 @@ func test_the_drawn_ground_is_where_things_stand() -> void:
 		assert_almost_eq(hills.height_at(middle.x, middle.z), middle.y, 0.002)
 
 
+## water.gdshader works out the same two triangles from the picture of the heights, to tell the
+## ground from what stands on it.
+func test_the_picture_of_the_heights_is_split_as_the_sea_expects() -> void:
+	var hills := Hills.new()
+	var bumpy := _ground()
+	bumpy["heights"] = range(3600).map(func(i: int) -> int: return i * 7919 % 400)
+	hills.apply(bumpy, 60.0)
+	var picture := hills.picture()
+	var points := picture.get_width()
+	for i in range(0, (points - 1) * (points - 1), 101):
+		var point := Vector2i(i % (points - 1), i / (points - 1))
+		var right := picture.get_pixelv(point + Vector2i(1, 0)).r
+		var below := picture.get_pixelv(point + Vector2i(0, 1)).r
+		var at := (Vector2(point) + Vector2(0.5, 0.5)) / (points - 1.0) - Vector2(0.5, 0.5)
+		at *= hills.reach()
+		assert_almost_eq(hills.height_at(at.x, at.y), (right + below) / 2.0, 0.002)
+
+
 func test_a_path_that_gets_more_worn_does_not_draw_the_ground_again() -> void:
 	var hills := Hills.new()
 	hills.apply(_ground(), 60.0)
