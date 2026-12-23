@@ -273,6 +273,7 @@ func _ready() -> void:
 	_add_cover()
 	add_child(_fall)
 	add_child(_mood)
+	_mood.lightning.let(true)
 	_mood.changed.connect(_on_mood_changed)
 	var look := _argument(LOOK_ARG, "summer,clear,noon").split(",")
 	_mood.change(look[0], look[1], look[2], true)

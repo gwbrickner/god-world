@@ -55,7 +55,7 @@ godot --path art/look_test res://photo_show.tscn                   # shots/sheet
 The sheets are `buildings`, `houses`, `land`, `places`, `worn_well`, `cloak`, `town`, `finery`, `gather`, `dig`, `memory`, `people`,
 `people_any`, `people_at_work`, `moves`, `more_moves`, `walks`, `gestures`, `pairs`, `animals`,
 `animal_moves`, `ages`, `stores`, `scaffold`, `fire`, `weather`, `weather_trades`, `big_days`, `gifts`,
-`blessings`, `shore`, `ground` and `items`.
+`blessings`, `shore`, `ground`, `leaves` and `items`.
 
 Keys: 1 to 7 change the view, S the season, W the weather, T the time of day, and Space
 steps through all of them. More arguments: `--look=winter,storm,night`,
@@ -126,6 +126,7 @@ With 30 different houses, an earlier version of this village took the same time.
 | `slideshow.gd`, `slideshow.json` | The slide show |
 | `ground_map.gd` | Worn trails and the shade beside walls, in one small texture for the ground |
 | `mood.gd` | Season, weather and time of day: numbers and colours that blend |
+| `lightning.gd` | Soft flashes over the hills in a storm, and when thunder has to follow |
 | `paints.gd` | The two materials everything shares, and the palette texture they read |
 | `scaffolding.gd` | Puts scaffolding along the sides of a building |
 | `small_life.gd` | Butterflies, bees, fireflies and jumping fish, and which small life is out at what season, hour and weather |
@@ -546,7 +547,7 @@ farewell.arrived.connect(_stars.welcome.bind(id))
 ```
 
 - Without a bench give `begin` and `leave` the height of the seat too, 0 on the ground: a cane leans on a
-  bench, and lies beside somebody who sits low.
+  bench, and stands in the ground beside somebody who sits low, so the grass doesn't hide it.
 - **Let the person be until `Farewell.FADED_AT`** seconds have passed. After that they're hidden, and can go.
 - **Whoever is within `NOTICED_WITHIN` metres** makes the gesture `look_up` at `NOTICED_AT` seconds.
 - **Keep the farewell until the funeral**, because the hat is in it. When the app opens in between, `leave()`
@@ -618,6 +619,23 @@ dream.end()                 # they wake up
   chimneys: move it along the ridge, away from the smoke.
 - `hold(omen, clouds)` stops one moment of the sky for a picture, each from 0 to 1.
 
+## Lightning
+
+```gdscript
+_mood.lightning.let(not model.is_fast())    # it flashes by itself while there's a storm
+_mood.lightning.flashed.connect(
+    func(_way: Vector3, metres: float) -> void: thunder_in(metres / Lightning.SOUND)
+)
+```
+
+- **One soft swell** behind the clouds, over the hills: it rises in 0.16 seconds and fades in 1.5. There's
+  never a second one within 14 seconds, so nothing flickers.
+- **Only in a storm**, and not when it snows. `Mood` knows that from the look that it shows. It's off until
+  `let(true)`, and in fast speed it has to be off.
+- **`flashed`** comes when it's brightest, with the way there and how far it is: 700 to 3200 metres, so
+  thunder follows after 2 to 9 seconds. Nearer than 2000 one sees a small bolt too, and it's brighter.
+- **Most of them are where the camera looks.** `strike(way, metres)` makes one right now.
+
 ## A house that ages, and a store that fills up
 
 ```gdscript
@@ -659,6 +677,7 @@ _animals.stand_on(rex, "dog", _ground_at, 40.0)      # at its height, facing 40 
 - A change takes a fifth of a second, and half a second to lie down or get up. It may be cut off at
   any moment: `Paws` keeps the feet out of the ground. Asleep, their eyes shut by themselves.
 - An unknown word makes it `stand`, and the log says so once. `start` is like a villager's.
+- At night they get half the moonlight people get (`MOONLIT`): one finds them, but they don't glow.
 - `animal_moves.json` has a list for all with `four` legs and one for all with `two`. Under a kind's own
   name is only what's different, or what only that kind does.
 
