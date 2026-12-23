@@ -272,8 +272,8 @@ func answer(id: String, reply: String, world: RefCounted) -> void:
 
 
 ## Takes down the requests of this world that the game now has what they asked for, and
-## tells whoever listens. `fulfilments` are the files in content/fulfilments/, for any
-## world. Returns whether there were any.
+## tells whoever listens. A building among it is what they put up next. `fulfilments` are the
+## files in content/fulfilments/, for any world. Returns whether there were any.
 func close_made(fulfilments: Array, world: RefCounted) -> bool:
 	var is_any := false
 	for fulfilment: Dictionary in fulfilments:
@@ -283,6 +283,7 @@ func close_made(fulfilments: Array, world: RefCounted) -> bool:
 			if request["id"] == fulfilment["request"] and request["status"] == BEING_MADE:
 				board.erase(request)
 				world.request_made.emit(world, request, fulfilment["line"])
+				world.self_build.want(fulfilment["made"][0], world)
 				is_any = true
 	return is_any
 

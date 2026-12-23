@@ -164,6 +164,7 @@ func _write_rows(db: Object, world: RefCounted) -> bool:
 	meta["guilds"] = JSON.stringify(world.guilds.masters)
 	meta["is_outbreak"] = int(world.sickness.is_outbreak)
 	meta["self_build_stopped"] = JSON.stringify(world.self_build.stopped)
+	meta["wanted_buildings"] = JSON.stringify(world.self_build.wanted)
 	for key: String in meta:
 		if not _run(db, "INSERT OR REPLACE INTO meta VALUES (?, ?)", [key, str(meta[key])]):
 			return false
@@ -339,6 +340,7 @@ func _read_rows(db: Object) -> Dictionary:
 	saved["terraform"] = JSON.parse_string(meta.get("terraform", "{}"))  # new in #331
 	saved["guilds"] = JSON.parse_string(meta.get("guilds", "{}"))  # new in #340
 	saved["is_outbreak"] = meta.get("is_outbreak", "0") == "1"  # new in #317
+	saved["wanted_buildings"] = JSON.parse_string(meta.get("wanted_buildings", "[]"))  # new in #706
 	if "self_build_on" in meta:  # new in #302
 		saved["self_build_on"] = meta["self_build_on"] == "1"
 		saved["self_build_stopped"] = JSON.parse_string(meta.get("self_build_stopped", "{}"))

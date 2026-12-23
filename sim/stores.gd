@@ -82,16 +82,20 @@ func add_starting_stock(world: RefCounted) -> void:
 
 
 ## Once a game day, at midnight, some of the food in each store spoils. That counts
-## as used. With a drying rack in the village it goes much slower. Food that someone
-## has reserved is left for them.
+## as used. A drying rack in the village makes it much slower, and jars too: each kind of building
+## counts once, and different kinds together (#706). Food that someone has reserved is left for
+## them.
 func step(world: RefCounted) -> void:
 	if world.calendar.minute_of_day(world.tick) != 0:
 		return
 	var places: Array = world.entities_of("place")
-	var share := _spoil_per_day
+	var best := {}  # building id -> how fast food spoils with it
 	for place: Place in places:
-		share = minf(share, _spoil_per_day * place.spoil_factor)
-	share *= world.techs.spoil_factor()
+		if place.spoil_factor < 1.0:
+			best[place.building] = minf(best.get(place.building, 1.0), place.spoil_factor)
+	var share: float = _spoil_per_day * world.techs.spoil_factor()
+	for factor: float in best.values():
+		share *= factor
 	for place: Place in places:
 		for item: String in Items.foods():
 			if item not in place.stock:
