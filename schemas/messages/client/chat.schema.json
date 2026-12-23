@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/gwbrickner/god-world/schemas/messages/client/chat.schema.json",
+  "title": "chat (client -> sim)",
+  "description": "phase 7.6 (#332): the god talks with one villager. The sim answers with chat_state.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "villager_id",
+    "do"
+  ],
+  "properties": {
+    "villager_id": {
+      "$ref": "../common.schema.json#/$defs/id"
+    },
+    "do": {
+      "enum": [
+        "start",
+        "say",
+        "end"
+      ]
+    },
+    "text": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 240,
+      "description": "with `say` only: what he says"
+    },
+    "letter_id": {
+      "type": "string",
+      "pattern": "^letter-[0-9]+$",
+      "description": "phase 7.6 (#333), with `start` only: he opens the talk from this letter, so it's their first line"
+    }
+  },
+  "if": {
+    "properties": {
+      "do": {
+        "const": "say"
+      }
+    }
+  },
+  "then": {
+    "required": [
+      "text"
+    ]
+  },
+  "else": {
+    "not": {
+      "required": [
+        "text"
+      ]
+    }
+  }
+}

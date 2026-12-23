@@ -11,6 +11,7 @@ const Villager := preload("res://villager.gd")
 const World := preload("res://world.gd")
 
 const VILLAGERS := 15
+const WRECK := "wreck"
 const HOMES := ["holt_house", "fenn_house", "reed_house"]
 const NEW_AGES := [30, 24, 35, 28, 40, 10, 63]
 
@@ -23,6 +24,8 @@ var _lives := false
 
 ## `changes` go over content/config/world.json, like {"accidents": {"on": false}}. Another `luck`
 ## is another world: the same one is as lucky with a hazard on as off.
+## With a `starting_stock` in the `wreck`, like {"starting_stock": {"wreck": {"food": 240}}}, they
+## begin on the beach (#385), with so much of it.
 ## With `lives` they get older, die of old age and marry, all as in the real config.
 func _init(
 	changes: Dictionary, luck := "big village", villagers := VILLAGERS, lives := false
@@ -37,7 +40,13 @@ func _init(
 		config["ageing"]["death_chance_per_year"] = 0.0
 	world = NewWorld.create(config)
 	world.world_id = luck
-	NewWorld.populate(world)
+	var in_the_wreck: Dictionary = changes.get("starting_stock", {}).get(WRECK, {})
+	var start: String = "village" if in_the_wreck.is_empty() else "shipwreck"
+	var problem := NewWorld.populate(world, Content.default_dir(), start)
+	assert(problem.is_empty(), problem)
+	for item: String in in_the_wreck:
+		world.entities[WRECK].stock[item] = int(in_the_wreck[item])
+		world.stores.made[item] = int(in_the_wreck[item])
 	for i in villagers - world.entities_of("villager").size():
 		var villager: Villager = world.spawn("villager", "extra_%d" % i)
 		var state: Dictionary = world.entities["jory"].save_state().duplicate(true)

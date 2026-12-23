@@ -12,6 +12,7 @@ const Gathering := preload("res://gathering.gd")
 const Jobs := preload("res://jobs.gd")
 const Meals := preload("res://meals.gd")
 const Place := preload("res://place.gd")
+const Shelter := preload("res://shelter.gd")
 const Villager := preload("res://villager.gd")
 const Work := preload("res://work.gd")
 
@@ -98,7 +99,8 @@ func step(world: RefCounted) -> void:
 		_plan_day(villager, world)
 	_event = _event_now(world)
 	for villager: Villager in villagers:
-		_choose(villager, villagers, world)
+		if not villager.is_listening:  # to the god, and everything else waits
+			_choose(villager, villagers, world)
 	work.trades.step(world)
 
 
@@ -137,6 +139,8 @@ func _change_needs(villager: Villager, world: RefCounted) -> void:
 			per_hour = need["refill_per_hour"]
 			if doing == EAT:
 				per_hour = _eat(villager, need, world)
+			elif doing == SLEEP:
+				per_hour *= Shelter.rest_share(villager, world)
 		elif doing != SLEEP or need["decays_while_asleep"]:
 			per_hour = -need["decay_per_hour"]
 		var before: float = villager.needs[id]
@@ -484,7 +488,7 @@ func _seek_company(villager: Villager, villagers: Array, world: RefCounted) -> v
 ## What comes before anything they planned: gifts from the god, water, a
 ## festival, then what the sea left on the beach.
 static func _has_something_on(villager: Villager, world: RefCounted) -> bool:
-	return [world.powers, world.water, world.eras, world.tide].any(
+	return [world.powers, world.water, world.eras, world.planting, world.tide].any(
 		func(what: RefCounted) -> bool: return what.spend(villager, world)
 	)
 

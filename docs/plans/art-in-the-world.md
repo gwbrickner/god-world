@@ -37,18 +37,22 @@ The door looks towards the well, turned in steps of 90 degrees so that the footp
 
 ## 4. Yard things, by rule
 
-A house gets up to six things from this list, around its walls. The spots are fixed for each house variant, and no more than 0.8 m from the wall, so nobody walks through them. A fenced garden (4 by 4 m) and a washing line (3.5 m) don't fit that, so there are small ones for a wall: a herb bed, and a line from the wall to a post. The big ones wait until the sim gives houses ground of their own.
+A house where somebody lives gets four to eight things, by a fixed rule from its id and who lives there (`sim/client/yard.gd`, #556). Up to six small ones stand around its walls, no more than 0.8 m out, so nobody walks through them. A washing line and a vegetable patch need ground of their own. They get it beside or behind the house, where there's no path, door, field, tree, building or building site, and are left out where there's no room.
+
+The square around the well has benches, barrels, crates, flowers and a washing line (`sim/client/square.gd`). They only stand in the gaps between the straight ways from the well to every door. The store and the well get a few barrels and crates at their walls.
 
 | Thing | When |
 | --- | --- |
+| flowers at the front corners | spring and summer |
 | woodpile, chopping block | a woodcutter or builder lives here, or it's autumn or winter |
 | fishing net and rod, a row of drying fish | a fisher |
 | baskets, herbs hung to dry | a gatherer or healer |
 | stone blocks | a stonecutter |
-| short washing line | two or more people, and it's dry. In rain and snow it hangs empty |
-| rain barrel, bench | always possible |
+| washing line | two or more people. Not yet: as many pieces as people, and empty in rain and snow |
+| barrel, crates | always possible |
+| bench | an old person lives here. Always possible for others |
 | flower box | spring to autumn. Empty in winter |
-| a herb bed | a family with a child. Pumpkins only in late summer and autumn |
+| vegetable patch | about half of all houses. Bigger and with a fence for a family with a child |
 | toys: a ball, a wooden horse | a child from 1 to 12 |
 | an heirloom on the bench or wall | once #348 exists |
 

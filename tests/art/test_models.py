@@ -48,6 +48,7 @@ OVERHANG = 0.6
 MEADOW = ["grass", "grass_02", "grass_03", "ground_tuft", "fern", "fern_02", "roots", "roots_02", "moss", "moss_02"]
 FLOWERS = ["daisy", "poppy", "buttercup", "daisies", "poppies", "buttercups", "cornflowers", "yarrow"]
 LITTER = ["leaf_drift", "fallen_branch", "toadstools"]
+BROOK = ["reeds", "reeds_02", "brook_stones", "brook_stones_02"]
 ALIVE = ["butterfly", "sparrow", "bee", "fish_jumping"]
 # How many columns a UV counts in, whatever the palette has by now: COLUMNS in kit.py.
 COLUMNS = 180
@@ -123,7 +124,7 @@ def model(request) -> tuple[str, dict, Model]:
     return name, KNOWN[base_name(name)], Model(request.param)
 
 
-@pytest.mark.parametrize("name", MEADOW + FLOWERS + LITTER + ALIVE)
+@pytest.mark.parametrize("name", MEADOW + FLOWERS + LITTER + BROOK + ALIVE)
 def test_what_grows_is_drawn_in_one_go(name):
     made = Model(MODELS / f"{name}.glb")
     assert [len(made.primitives(mesh)) for mesh in made.meshes] == [1]
@@ -176,6 +177,22 @@ def test_every_house_can_grow_old():
     assert houses == ages
 
 
+@pytest.mark.parametrize("name", [*(f"house_0{i}" for i in range(2, 9)), "house", "workshop", "bakery"])
+def test_the_chimney_pot_stays_round(name):
+    """It stands against the sky. Thinned out, it was a flat red triangle on one of the houses."""
+    made = Model(MODELS / f"{name}.glb")
+    smoke = next(node["translation"] for node in made.nodes if node["name"] == "smoke")
+    for level in (0, 1):
+        near = set()
+        for part in made.meshes:
+            if part.endswith(f"_lod{level}"):
+                for primitive in made.primitives(part):
+                    for x, y, z in made.numbers(primitive, "POSITION"):
+                        if abs(x - smoke[0]) < 0.3 and abs(z - smoke[2]) < 0.3 and -0.25 < y - smoke[1] < 0.1:
+                            near.add((round(x, 3), round(y, 3), round(z, 3)))
+        assert len(near) >= 16, f"level {level}"
+
+
 @pytest.mark.parametrize("kind", ["wood", "stone", "food"])
 def test_a_stock_grows(kind):
     made = Model(MODELS / f"stock_{kind}.glb")
@@ -191,6 +208,28 @@ def test_a_store_has_room_for_all_stocks():
     full = {kind: Model(MODELS / f"stock_{kind}.glb").bounds(["full_lod0"]) for kind in ("wood", "stone", "food")}
     assert full["wood"][1][0] < -2.0 < 2.0 < full["stone"][0][0]
     assert full["food"][0][2] > max(full["wood"][1][2], full["stone"][1][2]) - 0.45
+
+
+def test_the_wreck_has_a_bed_for_everybody():
+    """Eight people wash ashore, and until they have homes they sleep under the sail."""
+    made = Model(MODELS / "wreck.glb")
+    beds = {node["name"]: node["translation"] for node in made.nodes if node["name"].startswith("sleep")}
+    assert len(beds) == 8
+    across = sorted(at[0] for at in beds.values())
+    assert min(b - a for a, b in zip(across, across[1:], strict=False)) > 0.5
+
+
+def test_the_wreck_gets_less_as_they_take_it_apart():
+    made = Model(MODELS / "wreck.glb")
+    for level in range(3):
+        counts = [made.triangles(f"{state}_lod{level}") for state in ("low", "half", "full")]
+        assert counts[0] * 1.3 < counts[1] and counts[1] * 1.3 < counts[2], f"level {level}"
+
+
+def test_a_fire_can_burn_glow_and_be_cold():
+    """fire.gd shows one of these three, and puts the flames in the middle."""
+    for name in ("open_fire", "campfire"):
+        assert KNOWN[name]["states"] == ["burning", "glowing", "cold"]
 
 
 def test_the_sea_can_be_hidden():

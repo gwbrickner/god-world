@@ -45,6 +45,12 @@ def load_deep_factor() -> int:
 
 
 @functools.cache
+def load_chat_quiet_seconds() -> float:
+    """How long the others leave the model to an open chat after the god's last line (#332)."""
+    return float(json.loads((CONTENT / "config/world.json").read_text())["chat"]["quiet_seconds"])
+
+
+@functools.cache
 def load_eras() -> dict[str, tuple[str, str]]:
     """What each era is called in a sentence, and how its people see the world, by id."""
     eras = [json.loads(path.read_text()) for path in sorted((CONTENT / "eras").glob("*.json"))]

@@ -129,7 +129,7 @@ func _inspect(fields: Dictionary) -> String:
 	_snapshot(1, Vector2.ZERO)
 	_model.select("tom")
 	inspector.show_villager(_model)
-	assert_false(Inspector.NO_MIND in inspector.text(), "not before the details are in")
+	assert_false("null" in inspector.text(), "nor before the details are in")
 	var villager := {"id": "tom", "age": 41}.merged(fields)
 	_model.apply("villager_detail", {"re": "x", "found": true, "villager": villager}, 1)
 	inspector.show_villager(_model)
@@ -159,8 +159,10 @@ func test_the_inspector_shows_trust_and_fear() -> void:
 	)
 
 
-func test_the_inspector_says_when_the_mind_is_not_available() -> void:
-	assert_string_contains(_inspect({}), Inspector.NO_MIND)
+func test_the_inspector_says_nothing_about_a_mind_it_does_not_know() -> void:
+	var text := _inspect({})
+	assert_false("mind" in text or "Thinking" in text, text)
+	assert_string_contains(_inspect({"memories": [], "thought": "Rain."}), 'Thinking: "Rain."')
 
 
 func test_the_inspector_names_friends_and_rivals() -> void:
@@ -198,8 +200,10 @@ func test_the_camera_flies_level_and_stays_above_the_ground() -> void:
 	assert_almost_eq(camera.position.y, start.y, 0.001, "forward is level, though it looks down")
 	assert_almost_eq(camera.position.z, start.z - 5.0, 0.001)
 	camera.fly(Vector3.DOWN, 1000.0)
-	assert_eq(camera.position.y, FlyCamera.MIN_HEIGHT)
+	assert_almost_eq(camera.position.y, FlyCamera.MIN_HEIGHT, 0.001)
 	camera.look(Vector2(0.0, -100000.0))
 	assert_almost_eq(camera.rotation.x, FlyCamera.MAX_PITCH, 0.001)
-	camera.zoom(-100000.0)
+	for i in 200:
+		camera.zoom(-1, Vector2.ZERO)
+		camera._process(0.1)
 	assert_lte(camera.position.length(), FlyCamera.MAX_DISTANCE + 1.0)

@@ -13,6 +13,7 @@ const SWAY := {
 	"grass": 0.9,
 	"tall_grass": 0.6,
 	"dune_grass": 0.8,
+	"reeds": 0.45,
 	"daisy": 0.6,
 	"poppy": 0.6,
 	"buttercup": 0.6,
@@ -30,7 +31,7 @@ const SWAY := {
 }
 
 ## States of a model that don't show unless somebody asks for them.
-const HIDDEN := {"woodpile": ["low", "half"]}
+const HIDDEN := {"woodpile": ["low", "half"], "wreck": ["low", "half"]}
 
 var _paints: Paints
 var _scenes := {}

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/gwbrickner/god-world/schemas/messages/client/ground.schema.json",
   "title": "ground (sim -> client)",
-  "description": "phase 7.5 (#381, decision 0053): the ground under the island. After world_static all of it, and then at most once a game day the cells that changed enough to see. Cells go row by row, along x first, from the corner with the smallest x and z; the grid's middle is the island's. Walking stays flat: heights are only for showing and for floods.",
+  "description": "phase 7.5 (#381, decision 0053): the ground under the island. After world_static all of it, and then at most once a game day the cells that changed enough to see. Cells go row by row, along x first, from the corner with the smallest x and z; the grid's middle is the island's. Walking stays flat: heights are only for showing and for floods. `streams` says which water is a stream (#541).",
   "type": "object",
   "additionalProperties": false,
   "properties": {
@@ -79,6 +79,17 @@
           }
         ]
       }
+    },
+    "streams": {
+      "type": "array",
+      "maxItems": 40000,
+      "uniqueItems": true,
+      "items": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 39999
+      },
+      "description": "#541: with all of the ground: which of the cells in `water` are a stream that stays. With `changed`: which of the changed cells are a stream now. The rest of the water is a flood. Left out without any."
     }
   },
   "oneOf": [

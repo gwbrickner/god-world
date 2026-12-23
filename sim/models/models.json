@@ -63,6 +63,16 @@
         "building_site"
       ]
     },
+    "campfire": {
+      "files": [
+        "campfire"
+      ],
+      "states": [
+        "burning",
+        "glowing",
+        "cold"
+      ]
+    },
     "candles": {
       "files": [
         "candles"
@@ -98,6 +108,17 @@
       ],
       "amount": 150
     },
+    "crate": {
+      "files": [
+        "crate",
+        "crate_02"
+      ]
+    },
+    "crate_02": {
+      "files": [
+        "crate_02"
+      ]
+    },
     "drying_rack": {
       "files": [
         "drying_rack"
@@ -110,6 +131,15 @@
     "elder": {
       "files": [
         "elder"
+      ]
+    },
+    "fence": {
+      "files": [
+        "fence"
+      ],
+      "states": [
+        "whole",
+        "broken"
       ]
     },
     "fibre": {
@@ -479,6 +509,25 @@
         "stack"
       ]
     },
+    "vegetables": {
+      "files": [
+        "vegetables"
+      ]
+    },
+    "washing": {
+      "files": [
+        "washing"
+      ]
+    },
+    "waterhole": {
+      "files": [
+        "waterhole"
+      ],
+      "stages": [
+        "shaft",
+        "rim"
+      ]
+    },
     "well": {
       "files": [
         "well"
@@ -512,6 +561,17 @@
         "walls",
         "roof"
       ]
+    },
+    "wreck": {
+      "files": [
+        "wreck"
+      ],
+      "states": [
+        "full",
+        "half",
+        "low"
+      ],
+      "shore": -2.3
     }
   },
   "renaissance": {

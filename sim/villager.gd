@@ -127,6 +127,9 @@ var tool_uses := 0.0:
 	set(value):
 		tool_uses = PackedFloat32Array([value])[0]  # the same after a save and load
 
+## The last day on which a talk with the god changed their trust (chats.gd), or -1.
+var talked_day := -1
+
 ## The last day (see Calendar.days_elapsed()) they went hungry because the stores had
 ## no food, or -1.
 var hungry_day := -1
@@ -206,6 +209,10 @@ var hours_cold := 0
 ## Strange things they found and kept, the newest last (tide.gd).
 var treasures: Array = []
 
+## The god talks with them (chats.gd). They stand still, and everything they were at waits as it is.
+## Not saved: after a restart they just go on.
+var is_listening := false
+
 ## The tick `position` was right at, while arrival_tick is set.
 var _position_tick := 0
 
@@ -235,6 +242,8 @@ func life_stage(stages: Dictionary) -> String:
 
 
 func step(world: RefCounted) -> void:
+	if is_listening:
+		return
 	if not reserved.is_empty() and world.tick >= reserved["until_tick"]:
 		reserved = {}
 	if arrival_tick == 0:
@@ -249,6 +258,8 @@ func step(world: RefCounted) -> void:
 ## world's detail level: step by step, or in one hop to the tick they'd arrive.
 ## Both use _walk(), so the two levels can't drift apart.
 func settle(world: RefCounted) -> void:
+	if is_listening:
+		return
 	if arrival_tick != 0:
 		arrival_tick = 0
 		for i in world.tick - _position_tick:
@@ -285,7 +296,7 @@ func set_pace(value: float, world: RefCounted) -> void:
 
 ## The activity they're busy with right now, or "" while walking to it.
 func doing() -> String:
-	return "" if is_walking() else activity
+	return "" if is_walking() or is_listening else activity
 
 
 func start_talking(partner: Entity, until_tick: int) -> void:
@@ -432,6 +443,7 @@ func save_state() -> Dictionary:
 		"practice_day": practice_day,
 		"practice_minutes": practice_minutes,
 		"hungry_day": hungry_day,
+		"talked_day": talked_day,
 		"planned_day": planned_day,
 		"night_plan": night_plan,
 		"last_plan_day": last_plan_day,
@@ -522,6 +534,7 @@ func load_state(state: Dictionary) -> void:
 		reserved["until_tick"] = int(reserved["until_tick"])
 	meal = PackedFloat32Array([state.get("meal", 0.0)])[0]  # these two: new in #196
 	hungry_day = int(state.get("hungry_day", -1))
+	talked_day = int(state.get("talked_day", -1))  # new in #332
 	tool_uses = state.get("tool_uses", 0.0)  # new in #203
 	job = state.get("job", "")  # these three: new in #198
 	job_day = int(state.get("job_day", -1))

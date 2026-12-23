@@ -69,6 +69,7 @@ const Households := preload("res://households.gd")
 const PathFinder := preload("res://path_finder.gd")
 const Omens := preload("res://omens.gd")
 const Punishments := preload("res://punishments.gd")
+const Planting := preload("res://planting.gd")
 const Terraform := preload("res://terraform.gd")
 const Powers := preload("res://powers.gd")
 const Mistakes := preload("res://mistakes.gd")
@@ -105,6 +106,8 @@ const Diet := preload("res://diet.gd")
 const Tide := preload("res://tide.gd")
 const Tiredness := preload("res://tiredness.gd")
 const Accidents := preload("res://accidents.gd")
+const Shelter := preload("res://shelter.gd")
+const Starts := preload("res://starts.gd")
 const Stores := preload("res://stores.gd")
 const Villager := preload("res://villager.gd")
 const Water := preload("res://water.gd")
@@ -176,6 +179,7 @@ var powers: Powers
 var omens := Omens.new()
 var punishments: Punishments
 var terraform: Terraform
+var planting: Planting
 var favor: Favor
 var food_year: FoodYear
 var tiredness: Tiredness
@@ -196,6 +200,9 @@ var walk_speed := 0.0  # meters per tick
 var is_light: bool:
 	get:
 		return _is_light
+
+## How it began: a file in content/starts/. Never changes either.
+var start := Starts.VILLAGE
 
 ## Entity id -> Entity.
 var entities: Dictionary[String, Entity] = {}
@@ -261,6 +268,7 @@ func _init(config: Dictionary) -> void:
 	day_started.connect(omens.on_day_started)
 	punishments = Punishments.new(config)
 	terraform = Terraform.new(config)
+	planting = Planting.new(config)
 	ground.wade = config["terraform"]["wade"]
 	order_answered.connect(punishments.on_order_answered)
 	favor = Favor.new(config)
@@ -302,6 +310,7 @@ func step() -> void:
 	deaths.step(self)
 	courting.step(self)
 	Households.step(self)
+	Shelter.step(self)
 	births.step(self)
 	newcomers.step(self)
 	stores.step(self)
@@ -319,6 +328,7 @@ func step() -> void:
 	omens.step(self)
 	punishments.step(self)
 	terraform.step(self)
+	planting.step(self)
 	food_year.step(self)
 	belongings.step(self)
 	debts.step(self)
@@ -479,6 +489,7 @@ func restore(saved: Dictionary) -> String:
 	births.load_rows(saved.get("births", []))
 	stores.load_rows(saved.get("goods", []))
 	stores.has_starting_stock = saved.get("has_starting_stock", false)
+	start = saved.get("start", Starts.VILLAGE)  # new in #385
 	var rows: Array = saved.get("requests", [])
 	requests.load_rows(rows, saved.get("requests_made", rows.size()))
 	chronicle.load_rows(saved.get("chronicle", []))
@@ -506,6 +517,7 @@ func restore(saved: Dictionary) -> String:
 	water.load_state(saved.get("water", {}))  # new in #350
 	powers.load_state(saved.get("powers", {}))  # new in #326
 	omens.load_state(saved.get("omens", {}))  # new in #329
+	planting.load_state(saved.get("planting", {}))  # new in #351
 	terraform.load_state(saved.get("terraform", {}))  # new in #331
 	favor.load_state(saved.get("favor", {}))  # new in #327
 	food_year.load_state(saved.get("food_year", {}))  # new in #351

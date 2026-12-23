@@ -298,3 +298,21 @@ func _run_to_midnight() -> void:
 	_world.step()
 	while _world.calendar.minute_of_day(_world.tick) != 0:
 		_world.step()
+
+
+func test_a_couple_in_a_full_house_moves_where_there_is_room_for_a_child() -> void:
+	var tom: Villager = _world.entities["tom"]
+	var mira: Villager = _world.entities["mira"]
+	var elsie: Villager = _world.entities["elsie"]
+	for id: String in ["ana", "hanne"]:
+		_world.entities[id].house = "holt_house"
+	assert_lt(_world.births.free_beds(_world.entities["holt_house"], _world), 1)
+	Households._make_room(tom, mira, _world)
+	assert_eq(tom.house, "holt_house", "no other house has room for four")
+	for id: String in ["jory", "lise", "oskar"]:
+		_world.entities[id].house = "fenn_house"
+	Households._make_room(tom, mira, _world)
+	assert_eq([tom.house, mira.house, elsie.house], ["reed_house", "reed_house", "reed_house"])
+	assert_eq(_world.entities["ana"].house, "holt_house", "whoever is grown up stays")
+	Households._make_room(tom, mira, _world)
+	assert_eq(tom.house, "reed_house", "and there they stay")

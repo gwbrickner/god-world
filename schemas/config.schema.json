@@ -67,7 +67,9 @@
     "favor",
     "food_year",
     "punishment",
-    "terraform"
+    "terraform",
+    "chat",
+    "letters"
   ],
   "properties": {
     "id": {
@@ -1229,7 +1231,11 @@
         "avoid_below",
         "overused_below",
         "recovered_from",
-        "hungry_days"
+        "hungry_days",
+        "plant_minutes",
+        "plant_wood",
+        "plant_days",
+        "plant_most"
       ],
       "description": "phase 7.5 (#318, decision 0046): the emptier a place, the slower it grows back. Regrowth is regrow_per_day times a factor going straight from slowest at empty to 1 at full_rate_from. Placeholders.",
       "properties": {
@@ -1278,6 +1284,30 @@
           "minimum": 0,
           "maximum": 100,
           "description": "under this many days of food in the village, gatherers use places under avoid_below too"
+        },
+        "plant_minutes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 480,
+          "description": "minutes of work for a young tree"
+        },
+        "plant_wood": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 50,
+          "description": "how much more a wood can hold with each planted tree, or gets back"
+        },
+        "plant_days": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 400,
+          "description": "days until a planted tree counts"
+        },
+        "plant_most": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 5,
+          "description": "planting makes a wood at most so many times as big as it was"
         }
       }
     },
@@ -3632,7 +3662,8 @@
       "required": [
         "spare",
         "ahead",
-        "average_summer"
+        "average_summer",
+        "enough_days"
       ],
       "description": "phase 7.5 (#351): when the village has food for more people, and how many fields it wants",
       "properties": {
@@ -3653,6 +3684,12 @@
           "minimum": 0.1,
           "maximum": 1,
           "description": "what a field gives in an average year, as a share of a perfect one"
+        },
+        "enough_days": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200,
+          "description": "with so many days of food in store nobody waits with more people"
         }
       }
     },
@@ -3818,6 +3855,110 @@
           "minimum": 0,
           "maximum": 1,
           "description": "#331: how much of what a dry summer costs is left for a field beside a stream"
+        }
+      }
+    },
+    "chat": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "quiet_seconds",
+        "end_seconds",
+        "lines",
+        "importance",
+        "from_age",
+        "trust_step"
+      ],
+      "description": "phase 7.6 (#332): talking with one villager",
+      "properties": {
+        "quiet_seconds": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 36000,
+          "description": "after so many real seconds without a line from him the others get the model back"
+        },
+        "end_seconds": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 86400,
+          "description": "and after so many the chat ends"
+        },
+        "lines": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 8,
+          "description": "how many of the last lines the model gets"
+        },
+        "importance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "how important the memory of a chat is"
+        },
+        "from_age": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "nobody younger can talk with him"
+        },
+        "trust_step": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 0.1,
+          "description": "How much a talk moves the villager's trust, up for a kind tone and down for a harsh one, at most once a day (decision 0061). 0 turns it off."
+        }
+      }
+    },
+    "letters": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "on",
+        "days_apart",
+        "most_a_real_day",
+        "fades_after_days",
+        "keep",
+        "worry_days",
+        "from_age"
+      ],
+      "description": "phase 7.6 (#333, decision 0049): villagers write to the god. Placeholders.",
+      "properties": {
+        "on": {
+          "type": "boolean"
+        },
+        "days_apart": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 40,
+          "description": "game days between two letters, at least"
+        },
+        "most_a_real_day": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "fades_after_days": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 40,
+          "description": "game days until nobody writes about it anymore"
+        },
+        "keep": {
+          "type": "integer",
+          "minimum": 5,
+          "maximum": 200,
+          "description": "how many stay, the newest"
+        },
+        "worry_days": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 20,
+          "description": "days of being very hungry or cold until it's worth a letter"
+        },
+        "from_age": {
+          "type": "integer",
+          "minimum": 3,
+          "maximum": 16
         }
       }
     }

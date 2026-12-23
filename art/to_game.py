@@ -64,11 +64,16 @@ LOOK = [
     "shaders/footprint.gdshader",
     "shaders/water.gdshader",
     "shaders/ring.gdshader",
+    "shaders/stream.gdshader",
+    "shaders/flood.gdshader",
     "shaders/traces.gdshaderinc",
     "small_life.gd",
     "flock.gd",
     "footprints.gd",
     "water.gd",
+    "streams.gd",
+    "stream_water.gd",
+    "flood_water.gd",
     "fire.gd",
     "blessing.gd",
     "landing.gd",
@@ -89,10 +94,13 @@ LOOK = [
 LOOK += sorted(path.relative_to(LOOK_TEST).as_posix() for path in (LOOK_TEST / "ui").glob("*/*.svg"))
 # Models that stand in the world without a content file of their own.
 OTHERS = ["building_site", "grave", "scaffold", "open_fire", "lead", "adult", "elder", "child", "small_child"]
+# How a shipwrecked village begins (decision 0063). The fire is its middle until there's a well.
+OTHERS += ["wreck", "campfire", "waterhole"]
 # What comes out on a big day. big_days.json says what stands where.
 OTHERS += ["flower_arch", "garland", "string", "paper_lantern", "pennant", "banner", "banner_cloth"]
 # What stands around a house.
 OTHERS += ["chopping_block", "barrel", "bench"]
+OTHERS += ["washing", "vegetables", "fence", "crate", "crate_02"]
 # What grows by itself. It's drawn many at a time, so the app needs to know nothing about it.
 COVER = ["grass", "tall_grass", "clover", "daisy", "poppy", "buttercup", "fallen_leaf", "rock", "rock_02"]
 # The lush ground.
@@ -100,6 +108,8 @@ COVER += ["grass_02", "grass_03", "ground_tuft", "fern", "fern_02", "roots", "ro
 COVER += ["daisies", "poppies", "buttercups", "cornflowers", "yarrow"]
 COVER += ["leaf_drift", "fallen_branch", "toadstools"]
 COVER += ["dune_grass", "pebbles"]
+# Along a stream (stream_water.gd).
+COVER += ["reeds", "reeds_02", "brook_stones", "brook_stones_02"]
 # Small animals, drawn the same way (small_life.gd and flock.gd).
 COVER += ["butterfly", "sparrow", "bee", "fish_jumping"]
 # What hangs over the roof of somebody who dreams (dream.gd).
@@ -120,6 +130,7 @@ CLASSES = {
     "StanceLayer": "stance_layer",
     "Poser": "poser",
     "Feet": "feet",
+    "Frames": "frames",
     "Lead": "lead",
     "Mood": "mood",
     "Scaffolding": "scaffolding",
@@ -127,6 +138,9 @@ CLASSES = {
     "Flock": "flock",
     "Footprints": "footprints",
     "Water": "water",
+    "Streams": "streams",
+    "StreamWater": "stream_water",
+    "FloodWater": "flood_water",
     "Ray": "ray",
 }
 # What the god sends down.
@@ -136,7 +150,7 @@ OTHERS += ["house_age", "stock_wood", "stock_stone", "stock_food", "woodpile"]
 # What a place where people cut wood is drawn with: single trees, and what's left of them.
 WOODS = {"trees": ["tree", "old_oak"], "stumps": ["stump"], "bushes": ["bush"]}
 # In front of these lies the sea: in the model's own metres, how far along z it begins.
-SHORES = {"fishing_spot": 0.85, "shell_beach": -1.25}
+SHORES = {"fishing_spot": 0.85, "shell_beach": -1.25, "wreck": -2.3}
 # What has no era is there from the first one on.
 FIRST_ERA = "medieval"
 # What is built in a later era: how a thing from before looks then, or something new.

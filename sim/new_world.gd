@@ -7,6 +7,8 @@ const Looks := preload("res://looks.gd")
 const Gathering := preload("res://gathering.gd")
 const Relationships := preload("res://relationships.gd")
 const Routine := preload("res://routine.gd")
+const Shelter := preload("res://shelter.gd")
+const Starts := preload("res://starts.gd")
 const World := preload("res://world.gd")
 
 
@@ -18,14 +20,27 @@ static func create(config: Dictionary, content_dir := Content.default_dir()) -> 
 	return world
 
 
-## Returns an error message if the content can't make a working island.
-static func populate(world: World, content_dir := Content.default_dir()) -> String:
-	for data in Content.load_all("places", content_dir):
+## Returns an error message if the content can't make a working island. `start` is a file in
+## content/starts/.
+static func populate(
+	world: World, content_dir := Content.default_dir(), start := Starts.VILLAGE
+) -> String:
+	world.start = start
+	if start != Starts.VILLAGE:
+		if not Starts.exists(start, content_dir):
+			return "there's no start called %s" % start
+		world.stores.starting_stock = Starts.stock(start, content_dir)
+	var about := (
+		{} if start == Starts.VILLAGE else Content.load_object("starts", start, content_dir)
+	)
+	for data in Starts.places(start, content_dir):
+		data["label"] = about.get("names", {}).get(data["id"], data["label"])
 		world.spawn("place", data["id"]).setup(data)
 	var problem := _check_places(world)
 	if not problem.is_empty():
 		return problem
 
+	Shelter.begin(about, world)
 	world.ground.make(world)
 	world.stores.add_starting_stock(world)
 	var starting_needs := {}
@@ -34,6 +49,8 @@ static func populate(world: World, content_dir := Content.default_dir()) -> Stri
 	for data in Content.load_all("villagers", content_dir):
 		var villager := world.spawn("villager", data["id"])
 		villager.setup(data, starting_needs.merged(data.get("start_needs", {}), true))
+		if villager.house not in world.entities:
+			villager.house = Shelter.of(world).id
 		# Everyone starts at home, on the side that faces the island center.
 		villager.position = world.free_spot_at(villager.house, Vector2.ZERO, villager)
 		villager.place = villager.house
@@ -89,8 +106,12 @@ static func _married_in_content(content_dir: String) -> Array:
 ## message if a new place would break the island.
 static func add_new_places(world: World, content_dir := Content.default_dir()) -> String:
 	var added := PackedStringArray()
-	for data in Content.load_all("places", content_dir):
+	if not Starts.ids(content_dir).is_empty() and not Starts.exists(world.start, content_dir):
+		push_error("this world began as a %s, and content/starts/ has no such file" % world.start)
+	for data in Starts.places(world.start, content_dir):
 		var id: String = data["id"]
+		if id not in world.entities and id == Starts.shelter(world.start, content_dir):
+			continue  # they took it apart. A wreck only comes when the world begins
 		if id not in world.entities:
 			world.spawn("place", id).setup(data)
 			added.append(id)

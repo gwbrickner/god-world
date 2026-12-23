@@ -6,9 +6,11 @@ extends RefCounted
 ## Builders fetch what's missing from the stores and work with what is there: with
 ## half of the wood, half of the building goes up.
 
+const Clearing := preload("res://clearing.gd")
 const Content := preload("res://content.gd")
 const Items := preload("res://items.gd")
 const Place := preload("res://place.gd")
+const Starts := preload("res://starts.gd")
 const Villager := preload("res://villager.gd")
 
 const BUILD := "build"
@@ -46,9 +48,7 @@ static func all_kinds() -> Array:
 
 ## The ids of everything they know how to build: what needs no tech, or only known ones.
 static func known(world: RefCounted) -> Array:
-	return _kinds().keys().filter(
-		func(id: String) -> bool: return world.techs.knows_all(kind(id)["requires_tech"])
-	)
+	return _kinds().keys().filter(func(id: String) -> bool: return _knows(id, world))
 
 
 ## The build order as it is on a menu: what can be built, and near what.
@@ -79,9 +79,21 @@ static func detail(id: String, world: RefCounted) -> String:
 	return ", ".join(parts)
 
 
+## Some buildings are only for the beginning, and only once: a waterhole for people from a wreck.
+static func _knows(id: String, world: RefCounted) -> bool:
+	if id not in Starts.once_only():
+		return world.techs.knows_all(kind(id)["requires_tech"])
+	return (
+		id in Starts.once(world.start)
+		and not world.entities_of("place").any(
+			func(place: Place) -> bool: return place.building == id
+		)
+	)
+
+
 ## Why nothing like this can be built, or "". `near` is a place's id or null.
 static func problem_with(id: Variant, near: Variant, world: RefCounted) -> String:
-	if id == null or id not in _kinds() or not world.techs.knows_all(kind(id)["requires_tech"]):
+	if id == null or id not in _kinds() or not _knows(id, world):
 		return "nobody knows how to build that"
 	if near == null:
 		return ""
@@ -149,27 +161,7 @@ static func begin(id: String, site: Vector2, world: RefCounted) -> Place:
 ## was there or on the way walks off.
 static func cancel(site: Place, world: RefCounted) -> void:
 	world.stores.give_back(site, site.project["delivered"], world)
-	var leaving := []
-	for villager: Villager in world.entities_of("villager"):
-		villager.settle(world)
-		if villager.order.get("target") == site.id:
-			villager.order = {}
-			villager.activity = "idle"
-			villager.reserved = {}
-		if villager.task.get("target") == site.id:
-			villager.task = {}
-			villager.reserved = {}
-		var is_there: bool = not villager.is_walking() and villager.place == site.id
-		if is_there or villager.is_walking() and villager.destination == site.id:
-			villager.leave_talk(world)
-			leaving.append(villager)
-	world.remove_place(site)
-	for villager: Villager in leaving:
-		var others: Array = world.entities_of("place").filter(
-			func(place: Place) -> bool: return place.is_built()
-		)
-		villager.walk_to(Place.nearest(others, villager, world).id, world)
-	world.routine.work.hand_out_again(world)
+	Clearing.remove(site, world)
 
 
 ## How much of the work on a site is done, 0 to 1.

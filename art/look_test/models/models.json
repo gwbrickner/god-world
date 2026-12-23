@@ -73,12 +73,48 @@
       "cold"
     ]
   },
+  "campfire": {
+    "kind": "place",
+    "size": [
+      6,
+      6
+    ],
+    "spots": [
+      "work",
+      "seat",
+      "seat_8",
+      "light",
+      "smoke"
+    ],
+    "parts": [
+      "stones"
+    ],
+    "states": [
+      "burning",
+      "glowing",
+      "cold"
+    ]
+  },
   "well": {
     "kind": "place",
     "content": "places/well",
     "spots": [
       "work",
       "light"
+    ]
+  },
+  "waterhole": {
+    "kind": "place",
+    "size": [
+      2,
+      2
+    ],
+    "spots": [
+      "work"
+    ],
+    "parts": [
+      "shaft",
+      "rim"
     ]
   },
   "field": {
@@ -540,17 +576,23 @@
   "wreck": {
     "kind": "land",
     "size": [
-      10,
-      7
+      11,
+      9
     ],
     "spots": [
-      "work"
+      "work",
+      "sleep",
+      "sleep_8",
+      "light"
     ],
     "parts": [
-      "hull",
-      "mast",
-      "sail",
-      "planks"
+      "bones",
+      "goods"
+    ],
+    "states": [
+      "full",
+      "half",
+      "low"
     ]
   },
   "boat": {
@@ -890,6 +932,12 @@
     "kind": "cover"
   },
   "leaf_drift": {
+    "kind": "cover"
+  },
+  "reeds": {
+    "kind": "cover"
+  },
+  "brook_stones": {
     "kind": "cover"
   },
   "fallen_branch": {

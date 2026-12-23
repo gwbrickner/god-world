@@ -164,6 +164,7 @@ func _initialize() -> void:
 		"born_into_debt": _born_into_debt,
 		"happened": _happened,
 		"life": life.years,
+		"first_days": life.first_days,
 		"animals": _animals(world),
 		"ms_per_tick": snappedf(stepping / 1000.0 / world.tick, 0.001),
 	}
