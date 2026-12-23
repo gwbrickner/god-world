@@ -52,8 +52,8 @@ const CANE_AT := Vector3(0.30, 0.0, 0.40)
 const CANE_LEANS := Vector3(-17.0, 0.0, 4.0)
 ## Somebody who sits on the ground, or on a step, has it beside them there.
 const LOW_SEAT := 0.25
-const CANE_LIES_AT := Vector3(0.30, 0.0, 0.05)
-const CANE_LIES := Vector3(86.0, 8.0, 0.0)
+const CANE_STANDS_AT := Vector3(0.40, -0.05, 0.12)
+const CANE_STANDS := Vector3(7.0, 20.0, -9.0)
 
 ## Their hat or their cane, or null.
 var left_behind: Node3D
@@ -123,8 +123,8 @@ func leave(person: Node3D, who: Dictionary, seat := BENCH) -> void:
 	var size := person.global_basis.get_scale().x
 	var place := Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0, 0.04))
 	if not _is_hat and seat < LOW_SEAT:
-		place = Transform3D(Basis.from_euler(CANE_LIES * PI / 180.0), CANE_LIES_AT)
-		place.origin.y = 0.02 - seat / size
+		place = Transform3D(Basis.from_euler(CANE_STANDS * PI / 180.0), CANE_STANDS_AT)
+		place.origin.y -= seat / size
 	elif not _is_hat:
 		place = Transform3D(Basis.from_euler(CANE_LEANS * PI / 180.0), CANE_AT)
 		place.origin.y = -seat / size
