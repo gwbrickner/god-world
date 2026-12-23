@@ -18,6 +18,7 @@ const FACE := 92.0
 
 ## The most of the window's height it takes up. A placeholder.
 const MAX_HEIGHT := 0.7
+const MAX_TALK_HEIGHT := 0.85
 
 ## From this score up they're a friend, and below the other a rival. Placeholders,
 ## the same as in the brain's prompts.
@@ -237,9 +238,10 @@ func _fit() -> void:
 	if not is_inside_tree():
 		return  # no window to fit
 	var part := chat.scroll if chat.visible and chat.is_open() else _scroll
-	var inside := chat.lines if part == chat.scroll else _scrolled
+	var inside: Control = chat.lines if part == chat.scroll else _scrolled
+	var most := MAX_TALK_HEIGHT if part == chat.scroll else MAX_HEIGHT
 	var rest := get_combined_minimum_size().y - part.get_combined_minimum_size().y
-	var room := get_viewport_rect().size.y * MAX_HEIGHT - rest
+	var room := get_viewport_rect().size.y * most - rest
 	var wanted := inside.get_combined_minimum_size().y
 	part.custom_minimum_size.y = clampf(room, 0.0, wanted)
 

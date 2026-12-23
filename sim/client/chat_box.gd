@@ -17,6 +17,7 @@ const ViewModel := preload("res://client/view_model.gd")
 const MAX_LENGTH := 240  # as in the chat schema
 ## His lines keep so far from the left, and theirs from the right.
 const INDENT := 34
+const BAR := 12  # room for the scroll bar
 
 const TALK := "Talk"
 const GOODBYE := "Say goodbye"
@@ -32,7 +33,7 @@ var close := Button.new()
 
 ## The lines scroll in it. Whoever has the box says how tall it is.
 var scroll := ScrollContainer.new()
-var lines := VBoxContainer.new()
+var lines := MarginContainer.new()
 
 var _refusal := Label.new()
 var _spoken := VBoxContainer.new()
@@ -69,8 +70,11 @@ func _init() -> void:
 	_refusal.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_writing_row = _row_of(_writing, false)
 	lines.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	lines.add_child(_spoken)
-	lines.add_child(_writing_row)
+	lines.add_theme_constant_override("margin_right", BAR)
+	var all := VBoxContainer.new()
+	all.add_child(_spoken)
+	all.add_child(_writing_row)
+	lines.add_child(all)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.add_child(lines)
 	scroll.get_v_scroll_bar().changed.connect(_go_to_the_end)

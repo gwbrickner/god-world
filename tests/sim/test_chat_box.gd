@@ -169,7 +169,7 @@ func test_the_card_never_grows_out_of_the_window() -> void:
 		- _inspector.chat.scroll.get_combined_minimum_size().y
 	)
 	assert_lte(
-		_inspector.get_combined_minimum_size().y, maxf(high * Inspector.MAX_HEIGHT, rest) + 1.0
+		_inspector.get_combined_minimum_size().y, maxf(high * Inspector.MAX_TALK_HEIGHT, rest) + 1.0
 	)
 
 
