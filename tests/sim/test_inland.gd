@@ -108,3 +108,34 @@ func test_a_flood_rises_and_falls() -> void:
 func test_who_comes_during_a_flood_finds_it_there() -> void:
 	_connect_to({"water": [31 * SIZE + 30, 31 * SIZE + 31]})
 	assert_eq(_view._alive.inland.flood.risen(), 1.0)
+
+
+func test_rings_around_whoever_wades_through_a_stream() -> void:
+	_connect_to({"water": _stream(), "streams": _stream()})
+	var inland: Node3D = _view._alive.inland
+	var line: PackedVector3Array = _model.hills.streams.lines[0].points
+	var middle := line[line.size() / 2]
+	var feet := _model.on_ground(Vector2(middle.x, middle.z))
+	inland.wade({"tom": feet, "ana": _model.on_ground(Vector2(0.0, 20.0))}, {"tom": 0.6})
+	var rings: MultiMesh = inland._rings.multimesh
+	assert_eq(rings.visible_instance_count, 1, "only in the water")
+	var ring := rings.get_instance_transform(0)
+	assert_almost_eq(ring.origin.y, middle.y, 0.05, "on the water, not on the ground")
+	assert_gt(ring.origin.y, feet.y + 0.1)
+	var small := ring.basis.get_scale().x
+	inland.wade({"tom": feet}, {})
+	assert_gt(rings.get_instance_transform(0).basis.get_scale().x, small, "a child's are smaller")
+	inland.wade({}, {})
+	assert_eq(rings.visible_instance_count, 0)
+
+
+func test_there_are_never_too_many_rings() -> void:
+	_connect_to({"water": _stream(), "streams": _stream()})
+	var inland: Node3D = _view._alive.inland
+	var line: PackedVector3Array = _model.hills.streams.lines[0].points
+	var feet := _model.on_ground(Vector2(line[8].x, line[8].z))
+	var people := {}
+	for i in 40:
+		people["p%d" % i] = feet
+	inland.wade(people, {})
+	assert_eq(inland._rings.multimesh.visible_instance_count, inland.MOST_WADE)
