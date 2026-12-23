@@ -23,5 +23,14 @@
       "sleep"
     ],
     "beds": 4
-  }
+  },
+  "words": [
+    "new house",
+    "bigger house",
+    "house for",
+    "cottage",
+    "longhouse",
+    "more homes",
+    "home for"
+  ]
 }

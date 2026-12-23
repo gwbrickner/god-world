@@ -20,5 +20,14 @@
   ],
   "place": {
     "provides": []
-  }
+  },
+  "words": [
+    "animal pen",
+    "pen for",
+    "sheepfold",
+    "stable",
+    "coop",
+    "paddock",
+    "animal shed"
+  ]
 }

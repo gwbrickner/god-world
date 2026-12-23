@@ -27,5 +27,11 @@
       "bread"
     ]
   },
-  "model": "res://models/medieval/bakery.glb"
+  "model": "res://models/medieval/bakery.glb",
+  "words": [
+    "bakery",
+    "oven",
+    "bakehouse",
+    "baker"
+  ]
 }
