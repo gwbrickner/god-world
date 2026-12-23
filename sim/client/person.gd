@@ -26,6 +26,7 @@ const RUN := "run"
 const CARRY := "carry"
 ## Standing with something in both arms: the quiet `stand`, with the arms of `carry`.
 const HOLD := "hold_still"
+const HOE := "hoe"  # the ground of a field that's being made
 ## Whoever fetched water carries a bucket, which is no item of the sim's.
 const FETCH_WATER := "fetch_water"
 const BUCKET := "bucket"
@@ -91,6 +92,8 @@ func _init(id: String, looks: Dictionary, people: People, wardrobe: Wardrobe) ->
 	var moves := people.moves
 	if HOLD not in moves.data:
 		moves.data[HOLD] = moves.data[Moves.QUIET].merged({"based": CARRY, "with": "load"}, true)
+	if HOE not in moves.data and "dig" in moves.data:
+		moves.data[HOE] = moves.data["dig"].merged({"with": HOE}, true)  # the same swing
 	_start = id.hash() % 100 / 100.0
 	_body = people.place(self, who.merged({"doing": Moves.QUIET, "start": _start}), Vector3.ZERO)
 	model = _body
