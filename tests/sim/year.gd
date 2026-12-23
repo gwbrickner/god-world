@@ -173,6 +173,7 @@ func _initialize() -> void:
 		"life": life.years,
 		"first_days": life.first_days,
 		"techs": tech_books.learned(world),
+		"tech_years": tech_books.years,
 		"techs_under_way": tech_books.under_way(world),
 		"open_farewells": world.farewells.save_state(),
 		"longest_ill": _longest_ill(world),
