@@ -295,7 +295,8 @@ func _show_face(now: Dictionary, delta: float) -> void:
 	if _face != null and not wanted.is_equal_approx(_shown):
 		_shown = wanted
 		_face.set_instance_shader_parameter("blush", clampf(blush, 0.0, 1.0))
-		_face.set_instance_shader_parameter("smile", clampf(smile, 0.0, 1.0))
+		if Stances.has_mouths:
+			_face.set_instance_shader_parameter("smile", clampf(smile, 0.0, 1.0))
 
 
 func _angles(now: Dictionary, bone: String) -> Vector3:

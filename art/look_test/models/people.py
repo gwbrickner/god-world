@@ -1315,7 +1315,7 @@ def from_afar(person: kit.Building, parts: list) -> None:
 
 # The most triangles a part may have at each level. What somebody wears together has to stay
 # under 6000, 1500 and 300: tests/art checks every trade.
-BUDGETS = {"body": (2480, 530, 130), "hair": (860, 180, 60), "hat": (650, 150, 60), "garment": (850, 260, 70)}
+BUDGETS = {"body": (2310, 530, 130), "hair": (860, 180, 60), "hat": (650, 150, 60), "garment": (850, 260, 70)}
 SMALL = (680, 132, 40)
 OWN_BUDGETS = {
     "hair_braids": (860, 250, 60),

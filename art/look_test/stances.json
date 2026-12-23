@@ -16,6 +16,7 @@
     }
   },
   "couple": {
+    "grown": true,
     "apart": 0.6,
     "turn": 42,
     "every": 9.0,

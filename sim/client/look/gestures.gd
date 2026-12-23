@@ -13,6 +13,7 @@ const ModelSet := preload("res://client/look/model_set.gd")
 const People := preload("res://client/look/people.gd")
 const Moves := preload("res://client/look/moves.gd")
 const GestureLayer := preload("res://client/look/gesture_layer.gd")
+const StanceLayer := preload("res://client/look/stance_layer.gd")
 const Poser := preload("res://client/look/poser.gd")
 const Feet := preload("res://client/look/feet.gd")
 const Lead := preload("res://client/look/lead.gd")
@@ -87,8 +88,9 @@ func play(model: Node3D, word: String, body: String, other: Node3D = null, at :=
 		layer.name = GestureLayer.NAME
 		layer.model = model
 		bones.add_child(layer)
-		# Before the feet, which then stay on the ground.
-		bones.move_child(layer, 0)
+		# After the stance, which it covers, and before the feet, which then stay on the ground.
+		var stance := bones.get_node_or_null(StanceLayer.NAME)
+		bones.move_child(layer, 0 if stance == null else stance.get_index() + 1)
 	var way := {"word": word, "body": body, "holds": holds(model), "size": 1.0, "left": false}
 	way["left"] = data[word].get("hands", 0) == 1 and way["holds"] == "right"
 	if other != null:

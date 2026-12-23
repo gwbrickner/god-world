@@ -177,7 +177,7 @@ func _finish() -> void:
 
 ## On top of what their stance does with their face.
 func _smile(much: float) -> void:
-	if _face == null or (much <= 0.0 and not _smiles):
+	if not Stances.has_mouths or _face == null or (much <= 0.0 and not _smiles):
 		return
 	_smiles = much > 0.0
 	var stance := Stances.layer_of(model)

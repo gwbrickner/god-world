@@ -10,9 +10,12 @@ extends RefCounted
 ## seconds they look at each other, `gaze` of the way, and then `then` counts. `in_turn` ones look
 ## when the other doesn't, and `away` turns the head the other way until then. `slow` takes longer.
 ## `apart` and `turn` are for places(): how far from each other, and how far each turns from the
-## other one's face, so 90 is side by side.
+## other one's face, so 90 is side by side. `grown` ones are only for adults and elders with each
+## other: never by or with a child.
 
 const FILE := "res://stances.json"
+## Whether a smile gets a mouth. The art bible has none, so it's off until Graeson says yes.
+static var has_mouths := false
 
 var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(FILE))
 
@@ -34,6 +37,9 @@ func hold(model: Node3D, word: String, other: Node3D = null) -> void:
 			_unknown[word] = true
 			push_warning("There's no stance for '%s'" % word)
 		word = ""
+	if word != "" and data[word].get("grown", false):
+		if not Gestures.is_grown(model) or (other != null and not Gestures.is_grown(other)):
+			word = ""
 	var layer := layer_of(model)
 	if layer == null:
 		if word == "":

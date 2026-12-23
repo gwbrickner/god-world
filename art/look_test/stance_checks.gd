@@ -24,8 +24,43 @@ func _init(people: People) -> void:
 func run(parent: Node3D) -> void:
 	for pair: Array in PAIRS:
 		for word: String in _people.stances.data:
-			_check_pair(parent, pair, word)
+			if _people.stances.data[word].get("grown", false) and "child" in pair:
+				_check_refused(parent, pair, word)
+			else:
+				_check_pair(parent, pair, word)
+	_check_refused(parent, ["adult", "adult"], "")
+	_check_left(parent)
 	_check_jumps(parent)
+
+
+## A child is never half of a couple, whoever's asked.
+func _check_refused(parent: Node3D, pair: Array, word: String) -> void:
+	var one := _place(parent, pair[0], "stand", Vector3.ZERO)
+	var other := _place(parent, pair[1], "stand", Vector3(0.0, 0.0, 0.7))
+	_people.stances.hold(one, word, other)
+	_people.stances.hold(other, word, one)
+	for model: Node3D in [one, other]:
+		var layer := Stances.layer_of(model)
+		if layer != null and layer.word != "":
+			push_error("%s: a child is in it" % word)
+		model.free()
+
+
+## When the other one is gone, nobody keeps a hand in the air or a blush.
+func _check_left(parent: Node3D) -> void:
+	for word: String in _people.stances.data:
+		var one := _place(parent, "adult", "stand", Vector3.ZERO)
+		var other := _place(parent, "adult", "stand", Vector3(0.4, 0.0, 0.4))
+		_people.stances.hold(one, word, other)
+		for step in 90:
+			BoneProbe.step(one, STEP)
+		other.free()
+		for step in 120:
+			BoneProbe.step(one, STEP)
+		var layer := Stances.layer_of(one)
+		if layer.blush > 0.0 or layer.smile > 0.0 or layer._arms.now.y + layer._arms.now.z > 0.01:
+			push_error("%s: the other one left, and it goes on" % word)
+		one.free()
 
 
 ## They stand where they should. After a while heads are apart, and a hand is where it belongs.
