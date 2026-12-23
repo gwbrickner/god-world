@@ -79,6 +79,30 @@ func go_home() -> void:
 	_camera.was_moved = true
 
 
+## Glides to somebody, or to the house that they're in, and stays there. `room` is where they are
+## and how much space that takes.
+func go_to(room: AABB) -> void:
+	var spot := room.get_center()
+	spot.y = room.position.y + minf(room.size.y / 2.0, FlyCamera.FACE)
+	var back := FlyCamera.BESIDE + maxf(room.size.x, room.size.z)
+	var up := FlyCamera.ABOVE + room.size.y / 2.0
+	var from := _camera.position - spot
+	var way := atan2(from.x, from.z)
+	var best := Transform3D.IDENTITY
+	for i in Arrival.WAYS:
+		# From where he is already, or else a little to one side or the other.
+		var turn := ceilf(i / 2.0) * (1.0 if i % 2 else -1.0) * TAU / Arrival.WAYS
+		var out := Vector3(sin(way + turn), 0.0, cos(way + turn)) * back + Vector3.UP * up
+		var there := Transform3D(Basis.looking_at(-out), spot + out)
+		if i == 0:
+			best = there
+		if Arrival.is_free(there.origin, _buildings.call(), _trees.call()):
+			best = there
+			break
+	_camera.glide_to(best)
+	_camera.was_moved = true
+
+
 ## Glides to somebody who can be seen, and goes along with them. `bodies` is who's drawn.
 func follow(id: String, bodies: Dictionary) -> void:
 	_camera.follow(

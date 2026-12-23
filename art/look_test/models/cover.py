@@ -206,6 +206,7 @@ def bush(folder: str) -> None:
             Matrix.Translation(at),
             puff=middle,
             tone=0.2 + high * 0.6,
+            leafy=True,
         )
         if i % 3 == 0:
             out = at + (at - middle).normalized() * 0.15

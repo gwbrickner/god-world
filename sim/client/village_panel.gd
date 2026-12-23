@@ -5,12 +5,14 @@ extends VBoxContainer
 ## comes from the snapshots.
 
 const Cozy := preload("res://client/cozy.gd")
+const PeopleList := preload("res://client/people_list.gd")
 const ViewModel := preload("res://client/view_model.gd")
 
 const WIDTH := 330.0
 const ICON := 28.0
 
 var more := Button.new()
+var people := PeopleList.new()
 
 var _counts_board := PanelContainer.new()
 var _rows := VBoxContainer.new()
@@ -26,10 +28,14 @@ func _init() -> void:
 	_paper.visible = false
 	_paper.custom_minimum_size.x = WIDTH
 	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_paper.add_child(_text)
+	var page := VBoxContainer.new()
+	page.add_child(_text)
+	page.add_child(HSeparator.new())
+	page.add_child(people)
+	_paper.add_child(page)
 	more.text = "Village"
 	more.toggle_mode = true
-	more.tooltip_text = "Each store, building site and gathering place"
+	more.tooltip_text = "Who lives here, each store, building site and gathering place"
 	more.focus_mode = Control.FOCUS_NONE
 	more.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	more.toggled.connect(func(is_on: bool) -> void: _paper.visible = is_on)
@@ -50,6 +56,7 @@ func show_village(model: ViewModel) -> void:
 			left.append("%s %d" % [_label_of(id, model), model.resources[id]])
 		lines.append("Left to gather: %s" % ", ".join(left))
 	_text.text = "\n".join(lines)
+	people.show_people(model)
 
 
 ## How much of an item the board says there is, or -1 when it isn't on it.

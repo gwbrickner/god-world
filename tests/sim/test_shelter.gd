@@ -11,6 +11,7 @@ const SaveStore := preload("res://save_store.gd")
 const Shelter := preload("res://shelter.gd")
 const VillageNeeds := preload("res://village_needs.gd")
 const Villager := preload("res://villager.gd")
+const Wording := preload("res://wording.gd")
 const World := preload("res://world.gd")
 
 const DIR := "user://gut_beach_saves"
@@ -54,6 +55,10 @@ func _living_in(id: String) -> int:
 func _hour() -> void:
 	_world._tick = (_world.tick / 60 + 1) * 60
 	Shelter.step(_world)
+
+
+func test_nobody_says_the_the_wreck() -> void:
+	assert_eq(Wording.place(_wreck.id, _world), "the wreck", "it's called The wreck")
 
 
 func test_everyone_sleeps_in_the_wreck_and_everything_is_in_it() -> void:
