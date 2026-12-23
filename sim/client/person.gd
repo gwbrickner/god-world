@@ -63,6 +63,7 @@ var _item := ""
 var _has_water := false
 var _hook: Node3D  # holds the item in their arms
 var _seen_gesture := ""
+var _stance := []  # the one they hold, and with whom
 var _paced := 0.0  # the speed that their steps are set to
 var _gait := WALK
 var _top_speeds := {}  # movement -> metres a second
@@ -156,6 +157,26 @@ func gesture(word: String, other: Person = null) -> void:
 
 func stop_gesture() -> void:
 	_people.gestures.stop(_body)
+
+
+## How they stand with somebody for as long as it's so, on top of what they do. "" lets go of it.
+func hold(stance: String, other: Person = null) -> void:
+	var now := [stance, other]
+	if now != _stance:
+		_stance = now
+		_people.stances.hold(_body, stance, null if other == null else other._body)
+
+
+## For two people who hold a stance: how far from each other, in metres, and how far each turns
+## from the other one's face, in radians.
+func together(stance: String, other: Person) -> Array[float]:
+	var open: float = _people.stances.data[stance].get("turn", 0.0)
+	return [_people.stances.apart(stance, _body, other._body), deg_to_rad(open)]
+
+
+## Once, because of something that happened, and not because the sim says so.
+func react(gesture_word: String) -> void:
+	_people.gestures.play(_body, gesture_word, who["size"])
 
 
 func takes_two(word: String) -> bool:

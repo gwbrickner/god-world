@@ -52,6 +52,9 @@ class Villager:
 	var trade := ""  # their job's id
 	var health := ""  # what's wrong with them, or "" while they're well
 	var punished := 0  # the highest step of the ladder used on them (#330)
+	var beside := {}  # who matters most to them of those near: {id, how}, or {} (#532)
+	var mourns := false
+	var feels := ""  # `trust` or `fear` of the god, when it's a lot
 	var is_inside := false
 	var looks := {}  # as in world_static
 
@@ -429,6 +432,9 @@ func _apply_snapshot(body: Dictionary, message_tick: int) -> void:
 		villager.health = _word(entry, "health")
 		villager.punished = int(entry.get("punished", 0))
 		villager.is_inside = entry.get("inside", false)
+		villager.beside = entry.get("beside", {})
+		villager.mourns = entry.get("mourns", false)
+		villager.feels = _word(entry, "feels")
 		villager.needs = entry["needs"]
 	for id: String in villagers.keys():
 		if id not in present:

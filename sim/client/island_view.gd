@@ -365,6 +365,12 @@ func heal(id: String) -> void:
 		_god_looks.bless(shape, box_of(shape))
 
 
+## He did something there, and those who feel a lot about him show it.
+func react_to(spot: Vector3) -> void:
+	if spot.is_finite() and not _model.is_fast():
+		_crowd.react_to(spot)
+
+
 ## The god has just used a power over the sky: the weather that comes now is his.
 func expect_his_weather() -> void:
 	_daylight.expect_his_weather()
