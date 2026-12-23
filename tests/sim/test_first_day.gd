@@ -38,7 +38,8 @@ func test_the_story_begins_with_the_shipwreck() -> void:
 
 func test_they_begin_to_build_on_the_first_day() -> void:
 	_world.step()
-	assert_gt(Construction.sites(_world).size(), 0, "right away, and not tomorrow")
+	var kinds := Construction.sites(_world).map(func(site: Place) -> String: return site.building)
+	assert_eq(kinds, ["waterhole", "house"], "right away, and not tomorrow")
 	var is_building := false
 	for i in 14 * 60:
 		_world.step()
