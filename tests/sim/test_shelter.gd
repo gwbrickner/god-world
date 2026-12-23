@@ -127,6 +127,21 @@ func test_a_home_comes_before_a_third_field() -> void:
 	assert_eq(VillageNeeds._short_of_food("field", _world), "")
 
 
+func test_a_workshop_waits_until_everybody_has_a_home() -> void:
+	_build("storehouse")
+	_build("field")
+	_build("field")
+	var wants := func() -> Array:
+		return VillageNeeds.find(Construction.known(_world), _world).map(
+			func(need: Dictionary) -> String: return need["building"]
+		)
+	assert_eq(wants.call(), ["house"])
+	for i in 3:
+		_build("house")
+	_hour()
+	assert_has(wants.call(), "workshop")
+
+
 func test_a_waterhole_once_and_only_after_a_shipwreck() -> void:
 	assert_true(_world.water.wants_waterhole(_world))
 	assert_eq(_world.water.source_for(Vector2.ZERO, _world).id, "fishing_spot", "the spring")
