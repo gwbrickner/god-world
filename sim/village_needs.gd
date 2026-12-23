@@ -26,6 +26,9 @@ const KINDS := ["food", "houses", "spoiling", "far_store", "tools"]
 ## one for so many villagers. Measured in villages that grew by themselves (#351).
 const VILLAGERS_PER_FIELD := 1.1
 
+## These wait until everybody has a home.
+const LATER := ["spoiling", "tools"]
+
 ## While somebody still sleeps in the wreck, the wood is for houses after so many fields.
 const FIELDS_BEFORE_HOMES := 2
 const ALL_IN_THE_WRECK := "Everything they have lies in the wreck on the beach"
@@ -63,9 +66,10 @@ static func find(offered: Array, world: RefCounted) -> Array:
 		for recipe: String in becomes.get("recipes", []):
 			by_rank[4].append(_need(id, _nothing_made(id, recipe, world), _main_store(world)))
 	var found := []
+	var can_wait := LATER if _has_people_in_the_wreck(world) else []
 	for rank in by_rank.size():
 		for need: Dictionary in by_rank[rank]:
-			if not need["line"].is_empty():
+			if not need["line"].is_empty() and KINDS[rank] not in can_wait:
 				found.append(need.merged({"kind": KINDS[rank]}))
 	return found
 

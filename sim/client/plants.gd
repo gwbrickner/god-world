@@ -82,6 +82,9 @@ const LOW_THINGS: Array[String] = ["grass_02", "grass_03", "moss", "moss_02", "l
 const LOW_FADES_AT := 52.0
 ## Nothing grows closer to a stream than this. The artist's reeds do.
 const FROM_STREAM := 0.6
+## Their simpler versions come this much sooner than the engine would take them: there are
+## 18,000 of these, and most stand far away.
+const LOW_DETAIL := 0.5
 ## Never closer to the water's level than this.
 ## The picture of the flower drifts, in pixels to a side.
 const BLOOM_WIDE := 128
@@ -142,9 +145,9 @@ func _init(hills: Hills) -> void:
 
 
 ## The grass is thick only around the camera.
-func follow(camera: Vector3) -> void:
+func follow(camera: Camera3D) -> void:
 	for carpet in _carpets:
-		carpet.follow(camera, _hills.height_at(camera.x, camera.z))
+		carpet.follow(camera, _hills.height_at(camera.position.x, camera.position.z))
 		carpet.visible = carpet.visible and not _taken.is_empty()
 
 
@@ -690,6 +693,7 @@ func _draw_square(square: Vector2i, plants: Array) -> void:
 		elif kind in LOW_THINGS:
 			drawn.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			drawn.visibility_range_end = LOW_FADES_AT
+			drawn.lod_bias = LOW_DETAIL
 		drawn.set_instance_shader_parameter("lit", 0.0)
 		drawn.set_instance_shader_parameter("follows_land", 1.0)
 		drawn.extra_cull_margin = LAND_MOVES

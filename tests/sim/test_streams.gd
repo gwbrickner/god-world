@@ -129,3 +129,21 @@ func test_nobody_builds_in_it() -> void:
 	_world.terraform.set_stream(cells, true, _world)
 	assert_false(Construction._fits(at, 3.0, _world))
 	assert_string_contains(_use("plant_forest", {"x": 20.0, "z": -30.0})["text"], "no room")
+
+
+func test_the_app_hears_which_water_is_a_stream() -> void:
+	assert_does_not_have(_world.ground.describe(), "streams")
+	var known := _world.ground.copy()
+	assert_true(_use("carve_stream")["done"])
+	assert_eq(_world.ground.describe()["streams"], _stream())
+	var changed: Array = _world.ground.changes_since(known)
+	assert_eq(_world.ground.describe_changes(changed)["streams"], _stream())
+	_world.ground.keep_for(known, changed)
+	assert_eq(_world.ground.changes_since(known), [])
+	var flooded: int = Ground.cell_of(Vector2(20, -30))
+	_world.ground.is_water[flooded] = 1
+	known.is_water[flooded] = 1
+	_world.ground.is_stream[flooded] = 1
+	changed = _world.ground.changes_since(known)
+	assert_eq(changed.size(), 1, "a flooded cell that becomes a stream is news too")
+	assert_eq(_world.ground.describe_changes(changed)["streams"], [flooded])

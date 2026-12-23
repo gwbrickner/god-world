@@ -473,7 +473,7 @@ func _send_ground(client: Client, world: RefCounted) -> void:
 	var changed: Array = world.ground.changes_since(client.ground)
 	if not changed.is_empty():
 		world.ground.keep_for(client.ground, changed)
-		send(client, "ground", {"changed": changed})
+		send(client, "ground", world.ground.describe_changes(changed))
 
 
 ## Once everything they need, and after that what's new.

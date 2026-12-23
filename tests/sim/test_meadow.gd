@@ -2,6 +2,7 @@ extends GutTest
 ## The thick grass around the camera, clothes for the weather, and the setting for weaker
 ## graphics cards (#453).
 
+const Carpet := preload("res://client/carpet.gd")
 const Graphics := preload("res://client/graphics.gd")
 const IslandView := preload("res://client/island_view.gd")
 const Person := preload("res://client/person.gd")
@@ -53,8 +54,11 @@ func test_the_carpet_follows_the_camera_and_stays_away_from_buildings() -> void:
 	_view._process(0.1)
 	var carpet := _view._plants._carpets[0]
 	assert_true(carpet.visible)
-	var middle: Vector2 = _paint().get_shader_parameter("middle")
-	assert_lt((middle * carpet.HIGH["spacing"]).distance_to(Vector2(20.0, -7.0)), 0.5)
+	var here := Vector2i((Vector2(20.0, -7.0) / carpet.HIGH["spacing"]).floor())
+	assert_true(carpet.cells.has_point(here), "it's around the camera")
+	assert_eq(_paint().get_shader_parameter("first"), carpet.cells.position)
+	assert_eq(_paint().get_shader_parameter("in_a_row"), carpet.cells.size.x)
+	assert_eq(carpet.multimesh.visible_instance_count, carpet.cells.get_area())
 	var taken: Image = (_paint().get_shader_parameter("taken_map") as Texture2D).get_image()
 	if taken != null and not taken.is_empty():
 		var wide: float = _paint().get_shader_parameter("taken_area")
@@ -64,6 +68,34 @@ func test_the_carpet_follows_the_camera_and_stays_away_from_buildings() -> void:
 	_view._camera.position.y = 60.0
 	_view._process(0.1)
 	assert_false(carpet.visible, "nobody sees it from up there")
+
+
+func test_the_carpet_leaves_out_nothing_that_the_camera_sees() -> void:
+	const REACH := 20.0
+	var camera: Camera3D = add_child_autofree(Camera3D.new())
+	var random := RandomNumberGenerator.new()
+	random.seed = 11
+	var share := 0.0
+	var missing := 0
+	for i in 60:
+		camera.position = Vector3(random.randf_range(-40, 40), random.randf_range(1, 20), 5.0)
+		camera.rotation = Vector3(random.randf_range(-1.5, 0.3), random.randf_range(-PI, PI), 0.0)
+		var seen := Carpet.seen_by(camera, REACH)
+		share += seen.get_area() / pow(REACH * 2.0, 2.0) / 60.0
+		for k in 200:
+			var way := Vector2.from_angle(random.randf() * TAU) * random.randf() * REACH
+			var spot := Vector3(camera.position.x + way.x, 0.0, camera.position.z + way.y)
+			if camera.is_position_in_frustum(spot) and not seen.has_point(Vector2(spot.x, spot.z)):
+				missing += 1
+	assert_eq(missing, 0)
+	assert_lt(share, 0.8, "what's behind the camera isn't drawn")
+
+
+func test_looking_straight_down_shows_grass_all_around() -> void:
+	var camera: Camera3D = add_child_autofree(Camera3D.new())
+	camera.position = Vector3(3.0, 9.0, 4.0)
+	camera.rotation.x = -PI / 2.0
+	assert_eq(Carpet.seen_by(camera, 10.0), Rect2(-7.0, -6.0, 20.0, 20.0))
 
 
 func test_low_grass_closes_the_gaps_close_by() -> void:

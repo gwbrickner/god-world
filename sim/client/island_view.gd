@@ -166,7 +166,7 @@ func _process(delta: float) -> void:
 	_plant()
 	viewpoint.arrive()
 	_camera.stay_inside()
-	_plants.follow(_camera.position)
+	_plants.follow(_camera)
 	fit_shadows(_daylight.sun(), _camera.position.y)
 	_crowd.draw(delta, _camera, place_shapes.merged(project_shapes), _model.graves)
 	_alive.puddles = _daylight.puddles
