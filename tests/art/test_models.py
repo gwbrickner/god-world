@@ -148,6 +148,15 @@ def test_meadow_keeps_its_colours(name):
     assert not used & {"leaves", "second_leaf", "lamplight"}
 
 
+@pytest.mark.parametrize("name", ["reed_bed", "reeds", "reeds_02"])
+def test_reeds_follow_the_seasons(name):
+    """They have a paint of their own. "green" stays the same all year, and stood bright in the snow."""
+    order = json.loads(PALETTE.read_text(encoding="utf-8"))["order"]
+    used = {order[int(column) // 6] for column in Model(MODELS / f"{name}.glb").columns()}
+    assert "reed" in used
+    assert "green" not in used
+
+
 @pytest.mark.parametrize("name", ["tree", "old_oak", "bush", "nut_trees", "berry_bushes"])
 def test_a_crown_has_painted_leaves(name):
     """Every leaf of a crown is on the surface whose shader paints small leaves and blossoms on it."""

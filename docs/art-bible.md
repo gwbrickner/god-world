@@ -58,11 +58,12 @@ These four are the look test's (#323) and may still move a little.
 | Far hills | `#D3E3A6` | `#BBD88C` | `#D8C386` | `#B9D1E1` |
 | Near hills | `#AFD07A` | `#93C160` | `#DDB34C` | `#D6E5EE` |
 | Grass | `#93C15C` | `#6FAE4B` | `#99AB50` | `#F1F6F9` |
+| Reeds | `#A3B763` | `#4F9145` | `#C9A350` | `#CDB681` |
 | Leaves | `#64A54B` | `#3F7F3C` | `#DB642C` | `#3E6B55` |
 | Second leaf | `#F59DA8` (blossom) | `#4F9145` | `#B9362C` | bare branches |
 
 - Seasons blend into each other over a day or two. They never snap.
-- Only trees, bushes and ferns turn orange. Grass gets paler and straw-coloured, and so do the leaves of flowers.
+- Only trees, bushes and ferns turn orange. Grass gets paler and straw-coloured, and so do the leaves of flowers. Reeds turn golden, and stand as pale straw all winter.
 - Crowns show small leaves up close, and in spring five-petalled blossoms between them (`foliage.gdshaderinc`). No clump of a crown is one flat colour when somebody stands beside it. From afar it may be: then it has the colour that leaves and blossoms make together.
 - Bare ground has bays and tongues and a worn rim, with grass growing into it. Nothing lies on the meadow like a tile, also not from high up.
 - Spring has blossom and small flowers, autumn has falling leaves, and winter has snow on the ground, roofs and evergreens.

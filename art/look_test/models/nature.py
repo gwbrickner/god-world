@@ -487,7 +487,7 @@ CLUMPS = [
     *((k, 0.38 + 0.05 * (k % 3)) for k in range(1, 5)),
     *((k, 0.80 + 0.07 * (k % 3)) for k in range(5, 15)),
 ]
-STUBBLE = ["path", "near_hills", "path-light", "timber-light"]
+STUBBLE = ["path", "reed-straw", "path-light", "timber-light"]
 
 
 def reed_bed(folder: str) -> None:
@@ -532,7 +532,7 @@ def reed_bed(folder: str) -> None:
             way = draw.uniform(0, math.tau)
             out = Vector((math.cos(way), math.sin(way), 0))
             line = [spot, spot + out * 0.04 + Vector((0, 0, 0.20)), spot + out * 0.15 + Vector((0, 0, 0.36))]
-            place.add(kit.tube(line, [0.012, 0.018, 0.003], 3), "green-light", tone=0.8, lods=(0, 1))
+            place.add(kit.tube(line, [0.012, 0.018, 0.003], 3), "reed-light", tone=0.8, lods=(0, 1))
     for i in range(7):
         # Stalks that nobody picked up lie on the water.
         at = put(draw.uniform(-1.7, 1.7), draw.uniform(-1.3, 1.5), 0.034, draw.uniform(0, 360))
@@ -553,7 +553,7 @@ def reed_bed(folder: str) -> None:
         leaf, turn = bmesh.new(), draw.uniform(0, math.tau)
         rim = [Vector((math.cos(turn + 0.25 + a * 0.578), math.sin(turn + 0.25 + a * 0.578), 0)) for a in range(11)]
         leaf.faces.new([leaf.verts.new(at), *[leaf.verts.new(at + way * wide) for way in rim]])
-        place.add(leaf, "green" if i % 3 else "near_hills", tone=0.6, lods=(0, 1))
+        place.add(leaf, "reed" if i % 3 else "reed-light", tone=0.6, lods=(0, 1))
         if i % 4 == 0:
             for k in range(7):
                 way = Vector((math.cos(k * 0.9), math.sin(k * 0.9), 0))
@@ -576,11 +576,11 @@ def reed_bed(folder: str) -> None:
             high = tall * own.uniform(0.7, 1.0)
             line = [spot + way * 0.04, spot + way * 0.10 + lean * 0.5 + Vector((0, 0, high * 0.6))]
             line.append(spot + way * own.uniform(0.18, 0.36) + lean + Vector((0, 0, high)))
-            paint = own.choice(["near_hills", "green", "green-light"])
+            paint = own.choice(["reed-straw", "reed", "reed-light"])
             place.add(kit.tube(line, [0.022, 0.026, 0.003], 3), paint, tone=own.uniform(0.3, 0.8), lods=(0,))
         if i % 2 == 0:
             top = spot + lean * 1.1 + Vector((0, 0, tall + 0.12))
-            place.add(kit.tube([spot, top], [0.012, 0.008], 3), "near_hills", lods=(0,))
+            place.add(kit.tube([spot, top], [0.012, 0.008], 3), "reed-light", lods=(0,))
             # As thick as a thumb, round at both ends, with what's left of its flower on top.
             thick = own.uniform(0.030, 0.040)
             line = [(0.012, -0.31), (thick * 0.8, -0.295), (thick, -0.25), (thick, -0.09), (thick * 0.7, -0.05)]
@@ -589,7 +589,7 @@ def reed_bed(folder: str) -> None:
             far = kit.turned([(0.02, -0.30), (0.042, -0.24), (0.036, -0.05)], 4)
             place.add(far, "hair_3-light", Matrix.Translation(top), lods=(1,))
         far = kit.turned([(0.05, 0.0), (0.17, tall * 0.62), (0.03, tall)], 4)
-        place.add(far, "green" if i % 2 else "near_hills", Matrix.Translation(spot + lean * 0.5), lods=(1, 2))
+        place.add(far, "reed" if i % 2 else "reed-straw", Matrix.Translation(spot + lean * 0.5), lods=(1, 2))
 
     left_over(place, count, reeds)
     place.spot("work", (0.0, -2.55, 0.0), 180)
