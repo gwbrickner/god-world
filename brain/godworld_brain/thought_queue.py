@@ -98,8 +98,10 @@ class ThoughtQueue:
         rank = PRIORITY.index(AS_IMPORTANT_AS.get(kind, kind))
         self._waiting.append(_Job(rank, next(self._numbers), think, drop, kind))
         self._has_work.set()
-        others = [job for job in self._waiting if job.kind != chat.KIND]
-        if len(others) > self._limit and not self._is_held():
+        while not self._is_held():  # after a long talk with the god there can be a lot too many
+            others = [job for job in self._waiting if job.kind != chat.KIND]
+            if len(others) <= self._limit:
+                break
             least = min(others, key=lambda job: (-job.rank, job.number))
             self._waiting.remove(least)
             self.stats.add("dropped", kind=least.kind)
