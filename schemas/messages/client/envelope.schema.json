@@ -42,7 +42,10 @@
         "chat",
         "chat_state",
         "letters",
-        "letter_answer"
+        "letter_answer",
+        "wilds",
+        "build_here",
+        "build_result"
       ]
     },
     "id": {

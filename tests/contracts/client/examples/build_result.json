@@ -1,0 +1,11 @@
+{
+  "v": 1,
+  "type": "build_result",
+  "id": "sim-000303",
+  "tick": 18300,
+  "body": {
+    "re": "pc-000044",
+    "done": true,
+    "text": "They'll put up a quarry crane at the quarry."
+  }
+}

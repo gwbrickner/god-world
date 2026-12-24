@@ -176,6 +176,7 @@ func test_no_more_goes_up_than_there_is_material_for() -> void:
 	for place: Place in _world.entities_of("place"):
 		if place.resource.get("item") == "wood":
 			place.resource = {}
+	_world.wilds.clear(Vector2.ZERO, 120.0)  # no wood on the plot either
 	var site := _build("storehouse")
 	for i in 3 * DAY:
 		_world.step()

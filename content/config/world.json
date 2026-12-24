@@ -1,6 +1,6 @@
 {
   "id": "world",
-  "island_radius": 60,
+  "island_radius": 120,
   "walk_speed": 15,
   "talk_radius": 3,
   "talk_minutes": 20,
@@ -795,5 +795,13 @@
     },
     "grand_from": 2.5,
     "decay_days": 120
+  },
+  "wilds": {
+    "on": true,
+    "forest": {
+      "distance": 70,
+      "radius": 42
+    },
+    "rain_days": 3
   }
 }

@@ -46,13 +46,14 @@ static func step(
 			return false
 	if is_interrupted:
 		return false
-	if here != spot and _has_room(villager, item, world):
-		if is_time_up or not spot.has_some():
-			return false
+	var is_at_it: bool = here == spot and world.wilds.harvest.is_at(villager, spot, world)
+	if not is_at_it and _has_room(villager, item, world):
+		if is_time_up or not spot.has_some():  # the bush was empty just then, say (#727)
+			return not villager.carrying.is_empty() and _go_to_store(villager, task, world)
 		world.carts.take(villager, spot, world)
 		return _go(villager, task, spot, world)
 
-	if here == spot:
+	if is_at_it:
 		var pace: float = 1.0 if world.routine == null else world.routine.work_pace(villager, world)
 		work_a_minute(villager, task, spot, pace, world)
 	if is_time_up or not spot.has_some() or not _has_room(villager, item, world):
@@ -66,6 +67,9 @@ static func step(
 static func work_a_minute(
 	villager: Villager, task: Dictionary, spot: Place, pace: float, world: RefCounted
 ) -> void:
+	if not spot.wild.is_empty():
+		_harvest_a_minute(villager, task, spot, pace, world)
+		return
 	if world.tick >= task.get("work_until", world.tick + 1):
 		task.erase("work_until")
 		if spot.take_one():
@@ -75,6 +79,32 @@ static func work_a_minute(
 	if "work_until" not in task:
 		var speed: float = pace * world.tools.speed_of(villager)
 		task["work_until"] = world.tick + ceili(spot.resource["minutes_per_unit"] / speed)
+
+
+## At a single thing (#727). A tree has to fall before anybody carries off its logs, and what's
+## chopped stays chopped, whoever goes on with it.
+static func _harvest_a_minute(
+	villager: Villager, task: Dictionary, spot: Place, pace: float, world: RefCounted
+) -> void:
+	if not world.wilds.harvest.is_at(villager, spot, world):
+		return
+	var kind: Dictionary = world.wilds.kind_of(villager.thing)
+	var speed: float = pace * world.tools.speed_of(villager)
+	var minutes: float = kind["minutes_per_unit"]
+	if world.wilds.is_tree(villager.thing):
+		world.tools.wear(villager, speed / minutes, world)
+		if world.wilds.chop(villager.thing, speed):
+			villager.thing = world.wilds.fell(villager.thing, villager.id, world)
+		task.erase("work_until")
+		return
+	if world.tick >= task.get("work_until", world.tick + 1):
+		task.erase("work_until")
+		if world.wilds.take(villager.thing, 1, villager.id) > 0:
+			spot.take_one()
+			world.stores.make(villager, kind["item"], 1, kind.get("food_source", ""))
+			world.tools.wear(villager, 1.0, world)
+	if "work_until" not in task:
+		task["work_until"] = world.tick + ceili(minutes / speed)
 
 
 ## Something else in their hands has to go to a store first.

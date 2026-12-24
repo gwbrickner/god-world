@@ -21,11 +21,37 @@ const FADES_AT := 70.0
 ## After a change, squares are looked at for so long in one frame, in milliseconds, and at least
 ## one of them. All of them at once would be seen.
 const LOOKS_FOR := 3.0
-## The map of where nothing grows, in cells to a side and metres for each.
-const WIDE := 256
+## The map of where nothing grows: metres for each cell, and how much of the sea it has all around.
 const CELL := 0.5
+const SEA_AROUND := 4.0
+## Low ground is looked for in blocks of so many cells. Only where the water's edge or a stream may
+## run through one, this close in metres, is it looked at cell by cell.
+const BLOCK := 4
+const SURELY := 0.3
+const SURELY_OFF := 1.5
 
-## How many of each there could be. Open land is calm, and the edges of the island are fuller.
+## Up to so far from the middle everything grows as it did when the island ended there (#728), so
+## his meadow stays the way he knows it.
+const KNOWN := 60.0
+## The ring outside of it has so much of each kind for the same room. The forest and the wild things
+## fill it too.
+const OUTSIDE := {
+	"clumps": 0.35,
+	"big_clumps": 0.5,
+	"drifts": 0.5,
+	"flowers": 0.35,
+	"flower_drifts": 0.55,
+	"yarrow": 0.5,
+	"pebbles": 0.5,
+	"clover": 0.35,
+	"bushes": 0.6,
+	"rocks": 0.8,
+}
+## What's small and stands out there isn't drawn from farther than this.
+const OUTSIDE_FADES_AT := 105.0
+const SEEN_FAR: Array[String] = ["bush", "rock", "rock_02"]
+
+## How many of each there could be on what he knows. Open land is calm, and the edges are fuller.
 const CLUMPS := 900
 ## The artist's bigger clumps, in groups of up to so many.
 const BIG_CLUMPS := {"grass_02": 15000, "grass_03": 4500}
@@ -37,7 +63,9 @@ const FLOWER_DRIFTS := 27
 const IN_A_DRIFT := Vector2i(9, 26)
 const YARROW := 150
 const PEBBLES := 130
+## Along the shore, on an island as big as that.
 const SHORE_CLUMPS := 220
+const SHORE_WIDE := 8.4
 const CLOVER := 90
 const BUSHES := 46
 const ROCKS := 30
@@ -85,11 +113,11 @@ const FROM_STREAM := 0.6
 ## Their simpler versions come this much sooner than the engine would take them: there are
 ## 18,000 of these, and most stand far away.
 const LOW_DETAIL := 0.5
-## Never closer to the water's level than this.
-## The picture of the flower drifts, in pixels to a side.
-const BLOOM_WIDE := 128
+## The picture of the flower drifts, in metres for each pixel.
+const BLOOM_CELL := 1.0
 ## Plants go along with the land in the shader, so far from where the engine has them.
 const LAND_MOVES := 8.0
+## Never closer to the water's level than this.
 const ABOVE_SEA := 0.35
 const SHORE_FROM := 0.65
 
@@ -117,6 +145,7 @@ var _radius := 0.0
 var _all: Dictionary[Vector2i, Array] = {}  # square -> the plants that could be there
 var _trees: Array[Plant] = []
 var _beside: Dictionary[String, Array] = {}  # place id -> the plants along its walls
+var _wide := 0  # cells to a side of the maps
 var _taken := PackedByteArray()
 var _blocked := PackedByteArray()  # the same without the walls: grass comes right up to them
 var _to_do := {}  # squares where something is different, for the next frames
@@ -187,6 +216,10 @@ func start(library: ModelLibrary, world: String, radius: float) -> void:
 	_library = library
 	_seed = world
 	_radius = radius
+	_wide = ceili((radius + SEA_AROUND) * 2.0 / CELL)
+	_low.clear()
+	_blocked.clear()
+	_taken.clear()
 	_meshes.clear()
 	_beside.clear()
 	_all.clear()
@@ -198,7 +231,8 @@ func start(library: ModelLibrary, world: String, radius: float) -> void:
 	_news = []
 	for carpet in _carpets:
 		carpet.use_library(library)
-	_bloom = Image.create_empty(BLOOM_WIDE, BLOOM_WIDE, false, Image.FORMAT_RGBA8)
+	var pixels := ceili(_across() / BLOOM_CELL)
+	_bloom = Image.create_empty(pixels, pixels, false, Image.FORMAT_RGBA8)
 	if not _look.is_empty():
 		show_season(_look)  # the carpets have new paint
 	if library.people() != null:  # the models are there
@@ -220,7 +254,7 @@ func grow(walls: Dictionary, busy: Array[Rect2], fences := {}, woods := {}) -> v
 
 ## Only the squares around what's different are looked at again.
 func _hear_news() -> void:
-	_library.materials().mark_flowers(ImageTexture.create_from_image(_bloom), WIDE * CELL)
+	_library.materials().mark_flowers(ImageTexture.create_from_image(_bloom), _across())
 	var walls: Dictionary = _news[0]
 	var busy: Array[Rect2] = _news[1]
 	var fences: Dictionary = _news[2]
@@ -367,8 +401,21 @@ static func _shares(look: Dictionary) -> Dictionary:
 func _think_of_plants() -> void:
 	var random := RandomNumberGenerator.new()
 	random.seed = ("plants" + _seed).hash()
+	var known := minf(_radius, KNOWN)
+	_plant_trees(known, random)
+	_plant_meadow(0.0, known, random)
+	if _radius > KNOWN:
+		random.seed = ("farther out" + _seed).hash()
+		_plant_meadow(KNOWN, _radius, random)
+	# Mixed, so that a season can show only some of them and leave no bare spots.
+	for square: Vector2i in _all:
+		_mix(_all[square], random)
+
+
+func _plant_trees(radius: float, random: RandomNumberGenerator) -> void:
 	for i in TREES:
-		var tree := _plant("tree", _somewhere(random, TREES_FROM), 0.9, 1.15, random)
+		var at := _somewhere(random, TREES_FROM * radius, radius)
+		var tree := _plant("tree", at, 0.9, 1.15, random)
 		tree.kind = TREE_FILES[random.randi() % TREE_FILES.size()]
 		tree.room = TREE_ROOM
 		var is_free := _trees.all(
@@ -384,47 +431,64 @@ func _think_of_plants() -> void:
 				_add(_plant("grass", tree.at + off, 0.5, 1.05, random))
 			for plant in _under_tree(tree.at, random):
 				_add(plant)
-	for i in CLUMPS:
-		_clump("grass", _somewhere(random), random.randi_range(7, 15), 0.42, random)
-	for i in DRIFTS:
-		var middle := _somewhere(random, 0.22)
+
+
+## Everything but trees, from so far to so far from the middle: the whole of the island that he
+## knows, or a ring around it.
+func _plant_meadow(near: float, far: float, random: RandomNumberGenerator) -> void:
+	var is_ring := near > 0.0
+	var room := (far * far - near * near) / (KNOWN * KNOWN) if is_ring else 1.0
+	var many := func(kind: String, number: int) -> int:
+		return roundi(number * room * OUTSIDE[kind]) if is_ring else number
+	# How much of it is left out in the middle. The ring has no calm part of its own.
+	var somewhere := func(from := 0.0) -> Vector2:
+		return _somewhere(random, near if is_ring else from * far, far)
+	for i: int in many.call("clumps", CLUMPS):
+		_clump("grass", somewhere.call(), random.randi_range(7, 15), 0.42, random)
+	for i: int in many.call("drifts", DRIFTS):
+		var middle: Vector2 = somewhere.call(0.22)
 		var way := Vector2.from_angle(random.randf() * TAU)
 		_grass_spots.append(middle)
 		for n in random.randi_range(18, 40):
 			var off := way * random.randfn(0.0, 1.7) + way.orthogonal() * random.randfn(0.0, 0.55)
 			_add(_plant("tall_grass", middle + off, 0.7, 1.3, random))
-	for i in FLOWERS:
+	for i: int in many.call("flowers", FLOWERS):
 		var kind := FLOWER_KINDS[random.randi() % FLOWER_KINDS.size()]
-		_clump(kind, _somewhere(random), random.randi_range(7, 18), 0.6, random)
+		_clump(kind, somewhere.call(), random.randi_range(7, 18), 0.6, random)
 	for kind: String in BIG_CLUMPS:
-		var left: int = BIG_CLUMPS[kind]
+		var left: int = many.call("big_clumps", BIG_CLUMPS[kind])
 		while left > 0:
 			var number := random.randi_range(1, BIG_CLUMP)
-			_clump(kind, _somewhere(random), number, 0.55, random)
+			_clump(kind, somewhere.call(), number, 0.55, random)
 			left -= number
 	for kind in FLOWER_GROUPS:
-		for i in FLOWER_DRIFTS:
-			_flower_drift(kind, _somewhere(random, 0.2), random)
-	for i in YARROW:
-		_add(_plant("yarrow", _somewhere(random, 0.6), 0.8, 1.3, random))
-	for i in SHORE_CLUMPS:
-		var kind := "tall_grass" if i % 3 else "dune_grass"
-		_clump(kind, _somewhere(random, 0.86), random.randi_range(5, 12), 0.5, random)
-	for i in PEBBLES:
-		_add(_plant("pebbles", _somewhere(random), 0.6, 1.3, random))
-	for i in CLOVER:
-		_add(_plant("clover", _somewhere(random), 0.8, 1.6, random))
-	for i in BUSHES:
-		var bush := _plant("bush", _somewhere(random, 0.35), 0.8, 1.8, random)
+		for i: int in many.call("flower_drifts", FLOWER_DRIFTS):
+			_flower_drift(kind, somewhere.call(0.2), random)
+	for i: int in many.call("yarrow", YARROW):
+		_add(_plant("yarrow", somewhere.call(0.6), 0.8, 1.3, random))
+	_plant_shore(far, random)
+	for i: int in many.call("pebbles", PEBBLES):
+		_add(_plant("pebbles", somewhere.call(), 0.6, 1.3, random))
+	for i: int in many.call("clover", CLOVER):
+		_add(_plant("clover", somewhere.call(), 0.8, 1.6, random))
+	for i: int in many.call("bushes", BUSHES):
+		var bush := _plant("bush", somewhere.call(0.35), 0.8, 1.8, random)
 		bush.room = 1.2
 		_add(bush)
-	for i in ROCKS:
-		var rock := _plant(ROCK_KINDS[i % 2], _somewhere(random, 0.4), 0.7, 1.6, random)
+	for i: int in many.call("rocks", ROCKS):
+		var rock := _plant(ROCK_KINDS[i % 2], somewhere.call(0.4), 0.7, 1.6, random)
 		rock.room = 0.8
 		_add(rock)
-	# Mixed, so that a season can show only some of them and leave no bare spots.
-	for square: Vector2i in _all:
-		_mix(_all[square], random)
+
+
+## High grass and dune grass. Where the shore was once it's thought of too, or everything after it
+## would grow elsewhere, but it isn't there any more.
+func _plant_shore(radius: float, random: RandomNumberGenerator) -> void:
+	for i in roundi(SHORE_CLUMPS * radius / KNOWN) if radius > KNOWN else SHORE_CLUMPS:
+		var kind := "tall_grass" if i % 3 else "dune_grass"
+		var middle := _somewhere(random, radius * (1.0 - SHORE_WIDE / maxf(radius, KNOWN)), radius)
+		var number := random.randi_range(5, 12)
+		_clump(kind, middle, number, 0.5, random, radius == _radius)
 
 
 ## Grass along a wall, and high grass with flowers along a fence.
@@ -489,18 +553,26 @@ func _under_trees(id: String, trees: Array) -> Array:
 	return found
 
 
-## Somewhere on the island. `from` is how much of it is left out in the middle.
-func _somewhere(random: RandomNumberGenerator, from := 0.0) -> Vector2:
-	var out := sqrt(lerpf(from * from, 1.0, random.randf())) * _radius
+## Somewhere between so far and so far from the middle.
+static func _somewhere(random: RandomNumberGenerator, near: float, far: float) -> Vector2:
+	var from := near / far
+	var out := sqrt(lerpf(from * from, 1.0, random.randf())) * far
 	return Vector2.from_angle(random.randf() * TAU) * out
 
 
 func _clump(
-	kind: String, middle: Vector2, number: int, spread: float, random: RandomNumberGenerator
+	kind: String,
+	middle: Vector2,
+	number: int,
+	spread: float,
+	random: RandomNumberGenerator,
+	is_there := true
 ) -> void:
 	for i in number:
 		var off := Vector2(random.randfn(0.0, spread), random.randfn(0.0, spread))
-		_add(_plant(kind, middle + off, 0.6, 1.35, random))
+		var plant := _plant(kind, middle + off, 0.6, 1.35, random)
+		if is_there:
+			_add(plant)
 
 
 ## Many groups of flowers in a long bow.
@@ -523,8 +595,9 @@ func _paint_bloom(at: Vector2, kind: String) -> void:
 
 
 func _paint_dab(at: Vector2, kind: String) -> void:
-	var pixel := Vector2i(((at / (WIDE * CELL) + Vector2(0.5, 0.5)) * BLOOM_WIDE).floor())
-	if not Rect2i(0, 0, BLOOM_WIDE, BLOOM_WIDE).has_point(pixel):
+	var pixels := _bloom.get_width()
+	var pixel := Vector2i(((at / _across() + Vector2(0.5, 0.5)) * pixels).floor())
+	if not Rect2i(0, 0, pixels, pixels).has_point(pixel):
 		return
 	var before := _bloom.get_pixelv(pixel)
 	var color := _library.materials().palette.color(BLOOMS[kind])
@@ -595,28 +668,61 @@ func _mark_taken(walls: Dictionary, busy: Array[Rect2]) -> Dictionary:
 	for area: Rect2 in walls.values():
 		_mark(_taken, area)
 	for carpet in _carpets:
-		carpet.set_land(_taken, WIDE * CELL)
+		carpet.set_land(_taken, _across())
 	return squares
 
 
-static func _mark(map: PackedByteArray, area: Rect2) -> void:
+func _mark(map: PackedByteArray, area: Rect2) -> void:
 	var low := _cell_of(area.position + Vector2(CELL, CELL) / 2.0)
 	var high := _cell_of(area.end - Vector2(CELL, CELL) / 2.0)
-	for row in range(maxi(low.y, 0), mini(high.y + 1, WIDE)):
-		for column in range(maxi(low.x, 0), mini(high.x + 1, WIDE)):
-			map[row * WIDE + column] = 1
+	for row in range(maxi(low.y, 0), mini(high.y + 1, _wide)):
+		for column in range(maxi(low.x, 0), mini(high.x + 1, _wide)):
+			map[row * _wide + column] = 1
 
 
 func _find_low_ground() -> void:
-	_low.resize(WIDE * WIDE)
+	_low.resize(_wide * _wide)
 	_low.fill(0)
-	for i in _low.size():
-		var at := (Vector2(i % WIDE, i / WIDE) + Vector2(0.5, 0.5)) * CELL - _half()
-		var out := at.length()
-		if out > _radius * SHORE_FROM:  # only bays and the beach are low
-			_low[i] = int(_is_low(at))
-		else:
-			_low[i] = int(_hills.off_stream(at) < FROM_STREAM)
+	var blocks := ceili(_wide / float(BLOCK))
+	var corners := PackedFloat32Array()  # how high each block's corners are over what's low
+	corners.resize((blocks + 1) * (blocks + 1))
+	for i in corners.size():
+		var at := Vector2(i % (blocks + 1), i / (blocks + 1)) * BLOCK * CELL - _half()
+		corners[i] = _over_low(at)
+	for row in blocks:
+		for column in blocks:
+			var first := row * (blocks + 1) + column
+			var below := first + blocks + 1
+			var least := minf(
+				minf(corners[first], corners[first + 1]), minf(corners[below], corners[below + 1])
+			)
+			var most := maxf(
+				maxf(corners[first], corners[first + 1]), maxf(corners[below], corners[below + 1])
+			)
+			var middle := (Vector2(column, row) + Vector2(0.5, 0.5)) * BLOCK * CELL - _half()
+			var is_dry := _hills.off_stream(middle) > FROM_STREAM + SURELY_OFF
+			if least < SURELY or not is_dry:
+				_look_at_block(column * BLOCK, row * BLOCK, most < -SURELY)
+
+
+## `is_sea` when all of it is low.
+func _look_at_block(column: int, row: int, is_sea: bool) -> void:
+	for y in range(row, mini(row + BLOCK, _wide)):
+		for x in range(column, mini(column + BLOCK, _wide)):
+			var at := (Vector2(x, y) + Vector2(0.5, 0.5)) * CELL - _half()
+			_low[y * _wide + x] = int(
+				is_sea or _over_low(at) < 0.0 or _hills.off_stream(at) < FROM_STREAM
+			)
+
+
+## How high the land is over what's too low for plants. Only bays and the beach are low.
+func _over_low(at: Vector2) -> float:
+	var out := at.length()
+	if out > _radius:
+		return -INF
+	if out <= _radius * SHORE_FROM:
+		return INF
+	return _hills.height_at(at.x, at.y) - Hills.SEA_LEVEL - ABOVE_SEA
 
 
 func _is_low(at: Vector2) -> bool:
@@ -635,22 +741,27 @@ func look_for_water(area: Rect2) -> bool:
 	var squares := {}
 	var low := _cell_of(area.position)
 	var high := _cell_of(area.end)
-	for row in range(maxi(low.y, 0), mini(high.y + 1, WIDE)):
-		for column in range(maxi(low.x, 0), mini(high.x + 1, WIDE)):
+	for row in range(maxi(low.y, 0), mini(high.y + 1, _wide)):
+		for column in range(maxi(low.x, 0), mini(high.x + 1, _wide)):
 			var at := (Vector2(column, row) + Vector2(0.5, 0.5)) * CELL - _half()
 			var is_low := int(_is_low(at))
-			if _low[row * WIDE + column] != is_low:
-				_low[row * WIDE + column] = is_low
+			if _low[row * _wide + column] != is_low:
+				_low[row * _wide + column] = is_low
 				squares[_square_of(at)] = true
 	_to_do.merge(squares)
 	return not squares.is_empty()
 
 
-static func _half() -> Vector2:
-	return Vector2(WIDE, WIDE) * CELL / 2.0
+## How many metres the maps reach across.
+func _across() -> float:
+	return _wide * CELL
 
 
-static func _cell_of(at: Vector2) -> Vector2i:
+func _half() -> Vector2:
+	return Vector2.ONE * _across() / 2.0
+
+
+func _cell_of(at: Vector2) -> Vector2i:
 	return Vector2i(((at + _half()) / CELL).floor())
 
 
@@ -666,11 +777,11 @@ func _can_grow(plant: Plant) -> bool:
 	return true
 
 
-static func _is_marked(map: PackedByteArray, at: Vector2) -> bool:
+func _is_marked(map: PackedByteArray, at: Vector2) -> bool:
 	var cell := _cell_of(at)
-	if cell.x < 0 or cell.y < 0 or cell.x >= WIDE or cell.y >= WIDE:
+	if cell.x < 0 or cell.y < 0 or cell.x >= _wide or cell.y >= _wide:
 		return true
-	return map[cell.y * WIDE + cell.x] == 1
+	return map[cell.y * _wide + cell.x] == 1
 
 
 func _draw_square(square: Vector2i, plants: Array) -> void:
@@ -694,6 +805,9 @@ func _draw_square(square: Vector2i, plants: Array) -> void:
 			drawn.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			drawn.visibility_range_end = LOW_FADES_AT
 			drawn.lod_bias = LOW_DETAIL
+		elif kind not in SEEN_FAR and _is_outside(square):
+			drawn.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			drawn.visibility_range_end = OUTSIDE_FADES_AT
 		drawn.set_instance_shader_parameter("lit", 0.0)
 		drawn.set_instance_shader_parameter("follows_land", 1.0)
 		drawn.extra_cull_margin = LAND_MOVES
@@ -701,6 +815,12 @@ func _draw_square(square: Vector2i, plants: Array) -> void:
 		drawn.set_instance_shader_parameter("late", LATE.get(kind, 0.0))
 		add_child(drawn)
 		_drawn.get_or_add(square, []).append(drawn)
+
+
+## Whether it lies in the ring around what he knows.
+func _is_outside(square: Vector2i) -> bool:
+	var middle := (Vector2(square) + Vector2(0.5, 0.5)) * SQUARE
+	return _radius > KNOWN and middle.length() > KNOWN
 
 
 func _place_of(plant: Plant) -> Transform3D:

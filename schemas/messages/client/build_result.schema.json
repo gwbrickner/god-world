@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/gwbrickner/god-world/schemas/messages/client/build_result.schema.json",
+  "title": "build_result (sim -> client)",
+  "description": "#727: what became of a build_here, only to the client that sent it.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "re",
+    "done",
+    "text"
+  ],
+  "properties": {
+    "re": {
+      "$ref": "../common.schema.json#/$defs/id"
+    },
+    "done": {
+      "type": "boolean"
+    },
+    "text": {
+      "$ref": "../common.schema.json#/$defs/line",
+      "description": "what happens now, or why it can't be"
+    }
+  }
+}

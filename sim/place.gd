@@ -53,6 +53,10 @@ var spoil_factor := 1.0
 var grows := ""
 var crop := {}
 
+## This place is only a name for things that grow anywhere (#727): a group or a kind in
+## content/wilds/. What's `left` is counted from them, and it's where the nearest to the well is.
+var wild := ""
+
 ## In a store: item id -> the part of a unit that has spoiled so far, since only
 ## whole units go. See Stores.step().
 var spoiling: Dictionary[String, float] = {}
@@ -137,7 +141,8 @@ func setup(content: Dictionary) -> void:
 	d = content.get("d", 0.0)
 	project = content.get("project", {}).duplicate(true)
 	resource = content.get("resource", {}).duplicate()
-	_set_left(resource.get("amount", 0.0))
+	_set_left(resource.get("amount", content.get("left", 0.0)))
+	wild = content.get("wild", "")
 
 
 ## Below 840, which any number of models up to 8 divides, so that the remainder is that of the
@@ -182,7 +187,10 @@ static func nearest(places: Array, villager: Entity, world: RefCounted) -> Entit
 	var closest: Entity = null
 	var shortest := INF
 	for candidate: Entity in places:
-		var distance: float = villager.position.distance_to(candidate.position)
+		var at: Vector2 = candidate.position
+		if candidate.kind == "place" and not candidate.wild.is_empty():
+			at = world.wilds.harvest.nearest_spot(candidate.wild, villager.position, at, world)
+		var distance: float = villager.position.distance_to(at)
 		if distance < shortest:
 			closest = candidate
 			shortest = distance
@@ -196,16 +204,32 @@ func step(world: RefCounted) -> void:
 		_set_left(minf(left + grown, resource["amount"]))
 
 
+## From the things themselves, see wilds.gd: how much there is in all, and where the nearest is.
+func recount(units: int, at: Vector2) -> void:
+	_set_left(float(units))
+	position = at
+
+
+## An older world has it as a spot of its own (#727).
+func become_wild(content: Dictionary) -> void:
+	wild = content["wild"]
+	radius = PackedFloat32Array([content["radius"]])[0]
+	resource = content["resource"].duplicate()
+	is_overused = false
+
+
 ## Whether there's at least one more to gather.
 func has_some() -> bool:
-	return not resource.is_empty() and ("amount" not in resource or left >= 1.0)
+	if resource.is_empty():
+		return false
+	return wild.is_empty() and "amount" not in resource or left >= 1.0
 
 
 ## Someone gathered one. Returns false if there wasn't any.
 func take_one() -> bool:
 	if not has_some():
 		return false
-	if "amount" in resource:
+	if "amount" in resource or not wild.is_empty():
 		_set_left(left - 1.0)
 	return true
 
@@ -222,6 +246,7 @@ func save_state() -> Dictionary:
 		"food_from": food_from,
 		"resource": resource,
 		"left": left,
+		"wild": wild,
 		"is_overused": is_overused,
 		"rats": rats,
 		"lamp_until": lamp_until,
@@ -300,17 +325,6 @@ func load_state(state: Dictionary) -> void:
 ## As a 32-bit float, like `left`.
 func set_spoiling(item: String, value: float) -> void:
 	spoiling[item] = PackedFloat32Array([value])[0]
-
-
-## A planted tree is big enough now: there's room for so much more, it's there already, and more
-## grows back each day.
-func grow_bigger(by: float) -> void:
-	var before: float = resource["amount"]
-	resource["amount"] = before + by
-	if "regrow_per_day" in resource:
-		var a_day: float = resource["regrow_per_day"] * resource["amount"] / before
-		resource["regrow_per_day"] = snappedf(a_day, 0.001)
-	_set_left(left + by)
 
 
 ## As a 32-bit float, so that it's exactly the same after a save and load.

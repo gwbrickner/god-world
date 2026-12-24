@@ -4,6 +4,7 @@ extends GutTest
 
 const ClientServer := preload("res://client_server.gd")
 const Content := preload("res://content.gd")
+const Dialer := preload("res://dialer.gd")
 const Messages := preload("res://client_messages.gd")
 const NewWorld := preload("res://new_world.gd")
 const Speed := preload("res://speed.gd")
@@ -37,6 +38,7 @@ func _listen(rate: float) -> ClientServer:
 
 func _connect(path := ClientServer.PATH) -> WebSocketPeer:
 	var client := WebSocketPeer.new()
+	client.inbound_buffer_size = Dialer.INBOUND_BUFFER_BYTES  # as the app
 	assert_eq(client.connect_to_url("ws://127.0.0.1:%d%s" % [_server.port(), path]), OK)
 	_pump(client, func() -> bool: return client.get_ready_state() == WebSocketPeer.STATE_OPEN)
 	return client

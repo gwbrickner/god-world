@@ -78,8 +78,8 @@ static func _is_made(place: Place) -> bool:
 static func world_static(world: RefCounted) -> Dictionary:
 	var places := []
 	for place: Place in world.entities_of("place"):
-		if not place.is_built():
-			continue  # it's in the snapshot
+		if not place.is_built() or not place.wild.is_empty():
+			continue  # it's in the snapshot, or only a name for wild things (#727)
 		var known := {"id": place.id, "label": place.label, "radius": place.room()}
 		known["x"] = place.position.x
 		known["z"] = place.position.y
@@ -122,7 +122,7 @@ static func snapshot(world: RefCounted, speed: Speed) -> Dictionary:
 	for place: Place in world.entities_of("place"):
 		if place.is_store:
 			stores[place.id] = place.stock
-		if "amount" in place.resource:
+		if "amount" in place.resource and place.wild.is_empty():
 			resources[place.id] = int(place.left)
 	var villagers := []
 	var beside := Closeness.all(world)
@@ -316,6 +316,9 @@ static func _describe_happening(one: Dictionary, world: RefCounted) -> Dictionar
 			described[field] = one[field]
 		return described
 	var spots: Array = [where] + one["villager_ids"]
+	var at := world.entities.get(where) as Place
+	if at != null and not at.wild.is_empty():
+		spots.reverse()  # the tree that they were at, and not just any
 	for id: String in spots:
 		var spot := world.entities.get(id) as Entity
 		if spot != null:

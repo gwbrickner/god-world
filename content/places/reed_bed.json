@@ -3,12 +3,11 @@
   "label": "Reed bed",
   "x": 42,
   "z": 8,
-  "radius": 3,
+  "radius": 1,
   "provides": [],
   "resource": {
     "item": "fibre",
-    "minutes_per_unit": 10,
-    "amount": 120,
-    "regrow_per_day": 15
-  }
+    "minutes_per_unit": 10
+  },
+  "wild": "reeds"
 }

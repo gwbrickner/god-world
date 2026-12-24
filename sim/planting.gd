@@ -6,12 +6,16 @@ extends RefCounted
 
 const Place := preload("res://place.gd")
 const Villager := preload("res://villager.gd")
+const WildPlanting := preload("res://wild_planting.gd")
 
 const WOOD := "wood"
 const WINTER := 4
 const JOBS := ["woodcutter", "gatherer"]
 
 ## How big each wood was before anyone planted there, by id.
+## So many come up when somebody plants.
+const SEEDLINGS := 3
+
 var _at_first: Dictionary[String, float] = {}
 
 ## The young trees: `place`, and the `day` they were planted.
@@ -40,8 +44,8 @@ func step(world: RefCounted) -> void:
 	for tree: Dictionary in grown:
 		_young.erase(tree)
 		var wood := world.entities.get(tree["place"]) as Place
-		if wood != null:
-			wood.grow_bigger(_rules["plant_wood"])
+		if wood != null and not wood.wild.is_empty():
+			WildPlanting.grow_up(world.wilds.forest, "%d %d" % [today, grown.find(tree)], world)
 
 
 ## A minute of free time. Returns false if there's nothing to plant for them.
@@ -70,11 +74,13 @@ func _where(villager: Villager, world: RefCounted) -> Place:
 		or world.weather.is_storming()
 	):
 		return null
-	var woods: Array = world.entities_of("place").filter(_needs_trees)
+	var woods: Array = world.entities_of("place").filter(_needs_trees.bind(world))
 	return Place.nearest(woods, villager, world)
 
 
-func _needs_trees(place: Place) -> bool:
+func _needs_trees(place: Place, world: RefCounted) -> bool:
+	if not place.wild.is_empty():
+		return WildPlanting.is_thin(place.wild, world)
 	if place.resource.get("item") != WOOD or "amount" not in place.resource:
 		return false
 	var size: float = place.resource["amount"]
@@ -89,16 +95,28 @@ func _plant(villager: Villager, wood: Place, world: RefCounted) -> void:
 	var today: int = world.calendar.days_elapsed(world.tick)
 	_minutes.erase(villager.id)
 	_last_day[villager.id] = today
-	_at_first.get_or_add(wood.id, wood.resource["amount"])
-	_young.append({"place": wood.id, "day": today})
+	var line := "%s planted young trees in the %s. They'll be big next year"
+	if wood.wild.is_empty():
+		_at_first.get_or_add(wood.id, wood.resource["amount"])
+		_young.append({"place": wood.id, "day": today})
+	else:
+		WildPlanting.plant(villager.position, SEEDLINGS, world)
+		line = "%s planted young trees in the %s"
 	var season: int = world.calendar.seasons_elapsed(world.tick)
 	if season == _told_season:
 		return
 	_told_season = season
 	var name := villager.name.get_slice(" ", 0)
 	var where := wood.label.to_lower().trim_prefix("the ")
-	var line := "%s planted young trees in the %s. They'll be big next year" % [name, where]
-	world.happenings.tell("planted", line, [villager.id], world, {"where": wood.id})
+	world.happenings.tell("planted", line % [name, where], [villager.id], world, {"where": wood.id})
+
+
+## The young trees of a forest that's only a part of another one now (old_forests.gd).
+func move_to(from: String, to: String) -> void:
+	_at_first.erase(from)
+	for tree: Dictionary in _young:
+		if tree["place"] == from:
+			tree["place"] = to
 
 
 ## Nobody plants for someone who's gone.
