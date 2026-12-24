@@ -166,12 +166,42 @@ bushes have no berries. Places by the water have a part `water` for where the
 game has none of its own. Hide it where it does. Its far side is straight, so it meets the sea.
 `shore.glb` is a long beach for pictures only.
 
+`field.glb` shows one state at a time on its `turned soil`: `planted`, `growing`, `ripe`, and after
+the harvest `stubble`.
+
+## Pull the cart
+
+Whoever pulls `cart.glb` does `pull`, with the middle of the cart 1.14 m behind them and its shafts
+(+x) toward them. On level ground the shafts are 3 degrees higher than when it rests, so that its
+legs don't drag. The part `wheels` turns round the spot `axle`, by the way it has gone divided by
+the wheel's radius of 0.335 m:
+
+```gdscript
+# `axle` is the spot's place in the cart, `gone` the metres so far.
+var turn := Basis(Vector3.BACK, -gone / 0.335)
+wheels.transform = Transform3D(turn, axle - turn * axle)
+```
+
 ## Show a building going up
 
 Show the parts of the stages that are done, with `building_site.glb` round them. Scaffolding fits
 every building: `scaffold.glb` is one bay, 2 metres long, and `scaffolding.gd` shows how it goes
 along a side. It takes the size of the whole model with its roof, puts as many bays in a row as
 fit best, and stretches them a little to fill the side.
+
+From the first minute, before anybody has worked on it, `site_marks.gd` marks out a footprint of any
+size: bare earth, pegs with a string around it, and the first posts, which lie there ready.
+
+```gdscript
+var marks := SiteMarks.new(models, Vector2(w, d), "the place's id", height_at)
+building.add_child(marks)
+marks.show_ready(0.4)     # so much of the wood has come and isn't built in yet
+marks.show_string(false)  # once the walls stand
+```
+
+A stage whose pieces come one after the other has a numbered part for each: the clay jars stand
+there as `jars_1` to `jars_5`, all of them while the stage is done. What's in them is `goods_1` to
+`goods_6`: grain, and then its lid while the next one fills.
 
 - In `scaffold.glb` the wall is on the back (-z), and the bay stands in front of it.
 - `lower` always shows. `upper` comes with the roof.

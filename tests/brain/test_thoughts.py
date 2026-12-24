@@ -392,6 +392,13 @@ def test_every_idea_grows_out_of_something_that_is_there():
     assert "## What an idea can grow out of\n\n- field: field\n- clay: clay\n" in prompt and "$" not in prompt
 
 
+def test_an_idea_prompt_has_examples_from_the_book_of_ideas():
+    example = {"title": "a swing on the big tree", "reason": "The children only watch us work."}
+    prompt = build_prompt(IDEA | {"idea": IDEA["idea"] | {"examples": [example]}})
+    assert '- a swing on the big tree: "The children only watch us work."\n' in prompt and "$" not in prompt
+    assert "Good ideas for a village" not in build_prompt(IDEA)
+
+
 LEARN = [
     {"id": "carpentry", "label": "Carpentry", "line": "Sawing and joining wood makes stronger beams."},
     {"id": "pottery", "label": "Pottery", "line": "Clay from the pit becomes pots."},
@@ -418,7 +425,10 @@ def test_an_idea_prompt_has_the_problems_and_what_is_known():
         assert f"- {line}\n" in prompt
     assert "menu" not in prompt and "$" not in prompt
     none = IDEA | {"idea": IDEA["idea"] | {"problems": []}}
-    assert "struggles with\n\nNothing in particular\n" in build_prompt(none)
+    prompt = build_prompt(none)
+    assert "makes life in the village nicer" in prompt and "No problem this time" in prompt
+    assert "helps with the problem below" not in prompt
+    assert "helps with the problem below" in build_prompt(IDEA)
 
 
 def test_every_prompt_says_how_villagers_talk_to_the_god_before_anything_that_changes():

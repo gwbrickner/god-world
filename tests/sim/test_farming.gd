@@ -150,11 +150,10 @@ func test_villagers_notice_when_food_is_short_and_there_are_few_fields() -> void
 	var line := "The stores hold food for %d days, and there's only 1 field to grow more"
 	line = line % floori(_world.farming.days_of_food(_world))
 	assert_eq(VillageNeeds.lines(["field"], _world), [line])
-	for i in 6:
-		_add_field()
-	assert_eq(VillageNeeds.lines(["field"], _world).size(), 1, "7 for 8 people aren't enough")
 	_add_field()
-	assert_eq(VillageNeeds.lines(["field"], _world), [], "about one for each")
+	assert_eq(VillageNeeds.lines(["field"], _world).size(), 1, "2 for 8 people aren't enough")
+	_add_field()
+	assert_eq(VillageNeeds.lines(["field"], _world), [], "one for every three")
 	_world = _new_world()
 	assert_string_ends_with(
 		VillageNeeds.lines(["field"], _world)[0], "there's no field to grow more"

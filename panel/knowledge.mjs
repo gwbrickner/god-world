@@ -19,12 +19,12 @@ export function eraLine(world) {
   return `${key.known} of ${key.all} key skills known. With all of them, a new age begins.`;
 }
 
-/** What they're learning, closest to done first, as { id, title, isKey, share, percent, line, unlocks }. */
+/** What they're learning, closest to done first, as { id, title, isKey, share, line, unlocks }. */
 export function learning(world) {
   return world.techs.learnable
     .map((tech) => {
       const share = Math.min(Math.max(tech.progress / tech.cost, 0), 1);
-      return { ...about(tech), share, percent: `${Math.floor(share * 100)}%` };
+      return { ...about(tech), share };
     })
     .sort((a, b) => b.share - a.share || a.title.localeCompare(b.title));
 }

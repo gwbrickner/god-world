@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/gwbrickner/god-world/schemas/idea.schema.json",
+  "title": "idea",
+  "description": "content/ideas/<id>.json: an entry in the scholars' book of ideas (#733, decision 0069). The ones that fit a village best are examples for its scholars, and training data for our own model (#714).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "answers",
+    "grows_from",
+    "title",
+    "reason"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "answers": {
+      "enum": [
+        "food",
+        "spoiling",
+        "far",
+        "homes",
+        "cold",
+        "dark",
+        "sick",
+        "children",
+        "water",
+        "animals",
+        "evenings",
+        "beauty",
+        "tools",
+        "weather",
+        "remembering"
+      ],
+      "description": "the trouble or wish it's about"
+    },
+    "grows_from": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 6,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_]*$"
+      },
+      "description": "what a village needs one of to think of it: a building, a place, a tech, an item, an animal, or another idea that was made"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 60
+    },
+    "reason": {
+      "type": "string",
+      "minLength": 10,
+      "maxLength": 160,
+      "description": "to the god, in the scholar's own voice"
+    },
+    "after": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "description": "the idea before this one in its chain"
+    },
+    "bad": {
+      "type": "string",
+      "minLength": 10,
+      "maxLength": 160,
+      "description": "why this is NOT a good idea. Never shown to a scholar as a good example."
+    }
+  }
+}

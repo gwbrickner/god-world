@@ -12,6 +12,7 @@ const ModelLibrary := preload("res://client/model_library.gd")
 const PlacedModel := preload("res://client/placed_model.gd")
 const Person := preload("res://client/person.gd")
 const Names := preload("res://client/names.gd")
+const SiteWords := preload("res://client/site_words.gd")
 const ViewModel := preload("res://client/view_model.gd")
 
 const GIVE_UP_SECONDS := 30.0
@@ -159,7 +160,7 @@ func village_problem() -> String:
 	for count: float in _village.get("resources", {}).values():
 		expected.append(" %d" % count)
 	for project: Dictionary in _village.get("projects", []):
-		expected.append("%s: %s" % [project["label"], project["stage_label"]])
+		expected.append("%s: %s" % [project["label"], SiteWords.of(project, true)])
 		if project["id"] not in client.view.project_shapes:
 			return "%s isn't drawn" % project["id"]
 	var shown := client.village_column.village.text()

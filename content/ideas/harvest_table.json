@@ -1,0 +1,10 @@
+{
+  "id": "harvest_table",
+  "answers": "evenings",
+  "grows_from": [
+    "campfire",
+    "wood"
+  ],
+  "title": "one long table to eat together after the harvest",
+  "reason": "We work side by side all summer and then each eats alone."
+}

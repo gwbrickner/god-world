@@ -6,7 +6,7 @@
     "iron_tools",
     "crop_rotation"
   ],
-  "cost": 4800,
+  "cost": 30000,
   "learned_by": {
     "jobs": [
       "farmer"

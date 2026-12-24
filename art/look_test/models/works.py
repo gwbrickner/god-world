@@ -395,8 +395,8 @@ def jar(thing: kit.Building, at: Matrix, belly: float, high: float, paint: str, 
 
 def clay_jars(folder: str) -> None:
     """A low plank floor that keeps jars off the damp ground, with a ring of rope for each, and one
-    jar that lies in front of it, still empty. The full ones come one by one, as goods: three big
-    ones with lids of wood, cloth and clay, and two small ones before them."""
+    jar that lies in front of it. Three big ones and two small ones stand there from the start,
+    dark inside. What's in them comes as goods: grain up to the rim, and then a lid."""
     yard = kit.Building("clay_jars", seed=706, part="ground")
     draw = yard.random
     # Trodden earth, and the floor: planks across two logs.
@@ -462,37 +462,51 @@ def clay_jars(folder: str) -> None:
     beside = put(0.12, -0.42, 0.026, 40) @ Matrix.Rotation(0.05, 4, "X")
     yard.add(kit.turned(shape, 16), "clay-dark", beside, lods=(0, 1))
 
+    # Nobody's jars stand quite straight. Each is a part of its own, so that they come one by one
+    # while they're made.
+    stand = [
+        (put(-0.86, 0.30, floor, 12) @ Matrix.Rotation(0.018, 4, "Y"), 0.40, 1.02, "clay", "zigzag"),
+        (put(-0.05, 0.33, floor, -20) @ Matrix.Rotation(-0.022, 4, "X"), 0.345, 0.84, "clay-light", "waves"),
+        (put(0.62, 0.29, floor, 35) @ Matrix.Rotation(0.02, 4, "X"), 0.295, 0.68, "clay-dark", "dots"),
+        # Two small ones, on the earth in front.
+        (put(-0.84, -0.32, 0.015, 60) @ Matrix.Rotation(-0.03, 4, "Y"), 0.205, 0.44, "clay-light", "zigzag"),
+        (put(-0.37, -0.40, 0.015, 20) @ Matrix.Rotation(0.03, 4, "X"), 0.18, 0.36, "clay", "waves"),
+    ]
+    rims = []
+    for i, (at, belly, high, paint, band) in enumerate(stand):
+        yard.part(f"jars_{i + 1}")
+        jar(yard, at, belly, high, paint, band)
+        rims.append(at @ Matrix.Translation((0, 0, high)))
+
+    def filled(i: int) -> None:
+        """Grain up to the rim, with a small heap in the middle. A lid still fits over it."""
+        belly, high = stand[i][1], stand[i][2]
+        heap = [(0.455 * belly, -0.075 * high), (0.462 * belly, -0.055 * high)]
+        heap += [(0.30 * belly, -0.028 * high), (0.03 * belly, -0.012 * high)]
+        yard.add(kit.turned(heap, 14), "roof-light", rims[i].copy(), tone=0.6, lods=(0, 1, 2))
+
+    # First the grain, and then its lid while the next one fills.
     yard.part("goods_1")
-    # Nobody's jars stand quite straight.
-    big = put(-0.86, 0.30, floor, 12) @ Matrix.Rotation(0.018, 4, "Y")
-    jar(yard, big, 0.40, 1.02, "clay", "zigzag")
+    filled(0)
+    yard.part("goods_2")
     # A lid of boards, with a stone on it against the rats.
-    lid = big @ Matrix.Translation((0, 0, 1.02))
+    lid = rims[0]
     yard.add(kit.turned([(0.285, 0.0), (0.295, 0.012), (0.295, 0.040), (0.285, 0.050)], 16), "timber-light", lid.copy())
     for x in (-0.09, 0.09):
         yard.box("timber", (0.045, 0.44, 0.035), lid @ Matrix.Translation((x, 0, 0.045)), 0.008, lods=(0, 1))
     yard.add(kit.blob(0.105, 0.70, 0.18, 2, 3.0), "stone", lid @ Matrix.Translation((0.0, 0.02, 0.112)), lods=(0, 1))
-
-    yard.part("goods_2")
-    middle = put(-0.05, 0.33, floor, -20) @ Matrix.Rotation(-0.022, 4, "X")
-    jar(yard, middle, 0.345, 0.84, "clay-light", "waves")
-    capped(middle @ Matrix.Translation((0, 0, 0.84)), 0.226, "clothes_cool-light")
-
+    filled(1)
     yard.part("goods_3")
-    small = put(0.62, 0.29, floor, 35) @ Matrix.Rotation(0.02, 4, "X")
-    jar(yard, small, 0.295, 0.68, "clay-dark", "dots")
-    lid = small @ Matrix.Translation((0, 0, 0.68))
-    yard.add(kit.turned(shape, 16), "clay", lid, lods=(0, 1, 2))
-
-    # Two small ones, on the earth in front.
+    capped(rims[1], 0.226, "clothes_cool-light")
+    filled(2)
     yard.part("goods_4")
-    little = put(-0.84, -0.32, 0.015, 60) @ Matrix.Rotation(-0.03, 4, "Y")
-    jar(yard, little, 0.205, 0.44, "clay-light", "zigzag")
-    capped(little @ Matrix.Translation((0, 0, 0.44)), 0.136, "wall_shaded")
+    yard.add(kit.turned(shape, 16), "clay", rims[2].copy(), lods=(0, 1, 2))
+    filled(3)
     yard.part("goods_5")
-    little = put(-0.37, -0.40, 0.015, 20) @ Matrix.Rotation(0.03, 4, "X")
-    jar(yard, little, 0.18, 0.36, "clay", "waves")
-    capped(little @ Matrix.Translation((0, 0, 0.36)), 0.119, "clothes_warm-light")
+    capped(rims[3], 0.136, "wall_shaded")
+    filled(4)
+    yard.part("goods_6")
+    capped(rims[4], 0.119, "clothes_warm-light")
     yard.spot("work", (-0.35, -0.95, 0.0), 180)
     yard.finish(folder, budget=(11000, 2800, 800), drop=(0.0, 0.0))
 

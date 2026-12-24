@@ -38,6 +38,7 @@ LOOK = [
     "mood.gd",
     "lightning.gd",
     "bolt.gd",
+    "site_marks.gd",
     "shaders/bolt.gdshader",
     "shaders/strike_cloud.gdshader",
     "shaders/strike_smoke.gdshader",
@@ -126,6 +127,8 @@ OTHERS += ["wreck", "campfire", "waterhole"]
 # What comes out on a big day. big_days.json says what stands where.
 OTHERS += ["flower_arch", "garland", "string", "paper_lantern", "lantern_boat", "pennant", "banner", "banner_cloth"]
 OTHERS += ["door_garland", "fresh_grave", "well_marks"]
+# Around a building that nobody has worked on yet (site_marks.gd).
+OTHERS += ["site_marks"]
 # What stands around a house.
 OTHERS += ["chopping_block", "barrel", "bench"]
 OTHERS += ["washing", "vegetables", "fence", "crate", "crate_02"]

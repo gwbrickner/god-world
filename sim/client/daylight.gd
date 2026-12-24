@@ -134,6 +134,11 @@ func sun() -> DirectionalLight3D:
 	return _sun
 
 
+## What lights the island, for a bolt that darkens it for a moment.
+func mood() -> Mood:
+	return _mood
+
+
 ## Goes to the look of right now at once, as when the app starts.
 func skip() -> void:
 	look = {}

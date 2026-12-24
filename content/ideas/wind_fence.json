@@ -1,0 +1,10 @@
+{
+  "id": "wind_fence",
+  "answers": "weather",
+  "grows_from": [
+    "field",
+    "fibre"
+  ],
+  "title": "a woven fence on the windy side of the fields",
+  "reason": "The storm laid down the grain on one side only, the side without the hill."
+}

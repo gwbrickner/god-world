@@ -6,7 +6,6 @@ extends RefCounted
 ## Everything happens on ticks, so it's the same at both detail levels. The task
 ## itself carries `work_until`, the tick they finish the unit they're working on.
 
-const Items := preload("res://items.gd")
 const Place := preload("res://place.gd")
 const Villager := preload("res://villager.gd")
 
@@ -47,13 +46,16 @@ static func step(
 			return false
 	if is_interrupted:
 		return false
-	if here != spot and _has_room(villager, item):
-		return not is_time_up and spot.has_some() and _go(villager, task, spot, world)
+	if here != spot and _has_room(villager, item, world):
+		if is_time_up or not spot.has_some():
+			return false
+		world.carts.take(villager, spot, world)
+		return _go(villager, task, spot, world)
 
 	if here == spot:
 		var pace: float = 1.0 if world.routine == null else world.routine.work_pace(villager, world)
 		work_a_minute(villager, task, spot, pace, world)
-	if is_time_up or not spot.has_some() or not _has_room(villager, item):
+	if is_time_up or not spot.has_some() or not _has_room(villager, item, world):
 		return not villager.carrying.is_empty() and _go_to_store(villager, task, world)
 	return true
 
@@ -76,11 +78,11 @@ static func work_a_minute(
 
 
 ## Something else in their hands has to go to a store first.
-static func _has_room(villager: Villager, item: String) -> bool:
+static func _has_room(villager: Villager, item: String, world: RefCounted) -> bool:
 	for carried in villager.carrying:
 		if carried != item:
 			return false
-	return villager.carrying.get(item, 0) < Items.carry(item)
+	return villager.carrying.get(item, 0) < world.carts.load_of(villager, item, world)
 
 
 static func _go(villager: Villager, task: Dictionary, place: Place, world: RefCounted) -> bool:

@@ -5,7 +5,7 @@
   "requires": [
     "carpentry"
   ],
-  "cost": 2400,
+  "cost": 6000,
   "learned_by": {
     "jobs": [
       "toolmaker",
@@ -20,6 +20,12 @@
     "wheel",
     "cart",
     "barrow",
-    "wagon"
+    "wagon",
+    "sled",
+    "transport",
+    "haul",
+    "trolley",
+    "dolly",
+    "runners"
   ]
 }

@@ -79,41 +79,34 @@
       "work"
     ],
     "parts": [
+      "jars_1",
+      "jars_2",
+      "jars_3",
+      "jars_4",
+      "jars_5",
       "goods_1",
       "goods_2",
       "goods_3",
       "goods_4",
-      "goods_5"
+      "goods_5",
+      "goods_6"
     ]
   },
   "hand_mill": {
     "kind": "place",
-    "size": [
-      3,
-      3
-    ],
+    "content": "buildings/hand_mill",
     "spots": [
       "work"
     ],
     "parts": [
-      "block",
-      "stones",
-      "stone",
-      "roof"
+      "stone"
     ]
   },
   "cart_shelter": {
     "kind": "place",
-    "size": [
-      3,
-      3
-    ],
+    "content": "buildings/cart_shelter",
     "spots": [
       "cart"
-    ],
-    "parts": [
-      "posts",
-      "roof"
     ]
   },
   "open_fire": {
@@ -210,7 +203,8 @@
       "cleared ground",
       "planted",
       "growing",
-      "ripe"
+      "ripe",
+      "stubble"
     ]
   },
   "animal_pen": {
@@ -232,6 +226,15 @@
     "states": [
       "fence",
       "broken"
+    ]
+  },
+  "site_marks": {
+    "kind": "prop",
+    "parts": [
+      "earth",
+      "peg",
+      "post",
+      "begun"
     ]
   },
   "building_site": {
@@ -1230,8 +1233,12 @@
   },
   "cart": {
     "kind": "big_prop",
+    "spots": [
+      "axle"
+    ],
     "parts": [
       "body",
+      "wheels",
       "goods_1",
       "goods_2",
       "goods_3",
