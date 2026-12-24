@@ -99,15 +99,49 @@ const BY_WEATHER := {
 	},
 }
 ## `snow` lies on whatever faces up, `bare` drops the second leaf, `flowers` and `tufts`
-## are how much of the ground cover shows, and `litter` the leaves lying about.
+## are how much of the ground cover shows, `early` what only blossoms in spring, and `litter` the
+## leaves lying about.
 const BY_SEASON := {
 	"spring":
-	{"snow": 0.0, "bare": 0.0, "flowers": 1.0, "tufts": 1.0, "litter": 0.0, "drift": 0.35},
-	"summer": {"snow": 0.0, "bare": 0.0, "flowers": 0.7, "tufts": 1.0, "litter": 0.0, "drift": 0.0},
+	{
+		"snow": 0.0,
+		"bare": 0.0,
+		"flowers": 1.0,
+		"tufts": 1.0,
+		"early": 1.0,
+		"litter": 0.0,
+		"drift": 0.35
+	},
+	"summer":
+	{
+		"snow": 0.0,
+		"bare": 0.0,
+		"flowers": 0.7,
+		"tufts": 1.0,
+		"early": 0.0,
+		"litter": 0.0,
+		"drift": 0.0
+	},
 	"autumn":
-	{"snow": 0.0, "bare": 0.12, "flowers": 0.12, "tufts": 0.8, "litter": 1.0, "drift": 0.5},
+	{
+		"snow": 0.0,
+		"bare": 0.12,
+		"flowers": 0.12,
+		"tufts": 0.8,
+		"early": 0.0,
+		"litter": 1.0,
+		"drift": 0.5
+	},
 	"winter":
-	{"snow": 1.0, "bare": 1.0, "flowers": 0.0, "tufts": 0.12, "litter": 0.0, "drift": 1.0},
+	{
+		"snow": 1.0,
+		"bare": 1.0,
+		"flowers": 0.0,
+		"tufts": 0.12,
+		"early": 0.0,
+		"litter": 0.0,
+		"drift": 1.0
+	},
 }
 
 var season := "summer"

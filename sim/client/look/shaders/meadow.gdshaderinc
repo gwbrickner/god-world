@@ -17,6 +17,14 @@ uniform sampler2D marks_map : hint_default_black, filter_linear, repeat_disable;
 // The middle of the marks, x and z, and how wide they reach.
 uniform vec3 marks_area = vec3(0.0, 0.0, 1.0);
 
+// Where trees stand close, from 0 to 1 (forest_floor.gd), and how wide that picture reaches.
+uniform sampler2D wood_map : hint_default_black, filter_linear, repeat_disable;
+uniform float wood_area = 1.0;
+
+float wood_at(vec2 at) {
+	return texture(wood_map, at / wood_area + 0.5).r;
+}
+
 vec2 marks_at(vec2 at) {
 	return texture(marks_map, (at - marks_area.xy) / marks_area.z + 0.5).rg;
 }

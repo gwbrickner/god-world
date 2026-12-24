@@ -828,6 +828,8 @@ def test_buildings_fit_the_game(model):
         content = {"footprint": dict(zip("wd", known["size"], strict=True))}
     else:
         return
+    if "wild" in content:  # only a name on the map now: what grows there stands by itself (#727)
+        return
     # A place in content/ has a radius instead of a footprint.
     wide = content.get("radius", 0) * 2
     footprint = content.get("footprint", {"w": wide, "d": wide})

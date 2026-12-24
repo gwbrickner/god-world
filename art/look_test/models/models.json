@@ -1186,6 +1186,18 @@
   "toadstools": {
     "kind": "cover"
   },
+  "windflowers": {
+    "kind": "cover"
+  },
+  "mossy_log": {
+    "kind": "cover"
+  },
+  "mossy_stone": {
+    "kind": "cover"
+  },
+  "twigs": {
+    "kind": "cover"
+  },
   "tide_shells": {
     "kind": "cover"
   },

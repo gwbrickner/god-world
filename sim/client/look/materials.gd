@@ -24,6 +24,7 @@ var _effects: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(EFFEC
 var _ground: ShaderMaterial
 var _carpets: Dictionary[String, ShaderMaterial] = {}  # by the name in carpet.gd
 var _land := []  # its picture, points and width
+var _wood := []  # where trees stand close: the picture, and how wide it reaches
 var _puddles := 0.0
 var _parched := 0.0
 var _scorches: Array[Vector4] = []
@@ -94,6 +95,7 @@ func carpet(kind := "high") -> ShaderMaterial:
 		_show_what_is_left()
 		_put_scorches(_carpets[kind])
 		_put_land(_carpets[kind])
+		_put_wood(_carpets[kind])
 	return _carpets[kind]
 
 
@@ -108,6 +110,9 @@ func color_ground() -> void:
 			paint.set_shader_parameter(key, palette.color(key))
 		paint.set_shader_parameter("path_color", palette.color("path"))
 		paint.set_shader_parameter("wet_sand", wet_sand())
+		var litter := palette.color("path").lerp(palette.color("timber"), 0.56)
+		paint.set_shader_parameter("litter", litter)
+		paint.set_shader_parameter("fallen", palette.color("leaves"))
 		paint.set_shader_parameter("stone_color", palette.color("stone"))
 		var meadow := palette.color("grass").lerp(palette.color("green"), 0.42)
 		paint.set_shader_parameter("meadow", meadow)
@@ -121,6 +126,19 @@ func mark_ground(marks: Texture2D, reach: float) -> void:
 	for paint: ShaderMaterial in [ground()] + _carpets.values():
 		paint.set_shader_parameter("marks_map", marks)
 		paint.set_shader_parameter("marks_area", Vector3(0.0, 0.0, reach))
+
+
+## Where trees stand close (forest_floor.gd). The floor there has leaves and moss, and no meadow.
+func mark_wood(wood: Texture2D, reach: float) -> void:
+	_wood = [wood, reach]
+	for paint: ShaderMaterial in [ground()] + _carpets.values():
+		_put_wood(paint)
+
+
+func _put_wood(paint: ShaderMaterial) -> void:
+	if not _wood.is_empty():
+		paint.set_shader_parameter("wood_map", _wood[0])
+		paint.set_shader_parameter("wood_area", _wood[1])
 
 
 ## How much lower than usual the sea stands, in metres: the ground it leaves is wet, with ribs and

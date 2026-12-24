@@ -42,6 +42,7 @@ LOOK = [
     "torn_roof.gd",
     "woods.gd",
     "felling.gd",
+    "forest_floor.gd",
     "shaders/wood_face.gdshader",
     "shaders/bolt.gdshader",
     "shaders/strike_cloud.gdshader",
@@ -150,6 +151,8 @@ COVER = ["grass", "tall_grass", "clover", "daisy", "poppy", "buttercup", "fallen
 COVER += ["grass_02", "grass_03", "ground_tuft", "fern", "fern_02", "roots", "roots_02", "moss", "moss_02"]
 COVER += ["daisies", "poppies", "buttercups", "cornflowers", "yarrow"]
 COVER += ["leaf_drift", "fallen_branch", "toadstools"]
+# The floor of a wood (forest_floor.gd).
+COVER += ["windflowers", "mossy_log", "mossy_stone", "twigs"]
 COVER += ["dune_grass", "pebbles"]
 # What the sea leaves at low tide (low_tide.gd).
 COVER += ["tide_shells", "tide_weed", "tide_stick", "sea_star"]
@@ -160,6 +163,9 @@ COVER += ["butterfly", "sparrow", "bee", "fish_jumping"]
 # What hangs over the roof of somebody who dreams (dream.gd).
 COVER += ["dream_cloud", "dream_star"]
 OTHERS += ["long_table", "long_bench", "stage", "candles", "bouquet", "wreath"]
+# These places are only names on the map since things grow by themselves (#727). An older sim still sends
+# them as they were, and then the app has to know how much a full one has.
+ONCE_HAD = {"berry_bushes": 60, "forest_1": 600, "mushroom_glade": 60, "nut_trees": 60, "reed_bed": 120}
 # Models have the name of their content file, except for these.
 OTHER_NAMES = {"lamp_oil": "oil", "pen": "animal_pen"}
 # The look test's classes, and their files.
@@ -258,7 +264,9 @@ def index() -> dict[str, dict[str, dict]]:
     eras: dict[str, dict[str, dict]] = {}
     for name, content in sorted(things.items()):
         files = variants(OTHER_NAMES.get(name, name))
-        resource = content.get("resource", {})
+        resource = dict(content.get("resource", {}))
+        if name in ONCE_HAD:
+            resource.setdefault("amount", ONCE_HAD[name])
         if not files and resource.get("item") == "wood":
             woods = {kind: [file for tree in names for file in variants(tree)] for kind, names in WOODS.items()}
             eras.setdefault(FIRST_ERA, {})[name] = {**woods, "amount": resource["amount"]}

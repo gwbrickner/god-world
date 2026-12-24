@@ -211,6 +211,18 @@ them. With a share of it left, show the first `ceili(share * count)`. `body` is 
   which can stay a day or two.
 - Turn each one another way, and make it 0.85 to 1.15 as big.
 
+## The floor of a wood
+
+`forest_floor.gd` knows where trees stand close, four or five of them within 7 m. A tree on its own has
+nothing of this. `plants.gd` in the app uses it:
+
+- **The ground** gets old leaves, moss and round spots of sun there, from `materials.mark_wood()`.
+- **Between the trunks** lie `mossy_log`, `mossy_stone`, `twigs`, ferns and moss, and in spring
+  `windflowers` in groups. How many of each is in `THINGS`.
+- **The meadow makes way:** few tufts of grass, and none of its flowers.
+
+When a tree is felled, only what's within a few metres changes, and the meadow comes back.
+
 ## Let a tree grow, and fell it
 
 `woods.gd` knows four kinds: `broad`, `oak`, `birch` and `pine`. For an age from 0 to 1 it gives the

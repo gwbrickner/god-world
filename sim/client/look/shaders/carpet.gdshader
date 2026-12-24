@@ -68,6 +68,9 @@ void vertex() {
 		size *= step(c, max(closed, 0.30 + 0.70 * smoothstep(0.34, 0.60, clump)) * share);
 		size *= 1.0 - smoothstep(0.05, 0.60, taken);
 		size *= 1.0 - smoothstep(0.10, 0.40, marks.r);
+		// In a wood only a tuft here and there finds light.
+		float wood = wood_at(at);
+		size *= wood > 0.0 ? 1.0 - wood * (1.0 - 0.75 * smoothstep(0.60, 0.72, clump)) : 1.0;
 		size *= mix(0.60, mix(1.55, 1.10, closed), smoothstep(0.30, 0.72, patches(vec3(at.x * 0.23, 7.0, at.y * 0.23))));
 		size *= 0.70 + 0.60 * b;
 		size *= 1.0 - in_puddle(at, puddles * (1.0 - snow_cover), 1.0, 0.0);

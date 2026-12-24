@@ -10,6 +10,9 @@ render_mode specular_disabled;
 
 uniform vec3 stone_color : source_color;
 uniform vec3 wet_sand : source_color;
+// Old leaves on the floor of a wood, and those that have just come down in autumn.
+uniform vec3 litter : source_color;
+uniform vec3 fallen : source_color;
 uniform float sea_level = -0.6;
 // How much lower than that it stands now, in metres.
 uniform float low_tide = 0.0;
@@ -27,6 +30,8 @@ uniform float relief = 1.0;
 
 varying vec3 world;
 varying float stroke;
+// How much sun comes through the leaves here, where a crown has its shadow.
+varying float spots;
 
 // The heights of the ground as they are right now, a point for each one of the mesh. So a hill
 // can grow without a new mesh.
@@ -118,6 +123,23 @@ vec3 bumped(vec3 normal, vec3 spot, float high) {
 	return normalize(abs(area) * normal - slope);
 }
 
+// Round spots of sun between the leaves, big and small ones. They sway a little.
+float dapples(vec2 p) {
+	float all = 0.0;
+	for (int i = 0; i < 2; i++) {
+		vec2 q = p * (0.80 + 0.75 * float(i)) + float(i) * 7.3;
+		vec2 cell = floor(q);
+		float own = hash31(vec3(cell, 40.0 + float(i)));
+		vec2 middle = vec2(hash31(vec3(cell, 43.0)), hash31(vec3(cell, 47.0))) * 0.26 + 0.37;
+		middle += 0.05 * vec2(sin(TIME * 0.9 + own * 40.0), cos(TIME * 0.7 + own * 31.0));
+		float size = 0.09 + 0.19 * fract(own * 17.0);
+		float soft = max(fwidth(p.x) + fwidth(p.y), 0.05);
+		float off = length(q - cell - middle);
+		all = max(all, (1.0 - smoothstep(size - soft, size + soft, off)) * step(0.30, own));
+	}
+	return all;
+}
+
 void fragment() {
 	vec2 at = world.xz;
 	float away = -VERTEX.z;
@@ -138,6 +160,32 @@ void fragment() {
 	// Bent grass shows its light side, so gusts are seen from far away too.
 	float blows = gust(at) * min(wind * 4.0, 1.0);
 	color *= 1.0 + (blows - 0.3) * 0.09 * (1.0 - snow_cover);
+
+	// The floor of a wood: old leaves, moss in soft patches, and nearly no grass. It ends in tongues.
+	float wood = wood_at(at);
+	spots = 0.0;
+	if (wood > 0.0) {
+		float under = patches(vec3(at.x * 0.42, 71.0, at.y * 0.42)) - 0.5;
+		float in_wood = smoothstep(0.24, 0.62, wood + under * 0.8 + (stroke - 0.5) * 0.10);
+		float heaps = noise3(vec3(at.x * 1.3, 73.0, at.y * 1.3));
+		vec3 soil = mix(litter * vec3(0.72, 0.70, 0.70), litter * 1.10, smoothstep(0.30, 0.70, heaps));
+		soil = mix(soil, mix(litter, fallen, 0.72), turning * smoothstep(0.30, 0.62, heaps + (stroke - 0.5) * 0.3));
+		float mossy = smoothstep(0.54, 0.64, patches(vec3(at.x * 0.55 + 5.0, 77.0, at.y * 0.61)) + (stroke - 0.5) * 0.06);
+		soil = mix(soil, meadow * vec3(0.74, 0.86, 0.62), mossy * 0.85);
+		// Single leaves, only close by.
+		float leaves_seen = in_wood * (1.0 - smoothstep(9.0, 24.0, away)) * (1.0 - 0.8 * mossy);
+		if (leaves_seen > 0.0) {
+			vec4 one = pebble(at * 5.2, 8.0, 51.0);
+			vec4 other = pebble(at.yx * 7.1 + 3.7, 7.0, 57.0);
+			soil = mix(soil, mix(litter, fallen, turning * 0.8) * 1.28, one.x * leaves_seen);
+			soil = mix(soil, litter * 0.62, other.x * leaves_seen * (1.0 - one.x));
+			soil *= 1.0 - 0.22 * one.y * leaves_seen;
+		}
+		color = mix(color, brushed(soil, stroke, 0.10), in_wood * (1.0 - 0.75 * snow_cover));
+		// From far off the spots are too small, and all of the shade is a little lighter.
+		float seen = 1.0 - smoothstep(60.0, 110.0, away);
+		spots = mix(0.10, dapples(at), seen) * smoothstep(0.1, 0.5, wood) * (1.0 - snow_cover);
+	}
 
 	// Trodden bare, with grass coming through at the edges and small stones along them.
 	float wobble = patches(vec3(at.x, 0.0, at.y) * 1.7 + 11.0) - 0.5;
@@ -241,5 +289,6 @@ void fragment() {
 }
 
 void light() {
-	DIFFUSE_LIGHT += painted_light(dot(NORMAL, LIGHT), ATTENUATION, stroke) * LIGHT_COLOR / PI;
+	float through = LIGHT_IS_DIRECTIONAL ? max(ATTENUATION, spots * 0.85) : ATTENUATION;
+	DIFFUSE_LIGHT += painted_light(dot(NORMAL, LIGHT), through, stroke) * LIGHT_COLOR / PI;
 }

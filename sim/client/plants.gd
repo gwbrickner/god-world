@@ -16,9 +16,11 @@ const ModelLibrary := preload("res://client/model_library.gd")
 const ModelSet := preload("res://client/look/model_set.gd")
 const ViewModel := preload("res://client/view_model.gd")
 const WildThings := preload("res://client/wild_things.gd")
+const ForestFloor := preload("res://client/look/forest_floor.gd")
 
 ## Drawn together in squares this wide, so that what's out of view costs nothing.
 const SQUARE := 14.0
+const WHOLE := Vector2(SQUARE, SQUARE)
 const FADES_AT := 70.0
 ## After a change, squares are looked at for so long in one frame, in milliseconds, and at least
 ## one of them. All of them at once would be seen.
@@ -51,7 +53,7 @@ const OUTSIDE := {
 }
 ## What's small and stands out there isn't drawn from farther than this.
 const OUTSIDE_FADES_AT := 105.0
-const SEEN_FAR: Array[String] = ["bush", "rock", "rock_02"]
+const SEEN_FAR: Array[String] = ["bush", "rock", "rock_02", "mossy_log", "mossy_stone"]
 
 ## How many of each there could be on what he knows. Open land is calm, and the edges are fuller.
 const CLUMPS := 900
@@ -93,6 +95,9 @@ const ALWAYS := {
 	"moss_02": 1.0,
 	"roots": 1.0,
 	"roots_02": 1.0,
+	"twigs": 1.0,
+	"mossy_log": 1.0,
+	"mossy_stone": 1.0,
 }
 const ROCK_KINDS: Array[String] = ["rock", "rock_02"]
 ## The colours of the flowers in the palette.
@@ -106,7 +111,9 @@ const BLOOMS := {
 	"cornflowers": "clothes_cool",
 }
 const FLOWER_GROUPS: Array[String] = ["daisies", "poppies", "buttercups", "cornflowers"]
-const FLAT_THINGS: Array[String] = ["grass", "clover", "fallen_leaf", "dune_grass", "pebbles"]
+const FLAT_THINGS: Array[String] = [
+	"grass", "clover", "fallen_leaf", "dune_grass", "pebbles", "twigs"
+]
 ## The same for what's so small and dense that it ends sooner.
 const LOW_THINGS: Array[String] = ["grass_02", "grass_03", "moss", "moss_02", "leaf_drift"]
 const LOW_FADES_AT := 52.0
@@ -119,6 +126,12 @@ const LOW_DETAIL := 0.5
 const BLOOM_CELL := 1.0
 ## Plants go along with the land in the shader, so far from where the engine has them.
 const LAND_MOVES := 8.0
+## Grass and flowers don't grow in a wood. Where it's this close, only so many of them do.
+const IN_A_WOOD := 0.5
+const GRASS_IN_A_WOOD := 0.15
+const NEEDS_SUN: Array[String] = [
+	"grass", "grass_02", "grass_03", "tall_grass", "dune_grass", "clover", "yarrow"
+]
 ## Never closer to the water's level than this.
 const ABOVE_SEA := 0.35
 const SHORE_FROM := 0.65
@@ -161,6 +174,8 @@ var _areas := {}  # everything that was in the way last time
 var _drawn: Dictionary[Vector2i, Array] = {}  # square -> its MultiMeshInstance3Ds
 var _drawn_trees: Dictionary[Plant, Node3D] = {}
 var _kept: Dictionary[Vector2i, Array] = {}  # square -> the plants that are drawn there
+var _floor := ForestFloor.new()
+var _on_floor: Dictionary[Vector2i, Array] = {}  # square -> what lies there in a wood
 var _beside_walls := {}  # place id -> the footprint that its plants were put along
 var _low := PackedByteArray()  # where there's sea or beach
 var _hills_version := -1
@@ -248,6 +263,8 @@ func start(library: ModelLibrary, world: String, radius: float) -> void:
 	_taken.clear()
 	_meshes.clear()
 	_beside.clear()
+	_floor = ForestFloor.new()
+	_on_floor.clear()
 	_all.clear()
 	_trees.clear()
 	_drift_spots.clear()
@@ -301,6 +318,50 @@ func _hear_news() -> void:
 			)
 			_beside_walls[id] = edges[id]
 	_to_do.merge(_mark_taken(walls, busy))
+	_to_do.merge(_mark_woods(woods.values()))
+
+
+## Returns the squares where a tree has come or gone, with those that it gave shade to.
+func _mark_woods(woods: Array) -> Dictionary:
+	var trees: Array[Vector2] = []
+	for wood: Array in woods:
+		for tree: Array in wood:
+			trees.append(tree[0])
+	var different := _floor.show_trees(trees, _across())
+	var squares := {}
+	for tree in different:
+		var low := _square_of(tree - Vector2.ONE * (ForestFloor.NEAR + ForestFloor.ROOM))
+		var high := _square_of(tree + Vector2.ONE * (ForestFloor.NEAR + ForestFloor.ROOM))
+		for x in range(low.x, high.x + 1):
+			for y in range(low.y, high.y + 1):
+				squares[Vector2i(x, y)] = true
+				_on_floor.erase(Vector2i(x, y))
+	if not different.is_empty():
+		_library.materials().mark_wood(_floor.picture(), _floor.reach())
+	return squares
+
+
+func _plants_on_floor(square: Vector2i) -> Array:
+	if square not in _on_floor:
+		var plants := []
+		for thing: Array in _floor.things_in(Rect2(Vector2(square) * SQUARE, WHOLE), _seed):
+			var plant := Plant.new()
+			plant.kind = thing[0]
+			plant.at = thing[1]
+			plant.turn = thing[2]
+			plant.size = thing[3]
+			plants.append(plant)
+		_on_floor[square] = plants
+	return _on_floor[square]
+
+
+## In a wood there's no meadow. Which plants are left goes by the way they're turned.
+func _has_sun(plant: Plant) -> bool:
+	if plant.kind not in NEEDS_SUN and plant.kind not in BLOOMS:
+		return true
+	if _floor.wood_at(plant.at) < IN_A_WOOD:
+		return true
+	return plant.kind not in BLOOMS and plant.turn < GRASS_IN_A_WOOD * TAU
 
 
 func _process(_delta: float) -> void:
@@ -333,6 +394,11 @@ func _look_at_squares(squares: Array) -> void:
 	for square: Vector2i in squares:
 		_to_do.erase(square)
 		by_square[square] = _all.get(square, []).filter(_can_grow)
+		if _floor.has_wood(Rect2(Vector2(square) * SQUARE, WHOLE)):
+			by_square[square] = by_square[square].filter(_has_sun)
+			for plant: Plant in _plants_on_floor(square):
+				if not _is_marked(_taken, plant.at):
+					by_square[square].append(plant)
 	for plants: Array in _beside.values():
 		for plant: Plant in plants:
 			var square := _square_of(plant.at)
@@ -416,6 +482,7 @@ static func _shares(look: Dictionary) -> Dictionary:
 			"tall_grass": tufts * not_bare * lerpf(0.4, 1.0, green),
 			"fern": not_bare,
 			"fern_02": not_bare,
+			"windflowers": look.get("early", 0.0),
 			"toadstools": not_bare,
 			"fallen_leaf": look["litter"],
 			"leaf_drift": look["litter"],

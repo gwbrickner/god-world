@@ -33,6 +33,7 @@ const SWAY := {
 	"buttercups": 0.6,
 	"cornflowers": 0.6,
 	"yarrow": 0.5,
+	"windflowers": 0.5,
 	"banner_cloth": 0.16,
 	"pennant": 0.35,
 	"paper_lantern": 0.12,
