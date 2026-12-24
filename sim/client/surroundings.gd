@@ -5,15 +5,23 @@ extends Node3D
 
 const Calendar := preload("res://calendar.gd")
 const Forest := preload("res://client/forest.gd")
+const Looks := preload("res://client/looks.gd")
 const ModelLibrary := preload("res://client/model_library.gd")
 const PlacedModel := preload("res://client/placed_model.gd")
 const Shipwreck := preload("res://client/shipwreck.gd")
+const Stocks := preload("res://client/stocks.gd")
 const Square := preload("res://client/square.gd")
 const ViewModel := preload("res://client/view_model.gd")
 const Yard := preload("res://client/yard.gd")
 
 const WELL := "well"
 const WALLS := "walls"
+## How wide the well and what's hard around it are, from their middle, in metres.
+const WELL_WIDE := 0.98
+const HARD := {"barrel": 0.37, "crate": 0.38, "crate_02": 0.5, "bench": 0.36}
+const SEAT_ASIDE := 0.4
+const FILLS := {"drying_fish": ["food"], "barrel": ["food"], "bread_basket": ["bread"]}
+const MANY := 9  # more pieces than any line has
 const WET: Array[String] = ["rain", "storm", "snow"]
 ## A yard keeps so far from paths and other houses, and from the shore, in metres.
 const YARD_ROOM := 0.3
@@ -65,13 +73,32 @@ func _days() -> Dictionary:
 	return found
 
 
-## With each snapshot.
-func show_weather() -> void:
+## With each snapshot: the washing, and the cloth in the family's colour.
+func show_washing() -> void:
 	var is_dry: bool = _model.weather.get("kind", "") not in WET
-	for shape: Node3D in _shapes.values():
-		var yard := shape.get_node_or_null(Yard.YARD)
-		if yard != null:
-			Yard.hang_washing(yard, is_dry)
+	for group: Node3D in square.get_children() if square != null else []:
+		Yard.hang_washing(group, MANY if is_dry else 0)  # there's a line on the square too
+	for id in _shapes:
+		var yard := _shapes[id].get_node_or_null(Yard.YARD)
+		var residents: Array = _model.homes.get(id, {}).get("residents", [])
+		if yard == null or residents.is_empty():
+			continue
+		Yard.hang_washing(yard, residents.size() if is_dry else 0)
+		var colour := Looks.colour_of(Yard.family_of(residents, _model), _model)
+		_show_goods(yard)
+		Yard.colour_cloth(yard, _library.materials().palette.order.find(colour))
+
+
+## The row of fish and the bread basket fill up like a rack (stocks.gd): by what the stores have.
+func _show_goods(yard: Node) -> void:
+	for thing: Node3D in yard.get_children():
+		var kind: String = thing.get_meta("kind", "")
+		if kind not in FILLS:
+			continue
+		var share := Stocks.share_of(FILLS[kind], Stocks.all_of(_model.stores), _model)
+		var count := Stocks.pieces(share, Yard.pieces_of(thing), thing.get_meta("pieces", 0))
+		thing.set_meta("pieces", count)
+		Yard.show_pieces(thing, count)
 
 
 ## The square around the well. `built` is everything there but paths: the whole square is trodden,
@@ -117,6 +144,28 @@ func furnish_square(built: Array[Rect2], walls: Array) -> Array[Rect2]:
 	return taken
 
 
+## What nobody walks through there, as [middle, radius]: the well or the fire, and the hard things
+## of the square. A bench has a seat at each end.
+func solids() -> Array:
+	var found := []
+	var well := _shapes.get(WELL) as PlacedModel
+	if well == null:
+		return found
+	var middle := Vector2(well.position.x, well.position.z)
+	found.append([middle, WELL_WIDE])
+	for one: Array in _square_layout:
+		for thing: int in one[3]:
+			var kind: String = Square.GROUPS[one[0]][thing][0]
+			var at := Square.spot_of(one, thing) + middle
+			if kind == "bench":
+				var along: Vector2 = Vector2(SEAT_ASIDE, 0.0).rotated(-one[2])
+				found.append([at - along, HARD[kind]])
+				found.append([at + along, HARD[kind]])
+			elif kind in HARD:
+				found.append([at, HARD[kind]])
+	return found
+
+
 ## The arch and the benches of a wedding need the room, so what else stands there is put away.
 ## `covers` says whether a spot is in the middle of one.
 func make_room(covers: Callable) -> void:
@@ -160,4 +209,5 @@ func set_out_yards(busy: Array[Rect2], walls: Array, wanted: Dictionary) -> Arra
 					_shapes[id], id, wanted[id], _library.model_set(), is_free, _spots_at(id)
 				)
 			)
+	show_washing()  # a new yard has all of it
 	return yards

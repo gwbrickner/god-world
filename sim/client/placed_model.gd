@@ -136,14 +136,33 @@ func show_stage(stage: int, progress: float) -> void:
 			_grow(part, progress)
 		return
 	for part in _parts:
-		var at := _stages.find(part)
+		var at := _stages.find(_stage_of(part))
 		show_part(part, at >= 0 and at <= stage)
 		for mesh: MeshInstance3D in _parts[part]:
 			_paint(mesh, at == stage)
-	if stage < _stages.size():
-		var part: String = _stages[stage]
-		var share := clampf(progress * _stages.size() - stage, 0.0, 1.0)
-		_grow(part, 1.0 if _box_of([part]).size.y < FLAT else share)
+	if stage >= _stages.size():
+		return
+	var part: String = _stages[stage]
+	var share := clampf(progress * _stages.size() - stage, 0.0, 1.0)
+	var pieces := _parts.keys().filter(
+		func(one: String) -> bool: return one != part and _stage_of(one) == part
+	)
+	if part in _parts:
+		# What the pieces stand on is there before the first of them.
+		var is_all := _box_of([part]).size.y < FLAT or not pieces.is_empty()
+		_grow(part, 1.0 if is_all else share)
+	for piece: String in pieces:
+		var number := piece.trim_prefix(part + "_").to_int()
+		var its_share := clampf(share * pieces.size() - (number - 1), 0.0, 1.0)
+		show_part(piece, its_share > 0.0)
+		_grow(piece, its_share)
+
+
+## A stage whose pieces come one after the other has a part for each, like `jars_1` to `jars_5`.
+func _stage_of(part: String) -> String:
+	var number := part.get_slice("_", part.get_slice_count("_") - 1)
+	var stage := part.trim_suffix("_" + number)
+	return stage if number.is_valid_int() and stage in _stages else part
 
 
 ## Shows a part up to a line that goes from its bottom to its top. A model without stages has one

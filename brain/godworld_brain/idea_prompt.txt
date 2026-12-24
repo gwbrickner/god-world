@@ -9,7 +9,7 @@ Answer only with JSON: {"reason": "<one short sentence: what $name noticed about
 A good idea:
 
 - is a thing that could be built or made in a $era village, not a rule or a wish
-- helps with a problem below, or makes a hard part of these people's lives easier
+- $aim
 - isn't something the village already has or asked for, also not by another name
 - is the next small step from something that's really there: it makes that better, or needs it. Nobody needs a path for carts before there's a cart
 
@@ -25,7 +25,7 @@ A good idea:
 - Place: $place
 - Village stores: $stores
 
-## What the village struggles with
+## What this idea is about
 
 $problems
 
@@ -36,4 +36,4 @@ $known
 ## What an idea can grow out of
 
 $steps
-$people$asked
+$examples$people$asked

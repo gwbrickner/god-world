@@ -118,6 +118,7 @@ func test_save_format_v6() -> void:
 	assert_eq_deep(
 		db.query_result,
 		[
+			{"key": "carts", "value": "{}", "type": "text"},
 			{
 				"key": "debts",
 				"value": '{"loans":[],"off":{},"season":0,"worked":{}}',

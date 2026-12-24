@@ -94,32 +94,19 @@
   },
   "hand_mill": {
     "kind": "place",
-    "size": [
-      3,
-      3
-    ],
+    "content": "buildings/hand_mill",
     "spots": [
       "work"
     ],
     "parts": [
-      "block",
-      "stones",
-      "stone",
-      "roof"
+      "stone"
     ]
   },
   "cart_shelter": {
     "kind": "place",
-    "size": [
-      3,
-      3
-    ],
+    "content": "buildings/cart_shelter",
     "spots": [
       "cart"
-    ],
-    "parts": [
-      "posts",
-      "roof"
     ]
   },
   "open_fire": {
