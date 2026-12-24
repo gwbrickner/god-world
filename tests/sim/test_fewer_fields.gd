@@ -73,8 +73,10 @@ func test_those_that_are_too_many_go_back_to_meadow() -> void:
 	var wanted := VillageNeeds.fields_wanted(_world)
 	assert_lt(wanted, 5)
 	var wood: int = _world.stores.totals(_world).get("wood", 0)
-	_world._tick = 2 * DAY - 361 - 1
-	while Farming.fields(_world).size() == 5 and _world.tick < 5 * DAY:
+	_go_to(2, 3)  # in spring they'd plant them
+	for i in 3 * DAY:
+		if Farming.fields(_world).size() < 5:
+			break
 		_world.step()
 	assert_eq(Farming.fields(_world).size(), wanted)
 	assert_does_not_have(_world.entities, near.id, "the one closest to the well goes first")
