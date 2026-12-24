@@ -1267,5 +1267,19 @@
       "goods_4",
       "goods_5"
     ]
+  },
+  "torn_roof": {
+    "kind": "prop",
+    "parts": [
+      "hole",
+      "cloth"
+    ],
+    "states": [
+      "straw",
+      "tiles"
+    ]
+  },
+  "broken_tool": {
+    "kind": "prop"
   }
 }

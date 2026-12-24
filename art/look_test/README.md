@@ -184,6 +184,20 @@ var turn := Basis(Vector3.BACK, -gone / 0.335)
 wheels.transform = Transform3D(turn, axle - turn * axle)
 ```
 
+## A torn roof, and a broken tool
+
+`torn_roof.gd` finds a free spot on the roof of any home, away from the chimney and the dormers, and
+puts the hole there. It takes about 30 ms the first time for each house model, and nothing after that.
+
+```gdscript
+var torn := TornRoof.put_on(models, house, is_tiled)   # null while it has no roof
+TornRoof.show(torn, is_tiled, true)                    # with the cloth over it
+```
+
+- `is_tiled` is true for the homes of the renaissance: broken tiles lie around the hole, not straw.
+- Leave it open for some hours, or until somebody is home, and then show the cloth until it's mended.
+- `broken_tool.glb` is an axe with a snapped handle, 80 cm wide, to lie on the ground.
+
 ## Let a tree grow, and fell it
 
 `woods.gd` knows four kinds: `broad`, `oak`, `birch` and `pine`. For an age from 0 to 1 it gives the
