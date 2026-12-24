@@ -58,7 +58,7 @@ const CLOTHES := "cloth_"  # and the number of the piece
 const PATCH := "vegetables"
 const BIG_PATCH := "big vegetables"  # with a fence, for a family with children
 const CART := "cart"  # beside a store
-const CART_LOAD := "load"
+const PIECES := "goods_"  # and a number, of what fills up piece by piece
 const GROUND := {
 	CART: Vector2(2.4, 1.6),
 	WASHING: Vector2(4.2, 1.8),
@@ -333,8 +333,9 @@ static func _put_big(yard: Node3D, thing: String, at: Transform3D, models: Model
 	var turn := rad_to_deg(at.basis.get_euler().y)
 	if thing == CART:
 		var cart := models.place(yard, thing, at.origin, turn)
+		cart.name = CART
 		show_only(cart, "")
-		_show_part(cart, CART_LOAD, false)  # nobody has loaded it
+		show_pieces(cart, 0)  # nobody has loaded it
 		return
 	if thing == WASHING:
 		var line := models.place(yard, thing, at.origin, turn)
@@ -368,10 +369,23 @@ static func hang_washing(around: Node, pieces: int) -> void:
 			mesh.visible = mesh.name.left(-5).trim_prefix(CLOTHES).to_int() <= pieces
 
 
-static func _show_part(thing: Node3D, part: String, is_shown: bool) -> void:
+## The first so many of a thing's pieces.
+static func show_pieces(thing: Node3D, count: int) -> void:
 	for mesh: MeshInstance3D in ModelSet.meshes(thing):
-		if mesh.name.left(-5) == part:
-			mesh.visible = is_shown
+		if mesh.name.begins_with(PIECES):
+			mesh.visible = mesh.name.left(-5).trim_prefix(PIECES).to_int() <= count
+
+
+static func pieces_of(thing: Node3D) -> int:
+	var numbers := ModelSet.meshes(thing).map(
+		func(mesh: MeshInstance3D) -> int:
+			return (
+				mesh.name.left(-5).trim_prefix(PIECES).to_int()
+				if mesh.name.begins_with(PIECES)
+				else 0
+			)
+	)
+	return 0 if numbers.is_empty() else numbers.max()
 
 
 ## Only one of its parts, or all of them for "". Small things end sooner than houses do, and only

@@ -9,6 +9,7 @@ const Looks := preload("res://client/looks.gd")
 const ModelLibrary := preload("res://client/model_library.gd")
 const PlacedModel := preload("res://client/placed_model.gd")
 const Shipwreck := preload("res://client/shipwreck.gd")
+const Stocks := preload("res://client/stocks.gd")
 const Square := preload("res://client/square.gd")
 const ViewModel := preload("res://client/view_model.gd")
 const Yard := preload("res://client/yard.gd")
@@ -19,6 +20,7 @@ const WALLS := "walls"
 const WELL_WIDE := 0.98
 const HARD := {"barrel": 0.37, "crate": 0.38, "crate_02": 0.5, "bench": 0.36}
 const SEAT_ASIDE := 0.4
+const FILLS := {"drying_fish": ["food"], "barrel": ["food"], "bread_basket": ["bread"]}
 const MANY := 9  # more pieces than any line has
 const WET: Array[String] = ["rain", "storm", "snow"]
 ## A yard keeps so far from paths and other houses, and from the shore, in metres.
@@ -83,7 +85,20 @@ func show_washing() -> void:
 			continue
 		Yard.hang_washing(yard, residents.size() if is_dry else 0)
 		var colour := Looks.colour_of(Yard.family_of(residents, _model), _model)
+		_show_goods(yard)
 		Yard.colour_cloth(yard, _library.materials().palette.order.find(colour))
+
+
+## The row of fish and the bread basket fill up like a rack (stocks.gd): by what the stores have.
+func _show_goods(yard: Node) -> void:
+	for thing: Node3D in yard.get_children():
+		var kind: String = thing.get_meta("kind", "")
+		if kind not in FILLS:
+			continue
+		var share := Stocks.share_of(FILLS[kind], Stocks.all_of(_model.stores), _model)
+		var count := Stocks.pieces(share, Yard.pieces_of(thing), thing.get_meta("pieces", 0))
+		thing.set_meta("pieces", count)
+		Yard.show_pieces(thing, count)
 
 
 ## The square around the well. `built` is everything there but paths: the whole square is trodden,

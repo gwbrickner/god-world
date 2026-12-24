@@ -76,7 +76,24 @@ func test_an_empty_cart_stands_beside_a_store() -> void:
 	var yard: Node3D = _view.place_shapes["store_1"].get_node(Yard.YARD)
 	var plots: Dictionary = yard.get_meta("plots")
 	assert_has(plots, Yard.CART)
-	var loads := yard.find_children("load_lod*", "MeshInstance3D", true, false)
+	var cart := yard.get_node(Yard.CART)
+	var loads := cart.find_children("goods_*", "MeshInstance3D", true, false)
 	assert_gt(loads.size(), 0)
 	for mesh: MeshInstance3D in loads:
 		assert_false(mesh.visible)
+
+
+func _pieces_with(food: int) -> int:
+	var house := _live_in(3, {"stores": {"store_1": {"food": food}}})
+	var count := 0
+	for thing: Node3D in house.get_node(Yard.YARD).get_children():
+		if thing.get_meta("kind", "") == "drying_fish":
+			for mesh: MeshInstance3D in thing.find_children("goods_*_lod0", "", true, false):
+				count += int(mesh.visible)
+	return count
+
+
+func test_the_row_of_fish_fills_with_what_there_is() -> void:
+	assert_eq(_pieces_with(0), 0)
+	assert_eq(_pieces_with(1), 1)
+	assert_gt(_pieces_with(400), 3)

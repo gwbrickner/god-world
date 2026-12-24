@@ -59,7 +59,9 @@ func test_by_day_one_lies_on_a_crate_and_none_on_a_barrel() -> void:
 				var at: Vector3 = _view.place_shapes["store_1"].transform * thing.position
 				return one[0].distance_to(Vector2(at.x, at.z)) < 0.01
 		)
-		assert_eq(is_there, thing.get_meta("kind") in ["crate", "crate_02"], "rain water in others")
+		assert_eq(
+			is_there, thing.get_meta("kind", "") in ["crate", "crate_02"], "rain water in others"
+		)
 	_tick += Cats.STAYS
 	_store(2)
 	_go(40.0)
