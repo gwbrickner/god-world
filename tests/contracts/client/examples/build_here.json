@@ -1,0 +1,10 @@
+{
+  "v": 1,
+  "type": "build_here",
+  "id": "pc-000044",
+  "tick": 18300,
+  "body": {
+    "building": "quarry_crane",
+    "place": "quarry_1"
+  }
+}

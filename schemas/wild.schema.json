@@ -1,0 +1,177 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/gwbrickner/god-world/schemas/wild.schema.json",
+  "title": "wild",
+  "description": "content/wilds/<id>.json: a kind of thing that grows or lies anywhere on the island and gets harvested one by one (#727, decision 0068). Not a place: nobody builds, lives or meets there.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "label",
+    "plural",
+    "item",
+    "minutes_per_unit",
+    "sizes",
+    "grows",
+    "per_hectare"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "label": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40,
+      "description": "\"oak\""
+    },
+    "plural": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40
+    },
+    "group": {
+      "enum": [
+        "tree"
+      ],
+      "description": "what it counts as for others that grow near it, and for \"the forest\" in what people say"
+    },
+    "item": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "description": "what it gives, from content/items/"
+    },
+    "food_source": {
+      "enum": [
+        "berries",
+        "nuts",
+        "mushrooms",
+        "fish",
+        "crops",
+        "eggs",
+        "meat"
+      ],
+      "description": "as in place.schema.json"
+    },
+    "job": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "description": "only people of this trade harvest it as their work. Left out: any gatherer"
+    },
+    "minutes_per_unit": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "sizes": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 6,
+      "description": "from the smallest to the biggest. One that doesn't grow has a single size.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "units"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "units": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100,
+            "description": "how much it gives. 0: nobody harvests it yet"
+          },
+          "after_days": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "so many days after the size before it. Left out for the first"
+          }
+        }
+      }
+    },
+    "grows": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "near"
+      ],
+      "properties": {
+        "near": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 5,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "trees",
+              "open",
+              "water",
+              "shore",
+              "hills"
+            ]
+          },
+          "description": "at one of these"
+        },
+        "seasons": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 4,
+          "uniqueItems": true,
+          "items": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4
+          },
+          "description": "1 is spring. A new one only comes up in these, and what isn't a tree is gone when they're over. Left out: always"
+        },
+        "after_rain": {
+          "type": "boolean",
+          "description": "only in the days after rain"
+        },
+        "near_own_kind": {
+          "type": "boolean",
+          "description": "seedlings come up near a grown one"
+        }
+      }
+    },
+    "per_hectare": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 500,
+      "description": "about how many there are when nobody harvests"
+    },
+    "again_days": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "about how long until another one comes up somewhere for one that's gone. Left out: it doesn't come back"
+    },
+    "stays_after": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "look",
+        "days"
+      ],
+      "properties": {
+        "look": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$"
+        },
+        "days": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "description": "what's left where it stood, like a stump for a year"
+    },
+    "model": {
+      "type": "string",
+      "pattern": "^res://"
+    }
+  }
+}

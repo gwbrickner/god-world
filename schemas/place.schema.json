@@ -96,6 +96,14 @@
           "description": "phase 7.5 (#317, decision 0046): which kind of food this is, for how varied people's diet is. Food stays one item."
         }
       }
+    },
+    "node": {
+      "enum": [
+        "stone",
+        "ore",
+        "clay"
+      ],
+      "description": "#727: a big deposit that a building can stand on (`on_node` in building.schema.json)"
     }
   }
 }
