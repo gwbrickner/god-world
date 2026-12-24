@@ -170,8 +170,7 @@ func test_an_idea_is_about_one_problem_or_about_something_nice() -> void:
 
 func test_what_is_cared_for_already_is_no_problem() -> void:
 	_stock("wood", 156)
-	var lines := func() -> String:
-		return "\n".join(_lines(true))
+	var lines := func() -> String: return "\n".join(_lines(true))
 	assert_string_contains(lines.call(), "a long walk")
 	_post_idea("mira", "A covered cart path")
 	_world.requests.answer("request-1", "build_it", _world)
