@@ -7,7 +7,7 @@ const Looks := preload("res://looks.gd")
 const Place := preload("res://place.gd")
 const VillageNeeds := preload("res://village_needs.gd")
 
-const LOG := "stone"
+const STONE := "stone"
 const DIR := "user://test_carts"
 
 var _shelter: Place
@@ -63,16 +63,26 @@ func _step_until(is_done: Callable, minutes := DAY) -> bool:
 func test_who_sets_off_beside_it_takes_it_and_carries_twice_as_much() -> void:
 	var tom := _sent("tom")
 	assert_true(_world.carts.has_one(tom))
-	assert_eq(_world.carts.load_of(tom, LOG, _world), 2 * Items.carry(LOG))
+	assert_eq(_world.carts.load_of(tom, STONE, _world), 2 * Items.carry(STONE))
 	assert_true(Looks.now(tom, _world).get("cart", false), "one sees it")
 	var most := [0]
 	var is_home := func() -> bool:
-		most[0] = maxi(most[0], tom.carrying.get(LOG, 0))
+		most[0] = maxi(most[0], tom.carrying.get(STONE, 0))
 		return most[0] > 0 and tom.carrying.is_empty()
 	assert_true(_step_until(is_home))
-	assert_eq(most[0], 2 * Items.carry(LOG))
-	var use: Dictionary = _world.carts.in_use.get(_shelter.id, {})
-	assert_ne(use.get("target", ""), "quarry_1", "back under its roof, or off for something else")
+	assert_eq(most[0], 2 * Items.carry(STONE))
+
+
+func test_it_is_back_the_moment_they_unload() -> void:
+	var tom := _sent("tom")
+	assert_true(_world.carts.has_one(tom))
+	tom.position = _world.spots_at("food_store")[0]
+	tom.place = "food_store"
+	_world.stores.make(tom, STONE, 3)
+	_world.stores.put(tom, STONE, 2, _world)
+	assert_true(_world.carts.has_one(tom), "there's one left on it")
+	_world.stores.put(tom, STONE, 1, _world)
+	assert_false(_world.carts.has_one(tom))
 
 
 func test_two_never_have_it_at_once() -> void:
@@ -98,19 +108,19 @@ func test_near_or_far_away_from_it_they_go_without() -> void:
 
 func test_who_is_interrupted_keeps_the_load_and_the_cart_until_they_unload() -> void:
 	var tom := _sent("tom")
-	var wood := _total(LOG)
-	assert_true(_step_until(func() -> bool: return tom.carrying.get(LOG, 0) > Items.carry(LOG)))
-	var in_hands: int = tom.carrying[LOG]
+	var wood := _total(STONE)
+	assert_true(_step_until(func() -> bool: return tom.carrying.get(STONE, 0) > Items.carry(STONE)))
+	var in_hands: int = tom.carrying[STONE]
 	tom.order = {}
 	tom.activity = "idle"
 	_world.carts.step(_world)
 	assert_true(_world.carts.has_one(tom), "it doesn't vanish at the quarry")
-	assert_eq(tom.carrying[LOG], in_hands)
-	assert_gte(_total(LOG), wood + in_hands, "nothing is lost")
+	assert_eq(tom.carrying[STONE], in_hands)
+	assert_gte(_total(STONE), wood + in_hands, "nothing is lost")
 	tom.activity = "sleep"
 	_world.carts.step(_world)
 	assert_eq(_world.carts.in_use, {}, "by the morning it's back")
-	assert_eq(tom.carrying[LOG], in_hands)
+	assert_eq(tom.carrying[STONE], in_hands)
 
 
 func test_it_is_free_when_they_come_by_with_empty_hands() -> void:
@@ -128,7 +138,7 @@ func test_it_is_free_when_they_come_by_with_empty_hands() -> void:
 
 func test_a_save_on_the_way_loads_the_same() -> void:
 	var tom := _sent("tom")
-	assert_true(_step_until(func() -> bool: return tom.carrying.get(LOG, 0) > 0))
+	assert_true(_step_until(func() -> bool: return tom.carrying.get(STONE, 0) > 0))
 	var store := SaveStore.new(DIR)
 	assert_true(store.write(_world), store.error)
 	var saved := store.read(store.path_for(_world.world_id))
@@ -158,6 +168,8 @@ func test_a_village_wants_one_when_they_carry_things_a_long_way() -> void:
 		)
 	_world.stores._change(_world.entities["food_store"].stock, "food", -40)
 	assert_eq(wants.call(), [], "nothing piles up")
+	_world.wilds.clear(_world.entities["food_store"].position, 45.0)  # the near ones are felled
+	_world.wilds.harvest.recount(_world)
 	_stock("wood", 156)
 	assert_eq(wants.call(), ["cart_shelter"], "before a second store")
 	var need: Dictionary = VillageNeeds.find(["cart_shelter"], _world)[0]
