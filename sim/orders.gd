@@ -508,6 +508,8 @@ func _carry_out(order: Dictionary, villager: Villager, world: RefCounted, outcom
 		if can_go:
 			world.feuds.made_peace(villager, other)  # the god brought them together (#339)
 	else:
+		if id == Gathering.GATHER:
+			world.carts.take(villager, world.entities[order["target"]], world)
 		can_go = villager.walk_to(order["target"], world)
 	if not can_go:
 		villager.set_pace(old_pace, world)

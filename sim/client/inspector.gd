@@ -24,6 +24,7 @@ const MAX_TALK_HEIGHT := 0.85
 
 ## From this score up they're a friend, and below the other a rival. Placeholders,
 ## the same as in the brain's prompts.
+const BAR := 16.0  # how high a need's bar is
 const FRIEND_FROM := 0.2
 const RIVAL_BELOW := -0.2
 
@@ -239,7 +240,13 @@ static func _practice_text(practice: float) -> String:
 	if practice >= 1.0:
 		return "a master"
 	return (
-		"new to it" if practice < 0.1 else "%d%% of the way to a master" % floori(practice * 100.0)
+		"new to it"
+		if practice < 0.1
+		else (
+			"still learning"
+			if practice < 0.4
+			else "good at it" if practice < 0.75 else "almost a master"
+		)
 	)
 
 
@@ -330,6 +337,8 @@ func _make_bars(needs: Array) -> void:
 		var bar := ProgressBar.new()
 		bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		bar.step = 0.1
+		bar.show_percentage = false  # the words beside it say how it is
+		bar.custom_minimum_size.y = BAR
 		_needs.add_child(label)
 		_needs.add_child(bar)
 		_bars[need] = bar

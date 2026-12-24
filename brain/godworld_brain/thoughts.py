@@ -201,6 +201,14 @@ MAX_IDEA_TITLE = 60
 # How the sim lists what's on the request board, in an idea's `known`.
 ON_THE_BOARD = "on the board: "
 
+# What a scholar's idea should do, with a problem and without one (#710).
+SOLVES = "helps with the problem below"
+MAKES_NICER = "makes life in the village nicer. It solves no problem"
+NICER = (
+    "No problem this time: something that makes life nicer, such as the evenings, the children, "
+    "the animals, or how the village looks."
+)
+
 # From this score up (-1 to 1), the best first.
 FEELINGS = (
     (0.6, "are close friends"),
@@ -477,6 +485,8 @@ def _idea_prompt(request: dict, memories: Mapping[str, list[str]]) -> str:
         known = [f"- {known}" for known in about["known"] if not known.startswith(ON_THE_BOARD)]
         steps = "\n".join(f"- {step['id']}: {step['label']}" for step in about.get("builds_on", []))
         own = {"known": "\n".join(known), "asked": _asked_section(about["known"]), "steps": steps or "Anything"}
+        own["aim"] = SOLVES if about["problems"] else MAKES_NICER
+        own["examples"] = _examples_section(about.get("examples", []))  # none from an older sim
     return (LEARN_TEMPLATE if "learn" in about else IDEA_TEMPLATE).substitute(
         **era(request),
         name=villager["name"],
@@ -486,9 +496,22 @@ def _idea_prompt(request: dict, memories: Mapping[str, list[str]]) -> str:
         time_text=request["situation"]["time_text"],
         place=villager["place"],
         stores=numbers(request["situation"]["stores"]),
-        problems="\n".join(f"- {problem}" for problem in about["problems"]) or "Nothing in particular",
+        problems="\n".join(f"- {problem}" for problem in about["problems"])
+        or ("Nothing in particular" if "learn" in about else NICER),
         people=_memory_section(villager["name"], memories.get(villager["id"], [])),
         **own,
+    )
+
+
+def _examples_section(examples: list[dict]) -> str:
+    """From the book of ideas (#733), so that it knows what a good idea is like."""
+    if not examples:
+        return ""
+    lines = "\n".join(f'- {one["title"]}: "{one["reason"]}"' for one in examples)
+    return (
+        "\n## Good ideas for a village like this\n\n"
+        "Take one of them, change it, or have one of your own that's as small and as useful:\n\n"
+        f"{lines}\n"
     )
 
 

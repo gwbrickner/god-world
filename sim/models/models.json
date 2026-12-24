@@ -93,6 +93,15 @@
         "cart"
       ]
     },
+    "cart_shelter": {
+      "files": [
+        "cart_shelter"
+      ],
+      "stages": [
+        "posts",
+        "roof"
+      ]
+    },
     "cat": {
       "files": [
         "cat"
@@ -333,6 +342,16 @@
         "grave",
         "grave_02",
         "grave_03"
+      ]
+    },
+    "hand_mill": {
+      "files": [
+        "hand_mill"
+      ],
+      "stages": [
+        "block",
+        "stones",
+        "roof"
       ]
     },
     "herbs": {

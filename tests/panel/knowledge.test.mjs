@@ -14,8 +14,8 @@ const inEra = (label) => ({ ...emptyWorld(), era: { id: label.toLowerCase(), lab
 test("an older world's techs show too, closest to done first", () => {
   const world = [example("welcome"), example("techs")].reduce(apply, emptyWorld());
   assert.deepEqual(
-    learning(world).map((skill) => [skill.title, skill.percent, skill.isKey]),
-    [["Timber framing", "35%", false], ["The wheel", "6%", false]],
+    learning(world).map((skill) => [skill.title, Math.floor(skill.share * 100), skill.isKey]),
+    [["Timber framing", 35, false], ["The wheel", 6, false]],
   );
   assert.deepEqual(known(world).map((skill) => skill.title), ["Carpentry"]);
   assert.deepEqual(known(world)[0].unlocks, []);
@@ -25,7 +25,7 @@ test("an older world's techs show too, closest to done first", () => {
 test("a skill says that it's a key one, and what it makes possible", () => {
   const wheel = { id: "the_wheel", label: "The wheel", line: "It turns.", key: true, unlocks: ["Learning: milling"], progress: 700, cost: 600 };
   const [skill] = learning(apply(emptyWorld(), techs({ learnable: [wheel] })));
-  assert.deepEqual([skill.isKey, skill.line, skill.unlocks, skill.percent], [true, "It turns.", ["Learning: milling"], "100%"]);
+  assert.deepEqual([skill.isKey, skill.line, skill.unlocks, skill.share], [true, "It turns.", ["Learning: milling"], 1]);
 });
 
 test("what they learned last comes first", () => {

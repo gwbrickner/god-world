@@ -151,12 +151,14 @@ func _add_hour(world: RefCounted) -> void:
 	_minutes.clear()
 
 
-## Adds progress to a tech that can be learned now, and learns it at its cost.
-func add_points(id: String, points: float, world: RefCounted) -> void:
-	if knows(id) or not knows_all(tech(id)["requires"]):
+## Adds progress to a tech that can be learned now, and learns it at its cost. With `is_early` also
+## to one that has to wait for others (#708): that counts as soon as they know those.
+func add_points(id: String, points: float, world: RefCounted, is_early := false) -> void:
+	var can := knows_all(tech(id)["requires"])
+	if knows(id) or not can and not is_early:
 		return
 	progress[id] = snappedf(progress.get(id, 0.0) + points, STEP)
-	if progress[id] >= tech(id)["cost"]:
+	if can and progress[id] >= tech(id)["cost"]:
 		_learn(id, world)
 
 

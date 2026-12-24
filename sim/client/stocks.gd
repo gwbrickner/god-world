@@ -59,7 +59,7 @@ func go(model: ViewModel, shapes: Dictionary, library: ModelLibrary, is_awaited:
 			var is_late: bool = not at_once and is_awaited.call(store)
 			_show(id, shape, share_of(EATEN, model.stores.get(store, {}), model), is_late)
 		elif kind in SHOWS:
-			_show(id, shape, share_of(SHOWS[kind], _all(model.stores), model), false)
+			_show(id, shape, share_of(SHOWS[kind], all_of(model.stores), model), false)
 
 
 func _show_store(
@@ -141,7 +141,7 @@ static func _count(shape: PlacedModel) -> int:
 	return maxi(count, int(GOODS in parts))
 
 
-static func _all(stores: Dictionary) -> Dictionary:
+static func all_of(stores: Dictionary) -> Dictionary:
 	var found := {}
 	for counts: Dictionary in stores.values():
 		for item: String in counts:
