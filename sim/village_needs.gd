@@ -26,11 +26,12 @@ const MILLS := 5
 const CARTS := 6
 
 ## Until the food books are a year old (food_year.gd), nobody asks for another field while there's
-## one for so many villagers. Measured in villages that grew by themselves (#351).
-const VILLAGERS_PER_FIELD := 1.1
+## one for so many villagers, and later never for more than one for every few (#729).
+const VILLAGERS_PER_FIELD := 3.0
+const LEAST_PER_FIELD := 2.0
 
 ## With one field for so many people, food gets kept before another field is made.
-const PEOPLE_PER_FIELD := 2
+const PEOPLE_PER_FIELD := 3
 
 ## These wait until everybody has a home.
 const LATER := ["spoiling", "tools"]
@@ -209,11 +210,11 @@ static func _grain_goes_further(id: String, world: RefCounted) -> String:
 
 ## Only while there are few fields for so many people.
 ## By last year's food once it's known, and before that by how many people there are.
-static func _fields_wanted(world: RefCounted) -> int:
-	var by_people := ceili(world.entities_of("villager").size() / float(VILLAGERS_PER_FIELD))
+static func fields_wanted(world: RefCounted) -> int:
+	var people: int = world.entities_of("villager").size()
 	if not world.food_year.is_known():
-		return by_people
-	return maxi(world.food_year.fields_needed(world), 1)
+		return ceili(people / VILLAGERS_PER_FIELD)
+	return clampi(world.food_year.fields_needed(world), 1, maxi(ceili(people / LEAST_PER_FIELD), 1))
 
 
 static func _has_people_in_the_wreck(world: RefCounted) -> bool:
@@ -223,11 +224,11 @@ static func _has_people_in_the_wreck(world: RefCounted) -> bool:
 
 static func _short_of_food(id: String, world: RefCounted) -> String:
 	var fields := Farming.fields(world).size()
-	if not world.farming.needs_crops(world):
+	if not world.farming.needs_crops(world) or not Farming.is_time_to_start(world):
 		return ""
 	if _has_people_in_the_wreck(world) and fields >= FIELDS_BEFORE_HOMES:
 		return ""
-	if fields >= _fields_wanted(world) or world.food_year.has_plenty(world):
+	if fields >= fields_wanted(world) or world.food_year.has_plenty(world):
 		return ""
 	var label: String = Construction.kind(id)["label"]
 	var days := floori(world.farming.days_of_food(world))

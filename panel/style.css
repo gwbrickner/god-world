@@ -662,12 +662,6 @@ input::placeholder {
   accent-color: var(--button);
 }
 
-.skill .percent {
-  color: var(--ink-soft);
-  font-size: 1rem;
-  font-variant-numeric: tabular-nums;
-}
-
 .unlocks {
   margin: 0.25rem 0 0;
   padding-left: 1.25rem;

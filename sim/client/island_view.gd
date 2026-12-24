@@ -17,7 +17,11 @@ const GodLooks := preload("res://client/god_looks.gd")
 const Growing := preload("res://client/look/growing.gd")
 const Hills := preload("res://client/hills.gd")
 const LastEvening := preload("res://client/last_evening.gd")
+const HisLightning := preload("res://client/his_lightning.gd")
+const HandMill := preload("res://client/hand_mill.gd")
+const HandCart := preload("res://client/hand_cart.gd")
 const HouseYears := preload("res://client/house_years.gd")
+const Music := preload("res://client/music.gd")
 const ModelLibrary := preload("res://client/model_library.gd")
 const Names := preload("res://client/names.gd")
 const OldWell := preload("res://client/old_well.gd")
@@ -27,6 +31,7 @@ const Plants := preload("res://client/plants.gd")
 const PowerAim := preload("res://client/power_aim.gd")
 const Shipwreck := preload("res://client/shipwreck.gd")
 const Sounds := preload("res://client/sounds.gd")
+const SiteWords := preload("res://client/site_words.gd")
 const SiteWorks := preload("res://client/site_works.gd")
 const StandIns := preload("res://client/stand_ins.gd")
 const Stars := preload("res://client/stars.gd")
@@ -61,6 +66,7 @@ const EAVES := 0.7
 ## ground is more worn than this.
 const SITE_ROOM := 0.6
 const DOOR_ROOM := Vector2(1.5, 1.6)
+const TRUNK := 0.25  # of a single tree, in metres
 const WALLS := "walls"
 const FLOWER_BOX := "flowers"
 const FLOWERS_FROM := 0.06
@@ -91,6 +97,7 @@ var viewpoint: Viewpoint
 
 var _god_looks := GodLooks.new()
 var _sounds := Sounds.new()
+var _music := Music.new()
 var _big_days := BigDays.new()
 var _house_years := HouseYears.new()
 var _stocks := Stocks.new()
@@ -107,6 +114,10 @@ var _library := ModelLibrary.new()
 var _ground: MeshInstance3D
 var _shipwreck := Shipwreck.new()
 var _bench := Bench.new()
+var _lightning := HisLightning.new()
+var _knows_solids := false
+var _mill := HandMill.new()
+var _cart := HandCart.new()
 var _fireside := Fireside.new()
 var _last_evening := LastEvening.new()
 var _old_well := OldWell.new()
@@ -143,6 +154,7 @@ func _init(model: ViewModel) -> void:
 	_plants = Plants.new(model.hills)
 	_plants.settled.connect(func() -> void: _alive.settle(_plants))
 	_plants.trees_changed.connect(func() -> void: _drawn_worn_version = -1)
+	_plants.trees_changed.connect(func() -> void: _knows_solids = false)
 
 
 func _ready() -> void:
@@ -166,7 +178,10 @@ func _ready() -> void:
 		_camera,
 		_crowd,
 		_alive,
-		_sounds
+		_lightning,
+		_sounds,
+		_music,
+		_cart
 	]:
 		add_child(node)
 
@@ -215,20 +230,24 @@ func _process(delta: float) -> void:
 	_big_days.go(_model, _crowd, place_shapes)
 	_surroundings.make_room(_big_days.covers)
 	_last_evening.go(delta, _model, _crowd, place_shapes, _surroundings.square, _stars, _camera)
-	_bench.is_needed = _last_evening.needs_the_bench()
 	var campfire := _campfire()
-	_bench.is_needed = _bench.is_needed or campfire != null
+	_bench.is_needed = _last_evening.needs_the_bench() or campfire != null
 	_bench.go(_model, _crowd, _surroundings.square)
 	var around: Variant = _fireside.go(_model, campfire)
 	if around != null:
 		_crowd.sit_down(around)
+	_lightning.go(delta, _model, _crowd, _daylight, _library.materials(), _sounds, _camera)
+	_tell_solids()
+	_mill.go(delta, _model, _crowd, place_shapes)
 	_crowd.draw(delta, _camera, place_shapes.merged(project_shapes), _model.graves)
+	_cart.go(_model, place_shapes, bodies, _library)
 	_stocks.go(_model, place_shapes, _library, _crowd.awaits)
 	_alive.puddles = _daylight.puddles
 	var people := _crowd.seen_at()
 	_creatures.bodies = bodies
 	_creatures.go(delta, _model, _camera, place_shapes, people)
 	_alive.go(delta, _model, _daylight.look, people, _crowd.sizes())
+	_music.go(delta, _model)
 	_sounds.go(delta, _model, _daylight.look, _camera.position, bodies, _plants.trees_at)
 	if is_inside_tree():
 		var is_on_panel := get_viewport().gui_get_hovered_control() != null
@@ -240,6 +259,22 @@ func _process(delta: float) -> void:
 		show_names(mouse)
 		gifts.show_names(mouse, _camera)
 		_stars.go(_model, _camera, mouse if _is_sky_at(mouse) else Vector2.INF)
+
+
+## What people walk around: the well, what stands on the square, and every trunk.
+func _tell_solids() -> void:
+	if _knows_solids:
+		return
+	_knows_solids = true
+	var found := _surroundings.solids()
+	for shape: Node3D in place_shapes.values():
+		if shape is Forest:
+			var trees := (shape as Forest).trees()
+			for number in trees:
+				found.append([trees[number], (shape as Forest).trunk(number)])
+	for tree in _plants.trees_at():
+		found.append([tree, TRUNK])
+	_crowd.solids.set_all(found)
 
 
 func _high_boxes() -> Array[AABB]:
@@ -823,7 +858,7 @@ func _show_states() -> void:
 			model.show_left(_model.resources[id])
 	_shipwreck.show_all(_model, place_shapes, _daylight.look.get("lamps", 0.0))
 	_house_years.show(_model, place_shapes, _library)
-	_surroundings.show_weather()
+	_surroundings.show_washing()
 
 
 ## Lamplight is only as strong as it's dark.
@@ -861,12 +896,14 @@ func _plant() -> void:
 		_growing(),
 		project_shapes.keys(),
 		_model.graves.map(func(grave: Dictionary) -> String: return grave["id"]),
+		_lightning.scorched,
 		_surroundings.things(),
 		_model.hills.stream_cells.keys()
 	]
 	if _planted == now:
 		return
 	_planted = now
+	_knows_solids = false
 	var walls := {}
 	var fences := {}
 	var woods := {}
@@ -898,7 +935,8 @@ func _plant() -> void:
 	_big_days.built.append_array(walls.values())
 	_big_days.knows_what_is_built = true
 	busy.append_array(_surroundings.furnish_square(busy.slice(trodden.size()), walls.values()))
-	_plants.grow(walls, busy, fences, woods)
+	var bare := busy + _lightning.scorched
+	_plants.grow(walls, bare, fences, woods)
 	var built: Array[Rect2] = busy.slice(trodden.size())
 	for area: Rect2 in walls.values():
 		built.append(area)
@@ -928,9 +966,11 @@ func _draw_projects() -> void:
 		if project_shapes[id] is PlacedModel:
 			project_shapes[id].show_stage(project["stage"], project["progress"])
 			(project_shapes[id].get_node("Works") as SiteWorks).show_works(project)
-		var percent := floori(project["progress"] * 100.0)
-		var text := "%s: %s, %d%%" % [project["label"], project["stage_label"], percent]
-		(project_shapes[id].get_child(0) as Label3D).text = Names.capital(text)
+		var label := project_shapes[id].get_child(0) as Label3D
+		label.text = "%s\n%s" % [Names.capital(project["label"]), SiteWords.of(project)]
+		if label.get_child_count() == 0:
+			label.add_child(SiteWords.bar())
+		SiteWords.show_bar(label.get_child(0), project["progress"])
 
 
 func _shape_of_project(project: Dictionary) -> Node3D:

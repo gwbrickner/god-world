@@ -8,7 +8,7 @@ const Yard := preload("res://client/yard.gd")
 
 ## How much room things need around their middle, in metres. People can brush past the rest.
 const ROOM := {
-	"bench": 0.8, "barrel": 0.4, "crate": 0.45, "crate_02": 0.6, "washing": 1.8, "food": 0.3
+	"bench": 0.8, "barrel": 0.4, "crate": 0.45, "crate_02": 0.6, "clothesline": 1.8, "food": 0.3
 }
 const SOFT_ROOM := 0.2
 
@@ -33,7 +33,7 @@ const GROUPS := [
 		["food", "basket", 0.85, 0.55, 0.0, 1.2],
 		["yarrow", "", 0.6, -0.8, 0.0, 1.0],
 	],
-	[["washing", "", 0.0, 0.0, 0.0, 1.0], ["daisies", "", 1.7, -0.5, 0.0, 1.0]],
+	[["clothesline", "", 0.0, 0.0, 0.0, 1.0], ["daisies", "", 1.7, -0.5, 0.0, 1.0]],
 	[
 		["bench", "", 0.0, 0.0, 0.0, 1.0],
 		["barrel", "", 1.25, -0.05, 0.0, 0.85],
@@ -152,5 +152,8 @@ static func build(layout: Array, models: ModelSet) -> Node3D:
 		for i: int in one[3]:
 			var thing: Array = GROUPS[one[0]][i]
 			var at := Vector3(thing[2], 0.0, thing[3])
-			Yard.show_only(models.place(group, thing[0], at, thing[4], thing[5]), thing[1])
+			var placed := models.place(group, thing[0], at, thing[4], thing[5])
+			if thing[0] == Yard.WASHING:
+				placed.name = Yard.WASHING
+			Yard.show_only(placed, thing[1])
 	return square

@@ -210,6 +210,26 @@ def hammer(rng: random.Random) -> Sound:
     return loud_as(knock(rng, tones, (3000.0, 170.0, 2.4)), 0.75)
 
 
+def rumble(rng: random.Random, seconds: float, comes: float, deep: float) -> Sound:
+    """Thunder rolling over the hills: low noise that swells a few times and dies away."""
+    first, second = Filter(), Filter()
+    rolls = [(0.0, 1.0)] + [(rng.uniform(0.12, 0.62) * seconds, rng.uniform(0.35, 0.8)) for _ in range(4)]
+    sound = []
+    for i in range(round(seconds * RATE)):
+        time = i / RATE
+        strong = sum(size * after(time - at, comes, 1.5) for at, size in rolls)
+        noise = first.step(rng.uniform(-1.0, 1.0), deep * (1.0 + strong), 0.8)[0]
+        # Once more, or it hisses.
+        noise = second.step(noise, deep * 2.4, 0.8)[0]
+        sound.append(noise * strong * min((seconds - time) / 0.8, 1.0))
+    return loud_as(sound, 1.0)
+
+
+def thunder_far(rng: random.Random) -> Sound:
+    """Behind the hills: only the roll, which comes slowly."""
+    return loud_as(rumble(rng, 6.5, 2.2, 115.0), 0.7)
+
+
 # How each is made, and whether it goes on and on.
 SOUNDS: dict[str, tuple[Callable[[random.Random], Sound], bool]] = {
     "wind": (wind, True),
@@ -217,6 +237,7 @@ SOUNDS: dict[str, tuple[Callable[[random.Random], Sound], bool]] = {
     "bird": (bird, False),
     "axe": (axe, False),
     "hammer": (hammer, False),
+    "thunder_far": (thunder_far, False),
 }
 
 

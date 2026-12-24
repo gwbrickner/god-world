@@ -184,9 +184,7 @@ func test_the_self_test_compares_the_panels_with_the_snapshot() -> void:
 	assert_eq(results, [""] as Array[String])
 	var shown := test.client.village_column.village.text()
 	assert_string_contains(shown, "Food store: 90 food")
-	assert_string_contains(
-		shown, "Storehouse: walls, 50%, needs 10 stone, 30 wood, nobody building"
-	)
+	assert_string_contains(shown, "Storehouse: waiting for 10 stone, 30 wood")
 	assert_string_contains(shown, "Left to gather: ")
 	test.client.set_process(false)
 	test.client.model.stores = {}
@@ -213,7 +211,7 @@ func test_a_building_site_is_drawn_and_then_the_building() -> void:
 		return
 	var shape: MeshInstance3D = _client.view.project_shapes[site.id]
 	assert_eq(shape.mesh.size, Vector3(5.0, 1.5, 4.0))
-	assert_eq((shape.get_child(0) as Label3D).text, "Storehouse: walls, 50%")
+	assert_eq((shape.get_child(0) as Label3D).text, "Storehouse\nwaiting for stone")
 	assert_does_not_have(_client.view.place_shapes, site.id)
 	site.finish(Construction.kind("storehouse")["place"])
 	_world.step()

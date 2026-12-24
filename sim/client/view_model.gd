@@ -55,6 +55,7 @@ class Villager:
 	var leads := false  # animals that got out, back to their pen
 	var gesture := ""
 	var carrying := ""  # an item id
+	var has_cart := false  # what they carry is in it (#709)
 	var trade := ""  # their job's id
 	var health := ""  # what's wrong with them, or "" while they're well
 	var punished := 0  # the highest step of the ladder used on them (#330)
@@ -475,6 +476,7 @@ func _apply_snapshot(body: Dictionary, message_tick: int) -> void:
 			villager.doing = "walk"  # nobody leads a hen
 		villager.gesture = _word(entry, "gesture")
 		villager.carrying = _word(entry, "carrying")
+		villager.has_cart = entry.get("cart", false)
 		villager.trade = _word(entry, "trade")
 		villager.health = _word(entry, "health")
 		villager.punished = int(entry.get("punished", 0))

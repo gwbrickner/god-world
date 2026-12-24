@@ -1,0 +1,11 @@
+{
+  "id": "foot_bridge",
+  "answers": "far",
+  "grows_from": [
+    "plank_path",
+    "carpentry"
+  ],
+  "title": "a small bridge over the stream",
+  "reason": "We walk all the way around for berries that we can see from here.",
+  "after": "plank_path"
+}

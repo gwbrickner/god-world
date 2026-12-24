@@ -1,0 +1,10 @@
+{
+  "id": "bad_sheep_room",
+  "answers": "animals",
+  "grows_from": [
+    "field"
+  ],
+  "title": "more room for the sheep",
+  "reason": "The sheep crowd the fields.",
+  "bad": "There are no sheep here. An idea has to be about something that's really there."
+}

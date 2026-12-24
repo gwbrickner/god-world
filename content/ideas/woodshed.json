@@ -1,0 +1,10 @@
+{
+  "id": "woodshed",
+  "answers": "cold",
+  "grows_from": [
+    "wood",
+    "house"
+  ],
+  "title": "a roof for the firewood",
+  "reason": "Wet wood smokes and doesn't warm, and it's wet each time we need it most."
+}

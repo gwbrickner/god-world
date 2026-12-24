@@ -5,6 +5,7 @@ extends RefCounted
 
 const Construction := preload("res://construction.gd")
 const Content := preload("res://content.gd")
+const IdeaBook := preload("res://idea_book.gd")
 const IdeaWords := preload("res://idea_words.gd")
 const Items := preload("res://items.gd")
 const Place := preload("res://place.gd")
@@ -33,10 +34,15 @@ const MAX_PROBLEMS := 4
 const MOST_TO_LEARN := 4
 const SHARE_LEARNING := 0.5
 
+## How often an idea is about no problem, but about something nice. A placeholder.
+const SHARE_NICER := 0.33
+const COLD := "cold"
+
 ## The news has the first idea about each tech, and after that one in so many days (#439).
 const DAYS_BETWEEN := 5
 
 var _thoughts: Thoughts
+var _book := IdeaBook.new()
 var _building_ids := []
 var _building_names := []
 var _item_names := []
@@ -56,19 +62,71 @@ func _on_idea_due(world: World, villager: Villager) -> void:
 	var learn := _to_learn(villager, world)
 	if learn.is_empty() and world.requests.is_full():
 		return  # there'd be no room for it, and a thought is worth something
+	var problems := _problems(villager, not learn.is_empty(), world)
 	var about := {
-		"problems": VillageNeeds.lines(_building_ids, world).slice(0, MAX_PROBLEMS),
+		"problems": problems.map(func(one: Dictionary) -> String: return one["line"]),
 		"known": _known(world),
 	}
 	var steps := []
 	if learn.is_empty():
 		steps = _builds_on(world)
 		about["builds_on"] = steps
+		var kind: String = "" if problems.is_empty() else problems[0]["kind"]
+		var there := steps.map(func(step: Dictionary) -> String: return step["id"])
+		var examples := _book.examples(kind, there, villager, world)
+		if not examples.is_empty():
+			about["examples"] = examples
 	else:
 		about["learn"] = learn
 	var extra := {"idea": about, "depth": "deep"}
 	var on_answer := _on_answer.bind(villager.id, steps)
 	_thoughts.ask(world, villager, {"kind": "idea"}, MENU, on_answer, [], extra)
+
+
+## What it should help with. An idea is about one problem, or one time in three about none: then
+## it's something that makes life nicer (#710). With all of them in front of it the model took the
+## same one again and again. Someone who thinks about learning sees them all. As {line, kind}.
+func _problems(villager: Villager, is_learning: bool, world: World) -> Array:
+	var firewood: String = world.cold.needs_line(world)
+	var problems := [] if firewood.is_empty() else [{"line": firewood, "kind": COLD}]
+	var lines := [firewood]
+	for need: Dictionary in VillageNeeds.find(_building_ids, world):
+		if need["line"] not in lines and not _is_cared_for(need, world):
+			lines.append(need["line"])
+			problems.append({"line": need["line"], "kind": need["kind"]})
+	if is_learning or problems.is_empty():
+		return problems.slice(0, MAX_PROBLEMS)
+	var luck: float = world.ageing.roll(villager.id, "problem %d" % world.tick, world)
+	if luck < SHARE_NICER:
+		return []
+	luck = (luck - SHARE_NICER) / (1.0 - SHARE_NICER)
+	return [problems[int(luck * problems.size()) % problems.size()]]
+
+
+## Whether a request on the board, being made or not, is about the same building or skill, or they
+## put it up already.
+static func _is_cared_for(need: Dictionary, world: World) -> bool:
+	var coming: Array = world.self_build.wanted.duplicate()
+	for site: Place in Construction.sites(world):
+		coming.append(site.building)
+	var techs := []
+	for request: Dictionary in world.requests.board:
+		if request["kind"] == "building":
+			coming.append(request["building"])
+		elif request["kind"] == "idea":
+			coming.append(IdeaWords.building_for(request["title"], request["reason"]))
+			techs.append(IdeaWords.tech_for(request["title"], request["reason"]))
+	if need["building"] in coming:
+		return true
+	for building: String in coming:
+		if not building.is_empty():
+			techs.append_array(Construction.kind(building)["place"].get("teaches", {}).keys())
+	return techs.any(
+		func(id: String) -> bool:
+			return (
+				not id.is_empty() and need["kind"] in Techs.tech(id)["learned_by"].get("needs", [])
+			)
+	)
 
 
 ## With a full board a scholar thinks only about what the village could learn next, and otherwise

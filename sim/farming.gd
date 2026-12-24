@@ -26,6 +26,7 @@ const CROPS := "crops"
 const SPRING := 1
 const SUMMER := 2
 const AUTUMN := 3
+const WINTER := 4
 
 const DAYS_PER_SUMMER := Calendar.DAYS_PER_SEASON
 const MINUTES_PER_HOUR := 60
@@ -41,6 +42,11 @@ const WEATHER_STEP := 1.0 / 1024.0
 ## They plant while there's food for less than this many times `food_days`: with 20 days, for less
 ## than 45, a bit more than a year. A placeholder.
 const CROPS_AHEAD := 2.25
+
+## A field can only be planted in spring. They start one from so many days before it until so many
+## days before its end, and else it would lie bare for most of a year (#729).
+const STARTS_BEFORE := 5
+const STARTS_UNTIL := 3
 
 const NOTHING_YET := {"state": EMPTY, "minutes": 0.0, "tended": 0, "left": 0, "weather": 0.0}
 
@@ -116,6 +122,13 @@ func step(world: RefCounted) -> void:
 			_normal += roundi(_rules["harvest"] * harvest)
 	if season not in [SUMMER, AUTUMN] and _ripe > 0:
 		_set_seed_aside(world)
+
+
+static func is_time_to_start(world: RefCounted) -> bool:
+	var day: int = world.calendar.day(world.tick)
+	if world.calendar.season(world.tick) == SPRING:
+		return day <= Calendar.DAYS_PER_SEASON - STARTS_UNTIL
+	return world.calendar.season(world.tick) == WINTER and day > DAYS_PER_SUMMER - STARTS_BEFORE
 
 
 ## After the harvest: what came in decides how many fields there's seed for. In all, it can't
