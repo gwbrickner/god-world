@@ -83,6 +83,7 @@ func test_hail_falls_on_the_field_and_nowhere_else_and_melts() -> void:
 
 
 func test_a_broken_tool_lies_at_their_feet_for_a_while() -> void:
+	seed(1)  # how soon they notice is luck, and at once would be too soon to be seen here
 	_punish("broken_tool", Vector2(0.0, 5.0))
 	var tool: Node3D = _anger._lying[0][0]
 	assert_almost_eq(Vector2(tool.position.x, tool.position.z).distance_to(_flat()), 0.55, 0.05)
