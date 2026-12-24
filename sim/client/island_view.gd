@@ -17,6 +17,7 @@ const GodLooks := preload("res://client/god_looks.gd")
 const Growing := preload("res://client/look/growing.gd")
 const Hills := preload("res://client/hills.gd")
 const LastEvening := preload("res://client/last_evening.gd")
+const HandCart := preload("res://client/hand_cart.gd")
 const HouseYears := preload("res://client/house_years.gd")
 const ModelLibrary := preload("res://client/model_library.gd")
 const Names := preload("res://client/names.gd")
@@ -107,6 +108,7 @@ var _library := ModelLibrary.new()
 var _ground: MeshInstance3D
 var _shipwreck := Shipwreck.new()
 var _bench := Bench.new()
+var _cart := HandCart.new()
 var _fireside := Fireside.new()
 var _last_evening := LastEvening.new()
 var _old_well := OldWell.new()
@@ -166,7 +168,8 @@ func _ready() -> void:
 		_camera,
 		_crowd,
 		_alive,
-		_sounds
+		_sounds,
+		_cart
 	]:
 		add_child(node)
 
@@ -223,6 +226,7 @@ func _process(delta: float) -> void:
 	if around != null:
 		_crowd.sit_down(around)
 	_crowd.draw(delta, _camera, place_shapes.merged(project_shapes), _model.graves)
+	_cart.go(_model, place_shapes, bodies, _library)
 	_stocks.go(_model, place_shapes, _library, _crowd.awaits)
 	_alive.puddles = _daylight.puddles
 	var people := _crowd.seen_at()
