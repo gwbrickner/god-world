@@ -126,7 +126,7 @@
             "minimum": 1,
             "maximum": 4
           },
-          "description": "1 is spring. A new one only comes up in these, and what isn't a tree is gone when they're over. Left out: always"
+          "description": "1 is spring. A new one only comes up in these, and what isn't a tree and has no `stays` is gone when they're over. Left out: always"
         },
         "after_rain": {
           "type": "boolean",
@@ -168,6 +168,10 @@
       "type": "integer",
       "minimum": 1,
       "description": "it withers after so many days, like a stump after a year. Left out: it stays"
+    },
+    "stays": {
+      "const": true,
+      "description": "it stays when it's picked, with nothing left on it, and is full again on the first day of each of its seasons. Outside of them it's there and bare. Left out: it's gone once it's picked"
     }
   },
   "dependentRequired": {
