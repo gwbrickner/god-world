@@ -55,9 +55,11 @@ signal idea_due(world: RefCounted, villager: Villager)
 const Ageing := preload("res://ageing.gd")
 const Animal := preload("res://animal.gd")
 const Animals := preload("res://animals.gd")
+const BareFields := preload("res://bare_fields.gd")
 const Belongings := preload("res://belongings.gd")
 const Births := preload("res://births.gd")
 const Calendar := preload("res://calendar.gd")
+const Carts := preload("res://carts.gd")
 const Chronicle := preload("res://chronicle.gd")
 const Cold := preload("res://cold.gd")
 const Courting := preload("res://courting.gd")
@@ -157,6 +159,7 @@ var farming: Farming
 var rebuilding: Rebuilding
 var ruins: Ruins
 var self_build: SelfBuild
+var carts := Carts.new()
 var techs: Techs
 var eras := Eras.new()
 var overuse: Overuse
@@ -337,6 +340,7 @@ func step() -> void:
 	stores.step(self)
 	rats.step(self)
 	farming.step(self)
+	BareFields.step(self)
 	animals.step(self)
 	pets.step(self)
 	geese.step(self)
@@ -360,6 +364,7 @@ func step() -> void:
 	cold.step(self)
 	if routine != null:
 		routine.step(self)
+	carts.step(self)
 	techs.step(self)
 	eras.step(self)
 	reputation.step(self)
@@ -565,6 +570,7 @@ func restore(saved: Dictionary) -> String:
 	sickness.is_outbreak = saved.get("is_outbreak", false)  # new in #317
 	self_build.is_on = saved.get("self_build_on", self_build.is_on)  # new in #302
 	self_build.wanted.assign(saved.get("wanted_buildings", []))  # new in #706
+	carts.load_state(saved.get("carts", {}))  # new in #709
 	self_build.stopped.clear()
 	for building: String in saved.get("self_build_stopped", {}):
 		self_build.stopped[building] = int(saved["self_build_stopped"][building])

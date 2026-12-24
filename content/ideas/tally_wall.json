@@ -1,0 +1,10 @@
+{
+  "id": "tally_wall",
+  "answers": "remembering",
+  "grows_from": [
+    "storehouse",
+    "counting"
+  ],
+  "title": "a wall where we scratch what's in the store",
+  "reason": "Every evening three people count the same baskets and get three numbers."
+}

@@ -169,6 +169,17 @@ def rows_of(land: kit.Building, y: float, high: float, wide: float, paint: str, 
     land.add(row, paint, tone=draw.uniform(0.4, 0.8), lods=lods)
 
 
+def stubble(land: kit.Building, at: Matrix) -> None:
+    """What the sickle leaves of a clump: a few short straws, cut off slanting."""
+    draw = land.random
+    for _ in range(4):
+        out = put(draw.uniform(-0.07, 0.07), draw.uniform(-0.05, 0.05), 0.0, draw.uniform(0, 360))
+        lean = Matrix.Rotation(math.radians(draw.uniform(4, 16)), 4, "X")
+        straw = kit.turned([(0.020, 0.0), (0.016, draw.uniform(0.10, 0.17))], 4)
+        paint = draw.choice(["path-dark", "hair_1-dark", "path"])
+        land.add(straw, paint, at @ out @ lean, tone=draw.uniform(0.3, 0.8), lods=(0,))
+
+
 def field(folder: str) -> None:
     """Eight by six metres with its fence. The first three parts are the stages it's built in.
     On the turned soil the game then shows one of the crops."""
@@ -214,11 +225,29 @@ def field(folder: str) -> None:
             x = -row_end(y) + 0.1 + (i + 0.5 * (row % 2)) * 0.36
             wheat(land, put(x + draw.uniform(-0.05, 0.05), y + draw.uniform(-0.06, 0.06), 0.04, draw.uniform(0, 72)))
         rows_of(land, y, 0.70, 0.19, draw.choice(["hair_1", "hair_1-dark", "hair_1"]), (1, 2))
+    # After the harvest: short straws in the same rows, and loose ones that were left lying.
+    land.part("stubble")
+    for y in rows:
+        for side in (-0.13, 0.13):
+            count = round(row_end(y) * 2 / 0.27)
+            for i in range(count):
+                x = -row_end(y) + 0.12 + i * 0.27 + draw.uniform(-0.05, 0.05)
+                stubble(land, put(x, y + side + draw.uniform(-0.03, 0.03), 0.13))
+        rows_of(land, y, 0.25, 0.15, "path-dark", (1, 2))
+    for _ in range(110):
+        lies = put(draw.uniform(-3.4, 3.4), draw.uniform(-2.4, 2.4), 0.185, draw.uniform(0, 180))
+        long = draw.uniform(0.10, 0.20)
+        straw = kit.tube(
+            [Vector((-long, 0, 0)), Vector((0, 0.02, 0.012)), Vector((long, 0, 0))], [0.012, 0.013, 0.010], 4
+        )
+        land.add(straw, draw.choice(["path", "path-light", "hair_1"]), lies, tone=draw.uniform(0.4, 0.9), lods=(0,))
     for x in (-1.8, 1.8):
         land.spot("work", (x, 0.0, 0.0))
     crop = (20000, 3200, 620)
     budget = {"cleared ground": (3000, 900, 300), "fence": (2900, 900, 460), "turned soil": (1900, 1800, 300)}
-    land.finish(folder, budget=budget | dict.fromkeys(("planted", "growing", "ripe"), crop), drop=(0.004, 0.02))
+    land.finish(
+        folder, budget=budget | dict.fromkeys(("planted", "growing", "ripe", "stubble"), crop), drop=(0.004, 0.02)
+    )
 
 
 def animal_pen(folder: str) -> None:

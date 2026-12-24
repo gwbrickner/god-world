@@ -309,9 +309,13 @@ static func _describe_happening(one: Dictionary, world: RefCounted) -> Dictionar
 	for field: String in ["tick", "kind", "text", "villager_ids", "cause"]:
 		described[field] = one[field]
 	var where: String = one["where"]
-	var spots: Array = [where] + one["villager_ids"]
 	if not where.is_empty():
 		described["where"] = where
+	if "look" in one:
+		for field: String in ["look", "x", "z"]:
+			described[field] = one[field]
+		return described
+	var spots: Array = [where] + one["villager_ids"]
 	for id: String in spots:
 		var spot := world.entities.get(id) as Entity
 		if spot != null:

@@ -32,10 +32,10 @@ const ABOUT := [
 	"baking",
 	"drying_rack",
 	"animal_husbandry",
-	"milling",
+	"hand_mill",
 	"clay_jars",
 	"clay_jars",
-	"the_wheel"
+	"cart_shelter"
 ]
 
 var _ideas: Ideas
@@ -140,3 +140,47 @@ func test_the_request_has_what_is_really_there() -> void:
 func test_every_building_has_words() -> void:
 	for kind: Dictionary in Construction.all_kinds():
 		assert_gt(kind.get("words", []).size(), 0, kind["id"])
+
+
+func _lines(is_learning: bool) -> Array:
+	return _ideas._problems(_villager("mira"), is_learning, _world).map(
+		func(one: Dictionary) -> String: return one["line"]
+	)
+
+
+func _asked_about(count: int) -> Array:
+	var problems := []
+	for i in count:
+		_world._tick += 60
+		problems.append(_lines(false))
+	return problems
+
+
+func test_an_idea_is_about_one_problem_or_about_something_nice() -> void:
+	_stock("wood", 156)
+	var all := _lines(true)
+	assert_gt(all.size(), 2, "who thinks about learning sees them all")
+	var problems := _asked_about(60)
+	assert_true(problems.all(func(some: Array) -> bool: return some.size() <= 1))
+	var none := problems.count([])
+	assert_between(none, 10, 30, "about one time in three")
+	for line: String in all:
+		assert_has(problems, [line], "each gets its turn")
+
+
+func test_what_is_cared_for_already_is_no_problem() -> void:
+	_stock("wood", 156)
+	var lines := func() -> String: return "\n".join(_lines(true))
+	assert_string_contains(lines.call(), "a long walk")
+	_post_idea("mira", "A covered cart path")
+	_world.requests.answer("request-1", "build_it", _world)
+	assert_false("a long walk" in lines.call(), "a cart is being made")
+	assert_string_contains(lines.call(), "no field")
+	var asked := {"building": "field", "near": null, "reason": "We're hungry."}
+	_world.requests.ask_for(_villager("tom"), asked, _world)
+	assert_false("no field" in lines.call(), "somebody asked for one")
+
+
+func test_all_kinds_of_hauling_are_about_the_wheel() -> void:
+	for title: String in ["A clay transport sled", "Wheeled food dolly", "Low clay trolley"]:
+		assert_eq(IdeaWords.tech_for(title, "It's a long walk."), "the_wheel", title)

@@ -185,14 +185,17 @@ func test_the_yard_tells_who_lives_there() -> void:
 	assert_true("woodpile" in _live("h", ["woodcutter"]))
 	assert_true("stone" in _live("h", ["stonecutter", "farmer"]))
 	assert_true("food" in _live("h", ["healer"]))
-	var by_trade := {"fisher": "fish", "farmer": "crops", "toolmaker": "tool", "healer": "yarrow"}
+	var by_trade := {
+		"fisher": "net", "farmer": "farm_tools", "toolmaker": "tool", "healer": "yarrow"
+	}
+	by_trade.merge({"scholar": "books", "baker": "bread_basket"})
 	for trade: String in by_trade:
 		assert_true(by_trade[trade] in _live("h", [trade]), trade)
-		assert_false(by_trade[trade] in _live("h", ["scholar"]), trade)
+		assert_false(by_trade[trade] in _live("h", ["gatherer"]), trade)
 	assert_true("berries" in _live("h", ["gatherer"]))
 	assert_true("mushrooms" in _live("h", ["gatherer"], "autumn"))
 	var both := _live("h", ["fisher", "stonecutter"])
-	assert_lt(both.find("stone"), both.find("barrel"), "one thing of each before the second")
+	assert_lt(both.find("stone"), both.find("drying_fish"), "one thing of each before the second")
 	assert_true(Yard.WASHING in _live("h", ["farmer", "farmer"]))
 	var farmer := _live("h", ["farmer"])
 	assert_false(Yard.WASHING in farmer, "somebody alone hangs it up inside")
@@ -201,7 +204,10 @@ func test_the_yard_tells_who_lives_there() -> void:
 	assert_eq(_live("h", ["farmer"]), farmer, "always the same")
 	for i in 40:
 		var things := _live("home_%d" % i, ["woodcutter", "healer", "stonecutter"], "winter")
-		assert_between(things.size(), Yard.LEAST, Yard.MOST)
+		var on_the_ground := things.filter(
+			func(thing: String) -> bool: return thing not in [Yard.CLOTH, Yard.HERBS]
+		)
+		assert_between(on_the_ground.size(), Yard.LEAST, Yard.MOST)
 		var small := things.filter(func(thing: String) -> bool: return thing in Yard.THINGS)
 		assert_lte(small.size(), Yard.MOST_BY_WALL)
 
@@ -210,7 +216,9 @@ func test_children_get_a_fenced_patch_and_old_people_a_bench() -> void:
 	_live("h", ["farmer", ""])
 	_model.villagers["v1"].looks = {"body": "child"}
 	assert_true(Yard.BIG_PATCH in Yard.things_for("h", _model, "summer"))
+	assert_true("toys" in Yard.things_for("h", _model, "summer"))
 	_model.villagers["v1"].looks = {"body": "elder"}
+	assert_false("toys" in Yard.things_for("h", _model, "summer"))
 	assert_true("bench" in Yard.things_for("h", _model, "summer"))
 
 
@@ -235,8 +243,9 @@ func test_a_family_has_its_flowers_wherever_it_lives() -> void:
 		for house: String in ["h", "other"]:
 			_live(house, ["farmer"])
 			_model.villagers["v0"].family = family
-			var last: String = Yard.things_for(house, _model, "summer")[-1]
-			assert_has(Yard.FLOWERS, last)
+			var things := Yard.things_for(house, _model, "summer")
+			var is_flower := func(thing: String) -> bool: return thing in Yard.FLOWERS
+			var last: String = things.filter(is_flower)[0]
 			assert_eq(flowers.get(family, last), last)
 			flowers[family] = last
 	assert_gt(
@@ -267,7 +276,11 @@ func test_a_new_house_gets_its_yard_day_by_day() -> void:
 	var all := Yard.things_for("h", _model, "winter")
 	for days in 10:
 		var now := Yard.things_for("h", _model, "winter", days)
-		assert_eq(now, all.slice(0, days + 1))
+		var hangs := func(thing: String) -> bool: return thing in [Yard.CLOTH, Yard.HERBS]
+		var hanging := [Yard.CLOTH, Yard.HERBS] if days > 0 else [Yard.HERBS]
+		assert_eq(now.filter(hangs), hanging)
+		var stands := func(thing: String) -> bool: return not hangs.call(thing)
+		assert_eq(now.filter(stands), all.filter(stands).slice(0, days + 1))
 	var place := _house("house_1", 30.0, 0.0)
 	place["since"] = 1000
 	_model.places = [place]
@@ -310,16 +323,21 @@ func test_a_washing_line_needs_ground_where_nobody_walks() -> void:
 	var plots: Dictionary = house.get_node(Yard.YARD).get_meta("plots")
 	assert_true(Yard.WASHING in plots)
 	var line: Node3D = house.get_node(Yard.YARD).get_node(Yard.WASHING)
-	var hangs := func() -> bool:
-		return line.find_children("clothes_lod0", "MeshInstance3D", true, false)[0].visible
-	assert_true(hangs.call())
+	var hangs := func() -> int:
+		return (
+			line
+			. find_children("cloth_*_lod0", "MeshInstance3D", true, false)
+			. filter(func(one: MeshInstance3D) -> bool: return one.visible)
+			. size()
+		)
+	assert_eq(hangs.call(), 2, "as many as live there")
 	for weather: String in ["rain", "snow"]:
 		_model.weather = {"kind": weather}
-		_view._surroundings.show_weather()
-		assert_false(hangs.call(), weather)
+		_view._surroundings.show_washing()
+		assert_eq(hangs.call(), 0, weather)
 	_model.weather = {"kind": "clear"}
-	_view._surroundings.show_weather()
-	assert_true(hangs.call())
+	_view._surroundings.show_washing()
+	assert_eq(hangs.call(), 2)
 	var ground := Yard._ground_of(house, plots[Yard.WASHING], Yard.GROUND[Yard.WASHING])
 	for plant: Vector3 in _plants(["grass", "grass_02", "daisies"]):
 		assert_false(ground.grow(-0.5).has_point(Vector2(plant.x, plant.z)), "no grass in it")
@@ -350,8 +368,10 @@ func test_things_stand_close_to_the_wall_and_not_in_front_of_the_door() -> void:
 	assert_gte(yard.get_child_count(), 2)
 	var walls: AABB = house.walls()
 	for thing: Node3D in yard.get_children():
-		if thing.name.begins_with("vegetables") or thing.name.begins_with("washing"):
+		if thing.name.begins_with("vegetables") or thing.name.begins_with(Yard.WASHING):
 			continue  # they have ground of their own
+		if thing.name == Yard.CLOTH:
+			continue  # that one hangs on the front
 		var out := (Vector3(thing.position.x, 0.0, thing.position.z) - walls.get_center()).abs()
 		var off := maxf(out.x - walls.size.x / 2.0, out.z - walls.size.z / 2.0)
 		assert_between(off, 0.3, 0.8)

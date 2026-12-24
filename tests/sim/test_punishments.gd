@@ -143,6 +143,37 @@ func test_death_only_after_everything_else_and_it_is_in_the_history() -> void:
 	)
 
 
+func _last_news() -> Dictionary:
+	var count: int = _world.happenings.count
+	return Messages.happenings(_world.happenings.since(count - 1), _world)["happenings"][0]
+
+
+func test_a_sign_strikes_right_beside_them() -> void:
+	_use("sign")
+	var news := _last_news()
+	assert_eq(news["look"], "lightning")
+	var spot := Vector2(news["x"], news["z"])
+	assert_almost_eq(spot.distance_to(_tom.position), 2.0, 0.01)
+	var house: Place = _world.entities[_tom.house]
+	_tom.position = house.position
+	_use("sign")
+	news = _last_news()
+	spot = Vector2(news["x"], news["z"])
+	assert_true(_world.can_stand_on(spot), "not in the house")
+	assert_lt(spot.distance_to(house.position), 10.0)
+
+
+func test_the_last_lightning_hits_them_and_the_other_steps_have_none() -> void:
+	_use("warn", "tom", {"text": "Stop."})
+	assert_does_not_have(_last_news(), "look")
+	for power: String in ["withhold", "hardship", "sign"]:
+		_use(power)
+	_world._tick += DAY
+	assert_true(_use("strike")["done"])
+	var news := _last_news()
+	assert_eq([news["look"], news["x"], news["z"]], ["lightning", 50.0, 0.0], "where they stood")
+
+
 func test_the_ladder_is_forgotten_after_a_year() -> void:
 	_use("warn", "tom", {"text": "Stop."})
 	var about: Dictionary = Messages.villager_detail(_world, "x", "tom")["villager"]

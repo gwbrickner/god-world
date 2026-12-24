@@ -168,6 +168,22 @@ bushes have no berries. Places by the water have a part `water` for where the
 game has none of its own. Hide it where it does. Its far side is straight, so it meets the sea.
 `shore.glb` is a long beach for pictures only.
 
+`field.glb` shows one state at a time on its `turned soil`: `planted`, `growing`, `ripe`, and after
+the harvest `stubble`.
+
+## Pull the cart
+
+Whoever pulls `cart.glb` does `pull`, with the middle of the cart 1.14 m behind them and its shafts
+(+x) toward them. On level ground the shafts are 3 degrees higher than when it rests, so that its
+legs don't drag. The part `wheels` turns round the spot `axle`, by the way it has gone divided by
+the wheel's radius of 0.335 m:
+
+```gdscript
+# `axle` is the spot's place in the cart, `gone` the metres so far.
+var turn := Basis(Vector3.BACK, -gone / 0.335)
+wheels.transform = Transform3D(turn, axle - turn * axle)
+```
+
 ## Let a tree grow, and fell it
 
 `woods.gd` knows four kinds: `broad`, `oak`, `birch` and `pine`. For an age from 0 to 1 it gives the

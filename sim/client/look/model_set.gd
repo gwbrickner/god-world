@@ -14,6 +14,7 @@ const SWAY := {
 	"old_oak": 0.02,
 	"bush": 0.05,
 	"washing": 0.10,
+	"clothesline": 0.10,
 	"grass": 0.9,
 	"tall_grass": 0.6,
 	"dune_grass": 0.8,

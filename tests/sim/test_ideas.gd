@@ -4,6 +4,7 @@ extends "board_test.gd"
 const IdeaWords := preload("res://idea_words.gd")
 const Ideas := preload("res://ideas.gd")
 const MessageSchemas := preload("res://message_schemas.gd")
+const VillageNeeds := preload("res://village_needs.gd")
 const Thinking := preload("res://thinking.gd")
 
 const WINDMILL := {"title": "a windmill", "reason": "The wind never stops on the hill."}
@@ -110,7 +111,10 @@ func test_the_request_says_what_is_wrong_and_what_is_known() -> void:
 	var request: Dictionary = _requests()[0]
 	assert_eq([request["villager"]["id"], request["depth"]], ["mira", "deep"])
 	var idea: Dictionary = request["idea"]
-	assert_has(idea["problems"], "Every house has a family in it, and none is free")
+	var all := VillageNeeds.lines(Construction.known(_world), _world)
+	assert_true(
+		idea["problems"].all(func(line: String) -> bool: return line in all), "a real problem"
+	)
 	assert_lte(idea["problems"].size(), 4)
 	var known := "\n".join(idea["known"])
 	for line: String in ["buildings and places: ", "items: ", "on the board: A boat"]:

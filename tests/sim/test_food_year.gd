@@ -93,9 +93,11 @@ func test_fields_go_by_what_the_wild_does_not_give() -> void:
 	_live_on(0.0, 6.0, 2.0)
 	assert_gt(_year.fields_needed(_world), some, "a third gets lost")
 	_world.entities["food_store"].stock["food"] = 5
-	assert_eq(VillageNeeds._fields_wanted(_world), _year.fields_needed(_world))
+	var most := 4  # one for every two of the 8 people
+	var wanted := mini(_year.fields_needed(_world), most)
+	assert_eq(VillageNeeds.fields_wanted(_world), wanted)
 	_year.days.clear()
-	assert_eq(VillageNeeds._fields_wanted(_world), 8, "about one for each")
+	assert_eq(VillageNeeds.fields_wanted(_world), 3, "one for every three")
 
 
 func _fill_the_stores(food: int) -> void:

@@ -37,9 +37,9 @@ func test_they_start_what_they_need_one_a_morning_and_two_at_once() -> void:
 	_start()
 	assert_eq(_sites(), ["field_1"], "food comes first")
 	var site: Place = _world.entities["field_1"]
-	assert_lt(site.position.distance_to(_world.entities["food_store"].position), 40.0)
+	assert_between(site.position.distance_to(_world.entities["well"].position), 20.0, 40.0)
 	assert_true(Construction.describe(site, _world)["self_started"])
-	assert_has(_world.chronicle.lines_since(-1, 9), "The Holts started a field by the food store")
+	assert_has(_world.chronicle.lines_since(-1, 9), "The Holts started a field")
 	_start()
 	assert_eq(_sites(), ["field_1", "house_1"], "one of each kind at a time")
 	_start()

@@ -1,0 +1,10 @@
+{
+  "id": "bird_house",
+  "answers": "animals",
+  "grows_from": [
+    "wood",
+    "nut_trees"
+  ],
+  "title": "little houses for the birds",
+  "reason": "Where birds nest there are fewer worms in the nuts."
+}
