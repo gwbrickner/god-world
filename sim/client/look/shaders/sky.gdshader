@@ -17,6 +17,8 @@ uniform vec3 shade_from_below : source_color;
 uniform vec3 sun_direction = vec3(0.0, 1.0, 0.0);
 // 0 is a clear day, 1 one low lid of cloud.
 uniform float overcast = 0.0;
+// How much brighter the clouds are on the side where the sun is.
+uniform float bright_side = 0.0;
 uniform float stars = 0.0;
 // How high up the sky has its deeper colour.
 uniform float top_height = 0.75;
@@ -117,6 +119,12 @@ void sky() {
 		vec2 flat_sky = EYEDIR.xz / (0.18 + up);
 		float fold = patches(vec3(flat_sky * vec2(0.9, 1.5), 3.0));
 		color *= mix(1.0, mix(0.78, 1.14, smoothstep(0.25, 0.75, fold)), overcast);
+		if (bright_side > 0.0) {
+			float side = dot(normalize(EYEDIR.xz + vec2(0.0001)), normalize(sun_direction.xz));
+			float bright = pow(0.5 + 0.5 * side, 3.0) * (1.0 - 0.6 * up) * overcast * bright_side;
+			color *= 1.0 - 0.18 * overcast * bright_side;
+			color += (glow_color * 0.5 + 0.25) * dot(color, vec3(0.33)) * 0.9 * bright;
+		}
 
 		if (opening > 0.0) {
 			// The edge of the hole is as uneven as heaps of cloud.

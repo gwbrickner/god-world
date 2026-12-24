@@ -79,6 +79,14 @@ day_light={
 "type": "color",
 "value": Color(1, 1, 1, 1)
 }
+light_form={
+"type": "float",
+"value": 0.66
+}
+light_hills={
+"type": "float",
+"value": 1.0
+}
 cloud_shade={
 "type": "float",
 "value": 0.0

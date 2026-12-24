@@ -24,6 +24,8 @@ uniform float in_bloom = 0.0;
 
 // How much of a surface the ground has: 0 is smooth.
 uniform float relief = 1.0;
+// How much steeper the light sees the land than it is. Mood sets it.
+global uniform float light_hills;
 
 varying vec3 world;
 varying float stroke;
@@ -122,6 +124,8 @@ void fragment() {
 	vec2 at = world.xz;
 	float away = -VERTEX.z;
 	float level = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;
+	vec3 lies_so = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
+	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(lies_so * vec3(light_hills, 1.0, light_hills)), 0.0)).xyz);
 	// The small patterns know the height too, or a steep bank would pull them out into streaks.
 	stroke = strokes(world, vec3(1.9, 1.7, 1.5), away);
 	vec2 marks = even_marks_at(at);
@@ -232,7 +236,8 @@ void fragment() {
 	color *= mix(vec3(1.0), vec3(0.42, 0.53, 0.64), pow(marks.g, 1.4));
 
 	vec3 look = normalize((INV_VIEW_MATRIX * vec4(VERTEX, 0.0)).xyz);
-	vec3 mirrored = day_light.rgb * vec3(0.62, 0.76, 0.88);
+	// Dark, so that the mirror on top of it (puddle.gdshader) shows.
+	vec3 mirrored = day_light.rgb * vec3(0.30, 0.37, 0.44);
 	color = puddled(color, at, puddles * (1.0 - snow_cover) * (1.0 - shore), level, on_path, mirrored, look, wet, TIME, away);
 
 	ALBEDO = clouded(weathered(color, 1.0), at);

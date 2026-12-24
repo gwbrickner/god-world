@@ -18,10 +18,13 @@ vec3 brushed(vec3 color, float stroke, float strength) {
 	return color * (vec3(1.0) + s * vec3(1.05, 1.0, 0.72));
 }
 
+// How fast a side that turns away from the light gets dark. Mood sets it.
+global uniform float light_form;
+
 // Soft light that wraps a little round the form, with a brushed edge.
 float painted_light(float facing, float shadow, float stroke) {
 	float ragged = (stroke - 0.5) * 0.30;
-	float form = smoothstep(-0.04, 0.66, facing + ragged * (1.0 - abs(facing)));
+	float form = smoothstep(-0.04, light_form, facing + ragged * (1.0 - abs(facing)));
 	float cast = clamp(shadow + ragged * 4.0 * shadow * (1.0 - shadow), 0.0, 1.0);
 	return form * cast;
 }

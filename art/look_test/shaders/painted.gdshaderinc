@@ -200,6 +200,8 @@ void fragment() {
 	// Damp rises out of the ground, and dirt splashes up in the rain, a hand high or two.
 	float splashed = noise3((local + origin) * 3.3);
 	float damp = 1.0 - smoothstep(0.02, 0.18 + 0.55 * splashed, off_ground);
+	// On sides only: what lies flat on the ground, like the earth of a field, isn't splashed.
+	damp *= 1.0 - smoothstep(0.55, 0.90, up);
 	color *= mix(vec3(1.0), vec3(0.60, 0.58, 0.50), damp * 0.75);
 	color *= 1.0 - 0.16 * wet * smoothstep(0.0, 0.8, up) * (1.0 - person);
 	float drift = up + (patches(local * 2.3 + origin) - 0.5) * 0.7;

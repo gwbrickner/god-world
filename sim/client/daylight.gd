@@ -248,7 +248,7 @@ func _weather_look(season: String, time: String) -> Dictionary:
 func _show() -> void:
 	_mood.show_only(look)
 	var clear: float = (1.0 - look["overcast"]) * (1.0 - look["stars"]) * (1.0 - look["snow"] * 0.5)
-	var shade := CLOUD_SHADE * clear * _strength("clouds")
+	var shade: float = look.get("clouds_dark", CLOUD_SHADE) * clear * _strength("clouds")
 	RenderingServer.global_shader_parameter_set("cloud_shade", shade)
 	if _materials != null:
 		_materials.palette.use_season(look)

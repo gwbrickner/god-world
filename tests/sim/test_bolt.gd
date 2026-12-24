@@ -8,7 +8,7 @@ const Mood := preload("res://client/look/mood.gd")
 const Palette := preload("res://client/look/palette.gd")
 
 const STEP := 1.0 / 60.0
-const SHADERS: Array[String] = ["bolt", "strike_cloud", "strike_smoke", "spark", "island", "carpet"]
+const SHADERS: Array[String] = ["bolt", "strike_cloud", "strike_smoke", "spark", "island", "carpet", "puddle"]
 
 var _mood: Mood
 

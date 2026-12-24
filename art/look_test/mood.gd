@@ -115,7 +115,48 @@ var time := "noon"
 ## Flashes over the hills in a storm, for whoever wants them: `lightning.let(true)`.
 var lightning: Lightning
 
+## Only for the choice in #730: "" is as it was, and "a", "b" and "c" are the three versions.
+static var version := ""
+## For each version and hour, under a clear sky and then under clouds: how high the sun stands, how
+## bright it is, how bright the wide light from above is, how bright the shade is where neither
+## gets to, and how soft the edge of a shadow is, in degrees of sky.
+const TRIED := {
+	"a": {
+		"noon": [[24.0, 1.32, 0.0, 0.24, 0.0], [34.0, 0.80, 0.0, 0.24, 3.0]],
+		"dusk": [[11.0, 1.40, 0.0, 0.25, 0.0], [21.0, 0.92, 0.0, 0.20, 4.0]],
+		"night": [[33.0, 0.36, 0.0, 0.11, 0.0], [38.0, 0.22, 0.0, 0.12, 4.0]],
+	},
+	"b": {
+		"noon": [[29.0, 0.96, 0.32, 0.16, 0.0], [58.0, 0.30, 0.42, 0.24, 10.0]],
+		"dusk": [[13.0, 1.15, 0.28, 0.18, 0.0], [50.0, 0.24, 0.32, 0.20, 12.0]],
+		"night": [[38.0, 0.21, 0.08, 0.10, 0.0], [45.0, 0.10, 0.12, 0.11, 12.0]],
+	},
+	"c": {
+		"noon": [[25.0, 1.30, 0.22, 0.12, 0.0], [42.0, 0.56, 0.24, 0.18, 8.0]],
+		"dusk": [[12.0, 1.35, 0.24, 0.14, 0.0], [28.0, 0.64, 0.16, 0.14, 8.0]],
+		"night": [[34.0, 0.34, 0.05, 0.08, 0.0], [40.0, 0.18, 0.07, 0.09, 8.0]],
+	},
+}
+## And what doesn't change with the hour: `cool` more blue in the shade, `kept` how much of the
+## grey stays away in rain, `form` how fast a side that turns away gets dark, `hills` how much
+## steeper the light sees the land, `corners` the reach and strength of the shade in corners, `far`
+## where the haze begins and ends and how much there is, `full` how full the colours are, and how
+## dark the shadows of clouds are.
+const TRIED_ALWAYS := {
+	"a": {"cool": 0.18, "kept": 0.4, "form": 0.66, "hills": 1.0, "corner_reach": 1.3,
+		"corners": 4.0, "far_from": 45.0, "far_to": 340.0, "far_most": 0.86, "full": 1.06,
+		"clouds_dark": 0.80},
+	"b": {"cool": 0.05, "kept": 0.5, "form": 0.80, "hills": 2.0, "corner_reach": 2.8,
+		"corners": 5.5, "far_from": 50.0, "far_to": 230.0, "far_most": 0.92, "full": 1.0,
+		"clouds_dark": 0.45},
+	"c": {"cool": 0.25, "kept": 0.75, "form": 0.78, "hills": 2.0, "corner_reach": 2.6,
+		"corners": 5.0, "far_from": 50.0, "far_to": 240.0, "far_most": 0.90, "full": 1.14,
+		"clouds_dark": 0.80},
+}
+
 var _sun := DirectionalLight3D.new()
+## The wide light of the sky from above, with a soft shadow under everything, sun or not.
+var _over := DirectionalLight3D.new()
 var _environment := Environment.new()
 var _sky := ShaderMaterial.new()
 var _shown := {}
@@ -141,6 +182,15 @@ func _init() -> void:
 	_sun.shadow_bias = 0.2
 	_sun.directional_shadow_blend_splits = true
 	add_child(_sun)
+	_over.shadow_enabled = true
+	_over.light_angular_distance = 28.0
+	_over.shadow_blur = 1.0
+	_over.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	_over.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
+	_over.shadow_normal_bias = 2.0
+	_over.shadow_bias = 0.1
+	_over.visible = false
+	add_child(_over)
 
 	_sky.shader = load("res://shaders/sky.gdshader")
 	var sky := Sky.new()
@@ -199,6 +249,12 @@ static func look(of_season: String, of_weather: String, of_time: String) -> Dict
 	var palette := Palette.new(of_season)
 	var hour: Dictionary = BY_TIME[of_time]
 	var sky: Dictionary = BY_WEATHER[of_weather]
+	var tried: Dictionary = TRIED_ALWAYS.get(version, {})
+	if not tried.is_empty():
+		hour = hour.duplicate()
+		hour["cool"] = minf(float(hour["cool"]) + float(tried["cool"]), 0.8)
+		sky = sky.duplicate()
+		sky["fade"] = float(sky["fade"]) * (1.0 - float(tried["kept"]))
 	var found: Dictionary = BY_SEASON[of_season].duplicate()
 	found.merge(palette.season_colors())
 	var light := 1.0 - float(sky["gloom"])
@@ -250,7 +306,30 @@ static func look(of_season: String, of_weather: String, of_time: String) -> Dict
 		found["light_above"] = (found["light_above"] as Color).lerp(blue, 0.62 * cold)
 		var gold := palette.color("lamplight")
 		found["light_sun"] = (found["light_sun"] as Color).lerp(gold, 0.42 * cold)
+	if not tried.is_empty():
+		_try(found, TRIED[version][of_time], tried, sky, snow_light)
 	return found
+
+
+static func _try(
+	found: Dictionary, hour: Array, always: Dictionary, sky: Dictionary, snow_light: float
+) -> void:
+	found.merge(always)
+	var cover: float = 0.0 if sky["overcast"] == 0.0 else 1.0
+	var now: Array = []
+	for i in 5:
+		now.append(lerpf(hour[0][i], hour[1][i], cover))
+	# A storm is darker than rain, but light and shade stay as far apart.
+	var storm: float = clampf((float(sky["gloom"]) - 0.34) / 0.26, 0.0, 1.0)
+	var light := snow_light * (1.0 - 0.30 * storm)
+	found["sun_height"] = now[0]
+	found["sun"] = now[1] * light
+	found["over"] = now[2] * light
+	found["shade"] = now[3] * light
+	found["soft"] = now[4]
+	found["shadow"] = 0.97
+	found["far_from"] = lerpf(always["far_from"], float(always["far_from"]) * 0.8, storm)
+	found["far_to"] = lerpf(always["far_to"], 0.62 * float(always["far_to"]), sky["haze"])
 
 
 static func blended(from: Dictionary, to: Dictionary, t: float) -> Dictionary:
@@ -320,6 +399,10 @@ func hold(omen: float, clouds := -1.0) -> void:
 
 
 func _process(delta: float) -> void:
+	if _over.visible:
+		var reach := _sun.directional_shadow_max_distance
+		if _over.directional_shadow_max_distance != reach:
+			_over.directional_shadow_max_distance = reach
 	if _omen == _omen_goal and _clouds < 0.0 and _omen == 0.0:
 		return
 	_omen = move_toward(_omen, _omen_goal, delta / OMEN_SECONDS)
@@ -360,6 +443,17 @@ func _show(now: Dictionary) -> void:
 	_sun.shadow_opacity = now["shadow"]
 	# The moon's shadows are long and lie on open ground, so their edges have to be softer.
 	_sun.shadow_blur = lerpf(2.2, 5.5, float(now["stars"]))
+	var is_tried := now.has("over")
+	_sun.light_angular_distance = now.get("soft", 0.0)
+	if is_tried:
+		_sun.shadow_blur = lerpf(1.1, 2.6, float(now["stars"]))
+		_sun.light_color = (now["light_sun"] as Color).lerp(
+			rain_color.lightened(0.55), now["overcast"] * 0.45
+		)
+	_over.visible = is_tried and now["over"] > 0.01
+	_over.light_energy = now.get("over", 0.0)
+	# From above, and a little from the brighter side of the sky.
+	_over.rotation_degrees = Vector3(-74.0, now["sun_turn"], 0.0)
 
 	var sky: Color = (now["sky"] as Color).lerp(now["light_sky"], now["sky_tint"])
 	var dimmed := rain_color * (0.35 + 0.65 * (now["light_sky"] as Color).get_luminance())
@@ -372,6 +466,8 @@ func _show(now: Dictionary) -> void:
 	var above: Color = (now["light_above"] as Color).lerp(
 		rain_color.lightened(0.3), now["overcast"] * 0.45
 	)
+	_over.light_color = above.lerp(Color.WHITE, 0.25)
+	_sky.set_shader_parameter("bright_side", 0.55 if is_tried else 0.0)
 	_sky.set_shader_parameter("sky_color", sky)
 	# Not when it snows, and rain alone has none.
 	lightning.storm = smoothstep(0.35, 0.58, now["gloom"]) * (1.0 - now["snow"])
@@ -405,8 +501,24 @@ func _show(now: Dictionary) -> void:
 	_environment.fog_density = 0.86 + 0.1 * now["haze"]
 	_environment.fog_depth_begin = lerpf(25.0, 14.0, now["haze"])
 	_environment.fog_depth_end = lerpf(340.0, 170.0, now["haze"])
+	_environment.fog_depth_curve = 1.15 if is_tried else 0.8
+	if is_tried:
+		# From high up everything is equally far away, and one veil over all of it is only grey.
+		_environment.fog_depth_begin = now["far_from"]
+		_environment.fog_depth_end = now["far_to"]
+		_environment.fog_density = now["far_most"]
+	_environment.ssao_radius = now.get("corner_reach", 1.3)
+	_environment.ssao_intensity = now.get("corners", 4.0)
+	_environment.adjustment_enabled = is_tried
+	_environment.adjustment_saturation = now.get("full", 1.0)
+	RenderingServer.global_shader_parameter_set("light_form", now.get("form", 0.66))
+	RenderingServer.global_shader_parameter_set("light_hills", now.get("hills", 1.0))
 
 	var day: Color = (now["light_sun"] as Color) * now["sun"] + above * now["shade"] * 0.5
+	if is_tried:
+		# What has no light of its own gets as much as the open ground.
+		var open_light: float = float(now["over"]) + float(now["shade"]) * 0.5
+		day = _sun.light_color * now["sun"] + above * open_light
 	RenderingServer.global_shader_parameter_set("day_light", day)
 	# What still water mirrors: the sky high up.
 	RenderingServer.global_shader_parameter_set("sky_light", now.get("sky_top", top))

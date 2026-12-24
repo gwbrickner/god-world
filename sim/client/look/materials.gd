@@ -26,6 +26,7 @@ var _carpets: Dictionary[String, ShaderMaterial] = {}  # by the name in carpet.g
 var _land := []  # its picture, points and width
 var _puddles := 0.0
 var _parched := 0.0
+var _mirror := ShaderMaterial.new()
 var _scorches: Array[Vector4] = []
 var _growing: ShaderMaterial
 var _smoke: ShaderMaterial
@@ -66,15 +67,23 @@ func ground() -> ShaderMaterial:
 	if _ground == null:
 		_ground = ShaderMaterial.new()
 		_ground.shader = load("res://client/look/shaders/island.gdshader")
+		_mirror.shader = load("res://client/look/shaders/puddle.gdshader")
+		# Before smoke and whatever else one can see through.
+		_mirror.render_priority = -1
 		color_ground()
 	return _ground
+
+
+## The ground, the mirror in its puddles, and the thick grass: whatever has the shape of the land.
+func _grounds() -> Array:
+	return [ground(), _mirror] + _carpets.values()
 
 
 ## The heights of the land: `points` to a side of a square that's `wide` metres across. The ground
 ## and its grass read them in their shaders, so when this picture changes, they move.
 func show_land(heights: Texture2D, points: int, wide: float) -> void:
 	_land = [heights, points, wide]
-	for paint: ShaderMaterial in [ground()] + _carpets.values():
+	for paint: ShaderMaterial in _grounds():
 		_put_land(paint)
 
 
@@ -103,7 +112,7 @@ func wet_sand() -> Color:
 
 ## The season has changed: the ground and its grass always have the same colours.
 func color_ground() -> void:
-	for paint: ShaderMaterial in [ground()] + _carpets.values():
+	for paint: ShaderMaterial in _grounds():
 		for key: String in ["grass", "near_hills"]:
 			paint.set_shader_parameter(key, palette.color(key))
 		paint.set_shader_parameter("path_color", palette.color("path"))
@@ -118,7 +127,7 @@ func color_ground() -> void:
 
 ## Where people walk, and where it's shady (worn.gd).
 func mark_ground(marks: Texture2D, reach: float) -> void:
-	for paint: ShaderMaterial in [ground()] + _carpets.values():
+	for paint: ShaderMaterial in _grounds():
 		paint.set_shader_parameter("marks_map", marks)
 		paint.set_shader_parameter("marks_area", Vector3(0.0, 0.0, reach))
 
@@ -137,9 +146,11 @@ func leave_behind(puddles: float, parched: float) -> void:
 
 
 func _show_what_is_left() -> void:
-	for paint: ShaderMaterial in [ground()] + _carpets.values():
+	for paint: ShaderMaterial in _grounds():
 		paint.set_shader_parameter("parched", _parched)
 		paint.set_shader_parameter("puddles", _puddles)
+	# It costs nothing as long as there are none.
+	_ground.next_pass = _mirror if _puddles > 0.01 else null
 
 
 ## Where he has struck today, each as `Bolt.mark()` says it. Call it now and then, because they
@@ -147,7 +158,7 @@ func _show_what_is_left() -> void:
 func scorch(marks: Array[Vector4]) -> void:
 	_scorches = marks.filter(func(mark: Vector4) -> bool: return mark.w > 0.0)
 	_scorches = _scorches.slice(-MOST_SCORCHES)
-	for paint: ShaderMaterial in [ground()] + _carpets.values():
+	for paint: ShaderMaterial in _grounds():
 		_put_scorches(paint)
 
 
