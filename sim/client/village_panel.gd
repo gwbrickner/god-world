@@ -5,11 +5,14 @@ extends VBoxContainer
 ## comes from the snapshots.
 
 const Cozy := preload("res://client/cozy.gd")
+const Names := preload("res://client/names.gd")
 const PeopleList := preload("res://client/people_list.gd")
+const SiteWords := preload("res://client/site_words.gd")
 const ViewModel := preload("res://client/view_model.gd")
 
 const WIDTH := 330.0
 const ICON := 28.0
+const BAR := 10.0
 ## The board is no higher than so many kinds of goods, and than this share of the room that the
 ## window has. More of them get another column, up to so many.
 const ROWS := 8
@@ -32,6 +35,7 @@ var _scroll := ScrollContainer.new()  # inside the paper, so the board stays whe
 var _page := VBoxContainer.new()
 var _text := Label.new()
 var _gather := Label.new()
+var _sites := VBoxContainer.new()  # a line and a bar for each
 
 
 func _init() -> void:
@@ -45,7 +49,7 @@ func _init() -> void:
 	_page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	for label: Label in [_text, _gather]:
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	for part: Control in [_text, HSeparator.new(), people, HSeparator.new(), _gather]:
+	for part: Control in [_text, _sites, HSeparator.new(), people, HSeparator.new(), _gather]:
 		_page.add_child(part)
 	_scroll.add_child(_page)
 	_paper.add_child(_scroll)
@@ -64,8 +68,7 @@ func show_village(model: ViewModel) -> void:
 	var lines := PackedStringArray(model.village_says)
 	for id: String in model.stores:
 		lines.append("%s: %s" % [_label_of(id, model), _counts(model.stores[id], "empty")])
-	for project: Dictionary in model.projects:
-		lines.append(_project_text(project))
+	_show_sites(model.projects)
 	var left := PackedStringArray()
 	for id: String in model.resources:
 		left.append("%s %d" % [_label_of(id, model), model.resources[id]])
@@ -148,20 +151,35 @@ func _make_rows(items: Array) -> void:
 
 ## What's on the paper, for tests, also while it's folded away.
 func text() -> String:
-	return "\n".join([_text.text, _gather.text]).strip_edges()
+	var lines := PackedStringArray([_text.text])
+	for row in _sites.get_children():
+		if row is Label:
+			lines.append(row.text)
+	lines.append(_gather.text)
+	return "\n".join(lines).strip_edges()
 
 
-## For example "Storehouse: walls, 40%, needs 12 wood, 2 building".
-func _project_text(project: Dictionary) -> String:
-	var percent := floori(project["progress"] * 100.0)
-	var name_and_stage := "%s: %s" % [project["label"], project["stage_label"]]
-	var parts := [name_and_stage.left(1).to_upper() + name_and_stage.substr(1)]
-	parts.append("%d%%" % percent)
-	if "missing" in project:
-		parts.append("needs %s" % _counts(project["missing"], "nothing"))
-	var builders: Array = project.get("builders", [])
-	parts.append("nobody building" if builders.is_empty() else "%d building" % builders.size())
-	return ", ".join(parts)
+## For example "Storehouse: waiting for 12 wood", with a bar under it.
+func _show_sites(projects: Array) -> void:
+	while _sites.get_child_count() > projects.size() * 2:
+		var last := _sites.get_child(-1)
+		_sites.remove_child(last)
+		last.queue_free()
+	while _sites.get_child_count() < projects.size() * 2:
+		var words := Label.new()
+		words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		var bar := ProgressBar.new()
+		bar.show_percentage = false
+		bar.max_value = 1.0
+		bar.step = 0.01
+		bar.custom_minimum_size.y = BAR
+		_sites.add_child(words)
+		_sites.add_child(bar)
+	for i in projects.size():
+		var project: Dictionary = projects[i]
+		var words := "%s: %s" % [Names.capital(project["label"]), SiteWords.of(project, true)]
+		(_sites.get_child(i * 2) as Label).text = words
+		(_sites.get_child(i * 2 + 1) as ProgressBar).value = project["progress"]
 
 
 func _counts(counts: Dictionary, otherwise: String) -> String:

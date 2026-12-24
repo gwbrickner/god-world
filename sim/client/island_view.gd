@@ -27,6 +27,7 @@ const Plants := preload("res://client/plants.gd")
 const PowerAim := preload("res://client/power_aim.gd")
 const Shipwreck := preload("res://client/shipwreck.gd")
 const Sounds := preload("res://client/sounds.gd")
+const SiteWords := preload("res://client/site_words.gd")
 const SiteWorks := preload("res://client/site_works.gd")
 const StandIns := preload("res://client/stand_ins.gd")
 const Stars := preload("res://client/stars.gd")
@@ -61,6 +62,7 @@ const EAVES := 0.7
 ## ground is more worn than this.
 const SITE_ROOM := 0.6
 const DOOR_ROOM := Vector2(1.5, 1.6)
+const TRUNK := 0.25  # of a single tree, in metres
 const WALLS := "walls"
 const FLOWER_BOX := "flowers"
 const FLOWERS_FROM := 0.06
@@ -107,6 +109,7 @@ var _library := ModelLibrary.new()
 var _ground: MeshInstance3D
 var _shipwreck := Shipwreck.new()
 var _bench := Bench.new()
+var _knows_solids := false
 var _fireside := Fireside.new()
 var _last_evening := LastEvening.new()
 var _old_well := OldWell.new()
@@ -143,6 +146,7 @@ func _init(model: ViewModel) -> void:
 	_plants = Plants.new(model.hills)
 	_plants.settled.connect(func() -> void: _alive.settle(_plants))
 	_plants.trees_changed.connect(func() -> void: _drawn_worn_version = -1)
+	_plants.trees_changed.connect(func() -> void: _knows_solids = false)
 
 
 func _ready() -> void:
@@ -222,6 +226,7 @@ func _process(delta: float) -> void:
 	var around: Variant = _fireside.go(_model, campfire)
 	if around != null:
 		_crowd.sit_down(around)
+	_tell_solids()
 	_crowd.draw(delta, _camera, place_shapes.merged(project_shapes), _model.graves)
 	_stocks.go(_model, place_shapes, _library, _crowd.awaits)
 	_alive.puddles = _daylight.puddles
@@ -240,6 +245,22 @@ func _process(delta: float) -> void:
 		show_names(mouse)
 		gifts.show_names(mouse, _camera)
 		_stars.go(_model, _camera, mouse if _is_sky_at(mouse) else Vector2.INF)
+
+
+## What people walk around: the well, what stands on the square, and every trunk.
+func _tell_solids() -> void:
+	if _knows_solids:
+		return
+	_knows_solids = true
+	var found := _surroundings.solids()
+	for shape: Node3D in place_shapes.values():
+		if shape is Forest:
+			var trees := (shape as Forest).trees()
+			for number in trees:
+				found.append([trees[number], (shape as Forest).trunk(number)])
+	for tree in _plants.trees_at():
+		found.append([tree, TRUNK])
+	_crowd.solids.set_all(found)
 
 
 func _high_boxes() -> Array[AABB]:
@@ -867,6 +888,7 @@ func _plant() -> void:
 	if _planted == now:
 		return
 	_planted = now
+	_knows_solids = false
 	var walls := {}
 	var fences := {}
 	var woods := {}
@@ -928,9 +950,11 @@ func _draw_projects() -> void:
 		if project_shapes[id] is PlacedModel:
 			project_shapes[id].show_stage(project["stage"], project["progress"])
 			(project_shapes[id].get_node("Works") as SiteWorks).show_works(project)
-		var percent := floori(project["progress"] * 100.0)
-		var text := "%s: %s, %d%%" % [project["label"], project["stage_label"], percent]
-		(project_shapes[id].get_child(0) as Label3D).text = Names.capital(text)
+		var label := project_shapes[id].get_child(0) as Label3D
+		label.text = "%s\n%s" % [Names.capital(project["label"]), SiteWords.of(project)]
+		if label.get_child_count() == 0:
+			label.add_child(SiteWords.bar())
+		SiteWords.show_bar(label.get_child(0), project["progress"])
 
 
 func _shape_of_project(project: Dictionary) -> Node3D:

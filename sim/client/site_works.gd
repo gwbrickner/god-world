@@ -5,9 +5,11 @@ extends Node3D
 const ModelSet := preload("res://client/look/model_set.gd")
 const PlacedModel := preload("res://client/placed_model.gd")
 const Scaffolding := preload("res://client/look/scaffolding.gd")
+const SiteMarks := preload("res://client/look/site_marks.gd")
 
 const WALLS := "walls"
 const ROOF := "roof"
+const WOOD := "wood"
 ## The front stays free for the door.
 const SIDES := ["left", "back"]
 
@@ -23,6 +25,7 @@ var _box: AABB
 var _scaffold: Node3D
 var _has_upper := false
 var _piles: Dictionary[String, Node3D] = {}  # by item
+var _marks: SiteMarks
 
 
 ## `building` is the model that goes up, and `stages` what they're called.
@@ -37,6 +40,7 @@ func show_works(project: Dictionary) -> void:
 	_show_scaffold(int(project["stage"]))
 	var cost: Dictionary = project.get("cost", {})
 	var delivered: Dictionary = project.get("delivered", {})
+	_mark_out(project, cost, delivered)
 	var number := 0
 	for item: String in cost:
 		var left: float = float(delivered.get(item, 0)) / cost[item] - float(project["progress"])
@@ -51,6 +55,17 @@ func is_scaffolded() -> bool:
 ## The items that lie there.
 func piles() -> Array:
 	return _piles.keys().filter(func(item: String) -> bool: return _piles[item].visible)
+
+
+## One sees a site from the first minute (#726): earth, pegs and a string, and the first posts once
+## there's wood for them. The string goes when the second stage begins.
+func _mark_out(project: Dictionary, cost: Dictionary, delivered: Dictionary) -> void:
+	if _marks == null:
+		_marks = SiteMarks.new(_models, Vector2(project["w"], project["d"]), project["id"])
+		add_child(_marks)
+	var wood: float = float(delivered.get(WOOD, 0)) / cost[WOOD] if WOOD in cost else 0.0
+	_marks.show_ready(clampf(wood - float(project["progress"]), 0.0, 1.0))
+	_marks.show_string(int(project["stage"]) == 0)
 
 
 func _show_scaffold(stage: int) -> void:
