@@ -130,7 +130,7 @@ func test_a_project_shows_its_stages_and_the_current_one_grows() -> void:
 	_snapshot({"projects": [_project(0.6)]})
 	assert_eq(_view.project_shapes["house_1"], site, "the same model goes on growing")
 	assert_gt(_built(site, "walls"), before)
-	assert_eq((site.get_child(0) as Label3D).text, "House_1: ?, 60%")
+	assert_eq((site.get_child(0) as Label3D).text, "House_1\nnobody is working on it")
 	_snapshot({"projects": [_project(1.0)]})
 	assert_true(site.is_showing("roof"))
 	var top: float = site._parts["roof"][0].get_aabb().end.y
