@@ -8,6 +8,7 @@ render_mode specular_disabled, cull_disabled;
 #include "meadow.gdshaderinc"
 #include "wind.gdshaderinc"
 #include "traces.gdshaderinc"
+#include "scorch.gdshaderinc"
 
 // Where nothing grows: any more than nothing.
 uniform sampler2D taken_map : filter_linear, repeat_disable;
@@ -70,6 +71,7 @@ void vertex() {
 		size *= mix(0.60, mix(1.55, 1.10, closed), smoothstep(0.30, 0.72, patches(vec3(at.x * 0.23, 7.0, at.y * 0.23))));
 		size *= 0.70 + 0.60 * b;
 		size *= 1.0 - in_puddle(at, puddles * (1.0 - snow_cover), 1.0, 0.0);
+		size *= scorches > 0 ? 1.0 - smoothstep(0.05, 0.30, burnt(at)) : 1.0;
 		size *= step(0.12, size);
 		shade = marks.g;
 	}

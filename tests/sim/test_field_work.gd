@@ -1,6 +1,7 @@
 extends "people_case.gd"
 ## People who work on a field, or make one (#646).
 
+const Crowd := preload("res://client/crowd.gd")
 const Gate := preload("res://client/gate.gd")
 
 
@@ -47,6 +48,22 @@ func test_a_field_is_made_with_a_hoe_and_its_fence_with_a_hammer() -> void:
 		_snapshot(there, {}, {"projects": [site]})
 		_wait(5.0)
 	assert_eq(_person().word(), "build")
+
+
+## Nobody hammers on jars (#716).
+func test_what_is_made_of_clay_is_shaped_by_hand() -> void:
+	_introduce({"tom": {"skin": 1, "hair": 1, "body": "adult"}})
+	var site := {"id": "s", "building": "clay_jars", "label": "", "x": 0.0, "z": -20.0, "w": 3}
+	site.merge({"d": 2, "stage": 1, "stage_label": "jars", "progress": 0.6, "look": 0})
+	site.merge({"missing": {}, "builders": ["tom"], "radius": 1.8})
+	var there := {"x": 0.0, "z": -17.0, "place": "s", "doing": "build"}
+	var words := {"tend": {"clay": 40, "wood": 5}, "build": {"wood": 10, "clay": 10}}
+	for word: String in words:
+		for i in 4:
+			_snapshot(there, {}, {"projects": [site.merged({"cost": words[word]})]})
+			_wait(5.0)
+		assert_eq(_person().word(), word)
+	assert_false(Crowd.is_made_of_clay({}), "an older sim")
 
 
 func test_in_fast_speed_nobody_wanders_in_a_field() -> void:

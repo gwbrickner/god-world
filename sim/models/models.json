@@ -335,6 +335,16 @@
         "grave_03"
       ]
     },
+    "hand_mill": {
+      "files": [
+        "hand_mill"
+      ],
+      "stages": [
+        "block",
+        "stones",
+        "roof"
+      ]
+    },
     "herbs": {
       "files": [
         "herbs"
@@ -561,6 +571,11 @@
       ],
       "amount": 70,
       "shore": -1.25
+    },
+    "site_marks": {
+      "files": [
+        "site_marks"
+      ]
     },
     "small_child": {
       "files": [

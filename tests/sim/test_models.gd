@@ -199,9 +199,16 @@ func test_smoke_and_lamplight_follow_the_hearth_and_the_lamp() -> void:
 
 func test_an_empty_store_looks_empty() -> void:
 	_show([_place("food_store", {"provides": ["eat"]})], {"stores": {"food_store": {"food": 0}}})
-	assert_false(_drawn("food_store").is_showing("goods"))
+	var food: PlacedModel = _view._stocks._stacks["food_store/stock_food"]
+	assert_eq(food.get_parent(), _drawn("food_store"))
+	var shows := func() -> bool:
+		return ["low", "half", "full"].any(
+			func(state: String) -> bool: return food.is_showing(state)
+		)
+	assert_false(shows.call())
 	_snapshot({"stores": {"food_store": {"food": 3}}})
-	assert_true(_drawn("food_store").is_showing("goods"))
+	assert_true(shows.call())
+	assert_false(_drawn("food_store").is_showing("goods"), "only one heap")
 
 
 func test_every_model_has_its_levels_of_detail() -> void:
@@ -274,14 +281,14 @@ func test_everything_stands_on_the_hills() -> void:
 	assert_eq(_model.villager_on_line(Vector3(10, 0.5, 20), Vector3.FORWARD), "")
 	assert_eq(_model.grave_on_line(Vector3(0, 6.2, 20), Vector3.FORWARD), grave)
 
-	var cell := 30 * 60 + 40  # its middle is at 21, 1
+	var cell := 30 * 60 + 35  # its middle is at 11, 1, where nothing is built
 	_model.apply("ground", {"changed": [[cell, 500, 0, false], [99999, 1, 0, false]]}, 2)
 	_model.hills.go(60.0)  # it takes a game minute (#541)
 	_view._process(0.0)
-	assert_almost_eq(_model.hills.height_at(21.0, 1.0), 5.0, 0.001)
+	assert_almost_eq(_model.hills.height_at(11.0, 1.0), 5.0, 0.001)
 	assert_almost_eq(_view.place_shapes["old_ruin"].position.y, flat + 3.9, 0.001, "not twice")
 	_model.apply("welcome", {"time_text": "", "speed": SPEED}, 3)
-	assert_eq(_model.hills.height_at(21.0, 1.0), 0.0, "another server may have none")
+	assert_eq(_model.hills.height_at(11.0, 1.0), 0.0, "another server may have none")
 
 
 func test_every_effect_has_a_strength() -> void:

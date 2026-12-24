@@ -6,6 +6,7 @@ render_mode specular_disabled;
 #include "meadow.gdshaderinc"
 #include "wind.gdshaderinc"
 #include "traces.gdshaderinc"
+#include "scorch.gdshaderinc"
 
 uniform vec3 stone_color : source_color;
 uniform vec3 wet_sand : source_color;
@@ -121,11 +122,12 @@ void fragment() {
 	vec2 at = world.xz;
 	float away = -VERTEX.z;
 	float level = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;
-	stroke = strokes(vec3(at.x, 0.0, at.y), vec3(1.9, 1.0, 1.5), away);
+	// The small patterns know the height too, or a steep bank would pull them out into streaks.
+	stroke = strokes(world, vec3(1.9, 1.7, 1.5), away);
 	vec2 marks = even_marks_at(at);
 	vec3 color = brushed(meadow_color(at, world.y, stroke, marks.g), stroke, 0.10);
 	// Single blades of light and dark, only close by.
-	float blades = noise3(vec3(at.x * 17.0, 1.0, at.y * 11.0)) - 0.5;
+	float blades = noise3(world * vec3(17.0, 14.0, 11.0)) - 0.5;
 	color *= 1.0 + blades * 0.22 * (1.0 - smoothstep(7.0, 24.0, away)) * (1.0 - snow_cover);
 
 	// Flowers are too small to be seen from far away, so the ground has their colour there.
@@ -142,14 +144,14 @@ void fragment() {
 	float trail = marks.r * (1.0 + wobble * 0.9) + (stroke - 0.5) * 0.10 * step(0.02, marks.r);
 	float near = relief * (1.0 - smoothstep(22.0, 60.0, away));
 	// The edge is ragged: grass pushes into the path in small tongues.
-	float ragged = noise3(vec3(at.x * 5.5, 21.0, at.y * 5.5)) - 0.5;
+	float ragged = noise3(world * 5.5 + vec3(0.0, 21.0, 0.0)) - 0.5;
 	trail += ragged * 0.12 * relief * step(0.02, marks.r) * (1.0 - smoothstep(0.62, 0.95, trail));
 	// For the surface the edge stays soft, or it would be a row of dark specks.
 	float worn = smoothstep(0.36, 0.72, trail);
 	// Close by, single blades of grass and crumbs of earth make the edge.
 	float beside = 1.0 - smoothstep(5.0, 14.0, away);
 	float crumbs_here = relief * beside * step(0.02, marks.r);
-	trail += (noise3(vec3(at.x * 21.0, 33.0, at.y * 21.0)) - 0.5) * 0.10 * crumbs_here;
+	trail += (noise3(world * 21.0 + vec3(0.0, 33.0, 0.0)) - 0.5) * 0.10 * crumbs_here;
 	float on_path = smoothstep(0.50, mix(0.57, 0.525, crumbs_here), trail);
 	// How high the surface lies. Feet have worn the path down between the grass, wheels have
 	// worn two ruts into it, and it's all clods and dips.
@@ -182,7 +184,7 @@ void fragment() {
 		vec3 beach = path_color * mix(vec3(1.0), vec3(0.90, 0.87, 0.86), smoothstep(0.42, 0.66, fold) * 0.6);
 		beach = mix(beach, wet_sand, (1.0 - smoothstep(0.25, 0.75, inland)) * 0.9);
 		float left = 1.0 - smoothstep(0.0, 0.30, abs(inland - 0.95));
-		float crumbs = noise3(vec3(at.x * 9.0, 1.0, at.y * 11.0));
+		float crumbs = noise3(world * vec3(9.0, 10.0, 11.0));
 		beach = mix(beach, wet_sand * 0.72, smoothstep(0.62, 0.74, crumbs) * left * 0.7 * (1.0 - smoothstep(14.0, 40.0, away)));
 		beach = mix(beach, snow_color.rgb, snow_cover * smoothstep(0.7, 1.2, inland) * 0.85);
 		color = mix(color, brushed(beach, stroke, 0.07), shore);
@@ -203,6 +205,13 @@ void fragment() {
 		float filled = smoothstep(0.64, 0.652, hollow);
 		color = mix(color, pool, filled);
 		high *= 1.0 - smoothstep(0.54, 0.64, hollow);
+	}
+	// Soot in the middle, and grass that the heat has dried around it.
+	float black = scorches > 0 ? burnt(at) : 0.0;
+	if (black > 0.0) {
+		vec3 soot = path_color * mix(0.13, 0.24, lumps * 0.6 + grain * 0.4);
+		color = mix(color, straw * 0.80, smoothstep(0.02, 0.30, black) * 0.75 * (1.0 - snow_cover));
+		color = mix(color, soot, smoothstep(0.22, 0.62, black) * 0.92);
 	}
 	// Small stones that feet have pushed aside, and gravel here and there where they walk.
 	NORMAL = bumped(NORMAL, VERTEX, high * near * (1.0 - 0.6 * snow_cover));
