@@ -14,6 +14,8 @@ const Forest := preload("res://client/forest.gd")
 const Hills := preload("res://client/hills.gd")
 const ModelLibrary := preload("res://client/model_library.gd")
 const ModelSet := preload("res://client/look/model_set.gd")
+const ViewModel := preload("res://client/view_model.gd")
+const WildThings := preload("res://client/wild_things.gd")
 
 ## Drawn together in squares this wide, so that what's out of view costs nothing.
 const SQUARE := 14.0
@@ -102,10 +104,13 @@ class Plant:
 	var turn := 0.0
 	var size := 1.0
 	var room := 0.0  # how far from anything it has to be
+	var is_by_a_tree := false  # one of the app's own
 
 
 ## Less than 1 on weaker graphics cards.
 var thickness := 1.0
+## The trees and bushes that the sim knows. With them the app has no trees of its own (#727).
+var wild_things: WildThings
 
 var _carpets: Array[Carpet] = [
 	Carpet.new(Carpet.HIGH), Carpet.new(Carpet.LOW), Carpet.new(Carpet.TUFT)
@@ -130,6 +135,7 @@ var _kept: Dictionary[Vector2i, Array] = {}  # square -> the plants that are dra
 var _beside_walls := {}  # place id -> the footprint that its plants were put along
 var _low := PackedByteArray()  # where there's sea or beach
 var _hills_version := -1
+var _has_wilds := false
 var _has_other_trees := false
 var _look := {}
 var _drift_spots := []  # for each drift of flowers, some spots in it
@@ -140,6 +146,9 @@ var _meshes := {}
 
 func _init(hills: Hills) -> void:
 	_hills = hills
+	wild_things = WildThings.new(hills)
+	wild_things.trees_changed.connect(trees_changed.emit)
+	add_child(wild_things)
 	for carpet in _carpets:
 		add_child(carpet)
 
@@ -149,6 +158,19 @@ func follow(camera: Camera3D) -> void:
 	for carpet in _carpets:
 		carpet.follow(camera, _hills.height_at(camera.position.x, camera.position.z))
 		carpet.visible = carpet.visible and not _taken.is_empty()
+
+
+## Once a frame: what the sim has of trees and bushes.
+func go_wild(model: ViewModel, camera: Camera3D, bodies: Dictionary, shapes: Dictionary) -> void:
+	if _has_wilds != model.wilds.is_there():
+		_has_wilds = model.wilds.is_there()
+		for square: Vector2i in _all.keys() + _trees.map(_square_of_plant):
+			_to_do[square] = true
+	wild_things.go(model, camera.position, bodies, shapes)
+
+
+static func _square_of_plant(plant: Plant) -> Vector2i:
+	return _square_of(plant.at)
 
 
 ## Whether it's open ground: no building, no path and no water.
@@ -171,6 +193,9 @@ func trees_at() -> Array[Vector2]:
 	var found: Array[Vector2] = []
 	for tree: Plant in _drawn_trees:
 		found.append(tree.at)
+	for woods: Array in wild_things.trees().values():
+		for tree: Array in woods:
+			found.append(tree[0])
 	return found
 
 
@@ -185,6 +210,7 @@ func start(library: ModelLibrary, world: String, radius: float) -> void:
 	_wait_for_thinking()
 	_clear()
 	_library = library
+	wild_things.start(library)
 	_seed = world
 	_radius = radius
 	_meshes.clear()
@@ -215,7 +241,7 @@ func _wait_for_thinking() -> void:
 ## `busy` every spot except the walls where nothing grows. `woods` has the trees of each wood:
 ## where they stand and how thick they are. It shows over the next frames.
 func grow(walls: Dictionary, busy: Array[Rect2], fences := {}, woods := {}) -> void:
-	_news = [walls, busy, fences, woods]
+	_news = [walls, busy, fences, woods.merged(wild_things.trees())]
 
 
 ## Only the squares around what's different are looked at again.
@@ -261,6 +287,7 @@ func _process(_delta: float) -> void:
 ## Everything that would come with the next frames, at once.
 func finish() -> void:
 	_wait_for_thinking()
+	wild_things.finish()
 	if not _news.is_empty():
 		_hear_news()
 	_look_at_squares(_to_do.keys())
@@ -286,7 +313,7 @@ func _look_at_squares(squares: Array) -> void:
 	for tree in _trees:
 		if _square_of(tree.at) not in by_square:
 			continue
-		var can_grow := _can_grow(tree)
+		var can_grow := _can_grow(tree) and not _has_wilds
 		if can_grow and tree not in _drawn_trees:
 			_draw_tree(tree)
 			_has_other_trees = true
@@ -378,12 +405,12 @@ func _think_of_plants() -> void:
 			_trees.append(tree)
 			for leaf in LEAVES_PER_TREE:
 				var off := Vector2.from_angle(random.randf() * TAU) * absf(random.randfn(0.0, 1.7))
-				_add(_plant("fallen_leaf", tree.at + off, 0.7, 1.3, random))
+				_add_by_a_tree(_plant("fallen_leaf", tree.at + off, 0.7, 1.3, random))
 			for tuft in 40:
 				var off := Vector2.from_angle(random.randf() * TAU) * random.randf_range(0.45, 1.5)
-				_add(_plant("grass", tree.at + off, 0.5, 1.05, random))
+				_add_by_a_tree(_plant("grass", tree.at + off, 0.5, 1.05, random))
 			for plant in _under_tree(tree.at, random):
-				_add(plant)
+				_add_by_a_tree(plant)
 	for i in CLUMPS:
 		_clump("grass", _somewhere(random), random.randi_range(7, 15), 0.42, random)
 	for i in DRIFTS:
@@ -555,6 +582,11 @@ func _add(plant: Plant) -> void:
 	_all.get_or_add(_square_of(plant.at), []).append(plant)
 
 
+func _add_by_a_tree(plant: Plant) -> void:
+	plant.is_by_a_tree = true
+	_add(plant)
+
+
 static func _square_of(at: Vector2) -> Vector2i:
 	return Vector2i((at / SQUARE).floor())
 
@@ -655,7 +687,7 @@ static func _cell_of(at: Vector2) -> Vector2i:
 
 
 func _can_grow(plant: Plant) -> bool:
-	if _is_marked(_taken, plant.at):
+	if _is_marked(_taken, plant.at) or plant.is_by_a_tree and _has_wilds:
 		return false
 	if plant.room == 0.0:
 		return true

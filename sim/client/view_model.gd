@@ -37,6 +37,7 @@ const SEASONS: Array[String] = ["spring", "summer", "autumn", "winter"]
 
 const Hills := preload("res://client/hills.gd")
 const Worn := preload("res://client/worn.gd")
+const Wilds := preload("res://client/wilds.gd")
 
 ## Their word for whoever takes animals home that got out.
 const LEAD := "lead_animal"
@@ -105,6 +106,7 @@ var weather := {}  # as in a snapshot, or {} from an older sim
 var minute_of_day := -1  # -1 from an older sim
 var era := ""  # the id of the village's era, or "" from an older sim
 var projects: Array = []  # buildings going up, as in a snapshot
+var wilds := Wilds.new()  # what grows and lies on the island by itself (#727)
 var fields := {}  # place id -> its state, like "ripe", or `stubble`
 var animals: Array = []  # dogs and geese, as in a snapshot
 var cats := {}  # place id of a store -> how many cats live there
@@ -208,6 +210,7 @@ func apply(type: String, body: Dictionary, message_tick: int) -> void:
 			family_numbers = {}
 			people_version += 1
 			hills.clear()
+			wilds.clear()
 			worn.clear()
 			graves = []
 			happenings = []
@@ -231,6 +234,8 @@ func apply(type: String, body: Dictionary, message_tick: int) -> void:
 				people[person["id"]] = person
 			family_numbers = body.get("numbers", {})
 			people_version += 1
+		"wilds":
+			wilds.apply(body)
 		"ground":
 			hills.apply(body, island_radius, _minute_seconds())
 			worn.apply(body)

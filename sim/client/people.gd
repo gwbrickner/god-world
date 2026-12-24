@@ -85,6 +85,12 @@ static func death_text(person: Dictionary) -> String:
 	return "Died of %s at %d, %s" % [cause, person["age"], died["date"]]
 
 
+## While a funeral lasts there are only flowers and candles, and the stone stands afterwards.
+static func graves_with_a_stone(model: ViewModel) -> Array:
+	var buried: String = model.funeral.get("villager_id", "")
+	return model.graves.filter(func(grave: Dictionary) -> bool: return grave["id"] != buried)
+
+
 static func grave_text(grave: Dictionary, model: ViewModel) -> String:
 	var lines := [grave["name"]]
 	if is_dead(grave["id"], model):
