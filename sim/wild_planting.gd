@@ -16,6 +16,9 @@ const MOST_PLANTED := 120
 const REACH := 9.0
 const TRIES := 12
 
+## So far from a gift that lies there nothing gets planted, in metres.
+const GIFT_ROOM := 2.5
+
 
 ## Whether so much was felled that planting helps: less than half of the trees are left.
 static func is_thin(wild: String, world: RefCounted) -> bool:
@@ -68,6 +71,13 @@ static func _plant_one(
 		var cell := Ground.cell_of(spot)
 		if cell < 0 or world.ground.is_water[cell] == 1 or world.ground.heights[cell] <= 0:
 			continue
-		if wilds.has_room(kind, spot, world):
+		if wilds.has_room(kind, spot, world) and not _is_at_a_gift(spot, world):
 			return wilds.add(id, spot, size, world)
 	return -1
+
+
+static func _is_at_a_gift(spot: Vector2, world: RefCounted) -> bool:
+	return world.powers.gifts.any(
+		func(gift: Dictionary) -> bool:
+			return spot.distance_to(Vector2(gift["x"], gift["z"])) < GIFT_ROOM
+	)
