@@ -58,8 +58,14 @@ func test_what_the_game_needs_is_there() -> void:
 		assert_true(_sounds._files.has(sound), sound)
 		for file: String in _sounds._files.groups[sound]:
 			assert_not_null(_sounds._files._stream(file), file)
-	for sound: String in ["axe", "hammer", "bird", "sea_wave"]:
+	for sound: String in ["axe", "hammer", "anvil", "sea_wave"]:
 		assert_gt(_sounds._files.groups[sound].size(), SoundFiles.OTHERS, sound)
+	for time: Array in [["summer", "day"], ["winter", "day"]]:
+		var files := 0
+		for kind in _sounds._files.kinds("bird", time[0], time[1]):
+			files += _sounds._files.groups[kind].size()
+		assert_gt(files, SoundFiles.OTHERS, "birds in %s, by %s" % time)
+	assert_gt(_sounds._files.groups["bird_owl_night"].size(), SoundFiles.OTHERS)
 
 
 func test_new_files_only_have_to_be_there() -> void:
@@ -79,7 +85,7 @@ func test_new_files_only_have_to_be_there() -> void:
 
 func test_no_file_twice_within_five() -> void:
 	var files := _sounds._files
-	for sound: String in ["axe", "hammer", "bird", "sea_wave", "thunder_far"]:
+	for sound: String in ["axe", "hammer", "anvil", "sea_wave", "thunder_far"]:
 		var others := mini(SoundFiles.OTHERS, files.groups[sound].size() - 1)
 		var last := []
 		var heard := {}
@@ -135,6 +141,7 @@ func test_birds_sing_by_day_and_only_near_trees() -> void:
 	_sounds._sing(_model, Vector3.ZERO, [Vector2(8.0, 0.0)])
 	assert_eq(_playing(Sounds.NATURE).size(), 1)
 	_playing(Sounds.NATURE)[0].stop()
+	_sounds._files.groups.erase("bird_owl_night")
 	_snapshot("sit", {"time_text": "summer day 5, year 1, 23:30"})
 	_sounds._sing(_model, Vector3.ZERO, [Vector2(8.0, 0.0)])
 	assert_eq(_playing(Sounds.NATURE).size(), 0, "asleep")
@@ -185,3 +192,24 @@ func test_nothing_goes_on_sounding_when_the_app_closes() -> void:
 			assert_null(player.stream)
 	assert_eq(sounds._files._streams.size(), 0)
 	sounds.free()
+
+
+func test_all_birds_together_do_not_repeat_either() -> void:
+	var files := _sounds._files
+	var last := []
+	for i in 200:
+		files.pick_from("bird", files.kinds("bird", "summer", "day"))
+		assert_does_not_have(last, files.last_file)
+		assert_false("night" in files.last_file)
+		last = (last + [files.last_file]).slice(-SoundFiles.OTHERS)
+
+
+func test_an_owl_calls_at_night_now_and_then() -> void:
+	_snapshot("sit", {"time_text": "summer day 5, year 1, 23:30"})
+	assert_true(_sounds._sing(_model, Vector3.ZERO, [Vector2(8.0, 0.0)]))
+	assert_string_contains(_sounds._files.last_file, "owl")
+	_playing(Sounds.NATURE)[0].stop()
+	_sounds._bird_in = 0.0
+	var trees := func() -> Array: return [Vector2(8.0, 0.0)]
+	_sounds.go(0.05, _model, _view._daylight.look, Vector3(0.0, 3.0, 0.0), {}, trees)
+	assert_gte(_sounds._bird_in, Sounds.BIRD_EVERY.x * Sounds.SELDOM)

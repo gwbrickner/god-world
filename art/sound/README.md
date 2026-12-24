@@ -4,8 +4,7 @@
 
 | Sound | What it is | Where it's from |
 | --- | --- | --- |
-| `axe`, `hammer`, `bird` 1 to 3, `thunder_far` | Graeson: "all the sounds sound good" (#529), and far thunder is good | `make.py` |
-| `axe`, `hammer` 4 to 9, `bird` 4 to 10 | the same, with other dice | `make.py`, not heard yet |
+| `bird`, `thunder_far` | Graeson: "all the sounds sound good" (#529), and far thunder is good | `make.py` |
 | `wind_low`, `wind_gust`, `sea_surf`, `sea_wave` | the first wind and waves, taken apart into layers and single waves | `make.py`, not heard yet |
 | `rain_grass` | Graeson: rain is good (#529) | `make.py` |
 | `rain_roof`, `rain_water` | the same rain with duller and with rounder drops | `make.py`, not heard yet |
@@ -20,6 +19,7 @@
 - About as loud as the ones that are there. The game itself makes each blow a little stronger or weaker and higher or lower.
 - What goes on and on (the layers below) needs no loop: the game lays the end over the next beginning. 20 seconds or longer, and each layer another length.
 - To replace a made-up sound, delete its files, and take it out of `SOUNDS` in `make.py`.
+- All birds that sing at a time count as one sound, so a kind with a single file is fine.
 
 | Name | When one hears it |
 | --- | --- |
@@ -34,9 +34,26 @@
 | `rain_grass`, `rain_roof`, `rain_water` | layers: by what's around the camera |
 | `night_crickets` | layer: dry summer nights |
 
-**What has no file is quiet.** For now that's `pick`, `spade`, `sickle`, `anvil`, `plop`, `thunder_near`, `wind_leaves`, `night_crickets`, `hail`, `tool_breaks`, `gust` and all the rings.
+**What has no file is quiet.** For now that's `pick`, `spade`, `sickle`, `plop`, `thunder_near`, `wind_leaves`, `night_crickets`, `hail`, `tool_breaks`, `gust` and all the rings.
 
-A recording is only used when it's CC0. It gets a line here with its author, the page it's from and its licence.
+## Recordings
+
+`recordings.py` cuts these out of the recordings and makes them equally loud. All of them are CC0 or in the public domain, by the recording's own page, looked up on 2026-12-24.
+
+| Sound | Recording | By | Licence |
+| --- | --- | --- | --- |
+| `axe`, `anvil` | [Sound of Work: Blacksmith edition 1](https://archive.org/details/sow-blacksmith-ed1) | Eero Yli-Vakkuri and Jesse Sipola, Ore.e Refineries | public domain |
+| `hammer` | [The Designer's Choice UCS Collection, Tools](https://archive.org/details/Designers-Choice-Collection-Tools) | Nicholas A. Judy | CC0 |
+| `bird_chaffinch` 1 to 3 | [Fringilla coelebs](https://commons.wikimedia.org/wiki/File:Fringilla_coelebs.ogg) | Oona Räisänen (Mysid) | public domain |
+| `bird_chaffinch` 4 to 8 | [Chaffinch singing in Norfolk](https://commons.wikimedia.org/wiki/File:Fringilla_coelebs_singing_in_Norfolk,_England.ogg) | Adam Clark | CC0 |
+| `bird_great_tit` | [Parus major](https://commons.wikimedia.org/wiki/File:Parus_major.ogg) | Oona Räisänen (Mysid) | public domain |
+| `bird_wren` | [Troglodytes troglodytes](https://commons.wikimedia.org/wiki/File:Troglodytes_troglodytes.ogg) | Sogning Norway | public domain |
+| `bird_nightingale_spring_night` | [Midnight nightingale, Berlin](https://archive.org/details/aporee_13424_15672) | Peter Cusack | public domain |
+| `bird_owl_night` | [Tawny owl singing, Colombier](https://archive.org/details/aporee_43984_50047) | jeff42 | public domain |
+
+**Before you download anything, read the site's `robots.txt` and its terms.** Take nothing from a site that doesn't want agents like us there, whatever the licence of its files says, and don't hide who's asking. OpenGameArt, BigSoundBank and Kenney are such sites. A person may still download there. archive.org and Wikimedia Commons allow it: go slowly, and stop when they say it's too much.
+
+**A recording is only used when it's CC0 or in the public domain,** by its own page. It gets a line here with its author, that page and its licence.
 
 ## Music
 
