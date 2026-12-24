@@ -42,14 +42,12 @@ function cardFor(skill) {
     label.prepend(icon);
     head.append(label);
   }
-  if (skill.percent !== undefined) {
+  if (skill.share !== undefined) {
     const bar = make("progress", "learned");
     bar.max = 1;
     bar.value = skill.share;
-    bar.setAttribute("aria-label", `${skill.title}: ${skill.percent}`);
-    const text = make("span", "percent");
-    write(text, skill.percent);
-    head.append(bar, text);
+    bar.setAttribute("aria-label", `How far they are with ${skill.title}`);
+    head.append(bar);
   }
   details.append(head);
   if (skill.line !== "") details.append(paragraph("line", skill.line));

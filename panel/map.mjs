@@ -179,10 +179,10 @@ export function cardFor(world, chosen) {
 }
 
 function siteLines(site) {
-  const lines = [`Going up: ${site.stage_label}, ${Math.floor(site.progress * 100)}%`];
+  // In words and without a number (#726). The map shows how far it is.
+  if ((site.builders ?? []).length > 0) return ["Being built"];
   const missing = amounts(site.missing ?? {});
-  if (missing !== "") lines.push(`Needs ${missing}`);
-  return lines;
+  return [missing === "" ? "Nobody is working on it" : `Waiting for ${missing}`];
 }
 
 function placeLines(place, world) {

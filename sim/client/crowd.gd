@@ -10,6 +10,7 @@ const Names := preload("res://client/names.gd")
 const Person := preload("res://client/person.gd")
 const Trail := preload("res://client/trail.gd")
 const ViewModel := preload("res://client/view_model.gd")
+const Solids := preload("res://client/solids.gd")
 const WayIn := preload("res://client/way_in.gd")
 const Workplaces := preload("res://client/workplaces.gd")
 
@@ -96,9 +97,11 @@ class Pose:
 	var looks_for := 0.0
 	var tried := ""  # the gesture for two that's been dealt with
 	var is_still_for := STOPS_AFTER
+	var held_up_for := 0.0  # by something solid, in seconds
 
 
 var way: String = JSON.parse_string(FileAccess.get_file_as_string(WALKING))["way"]
+var solids := Solids.new()
 var sea_is_down := 0.0  # at low tide, in metres
 
 ## What's drawn, by villager id. The first child is always the label.
@@ -351,6 +354,10 @@ func _stand_together() -> void:
 		return
 	var places := Company.places(_model, bodies, at_work)
 	for id: String in places:
+		# Two on both sides of the well would meet in it. They stay where they are, and talk over it.
+		var other: String = _model.villagers[id].beside.get("id", "")
+		if solids.holds(places[id][0]) or other in places and solids.holds(places[other][0]):
+			continue
 		_poses[id].beside = places[id]
 
 
@@ -394,15 +401,23 @@ func _move(id: String, delta: float) -> void:
 		pose.steps.clear()
 		pose.gate = pose.stand.gate if goal != trail.last and pose.stand != null else null
 	var before := trail.at
+	var toward := trail.next()
 	var top := _top_speed(id)
 	if pose.goal != goal or pose.was_there != trail.is_there():
 		pose.goal = goal
 		pose.was_there = trail.is_there()
 		_plan_steps(pose, goal)
+	if not pose.steps.is_empty():
+		toward = pose.steps[0]
 	if pose.steps.is_empty():
 		trail.go(delta, top, _model.seconds_left(), _model.tick, _model.seconds_per_tick())
 	else:
 		_take_steps(pose, _step_speed(id, top, pose) * delta)
+	# Whatever brought them there: the sim's way, their own steps, or a stop of fast speed.
+	var there := solids.step(before, trail.at, toward)
+	pose.held_up_for = pose.held_up_for + delta if there != trail.at else 0.0
+	if pose.held_up_for < Solids.GIVES_UP:
+		trail.at = there
 	var level := NAN
 	if pose.steps.is_empty() and pose.stand != null and trail.at == pose.stand.at:
 		level = pose.stand.level
@@ -624,6 +639,10 @@ func _find_a_pair(id: String) -> void:
 	pair.seconds = person.seconds_of(word)
 	var places := person.places_for(word, partner)
 	pair.places = {id: places[0], other: places[1]}
+	for place: Array in places:
+		if solids.holds(Vector2(place[0].x, place[0].z)):
+			pose.tried = word  # there's no room for it between them
+			return
 	for one: String in pair.places:
 		_poses[one].pair = pair
 		_poses[one].tried = word
