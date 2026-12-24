@@ -1,0 +1,10 @@
+{
+  "id": "story_stone",
+  "answers": "remembering",
+  "grows_from": [
+    "stone",
+    "campfire"
+  ],
+  "title": "a round stone to sit on for whoever tells a story",
+  "reason": "The old stories go when the old ones go, unless somebody has to sit and listen."
+}

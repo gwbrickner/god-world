@@ -1,0 +1,10 @@
+{
+  "id": "bad_airtight_bins",
+  "answers": "spoiling",
+  "grows_from": [
+    "food_store"
+  ],
+  "title": "airtight storage bins",
+  "reason": "We need a way to keep the harvest from turning to rot.",
+  "bad": "Nobody in this age has the word airtight, and it doesn't say what one would build."
+}

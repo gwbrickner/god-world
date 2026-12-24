@@ -1,0 +1,10 @@
+{
+  "id": "swing",
+  "answers": "children",
+  "grows_from": [
+    "wood",
+    "forest_1"
+  ],
+  "title": "a swing on the big tree",
+  "reason": "The little ones have nothing of their own here but our tools, and those are sharp."
+}

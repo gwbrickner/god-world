@@ -1,0 +1,10 @@
+{
+  "id": "rest_bench",
+  "answers": "far",
+  "grows_from": [
+    "wood",
+    "field"
+  ],
+  "title": "a bench halfway to the fields",
+  "reason": "The old ones would still come along if they could sit down on the way."
+}

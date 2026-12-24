@@ -1,0 +1,10 @@
+{
+  "id": "bad_clay_sled",
+  "answers": "far",
+  "grows_from": [
+    "clay_pit"
+  ],
+  "title": "a clay transport sled",
+  "reason": "It would be easier to move the clay.",
+  "bad": "It's the third idea about hauling clay, and the cart is already being made."
+}

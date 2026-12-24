@@ -21,6 +21,11 @@ const NAMES := {
 	WARNING: "a warning", WITHHOLDING: "withholding", HARDSHIP: "hardship", SIGN: "a sign"
 }
 
+## A sign strikes this far from them, in metres, or farther if they're in a house.
+const STRIKES_BESIDE: Array[float] = [2.0, 3.0, 4.0, 6.0, 9.0]
+const STRIKE_SPOTS := 8
+const LIGHTNING := "lightning"
+
 ## As in powers.gd, so that nothing of it gets cut.
 const LONGEST_WARNING := 120
 
@@ -122,8 +127,10 @@ func use(kind: Dictionary, villager: Villager, text: String, world: RefCounted) 
 		line += ", and nobody knows what for"
 	if not was_fair:
 		world.letters.was_hurt(villager, line, world)
+	villager.settle(world)
+	var hit := villager.position if step_number == SEVERE else _beside(villager, world)
 	_remember(villager, step_number, world)
-	_feel_it(villager, step_number, was_fair, line, world)
+	_feel_it(villager, step_number, was_fair, line, hit, world)
 	return {"done": true, "text": line if line.ends_with('"') else line + "."}
 
 
@@ -199,7 +206,12 @@ func _bring_hardship(villager: Villager, name: String, world: RefCounted) -> Str
 ## Trust and fear, for them and for whoever sees it. When someone dies, it's their home that it's
 ## for.
 func _feel_it(
-	villager: Villager, step_number: int, was_fair: bool, line: String, world: RefCounted
+	villager: Villager,
+	step_number: int,
+	was_fair: bool,
+	line: String,
+	hit: Vector2,
+	world: RefCounted
 ) -> void:
 	var them: Array = [villager]
 	var seen_by: Array = []
@@ -221,7 +233,24 @@ func _feel_it(
 		world.deaths.die(villager, Deaths.STRUCK, world)
 	var ids: Array = [villager.id]
 	var more := {"cause": GOD, "them": them, "near": seen_by}
+	if step_number >= SIGN:
+		more.merge({"look": LIGHTNING, "at": hit})
 	world.happenings.tell("punished", line, ids, world, more)
+
+
+## Where the lightning strikes next to them: as close as it can, and not in a building or in water.
+static func _beside(villager: Villager, world: RefCounted) -> Vector2:
+	for away: float in STRIKES_BESIDE:
+		for i in STRIKE_SPOTS:
+			var spot := villager.position + Vector2.from_angle(TAU * i / STRIKE_SPOTS) * away
+			if world.can_stand_on(spot) and not _is_water(spot, world):
+				return spot
+	return villager.position
+
+
+static func _is_water(spot: Vector2, world: RefCounted) -> bool:
+	var cell: int = world.ground.cell_of(spot)
+	return cell < 0 or not world.ground.is_water.is_empty() and world.ground.is_water[cell] == 1
 
 
 static func _shake(villager: Villager, trust: float, fear: float, world: RefCounted) -> void:

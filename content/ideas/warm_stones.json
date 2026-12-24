@@ -1,0 +1,10 @@
+{
+  "id": "warm_stones",
+  "answers": "cold",
+  "grows_from": [
+    "campfire",
+    "stone"
+  ],
+  "title": "stones by the fire to take to bed",
+  "reason": "A hot stone in a cloth warmed my feet the whole night."
+}

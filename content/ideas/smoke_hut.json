@@ -1,0 +1,10 @@
+{
+  "id": "smoke_hut",
+  "answers": "spoiling",
+  "grows_from": [
+    "drying_rack",
+    "fishing_spot"
+  ],
+  "title": "a small hut to hang fish in smoke",
+  "reason": "Fish by the fire never went bad, so let us hang all of them in smoke."
+}
