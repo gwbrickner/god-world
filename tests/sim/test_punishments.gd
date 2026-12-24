@@ -3,6 +3,7 @@ extends GutTest
 
 const Content := preload("res://content.gd")
 const Construction := preload("res://construction.gd")
+const Households := preload("res://households.gd")
 const Messages := preload("res://client_messages.gd")
 const NewWorld := preload("res://new_world.gd")
 const Place := preload("res://place.gd")
@@ -163,15 +164,56 @@ func test_a_sign_strikes_right_beside_them() -> void:
 	assert_lt(spot.distance_to(house.position), 10.0)
 
 
-func test_the_last_lightning_hits_them_and_the_other_steps_have_none() -> void:
+func test_the_last_lightning_hits_them() -> void:
 	_use("warn", "tom", {"text": "Stop."})
-	assert_does_not_have(_last_news(), "look")
 	for power: String in ["withhold", "hardship", "sign"]:
 		_use(power)
 	_world._tick += DAY
 	assert_true(_use("strike")["done"])
 	var news := _last_news()
 	assert_eq([news["look"], news["x"], news["z"]], ["lightning", 50.0, 0.0], "where they stood")
+
+
+func _seen() -> Array:
+	var news := _last_news()
+	return [news.get("look", ""), Vector2(news.get("x", INF), news.get("z", INF))]
+
+
+func _home_of_tom() -> Dictionary:
+	for home: Dictionary in Households.describe(_world):
+		if home["place"] == _tom.house:
+			return home
+	return {}
+
+
+func test_each_step_says_what_one_sees_and_where() -> void:
+	_use("warn", "tom", {"text": "Stop."})
+	assert_eq(_seen(), ["warning", _tom.position])
+	_tom.job = "farmer"
+	var field := Construction.begin("field", Vector2(20, 20), _world)
+	field.finish(Construction.kind("field")["place"])
+	field.crop.merge({"state": "ripe", "left": 40}, true)
+	_tom.tool_uses = 10.0
+	_use("hardship")
+	assert_eq(_seen(), ["hail", field.position])
+	_tom.job = ""
+	_use("hardship")
+	assert_eq(_seen(), ["broken_tool", _tom.position])
+	assert_does_not_have(_home_of_tom(), "torn")
+	_use("hardship")
+	assert_eq(_seen(), ["torn_roof", _world.entities[_tom.house].position])
+	assert_true(_home_of_tom()["torn"])
+	_world._tick += 3 * DAY
+	assert_does_not_have(_home_of_tom(), "torn", "mended")
+
+
+func test_a_home_that_he_turned_away_from() -> void:
+	assert_does_not_have(_home_of_tom(), "turned_away")
+	_use("withhold")
+	assert_does_not_have(_last_news(), "look", "nothing at that moment")
+	assert_true(_home_of_tom()["turned_away"])
+	_world._tick += 10 * DAY
+	assert_does_not_have(_home_of_tom(), "turned_away")
 
 
 func test_the_ladder_is_forgotten_after_a_year() -> void:
