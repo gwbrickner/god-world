@@ -10,6 +10,7 @@ const Content := preload("res://content.gd")
 const Ground := preload("res://ground.gd")
 const Place := preload("res://place.gd")
 const Villager := preload("res://villager.gd")
+const WildPlanting := preload("res://wild_planting.gd")
 
 const FOREST := "forest_1"
 const GRAVE_RADIUS := 1.0
@@ -252,6 +253,9 @@ func _room_around(spot: Vector2, world: RefCounted) -> float:
 
 ## A new forest to cut wood in, like the first one. Returns it, or null without room.
 func plant_forest(at: Vector2, world: RefCounted) -> Place:
+	var wood := world.entities.get(FOREST) as Place
+	if wood != null and not wood.wild.is_empty():  # trees instead of a place (#727)
+		return wood if WildPlanting.plant_wood(at, int(_rules["forest_wood"]), world) else null
 	var like := {}
 	for content in Content.load_all("places"):
 		if content["id"] == FOREST:

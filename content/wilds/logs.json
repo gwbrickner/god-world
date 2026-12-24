@@ -3,7 +3,7 @@
   "label": "pile of logs",
   "plural": "piles of logs",
   "item": "wood",
-  "minutes_per_unit": 2,
+  "minutes_per_unit": 3,
   "sizes": [
     {
       "id": "pile",

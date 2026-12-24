@@ -104,6 +104,11 @@
         "clay"
       ],
       "description": "#727: a big deposit that a building can stand on (`on_node` in building.schema.json)"
+    },
+    "wild": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "description": "#727: this place is only a name for things that grow anywhere, like \"the forest\": a `group` (tree) or a kind (berry_bush) from content/wilds. It has no spot of its own, clients don't get it as a place, and what's left there is counted from the things."
     }
   }
 }

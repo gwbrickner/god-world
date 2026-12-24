@@ -22,5 +22,6 @@
     ]
   },
   "per_hectare": 12,
-  "again_days": 6
+  "again_days": 20,
+  "stays": true
 }
