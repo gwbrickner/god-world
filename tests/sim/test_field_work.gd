@@ -102,16 +102,13 @@ func test_after_the_harvest_there_is_stubble() -> void:
 		at.merge({"building": "field", "w": 8, "d": 6, "look": 0, "radius": 5.0, "provides": []})
 		fields.append(at)
 	_introduce({}, fields)
-	var shows := func(season: String, a: String, b: String) -> Array:
-		var states := [{"place": "a", "state": a}, {"place": "b", "state": b}]
-		_snapshot({}, {}, {"season": season, "season_day": 5, "year": 2, "fields": states})
+	var shows := func(a: Dictionary, b: Dictionary) -> Array:
+		_snapshot({}, {}, {"fields": [a.merged({"place": "a"}), b.merged({"place": "b"})]})
 		_wait(0.1)
 		return ["a", "b"].map(
 			func(id: String) -> bool: return _view.place_shapes[id].is_showing("stubble")
 		)
-	assert_eq(shows.call("autumn", "empty", "ripe"), [true, false], "also when he only comes then")
-	assert_eq(shows.call("winter", "empty", "empty"), [false, false])
-	assert_eq(shows.call("spring", "empty", "planted"), [false, false])
-	assert_eq(shows.call("summer", "empty", "growing"), [false, false])
-	assert_eq(shows.call("autumn", "empty", "ripe"), [false, false])
-	assert_eq(shows.call("autumn", "empty", "empty"), [false, true], "nobody planted the first one")
+	var harvested := {"state": "empty", "harvested": true}
+	assert_eq(shows.call(harvested, {"state": "ripe"}), [true, false])
+	assert_eq(shows.call({"state": "empty"}, harvested), [false, true], "nobody planted the first")
+	assert_eq(shows.call({"state": "planted"}, {"state": "empty"}), [false, false])

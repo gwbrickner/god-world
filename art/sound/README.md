@@ -26,6 +26,7 @@
 | `axe`, `hammer`, `pick`, `spade`, `sickle`, `anvil`, `plop` | the blow of whoever chops, builds, mines, digs clay, harvests, works in the workshop, and the float of whoever fishes |
 | `axe_ring`, `hammer_ring` and so on | what rings after the blow. One plays with every blow of that name, so 8 blows and 8 rings are 64 |
 | `bird_<kind>` | a bird in a tree, by day. With `_spring`, `_summer`, `_autumn`, `_winter` or `_dawn`, `_day`, `_evening`, `_night` in the name only then: `bird_robin_spring_dawn_1`, `bird_owl_night_1` |
+| `hail`, `tool_breaks`, `gust` | his anger: hail on a field, a tool that breaks, a roof that's torn open. Each once, for about as long as one sees it |
 | `sea_wave` | one wave on the beach |
 | `thunder_far`, `thunder_near` | in a storm. His own lightning is `thunder_far` |
 | `wind_low`, `wind_gust`, `wind_leaves` | layers: always, when it blows, and beside a tree |
@@ -33,7 +34,7 @@
 | `rain_grass`, `rain_roof`, `rain_water` | layers: by what's around the camera |
 | `night_crickets` | layer: dry summer nights |
 
-**What has no file is quiet.** For now that's `pick`, `spade`, `sickle`, `anvil`, `plop`, `thunder_near`, `wind_leaves`, `night_crickets` and all the rings.
+**What has no file is quiet.** For now that's `pick`, `spade`, `sickle`, `anvil`, `plop`, `thunder_near`, `wind_leaves`, `night_crickets`, `hail`, `tool_breaks`, `gust` and all the rings.
 
 A recording is only used when it's CC0. It gets a line here with its author, the page it's from and its licence.
 

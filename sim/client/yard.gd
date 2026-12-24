@@ -101,6 +101,7 @@ const PLOTS := [
 	["back", 0.0], ["right", -0.6], ["left", -0.6], ["back", 2.6], ["back", -2.6], ["right", 1.6]
 ]
 ## At the front corners of a house, quiet ones, in the half of the year when they flower.
+const FLOWER := "is_flower"
 const FLOWERS: Array[String] = ["daisies", "clover", "yarrow", "cornflowers"]
 const FLOWER_IN: Array[String] = ["spring", "summer"]
 const CORNER := 0.35
@@ -404,7 +405,9 @@ static func _at(walls: AABB, spot: Array) -> Vector3:
 static func _put_flowers(yard: Node3D, walls: AABB, flower: String, models: ModelSet) -> void:
 	for side: float in [walls.position.x - OUT, walls.end.x + OUT]:
 		var at := Vector3(side, 0.0, walls.end.z - CORNER)
-		show_only(models.place(yard, flower, at, side * 50.0, 0.9), "")
+		var made := models.place(yard, flower, at, side * 50.0, 0.9)
+		made.set_meta(FLOWER, true)
+		show_only(made, "")
 
 
 static func _put_candles(yard: Node3D, house: PlacedModel, walls: AABB, models: ModelSet) -> void:

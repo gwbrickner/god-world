@@ -371,6 +371,11 @@ func _thunder_somewhere(camera: Vector3) -> void:
 	_say(THUNDER_CLOSE if is_close else THUNDER, camera + way * away, NATURE, BIRD_HEARS)
 
 
+## Something that happens once, like a tool that breaks. It's quiet until there's a file for it.
+func play_at(sound: String, where: Vector3) -> void:
+	_say(sound, where, _way_of(VILLAGE, where, _listener()), HEARS)
+
+
 ## His own lightning has struck there. It comes from the right side, and over the whole island:
 ## loud and short close by, and only the roll from far away.
 func thunder(where: Vector3, camera: Vector3) -> void:
