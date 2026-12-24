@@ -6,6 +6,7 @@ render_mode specular_disabled;
 #include "meadow.gdshaderinc"
 #include "wind.gdshaderinc"
 #include "traces.gdshaderinc"
+#include "scorch.gdshaderinc"
 
 uniform vec3 stone_color : source_color;
 uniform vec3 wet_sand : source_color;
@@ -204,6 +205,13 @@ void fragment() {
 		float filled = smoothstep(0.64, 0.652, hollow);
 		color = mix(color, pool, filled);
 		high *= 1.0 - smoothstep(0.54, 0.64, hollow);
+	}
+	// Soot in the middle, and grass that the heat has dried around it.
+	float black = scorches > 0 ? burnt(at) : 0.0;
+	if (black > 0.0) {
+		vec3 soot = path_color * mix(0.13, 0.24, lumps * 0.6 + grain * 0.4);
+		color = mix(color, straw * 0.80, smoothstep(0.02, 0.30, black) * 0.75 * (1.0 - snow_cover));
+		color = mix(color, soot, smoothstep(0.22, 0.62, black) * 0.92);
 	}
 	// Small stones that feet have pushed aside, and gravel here and there where they walk.
 	NORMAL = bumped(NORMAL, VERTEX, high * near * (1.0 - 0.6 * snow_cover));
