@@ -327,17 +327,6 @@ func set_spoiling(item: String, value: float) -> void:
 	spoiling[item] = PackedFloat32Array([value])[0]
 
 
-## A planted tree is big enough now: there's room for so much more, it's there already, and more
-## grows back each day.
-func grow_bigger(by: float) -> void:
-	var before: float = resource["amount"]
-	resource["amount"] = before + by
-	if "regrow_per_day" in resource:
-		var a_day: float = resource["regrow_per_day"] * resource["amount"] / before
-		resource["regrow_per_day"] = snappedf(a_day, 0.001)
-	_set_left(left + by)
-
-
 ## As a 32-bit float, so that it's exactly the same after a save and load.
 func _set_left(value: float) -> void:
 	left = PackedFloat32Array([value])[0]

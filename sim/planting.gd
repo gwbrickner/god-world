@@ -44,8 +44,8 @@ func step(world: RefCounted) -> void:
 	for tree: Dictionary in grown:
 		_young.erase(tree)
 		var wood := world.entities.get(tree["place"]) as Place
-		if wood != null:
-			wood.grow_bigger(_rules["plant_wood"])
+		if wood != null and not wood.wild.is_empty():
+			WildPlanting.grow_up(world.wilds.forest, "%d %d" % [today, grown.find(tree)], world)
 
 
 ## A minute of free time. Returns false if there's nothing to plant for them.
@@ -109,6 +109,14 @@ func _plant(villager: Villager, wood: Place, world: RefCounted) -> void:
 	var name := villager.name.get_slice(" ", 0)
 	var where := wood.label.to_lower().trim_prefix("the ")
 	world.happenings.tell("planted", line % [name, where], [villager.id], world, {"where": wood.id})
+
+
+## The young trees of a forest that's only a part of another one now (old_forests.gd).
+func move_to(from: String, to: String) -> void:
+	_at_first.erase(from)
+	for tree: Dictionary in _young:
+		if tree["place"] == from:
+			tree["place"] = to
 
 
 ## Nobody plants for someone who's gone.

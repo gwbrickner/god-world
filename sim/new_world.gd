@@ -7,6 +7,7 @@ const Entity := preload("res://entity.gd")
 const Families := preload("res://families.gd")
 const Looks := preload("res://looks.gd")
 const Gathering := preload("res://gathering.gd")
+const OldForests := preload("res://old_forests.gd")
 const Relationships := preload("res://relationships.gd")
 const Routine := preload("res://routine.gd")
 const Shelter := preload("res://shelter.gd")
@@ -131,6 +132,7 @@ static func add_new_places(world: World, content_dir := Content.default_dir()) -
 			world.entities[id].resource["job"] = data["resource"]["job"]  # new in #303
 		if "food_source" in data.get("resource", {}) and Gathering.is_spot(world.entities[id]):
 			world.entities[id].resource["food_source"] = data["resource"]["food_source"]  # and #317
+	OldForests.become_trees(world)
 	world.wilds.harvest.recount(world)
 	if added.is_empty():
 		world.stores.add_starting_stock(world)

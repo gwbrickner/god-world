@@ -10,6 +10,7 @@ const Wilds := preload("res://wilds.gd")
 const THIN := 0.5
 ## The god's own wood reaches so far, and this many trees are tried for it.
 const WOOD_REACHES := 14.0
+const FOREST_REACHES := 30.0
 const MOST_PLANTED := 120
 
 ## A seedling comes up this far from whoever plants it, and so many tries for a spot.
@@ -36,6 +37,11 @@ static func is_thin(wild: String, world: RefCounted) -> bool:
 static func plant(at: Vector2, count: int, world: RefCounted) -> void:
 	for i in count:
 		_plant_one(at, REACH, 0, "planted %d %d" % [world.tick, i], world)
+
+
+## One that was planted before trees were things of their own (#727) is big enough now.
+static func grow_up(forest: Vector2, luck: String, world: RefCounted) -> void:
+	_plant_one(forest, FOREST_REACHES, 1, "grown up %s" % luck, world)
 
 
 ## The god's own wood: young and grown trees around a spot with about so many logs. Returns false,
