@@ -7,6 +7,7 @@ const Looks := preload("res://looks.gd")
 const Place := preload("res://place.gd")
 
 const LOG := "wood"
+const DIR := "user://test_carts"
 
 var _shelter: Place
 
@@ -18,6 +19,13 @@ func before_each() -> void:
 	var site := Construction.find_site("cart_shelter", store, _world)
 	_shelter = Construction.begin("cart_shelter", site, _world)
 	_shelter.finish(Construction.kind("cart_shelter")["place"])
+
+
+func after_each() -> void:
+	if DirAccess.dir_exists_absolute(DIR):
+		for file in DirAccess.get_files_at(DIR):
+			DirAccess.remove_absolute(DIR.path_join(file))
+		DirAccess.remove_absolute(DIR)
 
 
 func _forest() -> Place:
@@ -120,7 +128,7 @@ func test_it_is_free_when_they_come_by_with_empty_hands() -> void:
 func test_a_save_on_the_way_loads_the_same() -> void:
 	var tom := _sent("tom")
 	assert_true(_step_until(func() -> bool: return tom.carrying.get(LOG, 0) > 0))
-	var store := SaveStore.new("user://test_carts")
+	var store := SaveStore.new(DIR)
 	assert_true(store.write(_world), store.error)
 	var saved := store.read(store.path_for(_world.world_id))
 	var loaded := NewWorld.create(Content.load_object("config", "world"))
