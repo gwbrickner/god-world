@@ -8,6 +8,8 @@ const Palette := preload("res://client/look/palette.gd")
 ## What the palette starts with, until the daylight says which season it is.
 const SEASON := "summer"
 const PUFFS := 14
+## As many as the ground can show at once: MOST_SCORCHES in scorch.gdshaderinc.
+const MOST_SCORCHES := 8
 
 ## How strong each effect is: 1 is as designed, 0.5 is half of it, and 0 is none.
 const EFFECTS := "res://client/look/effects.json"
@@ -24,6 +26,7 @@ var _carpets: Dictionary[String, ShaderMaterial] = {}  # by the name in carpet.g
 var _land := []  # its picture, points and width
 var _puddles := 0.0
 var _parched := 0.0
+var _scorches: Array[Vector4] = []
 var _growing: ShaderMaterial
 var _smoke: ShaderMaterial
 var _puff := SphereMesh.new()
@@ -89,6 +92,7 @@ func carpet(kind := "high") -> ShaderMaterial:
 		_carpets[kind].shader = load("res://client/look/shaders/carpet.gdshader")
 		color_ground()
 		_show_what_is_left()
+		_put_scorches(_carpets[kind])
 		_put_land(_carpets[kind])
 	return _carpets[kind]
 
@@ -136,6 +140,22 @@ func _show_what_is_left() -> void:
 	for paint: ShaderMaterial in [ground()] + _carpets.values():
 		paint.set_shader_parameter("parched", _parched)
 		paint.set_shader_parameter("puddles", _puddles)
+
+
+## Where he has struck today, each as `Bolt.mark()` says it. Call it now and then, because they
+## fade within a day. Of too many, the last ones show.
+func scorch(marks: Array[Vector4]) -> void:
+	_scorches = marks.filter(func(mark: Vector4) -> bool: return mark.w > 0.0)
+	_scorches = _scorches.slice(-MOST_SCORCHES)
+	for paint: ShaderMaterial in [ground()] + _carpets.values():
+		_put_scorches(paint)
+
+
+func _put_scorches(paint: ShaderMaterial) -> void:
+	var all := PackedVector4Array(_scorches)
+	all.resize(MOST_SCORCHES)
+	paint.set_shader_parameter("scorched", all)
+	paint.set_shader_parameter("scorches", _scorches.size())
 
 
 ## Drifts of flowers, which only the ground shows from far away. The picture has their colours,
