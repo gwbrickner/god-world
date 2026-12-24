@@ -418,7 +418,10 @@ def test_an_idea_prompt_has_the_problems_and_what_is_known():
         assert f"- {line}\n" in prompt
     assert "menu" not in prompt and "$" not in prompt
     none = IDEA | {"idea": IDEA["idea"] | {"problems": []}}
-    assert "struggles with\n\nNothing in particular\n" in build_prompt(none)
+    prompt = build_prompt(none)
+    assert "makes life in the village nicer" in prompt and "No problem this time" in prompt
+    assert "helps with the problem below" not in prompt
+    assert "helps with the problem below" in build_prompt(IDEA)
 
 
 def test_every_prompt_says_how_villagers_talk_to_the_god_before_anything_that_changes():
