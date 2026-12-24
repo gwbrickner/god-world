@@ -1,0 +1,10 @@
+{
+  "id": "cellar",
+  "answers": "spoiling",
+  "grows_from": [
+    "clay_jars",
+    "storehouse"
+  ],
+  "title": "a cellar dug under the food store",
+  "reason": "The jars stay cool in the ground, and what we pick in autumn would last us to spring."
+}

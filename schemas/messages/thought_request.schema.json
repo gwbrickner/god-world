@@ -476,6 +476,28 @@
               }
             }
           }
+        },
+        "examples": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 3,
+          "description": "#733, decision 0069: the entries of the book of ideas (content/ideas) that fit this village best. The scholar may take one, change it, or have one of their own in the same way.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "title",
+              "reason"
+            ],
+            "properties": {
+              "title": {
+                "$ref": "common.schema.json#/$defs/line"
+              },
+              "reason": {
+                "$ref": "common.schema.json#/$defs/line"
+              }
+            }
+          }
         }
       }
     },

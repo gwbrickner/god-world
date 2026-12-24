@@ -1,0 +1,9 @@
+{
+  "id": "flower_ring",
+  "answers": "beauty",
+  "grows_from": [
+    "well"
+  ],
+  "title": "a ring of flowers around the well",
+  "reason": "We all come here every day, and it could be a place to be glad about."
+}
