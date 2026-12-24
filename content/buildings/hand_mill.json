@@ -22,7 +22,7 @@
     "provides": [],
     "harvest_factor": 1.1,
     "teaches": {
-      "milling": 1
+      "milling": 10
     }
   },
   "words": [
