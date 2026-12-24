@@ -4,6 +4,7 @@ extends "people_case.gd"
 
 const Forest := preload("res://client/forest.gd")
 const Hills := preload("res://client/hills.gd")
+const Workplaces := preload("res://client/workplaces.gd")
 
 var _last_tree := Vector2.ZERO
 
@@ -47,6 +48,28 @@ func test_without_a_free_spot_they_stand_at_the_edge() -> void:
 	var away: float = _view._library.people().moves.data["build"]["away"]
 	assert_almost_eq(_flat("tom").y, -17.5 + away, 0.05)
 	assert_true(_looks_at("tom", Vector2(0.0, -20.0)))
+
+
+func test_a_second_one_at_the_jars_works_beside_the_first() -> void:
+	for look in 4:
+		_introduce({}, [])
+		var site := {"id": "s%d" % look, "building": "clay_jars", "label": "", "x": 0.0, "z": -20.0}
+		site.merge(
+			{"w": 3, "d": 2, "look": look, "stage": 1, "stage_label": "jars", "progress": 0.7}
+		)
+		site.merge({"missing": {}, "builders": ["tom", "ana"], "radius": 1.8})
+		var at := {"x": 0.3, "z": -17.7, "place": site["id"], "doing": "build"}
+		_snapshot(at, at.merged({"x": -0.4}, true), {"projects": [site]})
+		_wait(5.0)
+		var shape: Node3D = _view.project_shapes[site["id"]]
+		assert_almost_eq(_flat("tom").distance_to(_flat("ana")), Workplaces.SECOND, 0.02)
+		var facing: Array[float] = []
+		for id: String in ["tom", "ana"]:
+			var spot := shape.to_local(_view.bodies[id].position)
+			assert_almost_eq(spot.z, 0.95, 0.02, "both at the front")
+			assert_between(spot.x, -1.5, 1.5, "and nobody outside")
+			facing.append(_view.bodies[id].rotation.y)
+		assert_almost_eq(angle_difference(facing[0], facing[1]), 0.0, 0.05)
 
 
 func test_farmers_work_inside_the_fence() -> void:
