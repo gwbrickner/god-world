@@ -3,8 +3,8 @@ extends RefCounted
 ## shader reads: red is how worn the grass is, green how dark it is beside a wall. So paths
 ## appear where people walk, and nobody draws them.
 
-## Pixels along each side of the texture.
-const WIDE := 240
+## How wide a point of the texture is, in metres.
+const POINT := 0.5
 ## All the way to bare earth in the shader, for a cell as trodden as it gets.
 const MOST := 0.9
 ## Beside a wall: how far the shade reaches, how far the bare earth, and how bare it is.
@@ -98,16 +98,22 @@ func reach() -> float:
 	return _size * _cell if _size > 0 else 120.0
 
 
+## How many points the texture has to a side: a path is as sharp on a big island.
+func _points() -> int:
+	return roundi(reach() / POINT)
+
+
 func texture() -> ImageTexture:
+	var wide := _points()
 	var red := PackedByteArray()
 	if _size > 0:
 		var image := Image.create_from_data(_size, _size, false, Image.FORMAT_L8, _trodden)
-		image.resize(WIDE, WIDE, Image.INTERPOLATE_CUBIC)
+		image.resize(wide, wide, Image.INTERPOLATE_CUBIC)
 		red = image.get_data()
 	else:
-		red.resize(WIDE * WIDE)
+		red.resize(wide * wide)
 	var marks := PackedByteArray()
-	marks.resize(WIDE * WIDE * 2)
+	marks.resize(wide * wide * 2)
 	for i in red.size():
 		marks[i * 2] = int(red[i] * MOST)
 	for building in _buildings:
@@ -115,25 +121,26 @@ func texture() -> ImageTexture:
 	for tree in _trees:
 		_mark(Rect2(tree, Vector2.ZERO).grow(UNDER_TREE), marks, TREE_SHADE, 0.0)
 	return ImageTexture.create_from_image(
-		Image.create_from_data(WIDE, WIDE, false, Image.FORMAT_RG8, marks)
+		Image.create_from_data(wide, wide, false, Image.FORMAT_RG8, marks)
 	)
 
 
 func _mark(building: Rect2, marks: PackedByteArray, most := 1.0, yard := YARD_WORN) -> void:
-	var metres := reach() / WIDE
+	var wide := _points()
+	var metres := reach() / wide
 	var half := building.size / 2.0
 	var middle := building.get_center()
 	var room := building.grow(SHADE)
-	var low := Vector2i((room.position / metres).floor()) + Vector2i(WIDE, WIDE) / 2
-	var high := Vector2i((room.end / metres).ceil()) + Vector2i(WIDE, WIDE) / 2
-	for row in range(maxi(low.y, 0), mini(high.y, WIDE)):
-		for column in range(maxi(low.x, 0), mini(high.x, WIDE)):
+	var low := Vector2i((room.position / metres).floor()) + Vector2i(wide, wide) / 2
+	var high := Vector2i((room.end / metres).ceil()) + Vector2i(wide, wide) / 2
+	for row in range(maxi(low.y, 0), mini(high.y, wide)):
+		for column in range(maxi(low.x, 0), mini(high.x, wide)):
 			var spot := (
-				(Vector2(column, row) + Vector2(0.5, 0.5) - Vector2(WIDE, WIDE) / 2.0) * metres
+				(Vector2(column, row) + Vector2(0.5, 0.5) - Vector2(wide, wide) / 2.0) * metres
 			)
 			var out := (spot - middle).abs() - half
 			var off := out.max(Vector2.ZERO).length() + minf(maxf(out.x, out.y), 0.0)
-			var i := (row * WIDE + column) * 2
+			var i := (row * wide + column) * 2
 			var worn := yard * (1.0 - smoothstep(0.1, YARD, off))
 			marks[i] = maxi(marks[i], int(worn * 255.0))
 			marks[i + 1] = maxi(
