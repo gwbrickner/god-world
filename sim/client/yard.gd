@@ -57,14 +57,8 @@ const WASHING := "clothesline"
 const CLOTHES := "cloth_"  # and the number of the piece
 const PATCH := "vegetables"
 const BIG_PATCH := "big vegetables"  # with a fence, for a family with children
-const CART := "cart"  # beside a store
 const PIECES := "goods_"  # and a number, of what fills up piece by piece
-const GROUND := {
-	CART: Vector2(2.4, 1.6),
-	WASHING: Vector2(4.2, 1.8),
-	PATCH: Vector2(3.2, 2.6),
-	BIG_PATCH: Vector2(4.4, 4.2)
-}
+const GROUND := {WASHING: Vector2(4.2, 1.8), PATCH: Vector2(3.2, 2.6), BIG_PATCH: Vector2(4.4, 4.2)}
 ## Between that ground and the wall.
 const WALK := 0.9
 ## What somebody's trade leaves by their wall, the most telling first.
@@ -125,7 +119,7 @@ static func things_for(id: String, model: ViewModel, season: String, days := INF
 	var found: Array[String] = []
 	if id not in model.homes:
 		if id in model.stores:
-			return _at_a_store(id) + ([CART] as Array[String])
+			return _at_a_store(id)
 		return _by_luck(id).slice(0, AT_PLACES) if id == WELL else found
 	var residents: Array = model.homes[id].get("residents", [])
 	if residents.is_empty():
@@ -331,12 +325,6 @@ static func _ground_of(house: PlacedModel, at: Transform3D, room: Vector2) -> Re
 
 static func _put_big(yard: Node3D, thing: String, at: Transform3D, models: ModelSet) -> void:
 	var turn := rad_to_deg(at.basis.get_euler().y)
-	if thing == CART:
-		var cart := models.place(yard, thing, at.origin, turn)
-		cart.name = CART
-		show_only(cart, "")
-		show_pieces(cart, 0)  # nobody has loaded it
-		return
 	if thing == WASHING:
 		var line := models.place(yard, thing, at.origin, turn)
 		line.name = WASHING

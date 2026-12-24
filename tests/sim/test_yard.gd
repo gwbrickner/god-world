@@ -1,5 +1,5 @@
 extends "people_case.gd"
-## What hangs on the walls of a home, and the cart beside a store (#556).
+## What hangs on the walls of a home, and what fills up there (#556).
 
 const Looks := preload("res://client/looks.gd")
 const PlacedModel := preload("res://client/placed_model.gd")
@@ -69,18 +69,6 @@ func test_things_by_the_wall_never_stand_in_it() -> void:
 			if thing.has_meta("kind"):
 				var flat := Rect2(walls.position.x, walls.position.z, walls.size.x, walls.size.z)
 				assert_false(flat.has_point(Vector2(thing.position.x, thing.position.z)))
-
-
-func test_an_empty_cart_stands_beside_a_store() -> void:
-	_live_in(0)
-	var yard: Node3D = _view.place_shapes["store_1"].get_node(Yard.YARD)
-	var plots: Dictionary = yard.get_meta("plots")
-	assert_has(plots, Yard.CART)
-	var cart := yard.get_node(Yard.CART)
-	var loads := cart.find_children("goods_*", "MeshInstance3D", true, false)
-	assert_gt(loads.size(), 0)
-	for mesh: MeshInstance3D in loads:
-		assert_false(mesh.visible)
 
 
 func _pieces_with(food: int) -> int:

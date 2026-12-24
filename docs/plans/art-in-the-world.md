@@ -52,7 +52,6 @@ The square around the well has benches, barrels, crates, flowers and a washing l
 | books on a table | a scholar |
 | loaves and flour | a baker |
 | a cloth in the family's colour beside the door | every family |
-| an empty cart | a store |
 | stone blocks | a stonecutter |
 | a rack of tools | a toolmaker |
 | two candles beside the door | somebody who lives here mourns |
