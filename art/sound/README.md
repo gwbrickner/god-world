@@ -4,9 +4,36 @@
 
 | Sound | What it is | Where it's from |
 | --- | --- | --- |
-| `wind`, `waves` | go on and on, and end the way they begin | `make.py` |
-| `bird_1` to `_3`, `axe_1` to `_3`, `hammer_1` to `_3` | Graeson: "all the sounds sound good" (#529) | `make.py` |
-| `thunder_far_1` to `_3` | the thunder of his own lightning, until he has picked a recording. Graeson liked it for far thunder (#529) | `make.py` |
+| `axe`, `hammer`, `bird` 1 to 3, `thunder_far` | Graeson: "all the sounds sound good" (#529), and far thunder is good | `make.py` |
+| `axe`, `hammer` 4 to 9, `bird` 4 to 10 | the same, with other dice | `make.py`, not heard yet |
+| `wind_low`, `wind_gust`, `sea_surf`, `sea_wave` | the first wind and waves, taken apart into layers and single waves | `make.py`, not heard yet |
+| `rain_grass` | Graeson: rain is good (#529) | `make.py` |
+| `rain_roof`, `rain_water` | the same rain with duller and with rounder drops | `make.py`, not heard yet |
+
+## New files
+
+**Put them into `sim/sounds` with the right name, open the project once so that Godot imports them, and the game plays them.** No code has to change.
+
+- The name is `<sound>_<number>`, and the ending `.wav`, `.ogg` or `.mp3`: `axe_10.ogg`. Numbers don't have to follow each other.
+- **At least five of each** that happens often. A file comes again only after four others, or after all the others if there are fewer.
+- Mono for everything that comes from a place. Cut close, so that it begins within a hundredth of a second: a blow plays just when one sees it.
+- About as loud as the ones that are there. The game itself makes each blow a little stronger or weaker and higher or lower.
+- What goes on and on (the layers below) needs no loop: the game lays the end over the next beginning. 20 seconds or longer, and each layer another length.
+- To replace a made-up sound, delete its files, and take it out of `SOUNDS` in `make.py`.
+
+| Name | When one hears it |
+| --- | --- |
+| `axe`, `hammer`, `pick`, `spade`, `sickle`, `anvil`, `plop` | the blow of whoever chops, builds, mines, digs clay, harvests, works in the workshop, and the float of whoever fishes |
+| `axe_ring`, `hammer_ring` and so on | what rings after the blow. One plays with every blow of that name, so 8 blows and 8 rings are 64 |
+| `bird_<kind>` | a bird in a tree, by day. With `_spring`, `_summer`, `_autumn`, `_winter` or `_dawn`, `_day`, `_evening`, `_night` in the name only then: `bird_robin_spring_dawn_1`, `bird_owl_night_1` |
+| `sea_wave` | one wave on the beach |
+| `thunder_far`, `thunder_near` | in a storm. His own lightning is `thunder_far` |
+| `wind_low`, `wind_gust`, `wind_leaves` | layers: always, when it blows, and beside a tree |
+| `sea_surf` | layer: the sea along the whole shore |
+| `rain_grass`, `rain_roof`, `rain_water` | layers: by what's around the camera |
+| `night_crickets` | layer: dry summer nights |
+
+**What has no file is quiet.** For now that's `pick`, `spade`, `sickle`, `anvil`, `plop`, `thunder_near`, `wind_leaves`, `night_crickets` and all the rings.
 
 A recording is only used when it's CC0. It gets a line here with its author, the page it's from and its licence.
 

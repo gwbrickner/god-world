@@ -9,6 +9,7 @@ const ModelLibrary := preload("res://client/model_library.gd")
 const Names := preload("res://client/names.gd")
 const Person := preload("res://client/person.gd")
 const Trail := preload("res://client/trail.gd")
+const Rhythm := preload("res://client/rhythm.gd")
 const ViewModel := preload("res://client/view_model.gd")
 const WayIn := preload("res://client/way_in.gd")
 const Workplaces := preload("res://client/workplaces.gd")
@@ -109,6 +110,7 @@ var _library: ModelLibrary
 var _workplaces := Workplaces.new()
 ## Their places on a big day, by villager id: at the shore, on a bench, under the arch.
 var _big_day: Dictionary[String, Workplaces.Stand] = {}
+var _rhythm := Rhythm.new()
 var _on_bench: Dictionary[String, Workplaces.Stand] = {}
 var _last_seat: Dictionary[String, Workplaces.Stand] = {}
 var _blankets := Blankets.new()
@@ -549,6 +551,7 @@ func _act(id: String, delta: float, camera: Camera3D) -> void:
 		seat = pose.stand.seat
 	if id in _in_wreck and not _is_ready_for_bed(pose):
 		doing = ""  # nobody lies down before they're at their blanket
+	doing = _in_their_rhythm(id, person, doing, delta)
 	person.has_empty_hands = _comes_with_empty_hands(id)
 	var carrying := villager.carrying if is_there else pose.trail.carrying()
 	person.act(doing, carrying, pose.speed, seat)
@@ -556,6 +559,16 @@ func _act(id: String, delta: float, camera: Camera3D) -> void:
 	_hold_stance(id, person, distance)
 	_react(pose, villager, person, delta)
 	person.advance(delta, distance)
+
+
+## What they do, or "" while they rest for a moment.
+func _in_their_rhythm(id: String, person: Person, doing: String, delta: float) -> String:
+	if doing not in Rhythm.HARD or _poses[id].speed > 0.0 or _model.is_fast():
+		person.tempo = 1.0
+		_rhythm.leave(id)
+		return doing
+	person.tempo = _rhythm.go(id, delta)
+	return "" if _rhythm.is_resting(id) else doing
 
 
 ## Nobody brings their fishing rod to a funeral. The sim keeps what they have. Whoever works at
