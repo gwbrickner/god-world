@@ -272,3 +272,18 @@ func test_another_server_begins_from_nothing() -> void:
 	assert_eq(_model.wilds.things.size(), 0)
 	_view._process(0.02)
 	assert_eq(_things._drawn.size(), 0)
+
+
+func test_it_waits_while_the_plants_are_thought_of_on_the_side() -> void:
+	_begin([OAK])
+	var plants := _view._plants
+	plants._has_wilds = false
+	plants.start(_view._library, "another", 60.0)
+	assert_gte(plants._thinking, 0)
+	plants.go_wild(_model, _view._camera, {}, {})
+	assert_false(plants._has_wilds, "or the app crashes")
+	plants.finish()
+	plants.go_wild(_model, _view._camera, {}, {})
+	assert_true(plants._has_wilds)
+	plants.finish()
+	assert_eq(plants.count("tree"), 0)

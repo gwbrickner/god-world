@@ -191,7 +191,8 @@ func follow(camera: Camera3D) -> void:
 
 ## Once a frame: what the sim has of trees and bushes.
 func go_wild(model: ViewModel, camera: Camera3D, bodies: Dictionary, shapes: Dictionary) -> void:
-	if _has_wilds != model.wilds.is_there():
+	# While the plants are thought of on the side, nobody else may look at them.
+	if _thinking < 0 and _has_wilds != model.wilds.is_there():
 		_has_wilds = model.wilds.is_there()
 		for square: Vector2i in _all.keys() + _trees.map(_square_of_plant):
 			_to_do[square] = true
