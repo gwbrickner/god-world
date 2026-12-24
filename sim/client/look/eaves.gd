@@ -5,7 +5,8 @@ extends Node3D
 ##   add_child(eaves)
 ##   eaves.show_roofs(buildings)   # the finished ones: again when one's added, moved or gone
 ##   eaves.rain(rain, wet)         # both from 0 to 1. It goes on dripping for a while afterwards
-## It finds a roof's edge by itself, in whatever part is called `roof`.
+## It finds a roof's edge by itself, in whatever part is called `roof`. The first time
+## that takes some milliseconds for each kind of house, so they come over the next frames.
 
 const Palette := preload("res://client/look/palette.gd")
 
@@ -21,6 +22,8 @@ const AFTER_RAIN := 0.22
 const SPLASH := Vector2(0.13, 0.10)
 const DROP := Vector2(0.016, 0.045)
 const SEEN_UP_TO := 34.0
+## So long it may look for edges in one frame, in milliseconds. At least one roof is done.
+const LOOKS_FOR := 1.5
 
 ## Where it drips, for each mesh that was looked at before.
 static var _known := {}
@@ -28,6 +31,7 @@ static var _known := {}
 var _paint := ShaderMaterial.new()
 var _mesh: Mesh
 var _dripping: Array[MultiMeshInstance3D] = []
+var _waiting := []  # buildings whose roofs come with the next frames
 
 
 func _init(palette: Palette) -> void:
@@ -53,13 +57,38 @@ func show_roofs(buildings: Array[Node3D]) -> void:
 	for old in _dripping:
 		old.queue_free()
 	_dripping.clear()
-	for building in buildings:
-		var roof := _roof(building)
-		if roof == null:
-			continue
-		var spots := edge_of(roof.mesh)
-		if spots.is_empty():
-			continue
+	_waiting = buildings.duplicate()
+	set_process(true)
+
+
+func _process(_delta: float) -> void:
+	var until := Time.get_ticks_usec() + int(LOOKS_FOR * 1000.0)
+	while not _waiting.is_empty():
+		_do_next()
+		if Time.get_ticks_usec() >= until:
+			return
+	set_process(false)
+
+
+## All that wait, at once.
+func finish() -> void:
+	while not _waiting.is_empty():
+		_do_next()
+
+
+## Somebody may have taken the house away since.
+func _do_next() -> void:
+	var building: Variant = _waiting.pop_back()
+	if is_instance_valid(building):
+		_drip_from(building)
+
+
+func _drip_from(building: Node3D) -> void:
+	var roof := _roof(building)
+	var spots: Array[Vector3] = []
+	if roof != null:
+		spots = edge_of(roof.mesh)
+	if not spots.is_empty():
 		var many := MultiMesh.new()
 		many.transform_format = MultiMesh.TRANSFORM_3D
 		many.use_custom_data = true

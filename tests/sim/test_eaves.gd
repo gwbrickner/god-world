@@ -40,10 +40,24 @@ func test_only_finished_roofs_drip_and_they_move_with_the_house() -> void:
 	var eaves: Eaves = add_child_autofree(Eaves.new(_palette))
 	var houses: Array[Node3D] = [_place("house", Vector3(5, 0, 3), 90.0), _place("well")]
 	eaves.show_roofs(houses)
+	eaves.finish()
 	assert_eq(eaves._dripping.size(), 1)
 	assert_almost_eq(eaves._dripping[0].global_position, Vector3(5, 0, 3), Vector3.ONE * 0.001)
 	eaves.show_roofs([] as Array[Node3D])
 	assert_eq(eaves._dripping.size(), 0)
+
+
+## A house can be gone again before its turn has come.
+func test_the_roofs_come_one_after_the_other() -> void:
+	var eaves: Eaves = add_child_autofree(Eaves.new(_palette))
+	var gone := _place("house_02")
+	var houses: Array[Node3D] = [_place("house"), gone, _place("workshop")]
+	eaves.show_roofs(houses)
+	gone.free()
+	for i in 4:
+		eaves._process(0.02)
+	assert_eq(eaves._dripping.size(), 2)
+	assert_false(eaves.is_processing(), "nothing more to do")
 
 
 func test_it_goes_on_dripping_for_a_while() -> void:
