@@ -15,6 +15,8 @@ const MOST := 4.5
 ## Into a building with walls they only go from the front: this far to either side of it.
 const FRONT := deg_to_rad(60.0)
 const WALLS := "walls"
+## Where only one spot is marked, a second one works beside the first, this far away, in metres.
+const SECOND := 0.95
 const GRAVE_NEAR := 4.0
 ## A field's own part, and how far inside its edge people stand.
 const SOIL := "turned soil"
@@ -86,7 +88,33 @@ func stand_at(id: String, from: Vector2, place: Dictionary, shape: Node3D, away:
 		return stand
 	if model != null and not is_nan(model.shore):
 		return _at_the_water(from, model)
+	var second := _beside_the_first(id, from, place["id"], model)
+	if second != null:
+		return second
 	return beside(from, _edge(from, place, shape), away)
+
+
+## On the side of the first one that's closer to the middle, so that it's still at the work. Null
+## for a building with walls or a fence, or for whoever is a third there.
+func _beside_the_first(id: String, from: Vector2, place_id: String, model: PlacedModel) -> Stand:
+	var spots: Array[Transform3D] = [] if model == null else model.work_spots()
+	var taken: Dictionary = _taken.get(place_id, {})
+	if spots.size() != 1 or 0 not in taken or taken.get(1, id) != id:
+		return null
+	if ([WALLS] + FENCED).any(func(part: String) -> bool: return part in model.parts()):
+		return null
+	var first := spots[0]
+	var side := first.basis.x.normalized()
+	if side.dot(model.global_position - first.origin) < 0.0:
+		side = -side
+	var stand := Stand.new()
+	stand.at = _flat(first.origin + side * SECOND)
+	if from.distance_to(stand.at) > MOST:
+		return null
+	_take(id, place_id, 1)
+	stand.level = first.origin.y
+	stand.facing = atan2(first.basis.z.x, first.basis.z.z)
+	return stand
 
 
 ## In front of the sea with dry feet, next to where the first one is.
