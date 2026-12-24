@@ -8,6 +8,7 @@ render_mode specular_disabled;
 #include "paint.gdshaderinc"
 #include "world.gdshaderinc"
 #include "wind.gdshaderinc"
+#include "rings.gdshaderinc"
 
 uniform vec3 shallow : source_color;
 uniform vec3 deep : source_color;
@@ -89,7 +90,8 @@ void fragment() {
 	glint = smoothstep(0.70, 0.76, glint) * smoothstep(0.45, 0.62, patch);
 	float line = smoothstep(-0.10, -0.045, off) * smoothstep(0.42, 0.60, noise3(vec3(at.x * 2.3, TIME * 0.12, at.y * 2.3)));
 	float white = max(max(glint * 0.40, line * 0.45), rings(at) * smoothstep(0.10, 0.30, -off) * 0.55);
-	water = mix(brushed(water, stroke, 0.04), foam, white * (1.0 - calm));
+	float drops = wet > 0.01 && away < 60.0 ? drop_rings(at, 0.25 + 0.75 * wet, 0.42, TIME).z * (1.0 - calm) : 0.0;
+	water = mix(brushed(water, stroke, 0.04), foam, max(white * (1.0 - calm), drops * 0.55));
 
 	ALBEDO = clouded(weathered(mix(earth, water, step(off, 0.0)), 1.0), at);
 	ROUGHNESS = 1.0;

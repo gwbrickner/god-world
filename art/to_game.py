@@ -42,6 +42,8 @@ LOOK = [
     "shaders/strike_cloud.gdshader",
     "shaders/strike_smoke.gdshader",
     "shaders/spark.gdshader",
+    "shaders/rings.gdshaderinc",
+    "shaders/drip.gdshader",
     "weather_fall.gd",
     "shaders/ground.gdshader",
     "shaders/sky.gdshader",

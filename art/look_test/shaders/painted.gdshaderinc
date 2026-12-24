@@ -9,6 +9,7 @@
 
 global uniform float lamps;
 global uniform float moonlit;
+global uniform vec4 sky_light : source_color;
 global uniform float bare;
 global uniform float turning;
 
@@ -203,7 +204,25 @@ void fragment() {
 	// On sides only: what lies flat on the ground, like the earth of a field, isn't splashed.
 	damp *= 1.0 - smoothstep(0.55, 0.90, up);
 	color *= mix(vec3(1.0), vec3(0.60, 0.58, 0.50), damp * 0.75);
-	color *= 1.0 - 0.16 * wet * smoothstep(0.0, 0.8, up) * (1.0 - person);
+	if (wet > 0.01) {
+		// Rain gets to whatever faces up and has no roof over it: it's darker, it shines, and drops
+		// burst on it.
+		float open = wet * smoothstep(0.1, 0.8, up) * COLOR.a * (1.0 - person);
+		color *= 1.0 - 0.24 * open;
+		float slant = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
+		color = mix(color, sky_light.rgb * 1.5, open * (0.10 + 0.55 * slant * slant * slant) * smoothstep(0.35, 0.60, stroke + 0.12));
+		float away = -VERTEX.z;
+		if (open > 0.05 && away < 16.0) {
+			vec3 spot = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz * 7.0;
+			vec2 cell = floor(spot.xz);
+			float t = TIME * 3.2 + hash31(vec3(cell, 3.0)) * 5.0;
+			vec2 middle = 0.3 + 0.4 * vec2(hash31(vec3(cell, floor(t))), hash31(vec3(cell, floor(t) + 7.0)));
+			float size = 0.05 + 0.16 * fract(t);
+			float dot_here = 1.0 - smoothstep(size * 0.6, size, length(spot.xz - cell - middle));
+			dot_here *= step(1.0 - 0.45 * open, hash31(vec3(cell, floor(t) + 31.0))) * pow(1.0 - fract(t), 2.0);
+			color += vec3(0.30, 0.33, 0.36) * dot_here * (1.0 - smoothstep(8.0, 16.0, away));
+		}
+	}
 	float drift = up + (patches(local * 2.3 + origin) - 0.5) * 0.7;
 	float snow = smoothstep(base.a, base.a + 0.14, drift) * snow_cover * catches_snow * (1.0 - person);
 	snow *= COLOR.a;  // 0 where a roof keeps it dry

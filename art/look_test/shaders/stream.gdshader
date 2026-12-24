@@ -10,6 +10,7 @@ render_mode specular_disabled;
 #include "paint.gdshaderinc"
 #include "world.gdshaderinc"
 #include "wind.gdshaderinc"
+#include "rings.gdshaderinc"
 
 uniform vec3 shallow : source_color;
 uniform vec3 deep : source_color;
@@ -85,7 +86,8 @@ void fragment() {
 	white = max(white, line * 0.55);
 	float ring = sin(from_spring * 13.0 - TIME * 3.2);
 	white = max(white, smoothstep(0.80, 0.96, ring) * (1.0 - smoothstep(0.25, 0.80, from_spring)) * 0.6);
-	water = mix(brushed(water, stroke, 0.04), foam, white * (1.0 - calm * 0.6));
+	float drops = wet > 0.01 && away < 40.0 ? drop_rings(at, 0.25 + 0.75 * wet, 0.38, TIME).z * (1.0 - calm) : 0.0;
+	water = mix(brushed(water, stroke, 0.04), foam, max(white * (1.0 - calm * 0.6), drops * 0.5));
 
 	// Where the water hasn't come yet there's only its bed.
 	float front = runs - UV.y + ragged * 0.9 - abs(UV.x) * 0.7;

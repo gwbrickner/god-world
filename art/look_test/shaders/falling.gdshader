@@ -19,12 +19,19 @@ uniform float count = 1000.0;
 // The share of them that falls, 0 to 1.
 uniform float amount = 1.0;
 
+// 1 for lines, which are never thinner than a pixel, only fainter, and soft at both ends.
+uniform float is_line = 0.0;
+
 varying flat float own;
+varying float along;
+varying float faint;
 
 void vertex() {
 	own = fract(float(INSTANCE_ID) * 0.61803);
 	vec3 home = MODEL_MATRIX[3].xyz;
 	vec3 shape = VERTEX - home;
+	vec3 thin = shape;
+	along = sign(shape.y);
 	float t = TIME + own * 40.0;
 	if (spin > 0.0) {
 		float a = t * spin * (0.6 + own);
@@ -40,12 +47,20 @@ void vertex() {
 	at.z += cos(t * 1.1 + own * 50.0) * sway;
 	at = mod(at - CAMERA_POSITION_WORLD + box * 0.5, box) - box * 0.5 + CAMERA_POSITION_WORLD;
 	// Nothing right in front of the lens.
-	float near = step(4.0, length(at - CAMERA_POSITION_WORLD));
+	float far = length(at - CAMERA_POSITION_WORLD);
+	float near = step(4.0, far);
+	faint = 1.0;
+	if (is_line > 0.0) {
+		// How wide a pixel is there, beside how wide the line is.
+		float thinner = 0.0055 * PROJECTION_MATRIX[1][1] * VIEWPORT_SIZE.y / (2.0 * far);
+		faint = min(thinner, 1.0) * smoothstep(4.0, 9.0, far);
+		shape.xz += thin.xz * (1.0 / min(thinner, 1.0) - 1.0);
+	}
 	VERTEX = at + shape * near * step(float(INSTANCE_ID) + 0.5, amount * count);
 }
 
 void fragment() {
 	vec3 light = mix(day_light.rgb, vec3(dot(day_light.rgb, vec3(0.30, 0.59, 0.11))), 0.6);
 	ALBEDO = mix(color_a, color_b, step(0.5, own)) * max(light, vec3(0.80, 0.90, 1.0) * glow);
-	ALPHA = alpha;
+	ALPHA = alpha * faint * (is_line > 0.0 ? 1.0 - along * along : 1.0);
 }

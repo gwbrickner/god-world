@@ -2,7 +2,7 @@
 
 // Which way the water leans here because of them, and in z how high it stands. `much` is from 0 to
 // 1 how many drops fall, and `size` how big a square is in which one falls at a time, in metres.
-vec3 rings(vec2 at, float much, float size, float time) {
+vec3 drop_rings(vec2 at, float much, float size, float time) {
 	vec3 all = vec3(0.0);
 	for (int i = 0; i < 3; i++) {
 		float n = float(i);

@@ -57,7 +57,7 @@ void fragment() {
 		discard;
 	}
 	float away = -VERTEX.z;
-	vec3 drops = rings(at, 0.25 + 0.75 * wet, 0.42, TIME) * step(0.01, wet) * (1.0 - smoothstep(20.0, 60.0, away));
+	vec3 drops = drop_rings(at, 0.25 + 0.75 * wet, 0.42, TIME) * step(0.01, wet) * (1.0 - smoothstep(20.0, 60.0, away));
 	vec2 breath = vec2(noise3(vec3(at * 2.3, TIME * 0.35)), noise3(vec3(at * 2.3 + 40.0, TIME * 0.35))) - 0.5;
 	vec3 up = normalize(vec3(drops.x * 0.20 + breath.x * 0.05, 1.0, drops.y * 0.20 + breath.y * 0.05));
 	vec3 eye = normalize(world - INV_VIEW_MATRIX[3].xyz);
