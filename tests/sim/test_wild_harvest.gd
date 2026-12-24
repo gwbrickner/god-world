@@ -165,6 +165,33 @@ func test_an_older_world_gets_names_instead_of_spots() -> void:
 	assert_eq(int(forest.is_overused), 0)
 
 
+## As in his village: he had planted a forest, and people had planted trees in both (#727).
+func test_an_older_world_with_a_planted_forest_goes_on() -> void:
+	var second: Place = _world.spawn("place", "forest_2")
+	var old := {"item": "wood", "minutes_per_unit": 15, "amount": 200.0, "regrow_per_day": 10.0}
+	second.setup(
+		{"label": "The forest 2", "x": 60, "z": -50, "radius": 6, "provides": [], "resource": old}
+	)
+	_world.planting.load_state(
+		{
+			"at_first": {"forest_1": 600.0, "forest_2": 200.0},
+			"young": [{"place": "forest_1", "day": -99}, {"place": "forest_2", "day": -99}]
+		}
+	)
+	var tom := _villager("tom")
+	tom.goals = [{"id": "gather", "target": "forest_2", "is_reached": false, "until_tick": 0}]
+	tom.task = {"id": "gather", "target": "forest_2", "until_tick": 0}
+	var trees := _wilds.things.size()
+	assert_eq(NewWorld.add_new_places(_world), "")
+	assert_does_not_have(_world.entities, "forest_2")
+	assert_eq(tom.goals[0]["target"], "forest_1")
+	assert_gt(_wilds.within(Vector2(60, -50), 14.0).size(), 10, "there are trees now")
+	assert_gt(_wilds.things.size(), trees + 10)
+	for i in DAY:
+		_world.step()
+	assert_eq(_world.planting._young, [] as Array[Dictionary], "the planted ones are big now")
+
+
 func test_his_forest_is_trees() -> void:
 	var before := _wilds.things.size()
 	var at := Vector2(60, -50)
