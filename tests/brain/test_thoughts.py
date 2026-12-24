@@ -392,6 +392,13 @@ def test_every_idea_grows_out_of_something_that_is_there():
     assert "## What an idea can grow out of\n\n- field: field\n- clay: clay\n" in prompt and "$" not in prompt
 
 
+def test_an_idea_prompt_has_examples_from_the_book_of_ideas():
+    example = {"title": "a swing on the big tree", "reason": "The children only watch us work."}
+    prompt = build_prompt(IDEA | {"idea": IDEA["idea"] | {"examples": [example]}})
+    assert '- a swing on the big tree: "The children only watch us work."\n' in prompt and "$" not in prompt
+    assert "Good ideas for a village" not in build_prompt(IDEA)
+
+
 LEARN = [
     {"id": "carpentry", "label": "Carpentry", "line": "Sawing and joining wood makes stronger beams."},
     {"id": "pottery", "label": "Pottery", "line": "Clay from the pit becomes pots."},

@@ -36,4 +36,4 @@ $known
 ## What an idea can grow out of
 
 $steps
-$people$asked
+$examples$people$asked
