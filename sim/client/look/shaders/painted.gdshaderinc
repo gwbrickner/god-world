@@ -56,6 +56,8 @@ instance uniform vec2 cut = vec2(0.0);
 // legs, and then the family's. -1 leaves the model's.
 instance uniform ivec4 own = ivec4(-1);
 instance uniform int own_accent = -1;
+// How much less light there is on a home that he has turned away from.
+instance uniform float shaded = 0.0;
 // The columns that hold leaves, and the green they start from.
 uniform ivec2 leaf_columns = ivec2(-1);
 uniform vec3 still_green : source_color;
@@ -212,6 +214,7 @@ void fragment() {
 	float snow = smoothstep(base.a, base.a + 0.14, drift) * snow_cover * catches_snow * (1.0 - person);
 	snow *= COLOR.a;  // 0 where a roof keeps it dry
 	color = mix(color, brushed(snow_color.rgb * 0.96, stroke, 0.04), snow);
+	color *= 1.0 - shaded;
 	// Neither the night nor the weather gets into a portrait.
 	float outside = CAMERA_VISIBLE_LAYERS == PORTRAIT ? 0.0 : 1.0;
 	color = weathered(color, (1.0 - 0.6 * person) * outside);

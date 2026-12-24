@@ -13,6 +13,7 @@ const SWAY := {
 	"wild_berries": 0.05,
 	"wild_nut_tree": 0.05,
 	"wild_herbs": 0.3,
+	"wild_reeds": 0.3,
 	"old_oak": 0.02,
 	"bush": 0.05,
 	"washing": 0.10,

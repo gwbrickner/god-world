@@ -175,7 +175,6 @@ var village_says: Array = []  # how the village sees its god right now, in plain
 ## What happened while this viewer was away, until it's closed. "" without any.
 var recap := ""
 
-var _never_planted := {}  # fields that stood empty while others grew -> true
 var _date := {}  # the last snapshot, for its season, day and year
 var _request_snapshots := 0
 var _who := {}  # villager id -> their entry in world_static
@@ -514,7 +513,7 @@ func _apply_snapshot(body: Dictionary, message_tick: int) -> void:
 	_date = body
 	fields = {}
 	for field: Dictionary in body.get("fields", []):
-		fields[field["place"]] = _look_of_field(field["place"], field["state"])
+		fields[field["place"]] = "stubble" if field.get("harvested", false) else field["state"]
 		if field.get("blessed", false):
 			blessed[field["place"]] = true
 	animals = body.get("animals", [])
@@ -584,16 +583,3 @@ func _introduce(id: String) -> void:
 static func _word(entry: Dictionary, field: String) -> String:
 	var word: Variant = entry.get(field)
 	return word if word is String else ""
-
-
-## What a field looks like. The sim only says that it's empty. In autumn that's after the harvest,
-## and then there's stubble, unless it was seen empty in summer.
-func _look_of_field(place: String, state: String) -> String:
-	var season: String = date()["season"]
-	if state != "empty":
-		_never_planted.erase(place)
-	elif season in ["spring", "summer"]:
-		_never_planted[place] = true
-	elif season == "autumn" and place not in _never_planted:
-		return "stubble"
-	return state

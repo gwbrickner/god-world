@@ -184,6 +184,27 @@ var turn := Basis(Vector3.BACK, -gone / 0.335)
 wheels.transform = Transform3D(turn, axle - turn * axle)
 ```
 
+## Build on a big deposit
+
+`quarry_crane` stands on `quarry_1`, `clay_works` on `clay_pit` and `mine` on `ore_outcrop`: at the
+same spot with the same turn. The deposit stays there and goes on showing how much is left. Their
+stages are `frame`, `wheel`, `jib` for the crane, `mill`, `shed` for the clay works, and `tunnel`,
+`timbers`, `track` for the mine. The other parts come when it's done.
+
+`deposit_works.gd` moves them by how far somebody has walked:
+
+```gdscript
+var works := DepositWorks.new(building)
+works.go(metres)          # each frame, 0 while nobody is there
+worker.transform = building.global_transform * works.stand()
+worker_plays(works.doing())   # walk in the wheel, grind at the clay mill, grind and pull at the mine
+```
+
+- **The crane** lifts a block, swings it round to the pile and goes back for the next one, every 16 m.
+- **The mine's cart** goes in empty and comes out full.
+- Whoever else digs there stands at `work` and `work_2` of the building, not of the deposit.
+- `godot --path art/look_test res://deposits.tscn` shows all three at work.
+
 ## A torn roof, and a broken tool
 
 `torn_roof.gd` finds a free spot on the roof of any home, away from the chimney and the dormers, and
@@ -202,13 +223,20 @@ TornRoof.show(torn, is_tiled, true)                    # with the cloth over it
 
 One of each: `wild_berries` (red, and `_02` blue), `wild_mushrooms` (brown, and `_02` yellow),
 `wild_nut_tree`, `wild_herbs` (blue flowers, and `_02` white), `wild_stones` (two heaps), `wild_clay`
-and `wild_ore`. What people take is in the parts `goods_1`, `goods_2` and so on, four or five of
-them. With a share of it left, show the first `ceili(share * count)`. `body` is always there.
+and `wild_ore`. By the water `wild_reeds` (and `_02` without cattails), `wild_shells` (cockles in the
+sand, and `_02` mussels on a rock) and `wild_fish`. What people take is in the parts `goods_1`,
+`goods_2` and so on, four to six of them. With a share of it left, show the first `ceili(share * count)`. `body` is always there.
 
 - **Bushes, the nut tree and herbs stay** when they're picked, and are full again next season. In
   winter, and before anything is ripe, show only `body`.
 - **Mushrooms, stones, clay and ore go away** with the last piece. Stones and ore leave bare ground,
   which can stay a day or two.
+- **Reeds** leave their stubble when they're cut, so they don't have to be drawn small.
+- **Shells and mussels** come back with the tides. `wild_shells` belongs on sand that's dry at least at
+  low tide, `_02` at the water's edge.
+- **`wild_fish` is a shoal that swims in a ring** by itself, drawn one by one or many at a time. Put its
+  origin on the surface of the water, not on the ground, where it's at least 60 cm deep, also at low
+  tide, and leave its `follows_land` at 0. The ring is 1.7 m wide. In winter show only `body`.
 - Turn each one another way, and make it 0.85 to 1.15 as big.
 
 ## The floor of a wood

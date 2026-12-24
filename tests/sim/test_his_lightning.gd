@@ -12,7 +12,7 @@ var _lightning: HisLightning
 
 func before_each() -> void:
 	super()
-	_lightning = _view._lightning
+	_lightning = _view._anger.lightning
 	_introduce(LOOKS)
 	_model.people = {"tom": {"name": "Tom", "family": "t", "died": null}}
 

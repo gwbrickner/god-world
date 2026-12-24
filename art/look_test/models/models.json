@@ -630,6 +630,42 @@
       "goods_4"
     ]
   },
+  "wild_reeds": {
+    "kind": "prop",
+    "parts": [
+      "body",
+      "goods_1",
+      "goods_2",
+      "goods_3",
+      "goods_4",
+      "goods_5",
+      "goods_6"
+    ]
+  },
+  "wild_shells": {
+    "kind": "prop",
+    "parts": [
+      "body",
+      "goods_1",
+      "goods_2",
+      "goods_3",
+      "goods_4",
+      "goods_5"
+    ]
+  },
+  "wild_fish": {
+    "kind": "prop",
+    "parts": [
+      "body",
+      "goods_1",
+      "goods_2",
+      "goods_3",
+      "goods_4",
+      "goods_5",
+      "goods_6"
+    ],
+    "swims": true
+  },
   "wild_stones": {
     "kind": "prop",
     "parts": [
@@ -1367,5 +1403,61 @@
   },
   "broken_tool": {
     "kind": "prop"
+  },
+  "quarry_crane": {
+    "kind": "place",
+    "size": [
+      10,
+      10
+    ],
+    "spots": [
+      "work",
+      "tread"
+    ],
+    "parts": [
+      "frame",
+      "wheel",
+      "jib",
+      "rope",
+      "hook",
+      "sling",
+      "load"
+    ]
+  },
+  "clay_works": {
+    "kind": "place",
+    "size": [
+      6,
+      6
+    ],
+    "spots": [
+      "work",
+      "push",
+      "mill"
+    ],
+    "parts": [
+      "mill",
+      "bar",
+      "shed"
+    ]
+  },
+  "mine": {
+    "kind": "place",
+    "size": [
+      5,
+      5
+    ],
+    "spots": [
+      "work",
+      "door",
+      "light"
+    ],
+    "parts": [
+      "tunnel",
+      "timbers",
+      "track",
+      "cart",
+      "ore"
+    ]
   }
 }
