@@ -33,6 +33,9 @@ const MAX_PROBLEMS := 4
 const MOST_TO_LEARN := 4
 const SHARE_LEARNING := 0.5
 
+## How often an idea is about no problem, but about something nice. A placeholder.
+const SHARE_NICER := 0.33
+
 ## The news has the first idea about each tech, and after that one in so many days (#439).
 const DAYS_BETWEEN := 5
 
@@ -57,7 +60,7 @@ func _on_idea_due(world: World, villager: Villager) -> void:
 	if learn.is_empty() and world.requests.is_full():
 		return  # there'd be no room for it, and a thought is worth something
 	var about := {
-		"problems": VillageNeeds.lines(_building_ids, world).slice(0, MAX_PROBLEMS),
+		"problems": _problems(villager, not learn.is_empty(), world),
 		"known": _known(world),
 	}
 	var steps := []
@@ -69,6 +72,49 @@ func _on_idea_due(world: World, villager: Villager) -> void:
 	var extra := {"idea": about, "depth": "deep"}
 	var on_answer := _on_answer.bind(villager.id, steps)
 	_thoughts.ask(world, villager, {"kind": "idea"}, MENU, on_answer, [], extra)
+
+
+## What it should help with. An idea is about one problem, or one time in three about none: then
+## it's something that makes life nicer (#710). With all of them in front of it the model took the
+## same one again and again. Someone who thinks about learning sees them all.
+func _problems(villager: Villager, is_learning: bool, world: World) -> Array:
+	var firewood: String = world.cold.needs_line(world)
+	var lines := [] if firewood.is_empty() else [firewood]
+	for need: Dictionary in VillageNeeds.find(_building_ids, world):
+		if need["line"] not in lines and not _is_cared_for(need, world):
+			lines.append(need["line"])
+	if is_learning or lines.is_empty():
+		return lines.slice(0, MAX_PROBLEMS)
+	var luck: float = world.ageing.roll(villager.id, "problem %d" % world.tick, world)
+	if luck < SHARE_NICER:
+		return []
+	return [lines[int((luck - SHARE_NICER) / (1.0 - SHARE_NICER) * lines.size()) % lines.size()]]
+
+
+## Whether a request on the board, being made or not, is about the same building or skill, or they
+## put it up already.
+static func _is_cared_for(need: Dictionary, world: World) -> bool:
+	var coming: Array = world.self_build.wanted.duplicate()
+	for site: Place in Construction.sites(world):
+		coming.append(site.building)
+	var techs := []
+	for request: Dictionary in world.requests.board:
+		if request["kind"] == "building":
+			coming.append(request["building"])
+		elif request["kind"] == "idea":
+			coming.append(IdeaWords.building_for(request["title"], request["reason"]))
+			techs.append(IdeaWords.tech_for(request["title"], request["reason"]))
+	if need["building"] in coming:
+		return true
+	for building: String in coming:
+		if not building.is_empty():
+			techs.append_array(Construction.kind(building)["place"].get("teaches", {}).keys())
+	return techs.any(
+		func(id: String) -> bool:
+			return (
+				not id.is_empty() and need["kind"] in Techs.tech(id)["learned_by"].get("needs", [])
+			)
+	)
 
 
 ## With a full board a scholar thinks only about what the village could learn next, and otherwise
