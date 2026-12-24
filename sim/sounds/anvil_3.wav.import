@@ -2,13 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
-uid="uid://drgepkhdi4l33"
-path="res://.godot/imported/bird_4.wav-81e27a4189b10bf702f4babd9190a1f4.sample"
+uid="uid://cgor8m5cg415y"
+path="res://.godot/imported/anvil_3.wav-55c40ff5b79434fbf867a0c7d17a47e5.sample"
 
 [deps]
 
-source_file="res://sounds/bird_4.wav"
-dest_files=["res://.godot/imported/bird_4.wav-81e27a4189b10bf702f4babd9190a1f4.sample"]
+source_file="res://sounds/anvil_3.wav"
+dest_files=["res://.godot/imported/anvil_3.wav-55c40ff5b79434fbf867a0c7d17a47e5.sample"]
 
 [params]
 
