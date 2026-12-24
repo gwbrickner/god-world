@@ -3,6 +3,7 @@ extends RefCounted
 ## with on the request board (decisions 0034 and 0036). An idea that could lead to something
 ## they can learn now helps with that instead (#311).
 
+const Ageing := preload("res://ageing.gd")
 const Construction := preload("res://construction.gd")
 const Content := preload("res://content.gd")
 const IdeaBook := preload("res://idea_book.gd")
@@ -71,7 +72,7 @@ func _on_idea_due(world: World, villager: Villager) -> void:
 	if learn.is_empty():
 		steps = _builds_on(world)
 		about["builds_on"] = steps
-		var kind: String = "" if problems.is_empty() else problems[0]["kind"]
+		var kind: String = problems[0]["kind"]
 		var there := steps.map(func(step: Dictionary) -> String: return step["id"])
 		var examples := _book.examples(kind, there, villager, world)
 		if not examples.is_empty():
@@ -83,7 +84,7 @@ func _on_idea_due(world: World, villager: Villager) -> void:
 	_thoughts.ask(world, villager, {"kind": "idea"}, MENU, on_answer, [], extra)
 
 
-## What it should help with. An idea is about one problem, or one time in three about none: then
+## What it should help with. An idea is about one problem, or one time in three about a wish: then
 ## it's something that makes life nicer (#710). With all of them in front of it the model took the
 ## same one again and again. Someone who thinks about learning sees them all. As {line, kind}.
 func _problems(villager: Villager, is_learning: bool, world: World) -> Array:
@@ -94,11 +95,14 @@ func _problems(villager: Villager, is_learning: bool, world: World) -> Array:
 		if need["line"] not in lines and not _is_cared_for(need, world):
 			lines.append(need["line"])
 			problems.append({"line": need["line"], "kind": need["kind"]})
-	if is_learning or problems.is_empty():
+	if is_learning:
 		return problems.slice(0, MAX_PROBLEMS)
 	var luck: float = world.ageing.roll(villager.id, "problem %d" % world.tick, world)
-	if luck < SHARE_NICER:
-		return []
+	if luck < SHARE_NICER or problems.is_empty():
+		var wishes: Array = IdeaBook.NICE.keys()
+		var pick := Ageing.roll(villager.id, "wish %d" % world.tick, world)
+		var wish: String = wishes[int(pick * wishes.size()) % wishes.size()]
+		return [{"line": IdeaBook.NICE[wish], "kind": wish}]
 	luck = (luck - SHARE_NICER) / (1.0 - SHARE_NICER)
 	return [problems[int(luck * problems.size()) % problems.size()]]
 
