@@ -122,7 +122,9 @@ func test_a_rack_comes_before_yet_another_field() -> void:
 	var field := Construction.kind("field")
 	var fields := func() -> int: return _built("field").size()
 	assert_eq(needs.call()[0], "field", "the first fields come before everything")
-	while fields.call() * 2 < 8:
+	for i in 40:  # after a year in which the wild gave little, they want four
+		_world.food_year.days.append({"crops": 10, "wild": 0, "lost": 0})
+	while fields.call() * 3 < 8:
 		Construction.begin("field", Construction.find_site("field", null, _world), _world).finish(
 			field["place"]
 		)
