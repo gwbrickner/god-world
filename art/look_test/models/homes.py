@@ -476,11 +476,11 @@ def cart(folder: str) -> None:
         wagon.block("timber-light", (0.99, 0.142, 0.034), (0, (i - 2) * 0.148, floor), (0, 0, 0), 0.008)
     for side in (-1, 1):
         y = side * 0.385
-        # The shafts go on in front as handles.
-        shaft = [(-0.52, y * 0.94, floor - 0.035), (0.50, y * 0.94, floor - 0.035), (1.02, y * 0.80, floor + 0.07)]
+        # The shafts go on in front as handles, low enough for hands that hang down.
+        shaft = [(-0.52, y * 0.94, floor - 0.035), (0.50, y * 0.94, floor - 0.035), (1.02, y * 0.80, floor - 0.02)]
         for one, other in zip(shaft, shaft[1:], strict=False):
             wagon.beam("timber", one, other, 0.055, 0.014)
-        grip = [Vector((0.98, y * 0.808, floor + 0.092)), Vector((1.14, y * 0.77, floor + 0.12))]
+        grip = [Vector((0.98, y * 0.808, floor - 0.021)), Vector((1.14, y * 0.77, floor))]
         wagon.add(kit.tube(grip, [0.026, 0.024], 7), "path-dark", lods=(0, 1))
         for x in (-0.46, 0.0, 0.46):
             wagon.beam("timber", (x, y, floor - 0.02), (x * 1.05, y * 1.10, floor + 0.27), 0.042, 0.010, lods=(0, 1))
@@ -496,6 +496,9 @@ def cart(folder: str) -> None:
                 put(x * (1 + z * 0.2), 0, floor + z) @ Matrix.Rotation(lean, 4, "Y"),
                 0.007,
             )
+    # The wheels and their axle turn together, round the spot `axle`.
+    wagon.spot("axle", (-0.12, 0, 0.33))
+    wagon.part("wheels")
     axle = [Vector((-0.12, -0.56, 0.33)), Vector((-0.12, 0.56, 0.33))]
     wagon.add(kit.tube(axle, [0.028, 0.028], 7), "timber-dark")
     for side in (-1, 1):
