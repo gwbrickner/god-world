@@ -47,6 +47,7 @@ const TALK := "talk"
 const SLEEP := "sleep"
 const SIT := "sit"
 const BUILD := "build"
+const ALONG := 0.2  # in metres, more than anything goes in a frame
 const CLAY := "clay"
 const BY_HAND := "tend"  # without a tool, for what a hammer would break
 const FENCE := "fence"  # what they build of a field with a hammer
@@ -113,6 +114,7 @@ var _workplaces := Workplaces.new()
 ## Their places on a big day, by villager id: at the shore, on a bench, under the arch.
 var _big_day: Dictionary[String, Workplaces.Stand] = {}
 var _on_bench: Dictionary[String, Workplaces.Stand] = {}
+var _at_a_mill: Dictionary[String, Workplaces.Stand] = {}
 var _last_seat: Dictionary[String, Workplaces.Stand] = {}
 var _blankets := Blankets.new()
 var _in_wreck := {}  # villager id -> where they are in it
@@ -305,6 +307,9 @@ func _send_to_work(shapes: Dictionary, graves: Array) -> void:
 		elif person != null and id in _last_seat and villager.doing == SIT:
 			_workplaces.leave(id)
 			pose.stand = _last_seat[id]
+		elif person != null and id in _at_a_mill:
+			_workplaces.leave(id)
+			pose.stand = _at_a_mill[id]
 		elif person != null and id in _on_bench:
 			_workplaces.leave(id)
 			pose.stand = _on_bench[id]
@@ -395,6 +400,7 @@ func _move(id: String, delta: float) -> void:
 	if pose.stand != null and pose.stand.gate != null and pose.stand.gate.takes_over(trail.at):
 		trail.leave()
 	var goal := _goal_of(id)
+	_go_along(pose, goal)
 	if pose.was_put:
 		pose.was_put = false
 		trail.at = goal
@@ -446,6 +452,38 @@ func _move(id: String, delta: float) -> void:
 	pose.feet = _model.drawn_at(id)
 	var is_person := bodies[id] is Person
 	bodies[id].position = pose.feet + Vector3.UP * (0.0 if is_person else ViewModel.HEIGHT / 2.0)
+
+
+## Somebody at a stand that moves is taken along. Their own movement has the steps for it.
+static func _go_along(pose: Pose, goal: Vector2) -> void:
+	if pose.stand == null or not pose.stand.goes_along or not pose.trail.is_there():
+		return
+	if pose.trail.at.distance_to(goal) < ALONG:
+		pose.trail.at = goal
+		pose.goal = goal
+		pose.steps.clear()
+		pose.facing = pose.stand.facing
+
+
+## Whether somebody has reached where they stand to work.
+func is_at_their_stand(id: String) -> bool:
+	var pose: Pose = _poses.get(id)
+	return pose != null and pose.stand != null and pose.trail.at == pose.stand.at
+
+
+## How fast somebody gets ahead with a movement at its own speed, in metres a second.
+func pace_of(id: String, word: String) -> float:
+	var person := bodies.get(id) as Person
+	if person == null:
+		return 0.0
+	var moves := _library.people().moves
+	return moves.metres(person.model, word, person.who["size"]) / moves.data[word]["seconds"]
+
+
+## Who pushes a mill, and where: villager id -> Workplaces.Stand. The places move by themselves.
+func push_mills(places: Dictionary) -> void:
+	_at_a_mill.assign(places)
+	_drawn_snapshot = 0
 
 
 ## Where they want to be in the end: with somebody, at their work, or where the sim has them.
