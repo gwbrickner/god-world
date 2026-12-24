@@ -3,7 +3,7 @@
   "label": "birch",
   "plural": "birches",
   "item": "wood",
-  "minutes_per_unit": 15,
+  "minutes_per_unit": 12,
   "sizes": [
     {
       "id": "seedling",

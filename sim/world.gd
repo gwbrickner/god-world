@@ -417,7 +417,7 @@ func spawn(kind: String, id: String) -> Entity:
 	_lists.clear()
 	if entity is Place:
 		entity.look = Place.look_from("%s %s" % [world_id, id])
-		_new_places.append(entity)
+		_new_places.append(entity)  # its content comes later, see _paths()
 	return entity
 
 
@@ -446,7 +446,23 @@ func entities_of(kind: String) -> Array[Entity]:
 
 ## Points around a place where a villager can stand.
 func spots_at(place_id: String) -> PackedVector2Array:
-	return _paths().spots_at(place_id)
+	var place := entities.get(place_id) as Place
+	if place == null or place.wild.is_empty():
+		return _paths().spots_at(place_id)
+	var spots := PackedVector2Array()  # around the nearest to the well
+	for i in SPOTS_BESIDE:
+		var spot := (
+			place.position + Vector2.from_angle(TAU * i / SPOTS_BESIDE) * Villager.AT_A_THING
+		)
+		if _paths().can_stand_on(spot):
+			spots.append(spot)
+	return spots
+
+
+## After places became names for wild things: nobody walks around them any more.
+func forget_paths() -> void:
+	_path_finder = null
+	_new_places.assign(entities_of("place"))
 
 
 ## The spot at a place closest to `near` that nobody else stands on or is
@@ -629,6 +645,8 @@ func _paths() -> PathFinder:
 	if _path_finder == null:
 		_path_finder = PathFinder.new(island_radius, [])
 	for place in _new_places:
+		if not place.wild.is_empty():
+			continue  # only a name for things that grow anywhere (#727)
 		_path_finder.add_place(place)
 	_new_places.clear()
 	return _path_finder

@@ -9,6 +9,7 @@ const Calendar := preload("res://calendar.gd")
 const Content := preload("res://content.gd")
 const Ground := preload("res://ground.gd")
 const Place := preload("res://place.gd")
+const WildHarvest := preload("res://wild_harvest.gd")
 
 ## What a thing is, as an array, because there are hundreds. DAY is since when it has its size.
 const KIND := 0
@@ -19,6 +20,7 @@ const LEFT := 4
 const DAY := 5
 
 const TREE := "tree"
+const LOGS := "logs"
 const FELLED := "felled"
 const PICKED := "picked"
 const WITHERED := "withered"
@@ -39,6 +41,8 @@ const HILLS := 230
 ## A seedling comes up this far from a grown one.
 const SEED_FLIES := 9.0
 const PLACE_ROOM := 1.5
+
+const STEP := 1.0 / 1024.0
 const MOST_TRODDEN := 40
 
 ## Every so many cells, for how much ground there is. Not a divisor of a row, or it sees stripes.
@@ -61,16 +65,19 @@ var things := {}
 var kinds: Array = []
 ## Goes up with every change, so that a client server knows when to look.
 var version := 0
+## Kind id -> how many there are when nobody harvests.
+var usual := {}
+## Finds what people can take.
+var harvest := WildHarvest.new()
 ## The forest's middle.
 var forest := Vector2.ZERO
 
 var _rules: Dictionary
 var _next := 0
-## Kind id -> how many there are when nobody harvests.
-var _usual := {}
 ## Number -> the version it changed at last, and [number, why, by, version] of what's gone.
 var _changed := {}
 var _gone: Array = []
+var _chopped := {}  # a tree's number -> the minutes that somebody chopped at it
 var _numbers := {}  # kind id -> its number
 var _at := {}  # drawer -> numbers of what's in it, to find what's near a spot
 
@@ -86,7 +93,7 @@ func _init(config: Dictionary) -> void:
 
 
 func is_made() -> bool:
-	return not _usual.is_empty()
+	return not usual.is_empty()
 
 
 ## For a new world, or one from before there was any: everything that grows, in all its sizes.
@@ -95,24 +102,27 @@ func make(world: RefCounted) -> void:
 		return
 	_place_the_forest(world)
 	# Trees first, because other things grow under them.
-	var others := kinds.filter(func(kind: Dictionary) -> bool: return not _is_tree(kind))
-	for kind: Dictionary in kinds.filter(_is_tree) + others:
+	var others := kinds.filter(func(kind: Dictionary) -> bool: return not is_tree_kind(kind))
+	for kind: Dictionary in kinds.filter(is_tree_kind) + others:
 		if "grows" not in kind:
 			continue
-		_usual[kind["id"]] = roundi(kind["per_hectare"] * _hectares_for(kind, world))
-		if not _is_its_time(kind, world):
+		usual[kind["id"]] = roundi(kind["per_hectare"] * _hectares_for(kind, world))
+		if not _is_its_time(kind, world) and not kind.get("stays", false):
 			continue
-		for i in _usual[kind["id"]]:
+		for i in usual[kind["id"]]:
 			var spot := _spot_for(kind, "first %d" % i, TRIES_AT_FIRST, true, world)
 			if spot == Vector2.INF:
 				continue
 			# Trees of every size, more of the big ones.
 			var luck := Ageing.roll(kind["id"], "size %d" % i, world)
 			var size := int(sqrt(luck) * kind["sizes"].size())
-			var number := _add(kind["id"], spot, size, world)
-			if _is_tree(kind):
+			var number := add(kind["id"], spot, size, world)
+			if _is_over(kind, world):
+				things[number][LEFT] = 0
+			if is_tree_kind(kind):
 				var days: int = kind["sizes"][mini(size + 1, kind["sizes"].size() - 1)]["after_days"]
 				things[number][DAY] -= int(Ageing.roll(kind["id"], "age %d" % i, world) * days)
+	harvest.recount(world)
 
 
 ## On the side where the old forest is, or else anywhere.
@@ -134,9 +144,12 @@ func step(world: RefCounted) -> void:
 		var thing: Array = things[number]
 		var kind: Dictionary = kinds[thing[KIND]]
 		var days: int = today - thing[DAY]
-		if days >= kind.get("gone_after_days", INF) or not _is_tree(kind) and _is_over(kind, world):
+		var goes: bool = not is_tree_kind(kind) and not kind.get("stays", false)
+		if days >= kind.get("gone_after_days", INF) or goes and _is_over(kind, world):
 			remove(number, WITHERED)
 			continue
+		if kind.get("stays", false):
+			_follow_the_season(number, kind, world)
 		counts[kind["id"]] = counts.get(kind["id"], 0) + 1
 		var sizes: Array = kind["sizes"]
 		var next: int = thing[SIZE] + 1
@@ -147,7 +160,7 @@ func step(world: RefCounted) -> void:
 			thing[LEFT] = int(sizes[next]["units"]) if was_whole else thing[LEFT]
 			_note(number)
 	for kind: Dictionary in kinds:
-		var missing: int = _usual.get(kind["id"], 0) - counts.get(kind["id"], 0)
+		var missing: int = usual.get(kind["id"], 0) - counts.get(kind["id"], 0)
 		if missing <= 0 or "again_days" not in kind or not _is_its_time(kind, world):
 			continue
 		# Each missing one has its chance today. The part of one that's left over is luck.
@@ -156,7 +169,32 @@ func step(world: RefCounted) -> void:
 		for i in int(share) + int(luck < share - int(share)):
 			var spot := _spot_for(kind, "day %d, %d" % [today, i], TRIES, false, world)
 			if spot != Vector2.INF:
-				_add(kind["id"], spot, 0, world)
+				add(kind["id"], spot, 0, world)
+	harvest.recount(world)
+
+
+## A bush is full on the first day of each of its seasons, and bare when they're over.
+func _follow_the_season(number: int, kind: Dictionary, world: RefCounted) -> void:
+	var thing: Array = things[number]
+	var now: int = thing[LEFT]
+	if _is_over(kind, world):
+		now = 0
+	elif world.calendar.day(world.tick) == 1:
+		now = int(kind["sizes"][thing[SIZE]]["units"])
+	if now != thing[LEFT]:
+		thing[LEFT] = now
+		_note(number)
+
+
+func is_tree(number: int) -> bool:
+	return is_tree_kind(kind_of(number))
+
+
+## A minute at a tree. Returns whether it falls now.
+func chop(number: int, minutes: float) -> bool:
+	var so_far: float = _chopped.get(number, 0.0) + minutes
+	_chopped[number] = snappedf(so_far, STEP)
+	return so_far >= things[number][LEFT] * float(kind_of(number)["minutes_per_unit"])
 
 
 ## Takes so many units. Returns how many there were. Whoever takes the last one leaves nothing, and
@@ -167,28 +205,32 @@ func take(number: int, count: int, by := "") -> int:
 	var thing: Array = things[number]
 	var taken := mini(count, thing[LEFT])
 	thing[LEFT] -= taken
-	if thing[LEFT] <= 0:
+	if thing[LEFT] <= 0 and not kind_of(number).get("stays", false):
 		remove(number, PICKED, by)
 	elif taken > 0:
 		_note(number)
 	return taken
 
 
-## A tree falls. What it leaves lies on its spot: its logs, and a stump.
-func fell(number: int, by: String, world: RefCounted) -> void:
+## A tree falls. What it leaves lies on its spot: its logs, and a stump. Returns the logs' number.
+func fell(number: int, by: String, world: RefCounted) -> int:
 	var tree: Array = things[number]
 	var kind: Dictionary = kinds[tree[KIND]]
+	var logs := -1
 	remove(number, FELLED, by)
 	for left: String in kind.get("leaves", []):
-		var new := _add(left, Vector2(tree[X], tree[Z]), 0, world)
-		if left == kind["leaves"][0]:
+		var new := add(left, Vector2(tree[X], tree[Z]), 0, world)
+		if left == LOGS:
 			things[new][LEFT] = tree[LEFT]
+			logs = new
+	return logs
 
 
 func remove(number: int, why: String, by := "") -> void:
 	_at[_drawer(spot_of(number))].erase(number)
 	things.erase(number)
 	_changed.erase(number)
+	_chopped.erase(number)
 	version += 1
 	_gone.append([number, why, by, version])
 	if _gone.size() > MOST_GONE:
@@ -266,23 +308,32 @@ func save_state() -> Dictionary:
 		var thing: Array = things[number].duplicate()
 		thing[KIND] = kinds[thing[KIND]]["id"]  # its number may be another in a later version
 		rows[str(number)] = thing
-	return {"next": _next, "forest": [forest.x, forest.y], "usual": _usual, "things": rows}
+	return {
+		"next": _next,
+		"forest": [forest.x, forest.y],
+		"usual": usual,
+		"things": rows,
+		"chopped": _chopped
+	}
 
 
 ## {} for a world from before #727. It gets its things from make().
 func load_state(saved: Dictionary) -> void:
 	things.clear()
-	_usual.clear()
+	usual.clear()
 	_changed.clear()
 	_gone.clear()
 	_at.clear()
+	_chopped.clear()
 	version += 1
 	if saved.is_empty():
 		return
 	_next = int(saved["next"])
 	forest = Vector2(saved["forest"][0], saved["forest"][1])
 	for id: String in saved["usual"]:
-		_usual[id] = int(saved["usual"][id])
+		usual[id] = int(saved["usual"][id])
+	for text: String in saved.get("chopped", {}):
+		_chopped[int(text)] = float(saved["chopped"][text])
 	for text: String in saved["things"]:
 		var row: Array = saved["things"][text]
 		if row[KIND] not in _numbers:
@@ -298,7 +349,7 @@ func _row(number: int) -> Array:
 	return [number] + things[number].slice(KIND, DAY)
 
 
-func _add(id: String, spot: Vector2, size: int, world: RefCounted) -> int:
+func add(id: String, spot: Vector2, size: int, world: RefCounted) -> int:
 	var number := _next
 	_next += 1
 	var units := int(kinds[_numbers[id]]["sizes"][size]["units"])
@@ -317,7 +368,7 @@ func _note(number: int) -> void:
 	_changed[number] = version
 
 
-static func _is_tree(kind: Dictionary) -> bool:
+static func is_tree_kind(kind: Dictionary) -> bool:
 	return kind.get("group", "") == TREE
 
 
@@ -367,7 +418,7 @@ func _spot_for(
 			spot = forest + spot * _rules["forest"]["radius"]
 		else:
 			spot *= world.island_radius
-		if _grows_at(kind, spot, world) and _has_room(kind, spot, world):
+		if _grows_at(kind, spot, world) and has_room(kind, spot, world):
 			return spot
 	return Vector2.INF
 
@@ -400,18 +451,22 @@ func _is_near(near: String, spot: Vector2, world: RefCounted) -> bool:
 
 
 func _has_tree_within(radius: float, spot: Vector2) -> bool:
-	return within(spot, radius).any(func(n: int) -> bool: return _is_tree(kind_of(n)))
+	return within(spot, radius).any(func(n: int) -> bool: return is_tree_kind(kind_of(n)))
 
 
 ## Not on a path, in a building or on a grave, and not on top of something else.
-func _has_room(kind: Dictionary, spot: Vector2, world: RefCounted) -> bool:
+func has_room(kind: Dictionary, spot: Vector2, world: RefCounted) -> bool:
 	if world.ground.trodden[Ground.cell_of(spot)] > MOST_TRODDEN:
 		return false
 	if world.deaths.has_grave(spot, ROOM):
 		return false
-	if _is_tree(kind) and _has_tree_within(TREE_ROOM, spot) or not within(spot, ROOM).is_empty():
+	if (
+		is_tree_kind(kind) and _has_tree_within(TREE_ROOM, spot)
+		or not within(spot, ROOM).is_empty()
+	):
 		return false
 	return world.entities_of("place").all(
 		func(place: Place) -> bool:
-			return spot.distance_to(place.position) >= place.radius + PLACE_ROOM
+			var far := spot.distance_to(place.position)
+			return not place.wild.is_empty() or far >= place.radius + PLACE_ROOM
 	)

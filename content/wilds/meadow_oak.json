@@ -3,7 +3,7 @@
   "label": "oak in the meadow",
   "plural": "oaks in the meadow",
   "item": "wood",
-  "minutes_per_unit": 15,
+  "minutes_per_unit": 12,
   "sizes": [
     {
       "id": "seedling",

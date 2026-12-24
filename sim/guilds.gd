@@ -8,6 +8,9 @@ const Families := preload("res://families.gd")
 const Jobs := preload("res://jobs.gd")
 const Villager := preload("res://villager.gd")
 
+## In metres: from here on they work side by side.
+const NEXT_TO := 12.0
+
 var is_on := true
 
 ## Trade -> the id of its guild's master.
@@ -83,7 +86,9 @@ func speed_of(villager: Villager, world: RefCounted) -> float:
 		return 1.0
 	for other: Villager in members_of(villager.trade, world):
 		if other != villager and other.activity == "work" and not other.is_walking():
-			if other.place == villager.place and other.job == other.trade:
+			# Two in the forest can be far apart (#727).
+			var is_near := other.position.distance_to(villager.position) <= NEXT_TO
+			if other.place == villager.place and is_near and other.job == other.trade:
 				return _rules["near_speed"]
 	return 1.0
 

@@ -66,7 +66,7 @@ func test_nothing_grows_where_something_is() -> void:
 		var spot := _wilds.spot_of(number)
 		assert_eq(int(_world.ground.is_water[Ground.cell_of(spot)]), 0)
 		for place: Place in _world.entities_of("place"):
-			if spot.distance_to(place.position) < place.radius:
+			if place.wild.is_empty() and spot.distance_to(place.position) < place.radius:
 				fail_test("%s in %s" % [_wilds.kind_of(number)["id"], place.id])
 	var trees := _trees()
 	var crowded := trees.filter(
@@ -115,17 +115,39 @@ func test_a_felled_tree_leaves_its_logs_and_a_stump() -> void:
 	assert_eq(_wilds.within(spot, 0.1), [] as Array[int], "the stump rots in a year")
 
 
-func test_berries_come_in_summer_and_go_in_winter() -> void:
-	assert_eq(_all("berry_bush"), [], "it's spring")
-	for day in range(10, 26):
-		_midnight(day)
-	var many := _all("berry_bush").size()
-	assert_gt(many, 10)
-	var picked: int = _all("berry_bush")[0]
-	_wilds.take(picked, 99)
-	assert_eq(_all("berry_bush").size(), many - 1)
+func test_bushes_stay_and_are_full_again_next_season() -> void:
+	var bushes := _all("berry_bush")
+	assert_gt(bushes.size(), 10)
+	var left := func() -> Array:
+		return bushes.map(func(n: int) -> int: return _wilds.things[n][Wilds.LEFT])
+	assert_eq(left.call().max(), 0, "it's spring")
+	_midnight(10)
+	assert_eq(left.call().min(), 5, "summer")
+	assert_eq(_wilds.take(bushes[0], 99), 5)
+	_midnight(11)
+	assert_eq(left.call()[0], 0, "picked, and still there")
+	_midnight(20)
+	assert_eq(left.call()[0], 5, "autumn")
 	_midnight(30)
-	assert_eq(_all("berry_bush"), [])
+	assert_eq(left.call().max(), 0, "bare in winter")
+	assert_eq(_all("berry_bush").size(), bushes.size())
+
+
+func test_mushrooms_come_after_rain_and_go() -> void:
+	for number: int in _all("mushrooms"):
+		_wilds.remove(number, Wilds.PICKED)
+	_world.weather._last_wet = -9999999
+	_midnight(5)
+	assert_eq(_all("mushrooms"), [], "it's dry")
+	_world.weather._last_wet = 5 * DAY
+	for day in range(6, 9):
+		_midnight(day)
+	var many := _all("mushrooms").size()
+	assert_gt(many, 10)
+	assert_eq(_wilds.take(_all("mushrooms")[0], 99), 3)
+	assert_eq(_all("mushrooms").size(), many - 1)
+	_midnight(30)
+	assert_eq(_all("mushrooms"), [], "none in winter")
 
 
 func test_what_is_felled_comes_back_slowly_and_near_others() -> void:

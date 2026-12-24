@@ -1,0 +1,168 @@
+extends "board_test.gd"
+## People take from single things that grow anywhere (#727), and "the forest" is only a name.
+
+const Gathering := preload("res://gathering.gd")
+const Items := preload("res://items.gd")
+const Place := preload("res://place.gd")
+const Wilds := preload("res://wilds.gd")
+
+var _wilds: Wilds
+
+
+func before_each() -> void:
+	super()
+	_wilds = _world.wilds
+
+
+func _told(id: String, target: String) -> Villager:
+	var order := {"scope": {"villagers": [id]}, "action": "gather", "target": target}
+	assert_eq(Orders.new().hand_out(order, _world), "")
+	return _villager(id)
+
+
+func _step_until(is_done: Callable, minutes := DAY) -> bool:
+	for i in minutes:
+		if is_done.call():
+			return true
+		_world.step()
+	return is_done.call()
+
+
+func _count(kind: String) -> int:
+	return (
+		_wilds
+		. things
+		. keys()
+		. filter(func(n: int) -> bool: return _wilds.kind_of(n)["id"] == kind)
+		. size()
+	)
+
+
+func test_a_tree_falls_and_its_logs_are_carried_home() -> void:
+	var wood: int = _world.stores.made.get("wood", 0)
+	var tom := _told("tom", "forest_1")
+	assert_true(_step_until(func() -> bool: return tom.place == "forest_1", 60))
+	var tree := tom.thing
+	assert_true(_wilds.is_tree(tree))
+	assert_almost_eq(tom.position.distance_to(_wilds.spot_of(tree)), Villager.AT_A_THING, 0.01)
+	var spot := _wilds.spot_of(tree)
+	assert_eq(_world.stores.made.get("wood", 0), wood, "nothing before it falls")
+	assert_true(_step_until(func() -> bool: return tree not in _wilds.things))
+	assert_eq(_count("stump"), 1)
+	assert_eq(_wilds.spot_of(tom.thing), spot, "he goes on at its logs")
+	var load := Items.carry("wood")
+	assert_true(_step_until(func() -> bool: return tom.carrying.get("wood", 0) == load))
+	assert_true(_step_until(func() -> bool: return tom.carrying.is_empty()))
+	assert_gte(_world.stores.made["wood"], wood + load)
+
+
+func test_from_bush_to_bush() -> void:
+	_world._tick = 10 * DAY - 361
+	assert_true(_step_until(func() -> bool: return _world.entities["berry_bushes"].has_some(), 5))
+	_world._tick += 540  # nine in the morning
+	var tom := _told("tom", "berry_bushes")
+	var seen := {}
+	for i in DAY:
+		_world.step()
+		if tom.place == "berry_bushes" and not tom.is_walking():
+			seen[tom.thing] = true
+			var far := tom.position.distance_to(_wilds.spot_of(tom.thing))
+			if tom.thing in _wilds.things and far > 2.0:
+				fail_test("%s metres from his bush" % far)
+		if tom.order.is_empty():
+			break
+	assert_false(-1 in seen and seen.size() == 1)
+	assert_gt(seen.size(), 0)
+
+
+func test_two_at_a_tree_and_the_third_takes_another() -> void:
+	var all: Array = _world.entities_of("villager").slice(0, 3)
+	for villager: Villager in all:
+		villager.position = Vector2(-30, 20)
+		villager.place = ""
+		assert_true(villager._walk_to_a_thing(_world.entities["forest_1"], _world))
+	assert_eq(all[0].thing, all[1].thing)
+	assert_ne(all[2].thing, all[0].thing)
+
+
+func test_what_is_left_there_is_counted() -> void:
+	var forest: Place = _world.entities["forest_1"]
+	var logs := 0
+	for number: int in _wilds.things:
+		if _wilds.is_tree(number):
+			logs += _wilds.things[number][Wilds.LEFT]
+	assert_eq(int(forest.left), logs)
+	assert_false(_world.entities["berry_bushes"].has_some(), "it's spring")
+	for number: int in _wilds.things.keys():
+		if _wilds.is_tree(number):
+			_wilds.remove(number, Wilds.CLEARED)
+	_wilds.harvest.recount(_world)
+	assert_false(forest.has_some())
+	assert_ne(Gathering.problem_with(forest, _world), "")
+
+
+func test_clients_get_no_place_for_a_name() -> void:
+	var ids: Array = Messages.world_static(_world)["places"].map(
+		func(place: Dictionary) -> String: return place["id"]
+	)
+	for id: String in ["forest_1", "berry_bushes", "nut_trees", "mushroom_glade", "reed_bed"]:
+		assert_does_not_have(ids, id)
+	assert_has(ids, "quarry_1")
+	var tom := _villager("tom")
+	_world.happenings.tell("find", "Tom found something", ["tom"], _world, {"where": "forest_1"})
+	var rows: Array = _world.happenings.since(_world.happenings.count - 1)
+	var news: Dictionary = Messages.happenings(rows, _world)["happenings"][0]
+	assert_eq(Vector2(news["x"], news["z"]), tom.position, "where he was, and not any tree")
+
+
+func test_a_plot_is_cleared_and_its_wood_is_for_the_building() -> void:
+	var is_tall := func(n: int) -> bool: return _wilds.things[n][Wilds.LEFT] == 18
+	var tree: int = _wilds.things.keys().filter(is_tall)[0]
+	var spot := _wilds.spot_of(tree)
+	var before: int = _world.stores.made.get("wood", 0) - _world.stores.used.get("wood", 0)
+	var site := Construction.begin("house", spot, _world)
+	assert_eq(_wilds.within(spot, site.radius), [] as Array[int])
+	assert_gte(site.project["delivered"]["wood"], 18)
+	var held: int = _world.stores.made["wood"] - _world.stores.used["wood"]
+	var stored: int = _world.stores.totals(_world).get("wood", 0)
+	assert_gte(held, before)
+	assert_eq(held, stored, "nothing got lost in the counting")
+
+
+func test_an_older_world_gets_names_instead_of_spots() -> void:
+	var forest: Place = _world.entities["forest_1"]
+	forest.wild = ""
+	forest.radius = 6.0
+	forest.resource.merge({"amount": 600.0, "regrow_per_day": 30.0})
+	_world.forget_paths()
+	assert_false(_world.can_stand_on(forest.position))
+	assert_eq(NewWorld.add_new_places(_world), "")
+	assert_eq([forest.wild, "amount" in forest.resource], ["tree", false])
+	assert_true(forest.has_some())
+	assert_eq(int(forest.is_overused), 0)
+
+
+func test_his_forest_is_trees() -> void:
+	var before := _wilds.things.size()
+	var at := Vector2(60, -50)
+	var done: Dictionary = _world.powers.use(
+		{"power": "plant_forest", "at": {"x": at.x, "z": at.y}}, _world
+	)
+	assert_true(done["done"], done["text"])
+	assert_gt(_wilds.things.size(), before + 10)
+	assert_gt(_wilds.within(at, 14.0).size(), 10)
+	assert_does_not_have(_world.entities, "forest_2")
+
+
+func test_a_save_in_the_middle_of_the_chopping_goes_on_the_same() -> void:
+	var tom := _told("tom", "forest_1")
+	assert_true(_step_until(func() -> bool: return not _wilds._chopped.is_empty()))
+	var store := SaveStore.new("user://test_wild_harvest_%d" % Time.get_ticks_usec())
+	assert_true(store.write(_world), store.error)
+	var copy := NewWorld.create(Content.load_object("config", "world"))
+	assert_eq(copy.restore(store.read(store.path_for(_world.world_id))), "")
+	assert_eq([copy.entities["tom"].thing, copy.wilds._chopped], [tom.thing, _wilds._chopped])
+	for i in 200:
+		_world.step()
+		copy.step()
+	assert_eq(copy.wilds.things, _wilds.things)
