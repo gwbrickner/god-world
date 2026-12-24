@@ -778,6 +778,11 @@
         "wild_clay"
       ]
     },
+    "wild_fish": {
+      "files": [
+        "wild_fish"
+      ]
+    },
     "wild_herbs": {
       "files": [
         "wild_herbs",
@@ -798,6 +803,18 @@
     "wild_ore": {
       "files": [
         "wild_ore"
+      ]
+    },
+    "wild_reeds": {
+      "files": [
+        "wild_reeds",
+        "wild_reeds_02"
+      ]
+    },
+    "wild_shells": {
+      "files": [
+        "wild_shells",
+        "wild_shells_02"
       ]
     },
     "wild_stones": {

@@ -71,6 +71,7 @@ LOOK = [
     "shaders/bird.gdshader",
     "shaders/bee.gdshader",
     "shaders/fish.gdshader",
+    "shaders/shoal.gdshader",
     "shaders/splash.gdshader",
     "shaders/leap.gdshaderinc",
     "shaders/firefly.gdshader",
@@ -138,6 +139,7 @@ OTHERS += ["quarry_crane", "clay_works", "mine"]
 OTHERS += ["torn_roof", "broken_tool"]
 # What grows or lies about by itself, one of each.
 OTHERS += ["wild_berries", "wild_mushrooms", "wild_nut_tree", "wild_herbs", "wild_stones", "wild_clay", "wild_ore"]
+OTHERS += ["wild_reeds", "wild_shells", "wild_fish"]
 # Around a building that nobody has worked on yet (site_marks.gd).
 OTHERS += ["site_marks"]
 # What stands around a house.
