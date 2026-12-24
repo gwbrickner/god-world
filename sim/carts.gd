@@ -23,7 +23,10 @@ var in_use := {}
 ## Before they set off for a spot. Does nothing if they have one already, or there's no free one
 ## beside them, or the goods from there go to another store.
 func take(villager: Villager, spot: Place, world: RefCounted) -> void:
-	var is_near := villager.position.distance_to(spot.position) <= FAR
+	var at := spot.position
+	if not spot.wild.is_empty():  # the tree that they'd go to (#727)
+		at = world.wilds.harvest.nearest_spot(spot.wild, villager.position, at, world)
+	var is_near := villager.position.distance_to(at) <= FAR
 	if is_near or not villager.carrying.is_empty():
 		return
 	var mine := _of(villager.id)

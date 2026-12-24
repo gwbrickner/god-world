@@ -48,8 +48,8 @@ static func step(
 		return false
 	var is_at_it: bool = here == spot and world.wilds.harvest.is_at(villager, spot, world)
 	if not is_at_it and _has_room(villager, item, world):
-		if is_time_up or not spot.has_some():
-			return false
+		if is_time_up or not spot.has_some():  # the bush was empty just then, say (#727)
+			return not villager.carrying.is_empty() and _go_to_store(villager, task, world)
 		world.carts.take(villager, spot, world)
 		return _go(villager, task, spot, world)
 

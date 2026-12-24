@@ -94,6 +94,7 @@ func test_a_building_of_his_that_can_never_be_finished_does_not_stop_them_for_go
 
 
 func test_they_start_only_what_they_can_afford() -> void:
+	_world.wilds.clear(Vector2.ZERO, 45.0)  # no trees on the plots, so no wood from them
 	assert_true(_world.self_build._can_afford("field", _world), "a day's wood is enough")
 	assert_false(_world.self_build._can_afford("house", _world))
 	_give({"wood": 30})
@@ -104,6 +105,7 @@ func test_they_start_only_what_they_can_afford() -> void:
 
 
 func test_tools_come_before_their_own_buildings_and_not_before_his() -> void:
+	_world.wilds.clear(Vector2.ZERO, 45.0)  # no trees on the plots, so no wood from them
 	_give({"wood": 4, "stone": 2})
 	_start()
 	var field: Place = _world.entities["field_1"]

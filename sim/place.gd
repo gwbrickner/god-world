@@ -220,9 +220,9 @@ func become_wild(content: Dictionary) -> void:
 
 ## Whether there's at least one more to gather.
 func has_some() -> bool:
-	if not wild.is_empty():
-		return left >= 1.0
-	return not resource.is_empty() and ("amount" not in resource or left >= 1.0)
+	if resource.is_empty():
+		return false
+	return wild.is_empty() and "amount" not in resource or left >= 1.0
 
 
 ## Someone gathered one. Returns false if there wasn't any.
