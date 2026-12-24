@@ -42,7 +42,10 @@ const PLACE_ROOM := 1.5
 const MOST_TRODDEN := 40
 
 ## Every so many cells, for how much ground there is. Not a divisor of a row, or it sees stripes.
-const LOOKS_AT := 7
+const LOOKS_AT := 37
+
+## To find what's near a spot, all of it lies in squares of so many metres.
+const DRAWER := 6.0
 
 ## So many tries for a spot before nothing comes up today.
 const TRIES := 12
@@ -69,7 +72,7 @@ var _usual := {}
 var _changed := {}
 var _gone: Array = []
 var _numbers := {}  # kind id -> its number
-var _at := {}  # cell -> numbers of what's there
+var _at := {}  # drawer -> numbers of what's in it, to find what's near a spot
 
 
 ## Takes the parsed content/config/world.json.
@@ -183,10 +186,7 @@ func fell(number: int, by: String, world: RefCounted) -> void:
 
 
 func remove(number: int, why: String, by := "") -> void:
-	var cell := Ground.cell_of(spot_of(number))
-	_at[cell].erase(number)
-	if _at[cell].is_empty():
-		_at.erase(cell)
+	_at[_drawer(spot_of(number))].erase(number)
 	things.erase(number)
 	_changed.erase(number)
 	version += 1
@@ -218,13 +218,19 @@ func kind_of(number: int) -> Dictionary:
 ## The numbers of what's within so many metres.
 func within(at: Vector2, radius: float) -> Array[int]:
 	var found: Array[int] = []
-	var cells := ceili(radius / Ground.CELL) + 1
-	for dz in range(-cells, cells + 1):
-		for dx in range(-cells, cells + 1):
-			for number: int in _at.get(Ground.cell_of(at + Vector2(dx, dz) * Ground.CELL), []):
-				if spot_of(number).distance_to(at) <= radius:
+	var from := _drawer(at - Vector2(radius, radius))
+	var to := _drawer(at + Vector2(radius, radius))
+	for x in range(from.x, to.x + 1):
+		for z in range(from.y, to.y + 1):
+			for number: int in _at.get(Vector2i(x, z), []):
+				var thing: Array = things[number]
+				if Vector2(thing[X], thing[Z]).distance_to(at) <= radius:
 					found.append(number)
 	return found
+
+
+static func _drawer(spot: Vector2) -> Vector2i:
+	return Vector2i(floori(spot.x / DRAWER), floori(spot.y / DRAWER))
 
 
 ## All of it, for a client that knows nothing.
@@ -285,7 +291,7 @@ func load_state(saved: Dictionary) -> void:
 		things[number] = [
 			_numbers[row[KIND]], row[X], row[Z], int(row[SIZE]), int(row[LEFT]), int(row[DAY])
 		]
-		_at.get_or_add(Ground.cell_of(Vector2(row[X], row[Z])), []).append(number)
+		_at.get_or_add(_drawer(Vector2(row[X], row[Z])), []).append(number)
 
 
 func _row(number: int) -> Array:
@@ -297,10 +303,11 @@ func _add(id: String, spot: Vector2, size: int, world: RefCounted) -> int:
 	_next += 1
 	var units := int(kinds[_numbers[id]]["sizes"][size]["units"])
 	var today: int = world.calendar.days_elapsed(world.tick)
-	# In centimetres, so that a save and a message have exactly the same.
-	var at := spot.snapped(Vector2(0.01, 0.01))
-	things[number] = [_numbers[id], at.x, at.y, size, units, today]
-	_at.get_or_add(Ground.cell_of(at), []).append(number)
+	# Whole centimetres, so that a save and a message have exactly the same.
+	var x := roundi(spot.x * 100.0) / 100.0
+	var z := roundi(spot.y * 100.0) / 100.0
+	things[number] = [_numbers[id], x, z, size, units, today]
+	_at.get_or_add(_drawer(Vector2(x, z)), []).append(number)
 	_note(number)
 	return number
 
