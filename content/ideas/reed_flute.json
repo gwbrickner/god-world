@@ -1,0 +1,10 @@
+{
+  "id": "reed_flute",
+  "answers": "evenings",
+  "grows_from": [
+    "reed_bed",
+    "fibre"
+  ],
+  "title": "flutes cut from the reeds",
+  "reason": "The wind already makes them sing, so we could too."
+}

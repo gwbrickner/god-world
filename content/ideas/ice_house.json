@@ -1,0 +1,10 @@
+{
+  "id": "ice_house",
+  "answers": "spoiling",
+  "grows_from": [
+    "cellar"
+  ],
+  "title": "an ice house with straw walls",
+  "reason": "If we pack winter's ice in straw, the fish could stay fresh into summer.",
+  "after": "cellar"
+}

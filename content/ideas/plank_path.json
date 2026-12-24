@@ -1,0 +1,10 @@
+{
+  "id": "plank_path",
+  "answers": "far",
+  "grows_from": [
+    "wood",
+    "storehouse"
+  ],
+  "title": "a plank path from the store to the homes",
+  "reason": "The baskets get heavier with every puddle, and planks would keep our feet dry."
+}
