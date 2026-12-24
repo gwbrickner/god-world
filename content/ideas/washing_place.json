@@ -1,0 +1,10 @@
+{
+  "id": "washing_place",
+  "answers": "water",
+  "grows_from": [
+    "well",
+    "stone"
+  ],
+  "title": "flat stones by the water to wash clothes on",
+  "reason": "The washing makes the well muddy, and then we drink it."
+}

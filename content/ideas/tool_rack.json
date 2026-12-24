@@ -1,0 +1,10 @@
+{
+  "id": "tool_rack",
+  "answers": "tools",
+  "grows_from": [
+    "workshop",
+    "wood"
+  ],
+  "title": "a rack where each tool has its place",
+  "reason": "We made a second axe because nobody could find the first."
+}

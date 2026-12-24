@@ -109,15 +109,16 @@ static func problem_with(id: Variant, near: Variant, world: RefCounted) -> Strin
 
 
 ## Where one fits, as close as possible to a place, or to the middle of the island if
-## `near` is null, and outside the village's square. Vector2.INF if there's no room.
-static func find_site(id: String, near: Place, world: RefCounted) -> Vector2:
+## `near` is null, and outside the village's square. Vector2.INF if there's no room. With `away`
+## it's at least so many metres from the middle of the village.
+static func find_site(id: String, near: Place, world: RefCounted, away := 0.0) -> Vector2:
 	var radius := _radius(kind(id))
 	var center := Vector2.ZERO if near == null else near.position
 	var closest := 0.0 if near == null else near.radius + radius + GAP
 	# Starts on the side of the middle of the island.
 	var towards := (-center).angle()
 	if center == _middle(world):  # the square stays free
-		closest = maxf(closest, world.self_build.square + radius)
+		closest = maxf(closest, maxf(world.self_build.square, away) + radius)
 	var distance := closest
 	var is_field: bool = "grows" in kind(id)["place"]
 	var low := Vector2.INF  # the closest spot for a field, if a flood could reach it
@@ -126,6 +127,8 @@ static func find_site(id: String, near: Place, world: RefCounted) -> Vector2:
 		for i in SEARCH_DIRECTIONS:
 			var turn := TAU * i / SEARCH_DIRECTIONS
 			var site := center + Vector2.from_angle(towards + turn) * distance
+			if site.distance_to(_middle(world)) < away + radius - ROUNDING:
+				continue
 			if _fits(site, radius, world) and not world.deaths.has_grave(site, radius + 1.0):
 				if not is_field or world.ground.is_high(site):
 					return site

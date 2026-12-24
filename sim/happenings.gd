@@ -55,6 +55,8 @@ func tell(kind: String, text: String, who: Array, world: RefCounted, more := {})
 	}
 	if more.get("about") != null:
 		one["about"] = more["about"]
+	if "look" in more:  # something to draw at a spot (#725)
+		one.merge({"look": more["look"], "x": more["at"].x, "z": more["at"].y})
 	if about.get("keep", false):
 		var kept := {"cause": one["cause"]}
 		if not one["where"].is_empty():

@@ -1,0 +1,11 @@
+{
+  "id": "path_lanterns",
+  "answers": "dark",
+  "grows_from": [
+    "torch_posts",
+    "lamp_oil"
+  ],
+  "title": "lanterns along the path to the homes",
+  "reason": "A light every few steps, and nobody would be afraid to walk home late.",
+  "after": "torch_posts"
+}

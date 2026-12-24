@@ -1,0 +1,10 @@
+{
+  "id": "bad_covered_cart_path",
+  "answers": "far",
+  "grows_from": [
+    "storehouse"
+  ],
+  "title": "a covered path for carts",
+  "reason": "The food gets wet on its way.",
+  "bad": "There's no cart yet. First the cart, then the path, and then a roof over it."
+}

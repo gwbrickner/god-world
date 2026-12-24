@@ -17,6 +17,7 @@ const GodLooks := preload("res://client/god_looks.gd")
 const Growing := preload("res://client/look/growing.gd")
 const Hills := preload("res://client/hills.gd")
 const LastEvening := preload("res://client/last_evening.gd")
+const HisLightning := preload("res://client/his_lightning.gd")
 const HouseYears := preload("res://client/house_years.gd")
 const ModelLibrary := preload("res://client/model_library.gd")
 const Names := preload("res://client/names.gd")
@@ -107,6 +108,7 @@ var _library := ModelLibrary.new()
 var _ground: MeshInstance3D
 var _shipwreck := Shipwreck.new()
 var _bench := Bench.new()
+var _lightning := HisLightning.new()
 var _fireside := Fireside.new()
 var _last_evening := LastEvening.new()
 var _old_well := OldWell.new()
@@ -166,6 +168,7 @@ func _ready() -> void:
 		_camera,
 		_crowd,
 		_alive,
+		_lightning,
 		_sounds
 	]:
 		add_child(node)
@@ -222,6 +225,7 @@ func _process(delta: float) -> void:
 	var around: Variant = _fireside.go(_model, campfire)
 	if around != null:
 		_crowd.sit_down(around)
+	_lightning.go(delta, _model, _crowd, _daylight, _library.materials(), _sounds, _camera)
 	_crowd.draw(delta, _camera, place_shapes.merged(project_shapes), _model.graves)
 	_stocks.go(_model, place_shapes, _library, _crowd.awaits)
 	_alive.puddles = _daylight.puddles
@@ -861,6 +865,7 @@ func _plant() -> void:
 		_growing(),
 		project_shapes.keys(),
 		_model.graves.map(func(grave: Dictionary) -> String: return grave["id"]),
+		_lightning.scorched,
 		_surroundings.things(),
 		_model.hills.stream_cells.keys()
 	]
@@ -898,7 +903,8 @@ func _plant() -> void:
 	_big_days.built.append_array(walls.values())
 	_big_days.knows_what_is_built = true
 	busy.append_array(_surroundings.furnish_square(busy.slice(trodden.size()), walls.values()))
-	_plants.grow(walls, busy, fences, woods)
+	var bare := busy + _lightning.scorched
+	_plants.grow(walls, bare, fences, woods)
 	var built: Array[Rect2] = busy.slice(trodden.size())
 	for area: Rect2 in walls.values():
 		built.append(area)
