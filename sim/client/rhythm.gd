@@ -14,6 +14,9 @@ const CHANGES := Vector2(1.2, 2.8)
 const WORKS := Vector2(22.0, 50.0)
 const RESTS := Vector2(3.0, 7.0)
 
+## Off for tests that wait long for something else.
+var has_rests := true
+
 var _random: RandomNumberGenerator
 var _own: Dictionary[String, float] = {}
 var _tempo: Dictionary[String, float] = {}
@@ -46,7 +49,7 @@ func go(id: String, delta: float) -> float:
 
 
 func is_resting(id: String) -> bool:
-	return _rests_in.get(id, 1.0) <= 0.0
+	return has_rests and _rests_in.get(id, 1.0) <= 0.0
 
 
 ## They do something else now.

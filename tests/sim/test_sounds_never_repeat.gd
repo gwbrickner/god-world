@@ -136,6 +136,7 @@ func test_one_sees_the_rest_too() -> void:
 	_snapshot({"doing": "chop"})
 	_wait(2.0)
 	assert_eq(_person().word(), "chop")
+	_view._crowd._rhythm.has_rests = true
 	_view._crowd._rhythm._rests_in["tom"] = -4.0
 	_wait(2.0)
 	assert_ne(_person().word(), "chop")
