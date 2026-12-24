@@ -126,6 +126,8 @@ With 30 different houses, an earlier version of this village took the same time.
 | `slideshow.gd`, `slideshow.json` | The slide show |
 | `ground_map.gd` | Worn trails and the shade beside walls, in one small texture for the ground |
 | `mood.gd` | Season, weather and time of day: numbers and colours that blend |
+| `woods.gd` | Every kind of tree at every age: which model, and at what size |
+| `felling.gd`, `shaders/wood_face.gdshader` | A tree that falls, and goes home piece by piece |
 | `bolt.gd`, `shaders/bolt.gdshader`, `strike_*.gdshader`, `spark.gdshader` | His own lightning: a bolt that hits, right there |
 | `lightning.gd` | Soft flashes over the hills in a storm, and when thunder has to follow |
 | `paints.gd` | The two materials everything shares, and the palette texture they read |
@@ -165,6 +167,67 @@ like the bushes themselves, always shows. So when nothing is left, hide all thre
 bushes have no berries. Places by the water have a part `water` for where the
 game has none of its own. Hide it where it does. Its far side is straight, so it meets the sea.
 `shore.glb` is a long beach for pictures only.
+
+`field.glb` shows one state at a time on its `turned soil`: `planted`, `growing`, `ripe`, and after
+the harvest `stubble`.
+
+## Pull the cart
+
+Whoever pulls `cart.glb` does `pull`, with the middle of the cart 1.14 m behind them and its shafts
+(+x) toward them. On level ground the shafts are 3 degrees higher than when it rests, so that its
+legs don't drag. The part `wheels` turns round the spot `axle`, by the way it has gone divided by
+the wheel's radius of 0.335 m:
+
+```gdscript
+# `axle` is the spot's place in the cart, `gone` the metres so far.
+var turn := Basis(Vector3.BACK, -gone / 0.335)
+wheels.transform = Transform3D(turn, axle - turn * axle)
+```
+
+## Things that grow or lie about by themselves
+
+One of each: `wild_berries` (red, and `_02` blue), `wild_mushrooms` (brown, and `_02` yellow),
+`wild_nut_tree`, `wild_herbs` (blue flowers, and `_02` white), `wild_stones` (two heaps), `wild_clay`
+and `wild_ore`. What people take is in the parts `goods_1`, `goods_2` and so on, four or five of
+them. With a share of it left, show the first `ceili(share * count)`. `body` is always there.
+
+- **Bushes, the nut tree and herbs stay** when they're picked, and are full again next season. In
+  winter, and before anything is ripe, show only `body`.
+- **Mushrooms, stones, clay and ore go away** with the last piece. Stones and ore leave bare ground,
+  which can stay a day or two.
+- Turn each one another way, and make it 0.85 to 1.15 as big.
+
+## Let a tree grow, and fell it
+
+`woods.gd` knows four kinds: `broad`, `oak`, `birch` and `pine`. For an age from 0 to 1 it gives the
+model and its size. A tree grows a little all the time and never jumps in height: it goes from a
+seedling to a young one, a grown one and a tall or old one.
+
+```gdscript
+var now := Woods.look("birch", 0.4)          # ["young_tree_02", 1.05]
+var tree := models.place(self, now[0], at, turn, now[1])
+```
+
+`felling.gd` fells every one of them but a seedling:
+
+```gdscript
+# Away from whoever cuts it, and not onto a house, a trunk or a site: [spot, radius] for each.
+var way := Felling.way_for(at, Woods.height("birch", 0.4), people, solid)
+var felling := Felling.new(palette, models, tree, now[0], way, height_at)
+tree.get_parent().add_child(felling)
+felling.show_left(0.6)    # how much of its wood nobody has carried off yet
+```
+
+- **It takes about 4 seconds** in real time, at every speed of the game: it creaks, tips over, bounces
+  once, and leaves and dust fly up. `landed` says when it hits.
+- **It lies there as it fell** while `show_left` is 1. With less, its branches are cut off, and its
+  trunk is in four pieces that go one by one. At 0 only the stump is left.
+- **One that fell before anybody looked:** `felling.lie()`. `show_left` with less than 1 does it by itself.
+- **When the stump is gone too,** free the felling. It gives the tree back as it was, so free or hide
+  that one first.
+- **`leafy`**, the last argument, is `false` for pines and for bare trees in winter.
+
+`-- --day=felling --shots=felling --moment=2.2` saves a picture of all of it.
 
 ## Show a building going up
 

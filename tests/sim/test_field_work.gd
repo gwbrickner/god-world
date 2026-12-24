@@ -93,3 +93,25 @@ func test_from_right_beside_the_fence_the_way_goes_around_it() -> void:
 			for i in range(1, 21):
 				assert_false(fence.has_point(at.lerp(step, i / 20.0)), "%s to %s" % [at, step])
 			at = step
+
+
+func test_after_the_harvest_there_is_stubble() -> void:
+	var fields := []
+	for id: String in ["a", "b"]:
+		var at := {"id": id, "x": 0.0 if id == "a" else 20.0, "z": -20.0, "label": ""}
+		at.merge({"building": "field", "w": 8, "d": 6, "look": 0, "radius": 5.0, "provides": []})
+		fields.append(at)
+	_introduce({}, fields)
+	var shows := func(season: String, a: String, b: String) -> Array:
+		var states := [{"place": "a", "state": a}, {"place": "b", "state": b}]
+		_snapshot({}, {}, {"season": season, "season_day": 5, "year": 2, "fields": states})
+		_wait(0.1)
+		return ["a", "b"].map(
+			func(id: String) -> bool: return _view.place_shapes[id].is_showing("stubble")
+		)
+	assert_eq(shows.call("autumn", "empty", "ripe"), [true, false], "also when he only comes then")
+	assert_eq(shows.call("winter", "empty", "empty"), [false, false])
+	assert_eq(shows.call("spring", "empty", "planted"), [false, false])
+	assert_eq(shows.call("summer", "empty", "growing"), [false, false])
+	assert_eq(shows.call("autumn", "empty", "ripe"), [false, false])
+	assert_eq(shows.call("autumn", "empty", "empty"), [false, true], "nobody planted the first one")

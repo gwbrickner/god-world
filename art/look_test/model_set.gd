@@ -7,6 +7,12 @@ extends RefCounted
 const PEOPLE: Array[String] = ["adult", "elder", "child", "small_child"]
 const SWAY := {
 	"tree": 0.045,
+	"tall_tree": 0.04,
+	"young_tree": 0.06,
+	"seedling": 0.2,
+	"wild_berries": 0.05,
+	"wild_nut_tree": 0.05,
+	"wild_herbs": 0.3,
 	"old_oak": 0.02,
 	"bush": 0.05,
 	"washing": 0.10,

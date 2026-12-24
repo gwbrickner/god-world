@@ -25,6 +25,7 @@ const NAMES := {
 const STRIKES_BESIDE: Array[float] = [2.0, 3.0, 4.0, 6.0, 9.0]
 const STRIKE_SPOTS := 8
 const LIGHTNING := "lightning"
+const LOOKS := {WARNING: "warning", SIGN: LIGHTNING, SEVERE: LIGHTNING}
 
 ## As in powers.gd, so that nothing of it gets cut.
 const LONGEST_WARNING := 120
@@ -106,9 +107,12 @@ func use(kind: Dictionary, villager: Villager, text: String, world: RefCounted) 
 	var why_not := _why_not(step_number, villager, text, world)
 	if not why_not.is_empty():
 		return _no(why_not)
+	villager.settle(world)
 	var name := villager.name.get_slice(" ", 0)
 	var was_fair := is_fair(villager, world)
 	var line := ""
+	# What one sees of it, and where. Withholding has nothing at that moment (#725).
+	var seen := {"look": LOOKS.get(step_number, ""), "at": villager.position}
 	match step_number:
 		WARNING:
 			line = 'The god warned %s: "%s"' % [name, text]
@@ -116,7 +120,7 @@ func use(kind: Dictionary, villager: Villager, text: String, world: RefCounted) 
 			_withhold(villager, world)
 			line = "The god turned away from %s's home" % name
 		HARDSHIP:
-			line = _bring_hardship(villager, name, world)
+			line = _bring_hardship(villager, name, seen, world)
 			if line.is_empty():
 				return _no("There's nothing that could be taken from %s." % name)
 		SIGN:
@@ -127,10 +131,10 @@ func use(kind: Dictionary, villager: Villager, text: String, world: RefCounted) 
 		line += ", and nobody knows what for"
 	if not was_fair:
 		world.letters.was_hurt(villager, line, world)
-	villager.settle(world)
-	var hit := villager.position if step_number == SEVERE else _beside(villager, world)
+	if step_number == SIGN:
+		seen["at"] = _beside(villager, world)
 	_remember(villager, step_number, world)
-	_feel_it(villager, step_number, was_fair, line, hit, world)
+	_feel_it(villager, step_number, was_fair, line, seen, world)
 	return {"done": true, "text": line if line.ends_with('"') else line + "."}
 
 
@@ -183,8 +187,10 @@ func _withhold(villager: Villager, world: RefCounted) -> void:
 
 
 ## The first that fits: hail on the field they work at, a broken tool, or a torn roof. Returns the
-## line for it, or "".
-func _bring_hardship(villager: Villager, name: String, world: RefCounted) -> String:
+## line for it, or "", and puts what one sees of it into `seen`.
+func _bring_hardship(
+	villager: Villager, name: String, seen: Dictionary, world: RefCounted
+) -> String:
 	if not villager.job.is_empty() and villager.job == Jobs.farmer():
 		var fields := Farming.fields(world).filter(
 			func(place: Place) -> bool: return place.crop["state"] in ["growing", "ripe"]
@@ -192,14 +198,17 @@ func _bring_hardship(villager: Villager, name: String, world: RefCounted) -> Str
 		var field: Place = Place.nearest(fields, villager, world)
 		if field != null:
 			world.farming.hail(field, _rules["crop_loss"])
+			seen.merge({"look": "hail", "at": field.position}, true)
 			return "Hail beat down the field that %s works at" % name
 	if villager.tool_uses > 0.0:
 		world.tools.wear(villager, villager.tool_uses, world)
+		seen["look"] = "broken_tool"
 		return "%s's tool broke in their hands" % name
 	var house := world.entities.get(villager.house) as Place
 	if house == null:
 		return ""
 	house.torn_until = world.tick + ROOF_DAYS * MINUTES_PER_DAY
+	seen.merge({"look": "torn_roof", "at": house.position}, true)
 	return "A gust of wind tore open the roof of %s's home" % name
 
 
@@ -210,7 +219,7 @@ func _feel_it(
 	step_number: int,
 	was_fair: bool,
 	line: String,
-	hit: Vector2,
+	seen: Dictionary,
 	world: RefCounted
 ) -> void:
 	var them: Array = [villager]
@@ -233,8 +242,8 @@ func _feel_it(
 		world.deaths.die(villager, Deaths.STRUCK, world)
 	var ids: Array = [villager.id]
 	var more := {"cause": GOD, "them": them, "near": seen_by}
-	if step_number >= SIGN:
-		more.merge({"look": LIGHTNING, "at": hit})
+	if not seen["look"].is_empty():
+		more.merge(seen)
 	world.happenings.tell("punished", line, ids, world, more)
 
 

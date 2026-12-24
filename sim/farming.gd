@@ -86,6 +86,8 @@ static func describe(world: RefCounted) -> Array:
 			var about := {"place": field.id, "state": field.crop["state"]}
 			if about["state"] == RIPE:
 				about["left"] = field.crop["left"]
+			if about["state"] == EMPTY and field.crop.get("harvested", false):
+				about["harvested"] = true
 			if "blessed" in field.crop:
 				about["blessed"] = true
 			return about
@@ -228,12 +230,18 @@ func _grow(crop: Dictionary, season: int, harvest: float, weather_most := 1.0) -
 		return
 	match crop["state"]:
 		PLANTED:
+			crop.erase("harvested")
 			crop.merge({"state": GROWING, "minutes": 0.0, "tended": 0, "weather": 0.0}, true)
 		GROWING:
 			var weather := clampf(crop.get("weather", 0.0), -weather_most, weather_most)
 			var ripe := _yield(crop["tended"], harvest * (1.0 + weather))
 			crop.merge({"state": RIPE, "left": ripe}, true)
 		_:
+			# The stubble stands until they plant again, or until summer.
+			if crop["state"] == RIPE:
+				crop["harvested"] = true
+			elif season == SUMMER:
+				crop.erase("harvested")
 			crop.erase("blessed")
 			crop.merge(NOTHING_YET, true)  # what wasn't planted or harvested in time is lost
 

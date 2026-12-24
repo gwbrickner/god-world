@@ -203,7 +203,8 @@
       "cleared ground",
       "planted",
       "growing",
-      "ripe"
+      "ripe",
+      "stubble"
     ]
   },
   "animal_pen": {
@@ -335,6 +336,15 @@
   },
   "tree": {
     "kind": "tree"
+  },
+  "tall_tree": {
+    "kind": "tree"
+  },
+  "young_tree": {
+    "kind": "tree"
+  },
+  "seedling": {
+    "kind": "cover"
   },
   "old_oak": {
     "kind": "old_tree"
@@ -573,6 +583,93 @@
   },
   "stump": {
     "kind": "prop"
+  },
+  "birch_stump": {
+    "kind": "prop"
+  },
+  "wild_berries": {
+    "kind": "prop",
+    "parts": [
+      "body",
+      "goods_1",
+      "goods_2",
+      "goods_3",
+      "goods_4",
+      "goods_5"
+    ]
+  },
+  "wild_mushrooms": {
+    "kind": "prop",
+    "parts": [
+      "body",
+      "goods_1",
+      "goods_2",
+      "goods_3",
+      "goods_4",
+      "goods_5"
+    ]
+  },
+  "wild_nut_tree": {
+    "kind": "big_prop",
+    "parts": [
+      "body",
+      "goods_1",
+      "goods_2",
+      "goods_3",
+      "goods_4",
+      "goods_5"
+    ]
+  },
+  "wild_herbs": {
+    "kind": "prop",
+    "parts": [
+      "body",
+      "goods_1",
+      "goods_2",
+      "goods_3",
+      "goods_4"
+    ]
+  },
+  "wild_stones": {
+    "kind": "prop",
+    "parts": [
+      "body",
+      "goods_1",
+      "goods_2",
+      "goods_3",
+      "goods_4",
+      "goods_5"
+    ]
+  },
+  "wild_clay": {
+    "kind": "prop",
+    "parts": [
+      "body",
+      "goods_1",
+      "goods_2",
+      "goods_3",
+      "goods_4"
+    ]
+  },
+  "wild_ore": {
+    "kind": "prop",
+    "parts": [
+      "body",
+      "goods_1",
+      "goods_2",
+      "goods_3",
+      "goods_4"
+    ]
+  },
+  "felled": {
+    "kind": "big_prop",
+    "parts": [
+      "log_1",
+      "log_2",
+      "log_3",
+      "log_4",
+      "branches"
+    ]
   },
   "grave": {
     "kind": "place",
@@ -1232,8 +1329,12 @@
   },
   "cart": {
     "kind": "big_prop",
+    "spots": [
+      "axle"
+    ],
     "parts": [
       "body",
+      "wheels",
       "goods_1",
       "goods_2",
       "goods_3",

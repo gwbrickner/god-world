@@ -248,6 +248,28 @@ def test_a_crown_has_painted_leaves(name):
     assert "second_leaf" not in on["paint"]
 
 
+def test_the_carts_wheels_turn_round_their_axle():
+    """A wheel that isn't centred on the spot would wobble, and one with another radius would slide."""
+    made = Model(MODELS / "cart.glb")
+    axle = next(node for node in made.nodes if node["name"].endswith("axle"))["translation"]
+    for level in range(3):
+        far = []
+        for piece in made.primitives(f"wheels_lod{level}"):
+            far += [math.hypot(x - axle[0], y - axle[1]) for x, y, _ in made.numbers(piece, "POSITION")]
+        assert max(far) == pytest.approx(0.335, abs=0.02)
+        low, high = made.bounds([f"wheels_lod{level}"])
+        assert (low[0] + high[0]) / 2 == pytest.approx(axle[0], abs=0.01)
+        assert (low[1] + high[1]) / 2 == pytest.approx(axle[1], abs=0.01)
+
+
+def test_stubble_is_what_is_left_of_the_grain():
+    made = Model(MODELS / "field.glb")
+    for level in range(3):
+        _, ripe = made.bounds([f"ripe_lod{level}"])
+        _, left = made.bounds([f"stubble_lod{level}"])
+        assert 0.2 < left[1] < ripe[1] * 0.6
+
+
 @pytest.mark.parametrize("name, part", [("reed_bed", "water"), ("clay_pit", "ground"), ("ore_outcrop", "rock")])
 def test_a_place_is_no_tile_on_the_meadow(name, part):
     """From high up one sees the outline of its ground first. A tile's rim goes out to a corner four times around."""
@@ -280,6 +302,24 @@ def test_root_and_spots(model):
     for node in made.nodes:
         moved = {"translation", "rotation", "scale", "matrix"} & set(node)
         assert "mesh" not in node or not moved, "a moved part would escape the size check"
+
+
+@pytest.mark.parametrize("name", [path.stem for path in FILES if path.stem.startswith("wild_")])
+def test_wild_things_are_taken_piece_by_piece(name):
+    """Every piece is there from afar too, and without them there's still a plant or its ground."""
+    made = Model(MODELS / f"{name}.glb")
+    parts = KNOWN[base_name(name)]["parts"]
+    assert parts[0] == "body" and 4 <= len(parts) - 1 <= 8
+    for part in parts:
+        for level in range(3):
+            assert made.triangles(f"{part}_lod{level}") > 0, f"{part}, level {level}"
+    low, high = made.bounds([f"{part}_lod0" for part in parts])
+    assert max(abs(edge) for edge in (low[0], low[2], high[0], high[2])) < (1.7 if "tree" in name else 0.85)
+
+
+def test_nothing_is_there_twice(model):
+    """Blender calls a second mesh of the same name `body_lod0.001`. It came from another model."""
+    assert not [name for name in model[2].meshes if re.search(r"[._]\d{3}$", name)]
 
 
 def test_parts(model):
@@ -540,6 +580,8 @@ DOING += ["watch_boats"]
 DOING += ["drift_off"]
 # Whoever walks round the hand mill (#708).
 DOING += ["grind"]
+# Whoever goes in front of the hand cart (#709).
+DOING += ["pull"]
 
 
 # What they do when the game says a word that nobody knows here.

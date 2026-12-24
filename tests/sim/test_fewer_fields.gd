@@ -93,6 +93,24 @@ func test_those_that_are_too_many_go_back_to_meadow() -> void:
 	assert_gt(_world.stores.totals(_world).get("wood", 0), wood, "its fence is good for something")
 
 
+func test_after_the_harvest_the_ones_too_many_go_one_every_other_day() -> void:
+	for i in 6:
+		_field(Vector2(-40 + 12 * i, 40)).crop.merge({"state": Farming.RIPE, "left": 0}, true)
+	var last: Place = _world.entities["field_4"]
+	last.crop["left"] = 5000  # not brought in yet
+	var wanted := VillageNeeds.fields_wanted(_world)
+	assert_eq(wanted, 3)
+	_go_to(3, 1)
+	var counts := []
+	for day in 8:
+		for i in DAY:
+			_world.step()
+		counts.append(Farming.fields(_world).size())
+	assert_eq(counts[0] - counts[1] + counts[1] - counts[2], 1, "never two on two days")
+	assert_eq(counts[-1], wanted, "and then it's enough")
+	assert_has(_world.entities, last.id, "nobody gives up what's still standing there")
+
+
 func test_what_lies_bare_is_kept_in_a_save() -> void:
 	_field(Vector2(-40, 40)).crop["bare"] = 12
 	var store := SaveStore.new(DIR)
