@@ -289,7 +289,10 @@ func is_behind_a_house(where: Vector3, camera: Vector3) -> bool:
 		var house := shape as PlacedModel
 		if house == null or AllAround.WALLS not in house.parts():
 			continue
-		var box := house.transform * house.walls()
+		# Its walls are as wide as its foundation, and as high as the whole house.
+		var room := house.walls()
+		room.end.y = house.size().end.y
+		var box := house.transform * room
 		# Nobody is behind the house that they're in.
 		if box.size.y >= HIDES_FROM and not box.has_point(where):
 			if box.intersects_segment(where, camera) != null:
