@@ -237,7 +237,8 @@
         "cleared ground",
         "planted",
         "growing",
-        "ripe"
+        "ripe",
+        "stubble"
       ]
     },
     "fishing_spot": {

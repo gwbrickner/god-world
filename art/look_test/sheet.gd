@@ -39,7 +39,7 @@ const SHEETS := {
 				0.9,
 				[
 					["cart_shelter", Vector2.ZERO, 0.0, []],
-					["cart", Vector2(0.0, -0.05), -90.0, ["body", "goods_1", "goods_2", "goods_3"]],
+					["cart", Vector2(0.0, -0.05), -90.0, ["body", "wheels", "goods_1"]],
 				],
 				20.0
 			],
