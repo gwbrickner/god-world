@@ -7,6 +7,7 @@ extends RefCounted
 ## A field is a building whose place `grows` an item. How its crop is doing is in Place.crop:
 ## `state`, `minutes` of planting or of tending today, `tended` days, and `left` to harvest.
 
+const BuildingEffects := preload("res://building_effects.gd")
 const Calendar := preload("res://calendar.gd")
 const Items := preload("res://items.gd")
 const Place := preload("res://place.gd")
@@ -91,12 +92,18 @@ static func describe(world: RefCounted) -> Array:
 	)
 
 
+## How much a harvest is of the usual, by what the village knows and what stands in it.
+static func harvest_share(world: RefCounted) -> float:
+	return world.techs.farming_harvest() * BuildingEffects.product("harvest_factor", world)
+
+
 ## Once a game day, at midnight: the crops go with the season.
 func step(world: RefCounted) -> void:
+	BuildingEffects.teach(world)
 	if world.calendar.minute_of_day(world.tick) != 0:
 		return
 	var season: int = world.calendar.season(world.tick)
-	var harvest: float = world.techs.farming_harvest()
+	var harvest := harvest_share(world)
 	for field: Place in fields(world):
 		var was_growing: bool = field.crop["state"] == GROWING
 		if was_growing:

@@ -20,7 +20,9 @@ const MAX_LINES := 5
 const FAR := 40.0
 
 ## The kind of need for each rank, as techs name them in `learned_by.needs`.
-const KINDS := ["food", "houses", "spoiling", "far_store", "tools"]
+## The last one makes the grain go further (#708).
+const KINDS := ["food", "houses", "spoiling", "far_store", "tools", "food"]
+const MILLS := 5
 
 ## Until the food books are a year old (food_year.gd), nobody asks for another field while there's
 ## one for so many villagers, and later never for more than one for every few (#729).
@@ -51,7 +53,7 @@ static func lines(offered: Array, world: RefCounted) -> Array:
 ## stores and tools. Each has the `building`, the `line`, `near`, the place it's best next
 ## to, or null, and its `kind` (KINDS).
 static func find(offered: Array, world: RefCounted) -> Array:
-	var by_rank := [[], [], [], [], []]
+	var by_rank := [[], [], [], [], [], []]
 	for id: String in offered:
 		var becomes: Dictionary = Construction.kind(id)["place"]
 		if "grows" in becomes:
@@ -60,6 +62,8 @@ static func find(offered: Array, world: RefCounted) -> Array:
 			by_rank[1].append(_need(id, _short_of_homes(world), null))
 		if becomes.get("spoil_factor", 1.0) < 1.0:
 			by_rank[2].append(_need(id, _spoiling(id, world), _main_store(world)))
+		if becomes.get("harvest_factor", 1.0) > 1.0:
+			by_rank[MILLS].append(_need(id, _grain_goes_further(id, world), _main_store(world)))
 		if becomes.get("stores", false):
 			var spot := _far_spot(world)
 			var is_first := _main_store(world) == null and Shelter.of(world) != null
@@ -78,9 +82,10 @@ static func find(offered: Array, world: RefCounted) -> Array:
 	by_rank[2] = by_rank[2].slice(0, 1)
 	var found := []
 	var can_wait := LATER if _has_people_in_the_wreck(world) else []
-	var order := range(by_rank.size())
+	var order := [0, 1, 2, MILLS, 3, 4]
 	if _keeping_comes_first(world):
-		order = [2, 0, 1, 3, 4]
+		order.erase(2)
+		order.push_front(2)
 	for rank: int in order:
 		for need: Dictionary in by_rank[rank]:
 			if not need["line"].is_empty() and KINDS[rank] not in can_wait:
@@ -175,6 +180,17 @@ static func _spoiling(id: String, world: RefCounted) -> String:
 		return ""
 	var line := "Food in the stores spoils, and there's no %s" % Construction.kind(id)["label"]
 	return line + (", and rats get at it" if Rats.are_bad(world) else "")
+
+
+## Only with fields, and once everybody has a home.
+static func _grain_goes_further(id: String, world: RefCounted) -> String:
+	var is_there: bool = world.entities_of("place").any(
+		func(place: Place) -> bool: return place.building == id and place.is_built()
+	)
+	if is_there or Farming.fields(world).is_empty() or _has_people_in_the_wreck(world):
+		return ""
+	var label: String = Construction.kind(id)["label"]
+	return "Grain is ground by hand between two stones, and there's no %s" % label
 
 
 ## Only while there are few fields for so many people.
