@@ -4051,6 +4051,49 @@
           "description": "how long an empty home takes to become a ruin"
         }
       }
+    },
+    "wilds": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "on",
+        "forest",
+        "rain_days"
+      ],
+      "description": "#727, decision 0068: things that grow and lie anywhere on the island",
+      "properties": {
+        "on": {
+          "type": "boolean"
+        },
+        "forest": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "distance",
+            "radius"
+          ],
+          "properties": {
+            "distance": {
+              "type": "number",
+              "minimum": 20,
+              "maximum": 100,
+              "description": "metres from the middle of the island to the forest's own middle. The side is rolled for each world"
+            },
+            "radius": {
+              "type": "number",
+              "minimum": 10,
+              "maximum": 60,
+              "description": "metres"
+            }
+          }
+        },
+        "rain_days": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10,
+          "description": "so many days after rain what needs rain comes up"
+        }
+      }
     }
   }
 }

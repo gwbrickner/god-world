@@ -142,7 +142,7 @@
       "type": "number",
       "exclusiveMinimum": 0,
       "maximum": 500,
-      "description": "about how many there are when nobody harvests"
+      "description": "about how many there are when nobody harvests, for each hectare of ground where it can grow. Counted once when a world is made, and kept in its save"
     },
     "again_days": {
       "type": "number",
