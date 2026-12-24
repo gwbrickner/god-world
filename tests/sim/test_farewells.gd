@@ -51,6 +51,14 @@ func _give_up_hope() -> int:
 	return _world.farewells._all[0]["at_tick"]
 
 
+## She lies on the side away from the well, so that her last way takes some minutes.
+func _lie_on_the_far_side() -> void:
+	var well: Vector2 = _world.entities["well"].position
+	for spot in _world.spots_at("fenn_house"):
+		if spot.distance_to(well) > _hanne.position.distance_to(well):
+			_hanne.position = spot
+
+
 func test_they_die_in_the_evening_by_the_well() -> void:
 	var at := _give_up_hope()
 	assert_between(_world.calendar.minute_of_day(at), Farewells.FROM, Farewells.UNTIL)
@@ -60,6 +68,7 @@ func test_they_die_in_the_evening_by_the_well() -> void:
 		_world.step()
 		assert_eq(_hanne.place, "fenn_house", "still ill in bed")
 	assert_eq(_said(), {})
+	_lie_on_the_far_side()
 	for i in 3:
 		_world.step()
 	var expected := {"villager_id": "hanne", "at_tick": at, "is_inside": false, "place": "well"}
@@ -77,7 +86,10 @@ func test_they_die_in_the_evening_by_the_well() -> void:
 
 func test_the_god_can_save_them_until_they_sit_down() -> void:
 	var at := _give_up_hope()
-	while _world.tick < at - Farewells.COMES_EARLY + 2:
+	while _world.tick < at - Farewells.COMES_EARLY - 1:
+		_world.step()
+	_lie_on_the_far_side()
+	for i in 3:
 		_world.step()
 	assert_true(_hanne.is_walking())
 	assert_true(_world.powers._heal(_hanne, _world)["done"])
@@ -85,6 +97,25 @@ func test_the_god_can_save_them_until_they_sit_down() -> void:
 		_world.step()
 	assert_has(_world.entities, "hanne", "she lives")
 	assert_eq(_said(), {})
+
+
+## On the wide island the fishing spot is 112 m from the middle (#728).
+func test_nobody_spends_their_last_evening_alone_at_the_shore() -> void:
+	_run_to(Farewells.FROM - Farewells.COMES_EARLY - 2)
+	_hanne.leave_talk(_world)
+	_hanne.position = _world.spots_at("fishing_spot")[0]
+	_hanne.place = "fishing_spot"
+	_world.ageing._fall_ill(_hanne, _world)
+	_hanne.ill_until = _world.tick + 1
+	_world.step()
+	var at: int = _world.farewells._all[0]["at_tick"]
+	assert_lt(at - _world.tick, DAY / 2, "it's still this evening")
+	while _world.tick < at - 1:
+		_world.step()
+	var home: Vector2 = _world.entities["fenn_house"].position
+	var well: Vector2 = _world.entities["well"].position
+	var far := minf(_hanne.position.distance_to(home), _hanne.position.distance_to(well))
+	assert_lt(far, 10.0, "at home or by the well")
 
 
 func test_once_they_sit_it_is_final() -> void:
