@@ -5,6 +5,7 @@ extends "board_test.gd"
 const Items := preload("res://items.gd")
 const Looks := preload("res://looks.gd")
 const Place := preload("res://place.gd")
+const VillageNeeds := preload("res://village_needs.gd")
 
 const LOG := "wood"
 const DIR := "user://test_carts"
@@ -147,3 +148,19 @@ func test_only_for_goods_that_come_back_to_it() -> void:
 	store.finish(Construction.kind("storehouse")["place"])
 	_world.carts.take(tom, _forest(), _world)
 	assert_false(_world.carts.has_one(tom), "the wood goes to the store at the forest")
+
+
+func test_a_village_wants_one_when_they_carry_things_a_long_way() -> void:
+	_world.remove_place(_shelter)
+	var wants := func() -> Array:
+		return VillageNeeds.find(["cart_shelter", "storehouse"], _world).map(
+			func(need: Dictionary) -> String: return need["building"]
+		)
+	assert_does_not_have(wants.call(), "cart_shelter", "nothing piles up")
+	_stock(LOG, 156)
+	assert_eq(wants.call(), ["cart_shelter", "storehouse"], "before a second store")
+	var need: Dictionary = VillageNeeds.find(["cart_shelter"], _world)[0]
+	assert_string_ends_with(need["line"], "is a long walk from the forest, and there's no cart")
+	assert_eq(need["near"].id, "food_store")
+	Construction.begin("cart_shelter", Vector2(25, 25), _world)
+	assert_eq(wants.call(), ["storehouse"], "one is enough, also while it goes up")
