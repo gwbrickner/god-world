@@ -29,16 +29,16 @@ static func step(world: RefCounted) -> void:
 		field.crop["bare"] = field.crop.get("bare", 0) + 1
 		if field.crop["bare"] >= DAYS and not _has_loose_animals(field, world):
 			bare.append(field)
-	var too_many := fields.size() - VillageNeeds.fields_wanted(world)
-	if bare.is_empty() or too_many <= 0:
+	if bare.is_empty():
 		return
+	var too_many := fields.size() - VillageNeeds.fields_wanted(world)
 	var well := world.entities.get("well") as Place
 	var middle := Vector2.ZERO if well == null else well.position
 	bare.sort_custom(
 		func(a: Place, b: Place) -> bool:
 			return a.position.distance_to(middle) < b.position.distance_to(middle)
 	)
-	for field: Place in bare.slice(0, too_many):
+	for field: Place in bare.slice(0, maxi(too_many, 0)):
 		var wood := int(Construction.kind(field.building)["cost"]["wood"] * STILL_GOOD)
 		world.stores.give_back(field, {"wood": wood}, world)
 		Clearing.remove(field, world)

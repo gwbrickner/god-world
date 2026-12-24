@@ -6,7 +6,15 @@ const Farming := preload("res://farming.gd")
 const Place := preload("res://place.gd")
 const VillageNeeds := preload("res://village_needs.gd")
 
+const DIR := "user://test_bare"
 const LINE := "They let a field that nobody needed go back to meadow"
+
+
+func after_each() -> void:
+	if DirAccess.dir_exists_absolute(DIR):
+		for file in DirAccess.get_files_at(DIR):
+			DirAccess.remove_absolute(DIR.path_join(file))
+		DirAccess.remove_absolute(DIR)
 
 
 func _field(at: Vector2) -> Place:
@@ -87,7 +95,7 @@ func test_those_that_are_too_many_go_back_to_meadow() -> void:
 
 func test_what_lies_bare_is_kept_in_a_save() -> void:
 	_field(Vector2(-40, 40)).crop["bare"] = 12
-	var store := SaveStore.new("user://test_bare")
+	var store := SaveStore.new(DIR)
 	assert_true(store.write(_world), store.error)
 	var loaded := NewWorld.create(Content.load_object("config", "world"))
 	assert_eq(loaded.restore(store.read(store.path_for(_world.world_id))), "")
