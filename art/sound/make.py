@@ -5,7 +5,8 @@
     python3 art/sound/make.py --demo demo.wav  # one after the other, to listen to
 
 Only Python's own library, and the same files every time. A sound that happens often has a few
-versions, so that it's never the same twice. A sound that goes on ends the way it begins.
+versions, so that it's never the same twice. The game lays the end of a sound that goes on over its
+own beginning, so nothing here has to be a loop.
 """
 
 import math
@@ -19,8 +20,6 @@ from pathlib import Path
 RATE = 32000
 OUT = Path(__file__).resolve().parents[2] / "sim" / "sounds"
 LOUDEST = 0.89
-# How many versions of what happens often.
-VERSIONS = 3
 
 Sound = list[float]
 # The pitch of a tone, how fast it dies away, and how loud it is.
@@ -58,17 +57,6 @@ def add(sound: Sound, other: Sound, at: float = 0.0, loud: float = 1.0) -> None:
         sound[start + i] += value * loud
 
 
-def round_loop(sound: Sound, seconds: float) -> Sound:
-    """Lays the last seconds over the first ones. Then the end goes on into the beginning."""
-    over = round(seconds * RATE)
-    body = sound[: len(sound) - over]
-    for i in range(over):
-        share = i / over
-        # Noise needs this and not a straight line, or it's quieter in the middle.
-        body[i] = body[i] * math.sqrt(share) + sound[len(body) + i] * math.sqrt(1.0 - share)
-    return body
-
-
 def slow(rng: random.Random, seconds: float, every: float) -> Callable[[float], float]:
     """Something between 0 and 1 that wanders softly, with a new goal every so many seconds."""
     goals = [rng.random() for _ in range(math.ceil(seconds / every) + 2)]
@@ -82,21 +70,40 @@ def slow(rng: random.Random, seconds: float, every: float) -> Callable[[float], 
     return at
 
 
-def wind(rng: random.Random) -> Sound:
-    """Air over grass and roofs: noise that swells, and gets brighter when it does."""
-    seconds, over = 17.0, 3.0
+def ends_softly(sound: Sound, seconds: float = 0.02) -> Sound:
+    """Neither the first moment nor the last one is a click."""
+    count = round(seconds * RATE)
+    return [value * min(i / count, (len(sound) - 1 - i) / count, 1.0) for i, value in enumerate(sound)]
+
+
+def wind_low(rng: random.Random) -> Sound:
+    """Air over grass and roofs: low noise that swells."""
+    seconds = 23.0
+    swell = slow(rng, seconds, 3.1)
+    deep, bright = Filter(), Filter()
+    sound = []
+    for i in range(round(seconds * RATE)):
+        strong = swell(i / RATE)
+        noise = rng.uniform(-1.0, 1.0)
+        rumble = deep.step(noise, 130.0 + 110.0 * strong, 0.9)[0]
+        hiss = bright.step(noise, 340.0 + 220.0 * strong, 1.1)[1]
+        sound.append(rumble * (0.6 + 0.4 * strong) + hiss * 0.22 * strong)
+    return ends_softly(loud_as(sound, 0.55))
+
+
+def wind_gust(rng: random.Random) -> Sound:
+    """What's above it: single gusts that get brighter when they swell, and nothing in between."""
+    seconds = 17.0
     swell = slow(rng, seconds, 2.3)
     flutter = slow(rng, seconds, 0.45)
-    deep, bright = Filter(), Filter()
+    bright = Filter()
     sound = []
     for i in range(round(seconds * RATE)):
         time = i / RATE
         strong = 0.80 * swell(time) + 0.20 * flutter(time)
-        noise = rng.uniform(-1.0, 1.0)
-        rumble = deep.step(noise, 130.0 + 130.0 * strong, 0.9)[0]
-        hiss = bright.step(noise, 340.0 + 620.0 * strong, 1.3)[1]
-        sound.append(rumble * (0.55 + 0.5 * strong) + hiss * 0.75 * strong * strong)
-    return loud_as(round_loop(sound, over), 0.6)
+        hiss = bright.step(rng.uniform(-1.0, 1.0), 340.0 + 620.0 * strong, 1.3)[1]
+        sound.append(hiss * strong * strong)
+    return ends_softly(loud_as(sound, 0.5))
 
 
 def after(since: float, comes: float, goes: float) -> float:
@@ -104,19 +111,16 @@ def after(since: float, comes: float, goes: float) -> float:
     return (1.0 - math.exp(-since * comes)) * math.exp(-since * goes) if since > 0.0 else 0.0
 
 
-def waves(rng: random.Random) -> Sound:
-    """Small waves on sand: each one rolls in low, breaks, and runs back with a long hiss."""
-    seconds, over = 19.0, 3.0
-    starts = [0.2, 4.1, 8.7, 12.6, 16.2]
-    sizes = [rng.uniform(0.7, 1.0) for _ in starts]
-    sizes[4] = sizes[0]  # the last one is the first one again, where the loop closes
+def surf(rng: random.Random, seconds: float, waves: list[tuple[float, float]]) -> Sound:
+    """Small waves on sand, each with its start and size: it rolls in low, breaks, and runs back
+    with a long hiss."""
     roll, foam, run = Filter(), Filter(), Filter()
     sound = []
     for i in range(round(seconds * RATE)):
         time = i / RATE
         noise = rng.uniform(-1.0, 1.0)
         rolls = breaks = runs = 0.0
-        for start, size in zip(starts, sizes, strict=True):
+        for start, size in waves:
             since = time - start
             rolls += size * math.exp(-(((since - 1.1) / 0.75) ** 2))
             breaks += size * after(since - 1.0, 9.0, 1.9)
@@ -125,7 +129,20 @@ def waves(rng: random.Random) -> Sound:
         middle = foam.step(noise, 900.0 + 900.0 * min(breaks, 1.0), 0.7)[1]
         thin = run.step(noise, 2600.0, 0.6)[1]
         sound.append(low * (0.10 + 0.75 * rolls) + middle * 0.55 * breaks + thin * 0.20 * runs)
-    return loud_as(round_loop(sound, over), 0.7)
+    return sound
+
+
+def sea_surf(rng: random.Random) -> Sound:
+    """The sea along the whole shore: many waves over each other, none of them alone."""
+    seconds = 19.0
+    waves = [(-3.0 + i * 1.3 + rng.uniform(-0.5, 0.5), rng.uniform(0.3, 0.8)) for i in range(18)]
+    return ends_softly(loud_as(soften(surf(rng, seconds, waves), 2400.0), 0.6))
+
+
+def sea_wave(rng: random.Random) -> Sound:
+    """One wave on the beach, close by."""
+    sound = surf(rng, 5.2, [(0.1, rng.uniform(0.7, 1.0)), (rng.uniform(0.7, 1.6), rng.uniform(0.1, 0.5))])
+    return ends_softly(loud_as(sound, 0.7), 0.5)
 
 
 def chirp(from_pitch: float, to_pitch: float, seconds: float, bend: float, trill: float) -> Sound:
@@ -230,19 +247,70 @@ def thunder_far(rng: random.Random) -> Sound:
     return loud_as(rumble(rng, 6.5, 2.2, 115.0), 0.7)
 
 
-# How each is made, and whether it goes on and on.
-SOUNDS: dict[str, tuple[Callable[[random.Random], Sound], bool]] = {
-    "wind": (wind, True),
-    "waves": (waves, True),
-    "bird": (bird, False),
-    "axe": (axe, False),
-    "hammer": (hammer, False),
-    "thunder_far": (thunder_far, False),
+def soften(sound: Sound, pitch: float) -> Sound:
+    """Takes the sharpness away above a pitch, as air and distance do."""
+    share = 1.0 - math.exp(-math.tau * pitch / RATE)
+    first = second = 0.0
+    softer = []
+    for value in sound:
+        first += share * (value - first)
+        second += share * (first - second)
+        softer.append(second)
+    return softer
+
+
+def rain(rng: random.Random, seconds: float, thin: float, drops: tuple[int, float, float, float]) -> Sound:
+    """A soft, even rush with single drops in front of it. `thin` is how much of the rush is high,
+    and `drops` how many there are in a second, their pitches, and how long each is."""
+    swell = slow(rng, seconds, 1.7)
+    body, high = Filter(), Filter()
+    sound = []
+    for i in range(round(seconds * RATE)):
+        strong = 0.8 + 0.2 * swell(i / RATE)
+        noise = rng.uniform(-1.0, 1.0)
+        sound.append((body.step(noise, 1100.0, 0.6)[1] * 0.5 + high.step(noise, 2900.0, 1.1)[1] * thin) * strong)
+    sound = soften(sound, 3400.0)
+    count, lowest, highest, lasts = drops
+    for _ in range(round(seconds * count)):
+        pitch = rng.uniform(lowest, highest)
+        drop = chirp(pitch, pitch * rng.uniform(0.7, 1.25), rng.uniform(0.3, 1.0) * lasts, 0.0, 0.0)
+        # Many are far away, and only a few close by.
+        add(sound, drop, rng.uniform(0.0, seconds - 0.1), 0.75 * rng.random() ** 4)
+    return ends_softly(loud_as(sound, 0.6))
+
+
+def rain_grass(rng: random.Random) -> Sound:
+    return rain(rng, 13.0, 0.42, (34, 1300.0, 3600.0, 0.02))
+
+
+def rain_roof(rng: random.Random) -> Sound:
+    """On thatch and planks: more and duller drops."""
+    return rain(rng, 11.0, 0.16, (75, 450.0, 1500.0, 0.03))
+
+
+def rain_water(rng: random.Random) -> Sound:
+    """On the sea and in puddles: round drops."""
+    return rain(rng, 9.0, 0.30, (48, 700.0, 2200.0, 0.05))
+
+
+# How each is made, and how many versions there are.
+SOUNDS: dict[str, tuple[Callable[[random.Random], Sound], int]] = {
+    "wind_low": (wind_low, 1),
+    "wind_gust": (wind_gust, 1),
+    "sea_surf": (sea_surf, 1),
+    "sea_wave": (sea_wave, 6),
+    "rain_grass": (rain_grass, 1),
+    "rain_roof": (rain_roof, 1),
+    "rain_water": (rain_water, 1),
+    "bird": (bird, 10),
+    "axe": (axe, 9),
+    "hammer": (hammer, 9),
+    "thunder_far": (thunder_far, 3),
 }
 
 
 def files_of(name: str) -> list[str]:
-    return [name] if SOUNDS[name][1] else [f"{name}_{i + 1}" for i in range(VERSIONS)]
+    return [f"{name}_{i + 1}" for i in range(SOUNDS[name][1])]
 
 
 def made(name: str) -> dict[str, Sound]:
@@ -260,16 +328,13 @@ def write(path: Path, sound: Sound) -> None:
 
 
 def demo(path: Path) -> None:
-    """Each loop once around and into itself again, and each blow a few times, as people work."""
+    """One after the other: each long one once, and a few of each blow, as people work."""
     whole = silence(0.3)
-    for name, (_, goes_on) in SOUNDS.items():
+    for name in SOUNDS:
         at = len(whole) / RATE
-        versions = list(made(name).values())
-        if goes_on:
-            add(whole, versions[0] + versions[0][: 6 * RATE], at)
-        else:
-            for i in range(6):
-                add(whole, versions[i % VERSIONS], at + i * (1.9 if name == "bird" else 0.85))
+        for sound in list(made(name).values())[:6]:
+            add(whole, sound, at)
+            at += max(len(sound) / RATE + 0.3, 0.85)
         whole.extend(silence(1.2))
     write(path, whole)
 
