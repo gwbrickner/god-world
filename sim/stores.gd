@@ -130,6 +130,8 @@ func put(villager: Villager, item: String, count: int, world: RefCounted) -> int
 	_change(place.stock, item, moved)
 	if item in Items.foods():
 		world.reputation.brought_food(villager, moved, world)
+	if villager.carrying.is_empty():
+		world.carts.unloaded(villager, place, world)
 	return moved
 
 

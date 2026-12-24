@@ -35,7 +35,7 @@ const ABOUT := [
 	"hand_mill",
 	"clay_jars",
 	"clay_jars",
-	"the_wheel"
+	"cart_shelter"
 ]
 
 var _ideas: Ideas

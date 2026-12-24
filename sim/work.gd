@@ -11,7 +11,6 @@ const Families := preload("res://families.gd")
 const Farming := preload("res://farming.gd")
 const Gathering := preload("res://gathering.gd")
 const Geese := preload("res://geese.gd")
-const Items := preload("res://items.gd")
 const Jobs := preload("res://jobs.gd")
 const Place := preload("res://place.gd")
 const Rats := preload("res://rats.gd")
@@ -352,7 +351,7 @@ func _count_expected(villager: Villager, world: RefCounted) -> Dictionary:
 func _held_by(other: Villager, item: String, job: Dictionary, world: RefCounted) -> int:
 	var held: int = other.carrying.get(item, 0)
 	if job.get("id") == Gathering.GATHER and world.entities[job["target"]].resource["item"] == item:
-		held = maxi(held, Items.carry(item))
+		held = maxi(held, world.carts.load_of(other, item, world))
 	if other.task.get("id") == Crafting.CRAFT:
 		held = maxi(held, Crafting.recipe(other.task["recipe"])["outputs"].get(item, 0))
 	return held

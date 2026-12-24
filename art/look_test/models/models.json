@@ -104,16 +104,9 @@
   },
   "cart_shelter": {
     "kind": "place",
-    "size": [
-      3,
-      3
-    ],
+    "content": "buildings/cart_shelter",
     "spots": [
       "cart"
-    ],
-    "parts": [
-      "posts",
-      "roof"
     ]
   },
   "open_fire": {
