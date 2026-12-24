@@ -13,7 +13,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 import kit
 
 
-def blade(thing, foot: Vector, way: Vector, tall: float, wide: float, paint: str, tone: float) -> None:
+def blade(thing, foot: Vector, way: Vector, tall: float, wide: float, paint: str, tone: float, lods=(0, 1, 2)) -> None:
     """One blade of grass, bending over at the tip."""
     points = [
         foot,
@@ -25,7 +25,7 @@ def blade(thing, foot: Vector, way: Vector, tall: float, wide: float, paint: str
     layer = part.verts.layers.float.new("tone")
     for vert in part.verts:
         vert[layer] = tone * min(vert.co.z / (tall * 0.7), 1.0)
-    thing.add(part, paint, puff=Vector((0, 0, -0.6)))
+    thing.add(part, paint, puff=Vector((0, 0, -0.6)), lods=lods)
 
 
 def grass(folder: str) -> None:
