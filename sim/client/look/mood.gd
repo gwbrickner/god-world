@@ -128,6 +128,8 @@ var _omen_goal := 0.0
 ## How far the clouds have closed in, from 0 to 1, or -1 when the god isn't moving them.
 var _clouds := -1.0
 var _clouds_goal := 1.0
+## How much of the sun is gone right now, while he gathers a cloud to strike.
+var _shaded := 0.0
 var _cloud_seconds := CLOUD_SECONDS
 var _moment := 0.0
 
@@ -338,6 +340,13 @@ func _show_powers() -> void:
 	_sky.set_shader_parameter("moment", _moment)
 
 
+## Takes a share of the sun away for a moment, from 0 to 1. What comes from the sky stays.
+func shade(share: float) -> void:
+	_shaded = clampf(share, 0.0, 1.0)
+	if not _shown.is_empty():
+		_sun.light_energy = _shown["sun"] * (1.0 - _shaded)
+
+
 func toward_sun() -> Vector3:
 	return _sun.basis.z
 
@@ -349,7 +358,7 @@ func _show(now: Dictionary) -> void:
 	_sun.light_color = (now["light_sun"] as Color).lerp(
 		rain_color.lightened(0.45), now["overcast"] * 0.7
 	)
-	_sun.light_energy = now["sun"]
+	_sun.light_energy = now["sun"] * (1.0 - _shaded)
 	_sun.shadow_opacity = now["shadow"]
 	# The moon's shadows are long and lie on open ground, so their edges have to be softer.
 	_sun.shadow_blur = lerpf(2.2, 5.5, float(now["stars"]))

@@ -322,6 +322,41 @@ def building_site(folder: str) -> None:
     site.finish(folder, budget=(12000, 3500, 900), drop=(0.01, 0.05))
 
 
+def site_marks(folder: str) -> None:
+    """What marks out a new site, in pieces that site_marks.gd puts around any footprint: `earth`,
+    2 by 2 metres, that gets stretched, a `peg`, a hewn `post` that lies ready along x, and `begun`:
+    the mallet and the ball of string that somebody has left by a corner."""
+    marks = kit.Building("site_marks", seed=726, part="earth")
+    draw = marks.random
+    soil(marks, Vector((1.0, 1.0)), 0.018, "path-dark")
+    marks.part("peg")
+    marks.block("timber-light", (0.062, 0.062, 0.52), (0, 0, -0.12), (0, 0, 0), 0.012, lods=(0, 1, 2))
+    # Its head is split from the mallet, and the string goes round it twice.
+    marks.add(kit.blob(0.045, 0.42, 0.25, 1, 2.0), "timber-light", put(0.0, 0.0, 0.402), lods=(0,))
+    for z in (0.300, 0.322):
+        ring = [Vector((0.050 * math.cos(a), 0.050 * math.sin(a), z)) for a in (math.tau * i / 10 for i in range(11))]
+        marks.add(kit.tube(ring, [0.012] * 11, 5), "path-light", lods=(0, 1))
+    marks.part("post")
+    for x in (-0.72, 0.66):
+        marks.block("timber-dark", (0.11, 0.42, 0.07), (x, 0, 0.0), (0, 0, draw.uniform(-6, 6)), 0.012, lods=(0, 1))
+    marks.block("timber-light", (2.30, 0.17, 0.165), (0, 0, 0.07), (0, 0, 0.6), 0.022, lods=(0, 1, 2))
+    # A tenon at one end, and chips on the ground from cutting it.
+    marks.block("timber-light", (0.16, 0.07, 0.09), (1.21, 0.012, 0.108), (0, 0, 0.6), 0.008, lods=(0, 1))
+    for _ in range(9):
+        chip = (0.055, 0.030, 0.010)
+        at = (1.15 + draw.uniform(-0.22, 0.24), draw.uniform(-0.24, 0.24), 0.012)
+        marks.block("timber-light", chip, at, (draw.uniform(-14, 14), 0, draw.uniform(0, 180)), 0.0, lods=(0,))
+    marks.part("begun")
+    head = put(0.0, 0.0, 0.085, 24)
+    marks.box("timber", (0.13, 0.25, 0.13), head @ Matrix.Translation((0, 0, -0.065)), 0.022, lods=(0, 1, 2))
+    marks.beam("timber-light", (0.05, -0.02, 0.085), (0.44, -0.20, 0.028), 0.036, 0.010, lods=(0, 1))
+    marks.add(kit.blob(0.075, 0.9, 0.06, 2, 4.0), "path-light", put(-0.27, -0.12, 0.066), lods=(0, 1, 2))
+    tail = [Vector((-0.22, -0.16, 0.03)), Vector((-0.10, -0.25, 0.022)), Vector((0.02, -0.21, 0.022))]
+    marks.add(kit.tube([*tail, Vector((0.10, -0.30, 0.02))], [0.010] * 4, 5), "path-light", lods=(0,))
+    small = (900, 400, 220)
+    marks.finish(folder, budget=dict.fromkeys(("earth", "peg", "post", "begun"), small), drop=(0.03, 0.09))
+
+
 def scaffold(folder: str) -> None:
     """One bay, 2 metres long, that repeats along a wall of any length. It stands on its own feet,
     so it needs no hole in the wall. The wall is on the +y side, and x runs along it.
@@ -401,6 +436,6 @@ def scaffold(folder: str) -> None:
 if __name__ == "__main__":
     into = kit.start()
     chosen = sys.argv[sys.argv.index("--") + 2 :]
-    for make in (field, animal_pen, building_site, scaffold):
+    for make in (field, animal_pen, building_site, site_marks, scaffold):
         if not chosen or make.__name__ in chosen:
             make(into)

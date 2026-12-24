@@ -45,14 +45,19 @@ def crate(thing: kit.Building, x: float, y: float, z: float, turn: float, size: 
 
 
 def loaf(thing: kit.Building, at: Matrix, size: float = 1.0) -> None:
-    bread = kit.blob(0.11 * size, 0.62, 0.06, 2, size * 5)
+    """With three cuts that opened in the oven."""
+    long, wide, high = 0.165 * size, 0.108 * size, 0.074 * size
+    bread = kit.blob(1.0, 1.0, 0.0, 2)
     for vert in bread.verts:
-        vert.co.x *= 1.5
-        vert.co.z = max(vert.co.z, -0.02)
-    thing.add(bread, "hair_1", at.copy(), tone=0.55)
+        vert.co = Vector((vert.co.x * long, vert.co.y * wide, max(vert.co.z, -0.3) * high))
+    thing.add(bread, "hair_1", at.copy(), tone=0.55, lods=(0, 1, 2))
     for i in range(3):
-        cut = at @ Matrix.Translation(((i - 1) * 0.075 * size, 0, 0.062 * size)) @ Matrix.Rotation(0.5, 4, "Z")
-        thing.box("wall_lit", (0.018, 0.11 * size, 0.012), cut, 0.0, lods=(0,))
+        line = []
+        for k in range(5):
+            y = (k - 2) * 0.30
+            x = (i - 1) * 0.46 + y * 0.30
+            line.append(at @ Vector((x * long, y * wide, math.sqrt(max(1 - x * x - y * y, 0.0)) * high)))
+        thing.add(kit.tube(line, [0.003, 0.010, 0.012, 0.010, 0.003], 4), "wall_lit", lods=(0,))
 
 
 def sign(house: kit.Building, shell: parts.Shell, x: float, z: float) -> Matrix:
@@ -115,6 +120,42 @@ def storehouse(folder: str) -> None:
     house.finish(folder, shell.bend, BUDGET, DROP)
 
 
+# Where the workshop's tools hang.
+TOOLS_AT, TOOLS_APART = 0.20, 0.36
+
+
+def tools(house: kit.Building) -> None:
+    """What hangs on the workshop's rail, one by one: hammer, axe, saw, pick and spade."""
+
+    def head(outline: list, thick: float, paint: str, x: float, z: float) -> None:
+        house.add(kit.extruded(outline, thick, 0.006), paint, put(x, 1.815, z), lods=(0, 1, 2))
+
+    def handle(x: float, low: float, high: float) -> None:
+        house.beam("timber-light", (x + 0.012, 1.815, low), (x, 1.815, high), 0.042, 0.012, lods=(0, 1, 2))
+
+    at = [TOOLS_AT + i * TOOLS_APART for i in range(5)]
+    house.part("goods_1")
+    handle(at[0], 1.06, 1.63)
+    head([(-0.12, -0.05), (0.12, -0.05), (0.12, 0.05), (-0.12, 0.05)], 0.09, "stone-dark", at[0], 1.60)
+    house.part("goods_2")
+    handle(at[1], 0.92, 1.66)
+    blade = [(-0.05, -0.04), (0.04, -0.04), (0.14, -0.12), (0.175, 0.0), (0.14, 0.10), (0.04, 0.045), (-0.05, 0.045)]
+    head(blade, 0.045, "stone", at[1], 1.60)
+    house.part("goods_3")
+    head([(-0.07, 0.0), (0.08, 0.0), (0.06, 0.13), (-0.04, 0.15)], 0.045, "timber-light", at[2], 1.53)
+    saw = [(-0.025, -0.52), (0.025, -0.53), (0.065, 0.02), (-0.065, 0.02)]
+    head(saw, 0.014, "stone-light", at[2], 1.53)
+    house.part("goods_4")
+    handle(at[3], 0.90, 1.65)
+    pick = [(-0.21, -0.075), (-0.05, -0.03), (0.05, -0.03), (0.21, -0.075), (0.06, 0.045), (-0.06, 0.045)]
+    head(pick, 0.055, "stone-dark", at[3], 1.61)
+    house.part("goods_5")
+    handle(at[4], 1.02, 1.63)
+    head([(-0.075, -0.02), (0.075, -0.02), (0.075, 0.02), (-0.075, 0.02)], 0.04, "timber-light", at[4], 1.63)
+    spade = [(0.0, -0.25), (0.08, -0.18), (0.09, 0.02), (-0.09, 0.02), (-0.08, -0.18)]
+    head(spade, 0.022, "stone", at[4], 1.05)
+
+
 def workshop(folder: str) -> None:
     """Open at the front, with a forge at the back wall. Its tools are models of their own
     that stand on the `work` spots."""
@@ -153,13 +194,12 @@ def workshop(folder: str) -> None:
         house.add(ember, draw.choice(["lamplight", "lamplight", "stone-deep", "roof"]), spot, lods=(0, 1))
     hood = [(0.62, 1.72), (0.60, 1.80), (0.36, 2.35), (0.34, 3.0)]
     house.add(kit.turned(hood, 4), "stone-dark", put(-1.4, 1.52, 0, 45))
-    # Tools on the back wall.
-    house.block("timber", (1.7, 0.06, 0.12), (0.85, 1.90, 1.62), bevel=0.02, lods=(0, 1))
+    # A rail on the back wall, with two pegs for each tool.
+    house.block("timber", (1.86, 0.06, 0.12), (0.92, 1.90, 1.44), bevel=0.02, lods=(0, 1))
     for i in range(5):
-        x = 0.20 + i * 0.32
-        house.beam("timber-light", (x, 1.84, 1.66), (x + 0.02, 1.84, 1.18), 0.035, 0.01, lods=(0,))
-        head = ((0.18, 0.05, 0.09), (0.10, 0.04, 0.17), (0.22, 0.05, 0.05), (0.14, 0.05, 0.12), (0.07, 0.04, 0.2))[i]
-        house.block("stone-dark", head, (x + 0.02, 1.83, 1.10), bevel=0.015, lods=(0,))
+        for side in (-0.035, 0.035):
+            x = TOOLS_AT + i * TOOLS_APART + side
+            house.beam("timber-light", (x, 1.90, 1.50), (x, 1.79, 1.52), 0.022, 0.006, lods=(0, 1))
     parts.lantern(house, shell, 1.22, 1.45)
     house.spot("light", (-1.4, 1.0, 1.4))
     house.spot("work", (0.10, -0.35, 0.24))
@@ -170,6 +210,7 @@ def workshop(folder: str) -> None:
     parts.roof(house, shell, reach=0.38)
     parts.moss(house, shell, 40)
     parts.chimney(house, shell, -1.25, 1.35, 0.8)
+    tools(house)
     house.dry = 1.75
     house.finish(folder, shell.bend, BUDGET, DROP)
 
@@ -197,9 +238,12 @@ def bakery(folder: str) -> None:
     house.block("timber-light", (0.95, 0.46, 0.09), (-1.42, front - 0.24, 0.86), (0, 1, 0), 0.03)
     for x in (-1.80, -1.04):
         house.beam("timber", (x, front - 0.40, 0.0), (x, front - 0.36, 0.86), 0.09, 0.02)
-    house.part("goods")
-    for i, (x, y, z) in enumerate(((-1.70, -0.24, 0), (-1.42, -0.20, 0), (-1.14, -0.26, 0), (-1.55, -0.22, 0.12))):
-        loaf(house, put(x, front + y, 0.99 + z, 70 + i * 23), 1.0)
+    # Four lie side by side, and two on top of them.
+    bread = [(-1.76, -0.24, 0.0, 84), (-1.535, -0.22, 0.0, 97), (-1.31, -0.25, 0.0, 88), (-1.085, -0.23, 0.0, 102)]
+    bread += [(-1.62, -0.24, 0.085, 12), (-1.24, -0.22, 0.085, -14)]
+    for i, (x, y, z, turn) in enumerate(bread):
+        house.part(f"goods_{i + 1}")
+        loaf(house, put(x, front + y, 0.975 + z, turn))
     house.part("oven")
     draw = house.random
     middle = put(2.66, -0.10, 0.20)
@@ -351,8 +395,8 @@ def jar(thing: kit.Building, at: Matrix, belly: float, high: float, paint: str, 
 
 def clay_jars(folder: str) -> None:
     """A low plank floor that keeps jars off the damp ground, with a ring of rope for each, and one
-    jar that lies in front of it, still empty. The full ones come one by one, as goods: three big
-    ones with lids of wood, cloth and clay, and two small ones before them."""
+    jar that lies in front of it. Three big ones and two small ones stand there from the start,
+    dark inside. What's in them comes as goods: grain up to the rim, and then a lid."""
     yard = kit.Building("clay_jars", seed=706, part="ground")
     draw = yard.random
     # Trodden earth, and the floor: planks across two logs.
@@ -418,37 +462,51 @@ def clay_jars(folder: str) -> None:
     beside = put(0.12, -0.42, 0.026, 40) @ Matrix.Rotation(0.05, 4, "X")
     yard.add(kit.turned(shape, 16), "clay-dark", beside, lods=(0, 1))
 
+    # Nobody's jars stand quite straight. Each is a part of its own, so that they come one by one
+    # while they're made.
+    stand = [
+        (put(-0.86, 0.30, floor, 12) @ Matrix.Rotation(0.018, 4, "Y"), 0.40, 1.02, "clay", "zigzag"),
+        (put(-0.05, 0.33, floor, -20) @ Matrix.Rotation(-0.022, 4, "X"), 0.345, 0.84, "clay-light", "waves"),
+        (put(0.62, 0.29, floor, 35) @ Matrix.Rotation(0.02, 4, "X"), 0.295, 0.68, "clay-dark", "dots"),
+        # Two small ones, on the earth in front.
+        (put(-0.84, -0.32, 0.015, 60) @ Matrix.Rotation(-0.03, 4, "Y"), 0.205, 0.44, "clay-light", "zigzag"),
+        (put(-0.37, -0.40, 0.015, 20) @ Matrix.Rotation(0.03, 4, "X"), 0.18, 0.36, "clay", "waves"),
+    ]
+    rims = []
+    for i, (at, belly, high, paint, band) in enumerate(stand):
+        yard.part(f"jars_{i + 1}")
+        jar(yard, at, belly, high, paint, band)
+        rims.append(at @ Matrix.Translation((0, 0, high)))
+
+    def filled(i: int) -> None:
+        """Grain up to the rim, with a small heap in the middle. A lid still fits over it."""
+        belly, high = stand[i][1], stand[i][2]
+        heap = [(0.455 * belly, -0.075 * high), (0.462 * belly, -0.055 * high)]
+        heap += [(0.30 * belly, -0.028 * high), (0.03 * belly, -0.012 * high)]
+        yard.add(kit.turned(heap, 14), "roof-light", rims[i].copy(), tone=0.6, lods=(0, 1, 2))
+
+    # First the grain, and then its lid while the next one fills.
     yard.part("goods_1")
-    # Nobody's jars stand quite straight.
-    big = put(-0.86, 0.30, floor, 12) @ Matrix.Rotation(0.018, 4, "Y")
-    jar(yard, big, 0.40, 1.02, "clay", "zigzag")
+    filled(0)
+    yard.part("goods_2")
     # A lid of boards, with a stone on it against the rats.
-    lid = big @ Matrix.Translation((0, 0, 1.02))
+    lid = rims[0]
     yard.add(kit.turned([(0.285, 0.0), (0.295, 0.012), (0.295, 0.040), (0.285, 0.050)], 16), "timber-light", lid.copy())
     for x in (-0.09, 0.09):
         yard.box("timber", (0.045, 0.44, 0.035), lid @ Matrix.Translation((x, 0, 0.045)), 0.008, lods=(0, 1))
     yard.add(kit.blob(0.105, 0.70, 0.18, 2, 3.0), "stone", lid @ Matrix.Translation((0.0, 0.02, 0.112)), lods=(0, 1))
-
-    yard.part("goods_2")
-    middle = put(-0.05, 0.33, floor, -20) @ Matrix.Rotation(-0.022, 4, "X")
-    jar(yard, middle, 0.345, 0.84, "clay-light", "waves")
-    capped(middle @ Matrix.Translation((0, 0, 0.84)), 0.226, "clothes_cool-light")
-
+    filled(1)
     yard.part("goods_3")
-    small = put(0.62, 0.29, floor, 35) @ Matrix.Rotation(0.02, 4, "X")
-    jar(yard, small, 0.295, 0.68, "clay-dark", "dots")
-    lid = small @ Matrix.Translation((0, 0, 0.68))
-    yard.add(kit.turned(shape, 16), "clay", lid, lods=(0, 1, 2))
-
-    # Two small ones, on the earth in front.
+    capped(rims[1], 0.226, "clothes_cool-light")
+    filled(2)
     yard.part("goods_4")
-    little = put(-0.84, -0.32, 0.015, 60) @ Matrix.Rotation(-0.03, 4, "Y")
-    jar(yard, little, 0.205, 0.44, "clay-light", "zigzag")
-    capped(little @ Matrix.Translation((0, 0, 0.44)), 0.136, "wall_shaded")
+    yard.add(kit.turned(shape, 16), "clay", rims[2].copy(), lods=(0, 1, 2))
+    filled(3)
     yard.part("goods_5")
-    little = put(-0.37, -0.40, 0.015, 20) @ Matrix.Rotation(0.03, 4, "X")
-    jar(yard, little, 0.18, 0.36, "clay", "waves")
-    capped(little @ Matrix.Translation((0, 0, 0.36)), 0.119, "clothes_warm-light")
+    capped(rims[3], 0.136, "wall_shaded")
+    filled(4)
+    yard.part("goods_6")
+    capped(rims[4], 0.119, "clothes_warm-light")
     yard.spot("work", (-0.35, -0.95, 0.0), 180)
     yard.finish(folder, budget=(11000, 2800, 800), drop=(0.0, 0.0))
 

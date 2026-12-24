@@ -1873,6 +1873,65 @@
         ]
       ],
       [
+        "grind",
+        3.9,
+        0.5,
+        [
+          {
+            "who": {
+              "trade": "farmer",
+              "doing": "grind",
+              "start": 0.0,
+              "still": true
+            },
+            "at": [
+              -0.93,
+              0
+            ],
+            "turn": 75
+          },
+          {
+            "who": {
+              "trade": "farmer",
+              "doing": "grind",
+              "start": 0.25,
+              "still": true
+            },
+            "at": [
+              -0.31000000000000005,
+              0
+            ],
+            "turn": 75
+          },
+          {
+            "who": {
+              "trade": "farmer",
+              "doing": "grind",
+              "start": 0.5,
+              "still": true
+            },
+            "at": [
+              0.30999999999999994,
+              0
+            ],
+            "turn": 75
+          },
+          {
+            "who": {
+              "trade": "farmer",
+              "doing": "grind",
+              "start": 0.75,
+              "still": true
+            },
+            "at": [
+              0.9299999999999998,
+              0
+            ],
+            "turn": 75
+          }
+        ]
+      ],
+      [
         "fetch_water, at the well",
         7.0,
         0.8,

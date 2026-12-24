@@ -46,6 +46,8 @@ const TALK := "talk"
 const SLEEP := "sleep"
 const SIT := "sit"
 const BUILD := "build"
+const CLAY := "clay"
+const BY_HAND := "tend"  # without a tool, for what a hammer would break
 const FENCE := "fence"  # what they build of a field with a hammer
 const LOOK_UP := "look_up"
 const LOOK_UP_LONG := "look_up_long"  # the same, for as long as there's something to see
@@ -198,6 +200,15 @@ func seen_at() -> Dictionary:
 	return found
 
 
+## Whether somebody who the sim has at a place already is still walking there.
+func awaits(place: String) -> bool:
+	return _poses.keys().any(
+		func(id: String) -> bool:
+			var is_at_it: bool = id in _model.villagers and _model.villagers[id].place == place
+			return is_at_it and not _poses[id].trail.is_there()
+	)
+
+
 ## How big everybody is next to an adult, for the prints of their feet.
 func sizes() -> Dictionary:
 	var found := {}
@@ -299,6 +310,17 @@ func _send_to_work(shapes: Dictionary, graves: Array) -> void:
 					pose.stand.doing = Person.HOE
 			else:
 				pose.stand = _workplaces.stand_at(id, villager.to, place, shape, away)
+				if villager.doing == BUILD and is_made_of_clay(place):
+					pose.stand.doing = BY_HAND
+
+
+## Mostly, like a row of jars. An older sim sends no `cost`.
+static func is_made_of_clay(project: Dictionary) -> bool:
+	var cost: Dictionary = project.get("cost", {})
+	var others := 0.0
+	for item: String in cost:
+		others += cost[item] if item != CLAY else 0
+	return cost.get(CLAY, 0) > others
 
 
 ## Friends step closer, and rivals apart. In fast time nobody has the time.
