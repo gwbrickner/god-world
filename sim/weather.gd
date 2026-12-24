@@ -231,6 +231,11 @@ func stays(kind: String, until: int) -> bool:
 	return false
 
 
+## How long ago it rained, stormed or snowed at last.
+func dry_minutes(world: RefCounted) -> int:
+	return world.tick - _last_wet
+
+
 func kind() -> String:
 	if not is_on or _spells.is_empty():
 		return CLEAR

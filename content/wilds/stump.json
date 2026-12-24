@@ -1,0 +1,14 @@
+{
+  "id": "stump",
+  "label": "stump",
+  "plural": "stumps",
+  "item": "wood",
+  "minutes_per_unit": 15,
+  "sizes": [
+    {
+      "id": "stump",
+      "units": 0
+    }
+  ],
+  "gone_after_days": 40
+}

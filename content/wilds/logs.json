@@ -1,0 +1,14 @@
+{
+  "id": "logs",
+  "label": "pile of logs",
+  "plural": "piles of logs",
+  "item": "wood",
+  "minutes_per_unit": 2,
+  "sizes": [
+    {
+      "id": "pile",
+      "units": 0
+    }
+  ],
+  "gone_after_days": 40
+}

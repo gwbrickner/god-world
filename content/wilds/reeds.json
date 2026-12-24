@@ -1,0 +1,21 @@
+{
+  "id": "reeds",
+  "label": "clump of reeds",
+  "plural": "clumps of reeds",
+  "item": "fibre",
+  "minutes_per_unit": 10,
+  "sizes": [
+    {
+      "id": "clump",
+      "units": 6
+    }
+  ],
+  "grows": {
+    "near": [
+      "water",
+      "shore"
+    ]
+  },
+  "per_hectare": 25,
+  "again_days": 10
+}

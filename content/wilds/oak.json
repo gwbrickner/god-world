@@ -1,0 +1,41 @@
+{
+  "id": "oak",
+  "label": "oak",
+  "plural": "oaks",
+  "item": "wood",
+  "minutes_per_unit": 15,
+  "sizes": [
+    {
+      "id": "seedling",
+      "units": 0
+    },
+    {
+      "id": "young",
+      "units": 4,
+      "after_days": 60
+    },
+    {
+      "id": "grown",
+      "units": 10,
+      "after_days": 80
+    },
+    {
+      "id": "tall",
+      "units": 18,
+      "after_days": 100
+    }
+  ],
+  "grows": {
+    "near": [
+      "forest"
+    ],
+    "near_own_kind": true
+  },
+  "per_hectare": 180,
+  "group": "tree",
+  "again_days": 40,
+  "leaves": [
+    "logs",
+    "stump"
+  ]
+}

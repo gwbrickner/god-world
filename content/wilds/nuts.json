@@ -1,0 +1,24 @@
+{
+  "id": "nuts",
+  "label": "heap of nuts",
+  "plural": "heaps of nuts",
+  "item": "food",
+  "minutes_per_unit": 20,
+  "sizes": [
+    {
+      "id": "heap",
+      "units": 5
+    }
+  ],
+  "food_source": "nuts",
+  "grows": {
+    "near": [
+      "trees"
+    ],
+    "seasons": [
+      3
+    ]
+  },
+  "per_hectare": 60,
+  "again_days": 3
+}

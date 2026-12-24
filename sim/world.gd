@@ -123,6 +123,7 @@ const Water := preload("res://water.gd")
 const Wealth := preload("res://wealth.gd")
 const Weather := preload("res://weather.gd")
 const WiderIsland := preload("res://wider_island.gd")
+const Wilds := preload("res://wilds.gd")
 
 ## Two villagers never choose to stand closer together than this, in meters.
 const PERSONAL_SPACE := 0.5
@@ -161,6 +162,7 @@ var rebuilding: Rebuilding
 var ruins: Ruins
 var self_build: SelfBuild
 var carts := Carts.new()
+var wilds: Wilds
 var techs: Techs
 var eras := Eras.new()
 var overuse: Overuse
@@ -259,6 +261,7 @@ func _init(config: Dictionary) -> void:
 	ruins = Ruins.new(config)
 	self_build = SelfBuild.new(config)
 	techs = Techs.new(config)
+	wilds = Wilds.new(config)
 	overuse = Overuse.new(config)
 	rats = Rats.new(config)
 	evenings = Evenings.new(config)
@@ -341,6 +344,7 @@ func step() -> void:
 	stores.step(self)
 	rats.step(self)
 	farming.step(self)
+	wilds.step(self)
 	BareFields.step(self)
 	animals.step(self)
 	pets.step(self)
@@ -585,6 +589,9 @@ func restore(save: Dictionary) -> String:
 	Families.number_all(self)
 	if is_wider:
 		WiderIsland.settle(save, self)
+	wilds.load_state(saved.get("wilds", {}))  # new in #727
+	if not wilds.is_made():
+		wilds.make(self)
 	return ""
 
 

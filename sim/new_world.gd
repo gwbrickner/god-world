@@ -43,6 +43,7 @@ static func populate(
 
 	Shelter.begin(about, world)
 	world.ground.make(world)
+	world.wilds.make(world)
 	world.stores.add_starting_stock(world)
 	var starting_needs := {}
 	for data in Content.load_all("needs", content_dir):
