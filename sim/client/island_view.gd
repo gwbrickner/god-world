@@ -18,6 +18,7 @@ const Growing := preload("res://client/look/growing.gd")
 const Hills := preload("res://client/hills.gd")
 const LastEvening := preload("res://client/last_evening.gd")
 const HouseYears := preload("res://client/house_years.gd")
+const Music := preload("res://client/music.gd")
 const ModelLibrary := preload("res://client/model_library.gd")
 const Names := preload("res://client/names.gd")
 const OldWell := preload("res://client/old_well.gd")
@@ -91,6 +92,7 @@ var viewpoint: Viewpoint
 
 var _god_looks := GodLooks.new()
 var _sounds := Sounds.new()
+var _music := Music.new()
 var _big_days := BigDays.new()
 var _house_years := HouseYears.new()
 var _stocks := Stocks.new()
@@ -166,7 +168,8 @@ func _ready() -> void:
 		_camera,
 		_crowd,
 		_alive,
-		_sounds
+		_sounds,
+		_music
 	]:
 		add_child(node)
 
@@ -229,6 +232,7 @@ func _process(delta: float) -> void:
 	_creatures.bodies = bodies
 	_creatures.go(delta, _model, _camera, place_shapes, people)
 	_alive.go(delta, _model, _daylight.look, people, _crowd.sizes())
+	_music.go(delta, _model)
 	_sounds.go(delta, _model, _daylight.look, _camera.position, bodies, _plants.trees_at)
 	if is_inside_tree():
 		var is_on_panel := get_viewport().gui_get_hovered_control() != null

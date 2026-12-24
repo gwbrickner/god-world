@@ -13,7 +13,8 @@ const FOLDER := "res://sounds/"
 const VERSIONS := 3
 const NATURE := "Nature"
 const VILLAGE := "Village"
-const BUSES: Array[String] = [NATURE, VILLAGE]
+const MUSIC := "Music"
+const BUSES: Array[String] = [NATURE, VILLAGE, MUSIC]
 
 ## What a movement sounds like when it strikes, by the word in moves.json.
 const BLOWS := {"chop": "axe", "build": "hammer", "craft": "hammer"}
@@ -52,7 +53,7 @@ var _random := RandomNumberGenerator.new()
 
 
 func _init() -> void:
-	_make_buses()
+	make_buses()
 	for loop: Array in [[_wind, "wind"], [_sea, "waves"]]:
 		loop[0].stream = _stream(loop[1])
 		loop[0].bus = NATURE
@@ -76,16 +77,17 @@ func _exit_tree() -> void:
 
 
 ## Whoever comes first, the sounds or the sliders, makes them.
-static func _make_buses() -> void:
+static func make_buses() -> void:
 	for bus in BUSES:
 		if AudioServer.get_bus_index(bus) < 0:
 			AudioServer.add_bus()
 			AudioServer.set_bus_name(AudioServer.bus_count - 1, bus)
 
 
-## How loud one part of it is, from 0 to 1: "Nature" or "Village", or "Master" for all of it.
+## How loud one part of it is, from 0 to 1: "Nature", "Village" or "Music", or "Master" for all
+## of it.
 static func set_volume(bus: String, share: float) -> void:
-	_make_buses()
+	make_buses()
 	var i := AudioServer.get_bus_index(bus)
 	AudioServer.set_bus_mute(i, share <= 0.0)
 	AudioServer.set_bus_volume_db(i, linear_to_db(maxf(share, 0.001)))

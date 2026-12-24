@@ -1,6 +1,6 @@
 extends GridContainer
-## How loud everything is, nature and the village by themselves, and whether it's quiet while
-## another window is in front (#529). It's remembered in the app's settings.
+## How loud everything is, nature, the village and the music by themselves, and whether it's quiet
+## while another window is in front (#529). It's remembered in the app's settings.
 
 const Sounds := preload("res://client/sounds.gd")
 
@@ -8,7 +8,9 @@ const SECTION := "sound"
 const AWAY := "quiet_when_away"
 const ALL := "Master"  # Godot's own name for the bus that every other one goes to
 ## Bus -> what it's called, in this order.
-const NAMES := {ALL: "Sound", Sounds.NATURE: "Nature", Sounds.VILLAGE: "Village"}
+const NAMES := {
+	ALL: "Sound", Sounds.NATURE: "Nature", Sounds.VILLAGE: "Village", Sounds.MUSIC: "Music"
+}
 const STEP := 0.05
 const WIDTH := 150.0
 
