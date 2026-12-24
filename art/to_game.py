@@ -140,6 +140,9 @@ OTHERS += ["torn_roof", "broken_tool"]
 # What grows or lies about by itself, one of each.
 OTHERS += ["wild_berries", "wild_mushrooms", "wild_nut_tree", "wild_herbs", "wild_stones", "wild_clay", "wild_ore"]
 OTHERS += ["wild_reeds", "wild_shells", "wild_fish"]
+# These places are only names on the map since things grow by themselves (#727). An older sim still sends
+# them as they were, and then the app has to know how much a full one has.
+ONCE_HAD = {"berry_bushes": 60, "forest_1": 600, "mushroom_glade": 60, "nut_trees": 60, "reed_bed": 120}
 # Around a building that nobody has worked on yet (site_marks.gd).
 OTHERS += ["site_marks"]
 # What stands around a house.
@@ -263,7 +266,9 @@ def index() -> dict[str, dict[str, dict]]:
     eras: dict[str, dict[str, dict]] = {}
     for name, content in sorted(things.items()):
         files = variants(OTHER_NAMES.get(name, name))
-        resource = content.get("resource", {})
+        resource = dict(content.get("resource", {}))
+        if name in ONCE_HAD:
+            resource.setdefault("amount", ONCE_HAD[name])
         if not files and resource.get("item") == "wood":
             woods = {kind: [file for tree in names for file in variants(tree)] for kind, names in WOODS.items()}
             eras.setdefault(FIRST_ERA, {})[name] = {**woods, "amount": resource["amount"]}

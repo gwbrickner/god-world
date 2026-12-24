@@ -6,16 +6,13 @@ extends RefCounted
 ## minutes to grow. People wade through a stream, so nobody is ever cut off, and raising the land
 ## over it fills it again. The numbers are `terraform` in the config.
 
-const Content := preload("res://content.gd")
 const Ground := preload("res://ground.gd")
 const Place := preload("res://place.gd")
 const Villager := preload("res://villager.gd")
+const WildPlanting := preload("res://wild_planting.gd")
 
 const FOREST := "forest_1"
 const GRAVE_RADIUS := 1.0
-
-## A way for people around a forest, in metres.
-const WAY_AROUND := 2.0
 
 ## A stream takes a way that's so many metres longer rather than one that's a metre uphill.
 const UPHILL := 20.0
@@ -252,42 +249,10 @@ func _room_around(spot: Vector2, world: RefCounted) -> float:
 
 ## A new forest to cut wood in, like the first one. Returns it, or null without room.
 func plant_forest(at: Vector2, world: RefCounted) -> Place:
-	var like := {}
-	for content in Content.load_all("places"):
-		if content["id"] == FOREST:
-			like = content.duplicate(true)
-	if like.is_empty() or not _has_room(at, like["radius"], world):
-		return null
-	if world.deaths.has_grave(at, like["radius"] + GRAVE_RADIUS):
-		return null
-	var number := 2
-	while "forest_%d" % number in world.entities:
-		number += 1
-	var share: float = _rules["forest_wood"] / float(like["resource"]["amount"])
-	like["label"] = "%s %d" % [like["label"], number]
-	like["x"] = at.x
-	like["z"] = at.y
-	like["resource"]["amount"] = float(_rules["forest_wood"])  # as it is after a load
-	like["resource"]["regrow_per_day"] *= share
-	var forest: Place = world.spawn("place", "forest_%d" % number)
-	forest.setup(like)
-	for villager: Villager in world.entities_of("villager"):
-		villager.make_way(world)
-	return forest
-
-
-static func _has_room(at: Vector2, radius: float, world: RefCounted) -> bool:
-	if at.length() + radius + WAY_AROUND > world.island_radius:
-		return false
-	if has_stream(at, radius, world):
-		return false
-	for gift: Dictionary in world.powers.gifts:  # nobody could reach it in there
-		if at.distance_to(Vector2(gift["x"], gift["z"])) < radius + WAY_AROUND:
-			return false
-	return world.entities_of("place").all(
-		func(place: Place) -> bool:
-			return at.distance_to(place.position) >= place.room() + radius + WAY_AROUND
-	)
+	var wood := world.entities.get(FOREST) as Place
+	if wood != null and not wood.wild.is_empty():  # trees instead of a place (#727)
+		return wood if WildPlanting.plant_wood(at, int(_rules["forest_wood"]), world) else null
+	return null
 
 
 func save_state() -> Dictionary:

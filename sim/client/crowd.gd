@@ -13,6 +13,7 @@ const Rhythm := preload("res://client/rhythm.gd")
 const ViewModel := preload("res://client/view_model.gd")
 const Solids := preload("res://client/solids.gd")
 const WayIn := preload("res://client/way_in.gd")
+const Wilds := preload("res://client/wilds.gd")
 const Workplaces := preload("res://client/workplaces.gd")
 
 const FAMILY_COLORS: Array[Color] = [
@@ -339,6 +340,12 @@ func _send_to_work(shapes: Dictionary, graves: Array) -> void:
 				pose.stand = _workplaces.stand_at(id, villager.to, place, shape, away)
 				if villager.doing == BUILD and is_made_of_clay(place):
 					pose.stand.doing = BY_HAND
+		else:
+			_workplaces.leave(id)
+			var thing := _model.wilds.at_work(villager.to, villager.doing)
+			if thing != null:
+				away += Wilds.thickness(thing)
+				pose.stand = Workplaces.beside(villager.to, thing.at, away)
 
 
 ## Mostly, like a row of jars. An older sim sends no `cost`.

@@ -8,7 +8,7 @@ const Ageing := preload("res://ageing.gd")
 const Levelling := preload("res://levelling.gd")
 const Place := preload("res://place.gd")
 
-const SIZE := 60
+const SIZE := 120
 const CELL := 2.0
 const COUNT := SIZE * SIZE
 
@@ -53,6 +53,10 @@ var wade := 1.0
 ## around one could bury part of another.
 var is_flat := false
 
+## The ground of a save from before the island was wider (#728), until make() has put it in the
+## middle of the new one: `heights`, `trodden`, `water` and `stream`, and how many cells a side.
+var _old := {}
+
 var _rules: Dictionary
 var _mud: Dictionary
 
@@ -75,6 +79,8 @@ func make(world: RefCounted) -> void:
 		if _count_high_near_middle() >= _rules["field_room"] * CELLS_PER_FIELD:
 			break
 	Levelling.flatten_buildings(world, self)
+	if not _old.is_empty():
+		_put_back_the_old()
 
 
 func _roll_hills(roll: int, world: RefCounted) -> void:
@@ -104,6 +110,27 @@ func _roll_hills(roll: int, world: RefCounted) -> void:
 	var middle := world.entities.get(WELL) as Place
 	if middle != null:  # last, so that it's one level around it
 		Levelling.around(middle.position, _rules["level_radius"], [], self)
+	version += 1
+
+
+## What they know stays as it is, cell by cell, up to the old beach. There it goes over into the new
+## land, and where the sea was is land now.
+func _put_back_the_old() -> void:
+	var side: int = _old["side"]
+	var shore := side * CELL / 2.0
+	for old_cell in side * side:
+		var spot := Vector2(old_cell % side + 0.5, old_cell / side + 0.5) * CELL
+		spot -= Vector2(shore, shore)
+		var cell := cell_of(spot)
+		var inland := shore - spot.length()
+		if cell < 0 or inland <= 0.0:
+			continue
+		var share := clampf(inland / _rules["beach"], 0.0, 1.0)
+		heights[cell] = roundi(lerpf(heights[cell], _old["heights"][old_cell], share))
+		trodden[cell] = _old["trodden"][old_cell]
+		is_water[cell] = _old["water"][old_cell]
+		is_stream[cell] = _old["stream"][old_cell]
+	_old = {}
 	version += 1
 
 
@@ -323,6 +350,14 @@ func load_state(saved: Dictionary) -> void:
 	is_water = Marshalls.base64_to_raw(saved["water"])
 	if "stream" in saved:  # new in #331
 		is_stream = Marshalls.base64_to_raw(saved["stream"])
-	is_stream.resize(COUNT)
+	is_stream.resize(heights.size())
+	if heights.size() < COUNT:
+		_old = {
+			"side": roundi(sqrt(heights.size())),
+			"heights": heights.duplicate(),
+			"trodden": trodden.duplicate(),
+			"water": is_water.duplicate(),
+			"stream": is_stream.duplicate(),
+		}
 	wet = saved.get("wet", 0.0)  # new in #345
 	version += 1

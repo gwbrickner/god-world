@@ -197,7 +197,8 @@ static func _in_a_day(item: String, world: RefCounted) -> int:
 
 
 static func _comes_back(place: Place) -> bool:
-	return place.has_some() or place.resource.get("regrow_per_day", 0.0) > 0.0
+	var grows_back: bool = place.resource.get("regrow_per_day", 0.0) > 0.0
+	return place.has_some() or grows_back or not place.wild.is_empty()
 
 
 ## For the first need that a building of theirs answers. With `before_others`, one for that

@@ -4,6 +4,9 @@ extends "res://entity.gd"
 const Entity := preload("res://entity.gd")
 const Trails := preload("res://trails.gd")
 
+## So far from the middle of a tree or a bush they stand, in metres.
+const AT_A_THING := 1.3
+
 var name := ""
 var family := ""
 var house := ""  # id of the place they live in
@@ -107,6 +110,10 @@ var considering := {}
 
 ## Item id -> how many they carry. Change it through stores.gd only.
 var carrying: Dictionary[String, int] = {}
+
+## The number of the tree, bush or pile they're at or on the way to (wilds.gd), or -1. Then `place`
+## is only the name for all of them, like "forest_1".
+var thing := -1
 
 ## How many of the baskets of food in their hands are of each source. See diet.gd.
 var food_from: Dictionary[String, int] = {}
@@ -332,9 +339,27 @@ func leave_talk(world: RefCounted) -> void:
 
 ## Sets off for a place. Returns false, and stays put, if there's no way there.
 func walk_to(place_id: String, world: RefCounted) -> bool:
+	var there := world.entities.get(place_id) as Entity
+	var is_wild: bool = there != null and there.kind == "place" and not there.wild.is_empty()
 	if place_id == (destination if is_walking() else place):
-		return true
+		if not is_wild or world.wilds.harvest.is_good(thing, there.wild, world):
+			return true
+	if is_wild:
+		return _walk_to_a_thing(there, world)
 	return _set_off(place_id, world.free_spot_at(place_id, position, self), world)
+
+
+## To the nearest tree, bush or whatever a name like "the forest" stands for (#727).
+func _walk_to_a_thing(named: Entity, world: RefCounted) -> bool:
+	settle(world)
+	var number: int = world.wilds.harvest.nearest(named.wild, position, self, world)
+	if number < 0:
+		return false
+	var spot: Vector2 = world.free_spot_beside(world.wilds.spot_of(number), AT_A_THING, self)
+	if not spot.is_finite() or not _set_off(named.id, spot, world):
+		return false
+	thing = number
+	return true
 
 
 ## Sets off to stand `distance` meters from someone who is standing still, or from a point that
@@ -461,6 +486,7 @@ func save_state() -> Dictionary:
 		"linger_until": linger_until,
 		"arrival_tick": arrival_tick,
 		"position_tick": _position_tick,
+		"thing": thing,
 	}
 
 
@@ -506,6 +532,7 @@ func load_state(state: Dictionary) -> void:
 	linger_until = int(state.get("linger_until", 0))  # new in #68
 	arrival_tick = int(state.get("arrival_tick", 0))  # new in #46
 	_position_tick = int(state.get("position_tick", 0))
+	thing = int(state.get("thing", -1))  # new in #727
 	order = state.get("order", {}).duplicate()  # new in #75
 	if not order.is_empty():
 		order["until_tick"] = int(order["until_tick"])
@@ -583,6 +610,7 @@ func _set_off(place_id: String, spot: Vector2, world: RefCounted) -> bool:
 	footing = world.ground.footing(position, path)
 	world.ground.tread(position, path)
 	place = ""
+	thing = -1
 	destination = place_id
 	_path = path
 	arrival_tick = 0

@@ -2,7 +2,7 @@
   "id": "fishing_spot",
   "label": "Fishing spot",
   "x": 0,
-  "z": 52,
+  "z": 112,
   "radius": 2,
   "provides": [],
   "resource": {

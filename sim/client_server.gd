@@ -74,6 +74,7 @@ class Client:
 	var techs_text := ""  # the techs body they have
 	var ground: RefCounted = null  # the ground as they have it
 	var ground_version := -1  # and the version that's from
+	var wilds_version := -1  # what they know of the wild things
 	var history := -1  # up to which entry they have it, or -1 before the first message
 	var history_from := 0  # and from which one, while older parts still have to follow
 	var happened := 0  # how many happenings there had been, last time
@@ -465,6 +466,7 @@ func _send_updates(client: Client, world: RefCounted) -> void:
 		client.graves = graves
 		send(client, "graves", Messages.graves(world))
 	_send_ground(client, world)
+	_send_wilds(client, world)
 	_send_chronicle(client, world)
 	var families := Messages.families(world)
 	var families_text := JSON.stringify(families)
@@ -500,6 +502,17 @@ func _send_ground(client: Client, world: RefCounted) -> void:
 	if not changed.is_empty():
 		world.ground.keep_for(client.ground, changed)
 		send(client, "ground", world.ground.describe_changes(changed))
+
+
+## All of it once, and after that what's different (#727).
+func _send_wilds(client: Client, world: RefCounted) -> void:
+	var known := client.wilds_version
+	if not world.wilds.is_made() or known == world.wilds.version:
+		return
+	client.wilds_version = world.wilds.version
+	var body: Dictionary = world.wilds.describe() if known < 0 else world.wilds.changes_since(known)
+	if not body.is_empty():
+		send(client, "wilds", body)
 
 
 ## Once everything they need, and after that what's new.

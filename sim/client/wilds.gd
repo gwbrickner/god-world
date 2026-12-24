@@ -1,0 +1,131 @@
+extends RefCounted
+## What grows and lies on the island by itself, as the sim tells it (#727): each thing has a number,
+## a kind, a spot, a size and what's left of it. All of them come once, and then what's different.
+
+const Woods := preload("res://client/look/woods.gd")
+
+## What the sim's kinds of trees look like, as Woods calls them. Which one it is goes by its number.
+const TREES := {
+	"oak": ["broad", "broad", "broad", "broad", "oak"],
+	"meadow_oak": ["oak", "broad"],
+	"birch": ["birch"],
+}
+## How old a tree of each size is, from 0 to 1, and by how much one differs from the next.
+const AGES := {"seedling": 0.05, "young": 0.25, "grown": 0.55, "tall": 0.95}
+const UNEVEN := 0.04
+const SEEDLING := "seedling"
+const CHOP := "chop"
+const GATHER := "gather"
+## Whoever works at one stands about 1.3 m away from it.
+const REACH := 2.4
+
+
+class Thing:
+	extends RefCounted
+	var number := 0  # never used again
+	var kind := ""
+	var label := ""
+	var at := Vector2.ZERO
+	var size := ""
+	var left := 0
+
+
+var things: Dictionary[int, Thing] = {}
+## Goes up when all of it is new.
+var whole := 0
+## What has changed since take_news(): numbers -> true, and [Thing, why, by] for what's gone.
+var changed := {}
+var gone: Array[Array] = []
+
+var _kinds: Array = []
+var _most := {}  # kind -> the most that one of them ever had
+
+
+## Another server, or the same one again.
+func clear() -> void:
+	things.clear()
+	_most.clear()
+	_kinds = []
+	take_news()
+	whole += 1
+
+
+## Whether the sim has any of this. An older one doesn't, and then the app has trees of its own.
+func is_there() -> bool:
+	return not _kinds.is_empty()
+
+
+func apply(body: Dictionary) -> void:
+	if "kinds" in body:
+		clear()
+		_kinds = body["kinds"]
+	for row: Array in body.get("things", []):
+		if int(row[1]) < _kinds.size():
+			_put(row, _kinds[int(row[1])])
+	for one: Dictionary in body.get("gone", []):
+		var number := int(one["number"])
+		if number in things:
+			gone.append([things[number], one["why"], one.get("by", "")])
+			things.erase(number)
+			changed.erase(number)
+
+
+func _put(row: Array, kind: Dictionary) -> void:
+	var number := int(row[0])
+	var thing: Thing = things.get_or_add(number, Thing.new())
+	thing.number = number
+	thing.kind = kind["id"]
+	thing.label = kind["label"]
+	thing.at = Vector2(row[2], row[3])
+	thing.size = kind["sizes"][mini(int(row[4]), kind["sizes"].size() - 1)]
+	thing.left = int(row[5])
+	_most[thing.kind] = maxi(_most.get(thing.kind, 1), thing.left)
+	changed[number] = true
+
+
+## Whoever draws it has seen it.
+func take_news() -> void:
+	changed = {}
+	gone = []
+
+
+## How much of it is left, from 0 to 1. The sim only says how many units, and it says so for
+## many of a kind, so the fullest one is a full one.
+func share_left(thing: Thing) -> float:
+	return clampf(thing.left / float(_most.get(thing.kind, 1)), 0.0, 1.0)
+
+
+## What somebody works at who's there, or null: chopping it's a tree, and gathering anything else.
+func at_work(from: Vector2, doing: String) -> Thing:
+	var best: Thing = null
+	var nearest := REACH
+	for thing: Thing in things.values() if doing in [CHOP, GATHER] else []:
+		var distance := thing.at.distance_to(from)
+		if distance < nearest and is_tree(thing) == (doing == CHOP) and thing.size != SEEDLING:
+			best = thing
+			nearest = distance
+	return best
+
+
+static func is_tree(thing: Thing) -> bool:
+	return thing.kind in TREES
+
+
+## A number from 0 to 1 that's always the same for the same thing.
+static func luck_of(thing: Thing, what := "") -> float:
+	return absi(hash("%s %d" % [what, thing.number])) % 1000 / 1000.0
+
+
+## The model for a tree, and at what size.
+static func look_of_tree(thing: Thing) -> Array:
+	var kinds: Array = TREES[thing.kind]
+	var age: float = AGES.get(thing.size, 1.0) + (luck_of(thing, "age") * 2.0 - 1.0) * UNEVEN
+	return Woods.look(kinds[int(luck_of(thing, "kind") * kinds.size())], age)
+
+
+## From the middle of a trunk to its bark, in metres. 0 for what one can step over.
+static func thickness(thing: Thing) -> float:
+	if not is_tree(thing) or thing.size == SEEDLING:
+		return 0.0
+	var look := look_of_tree(thing)
+	return Woods.CUTS[look[0]][1] * look[1]

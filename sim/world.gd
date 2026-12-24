@@ -122,6 +122,8 @@ const Villager := preload("res://villager.gd")
 const Water := preload("res://water.gd")
 const Wealth := preload("res://wealth.gd")
 const Weather := preload("res://weather.gd")
+const WiderIsland := preload("res://wider_island.gd")
+const Wilds := preload("res://wilds.gd")
 
 ## Two villagers never choose to stand closer together than this, in meters.
 const PERSONAL_SPACE := 0.5
@@ -160,6 +162,7 @@ var rebuilding: Rebuilding
 var ruins: Ruins
 var self_build: SelfBuild
 var carts := Carts.new()
+var wilds: Wilds
 var techs: Techs
 var eras := Eras.new()
 var overuse: Overuse
@@ -258,6 +261,7 @@ func _init(config: Dictionary) -> void:
 	ruins = Ruins.new(config)
 	self_build = SelfBuild.new(config)
 	techs = Techs.new(config)
+	wilds = Wilds.new(config)
 	overuse = Overuse.new(config)
 	rats = Rats.new(config)
 	evenings = Evenings.new(config)
@@ -340,6 +344,7 @@ func step() -> void:
 	stores.step(self)
 	rats.step(self)
 	farming.step(self)
+	wilds.step(self)
 	BareFields.step(self)
 	animals.step(self)
 	pets.step(self)
@@ -412,7 +417,7 @@ func spawn(kind: String, id: String) -> Entity:
 	_lists.clear()
 	if entity is Place:
 		entity.look = Place.look_from("%s %s" % [world_id, id])
-		_new_places.append(entity)
+		_new_places.append(entity)  # its content comes later, see _paths()
 	return entity
 
 
@@ -441,7 +446,23 @@ func entities_of(kind: String) -> Array[Entity]:
 
 ## Points around a place where a villager can stand.
 func spots_at(place_id: String) -> PackedVector2Array:
-	return _paths().spots_at(place_id)
+	var place := entities.get(place_id) as Place
+	if place == null or place.wild.is_empty():
+		return _paths().spots_at(place_id)
+	var spots := PackedVector2Array()  # around the nearest to the well
+	for i in SPOTS_BESIDE:
+		var spot := (
+			place.position + Vector2.from_angle(TAU * i / SPOTS_BESIDE) * Villager.AT_A_THING
+		)
+		if _paths().can_stand_on(spot):
+			spots.append(spot)
+	return spots
+
+
+## After places became names for wild things: nobody walks around them any more.
+func forget_paths() -> void:
+	_path_finder = null
+	_new_places.assign(entities_of("place"))
 
 
 ## The spot at a place closest to `near` that nobody else stands on or is
@@ -498,7 +519,9 @@ func has_path(from: Vector2, to: Vector2) -> bool:
 
 ## Replaces this world's state with a loaded save (see SaveStore.read()).
 ## Returns an error message, and changes nothing, if the save can't be used.
-func restore(saved: Dictionary) -> String:
+func restore(save: Dictionary) -> String:
+	var is_wider := WiderIsland.is_for(save)  # new in #728
+	var saved := WiderIsland.convert(save, island_radius) if is_wider else save
 	var saved_tick: int = saved["tick"]
 	if saved_tick < _tick:
 		return "the save is at tick %d, behind this world's tick %d" % [saved_tick, _tick]
@@ -580,6 +603,11 @@ func restore(saved: Dictionary) -> String:
 	for family: String in saved.get("family_numbers", {}):  # new in #533
 		family_numbers[family] = int(saved["family_numbers"][family])
 	Families.number_all(self)
+	if is_wider:
+		WiderIsland.settle(save, self)
+	wilds.load_state(saved.get("wilds", {}))  # new in #727
+	if not wilds.is_made():
+		wilds.make(self)
 	return ""
 
 
@@ -617,6 +645,8 @@ func _paths() -> PathFinder:
 	if _path_finder == null:
 		_path_finder = PathFinder.new(island_radius, [])
 	for place in _new_places:
+		if not place.wild.is_empty():
+			continue  # only a name for things that grow anywhere (#727)
 		_path_finder.add_place(place)
 	_new_places.clear()
 	return _path_finder

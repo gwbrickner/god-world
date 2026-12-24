@@ -163,11 +163,25 @@ static func begin(id: String, site: Vector2, world: RefCounted) -> Place:
 			}
 		)
 	)
+	_clear_the_plot(place, world)
 	Levelling.level(place, world)
 	world.terraform.keep_flat(site, place.radius)
 	for villager: Villager in world.entities_of("villager"):
 		villager.make_way(world)
 	return place
+
+
+## Whatever grows there goes. Its wood is for the site, and the rest for the stores.
+static func _clear_the_plot(site: Place, world: RefCounted) -> void:
+	var had: Dictionary = world.wilds.clear(site.position, site.radius + 1.0)
+	for item: String in had:
+		var wanted := mini(missing(site).get(item, 0), had[item])
+		if wanted > 0:
+			site.project["delivered"][item] = site.project["delivered"].get(item, 0) + wanted
+		for counts: Dictionary in [world.stores.made, world.stores.used]:  # nobody carried it
+			counts[item] = counts.get(item, 0) + had[item]
+		if had[item] > wanted:
+			world.stores.give_back(site, {item: had[item] - wanted}, world)
 
 
 ## Gives up on a site. What was brought there goes back to the nearest store, and everyone who
@@ -511,7 +525,8 @@ static func _fits(site: Vector2, radius: float, world: RefCounted) -> bool:
 		return false
 	return world.entities_of("place").all(
 		func(place: Place) -> bool:
-			return site.distance_to(place.position) >= place.room() + radius + GAP
+			var far := site.distance_to(place.position)
+			return not place.wild.is_empty() or far >= place.room() + radius + GAP
 	)
 
 

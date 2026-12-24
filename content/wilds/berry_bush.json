@@ -1,0 +1,27 @@
+{
+  "id": "berry_bush",
+  "label": "berry bush",
+  "plural": "berry bushes",
+  "item": "food",
+  "minutes_per_unit": 20,
+  "sizes": [
+    {
+      "id": "bush",
+      "units": 5
+    }
+  ],
+  "food_source": "berries",
+  "grows": {
+    "near": [
+      "trees",
+      "open"
+    ],
+    "seasons": [
+      2,
+      3
+    ]
+  },
+  "per_hectare": 12,
+  "again_days": 20,
+  "stays": true
+}

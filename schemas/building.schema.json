@@ -170,6 +170,12 @@
           "minimum": 1,
           "maximum": 5,
           "description": "#709: a cart belongs to it. One villager at a time takes it for goods that go far, and carries this many times as much."
+        },
+        "gather_factor": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 10,
+          "description": "#727: people who gather at the deposit under it are this many times as fast"
         }
       }
     },
@@ -194,6 +200,14 @@
         "maxLength": 30
       },
       "description": "#710 (decision 0066): words that tell that a scholar's idea is about this building, like \"rack\" for the drying rack. As in tech.schema.json: beginnings of words count."
+    },
+    "on_node": {
+      "enum": [
+        "stone",
+        "ore",
+        "clay"
+      ],
+      "description": "#727: it stands on a big deposit of this kind, and nowhere else. One for each deposit."
     }
   }
 }

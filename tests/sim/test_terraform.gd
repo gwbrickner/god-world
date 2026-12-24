@@ -101,7 +101,7 @@ func test_nothing_moves_under_a_place_a_grave_or_a_person() -> void:
 	assert_false(
 		_use("raise_land", {"x": 0.0, "z": 0.0})["done"] and before == _world.ground.heights
 	)
-	assert_eq(_use("raise_land", {"x": 58.0, "z": 58.0})["text"], "That's the sea.")
+	assert_eq(_use("raise_land", {"x": 118.0, "z": 118.0})["text"], "That's the sea.")
 
 
 func test_a_field_on_raised_land_stays_dry() -> void:
@@ -112,20 +112,18 @@ func test_a_field_on_raised_land_stays_dry() -> void:
 	assert_false(Ground.cell_of(Vector2(6, -40)) in _world.ground.low_cells(100, _world))
 
 
-func test_a_forest_is_a_place_to_cut_wood_and_everybody_gets_there() -> void:
+func test_his_forest_is_trees_that_people_can_fell() -> void:
+	var forest: Place = _world.entities["forest_1"]
+	var before := forest.left
 	assert_true(_use("plant_forest")["done"])
-	var forest: Place = _world.entities["forest_2"]
-	assert_eq(
-		[forest.label, forest.left, int(forest.resource["amount"])], ["The forest 2", 200.0, 200]
-	)
-	assert_eq(forest.resource["regrow_per_day"], 10.0)
-	var saved := JSON.stringify(forest.save_state(), "", true, true)
-	var copy := Place.new()
-	copy.load_state(JSON.parse_string(saved))
-	assert_eq(JSON.stringify(copy.save_state(), "", true, true), saved, "the same after a load")
-	for spot in _world.spots_at("forest_2"):
+	assert_gte(forest.left, before + 100.0, "about 200 logs, as far as there's room")
+	assert_lte(forest.left, before + 220.0)
+	assert_does_not_have(_world.entities, "forest_2")
+	var near: Array[int] = _world.wilds.within(Vector2(FREE["x"], FREE["z"]), 15.0)
+	assert_gt(near.size(), 10)
+	for number in near:
+		var spot: Vector2 = _world.wilds.spot_of(number)
 		assert_false(_world.find_path(_world.spots_at("well")[0], spot).is_empty())
-	assert_string_contains(_use("plant_forest")["text"], "no room")
 	assert_gt(_world.favor.help, 0.0, "it's a gift")
 	_use("raise_land", {"x": -20.0, "z": -40.0})
 	assert_almost_eq(_world.favor.help, 1.0, 0.01, "and a hill isn't")
@@ -166,8 +164,16 @@ func test_a_hill_stops_growing_under_a_new_building() -> void:
 	assert_eq(_world.terraform.save_state()["growing"], [])
 
 
+func test_no_forest_where_everybody_walks() -> void:
+	_world.ground.trodden.fill(200)
+	var trees: int = _world.wilds.things.size()
+	assert_string_contains(_use("plant_forest")["text"], "no room")
+	assert_eq(_world.wilds.things.size(), trees, "and not half of one")
+
+
 func test_no_forest_grows_over_a_gift() -> void:
 	_world.powers.gifts.append({"id": "gift_1", "x": 8.0, "z": -40.0, "item": "wood", "count": 5})
-	assert_false(_use("plant_forest")["done"])
-	_world.powers.gifts.clear()
+	_world.wilds.clear(Vector2(8, -40), 10.0)
 	assert_true(_use("plant_forest")["done"])
+	assert_eq(_world.wilds.within(Vector2(8, -40), 2.0), [] as Array[int])
+	assert_gt(_world.wilds.within(Vector2(8, -40), 10.0).size(), 0, "only around it")

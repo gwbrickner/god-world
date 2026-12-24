@@ -20,6 +20,7 @@ var _is_answered := false
 
 
 func _initialize() -> void:
+	_peer.inbound_buffer_size = 1 << 20  # as the app
 	_peer.connect_to_url("ws://127.0.0.1:%s/v1/client" % OS.get_cmdline_user_args()[0])
 
 

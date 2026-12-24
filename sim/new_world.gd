@@ -3,9 +3,11 @@ extends RefCounted
 ## that already has them gets the places that content/ has gained since.
 
 const Content := preload("res://content.gd")
+const Entity := preload("res://entity.gd")
 const Families := preload("res://families.gd")
 const Looks := preload("res://looks.gd")
 const Gathering := preload("res://gathering.gd")
+const OldForests := preload("res://old_forests.gd")
 const Relationships := preload("res://relationships.gd")
 const Routine := preload("res://routine.gd")
 const Shelter := preload("res://shelter.gd")
@@ -43,6 +45,7 @@ static func populate(
 
 	Shelter.begin(about, world)
 	world.ground.make(world)
+	world.wilds.make(world)
 	world.stores.add_starting_stock(world)
 	var starting_needs := {}
 	for data in Content.load_all("needs", content_dir):
@@ -122,10 +125,15 @@ static func add_new_places(world: World, content_dir := Content.default_dir()) -
 			added.append(id)
 		elif world.entities[id].kind != "place":
 			return "the new place %s has the same id as a %s" % [id, world.entities[id].kind]
+		elif "wild" in data and world.entities[id].wild.is_empty():
+			world.entities[id].become_wild(data)  # new in #727
+			world.forget_paths()
 		elif "job" in data.get("resource", {}) and Gathering.is_spot(world.entities[id]):
 			world.entities[id].resource["job"] = data["resource"]["job"]  # new in #303
 		if "food_source" in data.get("resource", {}) and Gathering.is_spot(world.entities[id]):
 			world.entities[id].resource["food_source"] = data["resource"]["food_source"]  # and #317
+	OldForests.become_trees(world)
+	world.wilds.harvest.recount(world)
 	if added.is_empty():
 		world.stores.add_starting_stock(world)
 		return ""
@@ -141,7 +149,9 @@ static func add_new_places(world: World, content_dir := Content.default_dir()) -
 
 
 static func _check_places(world: World) -> String:
-	var places := world.entities_of("place")
+	var places := world.entities_of("place").filter(
+		func(place: Entity) -> bool: return place.wild.is_empty()
+	)
 	for place in places:
 		if place.position.length() + place.radius > world.island_radius:
 			return "place %s reaches past the shore" % place.id

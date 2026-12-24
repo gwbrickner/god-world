@@ -209,7 +209,7 @@ func _process(delta: float) -> void:
 		_follow_land()
 	if _drawn_worn_version != _model.worn.version or has_new_places:
 		_mark_ground()
-	var graves := _graves_with_a_stone()
+	var graves := People.graves_with_a_stone(_model)
 	if _drawn_graves != graves:
 		_drawn_graves = graves
 		_draw_graves()
@@ -223,6 +223,7 @@ func _process(delta: float) -> void:
 	viewpoint.arrive()
 	_camera.stay_inside()
 	_plants.follow(_camera)
+	_plants.go_wild(_model, _camera, bodies, place_shapes)
 	fit_shadows(_daylight.sun(), _camera.position.y)
 	_old_well.go(_model, place_shapes, _library)
 	_big_days.sea_is_down = _alive.tide.drop()
@@ -518,6 +519,8 @@ func show_names(mouse: Vector2) -> void:
 		for id: String in shapes:
 			shapes[id].get_child(0).visible = id == place
 	_read_the_well(place, mouse)
+	var is_wild := is_free and place.is_empty() and not is_being_photographed
+	_plants.wild_things.point_at(mouse if is_wild else Vector2.INF, _camera)
 	show_grave_text(grave)
 	for id in bodies:
 		bodies[id].get_child(0).visible = id == villager
@@ -579,12 +582,6 @@ func _can_be_seen(id: String) -> bool:
 func show_grave_text(pointed_at: String) -> void:
 	for id in grave_shapes:
 		grave_shapes[id].get_child(0).visible = id == pointed_at
-
-
-## While a funeral lasts there are only flowers and candles, and the stone stands afterwards.
-func _graves_with_a_stone() -> Array:
-	var buried: String = _model.funeral.get("villager_id", "")
-	return _model.graves.filter(func(grave: Dictionary) -> bool: return grave["id"] != buried)
 
 
 func _draw_graves() -> void:
