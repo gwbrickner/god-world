@@ -22,6 +22,7 @@ const FAR := 40.0
 ## The kind of need for each rank, as techs name them in `learned_by.needs`.
 ## The last two make the grain go further (#708), and bring in more at once from far away (#709).
 const KINDS := ["food", "houses", "spoiling", "far_store", "tools", "food", "far_store"]
+const STORES := 3
 const MILLS := 5
 const CARTS := 6
 
@@ -85,6 +86,9 @@ static func find(offered: Array, world: RefCounted) -> Array:
 	)
 	by_rank[2].sort_custom(keeps_better)
 	by_rank[2] = by_rank[2].slice(0, 1)
+	# A second store answers the same trouble as a cart, so it waits until they have one.
+	if by_rank[CARTS].any(func(need: Dictionary) -> bool: return not need["line"].is_empty()):
+		by_rank[STORES].clear()
 	var found := []
 	var can_wait := LATER if _has_people_in_the_wreck(world) else []
 	var order := [0, 1, 2, MILLS, CARTS, 3, 4]
