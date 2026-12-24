@@ -75,6 +75,18 @@ func test_from_bush_to_bush() -> void:
 	assert_gt(seen.size(), 0)
 
 
+func test_what_they_have_is_brought_in_when_the_last_bush_is_empty() -> void:
+	var tom := _villager("tom")
+	var spot: Place = _world.entities["mushroom_glade"]
+	assert_true(tom._walk_to_a_thing(spot, _world))
+	assert_true(_step_until(func() -> bool: return not tom.is_walking(), 60))
+	_world.stores.make(tom, "food", 2, "mushrooms")
+	_wilds.remove(tom.thing, Wilds.PICKED)
+	var task := {"id": "gather", "target": spot.id, "until_tick": 0}
+	assert_true(Gathering.step(tom, task, true, false, _world))
+	assert_eq(tom.destination, "food_store", "and not to the fire with it in his hands")
+
+
 func test_two_at_a_tree_and_the_third_takes_another() -> void:
 	var all: Array = _world.entities_of("villager").slice(0, 3)
 	for villager: Villager in all:
