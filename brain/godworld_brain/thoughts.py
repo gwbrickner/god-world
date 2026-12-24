@@ -486,6 +486,7 @@ def _idea_prompt(request: dict, memories: Mapping[str, list[str]]) -> str:
         steps = "\n".join(f"- {step['id']}: {step['label']}" for step in about.get("builds_on", []))
         own = {"known": "\n".join(known), "asked": _asked_section(about["known"]), "steps": steps or "Anything"}
         own["aim"] = SOLVES if about["problems"] else MAKES_NICER
+        own["examples"] = _examples_section(about.get("examples", []))  # none from an older sim
     return (LEARN_TEMPLATE if "learn" in about else IDEA_TEMPLATE).substitute(
         **era(request),
         name=villager["name"],
@@ -499,6 +500,18 @@ def _idea_prompt(request: dict, memories: Mapping[str, list[str]]) -> str:
         or ("Nothing in particular" if "learn" in about else NICER),
         people=_memory_section(villager["name"], memories.get(villager["id"], [])),
         **own,
+    )
+
+
+def _examples_section(examples: list[dict]) -> str:
+    """From the book of ideas (#733), so that it knows what a good idea is like."""
+    if not examples:
+        return ""
+    lines = "\n".join(f'- {one["title"]}: "{one["reason"]}"' for one in examples)
+    return (
+        "\n## Good ideas for a village like this\n\n"
+        "Take one of them, change it, or have one of your own that's as small and as useful:\n\n"
+        f"{lines}\n"
     )
 
 

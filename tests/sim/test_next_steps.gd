@@ -142,17 +142,23 @@ func test_every_building_has_words() -> void:
 		assert_gt(kind.get("words", []).size(), 0, kind["id"])
 
 
+func _lines(is_learning: bool) -> Array:
+	return _ideas._problems(_villager("mira"), is_learning, _world).map(
+		func(one: Dictionary) -> String: return one["line"]
+	)
+
+
 func _asked_about(count: int) -> Array:
 	var problems := []
 	for i in count:
 		_world._tick += 60
-		problems.append(_ideas._problems(_villager("mira"), false, _world))
+		problems.append(_lines(false))
 	return problems
 
 
 func test_an_idea_is_about_one_problem_or_about_something_nice() -> void:
 	_stock("wood", 156)
-	var all: Array = _ideas._problems(_villager("mira"), true, _world)
+	var all := _lines(true)
 	assert_gt(all.size(), 2, "who thinks about learning sees them all")
 	var problems := _asked_about(60)
 	assert_true(problems.all(func(some: Array) -> bool: return some.size() <= 1))
@@ -165,7 +171,7 @@ func test_an_idea_is_about_one_problem_or_about_something_nice() -> void:
 func test_what_is_cared_for_already_is_no_problem() -> void:
 	_stock("wood", 156)
 	var lines := func() -> String:
-		return "\n".join(_ideas._problems(_villager("mira"), true, _world))
+		return "\n".join(_lines(true))
 	assert_string_contains(lines.call(), "a long walk")
 	_post_idea("mira", "A covered cart path")
 	_world.requests.answer("request-1", "build_it", _world)
