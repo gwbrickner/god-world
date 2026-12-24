@@ -45,19 +45,22 @@ The square around the well has benches, barrels, crates, flowers and a washing l
 | --- | --- |
 | flowers at the front corners | spring and summer, the same kind for a family wherever it lives |
 | woodpile, chopping block | a woodcutter or builder lives here, or it's autumn or winter |
-| a basket of fish, a barrel | a fisher. Not yet: a net and a row of drying fish |
-| a basket of the harvest, straw | a farmer |
+| a net, a row of drying fish | a fisher |
+| sacks, a hoe and a fork, a basket of the harvest | a farmer |
 | baskets with what the season has | a gatherer |
-| yarrow and fern, a basket | a healer. Not yet: herbs hung to dry |
+| yarrow and fern, a basket, herbs hung to dry | a healer |
+| books on a table | a scholar |
+| loaves and flour | a baker |
+| a cloth in the family's colour beside the door | every family |
 | stone blocks | a stonecutter |
 | a rack of tools | a toolmaker |
 | two candles beside the door | somebody who lives here mourns |
-| washing line | two or more people. Empty in rain and snow. Not yet: as many pieces as people |
+| washing line | two or more people. As many pieces as people, and none in rain and snow |
 | barrel, crates | always possible |
 | bench | an old person lives here. Always possible for others |
 | flower box | spring to autumn. Empty in winter |
 | vegetable patch | about half of all houses. Bigger and with a fence for a family with a child |
-| toys: a ball, a wooden horse | a child from 1 to 12. Not yet |
+| toys: a ball, a wooden horse | a child from 1 to 12 |
 | an heirloom on the bench or wall | once #348 exists |
 
 A new house gets one more of these each day. A house nobody lives in has none of it, with weeds at the door. That tells a story without a word.

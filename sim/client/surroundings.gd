@@ -5,9 +5,11 @@ extends Node3D
 
 const Calendar := preload("res://calendar.gd")
 const Forest := preload("res://client/forest.gd")
+const Looks := preload("res://client/looks.gd")
 const ModelLibrary := preload("res://client/model_library.gd")
 const PlacedModel := preload("res://client/placed_model.gd")
 const Shipwreck := preload("res://client/shipwreck.gd")
+const Stocks := preload("res://client/stocks.gd")
 const Square := preload("res://client/square.gd")
 const ViewModel := preload("res://client/view_model.gd")
 const Yard := preload("res://client/yard.gd")
@@ -18,6 +20,8 @@ const WALLS := "walls"
 const WELL_WIDE := 0.98
 const HARD := {"barrel": 0.37, "crate": 0.38, "crate_02": 0.5, "bench": 0.36}
 const SEAT_ASIDE := 0.4
+const FILLS := {"drying_fish": ["food"], "barrel": ["food"], "bread_basket": ["bread"]}
+const MANY := 9  # more pieces than any line has
 const WET: Array[String] = ["rain", "storm", "snow"]
 ## A yard keeps so far from paths and other houses, and from the shore, in metres.
 const YARD_ROOM := 0.3
@@ -69,15 +73,32 @@ func _days() -> Dictionary:
 	return found
 
 
-## With each snapshot.
-func show_weather() -> void:
+## With each snapshot: the washing, and the cloth in the family's colour.
+func show_washing() -> void:
 	var is_dry: bool = _model.weather.get("kind", "") not in WET
 	for group: Node3D in square.get_children() if square != null else []:
-		Yard.hang_washing(group, is_dry)  # there's a line on the square too
-	for shape: Node3D in _shapes.values():
-		var yard := shape.get_node_or_null(Yard.YARD)
-		if yard != null:
-			Yard.hang_washing(yard, is_dry)
+		Yard.hang_washing(group, MANY if is_dry else 0)  # there's a line on the square too
+	for id in _shapes:
+		var yard := _shapes[id].get_node_or_null(Yard.YARD)
+		var residents: Array = _model.homes.get(id, {}).get("residents", [])
+		if yard == null or residents.is_empty():
+			continue
+		Yard.hang_washing(yard, residents.size() if is_dry else 0)
+		var colour := Looks.colour_of(Yard.family_of(residents, _model), _model)
+		_show_goods(yard)
+		Yard.colour_cloth(yard, _library.materials().palette.order.find(colour))
+
+
+## The row of fish and the bread basket fill up like a rack (stocks.gd): by what the stores have.
+func _show_goods(yard: Node) -> void:
+	for thing: Node3D in yard.get_children():
+		var kind: String = thing.get_meta("kind", "")
+		if kind not in FILLS:
+			continue
+		var share := Stocks.share_of(FILLS[kind], Stocks.all_of(_model.stores), _model)
+		var count := Stocks.pieces(share, Yard.pieces_of(thing), thing.get_meta("pieces", 0))
+		thing.set_meta("pieces", count)
+		Yard.show_pieces(thing, count)
 
 
 ## The square around the well. `built` is everything there but paths: the whole square is trodden,
@@ -188,4 +209,5 @@ func set_out_yards(busy: Array[Rect2], walls: Array, wanted: Dictionary) -> Arra
 					_shapes[id], id, wanted[id], _library.model_set(), is_free, _spots_at(id)
 				)
 			)
+	show_washing()  # a new yard has all of it
 	return yards
