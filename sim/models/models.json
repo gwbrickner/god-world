@@ -752,6 +752,45 @@
         "well_marks"
       ]
     },
+    "wild_berries": {
+      "files": [
+        "wild_berries",
+        "wild_berries_02"
+      ]
+    },
+    "wild_clay": {
+      "files": [
+        "wild_clay"
+      ]
+    },
+    "wild_herbs": {
+      "files": [
+        "wild_herbs",
+        "wild_herbs_02"
+      ]
+    },
+    "wild_mushrooms": {
+      "files": [
+        "wild_mushrooms",
+        "wild_mushrooms_02"
+      ]
+    },
+    "wild_nut_tree": {
+      "files": [
+        "wild_nut_tree"
+      ]
+    },
+    "wild_ore": {
+      "files": [
+        "wild_ore"
+      ]
+    },
+    "wild_stones": {
+      "files": [
+        "wild_stones",
+        "wild_stones_02"
+      ]
+    },
     "wood": {
       "files": [
         "wood"

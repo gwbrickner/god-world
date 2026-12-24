@@ -198,6 +198,19 @@ TornRoof.show(torn, is_tiled, true)                    # with the cloth over it
 - Leave it open for some hours, or until somebody is home, and then show the cloth until it's mended.
 - `broken_tool.glb` is an axe with a snapped handle, 80 cm wide, to lie on the ground.
 
+## Things that grow or lie about by themselves
+
+One of each: `wild_berries` (red, and `_02` blue), `wild_mushrooms` (brown, and `_02` yellow),
+`wild_nut_tree`, `wild_herbs` (blue flowers, and `_02` white), `wild_stones` (two heaps), `wild_clay`
+and `wild_ore`. What people take is in the parts `goods_1`, `goods_2` and so on, four or five of
+them. With a share of it left, show the first `ceili(share * count)`. `body` is always there.
+
+- **Bushes, the nut tree and herbs stay** when they're picked, and are full again next season. In
+  winter, and before anything is ripe, show only `body`.
+- **Mushrooms, stones, clay and ore go away** with the last piece. Stones and ore leave bare ground,
+  which can stay a day or two.
+- Turn each one another way, and make it 0.85 to 1.15 as big.
+
 ## Let a tree grow, and fell it
 
 `woods.gd` knows four kinds: `broad`, `oak`, `birch` and `pine`. For an age from 0 to 1 it gives the

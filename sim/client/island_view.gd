@@ -240,7 +240,7 @@ func _process(delta: float) -> void:
 	_tell_solids()
 	_mill.go(delta, _model, _crowd, place_shapes)
 	_crowd.draw(delta, _camera, place_shapes.merged(project_shapes), _model.graves)
-	_cart.go(_model, place_shapes, bodies, _library)
+	_cart.go(delta, _model, place_shapes, bodies, _library)
 	_stocks.go(_model, place_shapes, _library, _crowd.awaits)
 	_alive.puddles = _daylight.puddles
 	var people := _crowd.seen_at()

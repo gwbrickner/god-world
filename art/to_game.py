@@ -133,6 +133,8 @@ OTHERS += ["door_garland", "fresh_grave", "well_marks"]
 OTHERS += ["tree", "old_oak", "tall_tree", "young_tree", "seedling", "stump", "birch_stump", "felled"]
 # What his anger leaves behind (torn_roof.gd).
 OTHERS += ["torn_roof", "broken_tool"]
+# What grows or lies about by itself, one of each.
+OTHERS += ["wild_berries", "wild_mushrooms", "wild_nut_tree", "wild_herbs", "wild_stones", "wild_clay", "wild_ore"]
 # Around a building that nobody has worked on yet (site_marks.gd).
 OTHERS += ["site_marks"]
 # What stands around a house.
