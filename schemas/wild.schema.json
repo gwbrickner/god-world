@@ -11,9 +11,7 @@
     "plural",
     "item",
     "minutes_per_unit",
-    "sizes",
-    "grows",
-    "per_hectare"
+    "sizes"
   ],
   "properties": {
     "id": {
@@ -40,7 +38,7 @@
     "item": {
       "type": "string",
       "pattern": "^[a-z][a-z0-9_]*$",
-      "description": "what it gives, from content/items/"
+      "description": "what it gives, from content/items/. Something that gives nothing, like a stump, names what it's from and has 0 units"
     },
     "food_source": {
       "enum": [
@@ -104,7 +102,7 @@
         "near": {
           "type": "array",
           "minItems": 1,
-          "maxItems": 5,
+          "maxItems": 6,
           "uniqueItems": true,
           "items": {
             "enum": [
@@ -112,10 +110,11 @@
               "open",
               "water",
               "shore",
-              "hills"
+              "hills",
+              "forest"
             ]
           },
-          "description": "at one of these"
+          "description": "at one of these. `forest` is the one big wood that each world has, somewhere on one side"
         },
         "seasons": {
           "type": "array",
@@ -150,28 +149,33 @@
       "exclusiveMinimum": 0,
       "description": "about how long until another one comes up somewhere for one that's gone. Left out: it doesn't come back"
     },
-    "stays_after": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "look",
-        "days"
-      ],
-      "properties": {
-        "look": {
-          "type": "string",
-          "pattern": "^[a-z][a-z0-9_]*$"
-        },
-        "days": {
-          "type": "integer",
-          "minimum": 1
-        }
-      },
-      "description": "what's left where it stood, like a stump for a year"
-    },
     "model": {
       "type": "string",
       "pattern": "^res://"
+    },
+    "leaves": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 3,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_]*$"
+      },
+      "description": "kinds that come up on its spot when it's felled, like `logs` with the units it had, and `stump`. They have no `grows` and no `per_hectare`."
+    },
+    "gone_after_days": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "it withers after so many days, like a stump after a year. Left out: it stays"
     }
+  },
+  "dependentRequired": {
+    "per_hectare": [
+      "grows"
+    ],
+    "grows": [
+      "per_hectare"
+    ]
   }
 }
