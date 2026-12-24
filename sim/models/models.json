@@ -73,6 +73,11 @@
         "bread_basket"
       ]
     },
+    "broken_tool": {
+      "files": [
+        "broken_tool"
+      ]
+    },
     "building_site": {
       "files": [
         "building_site"
@@ -695,6 +700,15 @@
       "states": [
         "carried",
         "stack"
+      ]
+    },
+    "torn_roof": {
+      "files": [
+        "torn_roof"
+      ],
+      "states": [
+        "straw",
+        "tiles"
       ]
     },
     "toys": {
