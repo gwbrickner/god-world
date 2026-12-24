@@ -10,6 +10,7 @@ const Names := preload("res://client/names.gd")
 const Person := preload("res://client/person.gd")
 const Trail := preload("res://client/trail.gd")
 const ViewModel := preload("res://client/view_model.gd")
+const Solids := preload("res://client/solids.gd")
 const WayIn := preload("res://client/way_in.gd")
 const Workplaces := preload("res://client/workplaces.gd")
 
@@ -46,6 +47,7 @@ const TALK := "talk"
 const SLEEP := "sleep"
 const SIT := "sit"
 const BUILD := "build"
+const ALONG := 0.2  # in metres, more than anything goes in a frame
 const CLAY := "clay"
 const BY_HAND := "tend"  # without a tool, for what a hammer would break
 const FENCE := "fence"  # what they build of a field with a hammer
@@ -96,9 +98,11 @@ class Pose:
 	var looks_for := 0.0
 	var tried := ""  # the gesture for two that's been dealt with
 	var is_still_for := STOPS_AFTER
+	var held_up_for := 0.0  # by something solid, in seconds
 
 
 var way: String = JSON.parse_string(FileAccess.get_file_as_string(WALKING))["way"]
+var solids := Solids.new()
 var sea_is_down := 0.0  # at low tide, in metres
 
 ## What's drawn, by villager id. The first child is always the label.
@@ -110,6 +114,7 @@ var _workplaces := Workplaces.new()
 ## Their places on a big day, by villager id: at the shore, on a bench, under the arch.
 var _big_day: Dictionary[String, Workplaces.Stand] = {}
 var _on_bench: Dictionary[String, Workplaces.Stand] = {}
+var _at_a_mill: Dictionary[String, Workplaces.Stand] = {}
 var _last_seat: Dictionary[String, Workplaces.Stand] = {}
 var _blankets := Blankets.new()
 var _in_wreck := {}  # villager id -> where they are in it
@@ -302,6 +307,9 @@ func _send_to_work(shapes: Dictionary, graves: Array) -> void:
 		elif person != null and id in _last_seat and villager.doing == SIT:
 			_workplaces.leave(id)
 			pose.stand = _last_seat[id]
+		elif person != null and id in _at_a_mill:
+			_workplaces.leave(id)
+			pose.stand = _at_a_mill[id]
 		elif person != null and id in _on_bench:
 			_workplaces.leave(id)
 			pose.stand = _on_bench[id]
@@ -351,6 +359,10 @@ func _stand_together() -> void:
 		return
 	var places := Company.places(_model, bodies, at_work)
 	for id: String in places:
+		# Two on both sides of the well would meet in it. They stay where they are, and talk over it.
+		var other: String = _model.villagers[id].beside.get("id", "")
+		if solids.holds(places[id][0]) or other in places and solids.holds(places[other][0]):
+			continue
 		_poses[id].beside = places[id]
 
 
@@ -388,21 +400,30 @@ func _move(id: String, delta: float) -> void:
 	if pose.stand != null and pose.stand.gate != null and pose.stand.gate.takes_over(trail.at):
 		trail.leave()
 	var goal := _goal_of(id)
+	_go_along(pose, goal)
 	if pose.was_put:
 		pose.was_put = false
 		trail.at = goal
 		pose.steps.clear()
 		pose.gate = pose.stand.gate if goal != trail.last and pose.stand != null else null
 	var before := trail.at
+	var toward := trail.next()
 	var top := _top_speed(id)
 	if pose.goal != goal or pose.was_there != trail.is_there():
 		pose.goal = goal
 		pose.was_there = trail.is_there()
 		_plan_steps(pose, goal)
+	if not pose.steps.is_empty():
+		toward = pose.steps[0]
 	if pose.steps.is_empty():
 		trail.go(delta, top, _model.seconds_left(), _model.tick, _model.seconds_per_tick())
 	else:
 		_take_steps(pose, _step_speed(id, top, pose) * delta)
+	# Whatever brought them there: the sim's way, their own steps, or a stop of fast speed.
+	var there := solids.step(before, trail.at, toward)
+	pose.held_up_for = pose.held_up_for + delta if there != trail.at else 0.0
+	if pose.held_up_for < Solids.GIVES_UP:
+		trail.at = there
 	var level := NAN
 	if pose.steps.is_empty() and pose.stand != null and trail.at == pose.stand.at:
 		level = pose.stand.level
@@ -431,6 +452,38 @@ func _move(id: String, delta: float) -> void:
 	pose.feet = _model.drawn_at(id)
 	var is_person := bodies[id] is Person
 	bodies[id].position = pose.feet + Vector3.UP * (0.0 if is_person else ViewModel.HEIGHT / 2.0)
+
+
+## Somebody at a stand that moves is taken along. Their own movement has the steps for it.
+static func _go_along(pose: Pose, goal: Vector2) -> void:
+	if pose.stand == null or not pose.stand.goes_along or not pose.trail.is_there():
+		return
+	if pose.trail.at.distance_to(goal) < ALONG:
+		pose.trail.at = goal
+		pose.goal = goal
+		pose.steps.clear()
+		pose.facing = pose.stand.facing
+
+
+## Whether somebody has reached where they stand to work.
+func is_at_their_stand(id: String) -> bool:
+	var pose: Pose = _poses.get(id)
+	return pose != null and pose.stand != null and pose.trail.at == pose.stand.at
+
+
+## How fast somebody gets ahead with a movement at its own speed, in metres a second.
+func pace_of(id: String, word: String) -> float:
+	var person := bodies.get(id) as Person
+	if person == null:
+		return 0.0
+	var moves := _library.people().moves
+	return moves.metres(person.model, word, person.who["size"]) / moves.data[word]["seconds"]
+
+
+## Who pushes a mill, and where: villager id -> Workplaces.Stand. The places move by themselves.
+func push_mills(places: Dictionary) -> void:
+	_at_a_mill.assign(places)
+	_drawn_snapshot = 0
 
 
 ## Where they want to be in the end: with somebody, at their work, or where the sim has them.
@@ -500,7 +553,7 @@ func _step_speed(id: String, top: float, pose: Pose) -> float:
 		return OWN_PACE
 	var villager := _model.villagers[id]
 	person.has_empty_hands = _comes_with_empty_hands(id)
-	var most := person.set_gait(villager.doing, pose.trail.carrying(), false)
+	var most := person.set_gait(_goes_by(villager, villager.doing), pose.trail.carrying(), false)
 	return most if length > FAR_STEPS else most / Person.Moves.FASTEST
 
 
@@ -517,7 +570,9 @@ func _top_speed(id: String) -> float:
 		or _model.weather.get("kind", "") in GETS_WET
 	)
 	person.has_empty_hands = _comes_with_empty_hands(id)
-	return person.set_gait(villager.doing, pose.trail.carrying(), way == RUN and is_in_a_hurry)
+	return person.set_gait(
+		_goes_by(villager, villager.doing), pose.trail.carrying(), way == RUN and is_in_a_hurry
+	)
 
 
 func _act(id: String, delta: float, camera: Camera3D) -> void:
@@ -549,6 +604,8 @@ func _act(id: String, delta: float, camera: Camera3D) -> void:
 		seat = pose.stand.seat
 	if id in _in_wreck and not _is_ready_for_bed(pose):
 		doing = ""  # nobody lies down before they're at their blanket
+	if pose.speed > 0.0:
+		doing = _goes_by(villager, doing)
 	person.has_empty_hands = _comes_with_empty_hands(id)
 	var carrying := villager.carrying if is_there else pose.trail.carrying()
 	person.act(doing, carrying, pose.speed, seat)
@@ -558,10 +615,15 @@ func _act(id: String, delta: float, camera: Camera3D) -> void:
 	person.advance(delta, distance)
 
 
+## Whoever has the cart pulls it on their way, whatever they're on their way to.
+static func _goes_by(villager: ViewModel.Villager, doing: String) -> String:
+	return Person.PULL if villager.has_cart else doing
+
+
 ## Nobody brings their fishing rod to a funeral. The sim keeps what they have. Whoever works at
-## something meanwhile needs their tools.
+## something meanwhile needs their tools. With the cart, what they have is in it.
 func _comes_with_empty_hands(id: String) -> bool:
-	if id in _model.lantern_boats.get("by", []):
+	if id in _model.lantern_boats.get("by", []) or _model.villagers[id].has_cart:
 		return true
 	var is_big: bool = (
 		not _model.funeral.is_empty()
@@ -624,6 +686,10 @@ func _find_a_pair(id: String) -> void:
 	pair.seconds = person.seconds_of(word)
 	var places := person.places_for(word, partner)
 	pair.places = {id: places[0], other: places[1]}
+	for place: Array in places:
+		if solids.holds(Vector2(place[0].x, place[0].z)):
+			pose.tried = word  # there's no room for it between them
+			return
 	for one: String in pair.places:
 		_poses[one].pair = pair
 		_poses[one].tried = word

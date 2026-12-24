@@ -53,6 +53,11 @@
       ],
       "amount": 60
     },
+    "birch_stump": {
+      "files": [
+        "birch_stump"
+      ]
+    },
     "books": {
       "files": [
         "books"
@@ -91,6 +96,15 @@
     "cart": {
       "files": [
         "cart"
+      ]
+    },
+    "cart_shelter": {
+      "files": [
+        "cart_shelter"
+      ],
+      "stages": [
+        "posts",
+        "roof"
       ]
     },
     "cat": {
@@ -206,6 +220,13 @@
         "farm_tools"
       ]
     },
+    "felled": {
+      "files": [
+        "felled",
+        "felled_02",
+        "felled_03"
+      ]
+    },
     "fence": {
       "files": [
         "fence"
@@ -237,7 +258,8 @@
         "cleared ground",
         "planted",
         "growing",
-        "ripe"
+        "ripe",
+        "stubble"
       ]
     },
     "fishing_spot": {
@@ -333,6 +355,16 @@
         "grave",
         "grave_02",
         "grave_03"
+      ]
+    },
+    "hand_mill": {
+      "files": [
+        "hand_mill"
+      ],
+      "stages": [
+        "block",
+        "stones",
+        "roof"
       ]
     },
     "herbs": {
@@ -453,6 +485,11 @@
       ],
       "amount": 60
     },
+    "old_oak": {
+      "files": [
+        "old_oak"
+      ]
+    },
     "open_fire": {
       "files": [
         "open_fire"
@@ -545,6 +582,13 @@
         "scaffold"
       ]
     },
+    "seedling": {
+      "files": [
+        "seedling",
+        "seedling_02",
+        "seedling_03"
+      ]
+    },
     "sheep": {
       "files": [
         "sheep"
@@ -631,6 +675,19 @@
         "string"
       ]
     },
+    "stump": {
+      "files": [
+        "stump",
+        "stump_02"
+      ]
+    },
+    "tall_tree": {
+      "files": [
+        "tall_tree",
+        "tall_tree_02",
+        "tall_tree_03"
+      ]
+    },
     "tool": {
       "files": [
         "tool"
@@ -643,6 +700,13 @@
     "toys": {
       "files": [
         "toys"
+      ]
+    },
+    "tree": {
+      "files": [
+        "tree",
+        "tree_02",
+        "tree_03"
       ]
     },
     "vegetables": {
@@ -718,6 +782,13 @@
         "low"
       ],
       "shore": -2.3
+    },
+    "young_tree": {
+      "files": [
+        "young_tree",
+        "young_tree_02",
+        "young_tree_03"
+      ]
     }
   },
   "renaissance": {

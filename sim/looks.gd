@@ -80,6 +80,8 @@ static func now(villager: Villager, world: RefCounted) -> Dictionary:
 		state["gesture"] = move
 	if not villager.carrying.is_empty():
 		state["carrying"] = villager.carrying.keys()[0]
+	if world.carts.has_one(villager):
+		state["cart"] = true
 	var trade := trade_of(villager, world)
 	if not trade.is_empty():
 		state["trade"] = trade

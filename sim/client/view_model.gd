@@ -55,6 +55,7 @@ class Villager:
 	var leads := false  # animals that got out, back to their pen
 	var gesture := ""
 	var carrying := ""  # an item id
+	var has_cart := false  # what they carry is in it (#709)
 	var trade := ""  # their job's id
 	var health := ""  # what's wrong with them, or "" while they're well
 	var punished := 0  # the highest step of the ladder used on them (#330)
@@ -104,7 +105,7 @@ var weather := {}  # as in a snapshot, or {} from an older sim
 var minute_of_day := -1  # -1 from an older sim
 var era := ""  # the id of the village's era, or "" from an older sim
 var projects: Array = []  # buildings going up, as in a snapshot
-var fields := {}  # place id -> its state, like "ripe"
+var fields := {}  # place id -> its state, like "ripe", or `stubble`
 var animals: Array = []  # dogs and geese, as in a snapshot
 var cats := {}  # place id of a store -> how many cats live there
 var pens := {}  # place id -> its entry in a snapshot's `pens`
@@ -172,6 +173,7 @@ var village_says: Array = []  # how the village sees its god right now, in plain
 ## What happened while this viewer was away, until it's closed. "" without any.
 var recap := ""
 
+var _never_planted := {}  # fields that stood empty while others grew -> true
 var _date := {}  # the last snapshot, for its season, day and year
 var _request_snapshots := 0
 var _who := {}  # villager id -> their entry in world_static
@@ -475,6 +477,7 @@ func _apply_snapshot(body: Dictionary, message_tick: int) -> void:
 			villager.doing = "walk"  # nobody leads a hen
 		villager.gesture = _word(entry, "gesture")
 		villager.carrying = _word(entry, "carrying")
+		villager.has_cart = entry.get("cart", false)
 		villager.trade = _word(entry, "trade")
 		villager.health = _word(entry, "health")
 		villager.punished = int(entry.get("punished", 0))
@@ -503,9 +506,10 @@ func _apply_snapshot(body: Dictionary, message_tick: int) -> void:
 		if site.get("blessed", false):
 			blessed[site["id"]] = true
 	era = body.get("era", {}).get("id", era)
+	_date = body
 	fields = {}
 	for field: Dictionary in body.get("fields", []):
-		fields[field["place"]] = field["state"]
+		fields[field["place"]] = _look_of_field(field["place"], field["state"])
 		if field.get("blessed", false):
 			blessed[field["place"]] = true
 	animals = body.get("animals", [])
@@ -519,7 +523,6 @@ func _apply_snapshot(body: Dictionary, message_tick: int) -> void:
 	snapshot_version += 1
 	requests = body.get("requests", [])
 	time_text = body["time_text"]
-	_date = body
 	weather = body.get("weather", {})
 	is_tide_low = body.get("tide", "") == "low"
 	village_says = body.get("village_says", [])
@@ -576,3 +579,16 @@ func _introduce(id: String) -> void:
 static func _word(entry: Dictionary, field: String) -> String:
 	var word: Variant = entry.get(field)
 	return word if word is String else ""
+
+
+## What a field looks like. The sim only says that it's empty. In autumn that's after the harvest,
+## and then there's stubble, unless it was seen empty in summer.
+func _look_of_field(place: String, state: String) -> String:
+	var season: String = date()["season"]
+	if state != "empty":
+		_never_planted.erase(place)
+	elif season in ["spring", "summer"]:
+		_never_planted[place] = true
+	elif season == "autumn" and place not in _never_planted:
+		return "stubble"
+	return state
