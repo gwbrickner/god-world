@@ -3,7 +3,7 @@
   "label": "Tanning",
   "era": "medieval",
   "requires": [],
-  "cost": 1200,
+  "cost": 2000,
   "learned_by": {
     "jobs": [
       "gatherer"
