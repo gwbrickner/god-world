@@ -8,7 +8,7 @@ const Ageing := preload("res://ageing.gd")
 const Levelling := preload("res://levelling.gd")
 const Place := preload("res://place.gd")
 
-const SIZE := 60
+const SIZE := 120
 const CELL := 2.0
 const COUNT := SIZE * SIZE
 
