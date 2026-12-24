@@ -38,7 +38,7 @@ func test_it_teaches_milling_also_before_they_could_learn_it() -> void:
 	_finished("hand_mill")
 	for i in 3 * DAY:
 		_world.step()
-	assert_almost_eq(_world.techs.progress.get("milling", 0.0), 3.0, 0.01, "an hour's worth a day")
+	assert_almost_eq(_world.techs.progress.get("milling", 0.0), 30.0, 0.01, "ten a day")
 	_world.techs.progress["milling"] = Techs.tech("milling")["cost"] * 2.0
 	_until_midnight()
 	assert_false(_world.techs.knows("milling"), "not without what comes before it")
