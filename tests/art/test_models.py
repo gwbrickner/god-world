@@ -282,6 +282,11 @@ def test_root_and_spots(model):
         assert "mesh" not in node or not moved, "a moved part would escape the size check"
 
 
+def test_nothing_is_there_twice(model):
+    """Blender calls a second mesh of the same name `body_lod0.001`. It came from another model."""
+    assert not [name for name in model[2].meshes if re.search(r"[._]\d{3}$", name)]
+
+
 def test_parts(model):
     _, known, made = model
     parts = {re.sub(r"_lod\d$", "", name) for name in made.meshes}

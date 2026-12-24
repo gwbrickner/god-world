@@ -8,6 +8,9 @@ const Paints := preload("res://client/look/paints.gd")
 const PEOPLE: Array[String] = ["adult", "elder", "child", "small_child"]
 const SWAY := {
 	"tree": 0.045,
+	"tall_tree": 0.04,
+	"young_tree": 0.06,
+	"seedling": 0.2,
 	"old_oak": 0.02,
 	"bush": 0.05,
 	"washing": 0.10,

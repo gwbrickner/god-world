@@ -349,6 +349,15 @@
   "tree": {
     "kind": "tree"
   },
+  "tall_tree": {
+    "kind": "tree"
+  },
+  "young_tree": {
+    "kind": "tree"
+  },
+  "seedling": {
+    "kind": "cover"
+  },
   "old_oak": {
     "kind": "old_tree"
   },
@@ -586,6 +595,19 @@
   },
   "stump": {
     "kind": "prop"
+  },
+  "birch_stump": {
+    "kind": "prop"
+  },
+  "felled": {
+    "kind": "big_prop",
+    "parts": [
+      "log_1",
+      "log_2",
+      "log_3",
+      "log_4",
+      "branches"
+    ]
   },
   "grave": {
     "kind": "place",

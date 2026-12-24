@@ -196,7 +196,10 @@ def pine(folder: str, name="tree_03", seed=9, tiers=7, low=0.95, tall=5.0, wide=
             # A bough: thick at the trunk, drooping, turned up a little at the tip.
             drop = min(wide / 1.42, 1.0)
             line = [way * 0.04 + Vector((0, 0, z + 0.36 * drop)), way * far * 0.55 + Vector((0, 0, z + 0.14 * drop))]
-            line += [way * far * 0.9 + Vector((0, 0, z - 0.12 * drop)), way * far * 1.06 + Vector((0, 0, z - 0.10 * drop))]
+            line += [
+                way * far * 0.9 + Vector((0, 0, z - 0.12 * drop)),
+                way * far * 1.06 + Vector((0, 0, z - 0.10 * drop)),
+            ]
             fat = 0.62 * far / (count / 6.0) ** 0.8 + 0.035 * wide
             bough = kit.tube(line, [fat * 0.5, fat * 0.95, fat * 0.55, 0.015], 6)
             for vert in bough.verts:
@@ -251,7 +254,9 @@ def tall_birch(folder: str) -> None:
         tree.add(kit.tube(bent, [0.05, 0.036, 0.02], 7), "hair_elder-light")
     balls = [((0.10, 0.06, 5.5), 0.62), ((0.40, 0.08, 4.7), 0.64), ((-0.34, -0.05, 4.9), 0.60)]
     balls += [((0.06, -0.30, 4.1), 0.54), ((0.10, 0.40, 4.3), 0.54), ((0.14, 0.08, 6.15), 0.42)]
-    crown(tree, [(Vector(at), size) for at, size in balls], Vector((0.08, 0.05, 4.9)), ("near_hills", "near_hills"), 0.8)
+    crown(
+        tree, [(Vector(at), size) for at, size in balls], Vector((0.08, 0.05, 4.9)), ("near_hills", "near_hills"), 0.8
+    )
     tree.finish(folder, budget=BUDGET, drop=DROP)
 
 
@@ -289,13 +294,33 @@ def young_birch(folder: str) -> None:
 
 def seedlings(folder: str) -> None:
     """The first years, one of each kind, not higher than a knee: easy to step over, and to miss."""
-    broad = kit.Building("seedling", seed=35)
-    stem = [Vector((0, 0, -0.04)), Vector((0.012, 0, 0.14)), Vector((0.0, 0.01, 0.30))]
-    broad.add(kit.tube(stem, [0.014, 0.010, 0.005], 5), "timber-light", lods=(0, 1, 2))
-    birch_like = kit.Building("seedling_02", seed=36)
-    stem = [Vector((0, 0, -0.04)), Vector((0.02, 0, 0.22)), Vector((0.012, 0.01, 0.46))]
-    birch_like.add(kit.tube(stem, [0.012, 0.009, 0.004], 5), "hair_elder", lods=(0, 1, 2))
-    for tree, tall, count, long, paint in ((broad, 0.30, 9, 0.15, "leaves"), (birch_like, 0.46, 12, 0.085, "near_hills")):
+    for name, seed, line, radii, bark, tall, count, long, paint in (
+        (
+            "seedling",
+            35,
+            [(0.012, 0, 0.14), (0, 0.01, 0.30)],
+            [0.014, 0.010, 0.005],
+            "timber-light",
+            0.30,
+            9,
+            0.15,
+            "leaves",
+        ),
+        (
+            "seedling_02",
+            36,
+            [(0.02, 0, 0.22), (0.012, 0.01, 0.46)],
+            [0.012, 0.009, 0.004],
+            "hair_elder",
+            0.46,
+            12,
+            0.085,
+            "near_hills",
+        ),
+    ):
+        tree = kit.Building(name, seed=seed)
+        stem = [Vector((0, 0, -0.04)), *(Vector(at) for at in line)]
+        tree.add(kit.tube(stem, radii, 5), bark, lods=(0, 1, 2))
         for i in range(count):
             up = 0.30 + 0.70 * i / (count - 1)
             turn = Matrix.Rotation(i * 2.39996, 4, "Z") @ Matrix.Rotation(math.radians(18 + 34 * up), 4, "X")
@@ -323,7 +348,15 @@ def felled(folder: str) -> None:
     It lies along +z, away from its stump, which stands in the middle."""
     for name, seed, paint, end, leaves, thick, scars in (
         ("felled", 38, "timber", "path", ("leaves", "second_leaf"), (0.235, 0.215, 0.185, 0.15, 0.11), 0),
-        ("felled_02", 39, "hair_elder-light", "wall_shaded", ("near_hills", "near_hills"), (0.135, 0.12, 0.105, 0.085, 0.06), 4),
+        (
+            "felled_02",
+            39,
+            "hair_elder-light",
+            "wall_shaded",
+            ("near_hills", "near_hills"),
+            (0.135, 0.12, 0.105, 0.085, 0.06),
+            4,
+        ),
         ("felled_03", 40, "timber", "path", ("green-dark", "green"), (0.165, 0.15, 0.13, 0.10, 0.07), 0),
     ):
         tree = kit.Building(name, seed=seed, part="branches")
@@ -341,7 +374,10 @@ def felled(folder: str) -> None:
                 clump = kit.blob(draw.uniform(0.15, 0.23), 0.62, 0.30, 1, i * 3 + k)
                 tone = draw.uniform(0.2, 0.8)
                 is_leafy = leaves[0] == "leaves"
-                tree.add(clump, draw.choice(leaves), Matrix.Translation(tip), tone=tone, lods=(0, 1, 2), leafy=is_leafy)
+                tree.add(clump, draw.choice(leaves), Matrix.Translation(tip), tone=tone, lods=(0, 1), leafy=is_leafy)
+                if k == 1:
+                    lump = kit.blob(0.27, 0.62, 0.20, 0, i)
+                    tree.add(lump, leaves[i % 2], Matrix.Translation(tip), tone=tone, lods=(2,), leafy=is_leafy)
         from_stump, long = 0.62, 0.86
         for i in range(4):
             tree.part(f"log_{4 - i}")
@@ -350,10 +386,11 @@ def felled(folder: str) -> None:
             x = 0.03 * math.sin(i * 2.1)
             ends = [Vector((x, y - 0.012, r * 0.92)), Vector((x + 0.01, y - long + 0.012, next_r * 0.92))]
             middle = ends[0].lerp(ends[1], 0.5) + Vector((0.012, 0, 0.006))
-            tree.add(kit.tube([ends[0], middle, ends[1]], [r, (r + next_r) / 2, next_r], 12), paint, lods=(0, 1, 2))
+            tree.add(kit.tube([ends[0], middle, ends[1]], [r, (r + next_r) / 2, next_r], 12), paint, lods=(0, 1))
+            tree.add(kit.tube([ends[0], ends[1]], [r, next_r], 6), paint, lods=(2,))
             for at, wide, side in ((ends[0], r, 1), (ends[1], next_r, -1)):
                 face = Matrix.Translation(at) @ Matrix.Rotation(-side * math.pi / 2, 4, "X")
-                tree.add(kit.turned([(wide * 0.90, -0.006), (wide * 0.88, 0.006)], 12), end, face, lods=(0, 1, 2))
+                tree.add(kit.turned([(wide * 0.90, -0.006), (wide * 0.88, 0.006)], 12), end, face, lods=(0, 1))
                 heart = kit.turned([(wide * 0.45, 0.0), (wide * 0.43, 0.009)], 10)
                 tree.add(heart, "wall_shaded" if end == "path" else "path-light", face.copy(), lods=(0,))
             # Where a branch was: a stub, and its pale wound.
@@ -361,11 +398,13 @@ def felled(folder: str) -> None:
                 a = draw.uniform(0.35, 2.8)
                 out = Vector((math.cos(a), 0, math.sin(a)))
                 foot = Vector((x, y - long * (0.3 + 0.4 * k), r * 0.92)) + out * (r + next_r) * 0.40
-                tree.add(kit.tube([foot, foot + out * 0.09], [0.040, 0.034], 7), paint, lods=(0, 1))
+                tree.add(kit.tube([foot, foot + out * 0.09], [0.040, 0.034], 7), paint, lods=(0,))
                 tree.add(kit.blob(0.030, 1.0, 0.0, 1), end, Matrix.Translation(foot + out * 0.082), lods=(0,))
             for k in range(scars):
                 a = draw.uniform(0.2, 2.9)
-                at = Vector((x + math.cos(a) * r * 0.97, y - long * (k + 0.5) / scars, r * 0.92 + math.sin(a) * r * 0.97))
+                at = Vector(
+                    (x + math.cos(a) * r * 0.97, y - long * (k + 0.5) / scars, r * 0.92 + math.sin(a) * r * 0.97)
+                )
                 tree.add(kit.blob(0.036, 0.5, 0.1, 1, k), "stone-deep", Matrix.Translation(at), lods=(0,))
         parts = {f"log_{i + 1}": (700, 320, 160) for i in range(4)}
         tree.finish(folder, budget={**parts, "branches": (2600, 1500, 700)}, drop=(0.0, 0.0))
@@ -385,7 +424,9 @@ def birch_stump(folder: str) -> None:
         tree.add(kit.blob(0.034, 0.4, 0.1, 1, i), "stone-deep", Matrix.Translation(at), lods=(0,))
     for _ in range(8):
         far, a = draw.uniform(0.28, 0.62), draw.uniform(0, math.tau)
-        chip = Matrix.Translation((far * math.cos(a), far * math.sin(a), 0.0)) @ Matrix.Rotation(draw.uniform(0, 3), 4, "Z")
+        chip = Matrix.Translation((far * math.cos(a), far * math.sin(a), 0.0)) @ Matrix.Rotation(
+            draw.uniform(0, 3), 4, "Z"
+        )
         tree.box("wall_shaded", (0.09, 0.045, 0.02), chip, 0.0, lods=(0,))
     tree.finish(folder, budget=(900, 400, 200), drop=(0.0, 0.0))
 

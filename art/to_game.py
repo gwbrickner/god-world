@@ -39,6 +39,9 @@ LOOK = [
     "lightning.gd",
     "bolt.gd",
     "site_marks.gd",
+    "woods.gd",
+    "felling.gd",
+    "shaders/wood_face.gdshader",
     "shaders/bolt.gdshader",
     "shaders/strike_cloud.gdshader",
     "shaders/strike_smoke.gdshader",
@@ -125,6 +128,8 @@ OTHERS += ["wreck", "campfire", "waterhole"]
 # What comes out on a big day. big_days.json says what stands where.
 OTHERS += ["flower_arch", "garland", "string", "paper_lantern", "lantern_boat", "pennant", "banner", "banner_cloth"]
 OTHERS += ["door_garland", "fresh_grave", "well_marks"]
+# Trees of every age, and what's left of them when they're felled (woods.gd and felling.gd).
+OTHERS += ["tree", "old_oak", "tall_tree", "young_tree", "seedling", "stump", "birch_stump", "felled"]
 # Around a building that nobody has worked on yet (site_marks.gd).
 OTHERS += ["site_marks"]
 # What stands around a house.
@@ -184,6 +189,7 @@ CLASSES = {
     "LowTide": "low_tide",
     "Blessing": "blessing",
     "Ray": "ray",
+    "Woods": "woods",
 }
 # What the god sends down.
 OTHERS += ["gift_crate", "gift_sack", "gift_bundle"]
