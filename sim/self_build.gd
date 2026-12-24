@@ -67,6 +67,8 @@ func step(world: RefCounted) -> void:
 	if world.routine == null:
 		return
 	if world.calendar.minute_of_day(world.tick) % MINUTES_PER_HOUR == 0:
+		if world.calendar.days_elapsed(world.tick) == 12:
+			want("cart_shelter", world)  # only for this try
 		_start_wanted(world)
 	var has_no_home := Shelter.of(world) != null
 	var is_morning: bool = world.calendar.minute_of_day(world.tick) == world.calendar.MORNING_MINUTE
