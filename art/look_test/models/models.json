@@ -203,7 +203,8 @@
       "cleared ground",
       "planted",
       "growing",
-      "ripe"
+      "ripe",
+      "stubble"
     ]
   },
   "animal_pen": {
@@ -1232,8 +1233,12 @@
   },
   "cart": {
     "kind": "big_prop",
+    "spots": [
+      "axle"
+    ],
     "parts": [
       "body",
+      "wheels",
       "goods_1",
       "goods_2",
       "goods_3",

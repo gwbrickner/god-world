@@ -248,6 +248,28 @@ def test_a_crown_has_painted_leaves(name):
     assert "second_leaf" not in on["paint"]
 
 
+def test_the_carts_wheels_turn_round_their_axle():
+    """A wheel that isn't centred on the spot would wobble, and one with another radius would slide."""
+    made = Model(MODELS / "cart.glb")
+    axle = next(node for node in made.nodes if node["name"].endswith("axle"))["translation"]
+    for level in range(3):
+        far = []
+        for piece in made.primitives(f"wheels_lod{level}"):
+            far += [math.hypot(x - axle[0], y - axle[1]) for x, y, _ in made.numbers(piece, "POSITION")]
+        assert max(far) == pytest.approx(0.335, abs=0.02)
+        low, high = made.bounds([f"wheels_lod{level}"])
+        assert (low[0] + high[0]) / 2 == pytest.approx(axle[0], abs=0.01)
+        assert (low[1] + high[1]) / 2 == pytest.approx(axle[1], abs=0.01)
+
+
+def test_stubble_is_what_is_left_of_the_grain():
+    made = Model(MODELS / "field.glb")
+    for level in range(3):
+        _, ripe = made.bounds([f"ripe_lod{level}"])
+        _, left = made.bounds([f"stubble_lod{level}"])
+        assert 0.2 < left[1] < ripe[1] * 0.6
+
+
 @pytest.mark.parametrize("name, part", [("reed_bed", "water"), ("clay_pit", "ground"), ("ore_outcrop", "rock")])
 def test_a_place_is_no_tile_on_the_meadow(name, part):
     """From high up one sees the outline of its ground first. A tile's rim goes out to a corner four times around."""
@@ -540,6 +562,8 @@ DOING += ["watch_boats"]
 DOING += ["drift_off"]
 # Whoever walks round the hand mill (#708).
 DOING += ["grind"]
+# Whoever goes in front of the hand cart (#709).
+DOING += ["pull"]
 
 
 # What they do when the game says a word that nobody knows here.
