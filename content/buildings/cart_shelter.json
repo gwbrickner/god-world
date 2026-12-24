@@ -21,7 +21,7 @@
     "provides": [],
     "carry_factor": 2.0,
     "teaches": {
-      "the_wheel": 1
+      "the_wheel": 10
     }
   },
   "words": [
