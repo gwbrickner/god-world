@@ -143,16 +143,10 @@ def fish_jumping(folder: str) -> None:
     for paint, low, high in (("clothes_cool-dark", 0.10, 1.0), ("stone-light", -0.35, 0.10), ("snow", -1.0, -0.35)):
         it.add(side_of(rows, low, high), paint, tone=0.5)
     tail = [(-0.004, 0.0), (0.045, 0.050), (0.030, 0.0), (0.045, -0.050)]
-    upright = (
-        Matrix.Translation((0, 0.125, 0)) @ Matrix.Rotation(math.pi / 2, 4, "Z") @ Matrix.Rotation(math.pi / 2, 4, "X")
-    )
+    upright = Matrix.Translation((0, 0.125, 0)) @ Matrix.Rotation(math.pi / 2, 4, "Z")
     it.add(kit.extruded(tail, 0.006, 0.0), "clothes_cool-deep", upright, tone=0.5)
     fin = [(-0.045, 0.0), (0.030, 0.0), (0.040, 0.034), (0.005, 0.030)]
-    over = (
-        Matrix.Translation((0, 0.0, 0.048))
-        @ Matrix.Rotation(math.pi / 2, 4, "Z")
-        @ Matrix.Rotation(math.pi / 2, 4, "X")
-    )
+    over = Matrix.Translation((0, 0.0, 0.048)) @ Matrix.Rotation(math.pi / 2, 4, "Z")
     it.add(kit.extruded(fin, 0.005, 0.0), "clothes_cool-deep", over, tone=0.5)
     for side in (1, -1):
         it.add(kit.blob(0.0075, 1.0, 0.0, 1), "eyes", Matrix.Translation((side * 0.022, -0.118, 0.010)), tone=0.4)
