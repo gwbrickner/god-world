@@ -171,6 +171,8 @@ func _set_field(item: String, state: Dictionary) -> void:
 		crop = {"state": "empty", "minutes": 0.0, "tended": 0, "left": 0}.merged(state, true)
 		crop["tended"] = int(crop["tended"])
 		crop["left"] = int(crop["left"])
+		if "bare" in crop:  # new in #729
+			crop["bare"] = int(crop["bare"])
 
 
 ## The one of these places closest to a villager, or null. Settles them first, since

@@ -36,6 +36,9 @@ const HOME := "house"
 const WELL := "well"
 const STORE := "food_store"
 
+## In metres from the well: there and closer no field goes.
+const FIELDS_AWAY := 20.0
+
 ## Whether they do. The god can change it, and it's saved with the world.
 var is_on := true
 
@@ -237,7 +240,12 @@ func _start_one(world: RefCounted, before_others := "") -> void:
 
 ## Near what it's for, or else around the middle, or else near any other place with room.
 func _start(building: String, near: Place, world: RefCounted) -> bool:
-	var spot := Construction.find_site(building, near, world)
+	var is_field: bool = "grows" in Construction.kind(building)["place"]
+	var spot := Vector2.INF
+	if is_field:
+		spot = _beside_the_fields(building, world)
+	if spot == Vector2.INF:
+		spot = Construction.find_site(building, near, world)
 	if spot == Vector2.INF:
 		for other: Place in [null] + world.entities_of("place"):
 			near = other
@@ -249,12 +257,26 @@ func _start(building: String, near: Place, world: RefCounted) -> bool:
 	var site := Construction.begin(building, spot, world)
 	site.project["self_started"] = true
 	world.routine.work.hand_out_again(world)
-	var where := "" if near == null else " by %s" % Messages.place_text(near.id, world)
+	var where := "" if near == null or is_field else " by %s" % Messages.place_text(near.id, world)
 	var what: String = Construction.kind(building)["label"]
 	var line := "%s started a %s%s" % [_who(world), what, where]
 	world.happenings.tell("started", line, [], world, {"where": site.id})
 	print("world: %s" % line)
 	return true
+
+
+## Fields lie together at the edge of the village, so that the middle stays free for homes and
+## workshops (#729): beside another field, or for the first one out there.
+static func _beside_the_fields(building: String, world: RefCounted) -> Vector2:
+	var fields: Array = world.entities_of("place").filter(
+		func(place: Place) -> bool: return place.building == building
+	)
+	var middle := world.entities.get(WELL) as Place
+	for near: Place in fields + [middle]:
+		var spot := Construction.find_site(building, near, world, FIELDS_AWAY)
+		if spot != Vector2.INF:
+			return spot
+	return Vector2.INF
 
 
 ## The family of whoever likes building most, for example "The Fenns".
