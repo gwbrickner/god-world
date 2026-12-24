@@ -1,0 +1,10 @@
+{
+  "id": "stepping_stones",
+  "answers": "water",
+  "grows_from": [
+    "stone",
+    "well"
+  ],
+  "title": "stepping stones where the path turns to mud",
+  "reason": "After rain we carry half the path home on our boots."
+}

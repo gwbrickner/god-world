@@ -1,0 +1,9 @@
+{
+  "id": "sick_bed",
+  "answers": "sick",
+  "grows_from": [
+    "house"
+  ],
+  "title": "a quiet bed for the sick, away from the others",
+  "reason": "One of us coughed, and by the end of the week the whole house did."
+}

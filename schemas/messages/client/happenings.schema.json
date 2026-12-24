@@ -57,6 +57,12 @@
           "cause": {
             "$ref": "../common.schema.json#/$defs/id",
             "description": "who or what made it happen: god, nature, unknown, or a villager's id"
+          },
+          "look": {
+            "enum": [
+              "lightning"
+            ],
+            "description": "#725: something to draw at x and z the moment it happens, whichever way the god used his power. Left out when there's nothing to see."
           }
         },
         "dependentRequired": {

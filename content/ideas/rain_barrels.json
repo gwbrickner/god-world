@@ -1,0 +1,10 @@
+{
+  "id": "rain_barrels",
+  "answers": "water",
+  "grows_from": [
+    "house",
+    "wood"
+  ],
+  "title": "barrels under the eaves to catch rain",
+  "reason": "The water runs off our own roofs, and then we carry it back from the well."
+}
