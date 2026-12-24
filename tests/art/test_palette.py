@@ -30,6 +30,7 @@ BY_SEASON = {
     "Far hills": "far_hills",
     "Near hills": "near_hills",
     "Grass": "grass",
+    "Reeds": "reed",
     "Leaves": "leaves",
     "Second leaf": "second_leaf",
 }

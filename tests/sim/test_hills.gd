@@ -15,6 +15,24 @@ func test_the_drawn_ground_is_where_things_stand() -> void:
 		assert_almost_eq(hills.height_at(middle.x, middle.z), middle.y, 0.002)
 
 
+## water.gdshader works out the same two triangles from the picture of the heights, to tell the
+## ground from what stands on it.
+func test_the_picture_of_the_heights_is_split_as_the_sea_expects() -> void:
+	var hills := Hills.new()
+	var bumpy := _ground()
+	bumpy["heights"] = range(3600).map(func(i: int) -> int: return i * 7919 % 400)
+	hills.apply(bumpy, 60.0)
+	var picture := hills.picture()
+	var points := picture.get_width()
+	for i in range(0, (points - 1) * (points - 1), 101):
+		var point := Vector2i(i % (points - 1), i / (points - 1))
+		var right := picture.get_pixelv(point + Vector2i(1, 0)).r
+		var below := picture.get_pixelv(point + Vector2i(0, 1)).r
+		var at := (Vector2(point) + Vector2(0.5, 0.5)) / (points - 1.0) - Vector2(0.5, 0.5)
+		at *= hills.reach()
+		assert_almost_eq(hills.height_at(at.x, at.y), (right + below) / 2.0, 0.002)
+
+
 func test_a_path_that_gets_more_worn_does_not_draw_the_ground_again() -> void:
 	var hills := Hills.new()
 	hills.apply(_ground(), 60.0)
@@ -161,3 +179,73 @@ func test_a_flood_digs_nothing_and_the_sea_is_no_flood() -> void:
 func _ground() -> Dictionary:
 	var heights := range(3600).map(func(i: int) -> int: return (i % 60) * 20)
 	return {"size": 60, "cell": 2.0, "heights": heights, "trodden": [], "water": []}
+
+
+## How much higher the highest point under a building is than the lowest one, in metres.
+func _tilt(hills: Hills, under: Rect2) -> float:
+	var heights := []
+	for i in 21 * 21:
+		var at := under.position + under.size * Vector2(i % 21, i / 21) / 20.0
+		heights.append(hills.height_at(at.x, at.y))
+	return heights.max() - heights.min()
+
+
+func _steep() -> Dictionary:
+	return _ground().merged(
+		{"heights": range(3600).map(func(i: int) -> int: return (i % 60 + i / 60) * 25)}, true
+	)
+
+
+## A row of them 2 metres apart on a steep slope, where they share the sim's points (#716).
+func test_every_building_has_level_ground_to_its_corners() -> void:
+	var hills := Hills.new()
+	hills.apply(_steep(), 60.0)
+	var floors: Array[Rect2] = []
+	for i in 5:
+		var size: Vector2 = [Vector2(3, 2), Vector2(6, 5), Vector2(8, 6)][i % 3]
+		floors.append(Rect2(Vector2(-24.3 + i * 10.0, 3.7 + i % 2), size))
+	floors.append(Rect2(Vector2(-24.3, 7.8), Vector2(3, 2)))
+	var middles := floors.map(
+		func(one: Rect2) -> float: return hills.height_at(one.get_center().x, one.get_center().y)
+	)
+	assert_gt(_tilt(hills, floors[0]), 0.4, "it's steep there")
+	hills.set_floors(floors)
+	for i in floors.size():
+		assert_lt(_tilt(hills, floors[i]), 0.05)
+		var middle := floors[i].get_center()
+		assert_almost_eq(hills.height_at(middle.x, middle.y), middles[i], 0.01, "as high as before")
+	hills.set_floors([] as Array[Rect2])
+	assert_gt(_tilt(hills, floors[0]), 0.4, "the hill is back where nothing stands any more")
+
+
+func test_a_floor_moves_with_the_land_and_stays_level() -> void:
+	var hills := Hills.new()
+	var under := Rect2(-4.0, 2.0, 6.0, 5.0)
+	hills.set_floors([under] as Array[Rect2])
+	hills.apply(_steep(), 60.0)
+	assert_lt(_tilt(hills, under), 0.05, "also when the ground comes later")
+	var before := hills.height_at(-1.0, 4.5)
+	var changed := []
+	for cell in 3600:
+		var at := Vector2(cell % 60 - 29.5, cell / 60 - 29.5) * 2.0
+		if at.distance_to(Vector2(-1.0, 4.5)) < 3.0:
+			changed.append([cell, 2000, 0, false])
+	hills.apply({"changed": changed}, 60.0, 2.0)
+	for i in 5:
+		hills.go(0.5)
+		assert_lt(_tilt(hills, under), 0.05)
+	assert_gt(hills.height_at(-1.0, 4.5), before + 0.5)
+
+
+func test_only_the_ground_under_a_new_building_changes() -> void:
+	var hills := Hills.new()
+	hills.apply(_steep(), 60.0)
+	var before := hills._fine.duplicate()
+	var version := hills.version
+	hills.set_floors([Rect2(10.0, 10.0, 6.0, 5.0)] as Array[Rect2])
+	assert_eq(hills.version, version, "nothing has to be made again")
+	var moved := 0
+	for i in before.size():
+		if hills._fine[i] != before[i]:
+			moved += 1
+	assert_between(moved, 10, 70)

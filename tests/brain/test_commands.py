@@ -492,5 +492,53 @@ def test_a_sim_without_powers_gets_the_prompt_and_the_answers_as_before():
     assert "powers" not in interpreter.answer_schema(command())["properties"]
     assert "What the god does himself" not in interpreter.build_prompt(command(), SEVEN)
     prompt = interpreter.build_prompt(command() | {"powers": POWERS}, SEVEN)
-    assert "- gift_wood: Gift of wood. Leaves logs at a spot. target: one of the ids below; count: usually 40" in prompt
-    assert "Beside a place, as target: well, food_store, holt_house" in prompt and "$" not in prompt
+    assert "- gift_wood: Gift of wood. Leaves logs at a spot. target: a place's id; count: usually 40" in prompt
+    assert "- everything that's done beside a place: well, food_store, holt_house" in prompt and "$" not in prompt
+
+
+def test_what_every_command_begins_with_is_read_ahead():
+    heard = []
+
+    class Reads(FakeLLM):
+        async def read_ahead(self, beginning):
+            heard.append(beginning)
+            return True
+
+    interpreter = Interpreter(Reads([]), ORDERS, START_MINUTE)
+    powers = content.load_powers()
+    assert asyncio.run(interpreter.warm_up(powers)) == "ok"
+    field = {"id": "bless_field", "label": "Bless", "line": "x", "needs": "place", "dangerous": False}
+    now = [power | {"targets": PLACES} for power in powers if power["needs"] != "place"]
+    for there in (now, [field | {"targets": PLACES}, *now]):
+        prompt = interpreter.build_prompt(command("go", powers=there), SEVEN)
+        shared = len(heard[0]) - len(heard[0].split("- bless_building")[-1]) - len("- bless_building")
+        assert prompt[:shared] == heard[0][:shared], "the ones that aren't always there come last"
+        assert shared > 0.9 * len(heard[0])
+
+
+def test_the_powers_are_those_the_sim_sends():
+    ids = {power["id"]: power for power in content.load_powers()}
+    assert ids["gift_wood"]["count"] == 40 and ids["dream"]["asks"] == ["text"] and ids["strike"]["dangerous"]
+
+
+def test_it_is_read_ahead_when_a_sim_connects_and_nothing_else_waits():
+    order = []
+    queue = ThoughtQueue(FakeLLM([]), None)
+
+    async def work(name):
+        order.append(name)
+        return "ok"
+
+    async def run():
+        queue.put_when_idle(lambda: work("read ahead"))
+        await queue.put("idea", lambda: work("idea"), None)
+        await queue.put("command", lambda: work("command"), None)
+        running = asyncio.create_task(queue.run())
+        while len(order) < 3:
+            await asyncio.sleep(0)
+        await asyncio.sleep(0)
+        running.cancel()
+
+    asyncio.run(run())
+    assert order == ["command", "idea", "read ahead"]
+    assert queue.stats.report()["1"]["done"] == 2, "it's nobody's thought"

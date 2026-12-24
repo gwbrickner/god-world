@@ -564,6 +564,7 @@ func restore(saved: Dictionary) -> String:
 	guilds.masters = saved.get("guilds", {}).duplicate()  # new in #340
 	sickness.is_outbreak = saved.get("is_outbreak", false)  # new in #317
 	self_build.is_on = saved.get("self_build_on", self_build.is_on)  # new in #302
+	self_build.wanted.assign(saved.get("wanted_buildings", []))  # new in #706
 	self_build.stopped.clear()
 	for building: String in saved.get("self_build_stopped", {}):
 		self_build.stopped[building] = int(saved["self_build_stopped"][building])
@@ -583,12 +584,17 @@ static func _knows_no_looks(row: Dictionary) -> bool:
 ## The spots with nobody else on them or on their way there.
 func _free_spots(spots: PackedVector2Array, villager: Villager) -> PackedVector2Array:
 	var free := PackedVector2Array()
-	var others := entities_of("villager")
-	others.erase(villager)
+	var standing := PackedVector2Array()  # once, not for every spot
+	for other: Villager in entities_of("villager"):
+		if other != villager:
+			standing.append(other.standing_spot())
 	for spot in spots:
-		var is_free := func(other: Villager) -> bool:
-			return other.standing_spot().distance_to(spot) >= PERSONAL_SPACE
-		if others.all(is_free):
+		var is_free := true
+		for there in standing:
+			if there.distance_to(spot) < PERSONAL_SPACE:
+				is_free = false
+				break
+		if is_free:
 			free.append(spot)
 	return free
 

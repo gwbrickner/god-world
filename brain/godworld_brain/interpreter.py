@@ -84,6 +84,11 @@ class Interpreter:
             raise CannotDo("That's too much for one command. Try fewer orders at once")
         return summary, orders, powers
 
+    async def warm_up(self, powers: list[dict]) -> str:
+        """Has the model read what every command begins with, so that the first one doesn't wait for it."""
+        beginning = TEMPLATE.template.split("$powers")[0] + _powers_section(powers)
+        return "ok" if await self._llm.read_ahead(beginning) else "failed"
+
     def build_prompt(self, command: dict, tick: int) -> str:
         families: dict[str, list[str]] = {}
         for villager in _in_scope(command):
@@ -97,7 +102,8 @@ class Interpreter:
         return TEMPLATE.substitute(
             villagers="\n".join(f"- The {name} family: {', '.join(them)}" for name, them in families.items()),
             orders="\n".join(menu),
-            powers=_powers_section(command),
+            powers=_powers_section(command.get("powers", [])),
+            places=_powers_places(command.get("powers", [])),
             time=_clock_text(self._minute_of_day(tick)),
             text=command["text"],
         )
@@ -227,24 +233,37 @@ class Interpreter:
         return text
 
 
-def _powers_section(command: dict) -> str:
-    """What the god can do himself, or nothing for a sim that doesn't send it."""
-    if not command.get("powers"):
+def _powers_section(powers: list[dict]) -> str:
+    """What the god can do himself, or nothing for a sim that doesn't send it. It's the same for every command: what can
+    be done right now comes later, in _powers_places. The ones that aren't always there are the last."""
+    if not powers:
         return ""
     lines = []
-    for power in command["powers"]:
-        wants = {"villager": "a villager's id", "nothing": "null"}.get(power["needs"], "one of the ids below")
+    for power in sorted(powers, key=lambda power: power["needs"] == "place"):
+        wants = {"villager": "a villager's id", "nothing": "null"}.get(power["needs"], "a place's id")
         extra = [f"count: usually {power['count']}"] if "count" in power else []
         extra += [f"{ask}: from the command" for ask in power.get("asks", [])]
-        lines.append(
-            f"- {power['id']}: {power['label']}. {power['line']} target: {wants}{''.join(f'; {e}' for e in extra)}"
-        )
+        told = "".join(f"; {one}" for one in extra)
+        lines.append(f"- {power['id']}: {power['label']}. {power['line']} target: {wants}{told}")
+    return POWERS.substitute(powers="\n".join(lines)) + "\n"
+
+
+def _powers_places(powers: list[dict]) -> str:
+    """Where they can be used right now. The places to do something beside are the same for all of these, so they're
+    there once."""
+    if not powers:
+        return ""
+    lines = []
+    for power in powers:
         if power["needs"] == "place":
-            lines += [f"  - target {t['id']}: {t['label']}" for t in power.get("targets", [])]
-    # The places to do something beside are the same for all of these, so they're listed once.
-    beside = next((p["targets"] for p in command["powers"] if p["needs"] == "spot"), [])
-    lines.append(f"\nBeside a place, as target: {', '.join(t['id'] for t in beside)}")
-    return POWERS.substitute(powers="\n".join(lines))
+            lines.append(f"- {power['id']}: {', '.join(t['id'] + ' (' + t['label'] + ')' for t in power['targets'])}")
+    beside = next((p["targets"] for p in powers if p["needs"] == "spot"), [])
+    lines.append(f"- everything that's done beside a place: {', '.join(t['id'] for t in beside)}")
+    # Said once more right before the command: with the powers so far up, it built monuments instead of hills.
+    lines += ["", f"First look for powers in the command: {', '.join(power['id'] for power in powers)}."]
+    lines += ["What one of these does is never an order. Only the rest of the command, if there is any, is orders."]
+    lines += ['A time in the command goes into "hour" where the power has one: "at 9 tonight" is 21.']
+    return "\n## Targets for powers\n\n" + "\n".join(lines) + "\n"
 
 
 def _power_schema(power: dict, command: dict) -> dict:

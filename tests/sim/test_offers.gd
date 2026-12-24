@@ -7,9 +7,10 @@ const MessageSchemas := preload("res://message_schemas.gd")
 func test_a_plan_request_says_what_they_can_ask_for() -> void:
 	var offer: Dictionary = _brain.request_of("mira")["proposals"]
 	var ids: Array = offer["buildings"].map(func(b: Dictionary) -> String: return b["id"])
-	assert_eq(ids, ["drying_rack", "field", "house", "storehouse", "workshop"])
+	assert_eq(ids, ["clay_jars", "drying_rack", "field", "house", "storehouse", "workshop"])
 	assert_has(offer["near"], {"id": "forest_1", "label": "The forest"})
-	assert_string_contains(offer["buildings"][3]["detail"], "2 builders, 30 wood")
+	var storehouse: Dictionary = offer["buildings"][ids.find("storehouse")]
+	assert_string_contains(storehouse["detail"], "2 builders, 30 wood")
 
 
 func test_one_from_a_plan_reaches_the_clients() -> void:
@@ -67,7 +68,7 @@ func test_someone_with_an_open_one_can_not_ask_again() -> void:
 
 func test_an_offer_can_be_only_for_backing() -> void:
 	_use_up_food()
-	for building: String in ["drying_rack", "house", "storehouse", "workshop"]:
+	for building: String in ["drying_rack", "clay_jars", "house", "storehouse", "workshop"]:
 		_finish(building)
 	assert_eq(_world.requests.offer(_villager("tom"), _world), {})
 	_post_idea()
@@ -111,7 +112,7 @@ func test_children_and_elders_get_no_offer() -> void:
 
 func test_no_offer_when_the_village_lacks_nothing() -> void:
 	_use_up_food()
-	for building: String in ["drying_rack", "house", "storehouse", "workshop"]:
+	for building: String in ["drying_rack", "clay_jars", "house", "storehouse", "workshop"]:
 		_finish(building)
 	assert_eq(_world.requests.offer(_villager("tom"), _world), {})
 
@@ -157,7 +158,7 @@ func test_five_needs_and_too_little_firewood_still_fit_the_contract() -> void:
 func test_a_need_goes_once_the_building_is_there() -> void:
 	_use_up_food()
 	_stock("wood", 156)
-	for building: String in ["drying_rack", "house", "storehouse", "workshop"]:
+	for building: String in ["drying_rack", "clay_jars", "house", "storehouse", "workshop"]:
 		_finish(building)
 	assert_eq(_needs(), [])
 

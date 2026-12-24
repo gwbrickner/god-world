@@ -62,6 +62,7 @@
       "far_hills": "#D3E3A6",
       "near_hills": "#AFD07A",
       "grass": "#93C15C",
+      "reed": "#A3B763",
       "leaves": "#64A54B",
       "second_leaf": "#F59DA8"
     },
@@ -70,6 +71,7 @@
       "far_hills": "#BBD88C",
       "near_hills": "#93C160",
       "grass": "#6FAE4B",
+      "reed": "#4F9145",
       "leaves": "#3F7F3C",
       "second_leaf": "#4F9145"
     },
@@ -78,6 +80,7 @@
       "far_hills": "#D8C386",
       "near_hills": "#DDB34C",
       "grass": "#99AB50",
+      "reed": "#C9A350",
       "leaves": "#DB642C",
       "second_leaf": "#B9362C"
     },
@@ -86,6 +89,7 @@
       "far_hills": "#B9D1E1",
       "near_hills": "#D6E5EE",
       "grass": "#F1F6F9",
+      "reed": "#CDB681",
       "leaves": "#3E6B55"
     }
   },
@@ -121,6 +125,7 @@
     "second_leaf",
     "green",
     "orange",
-    "glass"
+    "glass",
+    "reed"
   ]
 }

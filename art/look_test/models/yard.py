@@ -92,6 +92,7 @@ def bench(folder: str) -> None:
 
 
 def barrel(folder: str) -> None:
+    """Water stands in it, higher with every step."""
     cask = kit.Building("barrel", seed=4)
     count = 14
     for i in range(count):
@@ -104,16 +105,24 @@ def barrel(folder: str) -> None:
         cask.add(part, "timber-light" if i % 3 else "timber", Matrix.Rotation(math.tau * i / count, 4, "Z"))
     for z, r in ((0.07, 0.322), (0.27, 0.352), (0.53, 0.352), (0.72, 0.324)):
         ring = [(r - 0.02, z - 0.026), (r + 0.008, z - 0.022), (r + 0.008, z + 0.022), (r - 0.02, z + 0.026)]
-        cask.add(kit.turned(ring, 28), "stone-deep")
-    cask.add(kit.turned([(0.285, 0.05), (0.285, 0.70)], 24), "clothes_cool-light")
-    # A ripple, a floating leaf and a ladle on the rim.
+        hoop = kit.turned(ring, 28)
+        # Without its two ends, which would lie across the barrel like lids.
+        ends = [face for face in hoop.faces if len(face.verts) > 4]
+        bmesh.ops.delete(hoop, geom=ends, context="FACES_ONLY")
+        cask.add(hoop, "stone-deep", closed=False)
+    cask.add(kit.turned([(0.29, 0.03), (0.29, 0.06)], 24), "timber-dark")
+    handle = [Vector((0.17, -0.17, 0.72)), Vector((0.26, -0.26, 0.84)), Vector((0.36, -0.36, 0.92))]
+    cask.add(kit.tube(handle, [0.013, 0.013, 0.016], 7), "timber")
+    for i, top in enumerate((0.40, 0.52, 0.62, 0.70)):
+        cask.part(f"goods_{i + 1}")
+        wide = 0.283 + 0.035 * math.sin(math.pi * top / 0.80)
+        cask.add(kit.turned([(wide, top - 0.03), (wide, top)], 24), "clothes_cool-light", lods=(0, 1, 2))
+    # At the brim there's a ripple and a floating leaf.
     ripple = [
         Vector((0.06 + 0.11 * math.cos(a), 0.11 * math.sin(a), 0.702)) for a in [math.tau * i / 18 for i in range(19)]
     ]
     cask.add(kit.tube(ripple, [0.005] * 19, 5), "snow")
     cask.add(kit.blob(0.045, 0.15, 0.1, 1), "second_leaf", put(-0.12, 0.08, 0.705))
-    handle = [Vector((0.17, -0.17, 0.72)), Vector((0.26, -0.26, 0.84)), Vector((0.36, -0.36, 0.92))]
-    cask.add(kit.tube(handle, [0.013, 0.013, 0.016], 7), "timber")
     cask.finish(folder)
 
 
@@ -226,10 +235,9 @@ def vegetables(folder: str) -> None:
     bed.finish(folder, budget=(6000, 1500, 400), drop=(0.05, 0.10))
 
 
-def cloth(width: float, tall: float, sway: float, sag: float) -> bmesh.types.BMesh:
+def cloth(width: float, tall: float, sway: float, sag: float, across=14, down=9) -> bmesh.types.BMesh:
     """A cloth hanging from a line along x, blown a little toward -y."""
     part = bmesh.new()
-    across, down = 14, 9
     sheets = []
     for thick in (-0.008, 0.008):
         sheet = []

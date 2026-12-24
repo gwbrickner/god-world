@@ -92,9 +92,10 @@ def grow(place: kit.Building, at: Vector, tall: float) -> None:
     age.weeds(place, at, tall, 4)
 
 
-def pond(place: kit.Building, half: Vector, seed: float, at=(0.0, 0.0)) -> list[Vector]:
+def pond(place: kit.Building, half: Vector, seed: float, at=(0.0, 0.0), high=0.024, bank="path-dark") -> list[Vector]:
     """Still water and its wet bank, in a part of its own. shaders/pond.gdshader draws both, and has
-    to know of each point how far it is from the edge. Returns the edge."""
+    to know of each point how far it is from the edge. `bank` is the paint of its earth. Returns the
+    edge."""
     now = place.now
     place.part("water")
     place.ponds.add("water")
@@ -103,8 +104,10 @@ def pond(place: kit.Building, half: Vector, seed: float, at=(0.0, 0.0)) -> list[
     sheet = bmesh.new()
     tone = sheet.verts.layers.float.new("tone")
     rows = []
+    # A small one has no room for the deepest water.
+    inner = min(0.70, 0.9 * min((spot - middle).length for spot in edge))
     # Metres from the edge, and how high: the bank sinks into the meadow.
-    for off, up in ((0.62, -0.03), (0.40, 0.022), (0.0, 0.024), (-0.35, 0.024), (-0.70, 0.024)):
+    for off, up in ((0.62, -0.03), (0.40, high - 0.002), (0.0, high), (-inner / 2, high), (-inner, high)):
         row = []
         for spot in edge:
             way = spot - middle
@@ -117,7 +120,7 @@ def pond(place: kit.Building, half: Vector, seed: float, at=(0.0, 0.0)) -> list[
             j = (i + 1) % len(edge)
             sheet.faces.new((outer[i], outer[j], inner[j], inner[i]))
     sheet.faces.new(rows[-1])
-    place.add(sheet, "clothes_cool-light", closed=False, lods=(0, 1, 2))
+    place.add(sheet, bank, closed=False, lods=(0, 1, 2))
     place.part(now)
     return edge
 
@@ -487,7 +490,7 @@ CLUMPS = [
     *((k, 0.38 + 0.05 * (k % 3)) for k in range(1, 5)),
     *((k, 0.80 + 0.07 * (k % 3)) for k in range(5, 15)),
 ]
-STUBBLE = ["path", "near_hills", "path-light", "timber-light"]
+STUBBLE = ["path", "reed-straw", "path-light", "timber-light"]
 
 
 def reed_bed(folder: str) -> None:
@@ -532,7 +535,7 @@ def reed_bed(folder: str) -> None:
             way = draw.uniform(0, math.tau)
             out = Vector((math.cos(way), math.sin(way), 0))
             line = [spot, spot + out * 0.04 + Vector((0, 0, 0.20)), spot + out * 0.15 + Vector((0, 0, 0.36))]
-            place.add(kit.tube(line, [0.012, 0.018, 0.003], 3), "green-light", tone=0.8, lods=(0, 1))
+            place.add(kit.tube(line, [0.012, 0.018, 0.003], 3), "reed-light", tone=0.8, lods=(0, 1))
     for i in range(7):
         # Stalks that nobody picked up lie on the water.
         at = put(draw.uniform(-1.7, 1.7), draw.uniform(-1.3, 1.5), 0.034, draw.uniform(0, 360))
@@ -553,7 +556,7 @@ def reed_bed(folder: str) -> None:
         leaf, turn = bmesh.new(), draw.uniform(0, math.tau)
         rim = [Vector((math.cos(turn + 0.25 + a * 0.578), math.sin(turn + 0.25 + a * 0.578), 0)) for a in range(11)]
         leaf.faces.new([leaf.verts.new(at), *[leaf.verts.new(at + way * wide) for way in rim]])
-        place.add(leaf, "green" if i % 3 else "near_hills", tone=0.6, lods=(0, 1))
+        place.add(leaf, "reed" if i % 3 else "reed-light", tone=0.6, lods=(0, 1))
         if i % 4 == 0:
             for k in range(7):
                 way = Vector((math.cos(k * 0.9), math.sin(k * 0.9), 0))
@@ -576,11 +579,11 @@ def reed_bed(folder: str) -> None:
             high = tall * own.uniform(0.7, 1.0)
             line = [spot + way * 0.04, spot + way * 0.10 + lean * 0.5 + Vector((0, 0, high * 0.6))]
             line.append(spot + way * own.uniform(0.18, 0.36) + lean + Vector((0, 0, high)))
-            paint = own.choice(["near_hills", "green", "green-light"])
+            paint = own.choice(["reed-straw", "reed", "reed-light"])
             place.add(kit.tube(line, [0.022, 0.026, 0.003], 3), paint, tone=own.uniform(0.3, 0.8), lods=(0,))
         if i % 2 == 0:
             top = spot + lean * 1.1 + Vector((0, 0, tall + 0.12))
-            place.add(kit.tube([spot, top], [0.012, 0.008], 3), "near_hills", lods=(0,))
+            place.add(kit.tube([spot, top], [0.012, 0.008], 3), "reed-light", lods=(0,))
             # As thick as a thumb, round at both ends, with what's left of its flower on top.
             thick = own.uniform(0.030, 0.040)
             line = [(0.012, -0.31), (thick * 0.8, -0.295), (thick, -0.25), (thick, -0.09), (thick * 0.7, -0.05)]
@@ -589,12 +592,115 @@ def reed_bed(folder: str) -> None:
             far = kit.turned([(0.02, -0.30), (0.042, -0.24), (0.036, -0.05)], 4)
             place.add(far, "hair_3-light", Matrix.Translation(top), lods=(1,))
         far = kit.turned([(0.05, 0.0), (0.17, tall * 0.62), (0.03, tall)], 4)
-        place.add(far, "green" if i % 2 else "near_hills", Matrix.Translation(spot + lean * 0.5), lods=(1, 2))
+        place.add(far, "reed" if i % 2 else "reed-straw", Matrix.Translation(spot + lean * 0.5), lods=(1, 2))
 
     left_over(place, count, reeds)
     place.spot("work", (0.0, -2.55, 0.0), 180)
     place.spot("work", (-2.6, -1.0, 0.0), -90)
     place.finish(folder, budget=limits(place), drop=(0.0, 0.0))
+
+
+# The layers of a cut bank from the bottom, and how high each one is.
+CLAY = (("skin_4", 0.40), ("clay-light", 0.36), ("skin_4-light", 0.34))
+
+
+def arc(line: list[tuple[float, list[tuple[float, float]]]]) -> bmesh.types.BMesh:
+    """A solid piece around the pit: for each angle its outline there, as points of (far, high)."""
+    part = bmesh.new()
+    part.verts.layers.float.new("boxy")
+    rings = []
+    for angle, outline in line:
+        way = Vector((math.cos(angle), 0.98 * math.sin(angle), 0))
+        rings.append([part.verts.new(way * far + Vector((0, 0.15, high))) for far, high in outline])
+    count = len(rings[0])
+    for one, other in zip(rings, rings[1:], strict=False):
+        for i in range(count):
+            j = (i + 1) % count
+            part.faces.new((one[i], one[j], other[j], other[i]))
+    part.faces.new(rings[0])
+    part.faces.new(rings[-1])
+    return part
+
+
+def cut_bank(place: kit.Building, most: int) -> None:
+    """The bank people dig from, `most` layers high: steps with the marks of the spade, dark soil on
+    top, and turf that hangs over the edge and runs out into the meadow behind."""
+    first, last = 2 + (3 - most) * 9, 178 - (3 - most) * 9
+    cells = 17
+
+    def near(turn: float) -> float:
+        """0 at both ends of the bank, 1 where it's as high as it gets."""
+        return min(max(min(turn - first, last - turn) / 34, 0.0), 1.0)
+
+    def rise(turn: float) -> float:
+        now = near(turn)
+        return now * now * (3 - 2 * now) + 0.05 * math.sin(turn * 0.11) * now
+
+    def sunk(turn: float, outline: list[tuple[float, float]]) -> tuple[float, list[tuple[float, float]]]:
+        """The ends go down into the meadow, and back from the pit."""
+        down = (1 - near(turn)) ** 2
+        return math.radians(turn), [(far + (2.45 - far) * 0.5 * down, high - 0.24 * down) for far, high in outline]
+
+    def cuts(layer: int) -> list[tuple[float, float]]:
+        """Where a layer's face stands at each angle. It jumps from one cut of the spade to the next."""
+        own = random.Random(layer + 40)
+        line = []
+        for i in range(cells):
+            far = 1.60 + 0.20 * layer + own.uniform(-0.075, 0.075)
+            for end in (i, i + 1):
+                turn = first + (last - first) * (end + (0.04 if end == i else -0.04)) / cells
+                line.append((turn, far))
+        return line
+
+    low = 0.0
+    for layer in range(most):
+        paint, tall = CLAY[layer]
+        high = low + tall
+        line = []
+        for turn, far in cuts(layer):
+            up = rise(turn)
+            foot = -0.05 if layer == 0 else low * up - 0.03
+            line.append(sunk(turn, [(far, foot), (far + 0.05, high * up), (2.36, high * up), (2.36, foot)]))
+        place.add(arc(line), paint, tone=0.35 + 0.2 * layer, lods=(0, 1, 2))
+        low = high
+    top = cuts(most - 1)
+    own = random.Random(most + 60)
+    soil, turf = [], []
+    for turn, far in top:
+        up = rise(turn)
+        outline = [(far + 0.03, low * up - 0.01), (far + 0.02, low * up + 0.09)]
+        soil.append(sunk(turn, [*outline, (2.34, low * up + 0.09), (2.34, -0.02)]))
+        over = far - own.uniform(0.02, 0.07)
+        crest = low * up + 0.15
+        line = [(over, low * up + 0.07), (over + 0.03, crest - 0.01), (2.38, crest + 0.03)]
+        turf.append(sunk(turn, [*line, (2.64, crest * 0.66), (2.90, -0.05), (2.42, -0.05)]))
+    place.add(arc(soil), "dark_wood", tone=0.6, lods=(0, 1, 2))
+    place.add(arc(turf), "grass", tone=0.55, lods=(0, 1, 2))
+    place.random = own
+    for i in range(3 + 3 * most):
+        turn = first + 26 + (last - first - 52) * (i + own.uniform(0.2, 0.8)) / (3 + 3 * most)
+        far = own.uniform(2.02, 2.36) if most > 1 else own.uniform(1.85, 2.36)
+        at = Vector((far * math.cos(math.radians(turn)), 0.15 + 0.98 * far * math.sin(math.radians(turn)), 0))
+        at.z = low * rise(turn) + 0.14
+        grow(place, at, own.uniform(0.14, 0.30))
+    # Roots that the spade has laid bare.
+    for turn, far in top[5 : len(top) - 5 : 6]:
+        angle, up = math.radians(turn + 2.5), low * rise(turn) + 0.06
+        way = Vector((math.cos(angle), 0.98 * math.sin(angle), 0))
+        side = Vector((-way.y, way.x, 0)) * own.uniform(-0.12, 0.12)
+        middle = Vector((0, 0.15, 0))
+        line = [
+            middle + way * (far + 0.10) + Vector((0, 0, up)),
+            middle + way * (far - 0.06) + Vector((0, 0, up - 0.03)),
+        ]
+        line.append(middle + way * (far - 0.05) + side + Vector((0, 0, up - own.uniform(0.16, 0.28))))
+        place.add(kit.tube(line, [0.018, 0.015, 0.004], 4), "timber-light", lods=(0,))
+    for i in range(3 + most):
+        # Clods that came down lie at its foot.
+        angle, far = math.radians(first + 26 + (last - first - 52) * i / (2 + most)), own.uniform(1.36, 1.54)
+        clod = kit.blob(own.uniform(0.07, 0.13), 0.7, 0.25, 1, i + 20)
+        at = put(far * math.cos(angle), 0.15 + far * math.sin(angle), 0.05)
+        place.add(clod, own.choice(["skin_4", "clay-light"]), at, lods=(0, 1))
 
 
 def clay_pit(folder: str) -> None:
@@ -603,10 +709,7 @@ def clay_pit(folder: str) -> None:
     draw = place.random
     ground(place, Vector((3.0, 2.9)), 0.03, "skin_4-light", 4.1)
     fields.soil(place, Vector((1.9, 1.5)), 0.045, "skin_4")
-    puddle = kit.turned([(0.72, 0.03), (0.70, 0.058)], 14)
-    for vert in puddle.verts:
-        vert.co.x *= 1.25 + 0.12 * math.sin(vert.co.y * 9)
-    place.add(puddle, "clothes_cool-light", put(0.75, -0.55, 0.0))
+    pond(place, Vector((1.12, 0.80)), 2.9, (0.72, -0.58), 0.056, "skin_4-dark")
     for i in range(3):
         at = (-1.0 + draw.uniform(-0.05, 0.05), -2.2 + i * 0.32, 0.05)
         place.block("timber-light", (1.7, 0.27, 0.05), at, (0, 0, draw.uniform(-6, 6)), 0.015)
@@ -616,34 +719,11 @@ def clay_pit(folder: str) -> None:
     place.beam("timber-light", (1.95, -1.0, 0.1), (2.12, -0.92, 1.05), 0.045, 0.014, lods=(0, 1))
     place.block("stone-dark", (0.24, 0.045, 0.32), (1.90, -1.02, -0.06), (0, 8, 0), 0.015, lods=(0, 1))
     bucket(place, put(-1.5, -1.25, 0.05), full=False)
-    rows = []
-    for tier in range(3):
-        for i in range(9 - tier):
-            angle = math.radians(12 + 156 * (i + 0.5) / (9 - tier))
-            rows.append((tier, angle))
-
-    def bank(i: int) -> None:
-        own = place.random
-        tier, angle = rows[i]
-        # The upper blocks go first, so a used pit is lower as well as shorter.
-        far = 2.10 + tier * 0.16
-        at = Matrix.Translation((far * math.cos(angle), 0.15 + far * 0.98 * math.sin(angle), tier * 0.42))
-        at = at @ Matrix.Rotation(angle - math.pi / 2 + own.uniform(-0.1, 0.1), 4, "Z")
-        size = (own.uniform(0.80, 0.98), 1.10 - tier * 0.16, own.uniform(0.44, 0.54))
-        place.box(own.choice(["skin_4", "skin_4-light", "clay-light"]), size, at, 0.10, 0.93)
-
     for state, most in (("full", 3), ("half", 2), ("low", 1)):
         kept = place.random
         place.part(state)
-        for i, (tier, _) in enumerate(rows):
-            if tier < most and not (most == 1 and i % 3 == 0) and not (tier == most - 1 and most > 1 and i % 4 == 1):
-                place.random = random.Random(i + 40)
-                bank(i)
+        cut_bank(place, most)
         place.random = kept
-        for i in range(9 if most == 3 else 4 * (most - 1)):
-            angle = math.radians(20 + 140 * i / 9)
-            tuft = put(2.25 * math.cos(angle), 0.2 + 2.25 * math.sin(angle), most * 0.42 + 0.04)
-            place.add(kit.blob(0.30, 0.34, 0.25, 1, i), "grass", tuft)
     place.spot("work", (-0.4, 0.4, 0.05), 180)
     place.spot("work", (0.9, 0.55, 0.05), 150)
     place.finish(folder, budget=limits(place), drop=(0.02, 0.05))

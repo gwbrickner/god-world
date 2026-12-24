@@ -36,8 +36,9 @@ func _message(body: Dictionary) -> Dictionary:
 
 ## The village learns on, however long its god takes to answer (#439).
 func test_with_a_full_board_they_think_about_learning() -> void:
-	while not _world.requests.is_full():
-		_post_idea("ana", "A wish %d" % _open().size())
+	for title: String in ["A boat", "A tall lookout", "A bell"]:
+		_post_idea("ana", title)
+	assert_true(_world.requests.is_full())
 	var on_board := _open().size()
 	for i in DAY:
 		_world.step()

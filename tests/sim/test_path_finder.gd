@@ -130,6 +130,24 @@ func test_has_path_says_what_find_path_would_find() -> void:
 	assert_gt(without, 0, "some of them have no way")
 
 
+func test_remembering_where_paths_start_and_end_changes_no_path() -> void:
+	for i in 6:
+		var places := _layout(10 + i, [0.5, 1.05, 3.0][i % 3])
+		var finder := PathFinder.new(ISLAND, [])
+		for place: Place in places:
+			finder.add_place(place)
+			finder.find_path(Vector2(-50.0, 0.0), Vector2(50.0, 0.0))  # fills what it remembers
+		var ends := []
+		for trip in 6:
+			ends.append(_random_trip(finder, places))
+		for round in 2:
+			for one: Array in ends:
+				for other: Array in ends:
+					var path := finder.find_path(one[0], other[1])  # the same ends again and again
+					var fresh := PathFinder.new(ISLAND, places)
+					assert_eq(path, fresh.find_path(one[0], other[1]), "layout %d" % i)
+
+
 func test_adding_a_place_and_finding_a_path_stay_quick() -> void:
 	var places := _layout(41, 3.0)
 	var last: Place = places.pop_back()

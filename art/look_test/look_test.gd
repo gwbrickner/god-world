@@ -29,10 +29,14 @@ const VILLAGE_ARG := "--village"
 const SMALL_ARG := "--small-village"
 ## A big day in the small village: `--day=wedding`, `small_wedding`, `festival` or `funeral`. Its
 ## picture has the same name: `--day=festival --shots=festival`. `--day=gifts` is what the god
-## sends, and `--day=after` the days after a wedding. `--day=farewell` is somebody old on their last
-## evening, and with `--shots=farewell_page` every moment of it on one page.
+## sends, `--day=strike` his lightning, and `--day=after` the days after a wedding.
+## `--day=farewell` is somebody old on their last evening, and with `--shots=farewell_page` every
+## moment of it on one page.
 const DAY_ARG := "--day="
 const GIFTS := "res://gifts.json"
+## Where he strikes, and which moment of it the picture holds: `--moment=0.6`, in seconds.
+const STRUCK := Vector2(3.6, 5.2)
+const MOMENT_ARG := "--moment="
 ## Makes the ground round the well roll, to see that everything still stands on it.
 const ROLLING_ARG := "--rolling"
 ## Everything in one grey, to judge the shapes alone.
@@ -61,6 +65,7 @@ const VIEWS := {
 	"after": [Vector3(-10.5, 10.5, 15.5), Vector3(-1.6, 1.0, -4.4), 47.0],
 	"garland": [Vector3(-5.2, 1.75, -2.2), Vector3(-6.0, 1.15, -6.6), 34.0],
 	"gifts": [Vector3(-2.6, 3.3, 11.4), Vector3(0.35, 1.25, 3.4), 36.0],
+	"strike": [Vector3(-9.0, 6.5, 24.0), Vector3(1.5, 6.0, 2.0), 58.0],
 	"festival": [Vector3(-5.6, 6.6, 15.4), Vector3(0.1, 0.9, 0.2), 45.0],
 	"stars": [Vector3(1.5, 1.4, 11.5), Vector3(0.4, 5.6, 0.0), 58.0],
 	"stars_pointed": [Vector3(1.5, 1.4, 11.5), Vector3(0.4, 5.6, 0.0), 58.0],
@@ -576,13 +581,15 @@ func _add_small_village() -> void:
 		_add_lamp(light + Vector3(0.0, 1.1, 0.0), 8.5, 0.62)
 	if _day == "gifts":
 		_add_gifts()
+	if _day == "strike":
+		_add_strike()
 	if _day in ["wedding", "small_wedding", "after"]:
 		_add_flags(well, made)
 	if _day == "stars":
 		_add_stars()
 	elif _day == "farewell":
 		_add_farewell()
-	elif _day not in ["", "gifts", "after"]:
+	elif _day not in ["", "gifts", "strike", "after"]:
 		_add_day()
 	else:
 		for person: Array in SmallVillage.evening() if _evening else SmallVillage.PEOPLE:
@@ -698,6 +705,14 @@ func _add_gifts() -> void:
 			landing.stop_at(one["seconds"])
 	for one: Dictionary in gifts["people"]:
 		_add_person(one["who"], Vector2(one["at"][0], one["at"][1]), 0.0, one["turn"])
+
+
+## His lightning, right after it has hit, beside the well.
+func _add_strike() -> void:
+	var bolt := Bolt.new(_palette, _mood, "look test")
+	bolt.position = Vector3(STRUCK.x, _height_at(STRUCK), STRUCK.y)
+	add_child(bolt)
+	bolt.stop_at(Bolt.BEFORE + float(_argument(MOMENT_ARG, "0.1")))
 
 
 ## The value of a `--name=value` argument.

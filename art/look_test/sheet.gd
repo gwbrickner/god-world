@@ -31,6 +31,19 @@ const SHEETS := {
 			],
 			["bakery", 13.6, 1.7, [["bakery", Vector2.ZERO, 0.0, []]]],
 			["drying_rack", 7.4, 0.9, [["drying_rack", Vector2.ZERO, 0.0, []]]],
+			["clay_jars", 5.6, 0.5, [["clay_jars", Vector2.ZERO, 0.0, []]]],
+			["hand_mill", 7.6, 0.9, [["hand_mill", Vector2.ZERO, 0.0, []]], 20.0],
+			[
+				"cart_shelter",
+				8.2,
+				0.9,
+				[
+					["cart_shelter", Vector2.ZERO, 0.0, []],
+					["cart", Vector2(0.0, -0.05), -90.0, ["body", "goods_1", "goods_2", "goods_3"]],
+				],
+				20.0
+			],
+			["cart_shelter, empty", 8.2, 0.9, [["cart_shelter", Vector2.ZERO, 0.0, []]], 20.0],
 			[
 				"animal_pen (posts)",
 				13.0,
@@ -175,6 +188,8 @@ const FILES: Array[String] = [
 	"res://sheet_big_days.json",
 	"res://sheet_gifts.json",
 	"res://sheet_ground.json",
+	"res://sheet_homes.json",
+	"res://sheet_goods.json",
 ]
 
 var _sheets := _all_sheets()
@@ -329,7 +344,9 @@ func _show_tile(tile: Array) -> void:
 				model = _people.place(_stage, who, spot, thing["turn"])
 		else:
 			var at := Vector2(thing[1][0], thing[1][1])
-			model = _models.place(_stage, thing[0], Vector3(at.x, 0.0, at.y), thing[2])
+			# What hangs on a wall says how high.
+			var up: float = thing[4] if thing.size() > 4 else 0.0
+			model = _models.place(_stage, thing[0], Vector3(at.x, up, at.y), thing[2])
 			parts = thing[3]
 			if thing[0] in ["open_fire", "campfire"]:
 				var fire := Fire.new(_palette, Fire.CAMP if thing[0] == "campfire" else 1.0)

@@ -53,9 +53,19 @@
       ],
       "amount": 60
     },
+    "books": {
+      "files": [
+        "books"
+      ]
+    },
     "bouquet": {
       "files": [
         "bouquet"
+      ]
+    },
+    "bread_basket": {
+      "files": [
+        "bread_basket"
       ]
     },
     "building_site": {
@@ -76,6 +86,11 @@
     "candles": {
       "files": [
         "candles"
+      ]
+    },
+    "cart": {
+      "files": [
+        "cart"
       ]
     },
     "cat": {
@@ -116,6 +131,15 @@
         "stack"
       ]
     },
+    "clay_jars": {
+      "files": [
+        "clay_jars"
+      ],
+      "stages": [
+        "ground",
+        "jars"
+      ]
+    },
     "clay_pit": {
       "files": [
         "clay_pit"
@@ -126,6 +150,11 @@
         "low"
       ],
       "amount": 150
+    },
+    "clothesline": {
+      "files": [
+        "clothesline"
+      ]
     },
     "crate": {
       "files": [
@@ -148,6 +177,11 @@
         "door_garland"
       ]
     },
+    "drying_fish": {
+      "files": [
+        "drying_fish"
+      ]
+    },
     "drying_rack": {
       "files": [
         "drying_rack"
@@ -160,6 +194,16 @@
     "elder": {
       "files": [
         "elder"
+      ]
+    },
+    "family_cloth": {
+      "files": [
+        "family_cloth"
+      ]
+    },
+    "farm_tools": {
+      "files": [
+        "farm_tools"
       ]
     },
     "fence": {
@@ -291,6 +335,11 @@
         "grave_03"
       ]
     },
+    "herbs": {
+      "files": [
+        "herbs"
+      ]
+    },
     "house": {
       "files": [
         "house",
@@ -387,6 +436,11 @@
         "low"
       ],
       "amount": 60
+    },
+    "net": {
+      "files": [
+        "net"
+      ]
     },
     "nut_trees": {
       "files": [
@@ -508,6 +562,11 @@
       "amount": 70,
       "shore": -1.25
     },
+    "site_marks": {
+      "files": [
+        "site_marks"
+      ]
+    },
     "small_child": {
       "files": [
         "small_child"
@@ -579,6 +638,11 @@
       "states": [
         "carried",
         "stack"
+      ]
+    },
+    "toys": {
+      "files": [
+        "toys"
       ]
     },
     "vegetables": {

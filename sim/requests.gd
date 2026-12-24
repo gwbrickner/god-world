@@ -13,6 +13,7 @@ extends RefCounted
 
 const Construction := preload("res://construction.gd")
 const Families := preload("res://families.gd")
+const IdeaWords := preload("res://idea_words.gd")
 const Jobs := preload("res://jobs.gd")
 const Place := preload("res://place.gd")
 const Punishments := preload("res://punishments.gd")
@@ -178,14 +179,33 @@ func is_full() -> bool:
 
 
 ## Posts something new. Returns false if the board is full, or has one with that title.
-func post_idea(villager: Villager, title: String, reason: String, world: RefCounted) -> bool:
-	var is_there := board.any(
-		func(request: Dictionary) -> bool: return request["title"].to_lower() == title.to_lower()
-	)
-	if is_there or is_full() or Punishments.is_withheld(villager, world):
+## `grows_out_of` is the label of what it's the next step from (#710).
+func post_idea(
+	villager: Villager, title: String, reason: String, world: RefCounted, grows_out_of := ""
+) -> bool:
+	if Punishments.is_withheld(villager, world):
 		return false
-	_post(villager, IDEA, title, reason, world)
+	for request: Dictionary in board:
+		if request["title"].to_lower() == title.to_lower() or _is_same_idea(request, title, reason):
+			back(villager, request["id"])
+			return false
+	if is_full():
+		return false
+	var about := {} if grows_out_of.is_empty() else {"builds_on": grows_out_of}
+	_post(villager, IDEA, title, reason, world, about)
 	return true
+
+
+## The same under another name: about the same building or tech, or with nearly the same words.
+static func _is_same_idea(request: Dictionary, title: String, reason: String) -> bool:
+	if request["kind"] != IDEA:
+		return false
+	var about := IdeaWords.building_for(title, reason) + IdeaWords.tech_for(title, reason)
+	var other := IdeaWords.building_for(request["title"], request["reason"])
+	other += IdeaWords.tech_for(request["title"], request["reason"])
+	if not about.is_empty() and about == other:
+		return true
+	return IdeaWords.is_same(title, request["title"])
 
 
 ## Asks for `what` someone who's sick needs, also when the board is full. The starving ask
@@ -272,8 +292,8 @@ func answer(id: String, reply: String, world: RefCounted) -> void:
 
 
 ## Takes down the requests of this world that the game now has what they asked for, and
-## tells whoever listens. `fulfilments` are the files in content/fulfilments/, for any
-## world. Returns whether there were any.
+## tells whoever listens. A building among it is what they put up next. `fulfilments` are the
+## files in content/fulfilments/, for any world. Returns whether there were any.
 func close_made(fulfilments: Array, world: RefCounted) -> bool:
 	var is_any := false
 	for fulfilment: Dictionary in fulfilments:
@@ -283,6 +303,7 @@ func close_made(fulfilments: Array, world: RefCounted) -> bool:
 			if request["id"] == fulfilment["request"] and request["status"] == BEING_MADE:
 				board.erase(request)
 				world.request_made.emit(world, request, fulfilment["line"])
+				world.self_build.want(fulfilment["made"][0], world)
 				is_any = true
 	return is_any
 
@@ -394,6 +415,8 @@ func _describe(request: Dictionary, world: RefCounted) -> Dictionary:
 		about.merge(_describe_building(request, world))
 	elif request["kind"] == IDEA:
 		about["issue_text"] = _issue_text(request, world)
+		if "builds_on" in request:
+			about["builds_on"] = request["builds_on"]
 	return about
 
 
@@ -421,6 +444,8 @@ static func _issue_text(request: Dictionary, world: RefCounted) -> String:
 	var lines := ["%s asked for: %s" % [who, request["title"]], "Why: %s" % request["reason"]]
 	if names.size() > 1:
 		lines.append("Backed by: %s" % ", ".join(names.slice(1)))
+	if "builds_on" in request:
+		lines.append("Grows out of: %s" % request["builds_on"])
 	lines.append("Village: %s" % VILLAGE)
 	lines.append("Era: %s" % world.eras.current)
 	# Whoever makes it puts these in content/fulfilments/, see close_made().

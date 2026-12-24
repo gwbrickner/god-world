@@ -148,6 +148,91 @@ def test_meadow_keeps_its_colours(name):
     assert not used & {"leaves", "second_leaf", "lamplight"}
 
 
+@pytest.mark.parametrize("name, bank", [("reed_bed", "path"), ("clay_pit", "skin_4")])
+def test_still_water_lies_in_its_own_earth(name, bank):
+    """The pond's shader takes the colour of the bank from the paint of the water's faces."""
+    order = json.loads(PALETTE.read_text(encoding="utf-8"))["order"]
+    made = Model(MODELS / f"{name}.glb")
+    pond = [material["name"] for material in made.gltf["materials"]].index("pond")
+    for level in range(3):
+        for part in made.primitives(f"water_lod{level}"):
+            assert part["material"] == pond
+            assert {order[int(u * COLUMNS) // 6] for u, _ in made.numbers(part, "TEXCOORD_0")} == {bank}
+
+
+@pytest.mark.parametrize("name", ["reed_bed", "reeds", "reeds_02"])
+def test_reeds_follow_the_seasons(name):
+    """They have a paint of their own. "green" stays the same all year, and stood bright in the snow."""
+    order = json.loads(PALETTE.read_text(encoding="utf-8"))["order"]
+    used = {order[int(column) // 6] for column in Model(MODELS / f"{name}.glb").columns()}
+    assert "reed" in used
+    assert "green" not in used
+
+
+AT_THE_WALL = ["toys", "net", "drying_fish", "books", "farm_tools", "bread_basket"]
+
+
+@pytest.mark.parametrize("name", AT_THE_WALL)
+def test_things_at_the_wall_fit_there(name):
+    """The app puts their middle 0.45 m from the wall, and people walk about a metre from it."""
+    made = Model(MODELS / f"{name}.glb")
+    low, high = made.bounds(["body_lod0"])
+    assert low[2] > -0.45
+    assert high[2] < 0.55
+    assert max(-low[0], high[0]) < 0.85
+
+
+def test_a_family_knows_its_cloth():
+    """It's woven in the colour that each family has of its own."""
+    made = Model(MODELS / "family_cloth.glb")
+    for level in range(3):
+        places = [spot for part in made.primitives(f"body_lod{level}") for spot in made.numbers(part, "TEXCOORD_0")]
+        assert sum(abs(v - 0.5) > 0.01 for _, v in places) > len(places) / 4
+
+
+def test_the_mill_stone_turns_round_its_middle():
+    """The app turns the part `stone` round the model's own middle, so it mustn't wobble."""
+    low, high = Model(MODELS / "hand_mill.glb").bounds(["stone_lod0"])
+    assert low[0] == pytest.approx(-high[0], abs=0.01)
+    assert low[2] == pytest.approx(-high[2], abs=0.01)
+
+
+HOLDS_GOODS = [name for name, known in KNOWN.items() if "goods_1" in known.get("parts", [])]
+
+
+@pytest.mark.parametrize("name", HOLDS_GOODS)
+def test_what_holds_things_fills_step_by_step(name):
+    """Decision 0067: `goods_1` to `goods_n`, four to eight of them, seen also from afar. Without
+    any of them there's still something standing there."""
+    made = Model(MODELS / f"{name}.glb")
+    parts = {re.sub(r"_lod\d$", "", mesh) for mesh in made.meshes}
+    goods = {part for part in parts if part.startswith("goods")}
+    assert 4 <= len(goods) <= 8
+    assert goods == {f"goods_{i + 1}" for i in range(len(goods))}
+    assert goods <= set(KNOWN[name]["parts"])
+    assert parts - goods
+    for part in goods:
+        assert all(made.triangles(f"{part}_lod{level}") > 0 for level in range(3)), f"{part} is gone from afar"
+
+
+def test_what_is_sewn_on_the_cloth_faces_the_street():
+    """The game doesn't draw a face from behind, and nobody sees that in Blender."""
+    order = json.loads(PALETTE.read_text(encoding="utf-8"))["order"]
+    made = Model(MODELS / "family_cloth.glb")
+    seen = set()
+    for part in made.primitives("body_lod0"):
+        points, paints = made.numbers(part, "POSITION"), made.numbers(part, "TEXCOORD_0")
+        corners = made.corners(part)
+        for a, b, c in zip(corners[::3], corners[1::3], corners[2::3], strict=True):
+            paint = order[int(paints[a][0] * COLUMNS) // 6]
+            if paint not in ("wall_lit", "roof"):
+                continue
+            (ax, ay, _), (bx, by, _), (cx, cy, _) = points[a], points[b], points[c]
+            assert (bx - ax) * (cy - ay) - (by - ay) * (cx - ax) > 0
+            seen.add(paint)
+    assert seen == {"wall_lit", "roof"}
+
+
 @pytest.mark.parametrize("name", ["tree", "old_oak", "bush", "nut_trees", "berry_bushes"])
 def test_a_crown_has_painted_leaves(name):
     """Every leaf of a crown is on the surface whose shader paints small leaves and blossoms on it."""
@@ -453,6 +538,8 @@ DOING += "comb_beach fetch_water row".split()
 DOING += ["watch_boats"]
 # Only the app says this one: how somebody old goes, who sat down for the sim (#533).
 DOING += ["drift_off"]
+# Whoever walks round the hand mill (#708).
+DOING += ["grind"]
 
 
 # What they do when the game says a word that nobody knows here.
