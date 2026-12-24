@@ -79,11 +79,17 @@
       "work"
     ],
     "parts": [
+      "jars_1",
+      "jars_2",
+      "jars_3",
+      "jars_4",
+      "jars_5",
       "goods_1",
       "goods_2",
       "goods_3",
       "goods_4",
-      "goods_5"
+      "goods_5",
+      "goods_6"
     ]
   },
   "hand_mill": {
@@ -232,6 +238,15 @@
     "states": [
       "fence",
       "broken"
+    ]
+  },
+  "site_marks": {
+    "kind": "prop",
+    "parts": [
+      "earth",
+      "peg",
+      "post",
+      "begun"
     ]
   },
   "building_site": {

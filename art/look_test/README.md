@@ -173,6 +173,20 @@ every building: `scaffold.glb` is one bay, 2 metres long, and `scaffolding.gd` s
 along a side. It takes the size of the whole model with its roof, puts as many bays in a row as
 fit best, and stretches them a little to fill the side.
 
+From the first minute, before anybody has worked on it, `site_marks.gd` marks out a footprint of any
+size: bare earth, pegs with a string around it, and the first posts, which lie there ready.
+
+```gdscript
+var marks := SiteMarks.new(models, Vector2(w, d), "the place's id", height_at)
+building.add_child(marks)
+marks.show_ready(0.4)     # so much of the wood has come and isn't built in yet
+marks.show_string(false)  # once the walls stand
+```
+
+A stage whose pieces come one after the other has a numbered part for each: the clay jars stand
+there as `jars_1` to `jars_5`, all of them while the stage is done. What's in them is `goods_1` to
+`goods_6`: grain, and then its lid while the next one fills.
+
 - In `scaffold.glb` the wall is on the back (-z), and the bay stands in front of it.
 - `lower` always shows. `upper` comes with the roof.
 - Each bay has the posts at its left. The last one in a row also shows `lower end` (and
