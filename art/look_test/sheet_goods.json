@@ -443,7 +443,8 @@
             ],
             0,
             [
-              "body"
+              "body",
+              "wheels"
             ]
           ]
         ],
@@ -463,6 +464,7 @@
             0,
             [
               "body",
+              "wheels",
               "goods_1",
               "goods_2",
               "goods_3"
@@ -485,6 +487,7 @@
             0,
             [
               "body",
+              "wheels",
               "goods_1",
               "goods_2",
               "goods_3",
