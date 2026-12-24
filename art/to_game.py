@@ -130,6 +130,8 @@ OTHERS += ["flower_arch", "garland", "string", "paper_lantern", "lantern_boat", 
 OTHERS += ["door_garland", "fresh_grave", "well_marks"]
 # Trees of every age, and what's left of them when they're felled (woods.gd and felling.gd).
 OTHERS += ["tree", "old_oak", "tall_tree", "young_tree", "seedling", "stump", "birch_stump", "felled"]
+# What grows or lies about by itself, one of each.
+OTHERS += ["wild_berries", "wild_mushrooms", "wild_nut_tree", "wild_herbs", "wild_stones", "wild_clay", "wild_ore"]
 # Around a building that nobody has worked on yet (site_marks.gd).
 OTHERS += ["site_marks"]
 # What stands around a house.

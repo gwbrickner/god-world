@@ -146,6 +146,18 @@ func test_a_world_saved_in_the_middle_of_the_work_goes_on_the_same() -> void:
 		assert_eq(copy.entities[id].save_state(), _world.entities[id].save_state(), id)
 
 
+func test_stubble_stands_until_they_plant_again() -> void:
+	var says := func() -> bool: return _snapshot()["fields"][0].get("harvested", false)
+	assert_false(says.call(), "a new field has none")
+	_field.crop.merge({"state": Farming.RIPE, "left": 0}, true)
+	for season: int in [Farming.WINTER, Farming.WINTER, Farming.SPRING]:
+		_world.farming._grow(_field.crop, season, 1.0)
+		assert_true(says.call())
+	_field.crop["state"] = Farming.PLANTED
+	_world.farming._grow(_field.crop, Farming.SUMMER, 1.0)
+	assert_false(says.call())
+
+
 func test_villagers_notice_when_food_is_short_and_there_are_few_fields() -> void:
 	var line := "The stores hold food for %d days, and there's only 1 field to grow more"
 	line = line % floori(_world.farming.days_of_food(_world))

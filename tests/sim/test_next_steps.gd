@@ -2,6 +2,7 @@ extends "board_test.gd"
 ## Nobody asks for what the game has, and every idea is the next step from something that's there
 ## (#710, decision 0066).
 
+const IdeaBook := preload("res://idea_book.gd")
 const IdeaWords := preload("res://idea_words.gd")
 const Ideas := preload("res://ideas.gd")
 const MessageSchemas := preload("res://message_schemas.gd")
@@ -161,9 +162,13 @@ func test_an_idea_is_about_one_problem_or_about_something_nice() -> void:
 	var all := _lines(true)
 	assert_gt(all.size(), 2, "who thinks about learning sees them all")
 	var problems := _asked_about(60)
-	assert_true(problems.all(func(some: Array) -> bool: return some.size() <= 1))
-	var none := problems.count([])
-	assert_between(none, 10, 30, "about one time in three")
+	assert_true(problems.all(func(some: Array) -> bool: return some.size() == 1))
+	var wishes := problems.filter(
+		func(some: Array) -> bool: return some[0] in IdeaBook.NICE.values()
+	)
+	assert_between(wishes.size(), 10, 30, "about one time in three")
+	for wish: Array in wishes:
+		assert_lt(wishes.count(wish), wishes.size() / 2, "not the same one all the time")
 	for line: String in all:
 		assert_has(problems, [line], "each gets its turn")
 

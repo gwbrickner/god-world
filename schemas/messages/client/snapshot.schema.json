@@ -558,6 +558,14 @@
             "minimum": 0,
             "maximum": 1,
             "description": "#535: nobody lives there any more and it falls apart: 0 as it was, 1 a ruin. Left out while it's in order."
+          },
+          "torn": {
+            "const": true,
+            "description": "#725: hardship tore its roof open. Left out once it's mended."
+          },
+          "turned_away": {
+            "const": true,
+            "description": "#725: the god has turned away from this home, so it gets no gifts and no answers for now. Left out otherwise."
           }
         }
       }
@@ -592,6 +600,10 @@
           "blessed": {
             "const": true,
             "description": "phase 7.6 (#509): the god's blessing is on it right now. Left out otherwise."
+          },
+          "harvested": {
+            "const": true,
+            "description": "#729: it's `empty` because this year's harvest was brought in, so stubble stands on it. Left out in winter and otherwise."
           }
         },
         "allOf": [
