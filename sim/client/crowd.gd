@@ -50,6 +50,9 @@ const CLAY := "clay"
 const BY_HAND := "tend"  # without a tool, for what a hammer would break
 const FENCE := "fence"  # what they build of a field with a hammer
 const LOOK_UP := "look_up"
+## After lightning: how long they look, and how long one takes at most to notice, in seconds.
+const LOOKS_AT_IT := 5.0
+const QUICKLY := 0.2
 const LOOK_UP_LONG := "look_up_long"  # the same, for as long as there's something to see
 const MOURN := "mourn"
 ## So many minutes before a wedding the couple and the guests set off.
@@ -168,6 +171,20 @@ func release(id: String) -> Person:
 	_poses.erase(id)
 	_workplaces.leave(id)
 	return person
+
+
+## He has struck there with his lightning. Whoever is near turns to it. Most flinch, and whoever
+## fears him ducks.
+func flinch_at(spot: Vector3, near: float) -> void:
+	for id in bodies:
+		var pose := _poses[id]
+		var villager := _model.villagers[id]
+		if villager.doing == SLEEP or pose.feet.distance_to(spot) > near:
+			continue
+		pose.looks_at = Vector2(spot.x, spot.z)
+		pose.looks_for = LOOKS_AT_IT
+		pose.reaction = "duck" if villager.feels == "fear" else "flinch"
+		pose.reacts_in = randf() * QUICKLY
 
 
 ## Whoever stands so near turns there and looks up for so many seconds.
