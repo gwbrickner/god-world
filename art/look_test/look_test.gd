@@ -29,7 +29,8 @@ const VILLAGE_ARG := "--village"
 const SMALL_ARG := "--small-village"
 ## A big day in the small village: `--day=wedding`, `small_wedding`, `festival` or `funeral`. Its
 ## picture has the same name: `--day=festival --shots=festival`. `--day=gifts` is what the god
-## sends, `--day=strike` his lightning, and `--day=after` the days after a wedding.
+## sends, `--day=strike` his lightning, `--day=felling` trees that are cut, and `--day=after` the
+## days after a wedding.
 ## `--day=farewell` is somebody old on their last evening, and with `--shots=farewell_page` every
 ## moment of it on one page.
 const DAY_ARG := "--day="
@@ -65,6 +66,7 @@ const VIEWS := {
 	"after": [Vector3(-10.5, 10.5, 15.5), Vector3(-1.6, 1.0, -4.4), 47.0],
 	"garland": [Vector3(-5.2, 1.75, -2.2), Vector3(-6.0, 1.15, -6.6), 34.0],
 	"gifts": [Vector3(-2.6, 3.3, 11.4), Vector3(0.35, 1.25, 3.4), 36.0],
+	"felling": [Vector3(-5.0, 6.5, 21.0), Vector3(3.0, 1.2, 5.0), 52.0],
 	"strike": [Vector3(-9.0, 6.5, 24.0), Vector3(1.5, 6.0, 2.0), 58.0],
 	"festival": [Vector3(-5.6, 6.6, 15.4), Vector3(0.1, 0.9, 0.2), 45.0],
 	"stars": [Vector3(1.5, 1.4, 11.5), Vector3(0.4, 5.6, 0.0), 58.0],
@@ -583,13 +585,16 @@ func _add_small_village() -> void:
 		_add_gifts()
 	if _day == "strike":
 		_add_strike()
+	if _day == "felling":
+		var moment := float(_argument(MOMENT_ARG, "2.2"))
+		FellingShow.add(self, _palette, _models, _height_at, moment)
 	if _day in ["wedding", "small_wedding", "after"]:
 		_add_flags(well, made)
 	if _day == "stars":
 		_add_stars()
 	elif _day == "farewell":
 		_add_farewell()
-	elif _day not in ["", "gifts", "strike", "after"]:
+	elif _day not in ["", "gifts", "strike", "felling", "after"]:
 		_add_day()
 	else:
 		for person: Array in SmallVillage.evening() if _evening else SmallVillage.PEOPLE:
