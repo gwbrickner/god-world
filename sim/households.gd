@@ -45,6 +45,11 @@ static func describe(world: RefCounted) -> Array:
 			}
 			if house.empty_days > 0:
 				about["decay"] = world.ruins.share(house)
+			if world.tick < house.torn_until:
+				about["torn"] = true
+			var is_withheld := func(v: Villager) -> bool: return world.tick < v.withheld_until
+			if residents(house, world).any(is_withheld):
+				about["turned_away"] = true
 			var rebuilding: Dictionary = world.rebuilding.describe(house)
 			return about if rebuilding.is_empty() else about.merged({"rebuilding": rebuilding})
 	)

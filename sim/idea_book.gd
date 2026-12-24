@@ -20,18 +20,20 @@ const ANSWERS := {
 	"cold": "cold",
 }
 
-## For an idea that solves no problem.
-const NICE := [
-	"evenings",
-	"children",
-	"animals",
-	"beauty",
-	"dark",
-	"remembering",
-	"water",
-	"weather",
-	"sick",
-]
+## What would make life nicer, when an idea is about no need of the village: what an entry `answers`
+## -> what the scholar hears about it. One of them at a time. With several to choose from, the model
+## thought of lanterns every time.
+const NICE := {
+	"animals": "The animals and birds get little care from anybody",
+	"beauty": "The village looks plain, and nothing is there only to be pretty",
+	"children": "The children have nothing of their own to play with",
+	"dark": "After sunset nobody sees where they're going",
+	"evenings": "In the evenings there's little that people do together",
+	"remembering": "What happened here gets forgotten, and nothing reminds of it",
+	"sick": "The sick and the old have no quiet place to rest",
+	"water": "Fetching water and washing takes long and tires everybody",
+	"weather": "Rain and storms catch people outside every time",
+}
 
 var _entries: Array
 
@@ -42,17 +44,17 @@ func _init() -> void:
 	)
 
 
-## Up to three as {title, reason}, for a kind of need or "" for something nice. `there` are the ids
+## Up to three as {title, reason}, for a kind of need or one of NICE. `there` are the ids
 ## of what the village has to go on from. The more of what an entry grows from is there, the
 ## better it fits, and between equals it's luck, so that a scholar gets others the next time.
 func examples(kind: String, there: Array, villager: Villager, world: RefCounted) -> Array:
-	var wanted: Array = NICE if kind.is_empty() else [ANSWERS.get(kind, "")]
+	var wanted: String = ANSWERS.get(kind, kind)
 	var fitting := []
 	for entry: Dictionary in _entries:
 		var has: int = (
 			entry["grows_from"].filter(func(id: String) -> bool: return id in there).size()
 		)
-		if entry["answers"] in wanted and has > 0 and not _is_there(entry, world):
+		if entry["answers"] == wanted and has > 0 and not _is_there(entry, world):
 			var luck: float = world.ageing.roll(
 				villager.id, "%s %d" % [entry["id"], world.tick], world
 			)

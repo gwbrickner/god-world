@@ -587,6 +587,80 @@
   "birch_stump": {
     "kind": "prop"
   },
+  "wild_berries": {
+    "kind": "prop",
+    "parts": [
+      "body",
+      "goods_1",
+      "goods_2",
+      "goods_3",
+      "goods_4",
+      "goods_5"
+    ]
+  },
+  "wild_mushrooms": {
+    "kind": "prop",
+    "parts": [
+      "body",
+      "goods_1",
+      "goods_2",
+      "goods_3",
+      "goods_4",
+      "goods_5"
+    ]
+  },
+  "wild_nut_tree": {
+    "kind": "big_prop",
+    "parts": [
+      "body",
+      "goods_1",
+      "goods_2",
+      "goods_3",
+      "goods_4",
+      "goods_5"
+    ]
+  },
+  "wild_herbs": {
+    "kind": "prop",
+    "parts": [
+      "body",
+      "goods_1",
+      "goods_2",
+      "goods_3",
+      "goods_4"
+    ]
+  },
+  "wild_stones": {
+    "kind": "prop",
+    "parts": [
+      "body",
+      "goods_1",
+      "goods_2",
+      "goods_3",
+      "goods_4",
+      "goods_5"
+    ]
+  },
+  "wild_clay": {
+    "kind": "prop",
+    "parts": [
+      "body",
+      "goods_1",
+      "goods_2",
+      "goods_3",
+      "goods_4"
+    ]
+  },
+  "wild_ore": {
+    "kind": "prop",
+    "parts": [
+      "body",
+      "goods_1",
+      "goods_2",
+      "goods_3",
+      "goods_4"
+    ]
+  },
   "felled": {
     "kind": "big_prop",
     "parts": [
@@ -1267,5 +1341,19 @@
       "goods_4",
       "goods_5"
     ]
+  },
+  "torn_roof": {
+    "kind": "prop",
+    "parts": [
+      "hole",
+      "cloth"
+    ],
+    "states": [
+      "straw",
+      "tiles"
+    ]
+  },
+  "broken_tool": {
+    "kind": "prop"
   }
 }
