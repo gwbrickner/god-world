@@ -4,6 +4,7 @@ extends "board_test.gd"
 const Chronicle := preload("res://chronicle.gd")
 const ClientMessages := preload("res://client_messages.gd")
 const ClientServer := preload("res://client_server.gd")
+const Dialer := preload("res://dialer.gd")
 const MessageSchemas := preload("res://message_schemas.gd")
 const News := preload("res://news.gd")
 
@@ -116,6 +117,7 @@ func _open_client() -> WebSocketPeer:
 	_server = ClientServer.new(1000.0, Speed.new({"idle": 15, "normal": 5, "fast": 0.8}))
 	assert_eq(_server.listen(0), OK)
 	var client := WebSocketPeer.new()
+	client.inbound_buffer_size = Dialer.INBOUND_BUFFER_BYTES  # as the app
 	assert_eq(client.connect_to_url("ws://127.0.0.1:%d/v1/client" % _server.port()), OK)
 	for i in 2000:
 		_server.poll(_world)

@@ -20,9 +20,11 @@ const TRAVELS: Array[String] = [
 	"limp",
 	"walk_tired",
 	"walk_grumpy",
+	PULL,
 ]
 const WALK := "walk"
 const RUN := "run"
+const PULL := "pull"  # the cart, a word of the app
 const CARRY := "carry"
 ## Standing with something in both arms: the quiet `stand`, with the arms of `carry`.
 const HOLD := "hold_still"
