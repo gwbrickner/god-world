@@ -19,9 +19,11 @@ const STATES: Array[String] = ["", "low", "half", "full"]
 ## them, and the others show what's in all the stores.
 const KEEPS_FOOD: Array[String] = ["drying_rack", "clay_jars"]
 const SHOWS := {"bakery": ["bread"], "workshop": ["tool"]}
-## So many are a lot, for each kind. Like `stock_targets` in the config, for a village of eight.
-## More people need more to eat.
-const A_LOT := {"food": 60.0, "bread": 20.0, "wood": 40.0, "stone": 20.0, "ore": 20.0, "tool": 4.0}
+## So many are a lot, for each kind. Lead's placeholders, by what eight people really hold in the
+## artist's villages. More people need more to eat.
+const A_LOT := {
+	"food": 200.0, "bread": 40.0, "wood": 150.0, "stone": 80.0, "ore": 40.0, "tool": 8.0
+}
 const EATEN: Array[String] = ["food", "bread"]
 const FED := 8.0
 ## A piece only goes when it's this much of one below its step, so that nothing flickers.

@@ -3,9 +3,12 @@ extends RefCounted
 ## with on the request board (decisions 0034 and 0036). An idea that could lead to something
 ## they can learn now helps with that instead (#311).
 
+const Construction := preload("res://construction.gd")
 const Content := preload("res://content.gd")
 const IdeaWords := preload("res://idea_words.gd")
+const Items := preload("res://items.gd")
 const Place := preload("res://place.gd")
+const Shelter := preload("res://shelter.gd")
 const Techs := preload("res://techs.gd")
 const Thinking := preload("res://thinking.gd")
 const Thoughts := preload("res://thoughts.gd")
@@ -17,6 +20,11 @@ const World := preload("res://world.gd")
 const MENU := [{"id": Thinking.THINK, "hint": "Think about what the village could have."}]
 
 const MAX_LINE := 160
+
+## As many as a request can have to go on from (thought_request.schema.json).
+const MOST_STEPS := 40
+
+const ANIMALS := {"sheep": "sheep", "chicken": "chickens"}
 
 ## The most problems a request can list (thought_request.schema.json).
 const MAX_PROBLEMS := 4
@@ -52,10 +60,14 @@ func _on_idea_due(world: World, villager: Villager) -> void:
 		"problems": VillageNeeds.lines(_building_ids, world).slice(0, MAX_PROBLEMS),
 		"known": _known(world),
 	}
-	if not learn.is_empty():
+	var steps := []
+	if learn.is_empty():
+		steps = _builds_on(world)
+		about["builds_on"] = steps
+	else:
 		about["learn"] = learn
 	var extra := {"idea": about, "depth": "deep"}
-	var on_answer := _on_answer.bind(villager.id)
+	var on_answer := _on_answer.bind(villager.id, steps)
 	_thoughts.ask(world, villager, {"kind": "idea"}, MENU, on_answer, [], extra)
 
 
@@ -83,11 +95,53 @@ func _known(world: World) -> Array:
 	var asked := world.requests.board.map(
 		func(request: Dictionary) -> String: return request["title"]
 	)
+	var animals := _animals(world).map(
+		func(one: Dictionary) -> String: return "%d %s" % [one["count"], one["label"]]
+	)
 	return (
-		_list("buildings and places", buildings)
+		_list("animals", animals if not animals.is_empty() else ["none"])
+		+ _list("buildings and places", buildings)
 		+ _list("items", _item_names)
 		+ _list("on the board", asked)
 	)
+
+
+## What the village has to go on from: every idea is the next step from one of them (0066).
+## Buildings that stand and places first, then what they know, their animals and their goods.
+static func _builds_on(world: World) -> Array:
+	var found := {}
+	for place: Place in world.entities_of("place"):
+		if not place.is_built() or place.id == Shelter.LANDING:
+			continue
+		var id: String = place.id if place.building.is_empty() else place.building
+		var label: String = place.name_in_text()
+		if not place.building.is_empty():
+			label = Construction.kind(place.building)["label"]
+		found.get_or_add(id, label.to_lower())
+	for id: String in world.techs.known:
+		found.get_or_add(id, Techs.tech(id)["label"].to_lower())
+	for one: Dictionary in _animals(world):
+		found.get_or_add(one["id"], one["label"])
+	var stock: Dictionary = world.stores.totals(world)
+	for item: String in stock:
+		if stock[item] > 0:
+			found.get_or_add(item, Items.plural(item))
+	var steps := []
+	for id: String in found:
+		steps.append({"id": id, "label": found[id]})
+	return steps.slice(0, MOST_STEPS)
+
+
+## Which animals the village has, as {id, label, count}.
+static func _animals(world: World) -> Array:
+	var found := []
+	for id: String in ANIMALS:
+		var count := 0
+		for pen: Place in world.animals.pens(world):
+			count += int(pen.herd.get(id, 0))
+		if count > 0:
+			found.append({"id": id, "label": ANIMALS[id], "count": count})
+	return found
 
 
 ## "items: wood, stone", on as many lines as it takes.
@@ -101,7 +155,7 @@ static func _list(what: String, names: Array) -> Array:
 	return lines
 
 
-func _on_answer(world: World, body: Dictionary, villager_id: String) -> void:
+func _on_answer(world: World, body: Dictionary, villager_id: String, steps: Array) -> void:
 	var villager := world.entities.get(villager_id) as Villager
 	if villager == null or body["status"] != "ok":
 		return
@@ -113,13 +167,48 @@ func _on_answer(world: World, body: Dictionary, villager_id: String) -> void:
 		if idea["tech"] in world.techs.learnable():  # and not learned since they were asked
 			_think_ahead(villager, idea["tech"], idea["title"], world)
 		return
+	var step := steps.filter(
+		func(one: Dictionary) -> bool: return one["id"] == idea.get("builds_on", "")
+	)
+	if step.is_empty():
+		return  # out of thin air
+	var building := IdeaWords.building_for(idea["title"], idea["reason"])
+	if not building.is_empty() and _has_or_can(building, villager, idea, world):
+		return
 	var id := IdeaWords.tech_for(idea["title"], idea["reason"])
+	if not building.is_empty():  # one they can't put up yet: it's about what they'd have to learn
+		id = _missing_for(building, world)
 	if world.techs.takes_idea(id, world):
 		_think_ahead(villager, id, idea["title"], world)
 		return
 	world.techs.add_scholar_points(world)
-	if not world.requests.post_idea(villager, idea["title"], idea["reason"], world):
+	var grows_out_of: String = step[0]["label"]
+	if not world.requests.post_idea(villager, idea["title"], idea["reason"], world, grows_out_of):
 		print("idea: %s can't post %s" % [villager_id, idea["title"]])
+
+
+## An idea for a building that the game has. Whether that settles it: they have one already, or they
+## can put one up. Then it's their next, or if it's too big for them, they ask their god for it.
+func _has_or_can(building: String, villager: Villager, idea: Dictionary, world: World) -> bool:
+	if world.self_build.has_one(building, world):
+		world.techs.add_scholar_points(world)
+		return true
+	if building not in Construction.known(world):
+		return false
+	world.techs.add_scholar_points(world)
+	if world.self_build.is_theirs(building, world):
+		world.self_build.want(building, world)
+	else:
+		var asked := {"building": building, "near": null, "reason": idea["reason"]}
+		world.requests.ask_for(villager, asked, world)
+	return true
+
+
+static func _missing_for(building: String, world: World) -> String:
+	for id: String in Construction.kind(building)["requires_tech"]:
+		if not world.techs.knows(id):
+			return id
+	return ""
 
 
 ## The idea is a step towards something they can learn. The news has it now and then, and the

@@ -126,6 +126,7 @@ With 30 different houses, an earlier version of this village took the same time.
 | `slideshow.gd`, `slideshow.json` | The slide show |
 | `ground_map.gd` | Worn trails and the shade beside walls, in one small texture for the ground |
 | `mood.gd` | Season, weather and time of day: numbers and colours that blend |
+| `bolt.gd`, `shaders/bolt.gdshader`, `strike_*.gdshader`, `spark.gdshader` | His own lightning: a bolt that hits, right there |
 | `lightning.gd` | Soft flashes over the hills in a storm, and when thunder has to follow |
 | `paints.gd` | The two materials everything shares, and the palette texture they read |
 | `scaffolding.gd` | Puts scaffolding along the sides of a building |
@@ -171,6 +172,20 @@ Show the parts of the stages that are done, with `building_site.glb` round them.
 every building: `scaffold.glb` is one bay, 2 metres long, and `scaffolding.gd` shows how it goes
 along a side. It takes the size of the whole model with its roof, puts as many bays in a row as
 fit best, and stretches them a little to fill the side.
+
+From the first minute, before anybody has worked on it, `site_marks.gd` marks out a footprint of any
+size: bare earth, pegs with a string around it, and the first posts, which lie there ready.
+
+```gdscript
+var marks := SiteMarks.new(models, Vector2(w, d), "the place's id", height_at)
+building.add_child(marks)
+marks.show_ready(0.4)     # so much of the wood has come and isn't built in yet
+marks.show_string(false)  # once the walls stand
+```
+
+A stage whose pieces come one after the other has a numbered part for each: the clay jars stand
+there as `jars_1` to `jars_5`, all of them while the stage is done. What's in them is `goods_1` to
+`goods_6`: grain, and then its lid while the next one fills.
 
 - In `scaffold.glb` the wall is on the back (-z), and the bay stands in front of it.
 - `lower` always shows. `upper` comes with the roof.
@@ -636,6 +651,28 @@ _mood.lightning.flashed.connect(
 - **`flashed`** comes when it's brightest, with the way there and how far it is: 700 to 3200 metres, so
   thunder follows after 2 to 9 seconds. Nearer than 2000 one sees a small bolt too, and it's brighter.
 - **Most of them are where the camera looks.** `strike(way, metres)` makes one right now.
+
+## His own lightning
+
+```gdscript
+var bolt := Bolt.new(_palette, _mood, "world and tick")    # the same key gives the same bolt
+bolt.struck.connect(func() -> void: thunder())             # half a second later: it hits
+add_child(bolt)
+bolt.position = spot                                       # on the ground
+camera_offset = Bolt.shake_at(seconds_since_struck, metres)    # to its side and up, in metres
+materials.scorch([Bolt.mark(spot, minutes_since)])         # only in the game: every few minutes
+```
+
+- **Half a second before,** a small dark cloud gathers 24 metres over the spot and the sun gets darker.
+- **One light, up once and down once,** within 0.6 seconds. It throws shadows. A second bolt within
+  1.5 seconds is there, but doesn't light up the land, so that it can never flicker.
+- **The bolt** stands for a third of a second. It's white with violet around it, to be seen before a bright sky.
+- **Sparks, clods and smoke** take care of themselves, and the whole thing goes away after 8 seconds.
+- **The scorch** stays for a day, and gets fainter from its second third on. The ground shows up to 8 of them and
+  the thick grass is burnt away there. It comes from the spot and the minutes alone, so it's right after connecting too.
+- In fast speed, only the scorch. `stop_at(seconds)` holds one moment.
+
+`-- --day=strike --shots=strike --moment=0.1` saves `shots/strike.jpg`.
 
 ## A house that ages, and a store that fills up
 

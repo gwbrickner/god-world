@@ -98,6 +98,8 @@ static func _rest_of(request: Dictionary, is_answered: bool) -> String:
 		lines[0] += ", backed by %s" % ", ".join(names.slice(1))
 	if "detail" in request:
 		lines.append(request["detail"])
+	if "builds_on" in request:
+		lines.append("Grows out of: %s" % request["builds_on"])
 	if is_answered:
 		lines.append("Telling the village…")
 	elif request["status"] == "being_made":

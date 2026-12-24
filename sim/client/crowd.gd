@@ -46,6 +46,8 @@ const TALK := "talk"
 const SLEEP := "sleep"
 const SIT := "sit"
 const BUILD := "build"
+const CLAY := "clay"
+const BY_HAND := "tend"  # without a tool, for what a hammer would break
 const FENCE := "fence"  # what they build of a field with a hammer
 const LOOK_UP := "look_up"
 const LOOK_UP_LONG := "look_up_long"  # the same, for as long as there's something to see
@@ -308,6 +310,17 @@ func _send_to_work(shapes: Dictionary, graves: Array) -> void:
 					pose.stand.doing = Person.HOE
 			else:
 				pose.stand = _workplaces.stand_at(id, villager.to, place, shape, away)
+				if villager.doing == BUILD and is_made_of_clay(place):
+					pose.stand.doing = BY_HAND
+
+
+## Mostly, like a row of jars. An older sim sends no `cost`.
+static func is_made_of_clay(project: Dictionary) -> bool:
+	var cost: Dictionary = project.get("cost", {})
+	var others := 0.0
+	for item: String in cost:
+		others += cost[item] if item != CLAY else 0
+	return cost.get(CLAY, 0) > others
 
 
 ## Friends step closer, and rivals apart. In fast time nobody has the time.

@@ -42,6 +42,8 @@ func _step_until(is_done: Callable) -> void:
 
 
 func _give(request: Dictionary, idea: Variant) -> void:
+	if idea != null and "tech" not in idea:
+		idea = {"builds_on": "well"}.merged(idea, true)
 	var body := {"re": request["request_id"], "villager_id": request["villager"]["id"]}
 	body.merge({"status": "ok", "idea": idea, "reason": "I looked at the hill."})
 	_brain.received.emit(_world, "action_response", body)
@@ -137,18 +139,21 @@ func test_an_idea_goes_on_the_board_once() -> void:
 
 
 func test_an_idea_that_leads_somewhere_helps_with_that_and_stays_off_the_board() -> void:
-	for i in DAY:
+	for i in 3 * DAY:
 		_world.step()
-	var requests := _requests()
+	# The others are about learning, and can only be answered with a tech.
+	var requests := _requests().filter(
+		func(request: Dictionary) -> bool: return "builds_on" in request["idea"]
+	)
 	assert_does_not_have(requests[0]["idea"], "techs", "nobody tells the scholar")
-	var before: float = _world.techs.progress.get("pottery", 0.0)
-	_give(requests[0], {"title": "Clay storage jars", "reason": "The grain gets wet."})
+	var before: float = _world.techs.progress.get("tanning", 0.0)
+	_give(requests[0], {"title": "A tannery by the well", "reason": "Our shoes fall apart."})
 	assert_eq(_open(), [])
-	assert_eq(_world.techs.progress["pottery"], before + 120.0)
-	var line := "Mira has an idea that could lead to pottery: Clay storage jars"
+	assert_eq(_world.techs.progress["tanning"], before + 120.0)
+	var line := "Mira has an idea that could lead to tanning: A tannery by the well"
 	assert_has(_world.chronicle.lines_since(-1, 200), line)
-	_give(requests[1], {"title": "More clay jars", "reason": "One is not enough."})
-	assert_eq(_open()[0]["title"], "More clay jars", "once a season, and then the board")
+	_give(requests[1], {"title": "Leather coats", "reason": "We are cold."})
+	assert_eq(_open()[0]["title"], "Leather coats", "once a season, and then the board")
 
 
 func test_what_they_need_first_gets_the_points() -> void:

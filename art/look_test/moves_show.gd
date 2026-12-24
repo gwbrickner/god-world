@@ -27,6 +27,7 @@ const THINGS := {
 	"eat": [["bench", Vector2(0.0, 0.0), 0.0, []]],
 	"mourn": [["grave", Vector2(0.0, 0.0), 180.0, []]],
 	"fetch_water": [["well", Vector2(0.0, 0.0), 180.0, []]],
+	"grind": [["hand_mill", Vector2(0.80, 0.0), 180.0, ["block", "stones", "stone"]]],
 	"warm_up": [["open_fire", Vector2(0.0, 0.0), 0.0, []]],
 	"row": [["boat", Vector2(0.0, 0.0), 90.0, ["boat"]]],
 }

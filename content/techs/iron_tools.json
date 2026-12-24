@@ -5,7 +5,7 @@
   "requires": [
     "blacksmithing"
   ],
-  "cost": 4800,
+  "cost": 30000,
   "learned_by": {
     "jobs": [
       "toolmaker"

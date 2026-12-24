@@ -177,7 +177,8 @@ People and doors are the same size everywhere, because that's how the eye judges
 
 Graeson: "make sure that the models are easily reusable and stuff, obviously we have to think abt how this will all fit together in the actual game world later". So a model isn't a picture, it's a part.
 
-- **Size comes from the game.** A building fills its `footprint` (`w` along x, `d` along z, in metres): house 6 by 5, storehouse 5 by 4, workshop 5 by 5, bakery 6 by 6, drying rack and clay jars 3 by 2, field 8 by 6. Walls stay inside it. Roofs and flower boxes may stick out up to 0.6, above head height or against the wall. A place without a footprint fits its `radius`.
+- **Size comes from the game.** A building fills its `footprint` (`w` along x, `d` along z, in metres): house 6 by 5, storehouse 5 by 4, workshop 5 by 5, bakery 6 by 6, drying rack and clay jars 3 by 2, hand mill and cart shelter 3 by 3, field 8 by 6. Walls stay inside it. Roofs and flower boxes may stick out up to 0.6, above head height or against the wall. A place without a footprint fits its `radius`.
+- **What holds things fills piece by piece** (decision 0067). They're parts `goods_1` to `goods_n`, four to eight, in the order in which they come. Without any it's empty, and still looks finished: jars leave their rope rings on the floor, a rack its bare poles.
 - **Origin on the ground, in the middle** of the footprint. Y is up, the front (the door) looks along +z. No scale or rotation left on the root, so it drops in at the game's position.
 - **The name is the content id:** `house.glb`, `well.glb`, `farmer.glb`. Variants add a number, `house_03.glb`.
 - **Building stages are the game's.** A building is split into parts named like its `stages` (`foundation`, `walls`, `roof`), so it can grow while people work on it.

@@ -25,5 +25,10 @@
       "sleep"
     ],
     "beds": 6
-  }
+  },
+  "words": [
+    "grand house",
+    "manor",
+    "mansion"
+  ]
 }

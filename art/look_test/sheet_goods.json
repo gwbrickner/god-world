@@ -1,0 +1,925 @@
+{
+  "goods": [
+    3,
+    [
+      [
+        "clay_jars, empty",
+        5.6,
+        0.5,
+        [
+          [
+            "clay_jars",
+            [
+              0,
+              0
+            ],
+            0,
+            [
+              "ground",
+              "jars"
+            ]
+          ]
+        ],
+        13
+      ],
+      [
+        "clay_jars, half",
+        5.6,
+        0.5,
+        [
+          [
+            "clay_jars",
+            [
+              0,
+              0
+            ],
+            0,
+            [
+              "ground",
+              "jars",
+              "goods_1",
+              "goods_2"
+            ]
+          ]
+        ],
+        13
+      ],
+      [
+        "clay_jars, full",
+        5.6,
+        0.5,
+        [
+          [
+            "clay_jars",
+            [
+              0,
+              0
+            ],
+            0,
+            [
+              "ground",
+              "jars",
+              "goods_1",
+              "goods_2",
+              "goods_3",
+              "goods_4",
+              "goods_5"
+            ]
+          ]
+        ],
+        13
+      ],
+      [
+        "drying_rack, empty",
+        7.4,
+        0.9,
+        [
+          [
+            "drying_rack",
+            [
+              0,
+              0
+            ],
+            0,
+            [
+              "frame",
+              "racks"
+            ]
+          ]
+        ],
+        13
+      ],
+      [
+        "drying_rack, half",
+        7.4,
+        0.9,
+        [
+          [
+            "drying_rack",
+            [
+              0,
+              0
+            ],
+            0,
+            [
+              "frame",
+              "racks",
+              "goods_1",
+              "goods_2",
+              "goods_3",
+              "goods_4"
+            ]
+          ]
+        ],
+        13
+      ],
+      [
+        "drying_rack, full",
+        7.4,
+        0.9,
+        [
+          [
+            "drying_rack",
+            [
+              0,
+              0
+            ],
+            0,
+            [
+              "frame",
+              "racks",
+              "goods_1",
+              "goods_2",
+              "goods_3",
+              "goods_4",
+              "goods_5",
+              "goods_6",
+              "goods_7",
+              "goods_8"
+            ]
+          ]
+        ],
+        13
+      ],
+      [
+        "bakery, empty",
+        6.0,
+        1.1,
+        [
+          [
+            "bakery",
+            [
+              1.7,
+              -1.6
+            ],
+            0,
+            [
+              "foundation",
+              "walls",
+              "oven",
+              "roof",
+              "flowers"
+            ]
+          ]
+        ],
+        16
+      ],
+      [
+        "bakery, half",
+        6.0,
+        1.1,
+        [
+          [
+            "bakery",
+            [
+              1.7,
+              -1.6
+            ],
+            0,
+            [
+              "foundation",
+              "walls",
+              "oven",
+              "roof",
+              "flowers",
+              "goods_1",
+              "goods_2",
+              "goods_3"
+            ]
+          ]
+        ],
+        16
+      ],
+      [
+        "bakery, full",
+        6.0,
+        1.1,
+        [
+          [
+            "bakery",
+            [
+              1.7,
+              -1.6
+            ],
+            0,
+            [
+              "foundation",
+              "walls",
+              "oven",
+              "roof",
+              "flowers",
+              "goods_1",
+              "goods_2",
+              "goods_3",
+              "goods_4",
+              "goods_5",
+              "goods_6"
+            ]
+          ]
+        ],
+        16
+      ],
+      [
+        "workshop, empty",
+        6.0,
+        1.3,
+        [
+          [
+            "workshop",
+            [
+              -0.6,
+              0.3
+            ],
+            30,
+            [
+              "foundation",
+              "walls",
+              "roof"
+            ]
+          ]
+        ],
+        4
+      ],
+      [
+        "workshop, half",
+        6.0,
+        1.3,
+        [
+          [
+            "workshop",
+            [
+              -0.6,
+              0.3
+            ],
+            30,
+            [
+              "foundation",
+              "walls",
+              "roof",
+              "goods_1",
+              "goods_2",
+              "goods_3"
+            ]
+          ]
+        ],
+        4
+      ],
+      [
+        "workshop, full",
+        6.0,
+        1.3,
+        [
+          [
+            "workshop",
+            [
+              -0.6,
+              0.3
+            ],
+            30,
+            [
+              "foundation",
+              "walls",
+              "roof",
+              "goods_1",
+              "goods_2",
+              "goods_3",
+              "goods_4",
+              "goods_5"
+            ]
+          ]
+        ],
+        4
+      ]
+    ]
+  ],
+  "small_goods": [
+    3,
+    [
+      [
+        "drying_fish, empty",
+        3.6,
+        0.6,
+        [
+          [
+            "drying_fish",
+            [
+              0,
+              0
+            ],
+            0,
+            [
+              "body"
+            ]
+          ]
+        ],
+        13
+      ],
+      [
+        "drying_fish, half",
+        3.6,
+        0.6,
+        [
+          [
+            "drying_fish",
+            [
+              0,
+              0
+            ],
+            0,
+            [
+              "body",
+              "goods_1",
+              "goods_2",
+              "goods_3",
+              "goods_4"
+            ]
+          ]
+        ],
+        13
+      ],
+      [
+        "drying_fish, full",
+        3.6,
+        0.6,
+        [
+          [
+            "drying_fish",
+            [
+              0,
+              0
+            ],
+            0,
+            [
+              "body",
+              "goods_1",
+              "goods_2",
+              "goods_3",
+              "goods_4",
+              "goods_5",
+              "goods_6",
+              "goods_7",
+              "goods_8"
+            ]
+          ]
+        ],
+        13
+      ],
+      [
+        "bread_basket, empty",
+        2.7,
+        0.35,
+        [
+          [
+            "bread_basket",
+            [
+              0,
+              0
+            ],
+            0,
+            [
+              "body"
+            ]
+          ]
+        ],
+        24
+      ],
+      [
+        "bread_basket, half",
+        2.7,
+        0.35,
+        [
+          [
+            "bread_basket",
+            [
+              0,
+              0
+            ],
+            0,
+            [
+              "body",
+              "goods_1",
+              "goods_2",
+              "goods_3"
+            ]
+          ]
+        ],
+        24
+      ],
+      [
+        "bread_basket, full",
+        2.7,
+        0.35,
+        [
+          [
+            "bread_basket",
+            [
+              0,
+              0
+            ],
+            0,
+            [
+              "body",
+              "goods_1",
+              "goods_2",
+              "goods_3",
+              "goods_4",
+              "goods_5",
+              "goods_6"
+            ]
+          ]
+        ],
+        24
+      ],
+      [
+        "cart, empty",
+        4.4,
+        0.45,
+        [
+          [
+            "cart",
+            [
+              0,
+              0
+            ],
+            0,
+            [
+              "body"
+            ]
+          ]
+        ],
+        24
+      ],
+      [
+        "cart, half",
+        4.4,
+        0.45,
+        [
+          [
+            "cart",
+            [
+              0,
+              0
+            ],
+            0,
+            [
+              "body",
+              "goods_1",
+              "goods_2",
+              "goods_3"
+            ]
+          ]
+        ],
+        24
+      ],
+      [
+        "cart, full",
+        4.4,
+        0.45,
+        [
+          [
+            "cart",
+            [
+              0,
+              0
+            ],
+            0,
+            [
+              "body",
+              "goods_1",
+              "goods_2",
+              "goods_3",
+              "goods_4",
+              "goods_5"
+            ]
+          ]
+        ],
+        24
+      ],
+      [
+        "barrel, empty",
+        2.8,
+        0.45,
+        [
+          [
+            "barrel",
+            [
+              0,
+              0
+            ],
+            0,
+            [
+              "body"
+            ]
+          ]
+        ],
+        48
+      ],
+      [
+        "barrel, half",
+        2.8,
+        0.45,
+        [
+          [
+            "barrel",
+            [
+              0,
+              0
+            ],
+            0,
+            [
+              "body",
+              "goods_1",
+              "goods_2"
+            ]
+          ]
+        ],
+        48
+      ],
+      [
+        "barrel, full",
+        2.8,
+        0.45,
+        [
+          [
+            "barrel",
+            [
+              0,
+              0
+            ],
+            0,
+            [
+              "body",
+              "goods_1",
+              "goods_2",
+              "goods_3",
+              "goods_4"
+            ]
+          ]
+        ],
+        48
+      ]
+    ]
+  ],
+  "mill": [
+    3,
+    [
+      [
+        "hand_mill, 0 degrees",
+        6.4,
+        0.75,
+        [
+          [
+            "hand_mill",
+            [
+              0,
+              0
+            ],
+            0,
+            [
+              "block",
+              "stones",
+              "roof"
+            ]
+          ],
+          [
+            "hand_mill",
+            [
+              0,
+              0
+            ],
+            0,
+            [
+              "stone"
+            ]
+          ],
+          {
+            "who": {
+              "trade": "farmer",
+              "doing": "grind",
+              "start": 0.0,
+              "still": true
+            },
+            "at": [
+              0.8,
+              0.3
+            ],
+            "turn": 180
+          },
+          {
+            "who": {
+              "trade": "baker",
+              "doing": "grind",
+              "start": 0.4,
+              "still": true,
+              "skin": 4,
+              "hair_colour": "hair_4"
+            },
+            "at": [
+              -0.8,
+              -0.3
+            ],
+            "turn": 0
+          }
+        ],
+        20
+      ],
+      [
+        "hand_mill, 60 degrees",
+        6.4,
+        0.75,
+        [
+          [
+            "hand_mill",
+            [
+              0,
+              0
+            ],
+            0,
+            [
+              "block",
+              "stones",
+              "roof"
+            ]
+          ],
+          [
+            "hand_mill",
+            [
+              0,
+              0
+            ],
+            60,
+            [
+              "stone"
+            ]
+          ],
+          {
+            "who": {
+              "trade": "farmer",
+              "doing": "grind",
+              "start": 0.25,
+              "still": true
+            },
+            "at": [
+              0.66,
+              -0.543
+            ],
+            "turn": 240
+          },
+          {
+            "who": {
+              "trade": "baker",
+              "doing": "grind",
+              "start": 0.65,
+              "still": true,
+              "skin": 4,
+              "hair_colour": "hair_4"
+            },
+            "at": [
+              -0.66,
+              0.543
+            ],
+            "turn": 60
+          }
+        ],
+        20
+      ],
+      [
+        "hand_mill, 110 degrees",
+        6.4,
+        0.75,
+        [
+          [
+            "hand_mill",
+            [
+              0,
+              0
+            ],
+            0,
+            [
+              "block",
+              "stones",
+              "roof"
+            ]
+          ],
+          [
+            "hand_mill",
+            [
+              0,
+              0
+            ],
+            110,
+            [
+              "stone"
+            ]
+          ],
+          {
+            "who": {
+              "trade": "farmer",
+              "doing": "grind",
+              "start": 0.5,
+              "still": true
+            },
+            "at": [
+              0.008,
+              -0.854
+            ],
+            "turn": 290
+          },
+          {
+            "who": {
+              "trade": "baker",
+              "doing": "grind",
+              "start": 0.9,
+              "still": true,
+              "skin": 4,
+              "hair_colour": "hair_4"
+            },
+            "at": [
+              -0.008,
+              0.854
+            ],
+            "turn": 110
+          }
+        ],
+        20
+      ],
+      [
+        "hand_mill, 0 degrees",
+        4.6,
+        0.5,
+        [
+          [
+            "hand_mill",
+            [
+              0,
+              0
+            ],
+            0,
+            [
+              "block",
+              "stones"
+            ]
+          ],
+          [
+            "hand_mill",
+            [
+              0,
+              0
+            ],
+            0,
+            [
+              "stone"
+            ]
+          ],
+          {
+            "who": {
+              "trade": "farmer",
+              "doing": "grind",
+              "start": 0.0,
+              "still": true
+            },
+            "at": [
+              0.8,
+              0.3
+            ],
+            "turn": 180
+          },
+          {
+            "who": {
+              "trade": "baker",
+              "doing": "grind",
+              "start": 0.4,
+              "still": true,
+              "skin": 4,
+              "hair_colour": "hair_4"
+            },
+            "at": [
+              -0.8,
+              -0.3
+            ],
+            "turn": 0
+          }
+        ],
+        32
+      ],
+      [
+        "hand_mill, 60 degrees",
+        4.6,
+        0.5,
+        [
+          [
+            "hand_mill",
+            [
+              0,
+              0
+            ],
+            0,
+            [
+              "block",
+              "stones"
+            ]
+          ],
+          [
+            "hand_mill",
+            [
+              0,
+              0
+            ],
+            60,
+            [
+              "stone"
+            ]
+          ],
+          {
+            "who": {
+              "trade": "farmer",
+              "doing": "grind",
+              "start": 0.25,
+              "still": true
+            },
+            "at": [
+              0.66,
+              -0.543
+            ],
+            "turn": 240
+          },
+          {
+            "who": {
+              "trade": "baker",
+              "doing": "grind",
+              "start": 0.65,
+              "still": true,
+              "skin": 4,
+              "hair_colour": "hair_4"
+            },
+            "at": [
+              -0.66,
+              0.543
+            ],
+            "turn": 60
+          }
+        ],
+        32
+      ],
+      [
+        "hand_mill, 110 degrees",
+        4.6,
+        0.5,
+        [
+          [
+            "hand_mill",
+            [
+              0,
+              0
+            ],
+            0,
+            [
+              "block",
+              "stones"
+            ]
+          ],
+          [
+            "hand_mill",
+            [
+              0,
+              0
+            ],
+            110,
+            [
+              "stone"
+            ]
+          ],
+          {
+            "who": {
+              "trade": "farmer",
+              "doing": "grind",
+              "start": 0.5,
+              "still": true
+            },
+            "at": [
+              0.008,
+              -0.854
+            ],
+            "turn": 290
+          },
+          {
+            "who": {
+              "trade": "baker",
+              "doing": "grind",
+              "start": 0.9,
+              "still": true,
+              "skin": 4,
+              "hair_colour": "hair_4"
+            },
+            "at": [
+              -0.008,
+              0.854
+            ],
+            "turn": 110
+          }
+        ],
+        32
+      ]
+    ]
+  ]
+}

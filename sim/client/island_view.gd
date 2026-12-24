@@ -178,6 +178,12 @@ func _process(delta: float) -> void:
 		if _model.hills.is_flat():
 			_build_ground()
 		_build_places()
+	if _drawn_projects != _model.projects:
+		_drawn_projects = _model.projects
+		_draw_projects()
+		_lay_floors()
+	elif has_new_places:
+		_lay_floors()  # before the land is drawn, so that it's only drawn once
 	if _drawn_hills_version != _model.hills.version:
 		_drawn_hills_version = _model.hills.version
 		_build_ground()
@@ -186,9 +192,6 @@ func _process(delta: float) -> void:
 				_stand_on_ground(shape)
 	elif _model.hills.go(delta) or _drawn_settled != _model.hills.settled:  # at once in fast speed
 		_follow_land()
-	if _drawn_projects != _model.projects:
-		_drawn_projects = _model.projects
-		_draw_projects()
 	if _drawn_worn_version != _model.worn.version or has_new_places:
 		_mark_ground()
 	var graves := _graves_with_a_stone()
@@ -672,6 +675,25 @@ func _stand_on_ground(shape: Node3D) -> void:
 
 static func _is_on_shore(shape: Node3D) -> bool:
 	return shape is PlacedModel and not is_nan((shape as PlacedModel).shore)
+
+
+## Level ground under every building and every site, however it's turned.
+func _lay_floors() -> void:
+	var floors: Array[Rect2] = []
+	for thing: Dictionary in _model.places + _model.projects:
+		var shape: Node3D = place_shapes.get(thing["id"], project_shapes.get(thing["id"]))
+		var model := shape as PlacedModel
+		if model == null or _is_on_shore(model):
+			continue
+		var at := Vector2(model.position.x, model.position.z)
+		if "w" in thing:
+			var size := Vector2(thing["w"], thing["d"])
+			if absf(sin(model.rotation.y)) > 0.5:
+				size = Vector2(size.y, size.x)
+			floors.append(Rect2(at - size / 2.0, size))
+		elif WALLS in model.parts():  # a home from the first day
+			floors.append(_ground_of(model.transform * model.walls()))
+	_model.hills.set_floors(floors, _drawn_hills_version == _model.hills.version)
 
 
 ## Tells the ground where places want the sea right in front of them.

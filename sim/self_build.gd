@@ -30,6 +30,7 @@ const SHARE_AT_IT := 0.6
 ## A placeholder too.
 const PATIENCE := 2
 const MINUTES_PER_DAY := 1440
+const MINUTES_PER_HOUR := 60
 
 const HOME := "house"
 const WELL := "well"
@@ -40,6 +41,9 @@ var is_on := true
 
 ## Building -> the tick until which they don't start one, because the god canceled one (#302).
 var stopped: Dictionary = {}
+
+## Buildings that the god said yes to (#706): they put these up next, without asking him again.
+var wanted: Array[String] = []
 
 ## So many metres around the middle of the village nothing new gets built and nobody is buried, so
 ## that there's room for weddings, festivals and evenings (#470). What stands there stays.
@@ -62,6 +66,8 @@ func _init(config: Dictionary) -> void:
 func step(world: RefCounted) -> void:
 	if world.routine == null:
 		return
+	if world.calendar.minute_of_day(world.tick) % MINUTES_PER_HOUR == 0:
+		_start_wanted(world)
 	var has_no_home := Shelter.of(world) != null
 	var is_morning: bool = world.calendar.minute_of_day(world.tick) == world.calendar.MORNING_MINUTE
 	var is_beginning: bool = has_no_home and world.tick == 1  # the first morning is over by then
@@ -69,6 +75,52 @@ func step(world: RefCounted) -> void:
 		_start_one(world)
 		if has_no_home:  # they don't wait until tomorrow, and on the first day a home is next
 			_start_one(world, HOME if is_beginning else "")
+
+
+## What he said yes to is made now. If it's a building that they don't have, they put one up.
+func want(building: String, world: RefCounted) -> void:
+	if building in Construction.known(world) and building not in wanted:
+		if not _is_there(building, world):
+			wanted.append(building)
+
+
+## Whether they have one, also one that was always there: the first houses and the food store have
+## no `building`.
+static func has_one(building: String, world: RefCounted) -> bool:
+	var becomes: Dictionary = Construction.kind(building)["place"]
+	return world.entities_of("place").any(
+		func(place: Place) -> bool:
+			if not place.building.is_empty():
+				return place.building == building
+			var is_home: bool = "sleep" in becomes["provides"] and "sleep" in place.provides
+			return is_home or becomes.get("stores", false) and place.is_store
+	)
+
+
+static func _is_there(building: String, world: RefCounted) -> bool:
+	return world.entities_of("place").any(
+		func(place: Place) -> bool: return place.building == building
+	)
+
+
+## The next of those, as soon as there's what it takes and they aren't busy with others.
+func _start_wanted(world: RefCounted) -> void:
+	for building: String in wanted.duplicate():
+		if _is_there(building, world):
+			wanted.erase(building)
+	if wanted.is_empty() or world.is_bedtime():
+		return
+	var own := Construction.sites(world).filter(
+		func(site: Place) -> bool: return site.project.get("self_started", false)
+	)
+	if own.size() >= _max_projects:
+		return
+	for building: String in wanted.duplicate():
+		# His yes counts more than an earlier order not to build on their own.
+		if _is_possible(building, world) and _can_afford(building, world):
+			if _start(building, world.entities.get(STORE), world):
+				wanted.erase(building)
+				return
 
 
 ## The god canceled a building like this. They don't start another for a season, but may ask
@@ -82,6 +134,11 @@ func stop(building: String, world: RefCounted) -> void:
 func is_theirs(building: String, world: RefCounted) -> bool:
 	if not is_on or world.tick < stopped.get(building, 0):
 		return false
+	return _is_possible(building, world)
+
+
+## They know how, it doesn't cost too much, and there's a way to get what it takes.
+func _is_possible(building: String, world: RefCounted) -> bool:
 	if not Construction.problem_with(building, null, world).is_empty():
 		return false
 	var cost: Dictionary = Construction.kind(building)["cost"]

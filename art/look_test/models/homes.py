@@ -219,21 +219,25 @@ def drying_fish(folder: str) -> None:
         rack.add(lash, "path", put(x * 0.99, 0.08, 0), lods=(0,))
     rack.beam("timber-light", (-0.72, 0.08, 1.03), (0.72, 0.08, 1.05), 0.045, 0.012)
     for i in range(6):
+        rack.part(f"goods_{i + 1}")
         at = put(-0.42 + i * 0.17, 0.08, 1.06, draw.uniform(-16, 16))
         works.fish(rack, at, draw.uniform(0.84, 1.02))
+    rack.part("body")
     tub = [(0.150, 0.0), (0.185, 0.17), (0.195, 0.175), (0.176, 0.170), (0.166, 0.13)]
     rack.add(kit.turned(tub, 14), "timber-light", put(0.24, -0.24, 0.0))
     iron = [(0.166, 0.055), (0.178, 0.06), (0.182, 0.085), (0.172, 0.09)]
     rack.add(kit.turned(iron, 14), "stone-deep", put(0.24, -0.24, 0.0), lods=(0, 1))
     rack.add(kit.turned([(0.165, 0.12), (0.165, 0.135)], 12), "clothes_cool-light", put(0.24, -0.24, 0.0))
-    for x, y, turn, lean, paint in (
-        (0.19, -0.25, 15, -24, "stone-dark"),
-        (0.28, -0.20, 70, 18, "clothes_cool-light"),
-        (0.27, -0.29, -30, 26, "stone"),
+    # Two or three more wait in the tub.
+    for step, x, y, turn, lean, paint in (
+        (7, 0.19, -0.25, 15, -24, "stone-dark"),
+        (7, 0.28, -0.20, 70, 18, "clothes_cool-light"),
+        (8, 0.27, -0.29, -30, 26, "stone"),
     ):
+        rack.part(f"goods_{step}")
         # Tails that stick out of the water.
         up = put(x, y, 0.10, turn) @ Matrix.Rotation(math.radians(lean), 4, "Y")
-        rack.add(kit.turned([(0.032, 0.0), (0.012, 0.085)], 6), paint, up.copy())
+        rack.add(kit.turned([(0.032, 0.0), (0.012, 0.085)], 6), paint, up.copy(), lods=(0, 1, 2))
         tail = kit.extruded([(-0.012, 0.07), (0.012, 0.07), (0.055, 0.155), (0, 0.125), (-0.055, 0.155)], 0.014, 0.0)
         rack.add(tail, paint, up.copy(), lods=(0, 1))
     rack.finish(folder)
@@ -415,42 +419,30 @@ def farm_tools(folder: str) -> None:
     corner.finish(folder)
 
 
-def loaf(thing: kit.Building, at: Matrix, size: float) -> None:
-    """With three cuts that opened in the oven."""
-    long, wide, high = 0.165 * size, 0.108 * size, 0.074 * size
-    bread = kit.blob(1.0, 1.0, 0.0, 2)
-    for vert in bread.verts:
-        vert.co = Vector((vert.co.x * long, vert.co.y * wide, max(vert.co.z, -0.3) * high))
-    thing.add(bread, "hair_1", at.copy(), tone=0.55)
-    for i in range(3):
-        line = []
-        for k in range(5):
-            y = (k - 2) * 0.30
-            x = (i - 1) * 0.46 + y * 0.30
-            line.append(at @ Vector((x * long, y * wide, math.sqrt(max(1 - x * x - y * y, 0.0)) * high)))
-        thing.add(kit.tube(line, [0.003, 0.010, 0.012, 0.010, 0.003], 4), "wall_lit", lods=(0,))
-
-
 def bread_basket(folder: str) -> None:
     """A baker's corner: loaves in a basket, an open sack of flour, and the peel."""
     corner = kit.Building("bread_basket", seed=717)
     here = put(-0.22, -0.06, 0.0, 10)
     basket(corner, here, 0.23, 0.20)
     corner.add(kit.turned([(0.20, 0.10), (0.20, 0.155)], 12), "wall_lit", here.copy(), tone=0.7)
-    for x, y, z, turn, size in (
-        (-0.07, -0.06, 0.185, 20, 0.82),
-        (0.09, -0.02, 0.185, 75, 0.80),
-        (-0.04, 0.09, 0.185, -15, 0.80),
-        (0.02, 0.02, 0.265, 48, 0.86),
+    for step, x, y, z, turn, size in (
+        (1, -0.07, -0.06, 0.185, 20, 0.82),
+        (2, 0.09, -0.02, 0.185, 75, 0.80),
+        (3, -0.04, 0.09, 0.185, -15, 0.80),
+        (4, 0.02, 0.02, 0.265, 48, 0.86),
     ):
-        loaf(corner, here @ put(x, y, z, turn), size)
+        corner.part(f"goods_{step}")
+        works.loaf(corner, here @ put(x, y, z, turn), size)
+    # Two long ones stand in it.
     for side in (-1, 1):
+        corner.part("goods_5" if side < 0 else "goods_6")
         long = [
             Vector((side * 0.05, side * 0.08, 0.14)),
             Vector((side * 0.13, side * 0.15, 0.36)),
             Vector((side * 0.17, side * 0.19, 0.44)),
         ]
         corner.add(kit.tube(moved(here, long), [0.027, 0.030, 0.021], 7), "hair_1", tone=0.45)
+    corner.part("body")
     # The sack is rolled down, and the flour stands in it as a small hill.
     flour = put(0.26, 0.02, 0.0)
     shape = [(0.15, 0.0), (0.205, 0.09), (0.20, 0.23), (0.185, 0.29), (0.215, 0.31), (0.205, 0.345), (0.165, 0.335)]
@@ -477,7 +469,7 @@ def bread_basket(folder: str) -> None:
 
 
 def cart(folder: str) -> None:
-    """A hand cart that rests on its legs. The part `load` is what lies in it."""
+    """A hand cart that rests on its legs. What lies in it comes in five steps."""
     wagon = kit.Building("cart", seed=719)
     floor = 0.40
     for i in range(5):
@@ -522,14 +514,17 @@ def cart(folder: str) -> None:
             line = [spoke @ Vector((0.05, 0, 0)), spoke @ Vector((0.295, 0, 0))]
             wagon.add(kit.tube(line, [0.019, 0.015], 5), "timber-light", lods=(0, 1) if i % 2 else (0, 1, 2))
         wagon.add(kit.turned([(0.05, -0.05), (0.064, -0.03), (0.064, 0.03), (0.05, 0.05)], 9), "timber-dark", wheel)
-    wagon.part("load")
     on = floor + 0.035
+    wagon.part("goods_1")
     works.sack(wagon, -0.28, 0.17, on, 0.78, "wall_shaded")
+    wagon.part("goods_2")
     works.sack(wagon, -0.30, -0.18, on, 0.72, "path")
+    wagon.part("goods_3")
     works.crate(wagon, 0.13, 0.12, on, 8, 0.36)
     for i, (x, y) in enumerate(((0.05, 0.05), (0.20, 0.06), (0.08, 0.20), (0.22, 0.19))):
         wagon.add(kit.blob(0.066, 0.9, 0.05, 1, i), ("green-light", "roof")[i % 2], put(x, y, on + 0.30), lods=(0, 1))
-    for x, y, size in ((0.10, -0.22, 0.12), (0.34, -0.20, 0.095)):
+    for step, x, y, size in ((4, 0.10, -0.22, 0.12), (5, 0.34, -0.20, 0.095)):
+        wagon.part(f"goods_{step}")
         pumpkin = kit.blob(size, 0.78, 0.0, 2)
         for vert in pumpkin.verts:
             rib = 0.91 + 0.09 * abs(math.cos(math.atan2(vert.co.y, vert.co.x) * 4))

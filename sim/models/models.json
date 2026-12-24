@@ -131,6 +131,15 @@
         "stack"
       ]
     },
+    "clay_jars": {
+      "files": [
+        "clay_jars"
+      ],
+      "stages": [
+        "ground",
+        "jars"
+      ]
+    },
     "clay_pit": {
       "files": [
         "clay_pit"
@@ -552,6 +561,11 @@
       ],
       "amount": 70,
       "shore": -1.25
+    },
+    "site_marks": {
+      "files": [
+        "site_marks"
+      ]
     },
     "small_child": {
       "files": [
