@@ -16,8 +16,7 @@ const BESIDE := 6.0
 const SLEEP := "sleep"
 const WORK := "work"
 
-## Place id of the shelter -> who has its cart: `by`, for what (`target`), and whether they've
-## `loaded` something.
+## Place id of the shelter -> who has its cart: `by`, and for what (`target`).
 var in_use := {}
 
 
@@ -29,14 +28,14 @@ func take(villager: Villager, spot: Place, world: RefCounted) -> void:
 		return
 	var mine := _of(villager.id)
 	if not mine.is_empty():
-		in_use[mine].merge({"target": spot.id, "loaded": false}, true)
+		in_use[mine]["target"] = spot.id
 		return
 	for shelter: Place in world.entities_of("place"):
 		if _factor(shelter) <= 1.0 or shelter.id in in_use:
 			continue
 		var is_its_store := _store_of(shelter, world) == _store_of(spot, world)
 		if is_its_store and _is_there(shelter, villager, world):
-			in_use[shelter.id] = {"by": villager.id, "target": spot.id, "loaded": false}
+			in_use[shelter.id] = {"by": villager.id, "target": spot.id}
 			return
 
 
@@ -52,6 +51,13 @@ func has_one(villager: Villager) -> bool:
 	return not _of(villager.id).is_empty()
 
 
+## They've put down the last of what they had. The cart is back if that was at its store.
+func unloaded(villager: Villager, store: Place, world: RefCounted) -> void:
+	var mine := _of(villager.id)
+	if not mine.is_empty() and _store_of(world.entities[mine], world) == store:
+		in_use.erase(mine)
+
+
 func step(world: RefCounted) -> void:
 	for id: String in in_use.keys():
 		var use: Dictionary = in_use[id]
@@ -59,13 +65,9 @@ func step(world: RefCounted) -> void:
 		var shelter := world.entities.get(id) as Place
 		if villager == null or shelter == null or villager.activity == SLEEP:
 			in_use.erase(id)
-		elif not villager.carrying.is_empty():
-			use["loaded"] = true
-		elif (
-			_is_there(shelter, villager, world)
-			and (use["loaded"] or not _is_for(use["target"], villager))
-		):
-			in_use.erase(id)
+		elif villager.carrying.is_empty() and not _is_for(use["target"], villager):
+			if _is_there(shelter, villager, world):
+				in_use.erase(id)
 
 
 func save_state() -> Dictionary:

@@ -27,11 +27,12 @@ func _forest() -> Place:
 ## Somebody at the food store who is told to gather wood.
 func _sent(id: String) -> Villager:
 	var villager := _villager(id)
-	villager.position = _world.spots_at("food_store")[0]
-	villager.place = "food_store"
-	var order := {"id": "gather", "target": "forest_1", "until_tick": 0}
-	villager.order = order
-	villager.activity = "gather"
+	assert_true(villager.walk_to("food_store", _world))
+	var is_there := func() -> bool:
+		return villager.place == "food_store" and not villager.is_walking()
+	assert_true(_step_until(is_there, 60))
+	var order := {"scope": {"villagers": [id]}, "action": "gather", "target": "forest_1"}
+	assert_eq(Orders.new().hand_out(order, _world), "")
 	return villager
 
 
@@ -52,7 +53,7 @@ func _step_until(is_done: Callable, minutes := DAY) -> bool:
 
 func test_who_sets_off_beside_it_takes_it_and_carries_twice_as_much() -> void:
 	var tom := _sent("tom")
-	assert_true(_step_until(func() -> bool: return _world.carts.has_one(tom), 5))
+	assert_true(_world.carts.has_one(tom))
 	assert_eq(_world.carts.load_of(tom, LOG, _world), 2 * Items.carry(LOG))
 	assert_true(Looks.now(tom, _world).get("cart", false), "one sees it")
 	var most := [0]
@@ -61,7 +62,8 @@ func test_who_sets_off_beside_it_takes_it_and_carries_twice_as_much() -> void:
 		return most[0] > 0 and tom.carrying.is_empty()
 	assert_true(_step_until(is_home))
 	assert_eq(most[0], 2 * Items.carry(LOG))
-	assert_false(_world.carts.has_one(tom), "back under its roof")
+	var use: Dictionary = _world.carts.in_use.get(_shelter.id, {})
+	assert_ne(use.get("target", ""), "forest_1", "back under its roof, or off for something else")
 
 
 func test_two_never_have_it_at_once() -> void:

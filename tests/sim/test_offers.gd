@@ -8,7 +8,11 @@ func test_a_plan_request_says_what_they_can_ask_for() -> void:
 	var offer: Dictionary = _brain.request_of("mira")["proposals"]
 	var ids: Array = offer["buildings"].map(func(b: Dictionary) -> String: return b["id"])
 	assert_eq(
-		ids, ["clay_jars", "drying_rack", "field", "hand_mill", "house", "storehouse", "workshop"]
+		ids,
+		(
+			["cart_shelter", "clay_jars", "drying_rack", "field", "hand_mill"]
+			+ ["house", "storehouse", "workshop"]
+		)
 	)
 	assert_has(offer["near"], {"id": "forest_1", "label": "The forest"})
 	var storehouse: Dictionary = offer["buildings"][ids.find("storehouse")]
