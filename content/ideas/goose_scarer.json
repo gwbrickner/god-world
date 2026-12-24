@@ -1,0 +1,10 @@
+{
+  "id": "goose_scarer",
+  "answers": "animals",
+  "grows_from": [
+    "field",
+    "fibre"
+  ],
+  "title": "a straw man to scare the geese",
+  "reason": "The geese ran off with a whole basket, and they weren't even afraid of Tom."
+}

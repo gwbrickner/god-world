@@ -1,0 +1,10 @@
+{
+  "id": "sundial",
+  "answers": "remembering",
+  "grows_from": [
+    "stone",
+    "well"
+  ],
+  "title": "a stick in a ring of stones that shows the hour",
+  "reason": "We could all come to eat at the same time, and the soup would still be warm."
+}

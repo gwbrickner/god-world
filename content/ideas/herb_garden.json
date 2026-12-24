@@ -1,0 +1,10 @@
+{
+  "id": "herb_garden",
+  "answers": "sick",
+  "grows_from": [
+    "fibre",
+    "herbal_medicine"
+  ],
+  "title": "a small garden for healing herbs by the healer's door",
+  "reason": "When somebody has a fever, there's no time to look for yarrow in the woods."
+}

@@ -1,0 +1,10 @@
+{
+  "id": "play_yard",
+  "answers": "children",
+  "grows_from": [
+    "swing"
+  ],
+  "title": "a small yard with a fence for the children to play",
+  "reason": "If they play in one place, one of us can watch them all.",
+  "after": "swing"
+}

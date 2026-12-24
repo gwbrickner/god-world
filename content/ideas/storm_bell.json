@@ -1,0 +1,10 @@
+{
+  "id": "storm_bell",
+  "answers": "weather",
+  "grows_from": [
+    "wood",
+    "tool"
+  ],
+  "title": "a bell to call everyone home before a storm",
+  "reason": "Oskar was still at the shore when the last one came, and nobody could shout that far."
+}
