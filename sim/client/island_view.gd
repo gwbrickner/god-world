@@ -230,9 +230,8 @@ func _process(delta: float) -> void:
 	_big_days.go(_model, _crowd, place_shapes)
 	_surroundings.make_room(_big_days.covers)
 	_last_evening.go(delta, _model, _crowd, place_shapes, _surroundings.square, _stars, _camera)
-	_bench.is_needed = _last_evening.needs_the_bench()
 	var campfire := _campfire()
-	_bench.is_needed = _bench.is_needed or campfire != null
+	_bench.is_needed = _last_evening.needs_the_bench() or campfire != null
 	_bench.go(_model, _crowd, _surroundings.square)
 	var around: Variant = _fireside.go(_model, campfire)
 	if around != null:

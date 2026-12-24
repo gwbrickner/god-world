@@ -81,7 +81,8 @@ func test_nobody_there_and_it_stands_still() -> void:
 	_go_on({"x": 0.0, "z": -5.0}, {"x": 20.0}, 1)
 	assert_eq(_turned(), before)
 	assert_ne(_person().word(), HandMill.GRIND)
-	for tom: Dictionary in [{"doing": "talk"}, {"carrying": "food"}, {"doing": "sleep"}]:
+	var busy := [{"doing": "talk"}, {"carrying": "food"}, {"doing": "sleep"}, {"cart": true}]
+	for tom: Dictionary in busy:
 		_go_on(AT_IT.merged(tom, true), {"x": 20.0}, 1)
 		assert_eq(_view._mill._pushes.size(), 0, str(tom))
 

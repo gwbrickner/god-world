@@ -57,7 +57,9 @@ static func _is_free(id: String, mill: String, model: ViewModel) -> bool:
 	if id not in model.villagers or model.is_fast():
 		return false
 	var villager := model.villagers[id]
-	var has_time := villager.doing in FREE and villager.carrying.is_empty()
+	var has_time := (
+		villager.doing in FREE and villager.carrying.is_empty() and not villager.has_cart
+	)
 	return villager.place == mill and has_time and not villager.is_inside
 
 
