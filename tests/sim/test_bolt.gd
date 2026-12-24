@@ -21,6 +21,7 @@ const SHADERS: Array[String] = [
 	"stream",
 	"falling",
 	"drip",
+	"eaves",
 	"painted"
 ]
 

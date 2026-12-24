@@ -209,6 +209,13 @@ void fragment() {
 	float broken = smoothstep(0.36, 0.56, noise3(vec3(at.x * 0.7, TIME * 0.10, at.y * 0.7)));
 	line *= broken * smoothstep(0.02, 0.10, still) * (1.0 - smoothstep(0.35, 0.95, still));
 	float white = max(max(edge * 0.92, crest * 0.80), line * 0.55);
+	// Where it can't run up, at a steep bank or a post, the wave slaps against it: foam springs up
+	// all at once, is thrown back a little and breaks up.
+	float steep = min(fwidth(still) / max(length(fwidth(at)), 0.0001), 1.5);
+	float slaps = smoothstep(0.0, 0.05, gone) * (1.0 - smoothstep(0.08, 0.42, gone));
+	slaps *= smoothstep(0.35, 0.80, steep) * smoothstep(0.03, 0.09, highest);
+	float thrown = still / max(steep, 0.1) + lace * 0.30 + gone * 0.35;
+	white = max(white, slaps * (1.0 - smoothstep(0.16, 0.26, thrown)));
 	// White caps far out, more of them in a wind.
 	vec2 cell_size = vec2(7.0, 4.6);
 	vec2 cell = floor(at / cell_size);

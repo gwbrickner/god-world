@@ -45,6 +45,8 @@ LOOK = [
     "shaders/spark.gdshader",
     "shaders/rings.gdshaderinc",
     "shaders/drip.gdshader",
+    "eaves.gd",
+    "shaders/eaves.gdshader",
     "weather_fall.gd",
     "shaders/ground.gdshader",
     "shaders/sky.gdshader",
