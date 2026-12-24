@@ -26,6 +26,12 @@ const GOODS := "goods"
 
 ## How far along z the sea begins, for a place on the shore. NAN for any other.
 var shore := NAN
+## How strong its lamps and windows are, as a share of the usual.
+var lamp_share := 1.0:
+	set(value):
+		if value != lamp_share:
+			lamp_share = value
+			_glow(_lit)
 
 var _materials: Materials
 var _model: Node3D
@@ -210,7 +216,7 @@ func _glow(lit: float) -> void:
 	grow_dark(_darkness)
 	for part in _parts:
 		for mesh: MeshInstance3D in _parts[part]:
-			mesh.set_instance_shader_parameter("lit", lit)
+			mesh.set_instance_shader_parameter("lit", lit * lamp_share)
 
 
 ## Lamplight is only as strong as it's dark, from 0 to 1. The windows' glow is the same for the
@@ -218,7 +224,9 @@ func _glow(lit: float) -> void:
 func grow_dark(darkness: float) -> void:
 	_darkness = darkness
 	for i in _lamps.size():
-		(_lamps[i] as OmniLight3D).light_energy = _materials.lamp_energy(i == 0) * darkness * _lit
+		(_lamps[i] as OmniLight3D).light_energy = (
+			_materials.lamp_energy(i == 0) * darkness * _lit * lamp_share
+		)
 
 
 ## It goes up and down with the land in its shader, up to so many metres.

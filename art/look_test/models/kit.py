@@ -78,6 +78,7 @@ class Building:
         self.dry = -9.0
         # The parts that are still water: each has a tone that says how far it is from its edge.
         self.ponds = set()
+        self.own = ""  # a material that all of it has, with a shader of its own
 
     def part(self, name: str) -> None:
         """What's added from here on belongs to this stage or state."""
@@ -308,7 +309,7 @@ class Building:
             both.to_mesh(data)
             both.free()
             bpy.data.objects.remove(round_ones)
-        paint_faces(data, own="pond" if name.rsplit("_lod", 1)[0] in self.ponds else "")
+        paint_faces(data, own="pond" if name.rsplit("_lod", 1)[0] in self.ponds else self.own)
         mark_bevels(data, self.dry)
         data.normals_split_custom_set(soft_normals(data))
         thing = bpy.data.objects.new(name, data)

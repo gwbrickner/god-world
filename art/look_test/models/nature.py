@@ -403,6 +403,31 @@ SHELLS = (
 )
 
 
+def cockle() -> bmesh.types.BMesh:
+    """One half of its shell, hollow side down: ribs from the hinge to a wavy rim."""
+    fan = bmesh.new()
+    hinge = fan.verts.new((0, -0.10, 0.022))
+    rows = []
+    for out, high in ((0.55, 0.058), (0.86, 0.040), (1.0, 0.0)):
+        row = []
+        for k in range(13):
+            angle, rib = math.pi * (-0.06 + 1.12 * k / 12), k % 2
+            far = 0.125 * out * (1.0 if rib else 0.93)
+            up = high * (1.0 if rib else 0.78)
+            row.append(fan.verts.new((far * math.cos(angle), far * math.sin(angle) - 0.03 * out, up)))
+        rows.append(row)
+    for k in range(12):
+        fan.faces.new((hinge, rows[0][k], rows[0][k + 1]))
+        for near, far in ((rows[0], rows[1]), (rows[1], rows[2])):
+            fan.faces.new((near[k], far[k], far[k + 1], near[k + 1]))
+    # The two ears beside the hinge.
+    for near, far in ((rows[0], rows[1]), (rows[1], rows[2])):
+        fan.faces.new((hinge, far[0], near[0]))
+        fan.faces.new((hinge, near[-1], far[-1]))
+    fan.normal_update()
+    return fan
+
+
 def shell_beach(folder: str) -> None:
     """Driftwood, seaweed and shells that the sea brought. The land has the sand: a sheet of our own
     would lie on it with an edge, and people who fish here stand close to the water."""
@@ -459,28 +484,7 @@ def shell_beach(folder: str) -> None:
             lies = at @ Matrix.Translation((0, 0, 0.045)) @ Matrix.Rotation(math.pi / 2 + 0.13, 4, "Y")
             place.add(kit.turned(cone, 7), paint, lies, lods=(0, 1))
             return
-        # One half of a cockle, hollow side down: ribs from the hinge to a wavy rim.
-        fan = bmesh.new()
-        hinge = fan.verts.new((0, -0.10, 0.022))
-        rows = []
-        for out, high in ((0.55, 0.058), (0.86, 0.040), (1.0, 0.0)):
-            row = []
-            for k in range(13):
-                angle, rib = math.pi * (-0.06 + 1.12 * k / 12), k % 2
-                far = 0.125 * out * (1.0 if rib else 0.93)
-                up = high * (1.0 if rib else 0.78)
-                row.append(fan.verts.new((far * math.cos(angle), far * math.sin(angle) - 0.03 * out, up)))
-            rows.append(row)
-        for k in range(12):
-            fan.faces.new((hinge, rows[0][k], rows[0][k + 1]))
-            for near, far in ((rows[0], rows[1]), (rows[1], rows[2])):
-                fan.faces.new((near[k], far[k], far[k + 1], near[k + 1]))
-        # The two ears beside the hinge.
-        for near, far in ((rows[0], rows[1]), (rows[1], rows[2])):
-            fan.faces.new((hinge, far[0], near[0]))
-            fan.faces.new((hinge, near[-1], far[-1]))
-        fan.normal_update()
-        place.add(fan, paint, at, closed=False, lods=(0, 1))
+        place.add(cockle(), paint, at, closed=False, lods=(0, 1))
 
     left_over(place, 56, shell)
     # The land here goes down to the sea (`client/hills.gd`), and all of it lies on that.

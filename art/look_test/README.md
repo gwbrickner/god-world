@@ -223,13 +223,20 @@ TornRoof.show(torn, is_tiled, true)                    # with the cloth over it
 
 One of each: `wild_berries` (red, and `_02` blue), `wild_mushrooms` (brown, and `_02` yellow),
 `wild_nut_tree`, `wild_herbs` (blue flowers, and `_02` white), `wild_stones` (two heaps), `wild_clay`
-and `wild_ore`. What people take is in the parts `goods_1`, `goods_2` and so on, four or five of
-them. With a share of it left, show the first `ceili(share * count)`. `body` is always there.
+and `wild_ore`. By the water `wild_reeds` (and `_02` without cattails), `wild_shells` (cockles in the
+sand, and `_02` mussels on a rock) and `wild_fish`. What people take is in the parts `goods_1`,
+`goods_2` and so on, four to six of them. With a share of it left, show the first `ceili(share * count)`. `body` is always there.
 
 - **Bushes, the nut tree and herbs stay** when they're picked, and are full again next season. In
   winter, and before anything is ripe, show only `body`.
 - **Mushrooms, stones, clay and ore go away** with the last piece. Stones and ore leave bare ground,
   which can stay a day or two.
+- **Reeds** leave their stubble when they're cut, so they don't have to be drawn small.
+- **Shells and mussels** come back with the tides. `wild_shells` belongs on sand that's dry at least at
+  low tide, `_02` at the water's edge.
+- **`wild_fish` is a shoal that swims in a ring** by itself, drawn one by one or many at a time. Put its
+  origin on the surface of the water, not on the ground, where it's at least 60 cm deep, also at low
+  tide, and leave its `follows_land` at 0. The ring is 1.7 m wide. In winter show only `body`.
 - Turn each one another way, and make it 0.85 to 1.15 as big.
 
 ## Let a tree grow, and fell it

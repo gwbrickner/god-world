@@ -17,7 +17,7 @@ const GodLooks := preload("res://client/god_looks.gd")
 const Growing := preload("res://client/look/growing.gd")
 const Hills := preload("res://client/hills.gd")
 const LastEvening := preload("res://client/last_evening.gd")
-const HisLightning := preload("res://client/his_lightning.gd")
+const HisAnger := preload("res://client/his_anger.gd")
 const HandMill := preload("res://client/hand_mill.gd")
 const HandCart := preload("res://client/hand_cart.gd")
 const HouseYears := preload("res://client/house_years.gd")
@@ -114,7 +114,7 @@ var _library := ModelLibrary.new()
 var _ground: MeshInstance3D
 var _shipwreck := Shipwreck.new()
 var _bench := Bench.new()
-var _lightning := HisLightning.new()
+var _anger := HisAnger.new()
 var _knows_solids := false
 var _mill := HandMill.new()
 var _cart := HandCart.new()
@@ -178,7 +178,7 @@ func _ready() -> void:
 		_camera,
 		_crowd,
 		_alive,
-		_lightning,
+		_anger,
 		_sounds,
 		_music,
 		_cart
@@ -237,7 +237,7 @@ func _process(delta: float) -> void:
 	var around: Variant = _fireside.go(_model, campfire)
 	if around != null:
 		_crowd.sit_down(around)
-	_lightning.go(delta, _model, _crowd, _daylight, _library.materials(), _sounds, _camera)
+	_anger.go(delta, _model, _crowd, _daylight, _library, _sounds, _camera, place_shapes)
 	_tell_solids()
 	_mill.go(delta, _model, _crowd, place_shapes)
 	_crowd.draw(delta, _camera, place_shapes.merged(project_shapes), _model.graves)
@@ -893,7 +893,7 @@ func _plant() -> void:
 		_growing(),
 		project_shapes.keys(),
 		_model.graves.map(func(grave: Dictionary) -> String: return grave["id"]),
-		_lightning.scorched,
+		_anger.lightning.scorched,
 		_surroundings.things(),
 		_model.hills.stream_cells.keys()
 	]
@@ -932,7 +932,7 @@ func _plant() -> void:
 	_big_days.built.append_array(walls.values())
 	_big_days.knows_what_is_built = true
 	busy.append_array(_surroundings.furnish_square(busy.slice(trodden.size()), walls.values()))
-	var bare := busy + _lightning.scorched
+	var bare := busy + _anger.lightning.scorched
 	_plants.grow(walls, bare, fences, woods)
 	var built: Array[Rect2] = busy.slice(trodden.size())
 	for area: Rect2 in walls.values():
