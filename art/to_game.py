@@ -253,6 +253,11 @@ def parts(name: str) -> set[str]:
     return {re.sub(r"_lod\d$", "", node["name"]) for node in json.loads(data[20 : 20 + size])["nodes"]}
 
 
+# These places are only names now (#727): what grew there stands anywhere. The app still draws them
+# for an older sim, with as much there as it had.
+ONCE_THERE = {"forest_1": 600, "berry_bushes": 60, "mushroom_glade": 60, "nut_trees": 60, "reed_bed": 120}
+
+
 def index() -> dict[str, dict[str, dict]]:
     """Era -> content id -> what the app has to know about its models."""
     about = json.loads((LOOK_TEST / "models" / "models.json").read_text(encoding="utf-8"))
@@ -264,6 +269,8 @@ def index() -> dict[str, dict[str, dict]]:
     for name, content in sorted(things.items()):
         files = variants(OTHER_NAMES.get(name, name))
         resource = content.get("resource", {})
+        if "wild" in content and name in ONCE_THERE:
+            resource = {**resource, "amount": ONCE_THERE[name]}
         if not files and resource.get("item") == "wood":
             woods = {kind: [file for tree in names for file in variants(tree)] for kind, names in WOODS.items()}
             eras.setdefault(FIRST_ERA, {})[name] = {**woods, "amount": resource["amount"]}

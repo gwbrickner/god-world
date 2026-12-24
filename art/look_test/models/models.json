@@ -435,7 +435,10 @@
   },
   "berry_bushes": {
     "kind": "land",
-    "content": "places/berry_bushes",
+    "size": [
+      6,
+      6
+    ],
     "spots": [
       "work"
     ],
@@ -522,7 +525,10 @@
   },
   "reed_bed": {
     "kind": "land",
-    "content": "places/reed_bed",
+    "size": [
+      6,
+      6
+    ],
     "spots": [
       "work"
     ],
