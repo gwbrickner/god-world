@@ -66,6 +66,9 @@ func test_what_they_carry_is_in_the_cart_and_not_in_their_arms() -> void:
 	assert_true(_is_full())
 	assert_true(_person().has_empty_hands)
 	assert_ne(_person().word(), Person.CARRY)
+	_snapshot(tom.merged({"x": 6.0}, true), {})
+	_wait(1.0)
+	assert_eq(_person().word(), Person.PULL, "on their way they pull it")
 	_snapshot(tom.merged({"carrying": null}, true), {})
 	_wait(1.0)
 	assert_false(_is_full())
@@ -85,3 +88,32 @@ func test_two_villagers_have_two_carts() -> void:
 	_wait(1.0)
 	assert_almost_eq(_axle("far_shed").distance_to(_flat("tom")), HandCart.SHAFTS, 0.01)
 	assert_almost_eq(_axle().distance_to(_flat("ana")), HandCart.SHAFTS, 0.01)
+
+
+func test_its_wheels_turn_by_the_way_it_goes() -> void:
+	_snapshot({"x": 0.0, "z": -10.0, "cart": true, "doing": "walk"}, {})
+	_wait(0.5)
+	var wheels: Node3D = _cart().find_children("wheels_lod0", "", true, false)[0]
+	var turned := 0.0
+	var way := 0.0
+	for minute in 8:
+		_snapshot({"x": 0.0, "z": -10.0 + minute, "cart": true, "doing": "walk"}, {})
+		for i in 60:
+			var angle := wheels.rotation.z
+			var axle := _axle()
+			_wait(1.0 / 30.0)
+			turned -= angle_difference(angle, wheels.rotation.z)
+			way += _axle().distance_to(axle)
+	assert_gt(way, 4.0)
+	assert_almost_eq(turned, way / HandCart.WHEEL, 0.6, "like a wheel on the ground")
+	var middle: Vector3 = wheels.transform * _cart().find_child("axle*", true, false).position
+	assert_almost_eq(middle, _cart().find_child("axle*", true, false).position, Vector3.ONE * 0.001)
+
+
+func test_its_shafts_are_only_lifted_while_it_goes() -> void:
+	for minute in 4:
+		_snapshot({"x": minute * 1.5, "z": -10.0, "cart": true, "doing": "walk"}, {})
+		_wait(1.0)
+	assert_almost_eq(_cart().rotation.z, HandCart.LIFTED, 0.001)
+	_wait(20.0)
+	assert_almost_eq(_cart().rotation.z, 0.0, 0.001, "put down where they stop")
