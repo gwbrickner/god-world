@@ -1,5 +1,5 @@
 """What grows or lies about by itself, one of each: a berry bush, mushrooms, a hazel, herbs, loose
-stones, a lump of clay and a bit of ore.
+stones, a lump of clay, a bit of ore, and by the water reeds, shells and a shoal of fish.
 
 blender --background --factory-startup --python models/wild.py -- <folder> [names]
 
@@ -16,11 +16,15 @@ from mathutils import Matrix, Vector
 sys.path.insert(0, str(Path(__file__).parent))
 import items
 import kit
+import life
 import nature
 import tree as trees
+from cover import blade
 
 UP = Vector((0, 0, 1))
 PLANT = (3400, 1000, 560)
+# Where the light on a clump of reeds seems to come from, the same as for the blades.
+LOW = Vector((0, 0, -0.6))
 
 
 def put(x: float, y: float, z: float, turn: float = 0.0) -> Matrix:
@@ -256,7 +260,183 @@ def ore(folder: str) -> None:
     crag.finish(folder, budget=share((3400, 1000, 560), 4, 0.7), drop=(0.0, 0.0))
 
 
-MAKERS = (berry_bush, mushrooms, nut_tree, herbs, stones, clay, ore)
+def reeds(folder: str) -> None:
+    """Six sheaves of them. What's cut leaves its stubble, that's `body`. Lower than people, and in no
+    paint that falls: they stand all winter."""
+    for name, seed, tops in (("wild_reeds", 371, True), ("wild_reeds_02", 372, False)):
+        clump = kit.Building(name, seed=seed)
+        draw = clump.random
+        feet = [Vector((0.06, -0.03, 0))]
+        feet += [Vector((math.cos(i * 1.257 + 0.4), math.sin(i * 1.257 + 0.4), 0)) * 0.27 for i in range(5)]
+        earth(clump, 0.40, "path-dark", seed, 0.012)
+        for foot in feet:
+            for k in range(6):
+                angle = k * 1.05 + foot.x * 9
+                way = Vector((math.cos(angle), math.sin(angle), 0))
+                at = foot + way * draw.uniform(0.03, 0.085)
+                # Cut off at a slant, a hand above the ground.
+                stub = [at, at + way * 0.012 + Vector((0, 0, draw.uniform(0.07, 0.12)))]
+                clump.add(kit.tube(stub, [0.011, 0.010], 4), "reed-straw", tone=0.75, puff=LOW, lods=(0,))
+            far = kit.turned([(0.085, 0.0), (0.075, 0.085), (0.0, 0.09)], 5)
+            clump.add(far, "reed-straw", Matrix.Translation(foot), tone=0.7, puff=LOW, lods=(1, 2))
+        for i, foot in enumerate(feet):
+            clump.part(f"goods_{i + 1}")
+            for k in range(9):
+                angle = k * 2.4 + i
+                way = Vector((math.cos(angle), math.sin(angle), 0))
+                at = foot + way * (0.015 + 0.028 * math.sqrt(k))
+                tall = draw.uniform(0.50, 0.80) * (1.0 if tops else 0.86)
+                paint = draw.choice(["reed-straw", "reed", "reed-light"])
+                lean = way * draw.uniform(0.22, 0.6) + foot * 0.5
+                blade(clump, at, lean, tall, 0.018, paint, draw.uniform(0.45, 0.85), (0,))
+            far = kit.turned([(0.05, 0.0), (0.115, 0.42), (0.02, 0.70 if tops else 0.60)], 4)
+            clump.add(far, ("reed", "reed-light")[i % 2], Matrix.Translation(foot * 1.25), puff=LOW, lods=(1, 2))
+            if not tops:
+                continue
+            for k in range(2):
+                angle = i * 1.9 + k * 2.7
+                low = foot + Vector((math.cos(angle), math.sin(angle), 0)) * 0.05
+                top = low * 1.35 + Vector((0, 0, draw.uniform(0.70, 0.92)))
+                clump.add(kit.tube([low, top], [0.008, 0.006], 3), "reed", tone=0.5, puff=LOW, lods=(0,))
+                head = kit.turned([(0.006, -0.14), (0.023, -0.12), (0.023, -0.02), (0.005, 0.0)], 6)
+                clump.add(head, "hair_3", Matrix.Translation(top), tone=0.55, puff=LOW, lods=(0,))
+                if k == 0:
+                    far = kit.turned([(0.010, -0.15), (0.032, -0.11), (0.008, 0.0)], 4)
+                    clump.add(far, "hair_3", Matrix.Translation(top), tone=0.55, puff=LOW, lods=(1, 2))
+        clump.finish(folder, budget=share((4200, 760, 520), 6, 0.78), drop=(0.0, 0.0))
+
+
+def shells(folder: str) -> None:
+    """What the last tide left in a hollow of the sand: cockles, a snail's shell and some weed."""
+    drift = kit.Building("wild_shells", seed=381)
+    draw = drift.random
+    for detail, lods in ((3, (0,)), (2, (1, 2))):
+        hollow = kit.blob(1.0, 1.0, 0.18, detail, 3.0)
+        for vert in hollow.verts:
+            vert.co = Vector((vert.co.x * 0.46, vert.co.y * 0.34, vert.co.z * 0.022))
+        drift.add(hollow, "path-dark", tone=0.55, lods=lods)
+    for k in range(9):
+        weed(drift, put(draw.uniform(-0.36, 0.36), draw.uniform(-0.26, 0.26), 0.022, k * 77), 0.17, k)
+    for k in range(8):
+        a = k * 2.4
+        pebble = kit.blob(draw.uniform(0.016, 0.032), 0.6, 0.2, 1, k)
+        drift.add(pebble, "stone-light", put(0.40 * math.cos(a), 0.29 * math.sin(a), 0.018), lods=(0,))
+    middles = [(0.02, 0.04), (0.24, -0.05), (-0.23, 0.07), (-0.07, -0.18), (0.13, 0.19)]
+    for i, (x, y) in enumerate(middles):
+        drift.part(f"goods_{i + 1}")
+        for k in range(4):
+            angle = k * 2.1 + i * 1.3
+            far = 0.0 if k == 0 else 0.088
+            at = put(x + far * math.cos(angle), y + far * math.sin(angle), 0.024 + 0.010 * k, angle * 57)
+            at = at @ Matrix.Rotation(draw.uniform(-0.35, 0.35), 4, "X") @ Matrix.Scale(draw.uniform(0.56, 0.86), 4)
+            paint = nature.SHELLS[(i + k) % len(nature.SHELLS)]
+            if k == 3 and i % 2 == 0:
+                cone = [(0.006, 0.0), (0.026, 0.055), (0.046, 0.12), (0.040, 0.13), (0.078, 0.25), (0.030, 0.33)]
+                lies = at @ Matrix.Translation((0, 0, 0.045)) @ Matrix.Rotation(math.pi / 2 + 0.13, 4, "Y")
+                drift.add(kit.turned(cone, 7), paint, lies, lods=(0,))
+            else:
+                drift.add(nature.cockle(), paint, at, closed=False, lods=(0,))
+            if k < 3:
+                dome = kit.turned([(0.075, 0.0), (0.055, 0.035), (0.0, 0.05)], 6 - k)
+                drift.add(dome, paint, put(x + far * math.cos(angle), y + far * math.sin(angle), 0.016), lods=(1, 2))
+    drift.finish(folder, budget=share((4600, 760, 420), 5, 0.8), drop=(0.0, 0.0))
+
+
+def mussels(folder: str) -> None:
+    """On a wet rock that the tide leaves bare: dark blue ones, close together, points down."""
+    rock = kit.Building("wild_shells_02", seed=382)
+    draw = rock.random
+    stones = ((0.0, 0.03, 0.34, 0.62), (0.33, -0.10, 0.18, 0.6), (-0.32, -0.13, 0.15, 0.6))
+    for i, (x, y, r, flat) in enumerate(stones):
+        rock.add(kit.blob(r, flat, 0.16, 3 if i == 0 else 2, i * 4.7), "stone-dark", put(x, y, r * 0.16), lods=(0,))
+        rock.add(kit.blob(r, flat, 0.12, 1, i * 4.7), "stone-dark", put(x, y, r * 0.16), lods=(1, 2))
+    for k in range(9):
+        a = k * 0.70
+        weed(rock, put(0.37 * math.cos(a), 0.36 * math.sin(a) + 0.02, 0.02, k * 40), 0.20, k)
+    spots = [(0.02, -0.02), (0.17, 0.10), (-0.17, 0.08), (0.11, -0.17), (-0.11, -0.16)]
+    for i, (x, y) in enumerate(spots):
+        rock.part(f"goods_{i + 1}")
+        for k in range(15):
+            far, angle = 0.030 * math.sqrt(k), k * 2.4 + i
+            px, py = x + far * math.cos(angle), y + far * math.sin(angle)
+            out = min(((px / 0.34) ** 2 + ((py - 0.03) / 0.34) ** 2), 0.9)
+            up = 0.040 + 0.34 * 0.62 * math.sqrt(1 - out)
+            # Narrow at the hinge, that's how they hold on.
+            one = kit.turned([(0.012, 0.0), (0.032, 0.048), (0.030, 0.080), (0.0, 0.104)], 5)
+            for vert in one.verts:
+                vert.co.x *= 0.62
+            tip = Matrix.Rotation(draw.uniform(-0.5, 0.5) - py * 2.2, 4, "X") @ Matrix.Rotation(px * 2.2, 4, "Y")
+            shade = ("clothes_cool-deep", "clothes_cool-dark", "stone-deep")[k % 3]
+            at = Matrix.Translation((px, py, up)) @ tip @ Matrix.Rotation(draw.uniform(0, 6.28), 4, "Z")
+            rock.add(one, shade, at, tone=draw.uniform(0.3, 0.9), lods=(0,))
+        up = 0.05 + 0.34 * 0.62 * math.sqrt(1 - min((x / 0.34) ** 2 + ((y - 0.03) / 0.34) ** 2, 0.9))
+        heap = kit.blob(0.085, 0.55, 0.22, 1, i * 2.0)
+        rock.add(heap, "clothes_cool-deep", put(x, y, up, i * 60), lods=(1, 2))
+    rock.finish(folder, budget=share((3500, 900, 560), 5, 0.68), drop=(0.0, 0.0))
+
+
+def weed(thing: kit.Building, at: Matrix, long: float, i: int) -> None:
+    """A bit of seaweed, as wet things lie: all from one spot, and bent."""
+    for k in range(3):
+        bend = thing.random.uniform(-1.2, 1.2)
+        strand, spot = [], Vector((0, 0, 0.006))
+        for step in range(4):
+            strand.append(spot.copy())
+            way = k * 1.9 + bend * step / 2
+            spot += Vector((math.cos(way), math.sin(way), 0)) * long / 3
+        leaf = kit.tube(strand, [0.009, 0.019, 0.017, 0.004], 4)
+        thing.add(leaf, ("green", "leaves-dark", "timber-light")[i % 3], at.copy(), lods=(0,))
+
+
+# An outline laid down, its x along y.
+FLAT = Matrix.Rotation(math.pi / 2, 4, "Z") @ Matrix.Rotation(math.pi / 2, 4, "X")
+# How deep the shoal swims under the origin, which is on the surface.
+SHOAL_DEEP = 0.26
+
+
+def shoal(folder: str) -> None:
+    """Small fish close under the water, that swim in a ring to the left. shoal.gdshader moves them.
+    The three little ones in the middle, `body`, are always there."""
+    ring = kit.Building("wild_fish", seed=391)
+    ring.own = "shoal"
+    draw = ring.random
+    for k in range(3):
+        fish(ring, 0.20 + 0.03 * k, k * 2.09, -SHOAL_DEEP - 0.05, 0.55)
+    for i in range(6):
+        ring.part(f"goods_{i + 1}")
+        # From both sides of the ring, so that it's still one when half of them are caught.
+        for k in range(2):
+            angle = i * 0.52 + k * math.pi + draw.uniform(-0.05, 0.05)
+            far = 0.42 if (i + k) % 2 else 0.68
+            fish(
+                ring,
+                far + draw.uniform(-0.04, 0.04),
+                angle,
+                -SHOAL_DEEP + draw.uniform(-0.05, 0.04),
+                draw.uniform(0.85, 1.1),
+            )
+    ring.finish(folder, budget=share((4200, 1000, 420), 6, 0.86), drop=(0.0, 0.0))
+
+
+def fish(ring: kit.Building, far: float, angle: float, deep: float, size: float) -> None:
+    """One as long as a forearm, its nose to the left as seen from the middle: that's how it turns."""
+    at = Matrix.Rotation(angle, 4, "Z") @ Matrix.Translation((far, 0, deep)) @ Matrix.Rotation(math.pi, 4, "Z")
+    at = at @ Matrix.Scale(size, 4)
+    rows = [(-0.150, 0.010, 0.012), (-0.120, 0.024, 0.030), (-0.065, 0.034, 0.046), (0.0, 0.032, 0.048)]
+    rows += [(0.065, 0.020, 0.032), (0.125, 0.006, 0.013)]
+    # A dark back, or nobody would see it from above, with sides that shine.
+    for paint, low, high in (("clothes_cool-deep", 0.10, 1.0), ("stone-light", -1.0, 0.10)):
+        ring.add(life.side_of(rows, low, high), paint, at, tone=0.5, lods=(0,))
+    tail = [(-0.004, 0.0), (0.050, 0.044), (0.034, 0.0), (0.050, -0.044)]
+    # Flat on the water's side too, so the tail shows from above.
+    lies = at @ Matrix.Translation((0, 0.120, 0)) @ FLAT
+    ring.add(kit.extruded(tail, 0.006, 0.0), "clothes_cool-dark", lies, tone=0.5, lods=(0,))
+    flat = [(-0.150, 0.0), (-0.06, 0.036), (0.06, 0.022), (0.115, 0.006), (0.165, 0.040)]
+    flat += [(0.165, -0.040), (0.115, -0.006), (0.06, -0.022), (-0.06, -0.036)]
+    ring.add(kit.extruded(flat, 0.03, 0.0), "clothes_cool-deep", at @ FLAT, tone=0.5, lods=(1, 2))
+
+
+MAKERS = (berry_bush, mushrooms, nut_tree, herbs, stones, clay, ore, reeds, shells, mussels, shoal)
 
 if __name__ == "__main__":
     into = kit.start()

@@ -1,68 +1,109 @@
 extends Node3D
-## What one hears (#529): wind and sea all around, a bird in a tree, and the blows of people who
-## work, from where they work and just when they strike. The files are made in art/sound.
+## What one hears (#529): wind, sea and rain all around (all_around.gd), waves that run up the
+## beach, birds that answer each other, thunder in a storm, and the blows of people who work, from
+## where they work and just when they strike. Which files there are is up to the folder
+## (sound_files.gd): what has none is simply quiet.
 ##
 ## Never a wall of noise: the nearest come first, and there are only so many voices. In fast speed
 ## only wind and sea are left, and from high up it's those and the birds.
 
+const AllAround := preload("res://client/all_around.gd")
 const Person := preload("res://client/person.gd")
+const PlacedModel := preload("res://client/placed_model.gd")
 const SmallLife := preload("res://client/look/small_life.gd")
+const SoundFiles := preload("res://client/sound_files.gd")
 const ViewModel := preload("res://client/view_model.gd")
 
-const FOLDER := "res://sounds/"
-const VERSIONS := 3
 const NATURE := "Nature"
 const VILLAGE := "Village"
 const MUSIC := "Music"
 const BUSES: Array[String] = [NATURE, VILLAGE, MUSIC]
+## What comes from behind a house, and from the quarry, goes through one of these on its way.
+const BEHIND := " behind a house"
+const ECHO := " with an echo"
 
 ## What a movement sounds like when it strikes, by the word in moves.json.
-const BLOWS := {"chop": "axe", "build": "hammer", "craft": "hammer"}
+const BLOWS := {
+	"chop": "axe",
+	"build": "hammer",
+	"craft": "hammer",
+	"dig": "pick",
+	"harvest": "sickle",
+	"fish": "plop",
+}
+## When it's to be heard, as shares of the movement's time, where that isn't the moment that the
+## hand gets to fast: a swish begins with the swing, and the float dips when the rod does.
+const TIMES := {"harvest": [0.13], "fish": [0.66]}
+## Clay doesn't ring, and in the workshop the hammer falls on iron.
+const CLAY_PIT := "clay_pit"
+const QUARRY := "quarry"
+const WORKSHOP := "workshop"
+## What goes on ringing after a blow is a sound of its own, so that they combine.
+const RINGS := "_ring"
 ## So many blows and birds at once, and how far away one hears them, in metres.
-const VOICES := 8
+const VOICES := 10
 const HEARS := 42.0
 const UNIT := 7.0
 const BIRD_HEARS := 60.0
 ## No sound is twice the same: its pitch is off by up to this share.
 const UNEVEN := 0.07
+## No blow is as strong as the one before: the weakest is so much softer, in decibels.
+const WEAKER := -6.0
+## From far away the high part of a sound gets lost, and what's behind a house is muffled.
+const CLOSE_PITCH := 12000.0
+const FAR_PITCH := 1800.0
+const MUFFLED_PITCH := 850.0
+const MUFFLED := -4.0
+## What's this high hides a sound, in metres.
+const HIDES_FROM := 1.6
 
-## How loud wind and sea are, in decibels, at their loudest and when they can't be heard.
-const WIND_LOUDEST := -7.0
-const WIND_CALM := -24.0
-const SEA_LOUDEST := -6.0
-const SILENT := -60.0
-## The sea is loud at the shore, and gone so far inland or so high up, in metres.
-const SEA_REACH := 45.0
-const SEA_HEIGHT := 140.0
-## Somebody says something in a tree every so many seconds.
+## Somebody says something in a tree every so many seconds, and often another one answers.
 const BIRD_EVERY := Vector2(2.5, 9.0)
+const BIRD := "bird"
 const BIRD_NEAR := 32.0
 const BIRD_UP := 4.0
+const BIRD_SOFTER := -8.0
+const ANSWERS := 0.55
+const ANSWERS_IN := Vector2(0.7, 2.2)
+const ANSWERS_FROM := 6.0
+## A single wave runs up the beach every so many seconds, near whoever is at the shore.
+const STORM := "storm"
+const WAVE := "sea_wave"
+const WAVE_EVERY := Vector2(3.5, 9.0)
+const WAVE_REACH := 30.0
+const WAVE_ASIDE := 12.0
+const WAVE_HEARS := 45.0
 ## Thunder is at its loudest up to so many metres away, and only a roll from the second on.
 const THUNDER := "thunder_far"
+const THUNDER_CLOSE := "thunder_near"
 const CLOSE_THUNDER := Vector2(20.0, 90.0)
-## How fast wind and sea get louder, in decibels a second.
-const FOLLOWS := 12.0
+## In a storm it thunders every so many seconds, from anywhere. For this share of the times it's
+## close by, if there's a sound for that.
+const THUNDER_EVERY := Vector2(11.0, 34.0)
+const THUNDER_IS_CLOSE := 0.35
+const THUNDER_AWAY := Vector2(13.0, 24.0)
 
-var _wind := AudioStreamPlayer.new()
-var _sea := AudioStreamPlayer.new()
+## Everything that's drawn for a place, by its id. Whatever is behind one of them is muffled.
+var shapes := {}
+
+var _random := RandomNumberGenerator.new()
+var _files := SoundFiles.new(_random)
+var _around := AllAround.new(NATURE, _files, _random)
 var _voices: Array[AudioStreamPlayer3D] = []
-var _streams: Dictionary[String, AudioStream] = {}
-var _last_version := {}  # sound -> the version played last
 var _moments := {}  # villager id -> [movement, where in it they were]
 var _blow_times := {}  # movement -> when it strikes, as shares of its time
 var _bird_in := BIRD_EVERY.x
-var _random := RandomNumberGenerator.new()
+var _answer_in := INF
+var _sang := Vector2.ZERO  # where the last bird was
+var _wave_in := WAVE_EVERY.x
+var _thunder_in := THUNDER_EVERY.x
+var _model: ViewModel
 
 
-func _init() -> void:
+func _init(all_shapes := {}) -> void:
+	shapes = all_shapes
 	make_buses()
-	for loop: Array in [[_wind, "wind"], [_sea, "waves"]]:
-		loop[0].stream = _stream(loop[1])
-		loop[0].bus = NATURE
-		loop[0].volume_db = SILENT
-		loop[0].autoplay = true
-		add_child(loop[0])
+	add_child(_around)
 	for i in VOICES:
 		var voice := AudioStreamPlayer3D.new()
 		voice.unit_size = UNIT
@@ -73,18 +114,40 @@ func _init() -> void:
 
 ## Nothing goes on sounding once the app is put away.
 func _exit_tree() -> void:
-	for player: Node in get_children():
-		player.stop()
-		player.stream = null
-	_streams.clear()
+	for voice in _voices:
+		voice.stop()
+		voice.stream = null
+	_around.stop()
+	_files.clear()
 
 
 ## Whoever comes first, the sounds or the sliders, makes them.
 static func make_buses() -> void:
 	for bus in BUSES:
-		if AudioServer.get_bus_index(bus) < 0:
-			AudioServer.add_bus()
-			AudioServer.set_bus_name(AudioServer.bus_count - 1, bus)
+		_make_bus(bus, "Master", null)
+	for bus: String in [NATURE, VILLAGE]:
+		var muffles := AudioEffectLowPassFilter.new()
+		muffles.cutoff_hz = MUFFLED_PITCH
+		_make_bus(bus + BEHIND, bus, muffles)
+	var echo := AudioEffectDelay.new()
+	echo.tap1_delay_ms = 310.0
+	echo.tap1_level_db = -15.0
+	echo.tap1_pan = 0.3
+	echo.tap2_delay_ms = 540.0
+	echo.tap2_level_db = -22.0
+	echo.tap2_pan = -0.3
+	_make_bus(VILLAGE + ECHO, VILLAGE, echo)
+
+
+static func _make_bus(bus: String, to: String, effect: AudioEffect) -> void:
+	if AudioServer.get_bus_index(bus) >= 0:
+		return
+	AudioServer.add_bus()
+	var i := AudioServer.bus_count - 1
+	AudioServer.set_bus_name(i, bus)
+	AudioServer.set_bus_send(i, to)
+	if effect != null:
+		AudioServer.add_bus_effect(i, effect)
 
 
 ## How loud one part of it is, from 0 to 1: "Nature", "Village" or "Music", or "Master" for all
@@ -108,37 +171,39 @@ func go(
 ) -> void:
 	if look.is_empty() or model.tick < 0:
 		return
-	var up := camera.y - model.hills.height_at(camera.x, camera.z)
-	var most := FOLLOWS * delta
-	_wind.volume_db = move_toward(_wind.volume_db, wind_at(look["wind"], up), most)
-	var off := model.island_radius - Vector2(camera.x, camera.z).length()
-	_sea.volume_db = move_toward(_sea.volume_db, sea_at(off, up, look["wind"]), most)
+	_model = model
+	_around.go(delta, model, look, camera, trees, shapes)
 	if model.is_fast():
 		_moments.clear()
+		_answer_in = INF
 		return
-	for blow: Array in _blows(camera, bodies):
-		_say(blow[1], blow[2], VILLAGE, HEARS)
+	for blow: Array in _blows(camera, bodies, delta):
+		_strike(blow[1], blow[2], blow[3], camera)
 	_bird_in -= delta
+	_answer_in -= delta
 	if _bird_in <= 0.0:
 		_bird_in = _random.randf_range(BIRD_EVERY.x, BIRD_EVERY.y)
-		_sing(model, camera, trees.call())
-
-
-## How loud the wind is, in decibels: as strong as it blows, and stronger high up.
-static func wind_at(wind: float, up: float) -> float:
-	var strong := clampf(wind + 0.25 * smoothstep(15.0, 80.0, up), 0.0, 1.0)
-	return lerpf(WIND_CALM, WIND_LOUDEST, sqrt(strong)) if wind > 0.0 else SILENT
-
-
-## How loud the sea is so far inland, or out over it when `off` is below 0, and so high up.
-static func sea_at(off: float, up: float, wind: float) -> float:
-	var near := 1.0 - clampf(maxf(off, 0.0) / SEA_REACH, 0.0, 1.0)
-	# From high up one hears it everywhere, but softly.
-	near = maxf(near, 0.35 * smoothstep(12.0, 45.0, up))
-	near *= 1.0 - smoothstep(SEA_HEIGHT * 0.3, SEA_HEIGHT, up)
-	if near <= 0.01:
-		return SILENT
-	return SEA_LOUDEST + linear_to_db(near * lerpf(0.7, 1.0, clampf(wind, 0.0, 1.0)))
+		if _sing(model, camera, trees.call()) and _random.randf() < ANSWERS:
+			_answer_in = _random.randf_range(ANSWERS_IN.x, ANSWERS_IN.y)
+	elif _answer_in <= 0.0:
+		_answer_in = INF
+		var from := _sang
+		_sing(
+			model,
+			camera,
+			trees.call().filter(
+				func(at: Vector2) -> bool: return at.distance_to(from) > ANSWERS_FROM
+			)
+		)
+	_wave_in -= delta
+	if _wave_in <= 0.0:
+		_wave_in = _random.randf_range(WAVE_EVERY.x, WAVE_EVERY.y)
+		_roll_in(model, camera)
+	if model.weather.get("kind", "") == STORM and model.date()["season"] != "winter":
+		_thunder_in -= delta
+		if _thunder_in <= 0.0:
+			_thunder_in = _random.randf_range(THUNDER_EVERY.x, THUNDER_EVERY.y)
+			_thunder_somewhere(camera)
 
 
 ## When a movement strikes, as shares of its time: the moments that the hand gets to fast.
@@ -158,9 +223,10 @@ static func has_passed(time: float, before: float, now: float) -> bool:
 	return time > before or time <= now
 
 
-## Who strikes in this frame and is near enough to be heard: [how far, the sound, where], the
-## nearest first.
-func _blows(camera: Vector3, bodies: Dictionary) -> Array:
+## Who strikes in this frame and is near enough to be heard: [how far, the sound, where, on which
+## bus], the nearest first. Whoever works behind the camera isn't animated, but one hears them all
+## the same: for them the time goes on here.
+func _blows(camera: Vector3, bodies: Dictionary, delta := 0.0) -> Array:
 	var found := []
 	for id: String in _moments.keys():
 		if id not in bodies:
@@ -173,49 +239,141 @@ func _blows(camera: Vector3, bodies: Dictionary) -> Array:
 		var word := person.word()
 		var now := person.moment()
 		var before: Array = _moments.get(id, [])
+		if not person.is_seen and not before.is_empty() and before[0] == word:
+			var share: float = delta * person.tempo / person.move_data(word)["seconds"]
+			now = fposmod(before[1] + share, 1.0)
 		_moments[id] = [word, now]
 		var far := person.position.distance_to(camera)
 		if far > HEARS or before.is_empty() or before[0] != word:
 			continue
 		if word not in _blow_times:
-			_blow_times[word] = blow_times(person.move_data(word))
+			_blow_times[word] = TIMES.get(word, blow_times(person.move_data(word)))
 		for time: float in _blow_times[word]:
 			if has_passed(time, before[1], now):
-				found.append([far, BLOWS[word], person.position + Vector3.UP * 0.6])
+				var place: String = _model.villagers[id].place if _model != null else ""
+				var bus := VILLAGE + ECHO if place.begins_with(QUARRY) else VILLAGE
+				found.append([far, _sound_of(word, place), person.position + Vector3.UP * 0.6, bus])
 	found.sort_custom(func(one: Array, other: Array) -> bool: return one[0] < other[0])
 	return found
 
 
-## A bird in a tree that isn't far, while birds are out.
-func _sing(model: ViewModel, camera: Vector3, trees: Array) -> void:
+## The sound of a blow, by what it falls on.
+func _sound_of(word: String, where: String) -> String:
+	if word == "dig" and where == CLAY_PIT:
+		return "spade"
+	if word == "craft" and _files.has("anvil"):
+		for place: Dictionary in _model.places if _model != null else []:
+			if place["id"] == where and place.get("building", "") == WORKSHOP:
+				return "anvil"
+	return BLOWS[word]
+
+
+## A blow, stronger or weaker, and what rings after it.
+func _strike(sound: String, where: Vector3, bus: String, camera: Vector3) -> void:
+	var strong := _random.randf()
+	var through := _way_of(bus, where, camera)
+	# A weak one is a little duller too.
+	_say(sound, where, through, HEARS, lerpf(WEAKER, 0.0, strong), lerpf(0.96, 1.0, strong))
+	if _files.has(sound + RINGS):
+		_say(sound + RINGS, where, through, HEARS, lerpf(2.0 * WEAKER, 0.0, strong))
+
+
+## The bus for something that is or isn't behind a house.
+func _way_of(bus: String, where: Vector3, camera: Vector3) -> String:
+	var plain := bus.trim_suffix(ECHO)
+	return plain + BEHIND if is_behind_a_house(where, camera) else bus
+
+
+func is_behind_a_house(where: Vector3, camera: Vector3) -> bool:
+	for shape: Node3D in shapes.values():
+		var house := shape as PlacedModel
+		if house == null or AllAround.WALLS not in house.parts():
+			continue
+		# Its walls are as wide as its foundation, and as high as the whole house.
+		var room := house.walls()
+		room.end.y = house.size().end.y
+		var box := house.transform * room
+		# Nobody is behind the house that they're in.
+		if box.size.y >= HIDES_FROM and not box.has_point(where):
+			if box.intersects_segment(where, camera) != null:
+				return true
+	return false
+
+
+## A bird in a tree that isn't far, while birds are out. At night only those that belong to it.
+func _sing(model: ViewModel, camera: Vector3, trees: Array) -> bool:
 	var weather: String = model.weather.get("kind", "clear")
 	var season: String = model.date()["season"]
+	var kinds := _files.kinds(BIRD, season, time_of(model.hour()))
 	if SmallLife.who(season, model.hour() * 60.0, weather)["birds"] == 0.0:
-		return
+		kinds = kinds.filter(func(kind: String) -> bool: return "night" in kind.split("_"))
 	var here := Vector2(camera.x, camera.z)
 	var near := trees.filter(func(at: Vector2) -> bool: return at.distance_to(here) < BIRD_NEAR)
-	if near.is_empty():
+	if near.is_empty() or kinds.is_empty():
+		return false
+	_sang = near[_random.randi() % near.size()]
+	var where := model.on_ground(_sang) + Vector3.UP * BIRD_UP
+	var kind: String = kinds[_random.randi() % kinds.size()]
+	_say(kind, where, _way_of(NATURE, where, camera), BIRD_HEARS, BIRD_SOFTER)
+	return true
+
+
+static func time_of(hour: float) -> String:
+	if hour < 4.0 or hour >= 21.0:
+		return "night"
+	return "dawn" if hour < 8.0 else "day" if hour < 18.0 else "evening"
+
+
+## A wave on the beach, on the side where he is and a little to the left or the right.
+func _roll_in(model: ViewModel, camera: Vector3) -> void:
+	var here := Vector2(camera.x, camera.z)
+	if model.island_radius - here.length() > WAVE_REACH or here.is_zero_approx():
 		return
-	var tree: Vector2 = near[_random.randi() % near.size()]
-	_say("bird", model.on_ground(tree) + Vector3.UP * BIRD_UP, NATURE, BIRD_HEARS)
+	var aside := _random.randf_range(-WAVE_ASIDE, WAVE_ASIDE) / model.island_radius
+	var where := here.normalized().rotated(aside) * model.island_radius
+	var strong := _random.randf()
+	_say(WAVE, Vector3(where.x, 0.0, where.y), NATURE, WAVE_HEARS, lerpf(WEAKER, 0.0, strong))
 
 
-## Plays a sound there, if one of the voices is free. Whoever comes last is left out, because
-## the nearest have come first.
+## Plays a sound there, if there is one and one of the voices is free. Whoever comes last is left
+## out, because the nearest have come first.
 func _say(
 	sound: String, where: Vector3, bus: String, hears: float, louder := 0.0, faster := 1.0
 ) -> void:
 	for voice in _voices:
 		if voice.playing:
 			continue
-		voice.stream = _stream("%s_%d" % [sound, _version_of(sound)])
+		var stream := _files.pick(sound)
+		if stream == null:
+			return
+		var far := clampf(where.distance_to(_listener()) / hears, 0.0, 1.0)
+		voice.stream = stream
 		voice.bus = bus
 		voice.max_distance = hears
-		voice.volume_db = louder
+		voice.attenuation_filter_cutoff_hz = lerpf(CLOSE_PITCH, FAR_PITCH, sqrt(far))
+		voice.volume_db = louder + (MUFFLED if bus.ends_with(BEHIND) else 0.0)
 		voice.pitch_scale = _random.randf_range(1.0 - UNEVEN, 1.0 + UNEVEN) * faster
 		voice.position = where
 		voice.play()
 		return
+
+
+func _listener() -> Vector3:
+	var camera := get_viewport().get_camera_3d() if is_inside_tree() else null
+	return camera.global_position if camera != null else Vector3.ZERO
+
+
+## Nobody knows where the lightning is, so it comes from anywhere around.
+func _thunder_somewhere(camera: Vector3) -> void:
+	var is_close := _random.randf() < THUNDER_IS_CLOSE and _files.has(THUNDER_CLOSE)
+	var way := Vector3.BACK.rotated(Vector3.UP, _random.randf() * TAU)
+	var away := THUNDER_AWAY.x if is_close else THUNDER_AWAY.y
+	_say(THUNDER_CLOSE if is_close else THUNDER, camera + way * away, NATURE, BIRD_HEARS)
+
+
+## Something that happens once, like a tool that breaks. It's quiet until there's a file for it.
+func play_at(sound: String, where: Vector3) -> void:
+	_say(sound, where, _way_of(VILLAGE, where, _listener()), HEARS)
 
 
 ## His own lightning has struck there. It comes from the right side, and over the whole island:
@@ -225,20 +383,3 @@ func thunder(where: Vector3, camera: Vector3) -> void:
 	var close := 1.0 - smoothstep(CLOSE_THUNDER.x, CLOSE_THUNDER.y, far)
 	var from := camera + camera.direction_to(where) * minf(far, UNIT)
 	_say(THUNDER, from, NATURE, BIRD_HEARS, lerpf(-9.0, 4.0, close), lerpf(1.0, 1.35, close))
-
-
-## Any but the last one.
-func _version_of(sound: String) -> int:
-	var version := _random.randi_range(1, VERSIONS - 1)
-	if version >= _last_version.get(sound, VERSIONS):
-		version += 1
-	_last_version[sound] = version
-	return version
-
-
-## Null while the project was never imported, and then it's quiet.
-func _stream(file: String) -> AudioStream:
-	if file not in _streams:
-		var path := FOLDER + file + ".wav"
-		_streams[file] = load(path) if ResourceLoader.exists(path) else null
-	return _streams[file]
