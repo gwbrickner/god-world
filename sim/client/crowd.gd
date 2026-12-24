@@ -612,9 +612,9 @@ func _act(id: String, delta: float, camera: Camera3D) -> void:
 
 
 ## Nobody brings their fishing rod to a funeral. The sim keeps what they have. Whoever works at
-## something meanwhile needs their tools.
+## something meanwhile needs their tools. With the cart, what they have is in it.
 func _comes_with_empty_hands(id: String) -> bool:
-	if id in _model.lantern_boats.get("by", []):
+	if id in _model.lantern_boats.get("by", []) or _model.villagers[id].has_cart:
 		return true
 	var is_big: bool = (
 		not _model.funeral.is_empty()

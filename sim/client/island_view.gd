@@ -19,6 +19,7 @@ const Hills := preload("res://client/hills.gd")
 const LastEvening := preload("res://client/last_evening.gd")
 const HisLightning := preload("res://client/his_lightning.gd")
 const HandMill := preload("res://client/hand_mill.gd")
+const HandCart := preload("res://client/hand_cart.gd")
 const HouseYears := preload("res://client/house_years.gd")
 const Music := preload("res://client/music.gd")
 const ModelLibrary := preload("res://client/model_library.gd")
@@ -116,6 +117,7 @@ var _bench := Bench.new()
 var _lightning := HisLightning.new()
 var _knows_solids := false
 var _mill := HandMill.new()
+var _cart := HandCart.new()
 var _fireside := Fireside.new()
 var _last_evening := LastEvening.new()
 var _old_well := OldWell.new()
@@ -178,7 +180,8 @@ func _ready() -> void:
 		_alive,
 		_lightning,
 		_sounds,
-		_music
+		_music,
+		_cart
 	]:
 		add_child(node)
 
@@ -238,6 +241,7 @@ func _process(delta: float) -> void:
 	_tell_solids()
 	_mill.go(delta, _model, _crowd, place_shapes)
 	_crowd.draw(delta, _camera, place_shapes.merged(project_shapes), _model.graves)
+	_cart.go(_model, place_shapes, bodies, _library)
 	_stocks.go(_model, place_shapes, _library, _crowd.awaits)
 	_alive.puddles = _daylight.puddles
 	var people := _crowd.seen_at()
