@@ -1,8 +1,8 @@
 {
   "id": "shell_beach",
   "label": "Shell beach",
-  "x": -36,
-  "z": 44,
+  "x": -74,
+  "z": 90,
   "radius": 3,
   "provides": [],
   "resource": {
