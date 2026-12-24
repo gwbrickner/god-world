@@ -170,6 +170,11 @@
       ],
       "amount": 150
     },
+    "clay_works": {
+      "files": [
+        "clay_works"
+      ]
+    },
     "clothesline": {
       "files": [
         "clothesline"
@@ -458,6 +463,11 @@
         "long_table"
       ]
     },
+    "mine": {
+      "files": [
+        "mine"
+      ]
+    },
     "monument": {
       "files": [
         "monument"
@@ -570,6 +580,11 @@
         "low"
       ],
       "amount": 400
+    },
+    "quarry_crane": {
+      "files": [
+        "quarry_crane"
+      ]
     },
     "reed_bed": {
       "files": [

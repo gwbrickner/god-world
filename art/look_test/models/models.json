@@ -1355,5 +1355,61 @@
   },
   "broken_tool": {
     "kind": "prop"
+  },
+  "quarry_crane": {
+    "kind": "place",
+    "size": [
+      10,
+      10
+    ],
+    "spots": [
+      "work",
+      "tread"
+    ],
+    "parts": [
+      "frame",
+      "wheel",
+      "jib",
+      "rope",
+      "hook",
+      "sling",
+      "load"
+    ]
+  },
+  "clay_works": {
+    "kind": "place",
+    "size": [
+      6,
+      6
+    ],
+    "spots": [
+      "work",
+      "push",
+      "mill"
+    ],
+    "parts": [
+      "mill",
+      "bar",
+      "shed"
+    ]
+  },
+  "mine": {
+    "kind": "place",
+    "size": [
+      5,
+      5
+    ],
+    "spots": [
+      "work",
+      "door",
+      "light"
+    ],
+    "parts": [
+      "tunnel",
+      "timbers",
+      "track",
+      "cart",
+      "ore"
+    ]
   }
 }

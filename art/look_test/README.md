@@ -184,6 +184,27 @@ var turn := Basis(Vector3.BACK, -gone / 0.335)
 wheels.transform = Transform3D(turn, axle - turn * axle)
 ```
 
+## Build on a big deposit
+
+`quarry_crane` stands on `quarry_1`, `clay_works` on `clay_pit` and `mine` on `ore_outcrop`: at the
+same spot with the same turn. The deposit stays there and goes on showing how much is left. Their
+stages are `frame`, `wheel`, `jib` for the crane, `mill`, `shed` for the clay works, and `tunnel`,
+`timbers`, `track` for the mine. The other parts come when it's done.
+
+`deposit_works.gd` moves them by how far somebody has walked:
+
+```gdscript
+var works := DepositWorks.new(building)
+works.go(metres)          # each frame, 0 while nobody is there
+worker.transform = building.global_transform * works.stand()
+worker_plays(works.doing())   # walk in the wheel, grind at the clay mill, grind and pull at the mine
+```
+
+- **The crane** lifts a block, swings it round to the pile and goes back for the next one, every 16 m.
+- **The mine's cart** goes in empty and comes out full.
+- Whoever else digs there stands at `work` and `work_2` of the building, not of the deposit.
+- `godot --path art/look_test res://deposits.tscn` shows all three at work.
+
 ## A torn roof, and a broken tool
 
 `torn_roof.gd` finds a free spot on the roof of any home, away from the chimney and the dormers, and
