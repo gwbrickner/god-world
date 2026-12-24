@@ -17,7 +17,7 @@ const NOON := 6 * 60
 
 var _world: World
 var _tom: Villager
-var _forest: Place
+var _quarry: Place
 var _load: int
 var _unit: int
 
@@ -47,12 +47,12 @@ func _new_world(walk_speed := 0.0) -> World:
 
 func _find_things() -> void:
 	_tom = _world.entities["tom"]
-	_forest = _world.entities["forest_1"]
-	_load = Items.carry("wood")
-	_unit = int(_forest.resource["minutes_per_unit"])
+	_quarry = _world.entities["quarry_1"]
+	_load = Items.carry("stone")
+	_unit = int(_quarry.resource["minutes_per_unit"])
 
 
-func _gather(who := ["tom"], until := 0, target := "forest_1") -> String:
+func _gather(who := ["tom"], until := 0, target := "quarry_1") -> String:
 	var order := {"scope": {"villagers": who}, "action": "gather", "target": target}
 	if until > 0:
 		order["until_tick"] = float(until)  # as JSON has it
@@ -82,30 +82,33 @@ func _is_working() -> bool:
 	return "work_until" in _tom.order
 
 
-func _in_store(item := "wood") -> int:
+func _in_store(item := "stone") -> int:
 	return _world.entities["food_store"].stock.get(item, 0)
 
 
 func _limit(amount: int, regrow := 0.0) -> void:
 	_world.overuse.is_on = false  # test_overuse.gd has that
-	var content := Content.load_object("places", "forest_1")
+	var content := Content.load_object("places", "quarry_1")
 	content["resource"].merge({"amount": float(amount), "regrow_per_day": regrow}, true)
-	_forest.setup(content)
+	_quarry.setup(content)
 
 
 func test_one_load_ends_up_in_the_store() -> void:
 	assert_eq(_gather(), "")
-	assert_eq(Messages.activity_text(_tom, _world), "going to the forest (ordered)")
+	assert_eq(Messages.activity_text(_tom, _world), "going to the quarry (ordered)")
 	_run_until(_is_working)
-	assert_eq(_tom.place, "forest_1")
-	assert_eq(Messages.activity_text(_tom, _world), "gathering wood at the forest (ordered)")
+	assert_eq(_tom.place, "quarry_1")
+	assert_eq(Messages.activity_text(_tom, _world), "gathering stone at the quarry (ordered)")
 	var worked := _run_until(_tom.is_walking)
 	assert_eq(worked, _load * _unit)
-	assert_eq(_tom.carrying, {"wood": _load})
-	assert_eq(Messages.activity_text(_tom, _world), "carrying 4 logs to the food store (ordered)")
+	assert_eq(_tom.carrying, {"stone": _load})
+	assert_eq(
+		Messages.activity_text(_tom, _world),
+		"carrying %s to the food store (ordered)" % Items.count_text("stone", _load)
+	)
 	_run_until(_is_done)
 	assert_eq([_tom.place, _tom.carrying, _in_store()], ["food_store", {}, _load])
-	assert_eq(_world.stores.save_rows(), [["wood", _load, 0]])
+	assert_eq(_world.stores.save_rows(), [["stone", _load, 0]])
 
 
 func test_the_quarry_gives_stone() -> void:
@@ -126,8 +129,8 @@ func test_with_an_end_time_they_go_on_and_bring_in_what_they_have() -> void:
 	assert_eq(_tom.carrying, {}, "the last load may be a small one")
 	var held := 0  # by woodcutters at work
 	for villager: Villager in _world.entities_of("villager"):
-		held += villager.carrying.get("wood", 0)
-	assert_eq(_world.stores.made["wood"], _in_store() + held)
+		held += villager.carrying.get("stone", 0)
+	assert_eq(_world.stores.made["stone"], _in_store() + held)
 
 
 func test_bed_ends_it_and_they_keep_what_they_have() -> void:
@@ -140,7 +143,7 @@ func test_bed_ends_it_and_they_keep_what_they_have() -> void:
 	assert_true(_is_working())
 	_world.step()
 	assert_eq([_tom.order, _tom.activity], [{}, "sleep"])
-	assert_gt(_tom.carrying["wood"], 0)
+	assert_gt(_tom.carrying["stone"], 0)
 
 
 func test_an_urgent_need_ends_it_and_they_keep_what_they_have() -> void:
@@ -149,17 +152,17 @@ func test_an_urgent_need_ends_it_and_they_keep_what_they_have() -> void:
 	_world.entities["food_store"].stock["food"] = 5
 	_tom.set_need("hunger", 5.0)
 	_world.step()
-	assert_eq([_tom.order, _tom.activity, _tom.carrying], [{}, "eat", {"wood": 1}])
+	assert_eq([_tom.order, _tom.activity, _tom.carrying], [{}, "eat", {"stone": 1}])
 
 
 func test_a_newer_order_ends_it_and_the_next_one_goes_on_with_the_load() -> void:
 	_gather()
-	_run_until(func() -> bool: return _tom.carrying.get("wood", 0) == 2)
+	_run_until(func() -> bool: return _tom.carrying.get("stone", 0) == 2)
 	var order := {"scope": {"all": true}, "action": "go_to", "target": "well"}
 	assert_eq(Orders.new().hand_out(order, _world), "")
 	assert_does_not_have(_tom.order, "work_until")
 	_run_until(_is_done)
-	assert_eq(_tom.carrying, {"wood": 2})
+	assert_eq(_tom.carrying, {"stone": 2})
 	_gather()
 	_run_until(_is_working)
 	assert_eq(_run_until(_tom.is_walking), (_load - 2) * _unit)
@@ -181,7 +184,7 @@ func test_it_stops_when_there_is_nothing_left() -> void:
 	_keep_well(_world.entities["ana"])
 	_run_until(func() -> bool: return _is_done() and _world.entities["ana"].order.is_empty())
 	assert_lt(_world.tick, NOON)
-	assert_eq([_in_store(), _world.stores.made["wood"], _forest.left], [3, 3, 0.0])
+	assert_eq([_in_store(), _world.stores.made["stone"], _quarry.left], [3, 3, 0.0])
 	assert_string_contains(_gather(), "nothing left to gather")
 	var gather := {}
 	for entry: Dictionary in Orders.new().menu(_world):
@@ -190,7 +193,7 @@ func test_it_stops_when_there_is_nothing_left() -> void:
 	var targets: Array = gather["targets"].map(
 		func(target: Dictionary) -> String: return target["id"]
 	)
-	assert_does_not_have(targets, "forest_1")
+	assert_does_not_have(targets, "quarry_1")
 	assert_has(targets, "quarry_1")
 
 
@@ -198,13 +201,13 @@ func test_it_grows_back_once_a_day_up_to_the_amount() -> void:
 	_limit(3, 0.75)
 	_world.routine = null  # so nobody comes to gather
 	for i in 3:
-		assert_true(_forest.take_one())
-	assert_false(_forest.take_one())
+		assert_true(_quarry.take_one())
+	assert_false(_quarry.take_one())
 	var seen := []
 	for day in 5:
 		for i in 1440:
 			_world.step()
-		seen.append(_forest.left)
+		seen.append(_quarry.left)
 	assert_eq(seen, [0.75, 1.5, 2.25, 3.0, 3.0])
 
 
@@ -218,7 +221,7 @@ func test_what_cannot_be_ordered() -> void:
 func test_a_save_in_the_middle_goes_on_the_same() -> void:
 	_limit(100, 2.5)
 	_gather(["tom"], NOON)
-	_run_until(func() -> bool: return _tom.carrying.get("wood", 0) == 2)
+	_run_until(func() -> bool: return _tom.carrying.get("stone", 0) == 2)
 	var store := SaveStore.new(DIR)
 	assert_true(store.write(_world), store.error)
 	var same := Content.load_object("config", "world").duplicate(true)
@@ -256,7 +259,7 @@ func test_the_same_on_every_tick_at_both_detail_levels() -> void:
 						villager.activity
 					]
 				)
-			states.append([_forest.left, _in_store(), _in_store("stone")])
+			states.append([_quarry.left, _in_store(), _in_store("stone")])
 		assert_gt(_in_store(), 10)
 		assert_gt(_in_store("stone"), 0)
 		seen.append(states)

@@ -98,6 +98,14 @@ func test_nobody_fells_a_tree_that_nobody_needs() -> void:
 	assert_eq(work._task_for(["wood"], tom, _world, anywhere), {}, "there's plenty")
 
 
+func test_a_stroll_can_lead_to_a_bare_bush() -> void:
+	var tom := _villager("tom")
+	assert_false(_world.entities["berry_bushes"].has_some(), "it's spring")
+	assert_true(tom.walk_to("berry_bushes", _world))
+	assert_true(_step_until(func() -> bool: return tom.place == "berry_bushes", 60))
+	assert_eq(_wilds.kind_of(tom.thing)["id"], "berry_bush")
+
+
 func test_two_at_a_tree_and_the_third_takes_another() -> void:
 	var all: Array = _world.entities_of("villager").slice(0, 3)
 	for villager: Villager in all:

@@ -128,7 +128,8 @@ func test_nobody_builds_in_it() -> void:
 	var cells: Array[int] = [Ground.cell_of(at)]
 	_world.terraform.set_stream(cells, true, _world)
 	assert_false(Construction._fits(at, 3.0, _world))
-	assert_string_contains(_use("plant_forest", {"x": 20.0, "z": -30.0})["text"], "no room")
+	_use("plant_forest", {"x": 20.0, "z": -30.0})
+	assert_eq(_world.wilds.within(at, 0.9), [] as Array[int], "and no tree stands in it")
 
 
 func test_the_app_hears_which_water_is_a_stream() -> void:
