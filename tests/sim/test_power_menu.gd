@@ -176,7 +176,8 @@ func test_no_gift_into_the_sea_or_a_house() -> void:
 	_menu.pick(_power("gift_wood"))
 	var is_home := func(place: Dictionary) -> bool: return "sleep" in place["provides"]
 	var house: Dictionary = _client.model.places.filter(is_home)[0]
-	for spot: Vector2 in [Vector2(75.0, 0.0), Vector2(house["x"], house["z"])]:
+	var sea := Vector2(_client.model.island_radius + 15.0, 0.0)
+	for spot: Vector2 in [sea, Vector2(house["x"], house["z"])]:
 		var at := _look_at(spot)
 		_client.aim_at(at)
 		assert_false(_client.view.aim.is_marking(), str(spot))

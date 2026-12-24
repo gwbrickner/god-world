@@ -50,7 +50,7 @@ func test_who_was_there_sets_a_boat_on_the_water_in_the_evening() -> void:
 	_until(20 * 60 + 45)
 	var boats: Dictionary = _snapshot()["lantern_boats"]
 	assert_eq([boats["villager_id"], boats["since_tick"]], ["hanne", _world.tick])
-	assert_almost_eq(Vector2(boats["x"], boats["z"]).length(), 59.0, 0.01)
+	assert_almost_eq(Vector2(boats["x"], boats["z"]).length(), 119.0, 0.01)
 	var let_go := []
 	for i in 30:
 		for id: String in by:

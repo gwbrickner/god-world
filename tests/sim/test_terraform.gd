@@ -101,7 +101,7 @@ func test_nothing_moves_under_a_place_a_grave_or_a_person() -> void:
 	assert_false(
 		_use("raise_land", {"x": 0.0, "z": 0.0})["done"] and before == _world.ground.heights
 	)
-	assert_eq(_use("raise_land", {"x": 58.0, "z": 58.0})["text"], "That's the sea.")
+	assert_eq(_use("raise_land", {"x": 118.0, "z": 118.0})["text"], "That's the sea.")
 
 
 func test_a_field_on_raised_land_stays_dry() -> void:

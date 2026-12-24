@@ -122,6 +122,7 @@ const Villager := preload("res://villager.gd")
 const Water := preload("res://water.gd")
 const Wealth := preload("res://wealth.gd")
 const Weather := preload("res://weather.gd")
+const WiderIsland := preload("res://wider_island.gd")
 
 ## Two villagers never choose to stand closer together than this, in meters.
 const PERSONAL_SPACE := 0.5
@@ -498,7 +499,9 @@ func has_path(from: Vector2, to: Vector2) -> bool:
 
 ## Replaces this world's state with a loaded save (see SaveStore.read()).
 ## Returns an error message, and changes nothing, if the save can't be used.
-func restore(saved: Dictionary) -> String:
+func restore(save: Dictionary) -> String:
+	var is_wider := WiderIsland.is_for(save)  # new in #728
+	var saved := WiderIsland.convert(save, island_radius) if is_wider else save
 	var saved_tick: int = saved["tick"]
 	if saved_tick < _tick:
 		return "the save is at tick %d, behind this world's tick %d" % [saved_tick, _tick]
@@ -580,6 +583,8 @@ func restore(saved: Dictionary) -> String:
 	for family: String in saved.get("family_numbers", {}):  # new in #533
 		family_numbers[family] = int(saved["family_numbers"][family])
 	Families.number_all(self)
+	if is_wider:
+		WiderIsland.settle(save, self)
 	return ""
 
 
