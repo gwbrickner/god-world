@@ -171,9 +171,6 @@ COVER += ["butterfly", "sparrow", "bee", "fish_jumping"]
 # What hangs over the roof of somebody who dreams (dream.gd).
 COVER += ["dream_cloud", "dream_star"]
 OTHERS += ["long_table", "long_bench", "stage", "candles", "bouquet", "wreath"]
-# These places are only names on the map since things grow by themselves (#727). An older sim still sends
-# them as they were, and then the app has to know how much a full one has.
-ONCE_HAD = {"berry_bushes": 60, "forest_1": 600, "mushroom_glade": 60, "nut_trees": 60, "reed_bed": 120}
 # Models have the name of their content file, except for these.
 OTHER_NAMES = {"lamp_oil": "oil", "pen": "animal_pen"}
 # The look test's classes, and their files.
