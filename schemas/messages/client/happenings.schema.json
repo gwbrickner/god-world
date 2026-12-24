@@ -60,9 +60,13 @@
           },
           "look": {
             "enum": [
-              "lightning"
+              "lightning",
+              "warning",
+              "hail",
+              "broken_tool",
+              "torn_roof"
             ],
-            "description": "#725: something to draw at x and z the moment it happens, whichever way the god used his power. Left out when there's nothing to see."
+            "description": "#725: something to draw at x and z the moment it happens, whichever way the god used his power. x and z are the field for `hail`, the house for `torn_roof`, and else where they stand or where it strikes. Left out when there's nothing to see."
           }
         },
         "dependentRequired": {

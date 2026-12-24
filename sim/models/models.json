@@ -53,6 +53,11 @@
       ],
       "amount": 60
     },
+    "birch_stump": {
+      "files": [
+        "birch_stump"
+      ]
+    },
     "books": {
       "files": [
         "books"
@@ -66,6 +71,11 @@
     "bread_basket": {
       "files": [
         "bread_basket"
+      ]
+    },
+    "broken_tool": {
+      "files": [
+        "broken_tool"
       ]
     },
     "building_site": {
@@ -160,6 +170,11 @@
       ],
       "amount": 150
     },
+    "clay_works": {
+      "files": [
+        "clay_works"
+      ]
+    },
     "clothesline": {
       "files": [
         "clothesline"
@@ -213,6 +228,13 @@
     "farm_tools": {
       "files": [
         "farm_tools"
+      ]
+    },
+    "felled": {
+      "files": [
+        "felled",
+        "felled_02",
+        "felled_03"
       ]
     },
     "fence": {
@@ -441,6 +463,11 @@
         "long_table"
       ]
     },
+    "mine": {
+      "files": [
+        "mine"
+      ]
+    },
     "monument": {
       "files": [
         "monument"
@@ -472,6 +499,11 @@
         "low"
       ],
       "amount": 60
+    },
+    "old_oak": {
+      "files": [
+        "old_oak"
+      ]
     },
     "open_fire": {
       "files": [
@@ -549,6 +581,11 @@
       ],
       "amount": 400
     },
+    "quarry_crane": {
+      "files": [
+        "quarry_crane"
+      ]
+    },
     "reed_bed": {
       "files": [
         "reed_bed"
@@ -563,6 +600,13 @@
     "scaffold": {
       "files": [
         "scaffold"
+      ]
+    },
+    "seedling": {
+      "files": [
+        "seedling",
+        "seedling_02",
+        "seedling_03"
       ]
     },
     "sheep": {
@@ -651,6 +695,19 @@
         "string"
       ]
     },
+    "stump": {
+      "files": [
+        "stump",
+        "stump_02"
+      ]
+    },
+    "tall_tree": {
+      "files": [
+        "tall_tree",
+        "tall_tree_02",
+        "tall_tree_03"
+      ]
+    },
     "tool": {
       "files": [
         "tool"
@@ -660,9 +717,25 @@
         "stack"
       ]
     },
+    "torn_roof": {
+      "files": [
+        "torn_roof"
+      ],
+      "states": [
+        "straw",
+        "tiles"
+      ]
+    },
     "toys": {
       "files": [
         "toys"
+      ]
+    },
+    "tree": {
+      "files": [
+        "tree",
+        "tree_02",
+        "tree_03"
       ]
     },
     "vegetables": {
@@ -692,6 +765,62 @@
     "well_marks": {
       "files": [
         "well_marks"
+      ]
+    },
+    "wild_berries": {
+      "files": [
+        "wild_berries",
+        "wild_berries_02"
+      ]
+    },
+    "wild_clay": {
+      "files": [
+        "wild_clay"
+      ]
+    },
+    "wild_fish": {
+      "files": [
+        "wild_fish"
+      ]
+    },
+    "wild_herbs": {
+      "files": [
+        "wild_herbs",
+        "wild_herbs_02"
+      ]
+    },
+    "wild_mushrooms": {
+      "files": [
+        "wild_mushrooms",
+        "wild_mushrooms_02"
+      ]
+    },
+    "wild_nut_tree": {
+      "files": [
+        "wild_nut_tree"
+      ]
+    },
+    "wild_ore": {
+      "files": [
+        "wild_ore"
+      ]
+    },
+    "wild_reeds": {
+      "files": [
+        "wild_reeds",
+        "wild_reeds_02"
+      ]
+    },
+    "wild_shells": {
+      "files": [
+        "wild_shells",
+        "wild_shells_02"
+      ]
+    },
+    "wild_stones": {
+      "files": [
+        "wild_stones",
+        "wild_stones_02"
       ]
     },
     "wood": {
@@ -738,6 +867,13 @@
         "low"
       ],
       "shore": -2.3
+    },
+    "young_tree": {
+      "files": [
+        "young_tree",
+        "young_tree_02",
+        "young_tree_03"
+      ]
     }
   },
   "renaissance": {

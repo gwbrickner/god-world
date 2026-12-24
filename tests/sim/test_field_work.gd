@@ -93,3 +93,22 @@ func test_from_right_beside_the_fence_the_way_goes_around_it() -> void:
 			for i in range(1, 21):
 				assert_false(fence.has_point(at.lerp(step, i / 20.0)), "%s to %s" % [at, step])
 			at = step
+
+
+func test_after_the_harvest_there_is_stubble() -> void:
+	var fields := []
+	for id: String in ["a", "b"]:
+		var at := {"id": id, "x": 0.0 if id == "a" else 20.0, "z": -20.0, "label": ""}
+		at.merge({"building": "field", "w": 8, "d": 6, "look": 0, "radius": 5.0, "provides": []})
+		fields.append(at)
+	_introduce({}, fields)
+	var shows := func(a: Dictionary, b: Dictionary) -> Array:
+		_snapshot({}, {}, {"fields": [a.merged({"place": "a"}), b.merged({"place": "b"})]})
+		_wait(0.1)
+		return ["a", "b"].map(
+			func(id: String) -> bool: return _view.place_shapes[id].is_showing("stubble")
+		)
+	var harvested := {"state": "empty", "harvested": true}
+	assert_eq(shows.call(harvested, {"state": "ripe"}), [true, false])
+	assert_eq(shows.call({"state": "empty"}, harvested), [false, true], "nobody planted the first")
+	assert_eq(shows.call({"state": "planted"}, {"state": "empty"}), [false, false])

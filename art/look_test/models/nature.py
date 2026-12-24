@@ -68,8 +68,11 @@ def bays(half: Vector, seed: float, share: float = 1.0, count: int = 72, rough: 
     return edge
 
 
-def ground(place: kit.Building, half: Vector, high: float, paint: str, seed: float, rim: str = "path-dark") -> None:
-    """Bare ground: a rim that sinks into the meadow, the ground itself, and grass that comes in."""
+def ground(
+    place: kit.Building, half: Vector, high: float, paint: str, seed: float, rim: str = "path-dark", trodden=None
+) -> None:
+    """Bare ground: a rim that sinks into the meadow, the ground itself, and grass that comes in.
+    None of it grows where `trodden` says so."""
     draw = place.random
     for share, up, color in ((1.0, high * 0.6, rim), (0.90, high, paint)):
         edge = bays(half, seed, share)
@@ -84,7 +87,11 @@ def ground(place: kit.Building, half: Vector, high: float, paint: str, seed: flo
     edge = bays(half, seed, 0.95)
     for i in range(0, len(edge), 3):
         if draw.random() < 0.72:
-            grow(place, edge[i] * draw.uniform(0.93, 1.02), draw.uniform(0.16, 0.34))
+            at, before = edge[i] * draw.uniform(0.93, 1.02), len(place.pieces)
+            grow(place, at, draw.uniform(0.16, 0.34))
+            if trodden and trodden(at):
+                # Made first, so that everything after it stays as it was.
+                del place.pieces[before:]
 
 
 def grow(place: kit.Building, at: Vector, tall: float) -> None:
@@ -396,6 +403,31 @@ SHELLS = (
 )
 
 
+def cockle() -> bmesh.types.BMesh:
+    """One half of its shell, hollow side down: ribs from the hinge to a wavy rim."""
+    fan = bmesh.new()
+    hinge = fan.verts.new((0, -0.10, 0.022))
+    rows = []
+    for out, high in ((0.55, 0.058), (0.86, 0.040), (1.0, 0.0)):
+        row = []
+        for k in range(13):
+            angle, rib = math.pi * (-0.06 + 1.12 * k / 12), k % 2
+            far = 0.125 * out * (1.0 if rib else 0.93)
+            up = high * (1.0 if rib else 0.78)
+            row.append(fan.verts.new((far * math.cos(angle), far * math.sin(angle) - 0.03 * out, up)))
+        rows.append(row)
+    for k in range(12):
+        fan.faces.new((hinge, rows[0][k], rows[0][k + 1]))
+        for near, far in ((rows[0], rows[1]), (rows[1], rows[2])):
+            fan.faces.new((near[k], far[k], far[k + 1], near[k + 1]))
+    # The two ears beside the hinge.
+    for near, far in ((rows[0], rows[1]), (rows[1], rows[2])):
+        fan.faces.new((hinge, far[0], near[0]))
+        fan.faces.new((hinge, near[-1], far[-1]))
+    fan.normal_update()
+    return fan
+
+
 def shell_beach(folder: str) -> None:
     """Driftwood, seaweed and shells that the sea brought. The land has the sand: a sheet of our own
     would lie on it with an edge, and people who fish here stand close to the water."""
@@ -452,28 +484,7 @@ def shell_beach(folder: str) -> None:
             lies = at @ Matrix.Translation((0, 0, 0.045)) @ Matrix.Rotation(math.pi / 2 + 0.13, 4, "Y")
             place.add(kit.turned(cone, 7), paint, lies, lods=(0, 1))
             return
-        # One half of a cockle, hollow side down: ribs from the hinge to a wavy rim.
-        fan = bmesh.new()
-        hinge = fan.verts.new((0, -0.10, 0.022))
-        rows = []
-        for out, high in ((0.55, 0.058), (0.86, 0.040), (1.0, 0.0)):
-            row = []
-            for k in range(13):
-                angle, rib = math.pi * (-0.06 + 1.12 * k / 12), k % 2
-                far = 0.125 * out * (1.0 if rib else 0.93)
-                up = high * (1.0 if rib else 0.78)
-                row.append(fan.verts.new((far * math.cos(angle), far * math.sin(angle) - 0.03 * out, up)))
-            rows.append(row)
-        for k in range(12):
-            fan.faces.new((hinge, rows[0][k], rows[0][k + 1]))
-            for near, far in ((rows[0], rows[1]), (rows[1], rows[2])):
-                fan.faces.new((near[k], far[k], far[k + 1], near[k + 1]))
-        # The two ears beside the hinge.
-        for near, far in ((rows[0], rows[1]), (rows[1], rows[2])):
-            fan.faces.new((hinge, far[0], near[0]))
-            fan.faces.new((hinge, near[-1], far[-1]))
-        fan.normal_update()
-        place.add(fan, paint, at, closed=False, lods=(0, 1))
+        place.add(cockle(), paint, at, closed=False, lods=(0, 1))
 
     left_over(place, 56, shell)
     # The land here goes down to the sea (`client/hills.gd`), and all of it lies on that.
@@ -707,7 +718,9 @@ def clay_pit(folder: str) -> None:
     """A cut bank of red clay with a puddle, planks to walk on and a spade."""
     place = kit.Building("clay_pit", seed=91, part="ground")
     draw = place.random
-    ground(place, Vector((3.0, 2.9)), 0.03, "skin_4-light", 4.1)
+    # The clay works' mill stands here, and people walk round it (deposits.py).
+    mill = Vector((1.62, -2.22))
+    ground(place, Vector((3.0, 2.9)), 0.03, "skin_4-light", 4.1, trodden=lambda at: (at.xy - mill).length < 1.25)
     fields.soil(place, Vector((1.9, 1.5)), 0.045, "skin_4")
     pond(place, Vector((1.12, 0.80)), 2.9, (0.72, -0.58), 0.056, "skin_4-dark")
     for i in range(3):
@@ -814,7 +827,8 @@ def ore_outcrop(folder: str) -> None:
     """Dark rocks that break out of the ground, with rusty ore in the cracks."""
     place = kit.Building("ore_outcrop", seed=101, part="rock")
     draw = place.random
-    ground(place, Vector((2.5, 2.35)), 0.02, "stone-dark", 5.4)
+    # The mine's track comes out here (deposits.py).
+    ground(place, Vector((2.5, 2.35)), 0.02, "stone-dark", 5.4, trodden=lambda at: at.x > 1.15 and at.y < 1.3)
     crags = [(0.0, 0.7, 1.9, 0.95), (-1.05, 0.55, 1.35, 0.8), (1.1, 0.6, 1.2, 0.85), (0.5, 1.35, 1.5, 0.8)]
     crags += [(-0.55, -0.25, 0.75, 0.6), (0.85, -0.35, 0.6, 0.55), (-1.55, -0.2, 0.5, 0.45)]
     for i, (x, y, tall, wide) in enumerate(crags):

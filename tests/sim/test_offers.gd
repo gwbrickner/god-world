@@ -134,7 +134,7 @@ func test_the_offer_says_what_the_village_lacks() -> void:
 			"Food in the stores spoils, and there's no drying rack",
 			(
 				"There are plenty of logs (156), but the nearest store, the food store, "
-				+ "is a long walk from the forest"
+				+ "is a long walk from the forest, and there's no cart"
 			),
 			"There's no workshop, so nobody can make tools",
 		]
@@ -164,7 +164,9 @@ func test_five_needs_and_too_little_firewood_still_fit_the_contract() -> void:
 func test_a_need_goes_once_the_building_is_there() -> void:
 	_use_up_food()
 	_stock("wood", 156)
-	for building: String in ["drying_rack", "clay_jars", "house", "storehouse", "workshop"]:
+	for building: String in [
+		"drying_rack", "clay_jars", "house", "storehouse", "workshop", "cart_shelter"
+	]:
 		_finish(building)
 	assert_eq(_needs(), [])
 

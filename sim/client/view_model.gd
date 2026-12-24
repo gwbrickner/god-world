@@ -105,7 +105,7 @@ var weather := {}  # as in a snapshot, or {} from an older sim
 var minute_of_day := -1  # -1 from an older sim
 var era := ""  # the id of the village's era, or "" from an older sim
 var projects: Array = []  # buildings going up, as in a snapshot
-var fields := {}  # place id -> its state, like "ripe"
+var fields := {}  # place id -> its state, like "ripe", or `stubble`
 var animals: Array = []  # dogs and geese, as in a snapshot
 var cats := {}  # place id of a store -> how many cats live there
 var pens := {}  # place id -> its entry in a snapshot's `pens`
@@ -505,9 +505,10 @@ func _apply_snapshot(body: Dictionary, message_tick: int) -> void:
 		if site.get("blessed", false):
 			blessed[site["id"]] = true
 	era = body.get("era", {}).get("id", era)
+	_date = body
 	fields = {}
 	for field: Dictionary in body.get("fields", []):
-		fields[field["place"]] = field["state"]
+		fields[field["place"]] = "stubble" if field.get("harvested", false) else field["state"]
 		if field.get("blessed", false):
 			blessed[field["place"]] = true
 	animals = body.get("animals", [])
@@ -521,7 +522,6 @@ func _apply_snapshot(body: Dictionary, message_tick: int) -> void:
 	snapshot_version += 1
 	requests = body.get("requests", [])
 	time_text = body["time_text"]
-	_date = body
 	weather = body.get("weather", {})
 	is_tide_low = body.get("tide", "") == "low"
 	village_says = body.get("village_says", [])

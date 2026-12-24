@@ -17,6 +17,7 @@ func before_each() -> void:
 	_model = ViewModel.new()
 	_view = add_child_autofree(IslandView.new(_model))
 	_view.set_process(false)  # each test decides how the time goes
+	_view._crowd._rhythm.has_rests = false  # by luck, and test_sounds_never_repeat has them
 
 
 func _introduce(looks := {}, places := []) -> void:

@@ -304,6 +304,32 @@ def test_root_and_spots(model):
         assert "mesh" not in node or not moved, "a moved part would escape the size check"
 
 
+@pytest.mark.parametrize("name", [path.stem for path in FILES if path.stem.startswith("wild_")])
+def test_wild_things_are_taken_piece_by_piece(name):
+    """Every piece is there from afar too, and without them there's still a plant or its ground."""
+    made = Model(MODELS / f"{name}.glb")
+    parts = KNOWN[base_name(name)]["parts"]
+    assert parts[0] == "body" and 4 <= len(parts) - 1 <= 8
+    for part in parts:
+        for level in range(3):
+            assert made.triangles(f"{part}_lod{level}") > 0, f"{part}, level {level}"
+    low, high = made.bounds([f"{part}_lod0" for part in parts])
+    assert max(abs(edge) for edge in (low[0], low[2], high[0], high[2])) < (1.7 if "tree" in name else 0.85)
+
+
+def test_only_the_shoal_swims():
+    """Its material has the shader that moves it, all of it, or some fish would stand still."""
+    for path in FILES:
+        made = Model(path)
+        names = {material["name"] for material in made.gltf["materials"]}
+        assert names == {"shoal"} if path.stem == "wild_fish" else "shoal" not in names, path.stem
+
+
+def test_nothing_is_there_twice(model):
+    """Blender calls a second mesh of the same name `body_lod0.001`. It came from another model."""
+    assert not [name for name in model[2].meshes if re.search(r"[._]\d{3}$", name)]
+
+
 def test_parts(model):
     _, known, made = model
     parts = {re.sub(r"_lod\d$", "", name) for name in made.meshes}
@@ -791,13 +817,16 @@ def test_stands_on_the_ground(model):
         assert -0.05 <= high[1] <= 0.12
         assert low[1] < 0
         return
+    if known.get("swims"):  # under its origin, which is on the water
+        assert -0.4 <= low[1] < high[1] < -0.1
+        return
     assert -known.get("deep", 0.4) <= low[1] <= 0.12
     assert high[1] > 0
 
 
 def test_paints(model):
     _, _, made = model
-    assert {material["name"] for material in made.gltf["materials"]} <= {"paint", "leaf", "pond"}
+    assert {material["name"] for material in made.gltf["materials"]} <= {"paint", "leaf", "pond", "shoal"}
     for column in made.columns():
         assert abs(column % 1.0 - 0.5) < 0.05, "a face lies between two paints"
 

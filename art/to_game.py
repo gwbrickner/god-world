@@ -39,6 +39,10 @@ LOOK = [
     "lightning.gd",
     "bolt.gd",
     "site_marks.gd",
+    "torn_roof.gd",
+    "woods.gd",
+    "felling.gd",
+    "shaders/wood_face.gdshader",
     "shaders/bolt.gdshader",
     "shaders/strike_cloud.gdshader",
     "shaders/strike_smoke.gdshader",
@@ -71,6 +75,7 @@ LOOK = [
     "shaders/bird.gdshader",
     "shaders/bee.gdshader",
     "shaders/fish.gdshader",
+    "shaders/shoal.gdshader",
     "shaders/splash.gdshader",
     "shaders/leap.gdshaderinc",
     "shaders/firefly.gdshader",
@@ -96,6 +101,7 @@ LOOK = [
     "ray.gd",
     "healing.gd",
     "glimmer.gd",
+    "deposit_works.gd",
     "dream.gd",
     "shaders/ray.gdshader",
     "shaders/healing.gdshader",
@@ -129,6 +135,15 @@ OTHERS += ["wreck", "campfire", "waterhole"]
 # What comes out on a big day. big_days.json says what stands where.
 OTHERS += ["flower_arch", "garland", "string", "paper_lantern", "lantern_boat", "pennant", "banner", "banner_cloth"]
 OTHERS += ["door_garland", "fresh_grave", "well_marks"]
+# Trees of every age, and what's left of them when they're felled (woods.gd and felling.gd).
+OTHERS += ["tree", "old_oak", "tall_tree", "young_tree", "seedling", "stump", "birch_stump", "felled"]
+# What they build on the big deposits (deposit_works.gd).
+OTHERS += ["quarry_crane", "clay_works", "mine"]
+# What his anger leaves behind (torn_roof.gd).
+OTHERS += ["torn_roof", "broken_tool"]
+# What grows or lies about by itself, one of each.
+OTHERS += ["wild_berries", "wild_mushrooms", "wild_nut_tree", "wild_herbs", "wild_stones", "wild_clay", "wild_ore"]
+OTHERS += ["wild_reeds", "wild_shells", "wild_fish"]
 # Around a building that nobody has worked on yet (site_marks.gd).
 OTHERS += ["site_marks"]
 # What stands around a house.
@@ -188,6 +203,7 @@ CLASSES = {
     "LowTide": "low_tide",
     "Blessing": "blessing",
     "Ray": "ray",
+    "Woods": "woods",
 }
 # What the god sends down.
 OTHERS += ["gift_crate", "gift_sack", "gift_bundle"]

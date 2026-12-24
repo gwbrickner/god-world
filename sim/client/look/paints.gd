@@ -17,7 +17,7 @@ const FEET := {
 	"grass": ["grass-deep", 0.0, 0.13, 0.45],
 }
 ## Materials with a shader of their own name. All others are "painted".
-const SHADERS: Array[String] = ["leaf", "pond", "butterfly", "bird", "bee", "fish"]
+const SHADERS: Array[String] = ["leaf", "pond", "butterfly", "bird", "bee", "fish", "shoal"]
 const POND := "pond"
 const CLAY := Color(0.72, 0.71, 0.70)
 
@@ -32,8 +32,8 @@ func _init(palette: Palette) -> void:
 	_palette = palette
 
 
-## The material for a mesh's surface: "paint", "leaf" for the leaves that can drop, or "pond" for
-## still water. The game
+## The material for a mesh's surface: "paint", "leaf" for the leaves that can drop, "pond" for
+## still water, or "shoal" for fish that swim in a ring. The game
 ## asks for "butterfly", "bird", "bee" and "fish" itself, for what those shaders move.
 func material(kind: String) -> ShaderMaterial:
 	if _texture == null:

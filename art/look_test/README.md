@@ -126,6 +126,8 @@ With 30 different houses, an earlier version of this village took the same time.
 | `slideshow.gd`, `slideshow.json` | The slide show |
 | `ground_map.gd` | Worn trails and the shade beside walls, in one small texture for the ground |
 | `mood.gd` | Season, weather and time of day: numbers and colours that blend |
+| `woods.gd` | Every kind of tree at every age: which model, and at what size |
+| `felling.gd`, `shaders/wood_face.gdshader` | A tree that falls, and goes home piece by piece |
 | `bolt.gd`, `shaders/bolt.gdshader`, `strike_*.gdshader`, `spark.gdshader` | His own lightning: a bolt that hits, right there |
 | `lightning.gd` | Soft flashes over the hills in a storm, and when thunder has to follow |
 | `paints.gd` | The two materials everything shares, and the palette texture they read |
@@ -181,6 +183,93 @@ the wheel's radius of 0.335 m:
 var turn := Basis(Vector3.BACK, -gone / 0.335)
 wheels.transform = Transform3D(turn, axle - turn * axle)
 ```
+
+## Build on a big deposit
+
+`quarry_crane` stands on `quarry_1`, `clay_works` on `clay_pit` and `mine` on `ore_outcrop`: at the
+same spot with the same turn. The deposit stays there and goes on showing how much is left. Their
+stages are `frame`, `wheel`, `jib` for the crane, `mill`, `shed` for the clay works, and `tunnel`,
+`timbers`, `track` for the mine. The other parts come when it's done.
+
+`deposit_works.gd` moves them by how far somebody has walked:
+
+```gdscript
+var works := DepositWorks.new(building)
+works.go(metres)          # each frame, 0 while nobody is there
+worker.transform = building.global_transform * works.stand()
+worker_plays(works.doing())   # walk in the wheel, grind at the clay mill, grind and pull at the mine
+```
+
+- **The crane** lifts a block, swings it round to the pile and goes back for the next one, every 16 m.
+- **The mine's cart** goes in empty and comes out full.
+- Whoever else digs there stands at `work` and `work_2` of the building, not of the deposit.
+- `godot --path art/look_test res://deposits.tscn` shows all three at work.
+
+## A torn roof, and a broken tool
+
+`torn_roof.gd` finds a free spot on the roof of any home, away from the chimney and the dormers, and
+puts the hole there. It takes about 30 ms the first time for each house model, and nothing after that.
+
+```gdscript
+var torn := TornRoof.put_on(models, house, is_tiled)   # null while it has no roof
+TornRoof.show(torn, is_tiled, true)                    # with the cloth over it
+```
+
+- `is_tiled` is true for the homes of the renaissance: broken tiles lie around the hole, not straw.
+- Leave it open for some hours, or until somebody is home, and then show the cloth until it's mended.
+- `broken_tool.glb` is an axe with a snapped handle, 80 cm wide, to lie on the ground.
+
+## Things that grow or lie about by themselves
+
+One of each: `wild_berries` (red, and `_02` blue), `wild_mushrooms` (brown, and `_02` yellow),
+`wild_nut_tree`, `wild_herbs` (blue flowers, and `_02` white), `wild_stones` (two heaps), `wild_clay`
+and `wild_ore`. By the water `wild_reeds` (and `_02` without cattails), `wild_shells` (cockles in the
+sand, and `_02` mussels on a rock) and `wild_fish`. What people take is in the parts `goods_1`,
+`goods_2` and so on, four to six of them. With a share of it left, show the first `ceili(share * count)`. `body` is always there.
+
+- **Bushes, the nut tree and herbs stay** when they're picked, and are full again next season. In
+  winter, and before anything is ripe, show only `body`.
+- **Mushrooms, stones, clay and ore go away** with the last piece. Stones and ore leave bare ground,
+  which can stay a day or two.
+- **Reeds** leave their stubble when they're cut, so they don't have to be drawn small.
+- **Shells and mussels** come back with the tides. `wild_shells` belongs on sand that's dry at least at
+  low tide, `_02` at the water's edge.
+- **`wild_fish` is a shoal that swims in a ring** by itself, drawn one by one or many at a time. Put its
+  origin on the surface of the water, not on the ground, where it's at least 60 cm deep, also at low
+  tide, and leave its `follows_land` at 0. The ring is 1.7 m wide. In winter show only `body`.
+- Turn each one another way, and make it 0.85 to 1.15 as big.
+
+## Let a tree grow, and fell it
+
+`woods.gd` knows four kinds: `broad`, `oak`, `birch` and `pine`. For an age from 0 to 1 it gives the
+model and its size. A tree grows a little all the time and never jumps in height: it goes from a
+seedling to a young one, a grown one and a tall or old one.
+
+```gdscript
+var now := Woods.look("birch", 0.4)          # ["young_tree_02", 1.05]
+var tree := models.place(self, now[0], at, turn, now[1])
+```
+
+`felling.gd` fells every one of them but a seedling:
+
+```gdscript
+# Away from whoever cuts it, and not onto a house, a trunk or a site: [spot, radius] for each.
+var way := Felling.way_for(at, Woods.height("birch", 0.4), people, solid)
+var felling := Felling.new(palette, models, tree, now[0], way, height_at)
+tree.get_parent().add_child(felling)
+felling.show_left(0.6)    # how much of its wood nobody has carried off yet
+```
+
+- **It takes about 4 seconds** in real time, at every speed of the game: it creaks, tips over, bounces
+  once, and leaves and dust fly up. `landed` says when it hits.
+- **It lies there as it fell** while `show_left` is 1. With less, its branches are cut off, and its
+  trunk is in four pieces that go one by one. At 0 only the stump is left.
+- **One that fell before anybody looked:** `felling.lie()`. `show_left` with less than 1 does it by itself.
+- **When the stump is gone too,** free the felling. It gives the tree back as it was, so free or hide
+  that one first.
+- **`leafy`**, the last argument, is `false` for pines and for bare trees in winter.
+
+`-- --day=felling --shots=felling --moment=2.2` saves a picture of all of it.
 
 ## Show a building going up
 
