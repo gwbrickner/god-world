@@ -152,5 +152,8 @@ static func build(layout: Array, models: ModelSet) -> Node3D:
 		for i: int in one[3]:
 			var thing: Array = GROUPS[one[0]][i]
 			var at := Vector3(thing[2], 0.0, thing[3])
-			Yard.show_only(models.place(group, thing[0], at, thing[4], thing[5]), thing[1])
+			var placed := models.place(group, thing[0], at, thing[4], thing[5])
+			if thing[0] == Yard.WASHING:
+				placed.name = Yard.WASHING
+			Yard.show_only(placed, thing[1])
 	return square

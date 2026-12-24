@@ -91,7 +91,7 @@ func test_only_what_the_server_sends_is_on_the_card() -> void:
 	var text := Inspector._about_text(all) + "\n" + Inspector._known_text(all)
 	for part: String in [
 		", age 41",
-		"Healer, 25% of the way to a master. Gatherer today",
+		"Healer, still learning. Gatherer today",
 		"Gravely ill",
 		"In the woodcutters' guild",
 		"One of the generous Fenns",

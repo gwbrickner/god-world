@@ -109,7 +109,7 @@ test("the card says what someone does, how a site is going and what a place has"
   const card = (type, id, of = world) => cardFor(of, { type, id });
   assert.deepEqual(card("villager", "mira"), { title: "Mira Holt", lines: ["Walking to the food store", "Builder"] });
   assert.deepEqual(card("villager", "tom").lines, ["Sleeping"], "no job");
-  assert.deepEqual(card("site", "proj-3"), { title: "Storehouse", lines: ["Going up: walls, 45%", "Needs 4 stone"] });
+  assert.deepEqual(card("site", "proj-3"), { title: "Storehouse", lines: ["Being built"] });
   assert.deepEqual(card("place", "holt_house"), { title: "Holt house", lines: ["Here: Tom Holt"] });
   const rich = { ...world, resources: { well: 12 }, stores: { well: { food: 81, wood: 4 }, holt_house: {} } };
   assert.deepEqual(card("place", "well", rich).lines, ["12 left to gather", "Has 81 food, 4 wood"]);
