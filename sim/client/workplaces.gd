@@ -52,6 +52,7 @@ class Stand:
 	var facing := 0.0
 	var doing := ""  # what they do there, if it isn't what the sim says
 	var seat := 0.0  # how high they sit, in metres
+	var goes_along := false  # it moves, and whoever is there moves with it
 
 
 var _taken := {}  # place id -> number of the spot -> villager id
