@@ -20,9 +20,11 @@ const MAX_LINES := 5
 const FAR := 40.0
 
 ## The kind of need for each rank, as techs name them in `learned_by.needs`.
-## The last one makes the grain go further (#708).
-const KINDS := ["food", "houses", "spoiling", "far_store", "tools", "food"]
+## The last two make the grain go further (#708), and bring in more at once from far away (#709).
+const KINDS := ["food", "houses", "spoiling", "far_store", "tools", "food", "far_store"]
+const STORES := 3
 const MILLS := 5
+const CARTS := 6
 
 ## Until the food books are a year old (food_year.gd), nobody asks for another field while there's
 ## one for so many villagers, and later never for more than one for every few (#729).
@@ -53,7 +55,7 @@ static func lines(offered: Array, world: RefCounted) -> Array:
 ## stores and tools. Each has the `building`, the `line`, `near`, the place it's best next
 ## to, or null, and its `kind` (KINDS).
 static func find(offered: Array, world: RefCounted) -> Array:
-	var by_rank := [[], [], [], [], [], []]
+	var by_rank := [[], [], [], [], [], [], []]
 	for id: String in offered:
 		var becomes: Dictionary = Construction.kind(id)["place"]
 		if "grows" in becomes:
@@ -64,6 +66,10 @@ static func find(offered: Array, world: RefCounted) -> Array:
 			by_rank[2].append(_need(id, _spoiling(id, world), _main_store(world)))
 		if becomes.get("harvest_factor", 1.0) > 1.0:
 			by_rank[MILLS].append(_need(id, _grain_goes_further(id, world), _main_store(world)))
+		if becomes.get("carry_factor", 1.0) > 1.0:
+			var far := _far_spot(world)
+			var beside := null if far == null else _nearest_store(far, world)
+			by_rank[CARTS].append(_need(id, _no_cart(id, far, world), beside))
 		if becomes.get("stores", false):
 			var spot := _far_spot(world)
 			var is_first := _main_store(world) == null and Shelter.of(world) != null
@@ -80,9 +86,12 @@ static func find(offered: Array, world: RefCounted) -> Array:
 	)
 	by_rank[2].sort_custom(keeps_better)
 	by_rank[2] = by_rank[2].slice(0, 1)
+	# A second store answers the same trouble as a cart, so it waits until they have one.
+	if by_rank[CARTS].any(func(need: Dictionary) -> bool: return not need["line"].is_empty()):
+		by_rank[STORES].clear()
 	var found := []
 	var can_wait := LATER if _has_people_in_the_wreck(world) else []
-	var order := [0, 1, 2, MILLS, 3, 4]
+	var order := [0, 1, 2, MILLS, CARTS, 3, 4]
 	if _keeping_comes_first(world):
 		order.erase(2)
 		order.push_front(2)
@@ -152,6 +161,16 @@ static func _far_goods(spot: Place, world: RefCounted) -> String:
 			Messages.place_text(spot.id, world)
 		]
 	)
+
+
+## One cart is enough, and a home for everyone comes before it.
+static func _no_cart(id: String, spot: Place, world: RefCounted) -> String:
+	var is_there: bool = world.entities_of("place").any(
+		func(place: Place) -> bool: return place.building == id
+	)
+	if spot == null or is_there or _has_people_in_the_wreck(world):
+		return ""
+	return "%s, and there's no cart" % _far_goods(spot, world)
 
 
 static func _nearest_store(spot: Place, world: RefCounted) -> Place:
