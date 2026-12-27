@@ -60,8 +60,9 @@ func test_the_menu_offers_places_with_something_left() -> void:
 	for entry: Dictionary in Goals.menu(_hanne, _world):
 		if entry["id"] == "gather":
 			targets = entry["targets"].map(func(t: Dictionary) -> String: return t["id"])
-	assert_has(targets, "fishing_spot")
+	assert_has(targets, "quarry_1")
 	assert_has(targets, "forest_1")
+	assert_does_not_have(targets, "berry_bushes", "bare in spring")
 	assert_does_not_have(targets, "fishing_spot")
 	assert_does_not_have(targets, "well")
 

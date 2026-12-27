@@ -171,10 +171,10 @@ func test_a_newer_order_ends_it_and_the_next_one_goes_on_with_the_load() -> void
 
 
 func test_other_goods_are_put_away_first() -> void:
-	_world.stores.make(_tom, "stone", 1)
+	_world.stores.make(_tom, "clay", 1)
 	_gather()
 	_run_until(_is_done)
-	assert_eq([_in_store("stone"), _in_store(), _tom.carrying], [1, _load, {}])
+	assert_eq([_in_store("clay"), _in_store(), _tom.carrying], [1, _load, {}])
 
 
 func test_it_stops_when_there_is_nothing_left() -> void:
@@ -194,7 +194,7 @@ func test_it_stops_when_there_is_nothing_left() -> void:
 		func(target: Dictionary) -> String: return target["id"]
 	)
 	assert_does_not_have(targets, "quarry_1")
-	assert_has(targets, "quarry_1")
+	assert_has(targets, "clay_pit")
 
 
 func test_it_grows_back_once_a_day_up_to_the_amount() -> void:
