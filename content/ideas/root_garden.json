@@ -1,0 +1,10 @@
+{
+  "id": "root_garden",
+  "answers": "food",
+  "grows_from": [
+    "field",
+    "well"
+  ],
+  "title": "a small garden for roots and cabbage",
+  "reason": "The grain feeds us, but by spring our gums hurt, and it's the green things that are missing."
+}

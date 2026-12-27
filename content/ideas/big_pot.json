@@ -1,0 +1,10 @@
+{
+  "id": "big_pot",
+  "answers": "food",
+  "grows_from": [
+    "clay",
+    "campfire"
+  ],
+  "title": "one big pot for everybody's soup",
+  "reason": "Three small fires burn for three small pots, and one big one would feed us all."
+}
