@@ -1,0 +1,11 @@
+{
+  "id": "box_bed",
+  "answers": "homes",
+  "grows_from": [
+    "house",
+    "wood"
+  ],
+  "title": "beds with a curtain, built into the wall",
+  "reason": "With a curtain around it a bed is a small house of its own, and it keeps the cold out.",
+  "after": "sleeping_loft"
+}
