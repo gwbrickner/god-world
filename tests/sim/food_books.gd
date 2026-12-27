@@ -9,6 +9,7 @@ var years: Array[Dictionary] = []
 
 var day_book: RefCounted = null  # day_book.gd, for the first year
 
+var _world: RefCounted
 var _is_spoiling := false
 var _states: Dictionary = {}  # field id -> its state yesterday
 var _left_over: Dictionary = {}  # field id -> what was still on it yesterday
@@ -20,6 +21,7 @@ func take_over(world: RefCounted) -> void:
 	made.assign(world.stores.made)
 	used.assign(world.stores.used)
 	has_starting_stock = world.stores.has_starting_stock
+	_world = world
 	world.stores = self
 
 
@@ -47,6 +49,8 @@ func make(villager: Villager, item: String, count: int, source := "") -> void:
 ## taken by geese.
 func use(holder: RefCounted, item: String, count: int) -> int:
 	var gone := super(holder, item, count)
+	if item == "wood" and gone > 0:
+		_count("wood %s" % _what_for(holder), gone)
 	if item in Items.foods() and gone > 0:
 		var where := "eaten" if holder is Villager else "rats and geese"
 		where = "spoiled" if _is_spoiling else where
@@ -54,6 +58,25 @@ func use(holder: RefCounted, item: String, count: int) -> int:
 		if day_book != null:
 			day_book.went(where, gone)
 	return gone
+
+
+## Burned in a hearth, for a building, or for whatever else somebody makes (#727).
+func _what_for(holder: RefCounted) -> String:
+	if holder is not Villager:
+		return "burned"
+	for task: Dictionary in [holder.order, holder.task]:
+		if task.get("id", "") == "build":
+			var site: RefCounted = _world.entities.get(task["target"])
+			return "for a %s" % ("home" if site == null else site.building)
+	return "for %s" % holder.task.get("id", "something else")
+
+
+## What stands in the forest when the year ends.
+func _count_trees(world: RefCounted) -> void:
+	for number: int in world.wilds.things:
+		if world.wilds.is_tree(number):
+			var thing: Array = world.wilds.things[number]
+			_count("trees %s" % world.wilds.kind_of(number)["sizes"][thing[3]]["id"], 1)
 
 
 ## At midnight, after the fields' own step.
@@ -77,4 +100,5 @@ func end_day(world: RefCounted) -> void:
 		farmers += int(villager.job == "farmer")
 	_count("farmer days", farmers)
 	if world.calendar.days_elapsed(world.tick) % DAYS_PER_YEAR == 0:
+		_count_trees(world)
 		years.append({})

@@ -106,6 +106,17 @@ func test_a_stroll_can_lead_to_a_bare_bush() -> void:
 	assert_eq(_wilds.kind_of(tom.thing)["id"], "berry_bush")
 
 
+func test_the_big_ones_first() -> void:
+	for number: int in _wilds.things.keys():
+		_wilds.remove(number, Wilds.CLEARED)
+	var young := _wilds.add("birch", Vector2(30, 0), 1, _world)
+	var tall := _wilds.add("birch", Vector2(60, 0), 3, _world)
+	var nearest := func(from: Vector2) -> int:
+		return _wilds.harvest.nearest("tree", from, _villager("tom"), _world)
+	assert_eq(nearest.call(Vector2(20, 0)), tall, "18 logs are worth 30 metres more")
+	assert_eq(nearest.call(Vector2(29, 0)), young, "but not when one stands beside the other")
+
+
 func test_two_at_a_tree_and_the_third_takes_another() -> void:
 	var all: Array = _world.entities_of("villager").slice(0, 3)
 	for villager: Villager in all:

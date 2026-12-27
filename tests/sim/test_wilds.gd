@@ -150,14 +150,14 @@ func test_mushrooms_come_after_rain_and_go() -> void:
 	assert_eq(_all("mushrooms"), [], "none in winter")
 
 
-func test_what_is_felled_comes_back_slowly_and_near_others() -> void:
+func test_what_is_felled_comes_back_as_seedlings_near_others() -> void:
 	var trees := _trees()
 	for number: int in trees.slice(0, 100):
 		_wilds.remove(number, Wilds.FELLED)
 	for day in range(1, 11):
 		_midnight(day)
 	var back := _trees().size() - (trees.size() - 100)
-	assert_between(back, 10, 45, "about a quarter in ten of forty days")
+	assert_between(back, 70, 100, "most of them within ten days, as seedlings")
 
 
 func test_a_client_gets_all_of_it_once_and_then_what_changed() -> void:

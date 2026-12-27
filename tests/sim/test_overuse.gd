@@ -9,6 +9,14 @@ const World := preload("res://world.gd")
 
 const DAY := 1440
 
+## How much each holds, and how much grows back in a day.
+const SPOTS := {
+	"nut_trees": [60.0, 10.0],
+	"berry_bushes": [60.0, 10.0],
+	"reed_bed": [120.0, 15.0],
+	"forest_1": [600.0, 30.0],
+}
+
 var _config: Dictionary
 var _world: World
 
@@ -21,6 +29,11 @@ func before_each() -> void:
 func _new_world() -> World:
 	var world := NewWorld.create(_config)
 	assert_eq(NewWorld.populate(world), "")
+	for id: String in SPOTS:
+		var place: Place = world.entities[id]
+		place.wild = ""  # with a spot and a stock of its own, as all of them were before #727
+		place.resource.merge({"amount": SPOTS[id][0], "regrow_per_day": SPOTS[id][1]})
+		place._set_left(SPOTS[id][0])
 	return world
 
 

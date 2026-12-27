@@ -33,7 +33,7 @@
   },
   "per_hectare": 420,
   "group": "tree",
-  "again_days": 40,
+  "again_days": 5,
   "leaves": [
     "logs",
     "stump"

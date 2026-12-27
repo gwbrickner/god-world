@@ -5,6 +5,7 @@ extends GutTest
 const ClientServer := preload("res://client_server.gd")
 const Content := preload("res://content.gd")
 const Dialer := preload("res://dialer.gd")
+const Entity := preload("res://entity.gd")
 const Messages := preload("res://client_messages.gd")
 const NewWorld := preload("res://new_world.gd")
 const Speed := preload("res://speed.gd")
@@ -12,6 +13,9 @@ const Villager := preload("res://villager.gd")
 const World := preload("res://world.gd")
 
 const HELLO := {"client_version": "test"}
+
+## What comes in between, and has tests of its own.
+const OTHERS := ["history", "news", "families", "techs", "happenings", "ground", "wilds"]
 
 var _server: ClientServer
 var _world: World
@@ -68,7 +72,7 @@ func _receive(client: WebSocketPeer) -> Dictionary:
 		if not _pump(client, func() -> bool: return client.get_available_packet_count() > 0):
 			return {}
 		var message: Dictionary = JSON.parse_string(client.get_packet().get_string_from_utf8())
-		if message["type"] not in ["history", "news", "families", "techs", "happenings", "ground"]:
+		if message["type"] not in OTHERS:
 			return message
 	return {}
 
@@ -103,7 +107,10 @@ func test_hello_gets_welcome_then_the_static_world_then_a_snapshot() -> void:
 		["welcome", "world_static", "snapshot"]
 	)
 	assert_eq(messages[0]["body"]["world_id"], _world.world_id)
-	assert_eq(messages[1]["body"]["places"].size(), _world.entities_of("place").size())
+	var real := _world.entities_of("place").filter(
+		func(place: Entity) -> bool: return place.wild.is_empty()  # the others are only names (#727)
+	)
+	assert_eq(messages[1]["body"]["places"].size(), real.size())
 	assert_eq(messages[2]["body"]["villagers"].size(), 8)
 	var ids := {}
 	for message: Dictionary in messages:
