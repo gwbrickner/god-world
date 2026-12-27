@@ -1,0 +1,13 @@
+{
+  "id": "clay_banks",
+  "label": "Clay banks",
+  "x": -20,
+  "z": -44,
+  "radius": 1,
+  "provides": [],
+  "resource": {
+    "item": "clay",
+    "minutes_per_unit": 10
+  },
+  "wild": "clay"
+}

@@ -106,28 +106,32 @@ func make(world: RefCounted) -> void:
 	# Trees first, because other things grow under them.
 	var others := kinds.filter(func(kind: Dictionary) -> bool: return not is_tree_kind(kind))
 	for kind: Dictionary in kinds.filter(is_tree_kind) + others:
-		if "grows" not in kind:
-			continue
-		usual[kind["id"]] = roundi(kind["per_hectare"] * _hectares_for(kind, world))
-		if not _is_its_time(kind, world) and not kind.get("stays", false):
-			continue
-		for i in usual[kind["id"]]:
-			var spot := _spot_for(kind, "first %d" % i, TRIES_AT_FIRST, true, world)
-			if spot == Vector2.INF:
-				continue
-			# Trees of every size, more of the big ones.
-			var luck := Ageing.roll(kind["id"], "size %d" % i, world)
-			var size := int(sqrt(luck) * kind["sizes"].size())
-			var number := add(kind["id"], spot, size, world)
-			if _is_over(kind, world):
-				things[number][LEFT] = 0
-			if is_tree_kind(kind):
-				var days: int = kind["sizes"][mini(size + 1, kind["sizes"].size() - 1)]["after_days"]
-				things[number][DAY] -= int(Ageing.roll(kind["id"], "age %d" % i, world) * days)
+		if "grows" in kind:
+			_make_kind(kind, world)
 	full = 0
 	for number: int in things:
 		full += int(things[number][LEFT]) if is_tree(number) else 0
 	harvest.recount(world)
+
+
+## All of one kind that a new world has, or an older one that gets to know this kind.
+func _make_kind(kind: Dictionary, world: RefCounted) -> void:
+	usual[kind["id"]] = roundi(kind["per_hectare"] * _hectares_for(kind, world))
+	if not _is_its_time(kind, world) and not kind.get("stays", false):
+		return
+	for i in usual[kind["id"]]:
+		var spot := _spot_for(kind, "first %d" % i, TRIES_AT_FIRST, true, world)
+		if spot == Vector2.INF:
+			continue
+		# Trees of every size, more of the big ones.
+		var luck := Ageing.roll(kind["id"], "size %d" % i, world)
+		var size := int(sqrt(luck) * kind["sizes"].size())
+		var number := add(kind["id"], spot, size, world)
+		if _is_over(kind, world):
+			things[number][LEFT] = 0
+		if is_tree_kind(kind):
+			var days: int = kind["sizes"][mini(size + 1, kind["sizes"].size() - 1)]["after_days"]
+			things[number][DAY] -= int(Ageing.roll(kind["id"], "age %d" % i, world) * days)
 
 
 ## On the side where the old forest is, or else anywhere.
@@ -165,6 +169,9 @@ func step(world: RefCounted) -> void:
 			thing[LEFT] = int(sizes[next]["units"]) if was_whole else thing[LEFT]
 			_note(number)
 	for kind: Dictionary in kinds:
+		if "grows" in kind and kind["id"] not in usual:
+			_make_kind(kind, world)  # the game has learned a new one since
+			continue
 		var missing: int = usual.get(kind["id"], 0) - counts.get(kind["id"], 0)
 		if missing <= 0 or "again_days" not in kind or not _is_its_time(kind, world):
 			continue

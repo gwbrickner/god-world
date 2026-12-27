@@ -1,0 +1,23 @@
+{
+  "id": "clay",
+  "label": "lump of clay",
+  "plural": "lumps of clay",
+  "item": "clay",
+  "minutes_per_unit": 10,
+  "sizes": [
+    {
+      "id": "lump",
+      "units": 3
+    }
+  ],
+  "grows": {
+    "near": [
+      "water",
+      "shore"
+    ],
+    "after_rain": true
+  },
+  "per_hectare": 10,
+  "again_days": 10,
+  "gone_after_days": 10
+}
