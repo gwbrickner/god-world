@@ -22,6 +22,15 @@ SPRUCE = "c_Fringilla_coelebs.ogg"
 NORFOLK = "c_Fringilla_coelebs_singing_in_Norfolk_England.ogg"
 MOABIT = "aporee_13424_15672_moabitnightingaleplygrnd.mp3"
 OWL = "aporee_43984_50047_MIXPRE090.flac"
+WARBLER = "aporee_27850_32096_willowwarblercranesedit.mp3"
+THRUSH = "aporee_27852_32098_songthrushwoodpeckeredit.mp3"
+DIGGING = "aporee_23154_26915_RichardDiggingKilsheelan.flac"
+STONES = "aporee_14136_16465_7throwingsomestonesintheriver.mp3"
+SHEEP = "aporee_28756_33123_01SoaySchafe.mp3"
+HENS = "aporee_30055_34566_PoulesEsserres.mp3"
+GEESE = "aporee_21938_25488_20140303Gnse.flac"
+POODLE = "ANMLDog_Samsung_Galaxy_Smartphone_CU_Cavalier_Poodle_Barking_The_Designer_s_Choice_GNRL1.flac"
+BIG_DOG = "ANMLDog_Samsung_Galaxy_Smartphone_CU_Large_Dog_Barking_The_Designer_s_Choice_GNRL1.flac"
 
 # For each sound: how loud its highest peak is, below which pitch nothing is wanted, and then the
 # cuts: the recording, where it starts and how long it is, in seconds.
@@ -43,6 +52,81 @@ CUTS: dict[str, tuple[float, int, list[tuple[str, float, float]]]] = {
         [(FORGE.format("16_lokomo-a-100kg_1-red-glow4"), at, 0.7) for at in (0.0, 3.001, 6.001, 9.0)]
         + [(FORGE.format("17_lokomo-a-100kg_1-yellow-glow4"), at, 0.9) for at in (0.0, 3.004, 6.0, 9.0)]
         + [(FORGE.format("05_lokomo-a-100kg-cold_1-on-back4"), at, 1.2) for at in (3.0, 6.001)],
+    ),
+    "pick": (
+        0.6,
+        400,
+        [(DIGGING, at, 0.3) for at in (1.145, 2.174, 6.233, 9.487, 10.908, 12.821, 13.521, 17.163, 19.092, 20.892)],
+    ),
+    "plop": (0.4, 250, [(STONES, at, 0.45) for at in (12.293, 16.351, 28.738)]),
+    "animal_sheep": (
+        0.4,
+        650,
+        [
+            (SHEEP, at, long)
+            for at, long in (
+                (1.36, 0.85),
+                (4.94, 0.95),
+                (18.64, 1.1),
+                (21.40, 0.9),
+                (25.56, 1.05),
+                (32.78, 1.1),
+                (34.72, 0.9),
+                (55.78, 0.9),
+            )
+        ],
+    ),
+    "animal_chicken": (
+        0.35,
+        400,
+        [
+            (HENS, at, long)
+            for at, long in ((0.95, 2.5), (32.80, 1.8), (87.00, 2.8), (99.28, 1.9), (140.95, 2.7), (179.60, 2.9))
+        ],
+    ),
+    "animal_goose": (
+        0.35,
+        300,
+        [
+            (GEESE, at, long)
+            for at, long in ((13.10, 2.2), (17.88, 3.0), (24.30, 1.0), (42.18, 0.8), (52.78, 1.2), (64.08, 1.8))
+        ],
+    ),
+    "animal_dog": (
+        0.4,
+        200,
+        [(BIG_DOG, at, 0.45) for at in (0.02, 1.52, 3.0, 3.86)]
+        + [(POODLE, at, long) for at, long in ((2.20, 0.95), (4.06, 1.2), (13.50, 1.15), (16.70, 1.2))],
+    ),
+    "bird_willow_warbler": (
+        0.4,
+        1500,
+        [
+            (WARBLER, at, long)
+            for at, long in (
+                (0.05, 2.6),
+                (9.58, 2.7),
+                (19.84, 3.1),
+                (61.48, 2.8),
+                (80.90, 2.7),
+                (114.34, 2.4),
+                (124.90, 2.5),
+                (197.56, 2.4),
+            )
+        ],
+    ),
+    "bird_song_thrush_dawn": (
+        0.4,
+        1500,
+        [
+            (THRUSH, at, long)
+            for at, long in ((21.46, 3.1), (31.42, 1.6), (39.42, 3.2), (46.66, 3.7), (65.38, 3.4), (74.54, 3.7))
+        ],
+    ),
+    "bird_song_thrush_evening": (
+        0.4,
+        1500,
+        [(THRUSH, at, long) for at, long in ((25.06, 2.8), (33.48, 4.6), (53.58, 1.9), (81.94, 1.4), (69.28, 1.0))],
     ),
     "bird_chaffinch": (
         0.45,
@@ -76,7 +160,7 @@ CUTS: dict[str, tuple[float, int, list[tuple[str, float, float]]]] = {
     ),
 }
 # These are short, and begin just when one sees the blow. The others may be packed.
-BLOWS = ("axe", "hammer", "anvil")
+BLOWS = ("axe", "hammer", "anvil", "pick")
 # What Graeson hears before any of it goes into the game: from where to where, in seconds.
 TO_HEAR = [
     ("crickets", "aporee_51783_62256_834ABKRAKOWDekertacricketsonlyMixPre342b.flac", 10, 12),
