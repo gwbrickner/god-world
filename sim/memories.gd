@@ -79,10 +79,11 @@ func describe_talk(world: World, a: Villager, b: Villager) -> Dictionary:
 func remember_talk(world: World, talk: Dictionary, summary: String) -> void:
 	var more := {"where": talk["place"], "tick": talk["tick"], "them": talk["who"]}
 	var who: Array = talk["who"].map(func(v: Villager) -> String: return v.id)
-	if summary.is_empty():
-		world.happenings.tell("small_talk", talk["line"], who, world, more)
-	else:
-		world.happenings.tell("talk", "%s: %s" % [talk["line"], summary], who, world, more)
+	var line: String = talk["line"] if summary.is_empty() else "%s: %s" % [talk["line"], summary]
+	var is_told: bool = world.talks.is_told(talk["who"][0], talk["who"][1], world)
+	# The two remember every talk, and the history only a few of a day (#770).
+	var kind := "talk" if is_told and not summary.is_empty() else "small_talk"
+	world.happenings.tell(kind, line, who, world, more)
 
 
 ## `heard` is from happenings.gd: how strongly -> the villagers who'll remember it like that.

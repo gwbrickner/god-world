@@ -570,6 +570,7 @@ func restore(saved: Dictionary) -> String:
 	sickness.is_outbreak = saved.get("is_outbreak", false)  # new in #317
 	self_build.is_on = saved.get("self_build_on", self_build.is_on)  # new in #302
 	self_build.wanted.assign(saved.get("wanted_buildings", []))  # new in #706
+	talks.load_state(saved.get("talks", {}))  # new in #770
 	carts.load_state(saved.get("carts", {}))  # new in #709
 	self_build.stopped.clear()
 	for building: String in saved.get("self_build_stopped", {}):
