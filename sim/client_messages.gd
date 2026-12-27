@@ -2,6 +2,7 @@ extends RefCounted
 ## Message bodies of the sim-client contract (docs/contracts/sim-client.md).
 ## Only reads the world.
 
+const FISH := "fish"
 const Animal := preload("res://animal.gd")
 const Animals := preload("res://animals.gd")
 const Cloaks := preload("res://cloaks.gd")
@@ -578,8 +579,12 @@ static func _order_text(villager: Villager, world: RefCounted) -> String:
 static func _gathering_text(villager: Villager, task: Dictionary, world: RefCounted) -> String:
 	var spot: Place = world.entities[task["target"]]
 	if not villager.is_walking():
+		if spot.wild == FISH:
+			return "fishing"
 		return "gathering %s at %s" % [spot.resource["item"], place_text(spot.id, world)]
 	var where := place_text(villager.destination, world)
+	if spot.wild == FISH and villager.destination == spot.id:
+		return "going fishing"  # nobody says "going to the shoals of fish"
 	if villager.destination == spot.id or villager.carrying.is_empty():
 		return "going to %s" % where
 	return "carrying %s to %s" % [_goods_text(villager), where]

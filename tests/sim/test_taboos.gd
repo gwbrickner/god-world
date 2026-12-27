@@ -73,7 +73,7 @@ func test_both_times_in_the_morning_and_only_the_morning_counts() -> void:
 func test_never_the_only_place_for_something_and_at_most_three() -> void:
 	_hurt_twice("clay_pit", 9, 10)
 	assert_eq(_world.taboos.taboos, {}, "it's the only clay")
-	for place: String in ["mushroom_glade", "nut_trees", "shell_beach", BERRIES]:
+	for place: String in ["mushroom_glade", "nut_trees", "shell_sands", BERRIES]:
 		_hurt_twice(place, 9, 15)
 	assert_lte(_world.taboos.taboos.size(), 3)
 	var left := _world.entities_of("place").filter(

@@ -40,6 +40,11 @@ const SHORE := 9.0
 ## A shoal swims so far from the beach, where the water is deep enough, in a belt this wide.
 const AT_SEA := 5.0
 const SEA_WIDE := 2.5
+## At least so many swim along this much of the shore on both sides of the old fishing spot, in
+## metres, so that whoever has always fished there still can.
+const AT_HOME := 2
+const HOME_SHORE := 55.0
+const HOME := "fishing_spot"
 const HILLS := 230
 ## A seedling comes up this far from a grown one.
 const SEED_FLIES := 9.0
@@ -176,12 +181,17 @@ func step(world: RefCounted) -> void:
 			_make_kind(kind, world)  # the game has learned a new one since
 			continue
 		var missing: int = usual.get(kind["id"], 0) - counts.get(kind["id"], 0)
+		if "grows" in kind and _is_at_sea(kind):
+			missing = maxi(missing, AT_HOME - _at_home(kind, world))
 		if missing <= 0 or "again_days" not in kind or not _is_its_time(kind, world):
 			continue
 		# Each missing one has its chance today. The part of one that's left over is luck.
 		var share: float = missing / float(kind["again_days"])
 		var luck := Ageing.roll(kind["id"], "again %d" % today, world)
-		for i in int(share) + int(luck < share - int(share)):
+		var coming := int(share) + int(luck < share - int(share))
+		if _is_at_sea(kind):
+			coming = maxi(coming, AT_HOME - _at_home(kind, world))
+		for i in coming:
 			var spot := _spot_for(kind, "day %d, %d" % [today, i], TRIES, false, world)
 			if spot != Vector2.INF:
 				add(kind["id"], spot, 0, world)
@@ -439,7 +449,8 @@ func _spot_for(
 			var which := Ageing.roll(kind["id"], "%s parent %d" % [luck, i], world)
 			spot = spot_of(parents[int(which * parents.size())]) + spot * SEED_FLIES
 		elif _is_at_sea(kind):
-			spot = Vector2.from_angle(turn) * (world.island_radius + AT_SEA + far * SEA_WIDE)
+			var way := _toward_home(kind, turn, world)
+			spot = Vector2.from_angle(way) * (world.island_radius + AT_SEA + far * SEA_WIDE)
 			if within(spot, SHORE).is_empty():
 				return spot
 			continue
@@ -450,6 +461,26 @@ func _spot_for(
 		if _grows_at(kind, spot, world) and has_room(kind, spot, world):
 			return spot
 	return Vector2.INF
+
+
+## How many swim near the old fishing spot, or enough where there's none.
+func _at_home(kind: Dictionary, world: RefCounted) -> int:
+	var home := world.entities.get(HOME) as Place
+	if home == null:
+		return AT_HOME
+	var near := within(home.position, HOME_SHORE)
+	return near.filter(func(number: int) -> bool: return kind_of(number) == kind).size()
+
+
+## Which way from the middle the next shoal comes: anywhere, or near the old fishing spot while
+## there are too few of them.
+func _toward_home(kind: Dictionary, turn: float, world: RefCounted) -> float:
+	var home := world.entities.get(HOME) as Place
+	if home == null:
+		return turn
+	if _at_home(kind, world) >= AT_HOME:
+		return turn
+	return home.position.angle() + (turn / TAU * 2.0 - 1.0) * HOME_SHORE * 0.8 / world.island_radius
 
 
 static func _is_at_sea(kind: Dictionary) -> bool:

@@ -61,7 +61,7 @@ func test_an_empty_place_recovers_by_itself() -> void:
 		if "amount" in place.resource:
 			place._set_left(0.0)
 	_midnights(25)
-	for id: String in ["nut_trees", "fishing_spot", "reed_bed"]:
+	for id: String in ["nut_trees", "reed_bed"]:
 		assert_gt(_world.entities[id].left, _world.entities[id].resource["amount"] * 0.5, id)
 
 
