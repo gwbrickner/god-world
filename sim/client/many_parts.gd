@@ -31,22 +31,34 @@ func high(model: String) -> float:
 	return _look_at(model)["box"].end.y
 
 
-## One node for each level of detail.
+## One node for each level of detail, and one that's only the shadow of the finest: what stands
+## close by is drawn once for the eye and several times for the sun, and nobody sees in a shadow
+## that it's from the simpler model.
 func draw(model: String, left: int, places: Array) -> Array[MultiMeshInstance3D]:
 	var found: Array[MultiMeshInstance3D] = []
-	for level: Array in _levels(model, left):
-		var many := MultiMesh.new()
-		many.transform_format = MultiMesh.TRANSFORM_3D
-		many.mesh = level[0]
-		many.instance_count = places.size()
-		for i in places.size():
-			many.set_instance_transform(i, places[i])
-		var drawn := MultiMeshInstance3D.new()
-		drawn.multimesh = many
-		drawn.visibility_range_begin = level[1]
-		drawn.visibility_range_end = level[2]
-		found.append(drawn)
+	var levels := _levels(model, left)
+	for level: Array in levels:
+		found.append(_many(level[0], places, level[1], level[2]))
+	if levels.size() > 1:
+		found[0].cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var shadow := _many(levels[1][0], places, levels[0][1], levels[0][2])
+		shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		found.append(shadow)
 	return found
+
+
+static func _many(mesh: Mesh, places: Array, from: float, to: float) -> MultiMeshInstance3D:
+	var many := MultiMesh.new()
+	many.transform_format = MultiMesh.TRANSFORM_3D
+	many.mesh = mesh
+	many.instance_count = places.size()
+	for i in places.size():
+		many.set_instance_transform(i, places[i])
+	var drawn := MultiMeshInstance3D.new()
+	drawn.multimesh = many
+	drawn.visibility_range_begin = from
+	drawn.visibility_range_end = to
+	return drawn
 
 
 func _look_at(model: String) -> Dictionary:

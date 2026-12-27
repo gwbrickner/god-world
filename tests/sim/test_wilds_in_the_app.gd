@@ -16,6 +16,7 @@ const KINDS := [
 	{"id": "birch", "label": "birch", "sizes": TREE_SIZES},
 	{"id": "reeds", "label": "clump of reeds", "sizes": ["clump"]},
 ]
+const SHADOW_ONLY := GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 const OAK := [0, 0, -10.0, -20.0, 3, 18]
 const BUSH := [1, 1, 5.0, -20.0, 0, 5]
 
@@ -48,7 +49,10 @@ func _count(model: String) -> int:
 	var found := 0
 	for square: Array in _things._drawn.values():
 		for many: MultiMeshInstance3D in square:
+			var is_shadow := many.cast_shadow == SHADOW_ONLY
 			if many.get_meta("model") == model and many.visibility_range_begin == 0.0:
+				if is_shadow:
+					continue
 				found += many.multimesh.instance_count
 	return found
 
@@ -220,6 +224,22 @@ func test_hundreds_of_them_are_a_few_draws() -> void:
 	_things.thing_on_line(Vector3(0.0, 5.0, 0.0), Vector3(0.1, -0.2, -1.0).normalized())
 	gut.p("looking under the mouse takes %.2f ms" % ((Time.get_ticks_usec() - before) / 1000.0))
 	assert_eq(_things._lying.size(), 2)
+
+
+func test_the_shadow_close_by_is_the_simpler_models() -> void:
+	_begin([OAK])
+	var model: String = _things.look_of(_model.wilds.things[0])[0]
+	var drawn := _things._many.draw(model, 0, [Transform3D.IDENTITY])
+	assert_eq(drawn.size(), 4)
+	var faces := drawn.map(
+		func(many: MultiMeshInstance3D) -> int: return many.multimesh.mesh.get_faces().size() / 3
+	)
+	assert_eq(drawn[0].cast_shadow, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+	assert_eq(drawn[3].cast_shadow, SHADOW_ONLY)
+	assert_eq(faces[3], faces[1])
+	assert_lt(faces[3] * 3, faces[0])
+	for many: MultiMeshInstance3D in drawn:
+		many.free()
 
 
 func test_the_apps_own_trees_make_way() -> void:
