@@ -325,6 +325,15 @@ def test_only_the_shoal_swims():
         assert names == {"shoal"} if path.stem == "wild_fish" else "shoal" not in names, path.stem
 
 
+def test_a_fish_has_its_tail_upright():
+    """Like a fish's, and not like a whale's: at the very end it's much higher than wide."""
+    made = Model(MODELS / "fish_jumping.glb")
+    points = [at for name in made.meshes for part in made.primitives(name) for at in made.numbers(part, "POSITION")]
+    ends = [at for at in points if at[2] < -0.155]
+    across, up = (max(at[axis] for at in ends) - min(at[axis] for at in ends) for axis in (0, 1))
+    assert up > 0.08 and across < 0.02
+
+
 def test_nothing_is_there_twice(model):
     """Blender calls a second mesh of the same name `body_lod0.001`. It came from another model."""
     assert not [name for name in model[2].meshes if re.search(r"[._]\d{3}$", name)]

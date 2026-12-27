@@ -1,7 +1,7 @@
 """Makes sounds of the game by code, so that every one of them is our own (#529).
 
     python3 art/sound/make.py                  # all of them, into sim/sounds
-    python3 art/sound/make.py <folder> axe     # only these, somewhere else
+    python3 art/sound/make.py <folder> bird    # only these, somewhere else
     python3 art/sound/make.py --demo demo.wav  # one after the other, to listen to
 
 Only Python's own library, and the same files every time. A sound that happens often has a few
@@ -22,8 +22,6 @@ OUT = Path(__file__).resolve().parents[2] / "sim" / "sounds"
 LOUDEST = 0.89
 
 Sound = list[float]
-# The pitch of a tone, how fast it dies away, and how loud it is.
-Tone = tuple[float, float, float]
 
 
 class Filter:
@@ -187,46 +185,6 @@ def bird(rng: random.Random) -> Sound:
     return loud_as(sound, 0.5)
 
 
-def knock(rng: random.Random, tones: list[Tone], crack: Tone) -> Sound:
-    """Something hard on something that rings a little. `crack` is the noise of the blow itself."""
-    seconds = 0.45
-    near = Filter()
-    off = rng.uniform(0.94, 1.06)
-    own = [(p * off * rng.uniform(0.985, 1.015), d, v * rng.uniform(0.8, 1.2)) for p, d, v in tones]
-    pitch, fades, loud = crack
-    sound = []
-    for i in range(round(seconds * RATE)):
-        time = i / RATE
-        value = sum(v * math.exp(-time * d) * math.sin(math.tau * p * time) for p, d, v in own)
-        noise = near.step(rng.uniform(-1.0, 1.0), pitch * off, 0.8)[1]
-        value += noise * loud * math.exp(-time * fades)
-        # Neither the first moment nor the last one is a click.
-        sound.append(value * min(time / 0.0012, 1.0) * min((seconds - time) / 0.05, 1.0))
-    return sound
-
-
-def axe(rng: random.Random) -> Sound:
-    """An axe in a trunk: a dull, short knock with a dry crack on top."""
-    tones = [(150.0, 30.0, 0.45), (290.0, 34.0, 0.8), (520.0, 50.0, 0.75), (930.0, 75.0, 0.5)]
-    sound = knock(rng, tones, (1900.0, 95.0, 3.2))
-    # A chip comes off, sometimes sooner and sometimes later.
-    chip = knock(rng, [(1150.0, 120.0, 0.3)], (2800.0, 150.0, 1.6))
-    add(sound, chip, rng.uniform(0.035, 0.075), 0.22)
-    return loud_as(sound, 0.8)
-
-
-def hammer(rng: random.Random) -> Sound:
-    """A hammer on a nail in a beam: brighter than the axe, with a short ring."""
-    tones = [
-        (205.0, 40.0, 0.8),
-        (520.0, 55.0, 0.5),
-        (1680.0, 38.0, 0.36),
-        (2710.0, 48.0, 0.15),
-        (4120.0, 65.0, 0.07),
-    ]
-    return loud_as(knock(rng, tones, (3000.0, 170.0, 2.4)), 0.75)
-
-
 def rumble(rng: random.Random, seconds: float, comes: float, deep: float) -> Sound:
     """Thunder rolling over the hills: low noise that swells a few times and dies away."""
     first, second = Filter(), Filter()
@@ -302,9 +260,7 @@ SOUNDS: dict[str, tuple[Callable[[random.Random], Sound], int]] = {
     "rain_grass": (rain_grass, 1),
     "rain_roof": (rain_roof, 1),
     "rain_water": (rain_water, 1),
-    "bird": (bird, 10),
-    "axe": (axe, 9),
-    "hammer": (hammer, 9),
+    "bird": (bird, 3),
     "thunder_far": (thunder_far, 3),
 }
 

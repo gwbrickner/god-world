@@ -21,10 +21,24 @@ const FEAR_IN_A_TALK := 0.1
 const LEAST_CHANCE := 0.02
 const MOST_CHANCE := 0.9
 
+## The same two don't start another talk for so many hours, and in a day at most so many of theirs
+## are worth a thought, and a line in the history (#770). Placeholders.
+const AGAIN_HOURS := 6
+const MOST_THOUGHTS := 3
+const MOST_TOLD := 2
+
+const TICK := 0
+const DAY := 1
+const COUNT := 2
+const MINUTES_PER_HOUR := 60
+
 var is_on := true
 
 ## How the talk that just started goes. Only for whoever listens to `talk_started`.
 var mood := NEUTRAL
+
+## Both ids -> their last talk, as [tick, day, how many that day].
+var _last := {}
 
 var _rules: Dictionary
 
@@ -35,8 +49,52 @@ func _init(config: Dictionary) -> void:
 	is_on = _rules["on"]
 
 
+## Whether these two have only just talked with each other.
+func is_too_soon(a: Villager, b: Villager, world: RefCounted) -> bool:
+	var last: Array = _last.get(_pair(a, b), [])
+	return not last.is_empty() and world.tick - last[TICK] < AGAIN_HOURS * MINUTES_PER_HOUR
+
+
+## How many talks the two have had today, this one included.
+func today(a: Villager, b: Villager, world: RefCounted) -> int:
+	var last: Array = _last.get(_pair(a, b), [])
+	var is_today: bool = (
+		not last.is_empty() and last[DAY] == world.calendar.days_elapsed(world.tick)
+	)
+	return last[COUNT] if is_today else 0
+
+
+## Whether this one of theirs is worth a thought.
+func gets_a_thought(a: Villager, b: Villager, world: RefCounted) -> bool:
+	return today(a, b, world) <= MOST_THOUGHTS
+
+
+## Whether it's told in the history. Not the third time in a day.
+func is_told(a: Villager, b: Villager, world: RefCounted) -> bool:
+	return today(a, b, world) <= MOST_TOLD
+
+
+func _note(a: Villager, b: Villager, world: RefCounted) -> void:
+	var day: int = world.calendar.days_elapsed(world.tick)
+	for pair: String in _last.keys():
+		if day - _last[pair][DAY] > 1:
+			_last.erase(pair)
+	_last[_pair(a, b)] = [world.tick, day, today(a, b, world) + 1]
+
+
+func save_state() -> Dictionary:
+	return _last.duplicate(true)
+
+
+func load_state(saved: Dictionary) -> void:
+	_last.clear()
+	for pair: String in saved:
+		_last[pair] = saved[pair].map(func(number: float) -> int: return int(number))
+
+
 ## Two villagers start to talk. It counts right away.
 func start(a: Villager, b: Villager, world: RefCounted) -> void:
+	_note(a, b, world)
 	if not is_on:
 		return
 	mood = _mood_of(a, b, world)
