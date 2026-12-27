@@ -98,13 +98,19 @@ func _plant(villager: Villager, wood: Place, world: RefCounted) -> void:
 	var today: int = world.calendar.days_elapsed(world.tick)
 	_minutes.erase(villager.id)
 	_last_day[villager.id] = today
-	var line := "%s planted young trees in the %s. They'll be big next year"
 	if wood.wild.is_empty():
 		_at_first.get_or_add(wood.id, wood.resource["amount"])
 		_young.append({"place": wood.id, "day": today})
 	else:
 		WildPlanting.plant(villager.position, SEEDLINGS, world)
-		line = "%s planted young trees in the %s"
+	tell(villager, wood, world)
+
+
+## Once a season, for the news.
+func tell(villager: Villager, wood: Place, world: RefCounted) -> void:
+	var line := "%s planted young trees in the %s"
+	if wood.wild.is_empty():
+		line += ". They'll be big next year"
 	var season: int = world.calendar.seasons_elapsed(world.tick)
 	if season == _told_season:
 		return

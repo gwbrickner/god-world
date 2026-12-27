@@ -5,6 +5,7 @@ const Gathering := preload("res://gathering.gd")
 const Items := preload("res://items.gd")
 const Place := preload("res://place.gd")
 const Wilds := preload("res://wilds.gd")
+const WildPlanting := preload("res://wild_planting.gd")
 
 var _wilds: Wilds
 
@@ -115,6 +116,18 @@ func test_the_big_ones_first() -> void:
 		return _wilds.harvest.nearest("tree", from, _villager("tom"), _world)
 	assert_eq(nearest.call(Vector2(20, 0)), tall, "18 logs are worth 30 metres more")
 	assert_eq(nearest.call(Vector2(29, 0)), young, "but not when one stands beside the other")
+
+
+func test_whoever_fells_a_tree_plants_two_once_a_fifth_is_gone() -> void:
+	var trees := func() -> int: return _wilds.things.keys().filter(_wilds.is_tree).size()
+	var before: int = trees.call()
+	assert_false(WildPlanting.plant_again(Vector2(60, 0), _world), "the forest is whole")
+	_wilds.full = int(_wilds.full * 1.3)  # as if so much had been felled already
+	assert_true(WildPlanting.plant_again(Vector2(60, 0), _world))
+	assert_between(trees.call() - before, 1, 2, "as far as there's room")
+	for i in 400:
+		WildPlanting.plant_again(Vector2.from_angle(i) * (30.0 + i % 60), _world)
+	assert_lt(trees.call(), before * 1.6, "and not without end")
 
 
 func test_a_name_with_no_room_around_it_is_in_nobodys_way() -> void:

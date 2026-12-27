@@ -9,6 +9,7 @@ extends RefCounted
 const DepositWorks := preload("res://deposit_works.gd")
 const Place := preload("res://place.gd")
 const Villager := preload("res://villager.gd")
+const WildPlanting := preload("res://wild_planting.gd")
 
 const GATHER := "gather"
 
@@ -96,7 +97,10 @@ static func _harvest_a_minute(
 	if world.wilds.is_tree(villager.thing):
 		world.tools.wear(villager, speed / minutes, world)
 		if world.wilds.chop(villager.thing, speed):
+			var stood: Vector2 = world.wilds.spot_of(villager.thing)
 			villager.thing = world.wilds.fell(villager.thing, villager.id, world)
+			if WildPlanting.plant_again(stood, world):
+				world.planting.tell(villager, spot, world)
 		task.erase("work_until")
 		return
 	if world.tick >= task.get("work_until", world.tick + 1):

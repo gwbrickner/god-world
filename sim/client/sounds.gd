@@ -8,6 +8,7 @@ extends Node3D
 ## only wind and sea are left, and from high up it's those and the birds.
 
 const AllAround := preload("res://client/all_around.gd")
+const Beast := preload("res://client/beast.gd")
 const Person := preload("res://client/person.gd")
 const PlacedModel := preload("res://client/placed_model.gd")
 const SmallLife := preload("res://client/look/small_life.gd")
@@ -62,6 +63,13 @@ const BIRD_EVERY := Vector2(2.5, 9.0)
 const BIRD := "bird"
 const SELDOM := 5.0  # at night, so much longer in between
 const BIRD_NEAR := 32.0
+## An animal that isn't far says something every so many seconds, by what it is.
+const ANIMAL := "animal_"
+const ANIMAL_EVERY := Vector2(5.0, 17.0)
+const ANIMAL_NEAR := 30.0
+const ANIMAL_SOFTER := -5.0
+## At night only this one is awake.
+const WATCHES := "dog"
 const BIRD_UP := 4.0
 const BIRD_SOFTER := -8.0
 const ANSWERS := 0.55
@@ -86,6 +94,8 @@ const THUNDER_AWAY := Vector2(13.0, 24.0)
 
 ## Everything that's drawn for a place, by its id. Whatever is behind one of them is muffled.
 var shapes := {}
+## Dictionaries of the animals that are drawn, as Beast.
+var herds := []
 
 var _random := RandomNumberGenerator.new()
 var _files := SoundFiles.new(_random)
@@ -97,12 +107,14 @@ var _bird_in := BIRD_EVERY.x
 var _answer_in := INF
 var _sang := Vector2.ZERO  # where the last bird was
 var _wave_in := WAVE_EVERY.x
+var _animal_in := ANIMAL_EVERY.x
 var _thunder_in := THUNDER_EVERY.x
 var _model: ViewModel
 
 
-func _init(all_shapes := {}) -> void:
+func _init(all_shapes := {}, all_herds := []) -> void:
 	shapes = all_shapes
+	herds = all_herds
 	make_buses()
 	add_child(_around)
 	for i in VOICES:
@@ -198,6 +210,12 @@ func go(
 				func(at: Vector2) -> bool: return at.distance_to(from) > ANSWERS_FROM
 			)
 		)
+	_animal_in -= delta
+	if _animal_in <= 0.0:
+		_animal_in = _random.randf_range(ANIMAL_EVERY.x, ANIMAL_EVERY.y)
+		if time_of(model.hour()) == "night":
+			_animal_in *= SELDOM
+		_call_out(model, camera)
 	_wave_in -= delta
 	if _wave_in <= 0.0:
 		_wave_in = _random.randf_range(WAVE_EVERY.x, WAVE_EVERY.y)
@@ -319,6 +337,23 @@ func _sing(model: ViewModel, camera: Vector3, trees: Array) -> bool:
 	var stream := _files.pick_from(BIRD, kinds)
 	_play(stream, where, _way_of(NATURE, where, camera), BIRD_HEARS, BIRD_SOFTER)
 	return true
+
+
+## One of the animals close by, whichever kinds there are sounds for.
+func _call_out(model: ViewModel, camera: Vector3) -> void:
+	var is_night := time_of(model.hour()) == "night"
+	var near := []
+	for herd: Dictionary in herds:
+		for beast: Beast in herd.values():
+			var is_awake := not is_night or beast.kind == WATCHES
+			if is_awake and beast.visible and _files.has(ANIMAL + beast.kind):
+				if beast.feet().distance_to(camera) < ANIMAL_NEAR:
+					near.append(beast)
+	if near.is_empty():
+		return
+	var who: Beast = near[_random.randi() % near.size()]
+	var where := who.feet() + Vector3.UP * 0.4
+	_say(ANIMAL + who.kind, where, _way_of(NATURE, where, camera), HEARS, ANIMAL_SOFTER)
 
 
 static func time_of(hour: float) -> String:
