@@ -516,6 +516,19 @@ def test_what_every_command_begins_with_is_read_ahead():
         assert shared > 0.9 * len(heard[0])
 
 
+def test_a_command_has_the_longer_time():
+    """A cold first command takes a minute with the real model, which is where the brain would give up (#772)."""
+    waited = []
+
+    class Slow(FakeLLM):
+        async def ask(self, messages, schema, max_tokens=320, can_wait=False):
+            waited.append(can_wait)
+            return await super().ask(messages, schema, max_tokens, can_wait)
+
+    asyncio.run(Interpreter(Slow([answer(order())]), ORDERS, START_MINUTE).plan(command(), SEVEN))
+    assert waited == [True]
+
+
 def test_the_prompt_tells_apart_what_was_mixed_up():
     """Four typed commands went wrong with the real model (#772). CI can only see that the hints are there."""
     powers = [power | {"targets": PLACES} for power in content.load_powers()]
