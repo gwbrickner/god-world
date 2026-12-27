@@ -516,6 +516,19 @@ def test_what_every_command_begins_with_is_read_ahead():
         assert shared > 0.9 * len(heard[0])
 
 
+def test_a_command_has_the_longer_time():
+    """A cold first command takes a minute with the real model, which is where the brain would give up (#772)."""
+    waited = []
+
+    class Slow(FakeLLM):
+        async def ask(self, messages, schema, max_tokens=320, can_wait=False):
+            waited.append(can_wait)
+            return await super().ask(messages, schema, max_tokens, can_wait)
+
+    asyncio.run(Interpreter(Slow([answer(order())]), ORDERS, START_MINUTE).plan(command(), SEVEN))
+    assert waited == [True]
+
+
 def test_the_powers_are_those_the_sim_sends():
     ids = {power["id"]: power for power in content.load_powers()}
     assert ids["gift_wood"]["count"] == 40 and ids["dream"]["asks"] == ["text"] and ids["strike"]["dangerous"]
