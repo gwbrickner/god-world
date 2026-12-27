@@ -1,7 +1,7 @@
 {
   "id": "clear_sky",
   "label": "Clear the sky",
-  "line": "A day without rain or clouds.",
+  "line": "Stops the rain: a day without clouds.",
   "needs": "nothing",
   "dangerous": false,
   "does": "clear_sky"
