@@ -1,0 +1,10 @@
+{
+  "id": "seed_box",
+  "answers": "food",
+  "grows_from": [
+    "wood",
+    "field"
+  ],
+  "title": "a dry box for next year's seed",
+  "reason": "In the hungry weeks somebody always eats the seed, unless it has a lid and a keeper."
+}

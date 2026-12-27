@@ -49,7 +49,7 @@ class LLM(ABC):
         self, messages: list[dict], schema: dict, max_tokens: int = MAX_TOKENS, can_wait: bool = False
     ) -> Reply:
         """Answers chat messages with an object that matches the schema, of at most `max_tokens`. It gets more time when
-        it `can_wait`, because nobody is waiting for it.
+        it `can_wait`, because nobody is waiting for it, or would rather wait than have none.
 
         The model never sees the schema, which only limits what it can write, so
         the messages have to describe the answer too.

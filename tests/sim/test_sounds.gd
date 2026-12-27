@@ -2,6 +2,8 @@ extends GutTest
 ## What plays where and when (#529). Nobody here can hear it.
 
 const AllAround := preload("res://client/all_around.gd")
+const Animals := preload("res://client/look/animals.gd")
+const Beast := preload("res://client/beast.gd")
 const IslandView := preload("res://client/island_view.gd")
 const Person := preload("res://client/person.gd")
 const SoundFiles := preload("res://client/sound_files.gd")
@@ -58,7 +60,7 @@ func test_what_the_game_needs_is_there() -> void:
 		assert_true(_sounds._files.has(sound), sound)
 		for file: String in _sounds._files.groups[sound]:
 			assert_not_null(_sounds._files._stream(file), file)
-	for sound: String in ["axe", "hammer", "anvil", "sea_wave"]:
+	for sound: String in ["axe", "hammer", "anvil", "pick", "sea_wave"]:
 		assert_gt(_sounds._files.groups[sound].size(), SoundFiles.OTHERS, sound)
 	for time: Array in [["summer", "day"], ["winter", "day"]]:
 		var files := 0
@@ -213,3 +215,31 @@ func test_an_owl_calls_at_night_now_and_then() -> void:
 	var trees := func() -> Array: return [Vector2(8.0, 0.0)]
 	_sounds.go(0.05, _model, _view._daylight.look, Vector3(0.0, 3.0, 0.0), {}, trees)
 	assert_gte(_sounds._bird_in, Sounds.BIRD_EVERY.x * Sounds.SELDOM)
+
+
+func test_an_animal_close_by_says_something() -> void:
+	_snapshot("sit")
+	for kind: String in ["sheep", "chicken", "goose", "dog"]:
+		assert_true(_sounds._files.has(Sounds.ANIMAL + kind), kind)
+	var library := _view._library
+	var animals := Animals.new(library.model_set(), library.materials().palette)
+	var herd := {}
+	for kind: String in ["sheep", "dog"]:
+		var beast: Beast = add_child_autofree(Beast.new(animals, {"kind": kind}, kind))
+		beast.put(Vector2(4.0, 4.0), 0.0)
+		beast.go(0.02, _model.hills.height_at, _view._camera)
+		herd[kind] = beast
+	_sounds.herds = [herd]
+	_sounds._call_out(_model, Vector3(80.0, 2.0, 0.0))
+	assert_eq(_playing(Sounds.NATURE).size(), 0, "too far away")
+	herd["dog"].visible = false
+	_sounds._call_out(_model, Vector3(0.0, 2.0, 0.0))
+	assert_string_contains(_sounds._files.last_file, "sheep")
+	assert_eq(_playing(Sounds.NATURE).size(), 1)
+	_playing(Sounds.NATURE)[0].stop()
+	_snapshot("sit", {"time_text": "summer day 5, year 1, 23:30"})
+	_sounds._call_out(_model, Vector3(0.0, 2.0, 0.0))
+	assert_eq(_playing(Sounds.NATURE).size(), 0, "sheep sleep at night")
+	herd["dog"].visible = true
+	_sounds._call_out(_model, Vector3(0.0, 2.0, 0.0))
+	assert_string_contains(_sounds._files.last_file, "dog")

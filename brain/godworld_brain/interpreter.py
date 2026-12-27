@@ -54,7 +54,8 @@ class Interpreter:
         Costs one model call, which goes in the log.
         """
         messages = [{"role": "user", "content": self.build_prompt(command, tick)}]
-        reply = await self._llm.ask(messages, self.answer_schema(command))
+        # He'd rather wait than read that it failed: with nothing read ahead it takes a minute (#772).
+        reply = await self._llm.ask(messages, self.answer_schema(command), can_wait=True)
         read_back = None  # stays that way if there's a bug
         try:
             read_back, orders, powers = self._read(reply.answer, command, tick)
