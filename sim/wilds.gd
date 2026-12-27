@@ -67,6 +67,8 @@ var kinds: Array = []
 var version := 0
 ## Kind id -> how many there are when nobody harvests.
 var usual := {}
+## How many logs the trees had when the world was made.
+var full := 0
 ## Finds what people can take.
 var harvest := WildHarvest.new()
 ## The forest's middle.
@@ -122,6 +124,9 @@ func make(world: RefCounted) -> void:
 			if is_tree_kind(kind):
 				var days: int = kind["sizes"][mini(size + 1, kind["sizes"].size() - 1)]["after_days"]
 				things[number][DAY] -= int(Ageing.roll(kind["id"], "age %d" % i, world) * days)
+	full = 0
+	for number: int in things:
+		full += int(things[number][LEFT]) if is_tree(number) else 0
 	harvest.recount(world)
 
 
@@ -318,7 +323,8 @@ func save_state() -> Dictionary:
 		"forest": [forest.x, forest.y],
 		"usual": usual,
 		"things": rows,
-		"chopped": _chopped
+		"chopped": _chopped,
+		"full": full
 	}
 
 
@@ -334,6 +340,7 @@ func load_state(saved: Dictionary) -> void:
 	if saved.is_empty():
 		return
 	_next = int(saved["next"])
+	full = int(saved.get("full", 0))
 	forest = Vector2(saved["forest"][0], saved["forest"][1])
 	for id: String in saved["usual"]:
 		usual[id] = int(saved["usual"][id])

@@ -15,6 +15,7 @@ const JOBS := ["woodcutter", "gatherer"]
 ## How big each wood was before anyone planted there, by id.
 ## So many come up when somebody plants.
 const SEEDLINGS := 3
+const TREES := "tree"
 
 var _at_first: Dictionary[String, float] = {}
 
@@ -79,8 +80,10 @@ func _where(villager: Villager, world: RefCounted) -> Place:
 
 
 func _needs_trees(place: Place, world: RefCounted) -> bool:
-	if not place.wild.is_empty():
-		return WildPlanting.is_thin(place.wild, world)
+	if not place.wild.is_empty() and place.wild != TREES:
+		return false
+	if place.wild == TREES:
+		return WildPlanting.is_thin(world)
 	if place.resource.get("item") != WOOD or "amount" not in place.resource:
 		return false
 	var size: float = place.resource["amount"]

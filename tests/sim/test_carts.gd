@@ -176,5 +176,8 @@ func test_a_village_wants_one_when_they_carry_things_a_long_way() -> void:
 	assert_string_ends_with(need["line"], "is a long walk from the forest, and there's no cart")
 	assert_eq(need["near"].id, "food_store")
 	Construction.begin("cart_shelter", Vector2(25, 25), _world)
-	assert_eq(wants.call(), ["storehouse"], "one is enough, also while it goes up")
-	assert_string_ends_with(VillageNeeds.find(["storehouse"], _world)[0]["line"], "from the forest")
+	assert_eq(wants.call(), [], "one is enough, and nobody builds a store beside trees that go")
+	_stock("clay", 300)
+	assert_eq(wants.call(), ["storehouse"], "beside a clay pit that stays")
+	var store: Dictionary = VillageNeeds.find(["storehouse"], _world)[0]
+	assert_string_ends_with(store["line"], "is a long walk from the clay pit")

@@ -67,11 +67,11 @@ static func find(offered: Array, world: RefCounted) -> Array:
 		if becomes.get("harvest_factor", 1.0) > 1.0:
 			by_rank[MILLS].append(_need(id, _grain_goes_further(id, world), _main_store(world)))
 		if becomes.get("carry_factor", 1.0) > 1.0:
-			var far := _far_spot(world)
+			var far := _far_spot(world, true)
 			var beside := null if far == null else _nearest_store(far, world)
 			by_rank[CARTS].append(_need(id, _no_cart(id, far, world), beside))
 		if becomes.get("stores", false):
-			var spot := _far_spot(world)
+			var spot := _far_spot(world, false)
 			var is_first := _main_store(world) == null and Shelter.of(world) != null
 			var line := ALL_IN_THE_WRECK if is_first else _far_goods(spot, world)
 			if not is_first and _has_people_in_the_wreck(world):
@@ -130,10 +130,12 @@ static func _main_store(world: RefCounted) -> Place:
 
 ## Where they gather what the village has more than enough of, if everyone carries it a long
 ## way: the item it has most of for what it wants. Null if there's none.
-static func _far_spot(world: RefCounted) -> Place:
+static func _far_spot(world: RefCounted, with_wild: bool) -> Place:
 	var far: Place = null
 	var most := 1.0
 	for spot: Place in world.entities_of("place"):
+		if not spot.wild.is_empty() and not with_wild:
+			continue  # the next trees are somewhere else, so no store gets built beside them (#727)
 		if not spot.has_some() or spot.resource["item"] not in world.stores.wanted():
 			continue
 		var item: String = spot.resource["item"]
