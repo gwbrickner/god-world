@@ -13,6 +13,9 @@ const World := preload("res://world.gd")
 
 const HELLO := {"client_version": "test"}
 
+## What comes in between, and has tests of its own.
+const OTHERS := ["history", "news", "families", "techs", "happenings", "ground", "wilds"]
+
 var _server: ClientServer
 var _world: World
 var _speed: Speed
@@ -68,7 +71,7 @@ func _receive(client: WebSocketPeer) -> Dictionary:
 		if not _pump(client, func() -> bool: return client.get_available_packet_count() > 0):
 			return {}
 		var message: Dictionary = JSON.parse_string(client.get_packet().get_string_from_utf8())
-		if message["type"] not in ["history", "news", "families", "techs", "happenings", "ground"]:
+		if message["type"] not in OTHERS:
 			return message
 	return {}
 

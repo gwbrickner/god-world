@@ -168,7 +168,7 @@ func test_a_walk_counts_once_the_same_at_both_detail_levels() -> void:
 	var tom: Villager = _world.entities["tom"]
 	var before := _ground.trodden.duplicate()
 	var from := tom.position
-	assert_true(tom.walk_to("forest_1", _world))
+	assert_true(tom.walk_to("quarry_1", _world))
 	var after := _ground.trodden.duplicate()
 	assert_ne(after, before)
 	var on_the_way := 0
@@ -176,7 +176,7 @@ func test_a_walk_counts_once_the_same_at_both_detail_levels() -> void:
 	for cell in Ground.COUNT:
 		assert_has([0, a_walk], after[cell] - before[cell])
 		on_the_way += int(after[cell] > before[cell])
-	var far := from.distance_to(_world.entities["forest_1"].position)
+	var far := from.distance_to(_world.entities["quarry_1"].position)
 	assert_between(on_the_way, int(far / 3.0), int(far * 1.2) + 5)
 
 
