@@ -10,5 +10,6 @@
     "minutes_per_unit": 20,
     "amount": 400,
     "regrow_per_day": 2
-  }
+  },
+  "node": "stone"
 }

@@ -23,6 +23,7 @@ signal client_joined(client: Client)
 ## The same, for one that has been here before. The tick is what it says it saw last.
 signal client_returned(world: RefCounted, client: Client, last_seen_tick: int)
 
+const DepositWorks := preload("res://deposit_works.gd")
 const Calendar := preload("res://calendar.gd")
 const Messages := preload("res://client_messages.gd")
 const Minds := preload("res://minds.gd")
@@ -210,6 +211,8 @@ func _handle(client: Client, text: String, world: RefCounted) -> String:
 			problem = _on_letter_answer(message["body"], world)
 		"use_power":
 			problem = _on_use_power(client, message, world)
+		"build_here":
+			problem = _on_build_here(client, message, world)
 		"request_answer":
 			problem = _on_request_answer(client, message["body"], world)
 		_:
@@ -351,6 +354,21 @@ func _on_use_power(client: Client, message: Dictionary, world: RefCounted) -> St
 	var result: Dictionary = world.powers.use(body, world)
 	result.merge({"re": message["id"], "power": body["power"]})
 	send(client, "power_result", result)
+	return ""
+
+
+func _on_build_here(client: Client, message: Dictionary, world: RefCounted) -> String:
+	if not client.greeted:
+		return "say hello first"
+	var body: Dictionary = message["body"]
+	if (
+		not _has_exactly(body, ["building", "place"])
+		or not _is_id(body["building"])
+		or not _is_id(body["place"])
+	):
+		return "bad build_here"
+	var result := DepositWorks.build_here(body["building"], body["place"], world)
+	send(client, "build_result", result.merged({"re": message["id"]}))
 	return ""
 
 

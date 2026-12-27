@@ -6,6 +6,7 @@ extends RefCounted
 ## Everything happens on ticks, so it's the same at both detail levels. The task
 ## itself carries `work_until`, the tick they finish the unit they're working on.
 
+const DepositWorks := preload("res://deposit_works.gd")
 const Place := preload("res://place.gd")
 const Villager := preload("res://villager.gd")
 
@@ -78,6 +79,7 @@ static func work_a_minute(
 			world.tools.wear(villager, 1.0, world)
 	if "work_until" not in task:
 		var speed: float = pace * world.tools.speed_of(villager)
+		speed *= DepositWorks.factor(spot, world)
 		task["work_until"] = world.tick + ceili(spot.resource["minutes_per_unit"] / speed)
 
 

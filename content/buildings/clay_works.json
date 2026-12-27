@@ -1,0 +1,32 @@
+{
+  "id": "clay_works",
+  "label": "clay works",
+  "era": "medieval",
+  "requires_tech": [
+    "pottery"
+  ],
+  "cost": {
+    "wood": 50,
+    "stone": 20
+  },
+  "build_hours": 30,
+  "workers": 2,
+  "footprint": {
+    "w": 6,
+    "d": 6
+  },
+  "stages": [
+    "mill",
+    "shed"
+  ],
+  "place": {
+    "provides": [],
+    "gather_factor": 3
+  },
+  "model": "res://models/medieval/clay_works.glb",
+  "words": [
+    "clay works",
+    "clay mill"
+  ],
+  "on_node": "clay"
+}
