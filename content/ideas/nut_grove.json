@@ -1,0 +1,9 @@
+{
+  "id": "nut_grove",
+  "answers": "food",
+  "grows_from": [
+    "nut_trees"
+  ],
+  "title": "a row of nut trees by the homes",
+  "reason": "The nuts are half a day away, and our children could shake them from their own trees."
+}

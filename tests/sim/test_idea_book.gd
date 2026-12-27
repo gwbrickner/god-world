@@ -17,7 +17,9 @@ func _titles(kind: String, there := EVERYTHING) -> Array:
 func test_they_answer_the_problem_and_grow_out_of_what_is_there() -> void:
 	assert_has(_titles("spoiling"), "a cellar dug under the food store")
 	assert_eq(_titles("spoiling", ["well"]), [], "nothing to dig it under")
-	assert_eq(_titles("houses"), [], "the book has none for that yet")
+	assert_eq(_titles("houses").size(), 3)
+	assert_eq(_titles("houses", ["well"]), [], "nothing to build it on or with")
+	assert_eq(_titles("food", ["well"]), ["a small garden for roots and cabbage"])
 	assert_eq(_titles("children"), ["a swing on the big tree"])
 	for wish: String in IdeaBook.NICE:
 		assert_lt(IdeaBook.NICE[wish].length(), 160, "one line for the scholar")

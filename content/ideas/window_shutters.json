@@ -1,0 +1,10 @@
+{
+  "id": "window_shutters",
+  "answers": "homes",
+  "grows_from": [
+    "house",
+    "wood"
+  ],
+  "title": "shutters for the windows",
+  "reason": "The wind blows out the lamp each time somebody has something important to say."
+}
