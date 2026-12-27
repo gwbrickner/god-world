@@ -173,6 +173,10 @@
     "clay_works": {
       "files": [
         "clay_works"
+      ],
+      "stages": [
+        "mill",
+        "shed"
       ]
     },
     "clothesline": {
@@ -466,6 +470,11 @@
     "mine": {
       "files": [
         "mine"
+      ],
+      "stages": [
+        "tunnel",
+        "timbers",
+        "track"
       ]
     },
     "monument": {
@@ -584,6 +593,11 @@
     "quarry_crane": {
       "files": [
         "quarry_crane"
+      ],
+      "stages": [
+        "frame",
+        "wheel",
+        "jib"
       ]
     },
     "reed_bed": {
