@@ -1,0 +1,10 @@
+{
+  "id": "mushroom_log",
+  "answers": "food",
+  "grows_from": [
+    "wood",
+    "mushroom_glade"
+  ],
+  "title": "wet logs where mushrooms grow",
+  "reason": "Mushrooms love old wood, so let us give them some where we can reach it."
+}

@@ -1,0 +1,10 @@
+{
+  "id": "warm_bench",
+  "answers": "homes",
+  "grows_from": [
+    "house",
+    "clay"
+  ],
+  "title": "a clay bench around the hearth",
+  "reason": "The clay stays warm long after the fire is out, so the last ones up would have a warm seat."
+}

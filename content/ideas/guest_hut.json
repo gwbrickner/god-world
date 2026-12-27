@@ -1,0 +1,9 @@
+{
+  "id": "guest_hut",
+  "answers": "homes",
+  "grows_from": [
+    "house"
+  ],
+  "title": "a hut for whoever arrives by boat",
+  "reason": "Una and Leofric slept beside the baskets when they came. The next ones should find a bed."
+}

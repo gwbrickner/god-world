@@ -6,9 +6,15 @@ const Ageing := preload("res://ageing.gd")
 const Ground := preload("res://ground.gd")
 const Wilds := preload("res://wilds.gd")
 
-## People plant when less than this share of the wood is left, up to so many times the trees.
+## People plant in their free time when less than this share of the wood is left, and never beyond
+## so many times the trees there were.
 const THIN := 0.5
 const MOST := 1.5
+## Whoever fells a tree plants two in its place from this share on. A tree takes six years, so it
+## has to begin long before the wood is thin.
+const REPLANT := 0.8
+const FOR_EACH := 2
+const WINTER := 4
 ## The god's own wood reaches so far, and this many trees are tried for it.
 const WOOD_REACHES := 14.0
 const FOREST_REACHES := 30.0
@@ -25,13 +31,21 @@ const GIFT_ROOM := 2.5
 ## Whether so much was felled that people plant: when less than half of the wood stands that there
 ## was at first. Seedlings come up by themselves, too, so counting trees would say nothing. They
 ## plant until there are half as many trees again as there used to be.
-static func is_thin(world: RefCounted) -> bool:
+static func is_thin(world: RefCounted, share := THIN) -> bool:
 	var wilds: Wilds = world.wilds
 	var trees := wilds.things.keys().filter(wilds.is_tree)
 	var usual := 0
 	for kind: Dictionary in wilds.kinds.filter(Wilds.is_tree_kind):
 		usual += wilds.usual.get(kind["id"], 0)
-	return wilds.harvest.share_left(world) < THIN and trees.size() < usual * MOST
+	return wilds.harvest.share_left(world) < share and trees.size() < usual * MOST
+
+
+## Somebody just felled a tree there. Returns whether they planted.
+static func plant_again(at: Vector2, world: RefCounted) -> bool:
+	if world.calendar.season(world.tick) == WINTER or not is_thin(world, REPLANT):
+		return false
+	plant(at, FOR_EACH, world)
+	return true
 
 
 ## Seedlings around a spot, as far as there's room.

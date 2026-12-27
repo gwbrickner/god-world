@@ -27,6 +27,7 @@
 | `axe_ring`, `hammer_ring` and so on | what rings after the blow. One plays with every blow of that name, so 8 blows and 8 rings are 64 |
 | `bird_<kind>` | a bird in a tree, by day. With `_spring`, `_summer`, `_autumn`, `_winter` or `_dawn`, `_day`, `_evening`, `_night` in the name only then: `bird_robin_spring_dawn_1`, `bird_owl_night_1` |
 | `hail`, `tool_breaks`, `gust` | his anger: hail on a field, a tool that breaks, a roof that's torn open. Each once, for about as long as one sees it |
+| `animal_sheep`, `animal_chicken`, `animal_goose`, `animal_dog`, `animal_cat` | one of them close by, now and then. At night only the dog |
 | `sea_wave` | one wave on the beach |
 | `thunder_far`, `thunder_near` | in a storm. His own lightning is `thunder_far` |
 | `wind_low`, `wind_gust`, `wind_leaves` | layers: always, when it blows, and beside a tree |
@@ -34,7 +35,7 @@
 | `rain_grass`, `rain_roof`, `rain_water` | layers: by what's around the camera |
 | `night_crickets` | layer: dry summer nights |
 
-**What has no file is quiet.** For now that's `pick`, `spade`, `sickle`, `plop`, `thunder_near`, `wind_leaves`, `night_crickets`, `hail`, `tool_breaks`, `gust` and all the rings.
+**What has no file is quiet.** For now that's `spade`, `sickle`, `animal_cat`, `thunder_near`, `wind_leaves`, `night_crickets`, `hail`, `tool_breaks`, `gust` and all the rings.
 
 ## Recordings
 
@@ -48,6 +49,14 @@
 | `bird_chaffinch` 4 to 8 | [Chaffinch singing in Norfolk](https://commons.wikimedia.org/wiki/File:Fringilla_coelebs_singing_in_Norfolk,_England.ogg) | Adam Clark | CC0 |
 | `bird_great_tit` | [Parus major](https://commons.wikimedia.org/wiki/File:Parus_major.ogg) | Oona Räisänen (Mysid) | public domain |
 | `bird_wren` | [Troglodytes troglodytes](https://commons.wikimedia.org/wiki/File:Troglodytes_troglodytes.ogg) | Sogning Norway | public domain |
+| `bird_willow_warbler` | [Willow warbler and distant cranes, Vogelsang](https://archive.org/details/aporee_27850_32096) | Peter Cusack | public domain |
+| `bird_song_thrush` | [Song thrush and woodpecker drumming, Vogelsang](https://archive.org/details/aporee_27852_32098) | Peter Cusack | public domain |
+| `pick` | [Richard digging, Kilsheelan](https://archive.org/details/aporee_23154_26915), a spade on stony ground | Claire Halpin and Maree Hensey, Sounding Lines | public domain |
+| `plop` | [Throwing some stones in the river, Sollefteå](https://archive.org/details/aporee_14136_16465) | Björn Eriksson | public domain |
+| `animal_sheep` | [Soay sheep, Eifelzoo](https://archive.org/details/aporee_28756_33123) | Matthes | public domain |
+| `animal_chicken` | [Hens, Lavacquerie](https://archive.org/details/aporee_30055_34566) | poulet.valery (archive.org shortens the name) | public domain |
+| `animal_goose` | [Gänse, Langel](https://archive.org/details/aporee_21938_25488) | Matthes | public domain |
+| `animal_dog` | [The Designer's Choice UCS Collection, Animals](https://archive.org/details/Designers-Choice-Collection-Animals) | Nicholas A. Judy | CC0 |
 | `bird_nightingale_spring_night` | [Midnight nightingale, Berlin](https://archive.org/details/aporee_13424_15672) | Peter Cusack | public domain |
 | `bird_owl_night` | [Tawny owl singing, Colombier](https://archive.org/details/aporee_43984_50047) | jeff42 | public domain |
 
