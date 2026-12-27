@@ -59,6 +59,18 @@ func nearest(wild: String, from: Vector2, villager: RefCounted, world: RefCounte
 	return best
 
 
+## The nearest of a name, also with nothing to take, or -1.
+func nearest_bare(wild: String, from: Vector2, world: RefCounted) -> int:
+	var best := -1
+	var shortest := INF
+	for number: int in world.wilds.things:
+		var far: float = world.wilds.spot_of(number).distance_to(from)
+		if far < shortest and _stands_for(world.wilds.kind_of(number), wild):
+			shortest = far
+			best = number
+	return best
+
+
 func nearest_spot(wild: String, from: Vector2, or_else: Vector2, world: RefCounted) -> Vector2:
 	var number := nearest(wild, from, null, world)
 	return or_else if number < 0 else world.wilds.spot_of(number)

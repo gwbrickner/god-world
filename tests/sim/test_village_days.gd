@@ -32,7 +32,8 @@ func _states(world: World) -> Dictionary:
 
 func _is_on_open_ground(villager: Villager, world: World) -> bool:
 	for place: Place in world.entities_of("place"):
-		if villager.position.distance_to(place.position) < place.radius:
+		var is_solid := place.wild.is_empty()  # and not only a name (#727)
+		if is_solid and villager.position.distance_to(place.position) < place.radius:
 			return false
 	return villager.position.length() <= world.island_radius
 

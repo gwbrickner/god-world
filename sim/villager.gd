@@ -342,7 +342,8 @@ func walk_to(place_id: String, world: RefCounted) -> bool:
 	var there := world.entities.get(place_id) as Entity
 	var is_wild: bool = there != null and there.kind == "place" and not there.wild.is_empty()
 	if place_id == (destination if is_walking() else place):
-		if not is_wild or world.wilds.harvest.is_good(thing, there.wild, world):
+		var is_bare: bool = is_wild and not there.has_some() and thing in world.wilds.things
+		if not is_wild or is_bare or world.wilds.harvest.is_good(thing, there.wild, world):
 			return true
 	if is_wild:
 		return _walk_to_a_thing(there, world)
@@ -353,6 +354,8 @@ func walk_to(place_id: String, world: RefCounted) -> bool:
 func _walk_to_a_thing(named: Entity, world: RefCounted) -> bool:
 	settle(world)
 	var number: int = world.wilds.harvest.nearest(named.wild, position, self, world)
+	if number < 0:  # a stroll can lead to a bare bush, too
+		number = world.wilds.harvest.nearest_bare(named.wild, position, world)
 	if number < 0:
 		return false
 	var spot: Vector2 = world.free_spot_beside(world.wilds.spot_of(number), AT_A_THING, self)
