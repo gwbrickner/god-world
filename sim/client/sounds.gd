@@ -60,6 +60,7 @@ const HIDES_FROM := 1.6
 ## Somebody says something in a tree every so many seconds, and often another one answers.
 const BIRD_EVERY := Vector2(2.5, 9.0)
 const BIRD := "bird"
+const SELDOM := 5.0  # at night, so much longer in between
 const BIRD_NEAR := 32.0
 const BIRD_UP := 4.0
 const BIRD_SOFTER := -8.0
@@ -183,6 +184,8 @@ func go(
 	_answer_in -= delta
 	if _bird_in <= 0.0:
 		_bird_in = _random.randf_range(BIRD_EVERY.x, BIRD_EVERY.y)
+		if time_of(model.hour()) == "night":
+			_bird_in *= SELDOM
 		if _sing(model, camera, trees.call()) and _random.randf() < ANSWERS:
 			_answer_in = _random.randf_range(ANSWERS_IN.x, ANSWERS_IN.y)
 	elif _answer_in <= 0.0:
@@ -313,8 +316,8 @@ func _sing(model: ViewModel, camera: Vector3, trees: Array) -> bool:
 		return false
 	_sang = near[_random.randi() % near.size()]
 	var where := model.on_ground(_sang) + Vector3.UP * BIRD_UP
-	var kind: String = kinds[_random.randi() % kinds.size()]
-	_say(kind, where, _way_of(NATURE, where, camera), BIRD_HEARS, BIRD_SOFTER)
+	var stream := _files.pick_from(BIRD, kinds)
+	_play(stream, where, _way_of(NATURE, where, camera), BIRD_HEARS, BIRD_SOFTER)
 	return true
 
 
@@ -340,12 +343,16 @@ func _roll_in(model: ViewModel, camera: Vector3) -> void:
 func _say(
 	sound: String, where: Vector3, bus: String, hears: float, louder := 0.0, faster := 1.0
 ) -> void:
+	if _voices.any(func(voice: AudioStreamPlayer3D) -> bool: return not voice.playing):
+		_play(_files.pick(sound), where, bus, hears, louder, faster)
+
+
+func _play(
+	stream: AudioStream, where: Vector3, bus: String, hears: float, louder := 0.0, faster := 1.0
+) -> void:
 	for voice in _voices:
-		if voice.playing:
+		if voice.playing or stream == null:
 			continue
-		var stream := _files.pick(sound)
-		if stream == null:
-			return
 		var far := clampf(where.distance_to(_listener()) / hears, 0.0, 1.0)
 		voice.stream = stream
 		voice.bus = bus

@@ -58,15 +58,22 @@ static func _fits(group: String, words: Array[String], now: String) -> bool:
 ## One that hasn't been heard for the longest time, by chance. Null if there's none, or while the
 ## project was never imported, and then it's quiet.
 func pick(sound: String) -> AudioStream:
-	if not has(sound):
+	return pick_from(sound, [sound] as Array[String])
+
+
+## The same from several kinds of something, like all birds that sing now, as if they were one.
+func pick_from(sound: String, kinds_of_it: Array[String]) -> AudioStream:
+	var files := []
+	for kind in kinds_of_it:
+		files.append_array(groups.get(kind, []))
+	if files.is_empty():
 		return null
-	var files := groups[sound]
 	var recent: Array = _recent.get_or_add(sound, [])
+	while recent.size() > mini(OTHERS, files.size() - 1):
+		recent.pop_front()  # there were more before
 	var free := files.filter(func(file: String) -> bool: return file not in recent)
 	last_file = free[_random.randi() % free.size()]
 	recent.append(last_file)
-	if recent.size() > mini(OTHERS, files.size() - 1):
-		recent.pop_front()
 	return _stream(last_file)
 
 
