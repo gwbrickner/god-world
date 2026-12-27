@@ -117,6 +117,18 @@ func test_the_big_ones_first() -> void:
 	assert_eq(nearest.call(Vector2(29, 0)), young, "but not when one stands beside the other")
 
 
+func test_a_name_with_no_room_around_it_is_in_nobodys_way() -> void:
+	var tom := _villager("tom")
+	var house: Place = _world.entities["reed_house"]
+	for place: Place in _world.entities_of("place"):
+		if not place.wild.is_empty():
+			place.position = house.position  # as if a building had closed in around it
+			assert_eq(_world.spots_at(place.id).size(), 0)
+	tom.position = house.position
+	tom.make_way(_world)
+	assert_true(_world.can_stand_on(tom.position), "out from under the house")
+
+
 func test_two_at_a_tree_and_the_third_takes_another() -> void:
 	var all: Array = _world.entities_of("villager").slice(0, 3)
 	for villager: Villager in all:
