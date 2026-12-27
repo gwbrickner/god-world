@@ -190,6 +190,11 @@ func is_tree(number: int) -> bool:
 	return is_tree_kind(kind_of(number))
 
 
+## How many times as much a tree gives when it's tall: 1 for a tall one, 4.5 for a young one.
+func worth_of_tall(number: int) -> float:
+	return float(kind_of(number)["sizes"][-1]["units"]) / maxi(things[number][LEFT], 1)
+
+
 ## A minute at a tree. Returns whether it falls now.
 func chop(number: int, minutes: float) -> bool:
 	var so_far: float = _chopped.get(number, 0.0) + minutes

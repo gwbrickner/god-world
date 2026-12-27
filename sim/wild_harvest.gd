@@ -51,8 +51,9 @@ func nearest(wild: String, from: Vector2, villager: RefCounted, world: RefCounte
 		if busy.get(number, 0) >= (AT_A_TREE if is_wood else 1):
 			continue
 		var far: float = wilds.spot_of(number).distance_to(from)
-		if is_wood and not wilds.is_tree(number):
-			far *= LOGS_FIRST
+		if is_wood:
+			# A tall tree is worth a longer way than a young one that would still grow.
+			far *= wilds.worth_of_tall(number) if wilds.is_tree(number) else LOGS_FIRST
 		if far < shortest:
 			shortest = far
 			best = number
