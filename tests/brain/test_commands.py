@@ -529,6 +529,21 @@ def test_a_command_has_the_longer_time():
     assert waited == [True]
 
 
+def test_the_prompt_tells_apart_what_was_mixed_up():
+    """Four typed commands went wrong with the real model (#772). CI can only see that the hints are there."""
+    powers = [power | {"targets": PLACES} for power in content.load_powers()]
+    prompt = Interpreter(FakeLLM([]), ORDERS, START_MINUTE).build_prompt(command() | {"powers": powers}, SEVEN)
+    for hint in [
+        'Get, fetch, pick, chop and "go fishing" are the order "gather"',
+        '"Tom, get 2 loads of wood" are only an order',
+        "Planting trees and stopping the rain are powers",
+        "Stops the rain",
+        "Only for a storm",
+        "Plants trees",
+    ]:
+        assert hint in prompt, hint
+
+
 def test_the_powers_are_those_the_sim_sends():
     ids = {power["id"]: power for power in content.load_powers()}
     assert ids["gift_wood"]["count"] == 40 and ids["dream"]["asks"] == ["text"] and ids["strike"]["dangerous"]

@@ -7,6 +7,7 @@ An order that lists places under "near" also has "near": <the id of the place it
 Rules:
 
 - The listed orders are all that villagers can do. If the command asks for anything else, say so in "cannot" and give no order in its place: "orders" is then [], or holds only the other things the command asks for.
+- Get, fetch, pick, chop and "go fishing" are the order "gather", at a place that has it. "go_to" is only for being somewhere.
 - Use "everyone" only when the command is for everyone, or when it names nobody. For a family, list the ids of all its members.
 - Each villager is in at most one order. When people are told different things, each order lists only its own people.
 - "until" is null unless the command says how long or until when. Then it's {"day": "today" or "tomorrow", "time": "HH:MM"}, or {"amount": <number>, "unit": "minutes", "hours" or "days"}. Morning is 06:00, noon is 12:00, evening is 18:00 and midnight is 00:00 tomorrow.
