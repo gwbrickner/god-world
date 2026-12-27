@@ -338,6 +338,8 @@ func _warms_up(villager: Villager, world: RefCounted) -> bool:
 ## By the lamp at night, while there's a storm, or to get warm.
 func _stay_in(villager: Villager, world: RefCounted) -> void:
 	villager.task = {}
+	if villager.activity == TALK and villager.place == villager.house:
+		return  # they're in already, and talk to the end (#770)
 	if villager.activity != IDLE:
 		villager.settle(world)
 		villager.leave_talk(world)
@@ -743,6 +745,8 @@ func _find_partner(
 			continue
 		var distance := villager.position.distance_to(other.position)
 		if distance > reach or not _wants_company(other, world):
+			continue
+		if world.talks.is_too_soon(villager, other, world):
 			continue
 		var is_sweetheart: bool = world.courting.sweetheart_of(villager, world) == other
 		if world.feuds.are_feuding(villager, other) and not is_sweetheart:

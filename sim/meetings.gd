@@ -49,6 +49,8 @@ func _on_talk_started(world: World, a: Villager, b: Villager) -> void:
 
 
 func _ask(world: World, a: Villager, b: Villager) -> void:
+	if not world.talks.gets_a_thought(a, b, world):
+		return
 	if not _curiosity.is_worth_a_thought(a, world.tick):
 		return
 	var detail := "talking with %s" % b.name
