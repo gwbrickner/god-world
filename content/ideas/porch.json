@@ -1,0 +1,10 @@
+{
+  "id": "porch",
+  "answers": "homes",
+  "grows_from": [
+    "house",
+    "wood"
+  ],
+  "title": "a small roof over the door",
+  "reason": "We carry the rain in on our backs, and the old ones could sit there and still see everybody."
+}

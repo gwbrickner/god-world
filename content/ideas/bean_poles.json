@@ -1,0 +1,10 @@
+{
+  "id": "bean_poles",
+  "answers": "food",
+  "grows_from": [
+    "wood",
+    "field"
+  ],
+  "title": "poles for beans to climb on",
+  "reason": "Beans that lie on the ground rot, and there's room above every field that nobody uses."
+}

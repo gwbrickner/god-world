@@ -1,0 +1,10 @@
+{
+  "id": "bee_hive",
+  "answers": "food",
+  "grows_from": [
+    "fibre",
+    "nut_trees"
+  ],
+  "title": "a straw hive for wild bees",
+  "reason": "The bees live in a hollow tree, and if they lived by us we'd have honey for the winter."
+}
