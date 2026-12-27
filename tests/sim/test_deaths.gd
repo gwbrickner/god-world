@@ -103,7 +103,8 @@ func test_eating_in_time_ends_it() -> void:
 
 func test_a_famine_ends_when_food_grows_back() -> void:
 	var spots := _world.entities_of("place").filter(
-		func(place: Place) -> bool: return place.resource.get("item") == "food"
+		func(place: Place) -> bool:
+			return place.resource.get("item") == "food" and place.wild.is_empty()
 	)
 	_no_food(false)
 	for villager: Villager in _world.entities_of("villager"):
@@ -365,11 +366,21 @@ func _no_food(for_good := true) -> void:
 			place.stock.erase("food")
 		if place.resource.get("item") != "food":
 			continue
+		if not place.wild.is_empty():
+			_nothing_grows(place)
 		if for_good:
 			place.resource = {}
 		else:
 			place.resource["regrow_per_day"] = 0.0
 			place.left = 0.0
+
+
+## No bush of it is left, and none comes up again.
+func _nothing_grows(named: Place) -> void:
+	for number: int in _world.wilds.things.keys():
+		if _world.wilds.kind_of(number)["id"] == named.wild:
+			_world.wilds.remove(number, "cleared")
+	_world.wilds.usual.erase(named.wild)
 
 
 ## Time passes and nobody finds anything to eat.

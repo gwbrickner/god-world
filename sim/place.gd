@@ -199,7 +199,11 @@ static func nearest(places: Array, villager: Entity, world: RefCounted) -> Entit
 
 ## Once a game day, at midnight, some of it grows back: less when it's nearly empty.
 func step(world: RefCounted) -> void:
-	if "regrow_per_day" in resource and world.calendar.minute_of_day(world.tick) == 0:
+	if (
+		wild.is_empty()
+		and "regrow_per_day" in resource
+		and world.calendar.minute_of_day(world.tick) == 0
+	):
 		var grown: float = resource["regrow_per_day"] * world.overuse.regrowth(self)
 		_set_left(minf(left + grown, resource["amount"]))
 
