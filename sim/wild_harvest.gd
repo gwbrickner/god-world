@@ -77,6 +77,17 @@ func nearest_spot(wild: String, from: Vector2, or_else: Vector2, world: RefCount
 	return or_else if number < 0 else world.wilds.spot_of(number)
 
 
+## How much of the wood stands that the forest had at first, about 1 when nobody fells any.
+func share_left(world: RefCounted) -> float:
+	if world.wilds.full <= 0:
+		return 1.0
+	var logs := 0
+	for number: int in world.wilds.things:
+		if world.wilds.is_tree(number):
+			logs += world.wilds.things[number][LEFT]
+	return logs / float(world.wilds.full)
+
+
 ## How much the places have that are only names, and where the nearest of it is.
 func recount(world: RefCounted) -> void:
 	if not world.wilds.is_made():
