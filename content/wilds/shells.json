@@ -1,0 +1,22 @@
+{
+  "id": "shells",
+  "label": "bed of shells",
+  "plural": "beds of shells",
+  "item": "food",
+  "food_source": "fish",
+  "job": "fisher",
+  "minutes_per_unit": 25,
+  "sizes": [
+    {
+      "id": "bed",
+      "units": 4
+    }
+  ],
+  "grows": {
+    "near": [
+      "shore"
+    ]
+  },
+  "per_hectare": 20,
+  "again_days": 4
+}

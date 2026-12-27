@@ -133,6 +133,7 @@ static func add_new_places(world: World, content_dir := Content.default_dir()) -
 		if "food_source" in data.get("resource", {}) and Gathering.is_spot(world.entities[id]):
 			world.entities[id].resource["food_source"] = data["resource"]["food_source"]  # and #317
 	OldForests.become_trees(world)
+	OldForests.fish_elsewhere(world)
 	world.wilds.harvest.recount(world)
 	if added.is_empty():
 		world.stores.add_starting_stock(world)

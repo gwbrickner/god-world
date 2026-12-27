@@ -1,0 +1,23 @@
+{
+  "id": "fish",
+  "label": "shoal of fish",
+  "plural": "shoals of fish",
+  "item": "food",
+  "food_source": "fish",
+  "job": "fisher",
+  "minutes_per_unit": 30,
+  "sizes": [
+    {
+      "id": "shoal",
+      "units": 10
+    }
+  ],
+  "grows": {
+    "near": [
+      "sea"
+    ]
+  },
+  "per_hectare": 50,
+  "again_days": 2,
+  "gone_after_days": 3
+}

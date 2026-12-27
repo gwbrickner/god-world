@@ -10,6 +10,7 @@ const WildPlanting := preload("res://wild_planting.gd")
 
 const FOREST := "forest_1"
 const LIKE := "forest_"
+const FISHED := {"fishing_spot": "shoals", "shell_beach": "shell_sands"}
 
 
 static func become_trees(world: RefCounted) -> void:
@@ -24,6 +25,21 @@ static func become_trees(world: RefCounted) -> void:
 		world.planting.move_to(place.id, FOREST)
 		Clearing.remove(place, world)
 		WildPlanting.plant_wood(place.position, int(place.left), world)
+
+
+## The fishing spot and the shell beach had fish of their own before there were shoals.
+static func fish_elsewhere(world: RefCounted) -> void:
+	for id: String in FISHED:
+		var place := world.entities.get(id) as Place
+		if place == null or place.resource.is_empty() or FISHED[id] not in world.entities:
+			continue
+		place.resource = {}
+		for villager: Villager in world.entities_of("villager"):
+			for about: Dictionary in (
+				[villager.order, villager.task] + villager.goals + villager.habits
+			):
+				if about.get("target", "") == id and about.get("id", "") == "gather":
+					about["target"] = FISHED[id]
 
 
 static func _mean_the_forest(villager: Villager, id: String) -> void:

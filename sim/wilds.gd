@@ -37,6 +37,9 @@ const NEAR_TREE := 5.0
 const OPEN := 4.0
 const NEAR_WATER := 4.0
 const SHORE := 9.0
+## A shoal swims so far from the beach, where the water is deep enough, in a belt this wide.
+const AT_SEA := 5.0
+const SEA_WIDE := 2.5
 const HILLS := 230
 ## A seedling comes up this far from a grown one.
 const SEED_FLIES := 9.0
@@ -409,6 +412,8 @@ func _is_its_time(kind: Dictionary, world: RefCounted) -> bool:
 
 ## How much ground there is where it can grow, by a look at some of the cells.
 func _hectares_for(kind: Dictionary, world: RefCounted) -> float:
+	if _is_at_sea(kind):
+		return TAU * (world.island_radius + AT_SEA) * SEA_WIDE / 10000.0
 	var fitting := 0
 	for cell in range(0, Ground.COUNT, LOOKS_AT):
 		if _grows_at(kind, Ground.spot_of(cell), world):
@@ -433,6 +438,11 @@ func _spot_for(
 		if not parents.is_empty():
 			var which := Ageing.roll(kind["id"], "%s parent %d" % [luck, i], world)
 			spot = spot_of(parents[int(which * parents.size())]) + spot * SEED_FLIES
+		elif _is_at_sea(kind):
+			spot = Vector2.from_angle(turn) * (world.island_radius + AT_SEA + far * SEA_WIDE)
+			if within(spot, SHORE).is_empty():
+				return spot
+			continue
 		elif kind["grows"]["near"] == ["forest"]:
 			spot = forest + spot * _rules["forest"]["radius"]
 		else:
@@ -440,6 +450,10 @@ func _spot_for(
 		if _grows_at(kind, spot, world) and has_room(kind, spot, world):
 			return spot
 	return Vector2.INF
+
+
+static func _is_at_sea(kind: Dictionary) -> bool:
+	return kind["grows"]["near"] == ["sea"]
 
 
 func _grows_at(kind: Dictionary, spot: Vector2, world: RefCounted) -> bool:

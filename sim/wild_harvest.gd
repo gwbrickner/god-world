@@ -11,6 +11,9 @@ const LEFT := 4
 ## So many people chop at one tree or load up from one pile, and a pile is worth half the way more.
 const AT_A_TREE := 2
 const LOGS_FIRST := 0.5
+const FISH := "fish"
+## Whoever fishes a shoal stands on the beach, so far from the water.
+const DRY := 1.5
 
 
 ## What a name like "the forest" stands for: a group or a kind, and what trees leave when they fall.
@@ -18,6 +21,12 @@ static func _stands_for(kind: Dictionary, wild: String) -> bool:
 	if wild == kind["id"] or wild == kind.get("group", ""):
 		return true
 	return wild == TREE and kind["id"] == LOGS
+
+
+## Where it is for people: the thing's own spot, or for a shoal the beach in front of it.
+func spot_for(number: int, world: RefCounted) -> Vector2:
+	var spot: Vector2 = world.wilds.spot_of(number)
+	return spot.limit_length(world.island_radius - DRY)
 
 
 ## Whether there's something to take for whoever is at it.
@@ -48,9 +57,9 @@ func nearest(wild: String, from: Vector2, villager: RefCounted, world: RefCounte
 		if not is_good(number, wild, world):
 			continue
 		var is_wood: bool = wild == TREE
-		if busy.get(number, 0) >= (AT_A_TREE if is_wood else 1):
+		if busy.get(number, 0) >= (AT_A_TREE if is_wood or wild == FISH else 1):
 			continue
-		var far: float = wilds.spot_of(number).distance_to(from)
+		var far: float = spot_for(number, world).distance_to(from)
 		if is_wood:
 			# A tall tree is worth a longer way than a young one that would still grow.
 			far *= wilds.worth_of_tall(number) if wilds.is_tree(number) else LOGS_FIRST
@@ -65,7 +74,7 @@ func nearest_bare(wild: String, from: Vector2, world: RefCounted) -> int:
 	var best := -1
 	var shortest := INF
 	for number: int in world.wilds.things:
-		var far: float = world.wilds.spot_of(number).distance_to(from)
+		var far: float = spot_for(number, world).distance_to(from)
 		if far < shortest and _stands_for(world.wilds.kind_of(number), wild):
 			shortest = far
 			best = number
@@ -74,7 +83,7 @@ func nearest_bare(wild: String, from: Vector2, world: RefCounted) -> int:
 
 func nearest_spot(wild: String, from: Vector2, or_else: Vector2, world: RefCounted) -> Vector2:
 	var number := nearest(wild, from, null, world)
-	return or_else if number < 0 else world.wilds.spot_of(number)
+	return or_else if number < 0 else spot_for(number, world)
 
 
 ## How much the places have that are only names, and where the nearest of it is.

@@ -358,7 +358,8 @@ func _walk_to_a_thing(named: Entity, world: RefCounted) -> bool:
 		number = world.wilds.harvest.nearest_bare(named.wild, position, world)
 	if number < 0:
 		return false
-	var spot: Vector2 = world.free_spot_beside(world.wilds.spot_of(number), AT_A_THING, self)
+	var at: Vector2 = world.wilds.harvest.spot_for(number, world)
+	var spot: Vector2 = world.free_spot_beside(at, AT_A_THING, self)
 	if not spot.is_finite() or not _set_off(named.id, spot, world):
 		return false
 	thing = number
