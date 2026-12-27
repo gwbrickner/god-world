@@ -1393,11 +1393,8 @@
     "kind": "prop"
   },
   "quarry_crane": {
-    "kind": "place",
-    "size": [
-      10,
-      10
-    ],
+    "kind": "building",
+    "content": "buildings/quarry_crane",
     "spots": [
       "work",
       "tread"
@@ -1413,11 +1410,8 @@
     ]
   },
   "clay_works": {
-    "kind": "place",
-    "size": [
-      6,
-      6
-    ],
+    "kind": "building",
+    "content": "buildings/clay_works",
     "spots": [
       "work",
       "push",
@@ -1430,11 +1424,8 @@
     ]
   },
   "mine": {
-    "kind": "place",
-    "size": [
-      5,
-      5
-    ],
+    "kind": "building",
+    "content": "buildings/mine",
     "spots": [
       "work",
       "door",
