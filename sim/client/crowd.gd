@@ -105,6 +105,8 @@ class Pose:
 
 var way: String = JSON.parse_string(FileAccess.get_file_as_string(WALKING))["way"]
 var solids := Solids.new()
+## Deposit -> the building on it, by place id.
+var built_over := {}
 var sea_is_down := 0.0  # at low tide, in metres
 
 ## What's drawn, by villager id. The first child is always the label.
@@ -118,6 +120,7 @@ var _big_day: Dictionary[String, Workplaces.Stand] = {}
 var _rhythm := Rhythm.new()
 var _on_bench: Dictionary[String, Workplaces.Stand] = {}
 var _at_a_mill: Dictionary[String, Workplaces.Stand] = {}
+var _movers := {}  # who says it -> villager id -> Workplaces.Stand
 var _last_seat: Dictionary[String, Workplaces.Stand] = {}
 var _blankets := Blankets.new()
 var _in_wreck := {}  # villager id -> where they are in it
@@ -294,6 +297,12 @@ func _send_to_work(shapes: Dictionary, graves: Array) -> void:
 	var places := {}
 	for place: Dictionary in _model.places + _model.projects:
 		places[place["id"]] = place
+	# Whoever digs at a deposit with a building on it works at the building.
+	shapes = shapes if built_over.is_empty() else shapes.duplicate()
+	for deposit: String in built_over:
+		if built_over[deposit] in places and built_over[deposit] in shapes:
+			places[deposit] = places[built_over[deposit]]
+			shapes[deposit] = shapes[built_over[deposit]]
 	_in_wreck = _blankets.places(_model, shapes)
 	for id in _model.villagers:
 		var villager := _model.villagers[id]
@@ -490,8 +499,12 @@ func pace_of(id: String, word: String) -> float:
 
 
 ## Who pushes a mill, and where: villager id -> Workplaces.Stand. The places move by themselves.
-func push_mills(places: Dictionary) -> void:
-	_at_a_mill.assign(places)
+## `what` is who says it: the hand mill, or what stands on the deposits.
+func push_mills(places: Dictionary, what := "mills") -> void:
+	_movers[what] = places
+	_at_a_mill.clear()
+	for those: Dictionary in _movers.values():
+		_at_a_mill.merge(those)
 	_drawn_snapshot = 0
 
 
@@ -618,11 +631,17 @@ func _act(id: String, delta: float, camera: Camera3D) -> void:
 		doing = _goes_by(villager, doing)
 	person.has_empty_hands = _comes_with_empty_hands(id)
 	var carrying := villager.carrying if is_there else pose.trail.carrying()
-	person.act(doing, carrying, pose.speed, seat)
+	person.act(doing, carrying, _speed_of(id, pose, doing), seat)
 	var distance := _distance(camera, feet)
 	_hold_stance(id, person, distance)
 	_react(pose, villager, person, delta)
 	person.advance(delta, distance)
+
+
+## Somebody in the crane's wheel or behind the ore cart walks, though their stand is what moves.
+func _speed_of(id: String, pose: Pose, doing: String) -> float:
+	var is_taken_along := pose.stand != null and pose.stand.goes_along and doing in Person.TRAVELS
+	return pace_of(id, doing) if is_taken_along and is_at_their_stand(id) else pose.speed
 
 
 ## What they do, or "" while they rest for a moment.
