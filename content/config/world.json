@@ -795,5 +795,16 @@
     },
     "grand_from": 2.5,
     "decay_days": 120
+  },
+  "scholars": {
+    "on": true,
+    "days_to_look": 1,
+    "tries": 3,
+    "try_works": 0.5,
+    "bent_factor": 3,
+    "costs": {
+      "wood": 2,
+      "fibre": 2
+    }
   }
 }
