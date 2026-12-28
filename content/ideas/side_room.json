@@ -1,0 +1,10 @@
+{
+  "id": "side_room",
+  "answers": "homes",
+  "grows_from": [
+    "house",
+    "wood"
+  ],
+  "title": "a room added to the side of a house",
+  "reason": "Three walls and half a roof are quicker than a whole house, and the young ones could stay with us."
+}

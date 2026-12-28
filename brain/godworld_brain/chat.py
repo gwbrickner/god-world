@@ -19,6 +19,21 @@ KIND = "chat"
 TEMPLATE = thoughts.template("chat_prompt.txt")
 ABOUT_YOU = thoughts.template("about_you.txt")
 
+# What a scholar cares about most, and how far they are with their question (#733).
+BENTS = {
+    "plants": "what grows",
+    "buildings": "how things are built",
+    "sick": "the sick, and what makes them well again",
+    "stars": "the stars, and how time goes by",
+    "nicer": "what makes life nicer",
+}
+STEPS = {
+    "look": "So far you only watch",
+    "think": "You've watched, and now you think it over",
+    "try": "You're trying something out",
+    "tell": "Something worked, and you show it to the others",
+}
+
 MAX_SAYS = 240
 # The sim never lists more people than this, so there may be others.
 MANY = 12
@@ -178,10 +193,20 @@ def about_you(request: dict, doing: str, memories: list[str], reflection: str | 
         weather=f"- Weather: {situation['weather']}\n" if "weather" in situation else "",
         place=villager["place"],
         doing=doing,
+        study=_study(villager["study"]) if "study" in villager else "",
         others=_others(request),
         memories=f"\n## What you remember, newest first\n\n{remembered}" if memories else "",
         reflection=f"\n## What you thought at the end of an earlier day\n\n{reflection}\n" if reflection else "",
     )
+
+
+def _study(study: dict) -> str:
+    """What a scholar is working on for some days, so that one can talk with them about it (#733)."""
+    if "question" not in study:
+        return f"- As a scholar you care most about {BENTS[study['bent']]}\n"
+    failed = study["tried"]
+    after = f", after {failed} {'try' if failed == 1 else 'tries'} that didn't work" if failed else ""
+    return f"- As a scholar you've had one question for days: {study['question']} {STEPS[study['step']]}{after}\n"
 
 
 def _others(request: dict) -> str:
