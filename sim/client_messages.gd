@@ -26,6 +26,7 @@ const Shelter := preload("res://shelter.gd")
 const Speed := preload("res://speed.gd")
 const Punishments := preload("res://punishments.gd")
 const Rats := preload("res://rats.gd")
+const Studies := preload("res://studies.gd")
 const Thinking := preload("res://thinking.gd")
 const Tools := preload("res://tools.gd")
 const Starts := preload("res://starts.gd")
@@ -391,6 +392,9 @@ static func villager_detail(
 	var guild: String = world.guilds.text(villager, world) if world.routine != null else ""
 	if not guild.is_empty():
 		details["guild"] = guild
+	var study: Dictionary = world.studies.describe(villager, world)
+	if not study.is_empty():
+		details["study"] = study
 	var known_for: String = world.reputation.text(villager, world)
 	if not known_for.is_empty():
 		details["reputation"] = known_for
@@ -652,7 +656,13 @@ static func _crafting_text(villager: Villager, task: Dictionary, world: RefCount
 static func _thinking_text(villager: Villager, world: RefCounted) -> String:
 	if villager.is_walking():
 		return "going to %s" % place_text(villager.destination, world)
-	return "thinking by %s" % place_text(villager.task["target"], world)
+	var where := place_text(villager.task["target"], world)
+	var watched: String = world.studies.spot_for(villager, world)
+	if not watched.is_empty() and world.studies.is_at(villager, Studies.LOOK):
+		return "watching %s closely" % where
+	if world.studies.is_trying(villager):
+		return "trying something out by %s" % where
+	return "thinking by %s" % where
 
 
 static func place_text(place_id: String, world: RefCounted) -> String:

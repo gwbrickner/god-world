@@ -181,6 +181,8 @@ static func _task_word(villager: Villager, task: Dictionary, world: RefCounted) 
 		return gathering(place)
 	if place != null and id == Farming.FARM:
 		return BY_FIELD.get(place.crop["state"], "tend")
+	if id == Jobs.THINK and world.studies.is_trying(villager):
+		return "craft"
 	return BY_TASK.get(id, "")
 
 
