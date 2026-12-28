@@ -657,6 +657,8 @@ static func _thinking_text(villager: Villager, world: RefCounted) -> String:
 	var watched: String = world.studies.spot_for(villager, world)
 	if not watched.is_empty() and world.studies.is_at(villager, Studies.LOOK):
 		return "watching %s closely" % where
+	if world.studies.is_trying(villager):
+		return "trying something out by %s" % where
 	return "thinking by %s" % where
 
 

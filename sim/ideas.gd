@@ -59,6 +59,7 @@ func _init(world: World, thoughts: Thoughts) -> void:
 	for item in Content.load_all("items"):
 		_item_names.append(item["id"].replace("_", " "))
 	world.idea_due.connect(_on_idea_due)
+	world.study_worked.connect(_on_study_worked)
 
 
 func _on_idea_due(world: World, villager: Villager) -> void:
@@ -84,6 +85,9 @@ func _on_idea_due(world: World, villager: Villager) -> void:
 		var examples := _book.examples(kind, there, villager, world)
 		if not examples.is_empty():
 			about["examples"] = examples
+		var fails: Array = world.studies.going.get(villager.id, {}).get("fails", [])
+		if not fails.is_empty():
+			about["tried"] = fails.duplicate()
 	else:
 		about["learn"] = learn
 	var extra := {"idea": about, "depth": "deep"}
@@ -123,7 +127,9 @@ func _question_of(villager: Villager, world: World) -> Array:
 	var studies := world.studies
 	if studies.is_at(villager, Studies.THINK):
 		var study: Dictionary = studies.going[villager.id]
-		studies.done(villager)
+		if study.get("asked", false):
+			return []
+		study["asked"] = true
 		return [{"line": study["line"], "kind": study["kind"]}]
 	if studies.has_one(villager) or Shelter.of(world) != null:
 		return []  # a home for everyone comes first
@@ -260,7 +266,10 @@ func _on_answer(world: World, body: Dictionary, villager_id: String, steps: Arra
 	var villager := world.entities.get(villager_id) as Villager
 	if villager == null or body["status"] != "ok":
 		return
+	var is_study: bool = world.studies.is_at(villager, Studies.THINK) and not steps.is_empty()
 	if body.get("idea") == null:
+		if is_study:
+			world.studies.done(villager)
 		world.techs.add_scholar_points(world)
 		return
 	var idea: Dictionary = body["idea"]
@@ -273,6 +282,25 @@ func _on_answer(world: World, body: Dictionary, villager_id: String, steps: Arra
 	)
 	if step.is_empty():
 		return  # out of thin air
+	if is_study:
+		world.studies.thought_of(villager, idea, step, world)
+		return
+	_use(villager, idea, step, world)
+
+
+## It worked and the others have seen it, so now it's worth something. They say that they tried it.
+func _on_study_worked(world: World, villager: Villager, study: Dictionary) -> void:
+	var idea: Dictionary = study["idea"].duplicate()
+	var tries: int = study["tried"]
+	var said := " I tried it with %s, and it works." % study["with"]
+	if tries > 0:
+		said = " It took me %d tries, but it works." % (tries + 1)
+	idea["reason"] = idea["reason"].left(MAX_LINE - said.length()) + said
+	_use(villager, idea, study["steps"], world)
+
+
+## It helps with something they can learn or build, or else it goes on the board.
+func _use(villager: Villager, idea: Dictionary, step: Array, world: World) -> void:
 	var building := IdeaWords.building_for(idea["title"], idea["reason"])
 	if not building.is_empty() and _has_or_can(building, villager, idea, world):
 		return
@@ -285,7 +313,7 @@ func _on_answer(world: World, body: Dictionary, villager_id: String, steps: Arra
 	world.techs.add_scholar_points(world)
 	var grows_out_of: String = step[0]["label"]
 	if not world.requests.post_idea(villager, idea["title"], idea["reason"], world, grows_out_of):
-		print("idea: %s can't post %s" % [villager_id, idea["title"]])
+		print("idea: %s can't post %s" % [villager.id, idea["title"]])
 
 
 ## An idea for a building that the game has. Whether that settles it: they have one already, or they
