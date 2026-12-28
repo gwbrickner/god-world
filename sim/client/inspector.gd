@@ -29,6 +29,20 @@ const FRIEND_FROM := 0.2
 const RIVAL_BELOW := -0.2
 
 ## Takes the pictures. Without one there's none on the card.
+const BENTS := {
+	"plants": "what grows",
+	"buildings": "how things are built",
+	"sick": "the sick",
+	"stars": "the stars and time",
+	"nicer": "what makes life nicer",
+}
+const STEPS := {
+	"look": "Watches where the trouble is",
+	"think": "Thinks it over",
+	"try": "Tries something",
+	"tell": "Shows the others what worked",
+}
+
 var portraits: Portraits
 
 var close := Button.new()
@@ -219,6 +233,8 @@ static func _known_text(details: Dictionary) -> String:
 	if "guild" in details:
 		var guild: String = details["guild"]
 		lines.append(guild.left(1).to_upper() + guild.substr(1))
+	if "study" in details:
+		lines.append(_study_text(details["study"]))
 	if "reputation" in details:
 		lines.append("One of %s" % details["reputation"])
 	if "feuds" in details:
@@ -226,6 +242,18 @@ static func _known_text(details: Dictionary) -> String:
 	for habit: String in details.get("habits", []):
 		lines.append(habit.left(1).to_upper() + habit.substr(1))
 	return "\n".join(lines)
+
+
+## What a scholar works on over days, like "Watches where the trouble is: Why does the food rot?",
+## and between two questions what they care about most (#733).
+static func _study_text(study: Dictionary) -> String:
+	if "question" not in study:
+		return "Cares most about %s" % BENTS.get(study["bent"], study["bent"])
+	var text: String = "%s: %s" % [STEPS.get(study["step"], "Thinks"), study["question"]]
+	var failed := int(study["tried"])
+	if failed > 0:
+		text += " %d %s failed" % [failed, "try" if failed == 1 else "tries"]
+	return text
 
 
 ## Like "Farmer, new to it. Stone cutter today".

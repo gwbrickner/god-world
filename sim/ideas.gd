@@ -11,6 +11,7 @@ const IdeaWords := preload("res://idea_words.gd")
 const Items := preload("res://items.gd")
 const Place := preload("res://place.gd")
 const Shelter := preload("res://shelter.gd")
+const Studies := preload("res://studies.gd")
 const Techs := preload("res://techs.gd")
 const Thinking := preload("res://thinking.gd")
 const Thoughts := preload("res://thoughts.gd")
@@ -38,6 +39,7 @@ const SHARE_LEARNING := 0.5
 ## How often an idea is about no problem, but about something nice. A placeholder.
 const SHARE_NICER := 0.33
 const COLD := "cold"
+const FAR := "far_store"
 
 ## The news has the first idea about each tech, and after that one in so many days (#439).
 const DAYS_BETWEEN := 5
@@ -64,6 +66,11 @@ func _on_idea_due(world: World, villager: Villager) -> void:
 	if learn.is_empty() and world.requests.is_full():
 		return  # there'd be no room for it, and a thought is worth something
 	var problems := _problems(villager, not learn.is_empty(), world)
+	if world.studies.is_on and learn.is_empty():
+		problems = _question_of(villager, world)
+		if problems.is_empty():
+			world.techs.add_scholar_points(world)  # they watch, and learn from it
+			return
 	var about := {
 		"problems": problems.map(func(one: Dictionary) -> String: return one["line"]),
 		"known": _known(world),
@@ -94,7 +101,10 @@ func _problems(villager: Villager, is_learning: bool, world: World) -> Array:
 	for need: Dictionary in VillageNeeds.find(_building_ids, world):
 		if need["line"] not in lines and not _is_cared_for(need, world):
 			lines.append(need["line"])
-			problems.append({"line": need["line"], "kind": need["kind"]})
+			var near := need["near"] as Place
+			var is_there: bool = near != null and need["kind"] == FAR and not near.get("wild")
+			var where: String = near.id if is_there else ""
+			problems.append({"line": need["line"], "kind": need["kind"], "where": where})
 	if is_learning:
 		return problems.slice(0, MAX_PROBLEMS)
 	var luck: float = world.ageing.roll(villager.id, "problem %d" % world.tick, world)
@@ -105,6 +115,35 @@ func _problems(villager: Villager, is_learning: bool, world: World) -> Array:
 		return [{"line": IdeaBook.NICE[wish], "kind": wish}]
 	luck = (luck - SHARE_NICER) / (1.0 - SHARE_NICER)
 	return [problems[int(luck * problems.size()) % problems.size()]]
+
+
+## With the question that they've thought about for days (#733), as in _problems(). [] while they
+## only watch. Without a question they begin with a new one.
+func _question_of(villager: Villager, world: World) -> Array:
+	var studies := world.studies
+	if studies.is_at(villager, Studies.THINK):
+		var study: Dictionary = studies.going[villager.id]
+		studies.done(villager)
+		return [{"line": study["line"], "kind": study["kind"]}]
+	if studies.has_one(villager) or Shelter.of(world) != null:
+		return []  # a home for everyone comes first
+	studies.begin(villager, _questions(world, villager), world)
+	return []
+
+
+## All that they could begin with, as {line, kind, where, share}.
+func _questions(world: World, villager: Villager) -> Array:
+	var questions := []
+	var problems := _problems(villager, true, world)
+	for one: Dictionary in problems:
+		questions.append(one.merged({"share": (1.0 - SHARE_NICER) / problems.size()}))
+	for wish: String in IdeaBook.NICE:
+		var share := (SHARE_NICER if not problems.is_empty() else 1.0) / IdeaBook.NICE.size()
+		questions.append({"line": IdeaBook.NICE[wish], "kind": wish, "share": share})
+	for one: Dictionary in questions:
+		if one.get("where", "").is_empty():
+			one["where"] = Studies.where_for(one["kind"], villager, world)
+	return questions
 
 
 ## Whether a request on the board, being made or not, is about the same building or skill, or they

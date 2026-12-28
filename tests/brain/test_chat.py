@@ -108,6 +108,21 @@ def test_they_answer_in_character_from_what_they_know():
     assert "talk like one" not in prompt
 
 
+def test_a_scholar_can_talk_about_their_question():
+    """#733: one question for days, and between two of them what they care about most."""
+    why = {"bent": "plants", "question": "Why does the food rot?", "step": "look", "tried": 0}
+    for study, line in (
+        (why, "you've had one question for days: Why does the food rot? So far you only watch\n"),
+        (why | {"step": "think", "tried": 2}, "now you think it over, after 2 tries that didn't work\n"),
+        ({"bent": "stars"}, "- As a scholar you care most about the stars, and how time goes by\n"),
+    ):
+        one = request()
+        one["villager"]["study"] = study
+        llm = FakeLLM([FINE])
+        think(chat.Chats(), llm, one)
+        assert line in llm.asked[0].messages[0]["content"], line
+
+
 def test_every_prompt_of_a_chat_begins_the_same_whatever_changes():
     llm = FakeLLM([FINE, FINE, FINE])
     later = request(HELLO, BACK, {"from": "god", "text": "And Tom?"})

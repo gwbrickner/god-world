@@ -1,8 +1,7 @@
 extends RefCounted
 ## How a scholar works on one question over days (#733, decision 0069). First they go to where the
-## trouble is and look, then they think about it, then they try something small, which can fail. When
-## it worked they tell the others, and only then does it help with a skill or go up on the board.
-## The numbers are `scholars` in the config.
+## trouble is and watch, and then they think about it there. The numbers are `scholars` in the
+## config.
 
 const Ageing := preload("res://ageing.gd")
 const Jobs := preload("res://jobs.gd")
@@ -11,17 +10,27 @@ const Villager := preload("res://villager.gd")
 
 const LOOK := "look"
 const THINK := "think"
-const TRY := "try"
-const TELL := "tell"
 
 ## Without `scholars` in the config they think as before, all in one moment.
-const USUAL := {
-	"on": false,
-	"days_to_look": 1,
-	"tries": 3,
-	"try_works": 0.5,
-	"bent_factor": 3.0,
-	"costs": {"wood": 2, "fibre": 2},
+const USUAL := {"on": false, "days_to_look": 1, "bent_factor": 3.0}
+
+## What they ask themselves, for each kind of need and wish. What they see is said with it.
+const QUESTIONS := {
+	"food": "How could there be more to eat?",
+	"spoiling": "Why does the food rot?",
+	"houses": "How can everybody have room to sleep?",
+	"far_store": "Why does everything have to be carried so far?",
+	"tools": "What would make the work easier?",
+	"cold": "How do we stay warm with less wood?",
+	"animals": "What do the animals need?",
+	"beauty": "What would make the village pretty?",
+	"children": "What could the children play with?",
+	"dark": "How can one see after sunset?",
+	"evenings": "What could we do together in the evenings?",
+	"remembering": "How do we keep what happened from being forgotten?",
+	"sick": "How could the sick get better sooner?",
+	"water": "Does water have to be this much work?",
+	"weather": "Where can one go when it rains?",
 }
 
 ## What a scholar likes to think about: bent -> the kinds of needs and wishes (idea_book.gd).
@@ -43,12 +52,10 @@ const BY_TRADE := {
 	"healer": "sick",
 }
 
-## Practice as a scholar makes a try work more often, up to so much.
-const PRACTICE_HELPS := 0.3
+const CHILD_UNTIL := 12.0
 
 var is_on := false
-## Villager id -> {kind, line, where, step, day, tried, bent}, and since the thought `idea` and
-## `steps`, what they came up with.
+## Villager id -> {kind, line, where, step, day, tried}.
 var going := {}
 
 var _rules: Dictionary
@@ -73,14 +80,9 @@ func step(world: RefCounted) -> void:
 		var study: Dictionary = going[id]
 		if today <= study["day"] or world.ageing.stays_home(villager):
 			continue
-		match study["step"]:
-			LOOK:
-				if today - study["day"] >= int(_rules["days_to_look"]):
-					_go_on(study, THINK, today)
-			TRY:
-				_end_the_try(villager, study, today, world)
-			TELL:
-				going.erase(id)
+		if study["step"] == LOOK and today - study["day"] >= int(_rules["days_to_look"]):
+			study["step"] = THINK
+			study["day"] = today
 
 
 ## Begins with a question: one of these {line, kind, where}, by luck and by their bent.
@@ -109,7 +111,6 @@ func begin(villager: Villager, questions: Array, world: RefCounted) -> void:
 		"step": LOOK,
 		"day": world.calendar.days_elapsed(world.tick),
 		"tried": 0,
-		"bent": bent,
 	}
 
 
@@ -121,15 +122,9 @@ func is_at(villager: Villager, step_name: String) -> bool:
 	return has_one(villager) and going[villager.id]["step"] == step_name
 
 
-## They thought of something, and try it from the next morning on. With nothing they give it up.
-func thought_of(villager: Villager, idea: Variant, steps: Array, world: RefCounted) -> void:
-	if idea == null:
-		going.erase(villager.id)
-		return
-	var study: Dictionary = going[villager.id]
-	study["idea"] = idea
-	study["steps"] = steps
-	_go_on(study, TRY, world.calendar.days_elapsed(world.tick))
+## They thought about it, whatever came of it. The next question begins with their next thought.
+func done(villager: Villager) -> void:
+	going.erase(villager.id)
 
 
 ## Where they are for it: where the trouble is, or "" for a quiet spot.
@@ -138,9 +133,37 @@ func spot_for(villager: Villager, world: RefCounted) -> String:
 		return ""
 	var study: Dictionary = going[villager.id]
 	var there := world.entities.get(study["where"]) as Place
-	if study["step"] == TELL or there == null or not there.is_built():
+	if there == null or not there.is_built():
 		return ""
 	return there.id
+
+
+## Where one can see what a question is about, or "" for a quiet spot.
+static func where_for(kind: String, villager: Villager, world: RefCounted) -> String:
+	var places: Array = world.entities_of("place").filter(
+		func(place: Place) -> bool: return place.is_built() and not place.get("wild")
+	)
+	var is_it := func(_place: Place) -> bool: return false
+	match kind:
+		"food":
+			is_it = func(place: Place) -> bool: return not place.grows.is_empty()
+		"spoiling":
+			is_it = func(place: Place) -> bool: return place.is_store
+		"tools":
+			is_it = func(place: Place) -> bool: return place.building == "workshop"
+		"animals":
+			is_it = func(place: Place) -> bool: return not place.herd.is_empty()
+		"houses", "cold", "weather":
+			is_it = func(place: Place) -> bool: return "sleep" in place.provides
+		"sick", "children":
+			var homes := {}
+			for one: Villager in world.entities_of("villager"):
+				var is_ill: bool = maxi(one.ill_until, one.sick_until) > world.tick
+				if is_ill if kind == "sick" else one.age < CHILD_UNTIL:
+					homes[one.house] = true
+			is_it = func(place: Place) -> bool: return place.id in homes
+	var spot := Place.nearest(places.filter(is_it), villager, world)
+	return "" if spot == null else spot.id
 
 
 ## One of BENTS. It goes by what they did before or their parents do, or else by their traits.
@@ -155,65 +178,24 @@ static func bent_of(villager: Villager, world: RefCounted) -> String:
 	return others[int(Ageing.roll(villager.id, "bent", world) * others.size()) % others.size()]
 
 
-static func _go_on(study: Dictionary, step_name: String, today: int) -> void:
-	study["step"] = step_name
-	study["day"] = today
-
-
-func _end_the_try(villager: Villager, study: Dictionary, today: int, world: RefCounted) -> void:
-	var item := _use_up(villager, world)
-	study["tried"] += 1
-	var works: float = _rules["try_works"]
-	works += PRACTICE_HELPS * world.routine.work.trades.practice_of(villager)
-	var name := villager.name.get_slice(" ", 0)
-	var title: String = study["idea"]["title"]
-	var about := {"where": study["where"]}
-	if Ageing.roll(villager.id, "try %d" % world.tick, world) < works:
-		_go_on(study, TELL, today)
-		var line := "%s tried %s, and showed the others that it works" % [name, title]
-		world.happenings.tell("study", line, [villager.id], world, about)
-		world.study_done.emit(world, villager, study)
-		return
-	study["day"] = today
-	if study["tried"] == 1:
-		var with := "" if item.is_empty() else " with %s" % item
-		var line := "%s tried %s%s, and it didn't work" % [name, title, with]
-		world.happenings.tell("study", line, [villager.id], world, about)
-	if study["tried"] >= int(_rules["tries"]):
-		going.erase(villager.id)
-
-
-## A few things from the nearest store that has them all. "" if there's nothing to spare, and then
-## they try with what lies around.
-func _use_up(villager: Villager, world: RefCounted) -> String:
-	for item: String in _rules["costs"]:
-		var count := int(_rules["costs"][item])
-		for store: Place in world.stores.all(world):
-			if store.stock.get(item, 0) >= count * 5:
-				world.stores.use(store, item, count)
-				return item
-	return ""
-
-
-## For their card and for talks, or {}.
-func describe(villager: Villager) -> Dictionary:
-	if not has_one(villager):
+## For their card and for talks, or {} for everybody else. Between two questions it's only `bent`.
+func describe(villager: Villager, world: RefCounted) -> Dictionary:
+	if not is_on or villager.job != Jobs.scholar():
 		return {}
-	var study: Dictionary = going[villager.id]
-	return {
-		"question": study["line"],
-		"step": study["step"],
-		"tried": study["tried"],
-		"bent": study["bent"],
-	}
+	var about := {"bent": bent_of(villager, world)}
+	if has_one(villager):
+		var study: Dictionary = going[villager.id]
+		var question: String = QUESTIONS.get(study["kind"], study["line"])
+		about.merge({"question": question, "step": study["step"], "tried": study["tried"]})
+	return about
 
 
 func save_state() -> Dictionary:
-	return {"going": going}
+	return going
 
 
 func load_state(saved: Dictionary) -> void:
-	going = saved.get("going", {}).duplicate(true)
+	going = saved.duplicate(true)
 	for study: Dictionary in going.values():
 		study["day"] = int(study["day"])
 		study["tried"] = int(study["tried"])

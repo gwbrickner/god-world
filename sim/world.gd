@@ -107,6 +107,7 @@ const Reputation := preload("res://reputation.gd")
 const Rats := preload("res://rats.gd")
 const Overuse := preload("res://overuse.gd")
 const Taboos := preload("res://taboos.gd")
+const Studies := preload("res://studies.gd")
 const Talks := preload("res://talks.gd")
 const Eras := preload("res://eras.gd")
 const Techs := preload("res://techs.gd")
@@ -170,6 +171,7 @@ var reputation: Reputation
 var feuds: Feuds
 var guilds: Guilds
 var light: Light
+var studies: Studies
 var talks: Talks
 var happenings: Happenings
 var weather: Weather
@@ -266,6 +268,7 @@ func _init(config: Dictionary) -> void:
 	feuds = Feuds.new(config)
 	guilds = Guilds.new(config)
 	light = Light.new(config)
+	studies = Studies.new(config)
 	talks = Talks.new(config)
 	happenings = Happenings.new(config)
 	weather = Weather.new(config)
@@ -362,6 +365,7 @@ func step() -> void:
 	debts.step(self)
 	wealth.step(self)
 	cold.step(self)
+	studies.step(self)
 	if routine != null:
 		routine.step(self)
 	carts.step(self)
@@ -571,6 +575,7 @@ func restore(saved: Dictionary) -> String:
 	self_build.is_on = saved.get("self_build_on", self_build.is_on)  # new in #302
 	self_build.wanted.assign(saved.get("wanted_buildings", []))  # new in #706
 	talks.load_state(saved.get("talks", {}))  # new in #770
+	studies.load_state(saved.get("studies", {}))  # new in #733
 	carts.load_state(saved.get("carts", {}))  # new in #709
 	self_build.stopped.clear()
 	for building: String in saved.get("self_build_stopped", {}):
