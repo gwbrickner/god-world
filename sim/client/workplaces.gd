@@ -42,6 +42,7 @@ const OUT_APART := 0.8
 const MOST_OUT := 4
 const DAMP := 0.05  # so much higher than the water their feet are
 const DRY_FEET := 0.35
+const WADES := 0.2  # how finely the waterline is looked for
 
 
 ## `at` is on the island, `level` how high they stand there if it isn't on the ground, and
@@ -126,6 +127,25 @@ func _at_the_water(from: Vector2, model: PlacedModel) -> Stand:
 	var stand := Stand.new()
 	stand.at = _flat(there)
 	stand.facing = facing(Vector2.ZERO, -_flat(model.basis.z))
+	return stand
+
+
+## On the sand right in front of the water, on the straight way to a shoal, so that the line falls
+## into the sea and not onto the beach.
+static func before_a_shoal(
+	from: Vector2, shoal: Vector2, height_at: Callable, sea_is_down: float
+) -> Stand:
+	var stand := Stand.new()
+	stand.at = from
+	var way := from.direction_to(shoal)
+	var length := minf(from.distance_to(shoal), MOST)
+	for i in floori(length / WADES):
+		var next := from + way * (i + 1) * WADES
+		var water := next + way * DRY_FEET
+		if height_at.call(water.x, water.y) < Hills.SEA_LEVEL - sea_is_down:
+			break
+		stand.at = next
+	stand.facing = facing(from, shoal)
 	return stand
 
 

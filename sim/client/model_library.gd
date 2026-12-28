@@ -25,6 +25,8 @@ const STANDS_FOR := {"sleep": "house", "eat": "storehouse"}
 const LOOKS_LIKE := {"dug_well": "well"}
 
 const FORESTS := "forest_"
+## An older sim sends how much there is.
+const ONCE_FULL: Array[String] = ["fishing_spot", "shell_beach"]
 const FIRST_FOREST := "forest_1"
 
 const GRAVE := "grave"
@@ -64,6 +66,8 @@ func of_place(place: Dictionary) -> Node3D:
 	# The sea lies straight outward.
 	if model != null:
 		model.set_amount(place.get("amount", 0.0))
+		if place["id"] in ONCE_FULL and "amount" not in place:
+			model.show_left(0.0)  # the fish swim along the shore, and the shells lie anywhere
 	if model != null and not is_nan(model.shore):
 		model.rotation.y = atan2(-place["x"], -place["z"])
 	return model

@@ -190,7 +190,9 @@ func follow(camera: Camera3D) -> void:
 
 
 ## Once a frame: what the sim has of trees and bushes.
-func go_wild(model: ViewModel, camera: Camera3D, bodies: Dictionary, shapes: Dictionary) -> void:
+func go_wild(
+	model: ViewModel, camera: Camera3D, bodies: Dictionary, shapes: Dictionary, sea_is_down := 0.0
+) -> void:
 	# While the plants are thought of on the side, nobody else may look at them. And without a map
 	# of the ground nobody knows where they can grow.
 	var is_ready := _thinking < 0 and not _taken.is_empty()
@@ -198,6 +200,7 @@ func go_wild(model: ViewModel, camera: Camera3D, bodies: Dictionary, shapes: Dic
 		_has_wilds = model.wilds.is_there()
 		for square: Vector2i in _all.keys() + _trees.map(_square_of_plant):
 			_to_do[square] = true
+	wild_things.sea_is_down = sea_is_down
 	wild_things.go(model, camera.position, bodies, shapes)
 
 

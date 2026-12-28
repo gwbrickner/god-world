@@ -225,7 +225,7 @@ func _process(delta: float) -> void:
 	viewpoint.arrive()
 	_camera.stay_inside()
 	_plants.follow(_camera)
-	_plants.go_wild(_model, _camera, bodies, place_shapes)
+	_plants.go_wild(_model, _camera, bodies, place_shapes, _alive.tide.drop())
 	fit_shadows(_daylight.sun(), _camera.position.y)
 	_old_well.go(_model, place_shapes, _library)
 	_big_days.sea_is_down = _alive.tide.drop()

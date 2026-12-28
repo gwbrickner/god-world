@@ -16,8 +16,17 @@ const UNEVEN := 0.04
 const SEEDLING := "seedling"
 const CHOP := "chop"
 const GATHER := "gather"
+const DIG := "dig"
+const LOOSE: Array[String] = ["stones", "ore", "clay"]  # what one digs for
+const FISHES := "fish"  # what they do
+const SHOAL := "fish"  # and the kind
+const SHELLS := "shells"
+## The sim's names for where they do it.
+const SHELL_SANDS := "shell_sands"
 ## Whoever works at one stands about 1.3 m away from it.
 const REACH := 2.4
+## And a shoal is this far out, seen from the sand.
+const CASTS := 14.0
 
 
 class Thing:
@@ -95,13 +104,24 @@ func share_left(thing: Thing) -> float:
 	return clampf(thing.left / float(_most.get(thing.kind, 1)), 0.0, 1.0)
 
 
-## What somebody works at who's there, or null: chopping it's a tree, and gathering anything else.
-func at_work(from: Vector2, doing: String) -> Thing:
+## What somebody works at who's there, or null: chopping it's a tree, fishing a shoal or, at `place`
+## by the sim's name for it, shells, digging what lies loose, and gathering anything else.
+func at_work(from: Vector2, doing: String, place := "") -> Thing:
+	if doing not in [CHOP, GATHER, DIG, FISHES]:
+		return null
+	var is_at_sea := doing == FISHES and place != SHELL_SANDS
 	var best: Thing = null
-	var nearest := REACH
-	for thing: Thing in things.values() if doing in [CHOP, GATHER] else []:
+	var nearest := CASTS if is_at_sea else REACH
+	for thing: Thing in things.values():
+		var fits := not is_tree(thing) and thing.kind != SHOAL
+		if doing == CHOP:
+			fits = is_tree(thing) and thing.size != SEEDLING
+		elif doing == DIG:
+			fits = thing.kind in LOOSE
+		elif doing == FISHES:
+			fits = thing.kind == (SHOAL if is_at_sea else SHELLS)
 		var distance := thing.at.distance_to(from)
-		if distance < nearest and is_tree(thing) == (doing == CHOP) and thing.size != SEEDLING:
+		if fits and distance < nearest:
 			best = thing
 			nearest = distance
 	return best

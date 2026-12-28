@@ -351,10 +351,15 @@ func _send_to_work(shapes: Dictionary, graves: Array) -> void:
 					pose.stand.doing = BY_HAND
 		else:
 			_workplaces.leave(id)
-			var thing := _model.wilds.at_work(villager.to, villager.doing)
-			if thing != null:
+			var thing := _model.wilds.at_work(villager.to, villager.doing, villager.place)
+			if thing != null and thing.kind == Wilds.SHOAL:
+				var ground := _model.hills.height_at
+				pose.stand = Workplaces.before_a_shoal(villager.to, thing.at, ground, sea_is_down)
+			elif thing != null:
 				away += Wilds.thickness(thing)
 				pose.stand = Workplaces.beside(villager.to, thing.at, away)
+				if thing.kind == Wilds.SHELLS:
+					pose.stand.doing = Workplaces.COMBS
 
 
 ## Mostly, like a row of jars. An older sim sends no `cost`.

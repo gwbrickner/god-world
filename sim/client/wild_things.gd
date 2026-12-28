@@ -29,17 +29,20 @@ const OTHERS := {
 	"stones": ["wild_stones", "wild_stones_02"],
 	"clay": ["wild_clay"],
 	"ore": ["wild_ore"],
-	"reeds": ["reeds", "reeds_02"],
+	"reeds": ["wild_reeds", "wild_reeds_02"],
+	"fish": ["wild_fish"],
+	"shells": ["wild_shells", "wild_shells_02"],
 	"stump": ["stump"],
 	"logs": ["felled"],
 }
 const LOGS := "logs"
 const STUMP := "stump"
-const REEDS := "reeds"
 const FELLED := "felled"
-## Each is a little bigger or smaller. Cut reeds are short.
+## Each is a little bigger or smaller.
 const SIZES := Vector2(0.85, 1.15)
-const CUT := 0.35
+## Mussels sit on a rock where the sea still reaches, this high above it, and cockles higher up.
+const WASHED := 0.25
+const WINTER := "winter"
 const LAND_MOVES := 8.0
 const LATE: Array[float] = [0.0, 0.35, 0.8]
 ## Farther away than this nobody sees a tree fall. It lies there then.
@@ -63,6 +66,9 @@ class Lying:
 	var whole := 1.0
 
 
+## How much lower the sea is than usual, in metres.
+var sea_is_down := 0.0
+
 var _library: ModelLibrary
 var _hills: Hills
 var _wilds: Wilds
@@ -77,6 +83,8 @@ var _with_lying := {}  # numbers of the logs and stumps that a Lying shows
 var _trees := {}
 var _knows_trees := false
 var _label := Names.label("")
+var _shoals: Array[Node3D] = []
+var _is_winter := false
 var _pointed := []  # where the mouse and the camera were
 
 
@@ -97,17 +105,21 @@ func go(model: ViewModel, camera: Vector3, bodies: Dictionary, shapes: Dictionar
 	if _many == null:
 		return
 	_wilds = model.wilds
-	var now := [_wilds.whole, _hills.version, _hills.settled]
+	_is_winter = model.date()["season"] == WINTER
+	var now := [_wilds.whole, _hills.version, _hills.settled, _is_winter]
 	if _seen.is_empty() or _seen[0] != now[0]:
 		_clear()
 		for number in _wilds.things:
 			_wilds.changed[number] = true
 		_wilds.gone.clear()
 		_tell_of_trees()
-	elif _seen != now:  # the land has moved
+	elif _seen != now:  # the land has moved, or it's winter and the shoals are deep down
 		for square in _squares:
 			_to_do[square] = true
 	_seen = now
+	for shoal: Node3D in _shoals:  # they swim right under the water, also when it goes out
+		if is_instance_valid(shoal):
+			shoal.position.y = -sea_is_down
 	if not _wilds.changed.is_empty() or not _wilds.gone.is_empty():
 		_hear_news(model, camera, bodies, shapes)
 	var until := Time.get_ticks_usec() + int(DRAWS_FOR * 1000.0)
@@ -145,8 +157,9 @@ func look_of(thing: Wilds.Thing) -> Array:
 		return []
 	var models: Array = OTHERS[thing.kind]
 	var size := lerpf(SIZES.x, SIZES.y, Wilds.luck_of(thing, "size"))
-	if thing.kind == REEDS and thing.left == 0:
-		size *= CUT
+	if thing.kind == Wilds.SHELLS:
+		var is_washed := _hills.height_at(thing.at.x, thing.at.y) < Hills.SEA_LEVEL + WASHED
+		return [models[int(is_washed)], size]
 	return [models[int(Wilds.luck_of(thing, "kind") * models.size())], size]
 
 
@@ -281,13 +294,23 @@ func _draw(square: Vector2i) -> void:
 		var look := look_of(thing)
 		if thing.number not in _with_lying and not look.is_empty():
 			var pieces := ceili(_wilds.share_left(thing) * _many.pieces(look[0]))
+			if thing.kind == Wilds.SHOAL and _is_winter:
+				pieces = 0
 			same.get_or_add([look[0], pieces], []).append(_place_of(thing, look[1]))
+	_shoals = _shoals.filter(
+		func(one: Variant) -> bool:
+			return is_instance_valid(one) and not one.is_queued_for_deletion()
+	)
 	for what: Array in same:
+		var swims: bool = what[0] == OTHERS[Wilds.SHOAL][0]
 		var late := LATE[posmod(hash([what[0], square]), LATE.size())]
 		for drawn: MultiMeshInstance3D in _many.draw(what[0], what[1], same[what]):
 			drawn.extra_cull_margin = LAND_MOVES
 			drawn.set_instance_shader_parameter("lit", 0.0)
-			drawn.set_instance_shader_parameter("follows_land", 1.0)
+			drawn.set_instance_shader_parameter("follows_land", 0.0 if swims else 1.0)
+			if swims:
+				drawn.position.y = -sea_is_down
+				_shoals.append(drawn)
 			drawn.set_instance_shader_parameter("sways", ModelSet.sway(what[0]))
 			# Not all of the same kind turn red on the same day.
 			drawn.set_instance_shader_parameter("late", late if what[0] in Woods.CUTS else 0.0)
@@ -298,8 +321,14 @@ func _draw(square: Vector2i) -> void:
 
 func _place_of(thing: Wilds.Thing, size: float) -> Transform3D:
 	var turned := Basis(Vector3.UP, deg_to_rad(_turn_of(thing))).scaled(Vector3.ONE * size)
-	var up := _hills.height_at(thing.at.x, thing.at.y)
-	return Transform3D(turned, Vector3(thing.at.x, up, thing.at.y))
+	return Transform3D(turned, Vector3(thing.at.x, _ground_of(thing), thing.at.y))
+
+
+## What it stands on. A shoal swims under the usual surface, and its node goes along with the sea.
+func _ground_of(thing: Wilds.Thing) -> float:
+	if thing.kind == Wilds.SHOAL:
+		return Hills.SEA_LEVEL
+	return _hills.height_at(thing.at.x, thing.at.y)
 
 
 static func _turn_of(thing: Wilds.Thing) -> float:
@@ -321,7 +350,7 @@ func point_at(mouse: Vector2, camera: Camera3D) -> void:
 	var text := Names.capital(thing.label)
 	if _label.text != text:  # setting it draws the text again
 		_label.text = text
-	var up := _hills.height_at(thing.at.x, thing.at.y) + _high(thing) + 0.3
+	var up := _ground_of(thing) + _high(thing) + 0.3
 	_label.position = Vector3(thing.at.x, up, thing.at.y)
 
 
@@ -341,7 +370,7 @@ func thing_on_line(from: Vector3, way: Vector3) -> Wilds.Thing:
 		for thing: Wilds.Thing in _squares[square].values():
 			if absf(ahead.cross(thing.at - here)) > POINTS:
 				continue  # as seen from above, the line goes past it
-			var foot := Vector3(thing.at.x, _hills.height_at(thing.at.x, thing.at.y), thing.at.y)
+			var foot := Vector3(thing.at.x, _ground_of(thing), thing.at.y)
 			var points := Geometry3D.get_closest_points_between_segments(
 				from, from + way * NAMES_FROM, foot, foot + Vector3.UP * _high(thing)
 			)
