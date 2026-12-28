@@ -28,7 +28,7 @@ A good idea:
 ## What this idea is about
 
 $problems
-
+$tried
 ## What the village already has or knows
 
 $known
