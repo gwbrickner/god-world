@@ -70,7 +70,8 @@
     "terraform",
     "chat",
     "letters",
-    "rebuilding"
+    "rebuilding",
+    "scholars"
   ],
   "properties": {
     "id": {
@@ -4049,6 +4050,58 @@
           "minimum": 1,
           "maximum": 10000,
           "description": "how long an empty home takes to become a ruin"
+        }
+      }
+    },
+    "scholars": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "on",
+        "days_to_look",
+        "tries",
+        "try_works",
+        "bent_factor",
+        "costs"
+      ],
+      "description": "#733, decision 0069: how scholars work on one question over some days. All numbers are placeholders",
+      "properties": {
+        "on": {
+          "type": "boolean"
+        },
+        "days_to_look": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10,
+          "description": "so many days they watch before they think"
+        },
+        "tries": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10,
+          "description": "after so many failed tries they give the question up"
+        },
+        "try_works": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "how often a try works for somebody without any practice"
+        },
+        "bent_factor": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 20,
+          "description": "how many times as likely a question of their own bent is"
+        },
+        "costs": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 20
+          },
+          "description": "item -> count: a try takes one of these, whichever the village has plenty of"
         }
       }
     }

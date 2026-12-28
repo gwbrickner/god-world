@@ -189,6 +189,9 @@ func _describe(villager: Villager, world: World) -> Dictionary:
 	var guild: String = world.guilds.text(villager, world) if world.routine != null else ""
 	if not guild.is_empty():
 		described["guild"] = guild
+	var study: Dictionary = world.studies.describe(villager, world)
+	if not study.is_empty():
+		described["study"] = study
 	var known_for: String = world.reputation.text(villager, world)
 	if not known_for.is_empty():
 		described["reputation"] = known_for
