@@ -89,6 +89,20 @@ func test_their_bent_makes_such_questions_likelier() -> void:
 	assert_between(count, 260, 340, "three times as often, so about 300 of 400")
 
 
+func test_a_question_does_not_come_back_right_away() -> void:
+	var questions := []
+	for kind: String in ["food", "tools", "cold", "dark"]:
+		questions.append(_question(kind, ""))
+	questions[0]["share"] = 1000.0
+	var kinds := []
+	for i in 8:
+		_world._tick += 1
+		_world.studies.begin(_mira, questions, _world)
+		kinds.append(_world.studies.going["mira"]["kind"])
+		_world.studies.done(_mira)
+	assert_eq(kinds.count("food"), 2, "every fourth time, however pressing it is")
+
+
 func test_every_kind_has_a_question_and_a_bent() -> void:
 	var with_bent := []
 	for kinds: Array in Studies.BENTS.values():

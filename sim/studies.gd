@@ -54,9 +54,14 @@ const BY_TRADE := {
 
 const CHILD_UNTIL := 12.0
 
+## A question doesn't come back before so many others.
+const REMEMBERS := 3
+
 var is_on := false
 ## Villager id -> {kind, line, where, step, day, tried}.
 var going := {}
+## Villager id -> the kinds of their last questions, the newest last.
+var _asked := {}
 
 var _rules: Dictionary
 
@@ -72,10 +77,14 @@ func step(world: RefCounted) -> void:
 	if not is_on or world.calendar.minute_of_day(world.tick) != world.calendar.MORNING_MINUTE:
 		return
 	var today: int = world.calendar.days_elapsed(world.tick)
+	for id: String in _asked.keys():
+		if id not in world.entities:
+			_asked.erase(id)
 	for id: String in going.keys():
 		var villager := world.entities.get(id) as Villager
 		if villager == null or villager.job != Jobs.scholar():
 			going.erase(id)
+			_asked.erase(id)
 			continue
 		var study: Dictionary = going[id]
 		if today <= study["day"] or world.ageing.stays_home(villager):
@@ -87,6 +96,9 @@ func step(world: RefCounted) -> void:
 
 ## Begins with a question: one of these {line, kind, where}, by luck and by their bent.
 func begin(villager: Villager, questions: Array, world: RefCounted) -> void:
+	var asked: Array = _asked.get(villager.id, [])
+	var fresh := questions.filter(func(one: Dictionary) -> bool: return one["kind"] not in asked)
+	questions = questions if fresh.is_empty() else fresh
 	if questions.is_empty():
 		return
 	var bent := bent_of(villager, world)
@@ -124,6 +136,10 @@ func is_at(villager: Villager, step_name: String) -> bool:
 
 ## They thought about it, whatever came of it. The next question begins with their next thought.
 func done(villager: Villager) -> void:
+	var asked: Array = _asked.get_or_add(villager.id, [])
+	asked.append(going[villager.id]["kind"])
+	if asked.size() > REMEMBERS:
+		asked.pop_front()
 	going.erase(villager.id)
 
 
@@ -191,11 +207,12 @@ func describe(villager: Villager, world: RefCounted) -> Dictionary:
 
 
 func save_state() -> Dictionary:
-	return going
+	return {} if going.is_empty() and _asked.is_empty() else {"asked": _asked, "going": going}
 
 
 func load_state(saved: Dictionary) -> void:
-	going = saved.duplicate(true)
+	going = saved.get("going", {}).duplicate(true)
+	_asked = saved.get("asked", {}).duplicate(true)
 	for study: Dictionary in going.values():
 		study["day"] = int(study["day"])
 		study["tried"] = int(study["tried"])
