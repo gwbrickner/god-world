@@ -102,18 +102,17 @@ func test_eating_in_time_ends_it() -> void:
 
 
 func test_a_famine_ends_when_food_grows_back() -> void:
-	var spots := _world.entities_of("place").filter(
-		func(place: Place) -> bool:
-			return place.resource.get("item") == "food" and place.wild.is_empty()
-	)
 	_no_food(false)
 	for villager: Villager in _world.entities_of("villager"):
 		villager.set_need("hunger", 0.0)
 	_run(3 * DAY + 60)
 	for villager: Villager in _world.entities_of("villager"):
 		assert_true(villager.is_starving, villager.id)
-	for spot: Place in spots:
-		spot.left = 20.0
+	var home: Vector2 = _world.entities["fishing_spot"].position
+	for i in 10:  # the fish come back
+		var way := home.angle() + (i - 5) * 0.05
+		_world.wilds.add("fish", Vector2.from_angle(way) * (_world.island_radius + 5.0), 0, _world)
+	_world.wilds.harvest.recount(_world)
 	var has_foraged := false
 	for i in 20 * 60:
 		_world.step()
@@ -380,7 +379,10 @@ func _nothing_grows(named: Place) -> void:
 	for number: int in _world.wilds.things.keys():
 		if _world.wilds.kind_of(number)["id"] == named.wild:
 			_world.wilds.remove(number, "cleared")
-	_world.wilds.usual.erase(named.wild)
+	for i in _world.wilds.kinds.size():
+		if _world.wilds.kinds[i]["id"] == named.wild:
+			_world.wilds.kinds[i] = _world.wilds.kinds[i].duplicate()
+			_world.wilds.kinds[i].erase("again_days")  # and none comes back
 
 
 ## Time passes and nobody finds anything to eat.
