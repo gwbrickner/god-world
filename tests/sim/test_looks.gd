@@ -48,7 +48,9 @@ func test_every_job_has_its_movement() -> void:
 		["quarry_1", "dig"],
 		["clay_pit", "dig"],
 		["ore_outcrop", "dig"],
-		["fishing_spot", "fish"],
+		["shoals", "fish"],
+		["shell_sands", "fish"],
+		["stony_ground", "dig"],
 		["berry_bushes", "gather"],
 		["reed_bed", "gather"],
 	]:
