@@ -1,0 +1,27 @@
+{
+  "id": "mushrooms",
+  "label": "patch of mushrooms",
+  "plural": "patches of mushrooms",
+  "item": "food",
+  "minutes_per_unit": 20,
+  "sizes": [
+    {
+      "id": "patch",
+      "units": 3
+    }
+  ],
+  "food_source": "mushrooms",
+  "grows": {
+    "near": [
+      "trees"
+    ],
+    "seasons": [
+      1,
+      2,
+      3
+    ],
+    "after_rain": true
+  },
+  "per_hectare": 50,
+  "again_days": 4
+}

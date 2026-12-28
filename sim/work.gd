@@ -19,6 +19,11 @@ const Tools := preload("res://tools.gd")
 const Trades := preload("res://trades.gd")
 const Villager := preload("res://villager.gd")
 
+## Nobody fells a tree while the stores have so many times the wood that the village wants (#727).
+## Otherwise a whole winter goes into the forest, because there's little else to gather then.
+const TREES := "tree"
+const PLENTY := 1.5
+
 const WORK := "work"
 ## Minutes: they start 0 to 9 of them late (see late_by).
 const LATEST_START := 10
@@ -299,6 +304,8 @@ func _task_for(items: Array, villager: Villager, world: RefCounted, can_go: Call
 		)
 		if item in villager.carrying:
 			share = -INF
+		elif spot.wild == TREES and share >= PLENTY:
+			continue
 		if share < lowest:
 			lowest = share
 			best = {"id": Gathering.GATHER, "target": spot.id, "until_tick": 0}

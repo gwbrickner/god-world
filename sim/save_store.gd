@@ -167,6 +167,7 @@ func _write_rows(db: Object, world: RefCounted) -> bool:
 	meta["studies"] = JSON.stringify(world.studies.save_state(), "", true, true)
 	meta["talks"] = JSON.stringify(world.talks.save_state(), "", true, true)
 	meta["wanted_buildings"] = JSON.stringify(world.self_build.wanted)
+	meta["wilds"] = JSON.stringify(world.wilds.save_state(), "", true, true)
 	meta["carts"] = JSON.stringify(world.carts.save_state(), "", true, true)
 	for key: String in meta:
 		if not _run(db, "INSERT OR REPLACE INTO meta VALUES (?, ?)", [key, str(meta[key])]):
@@ -344,6 +345,7 @@ func _read_rows(db: Object) -> Dictionary:
 	saved["guilds"] = JSON.parse_string(meta.get("guilds", "{}"))  # new in #340
 	saved["is_outbreak"] = meta.get("is_outbreak", "0") == "1"  # new in #317
 	saved["wanted_buildings"] = JSON.parse_string(meta.get("wanted_buildings", "[]"))  # new in #706
+	saved["wilds"] = JSON.parse_string(meta.get("wilds", "{}"))  # new in #727
 	saved["studies"] = JSON.parse_string(meta.get("studies", "{}"))  # new in #733
 	saved["talks"] = JSON.parse_string(meta.get("talks", "{}"))  # new in #770
 	saved["carts"] = JSON.parse_string(meta.get("carts", "{}"))  # new in #709

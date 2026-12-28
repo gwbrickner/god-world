@@ -192,7 +192,8 @@ func test_a_job_the_god_gave_stays() -> void:
 
 
 func test_they_gather_what_their_job_is_about() -> void:
-	_fill_stores({"stone": 0, "tool": 0})  # with one there, they'd get it first
+	# With a tool there, they'd get it first, and with plenty of wood nobody fells a tree.
+	_fill_stores({"stone": 0, "tool": 0, "wood": 40})
 	var tom := _villager("tom")
 	tom.job = "woodcutter"
 	tom.has_fixed_job = true

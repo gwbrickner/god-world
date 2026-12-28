@@ -124,6 +124,8 @@ func test_no_offer_when_the_village_lacks_nothing() -> void:
 
 
 func test_the_offer_says_what_the_village_lacks() -> void:
+	_world.wilds.clear(_world.entities["food_store"].position, 45.0)  # the near trees are felled
+	_world.wilds.harvest.recount(_world)
 	_stock("wood", 156)
 	_stock("stone", 74)  # the quarry is close by
 	assert_eq(

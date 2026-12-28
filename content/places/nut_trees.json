@@ -3,13 +3,12 @@
   "label": "Nut trees",
   "x": 34,
   "z": 44,
-  "radius": 3,
+  "radius": 1,
   "provides": [],
   "resource": {
     "item": "food",
     "minutes_per_unit": 20,
-    "amount": 60,
-    "regrow_per_day": 10,
     "food_source": "nuts"
-  }
+  },
+  "wild": "nut_tree"
 }

@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/gwbrickner/god-world/schemas/messages/client/build_here.schema.json",
+  "title": "build_here (client -> sim)",
+  "description": "#727: the god has a building put on a big deposit, with the button on its card. The sim answers with build_result.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "building",
+    "place"
+  ],
+  "properties": {
+    "building": {
+      "$ref": "../common.schema.json#/$defs/content_id"
+    },
+    "place": {
+      "$ref": "../common.schema.json#/$defs/id",
+      "description": "the deposit's place id"
+    }
+  }
+}

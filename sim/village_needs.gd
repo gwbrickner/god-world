@@ -5,6 +5,7 @@ extends RefCounted
 
 const Construction := preload("res://construction.gd")
 const Crafting := preload("res://crafting.gd")
+const DepositWorks := preload("res://deposit_works.gd")
 const Farming := preload("res://farming.gd")
 const Households := preload("res://households.gd")
 const Items := preload("res://items.gd")
@@ -20,11 +21,13 @@ const MAX_LINES := 5
 const FAR := 40.0
 
 ## The kind of need for each rank, as techs name them in `learned_by.needs`.
-## The last two make the grain go further (#708), and bring in more at once from far away (#709).
-const KINDS := ["food", "houses", "spoiling", "far_store", "tools", "food", "far_store"]
+## The last three make the grain go further (#708), bring in more at once from far away (#709), and
+## get more out of a big deposit (#727).
+const KINDS := ["food", "houses", "spoiling", "far_store", "tools", "food", "far_store", "tools"]
 const STORES := 3
 const MILLS := 5
 const CARTS := 6
+const DEPOSITS := 7
 
 ## Until the food books are a year old (food_year.gd), nobody asks for another field while there's
 ## one for so many villagers, and later never for more than one for every few (#729).
@@ -55,7 +58,7 @@ static func lines(offered: Array, world: RefCounted) -> Array:
 ## stores and tools. Each has the `building`, the `line`, `near`, the place it's best next
 ## to, or null, and its `kind` (KINDS).
 static func find(offered: Array, world: RefCounted) -> Array:
-	var by_rank := [[], [], [], [], [], [], []]
+	var by_rank := [[], [], [], [], [], [], [], []]
 	for id: String in offered:
 		var becomes: Dictionary = Construction.kind(id)["place"]
 		if "grows" in becomes:
@@ -67,16 +70,18 @@ static func find(offered: Array, world: RefCounted) -> Array:
 		if becomes.get("harvest_factor", 1.0) > 1.0:
 			by_rank[MILLS].append(_need(id, _grain_goes_further(id, world), _main_store(world)))
 		if becomes.get("carry_factor", 1.0) > 1.0:
-			var far := _far_spot(world)
+			var far := _far_spot(world, true)
 			var beside := null if far == null else _nearest_store(far, world)
 			by_rank[CARTS].append(_need(id, _no_cart(id, far, world), beside))
 		if becomes.get("stores", false):
-			var spot := _far_spot(world)
+			var spot := _far_spot(world, false)
 			var is_first := _main_store(world) == null and Shelter.of(world) != null
 			var line := ALL_IN_THE_WRECK if is_first else _far_goods(spot, world)
 			if not is_first and _has_people_in_the_wreck(world):
 				line = ""  # a home for everyone comes before a second store
 			by_rank[3].append(_need(id, line, null if is_first else spot))
+		if "on_node" in Construction.kind(id):
+			by_rank[DEPOSITS].append(_need(id, DepositWorks.need(id, world), null))
 		for recipe: String in becomes.get("recipes", []):
 			by_rank[4].append(_need(id, _nothing_made(id, recipe, world), _main_store(world)))
 	# One at a time: what keeps food best of the kinds that they don't have.
@@ -91,7 +96,7 @@ static func find(offered: Array, world: RefCounted) -> Array:
 		by_rank[STORES].clear()
 	var found := []
 	var can_wait := LATER if _has_people_in_the_wreck(world) else []
-	var order := [0, 1, 2, MILLS, CARTS, 3, 4]
+	var order := [0, 1, 2, MILLS, CARTS, 3, 4, DEPOSITS]
 	if _keeping_comes_first(world):
 		order.erase(2)
 		order.push_front(2)
@@ -130,10 +135,12 @@ static func _main_store(world: RefCounted) -> Place:
 
 ## Where they gather what the village has more than enough of, if everyone carries it a long
 ## way: the item it has most of for what it wants. Null if there's none.
-static func _far_spot(world: RefCounted) -> Place:
+static func _far_spot(world: RefCounted, with_wild: bool) -> Place:
 	var far: Place = null
 	var most := 1.0
 	for spot: Place in world.entities_of("place"):
+		if not spot.wild.is_empty() and not with_wild:
+			continue  # the next trees are somewhere else, so no store gets built beside them (#727)
 		if not spot.has_some() or spot.resource["item"] not in world.stores.wanted():
 			continue
 		var item: String = spot.resource["item"]

@@ -154,11 +154,11 @@ func test_a_day_at_the_trade_counts_once() -> void:
 
 
 func test_only_fishers_fish() -> void:
-	var fishing: Place = _world.entities["fishing_spot"]
+	var fishing: Place = _world.entities["shoals"]
 	var berries: Place = _world.entities["berry_bushes"]
 	assert_eq(_gathers("fisher", fishing, berries), [true, false])
 	assert_eq(_gathers("gatherer", fishing, berries), [false, true])
-	for id: String in ["fishing_spot", "shell_beach"]:
+	for id: String in ["shoals", "shell_sands"]:
 		_world.entities[id].resource.erase("job")  # as in a world from before #303
 	assert_eq(_gathers("fisher", fishing, berries), [true, true])
 	assert_eq(NewWorld.add_new_places(_world), "")

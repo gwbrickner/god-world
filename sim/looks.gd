@@ -175,6 +175,9 @@ static func _task_word(villager: Villager, task: Dictionary, world: RefCounted) 
 		return ""  # at a store, say, to fetch or bring something
 	var id: String = task.get("id", "")
 	if place != null and id == Gathering.GATHER:
+		var is_wild: bool = not place.wild.is_empty() and villager.thing in world.wilds.things
+		if is_wild and place.wild == "tree" and not world.wilds.is_tree(villager.thing):
+			return "gather"  # logs that lie there
 		return gathering(place)
 	if place != null and id == Farming.FARM:
 		return BY_FIELD.get(place.crop["state"], "tend")

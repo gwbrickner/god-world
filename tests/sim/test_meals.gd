@@ -157,17 +157,17 @@ func test_waking_up_hungry_costs_no_trust_when_there_is_food() -> void:
 
 func test_very_hungry_villagers_work_slower() -> void:
 	for place: Place in _world.entities_of("place"):
-		if place.id != "forest_1":
+		if place.id != "quarry_1":
 			place.resource = {}
 	var tom: Villager = _world.entities["tom"]
 	var minutes := []
 	for hunger: float in [80.0, 5.0]:
-		_run_until(func() -> bool: return "work_until" in tom.task and tom.place == "forest_1")
+		_run_until(func() -> bool: return "work_until" in tom.task and tom.place == "quarry_1")
 		tom.set_need("hunger", hunger)
 		tom.task.erase("work_until")
 		_world.step()
 		minutes.append(tom.task["work_until"] - _world.tick)
-	assert_eq(minutes, [15, 30])
+	assert_eq(minutes, [20, 40])
 
 
 func test_a_new_world_starts_with_food() -> void:

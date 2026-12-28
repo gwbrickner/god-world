@@ -6,6 +6,8 @@ const ChronicleWindow := preload("res://client/chronicle_window.gd")
 const ClockSign := preload("res://client/clock_sign.gd")
 const CommandBox := preload("res://client/command_box.gd")
 const Cozy := preload("res://client/cozy.gd")
+const DepositCard := preload("res://client/deposit_card.gd")
+const Deposits := preload("res://client/deposits.gd")
 const Connection := preload("res://client/connection.gd")
 const Graphics := preload("res://client/graphics.gd")
 const Inspector := preload("res://client/inspector.gd")
@@ -62,6 +64,7 @@ const HELP := (
 var model := ViewModel.new()
 var connection := Connection.new()
 var inspector := Inspector.new()
+var deposit_card := DepositCard.new(Deposits.read())
 var clock := ClockSign.new()
 var speed_panel := SpeedPanel.new()
 var command_box := CommandBox.new()
@@ -114,6 +117,7 @@ func _init(address := "", settings_path := SETTINGS_PATH) -> void:
 	inspector.person_chosen.connect(select)
 	news_sign.clicked.connect(_on_news_clicked)
 	inspector.close.pressed.connect(_on_card_closed)
+	deposit_card.build_chosen.connect(_on_build_chosen)
 	inspector.chat.wanted.connect(_talk.bind("start"))
 	inspector.chat.left.connect(_on_talk_left)
 	inspector.chat.said.connect(_on_said)
@@ -156,6 +160,7 @@ func _process(delta: float) -> void:
 		model.can_chat = false  # an older server, which hangs up at what it doesn't know
 	_ask_for_details()
 	inspector.show_villager(model)
+	deposit_card.refresh(model)
 	chronicle.show_chronicle(model)
 	recap_box.show_recap(model)
 	# The recap stands in the same place.
@@ -211,6 +216,8 @@ func _close_the_top_one() -> void:
 		village_column.ask.button_pressed = false
 	elif village_column.village.more.button_pressed:
 		village_column.village.more.button_pressed = false
+	elif deposit_card.visible:
+		deposit_card.put_away()
 	elif not model.selected.is_empty():
 		_on_card_closed()
 
@@ -251,6 +258,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			var id := view.villager_at(event.position)
 			_clicked = [id, Time.get_ticks_msec()]
 			select(view.grave_at(event.position) if id.is_empty() else id)
+			var place := view.place_at(event.position) if model.selected.is_empty() else ""
+			deposit_card.open(place, model)
 
 
 ## The first click has chosen somebody. By the second one they've walked on, or their card has
@@ -343,6 +352,8 @@ func _point_at(screen_position: Vector2) -> void:
 
 
 func select(villager_id: String) -> void:
+	if not villager_id.is_empty():
+		deposit_card.put_away()
 	if villager_id != model.selected and view.viewpoint != null:
 		view.viewpoint.stop_waiting()
 	model.select(villager_id)
@@ -428,6 +439,9 @@ func _on_received(type: String, body: Dictionary, tick: int) -> void:
 		)
 		_wishes.clear()
 		view.aim.forget()
+	elif type == "build_result":
+		deposit_card.hear(body, model)
+		return
 	elif type == "power_result":
 		_on_power_result(body)
 		return
@@ -496,6 +510,11 @@ func _is_over_the_sky(wish: Dictionary) -> bool:
 				and "asks" not in power
 			)
 	)
+
+
+func _on_build_chosen(building: String, place: String) -> void:
+	var id := connection.send("build_here", {"building": building, "place": place})
+	deposit_card.wait_for(id, model)
 
 
 func _on_speed_chosen(body: Dictionary) -> void:
@@ -617,7 +636,15 @@ func _build_panels() -> CanvasLayer:
 	command_box.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	command_box.offset_bottom = -EDGE
 	for panel: Control in [
-		top, middle, inspector, command_box, _build_corner(), chronicle, recap_box, power_menu
+		top,
+		middle,
+		inspector,
+		deposit_card,
+		command_box,
+		_build_corner(),
+		chronicle,
+		recap_box,
+		power_menu
 	]:
 		_windows.append(panel)
 		layer.add_child(panel)

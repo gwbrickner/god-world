@@ -1,0 +1,13 @@
+{
+  "id": "ore_slopes",
+  "label": "Ore slopes",
+  "x": 40,
+  "z": -30,
+  "radius": 1,
+  "provides": [],
+  "resource": {
+    "item": "ore",
+    "minutes_per_unit": 20
+  },
+  "wild": "ore"
+}

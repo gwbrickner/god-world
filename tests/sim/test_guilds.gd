@@ -81,7 +81,11 @@ func test_members_work_better_side_by_side() -> void:
 	for villager: Villager in [tom, ana]:
 		villager.activity = "work"
 		villager.place = "forest_1"
+		villager.position = Vector2(-50, 30)
 	assert_eq(_world.guilds.speed_of(tom, _world), 1.1)
+	ana.position = Vector2(-50, 70)
+	assert_eq(_world.guilds.speed_of(tom, _world), 1.0, "the forest is big")
+	ana.position = tom.position
 	ana.place = "quarry_1"
 	assert_eq(_world.guilds.speed_of(tom, _world), 1.0)
 	ana.place = "forest_1"

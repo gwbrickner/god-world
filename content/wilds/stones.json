@@ -1,0 +1,21 @@
+{
+  "id": "stones",
+  "label": "heap of stones",
+  "plural": "heaps of stones",
+  "item": "stone",
+  "minutes_per_unit": 12,
+  "sizes": [
+    {
+      "id": "heap",
+      "units": 4
+    }
+  ],
+  "grows": {
+    "near": [
+      "open",
+      "hills"
+    ]
+  },
+  "per_hectare": 5,
+  "again_days": 40
+}

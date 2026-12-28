@@ -3,6 +3,7 @@ extends "board_test.gd"
 
 const Chronicle := preload("res://chronicle.gd")
 const ClientServer := preload("res://client_server.gd")
+const Dialer := preload("res://dialer.gd")
 const MessageSchemas := preload("res://message_schemas.gd")
 const Place := preload("res://place.gd")
 const Recaps := preload("res://recaps.gd")
@@ -38,6 +39,7 @@ func _recaps_of(client: WebSocketPeer) -> Array:
 ## A new panel that says when it was last here, or doesn't if that's below 0.
 func _open_panel(last_seen_tick: int) -> WebSocketPeer:
 	var client := WebSocketPeer.new()
+	client.inbound_buffer_size = Dialer.INBOUND_BUFFER_BYTES  # as the app
 	assert_eq(client.connect_to_url("ws://127.0.0.1:%d/v1/client" % _server.port()), OK)
 	for i in 2000:
 		_server.poll(_world)

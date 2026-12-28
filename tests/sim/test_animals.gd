@@ -173,6 +173,7 @@ func test_a_farmer_brings_them_back_mends_the_fence_and_gathers() -> void:
 	_pen.herd["loose"] = {"field": field.id, "sheep": 1, "chicken": 1}
 	_give("wood", 5)
 	var before: int = _world.stores.totals(_world)["food"]
+	var used: int = _world.stores.used.get("wood", 0)  # from trees on the plots, too
 	_tom.job = "farmer"
 	var task: Dictionary = _world.animals.task_for(_tom, _world)
 	assert_eq(task["target"], _pen.id)
@@ -182,7 +183,7 @@ func test_a_farmer_brings_them_back_mends_the_fence_and_gathers() -> void:
 	assert_eq(_pen.herd["fence"], 1.0)
 	assert_eq(_world.stores.totals(_world)["food"], before + 7 + 8)
 	assert_eq(_world.stores.totals(_world)["fibre"], 4)
-	assert_eq(_world.stores.used["wood"], 1)
+	assert_eq(_world.stores.used["wood"], used + 1)
 	assert_eq(_world.animals.task_for(_tom, _world), {})
 
 

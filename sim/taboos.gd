@@ -6,6 +6,7 @@ extends RefCounted
 ## the config.
 
 const Ageing := preload("res://ageing.gd")
+const DepositWorks := preload("res://deposit_works.gd")
 const Messages := preload("res://client_messages.gd")
 const Place := preload("res://place.gd")
 const Tiredness := preload("res://tiredness.gd")
@@ -70,13 +71,16 @@ func _start(place: Place, here: Array, today: int, world: RefCounted) -> void:
 	world.happenings.tell("taboo", line + _when(half) + " any more", [], world, {"where": place.id})
 
 
-## Whether the same thing is somewhere else, where no taboo keeps them away.
+## Whether the same thing is somewhere else, where no taboo keeps them away. What lies about loose
+## isn't enough to do without the quarry (#727).
 func _has_other(place: Place, world: RefCounted) -> bool:
+	var is_deposit := not DepositWorks.node_of(place).is_empty()
 	return world.entities_of("place").any(
 		func(other: Place) -> bool:
 			return (
 				other != place
 				and other.id not in taboos
+				and not (is_deposit and DepositWorks.node_of(other).is_empty())
 				and other.resource.get("item") == place.resource["item"]
 				and other.resource.get("job", "") == place.resource.get("job", "")
 			)

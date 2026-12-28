@@ -25,14 +25,16 @@ func before_each() -> void:
 
 
 func test_cells_and_spots_belong_together() -> void:
-	for cell: int in [0, 59, 60, 1830, 3599]:
+	var half := Ground.SIZE * Ground.CELL / 2.0
+	for cell: int in [0, Ground.SIZE - 1, Ground.SIZE, 1830, Ground.COUNT - 1]:
 		assert_eq(Ground.cell_of(Ground.spot_of(cell)), cell)
-	assert_eq(Ground.spot_of(0), Vector2(-59, -59))
-	assert_eq(Ground.cell_of(Vector2(60.5, 0)), -1)
+	assert_eq(Ground.spot_of(0), Vector2(1, 1) - Vector2(half, half))
+	assert_eq(Ground.cell_of(Vector2(half + 0.5, 0)), -1)
+	assert_gte(half, float(_world.island_radius), "all of the island is on it")
 
 
 func test_hills_with_sea_around_and_level_ground_where_something_stands() -> void:
-	assert_eq(_ground.height_at(Vector2(59, 59)), Ground.SEA)
+	assert_eq(_ground.height_at(Vector2(119, 119)), Ground.SEA)
 	assert_eq(_ground.is_water[0], 1)
 	var well: Vector2 = _world.entities["well"].position
 	var level := _ground.height_at(well)
@@ -45,6 +47,8 @@ func test_hills_with_sea_around_and_level_ground_where_something_stands() -> voi
 			assert_between(_ground.heights[cell], 0, 400)
 	assert_gt(inland.size(), 50, "it isn't flat")
 	for place: Place in _world.entities_of("place"):
+		if not place.wild.is_empty():
+			continue  # only a name, and the shoals are in the sea (#727)
 		var at := _ground.height_at(place.position)
 		assert_almost_eq(_ground.height_at(place.position + Vector2(1.5, 0)), at, 60, place.id)
 
@@ -166,7 +170,7 @@ func test_a_walk_counts_once_the_same_at_both_detail_levels() -> void:
 	var tom: Villager = _world.entities["tom"]
 	var before := _ground.trodden.duplicate()
 	var from := tom.position
-	assert_true(tom.walk_to("forest_1", _world))
+	assert_true(tom.walk_to("quarry_1", _world))
 	var after := _ground.trodden.duplicate()
 	assert_ne(after, before)
 	var on_the_way := 0
@@ -174,7 +178,7 @@ func test_a_walk_counts_once_the_same_at_both_detail_levels() -> void:
 	for cell in Ground.COUNT:
 		assert_has([0, a_walk], after[cell] - before[cell])
 		on_the_way += int(after[cell] > before[cell])
-	var far := from.distance_to(_world.entities["forest_1"].position)
+	var far := from.distance_to(_world.entities["quarry_1"].position)
 	assert_between(on_the_way, int(far / 3.0), int(far * 1.2) + 5)
 
 
@@ -222,19 +226,20 @@ func test_every_new_world_has_high_ground_for_its_fields() -> void:
 
 func test_clients_get_all_of_it_once_and_then_what_changed() -> void:
 	var all := _ground.describe()
-	assert_eq([all["size"], all["cell"]], [60, 2.0])
-	assert_eq([all["heights"].size(), all["trodden"].size()], [3600, 3600])
+	assert_eq([all["size"], all["cell"]], [Ground.SIZE, 2.0])
+	assert_eq([all["heights"].size(), all["trodden"].size()], [Ground.COUNT, Ground.COUNT])
 	assert_has(all["water"], 0)
-	assert_lt(JSON.stringify(all).length(), 40000)
+	assert_lt(JSON.stringify(all).length(), 120000, "once, when somebody connects")
 	var known: Ground = _ground.copy()
+	var here := Ground.cell_of(Vector2(20, 20))
 	assert_eq(_ground.changes_since(known), [])
-	_ground.trodden[1800] = 7
+	_ground.trodden[here] = 7
 	assert_eq(_ground.changes_since(known), [], "nobody would see that")
-	_ground.trodden[1800] = 8
-	_ground.is_water[1801] = 1
+	_ground.trodden[here] = 8
+	_ground.is_water[here + 1] = 1
 	var changed := _ground.changes_since(known)
 	assert_eq(changed.size(), 2)
-	assert_eq(changed[0], [1800, _ground.heights[1800], 8, false])
+	assert_eq(changed[0], [here, _ground.heights[here], 8, false])
 	assert_true(changed[1][3])
 	_ground.keep_for(known, changed)
 	assert_eq(_ground.changes_since(known), [])

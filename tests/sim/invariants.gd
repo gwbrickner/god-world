@@ -71,6 +71,8 @@ func _check_position(villager: Villager, world: World) -> PackedStringArray:
 	if not villager.position.length() <= world.island_radius:
 		problems.append("%s is outside the island at %s" % [villager.id, villager.position])
 	for place: Place in world.entities_of("place"):
+		if not place.wild.is_empty():
+			continue  # only a name for things that grow anywhere (#727)
 		if villager.position.distance_to(place.position) < place.radius:
 			problems.append("%s is inside %s at %s" % [villager.id, place.id, villager.position])
 	return problems

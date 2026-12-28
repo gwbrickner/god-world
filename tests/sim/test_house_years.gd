@@ -59,7 +59,7 @@ func test_the_sim_knows_when_a_place_was_built() -> void:
 	assert_eq(sent[site.id]["since"], 90)
 	assert_eq(sent["holt_house"]["since"], 0, "there at the beginning")
 	assert_eq(sent["food_store"]["since"], 0)
-	for id: String in ["forest_1", "quarry_1", "well"]:
+	for id: String in ["clay_pit", "quarry_1", "well"]:
 		assert_does_not_have(sent[id], "since", "nobody built it")
 	var copy := Place.new()
 	copy.id = site.id

@@ -10,7 +10,7 @@ const Work := preload("res://work.gd")
 const World := preload("res://world.gd")
 
 const DAY := 1440
-const BERRIES := {"action": "gather", "target": "berry_bushes"}
+const BERRIES := {"action": "gather", "target": "shoals"}
 const WELL := {"action": "go_to", "target": "well"}
 
 var _world: World
@@ -54,15 +54,24 @@ func _step_until(done: Callable) -> void:
 	fail_test("never happened")
 
 
+func _fish_it_all() -> void:
+	var wilds: RefCounted = _world.wilds
+	for number: int in wilds.things.keys():
+		if wilds.kind_of(number)["id"] == "fish":
+			wilds.take(number, 100)
+	wilds.harvest.recount(_world)
+
+
 func test_the_menu_offers_places_with_something_left() -> void:
-	_world.entities["berry_bushes"].left = 0.0
+	_fish_it_all()
 	var targets := []
 	for entry: Dictionary in Goals.menu(_hanne, _world):
 		if entry["id"] == "gather":
 			targets = entry["targets"].map(func(t: Dictionary) -> String: return t["id"])
-	assert_has(targets, "fishing_spot")
+	assert_has(targets, "quarry_1")
 	assert_has(targets, "forest_1")
-	assert_does_not_have(targets, "berry_bushes")
+	assert_does_not_have(targets, "berry_bushes", "bare in spring")
+	assert_does_not_have(targets, "shoals")
 	assert_does_not_have(targets, "well")
 
 
@@ -78,8 +87,8 @@ func test_they_bring_one_load_to_the_store_and_go_on() -> void:
 	while _hanne.goals.size() == 2 and _world.tick < 700:
 		_step(_world)
 		seen[Messages.activity_text(_hanne, _world)] = true
-	assert_has(seen, "going to the berry bushes")
-	assert_has(seen, "gathering food at the berry bushes")
+	assert_has(seen, "going fishing")
+	assert_has(seen, "fishing")
 	assert_true(seen.keys().any(func(t: String) -> bool: return t.begins_with("carrying ")))
 	assert_eq(reached[0], ["hanne", "gather", "food_store"])
 	assert_eq(_hanne.goals[0]["id"], "go_to")
@@ -92,12 +101,12 @@ func test_someone_hungry_eats_what_they_gathered() -> void:
 	_step_until(func() -> bool: return "food" in _hanne.carrying)
 	_hanne.set_need("hunger", 30.0)
 	_world.step()
-	assert_eq([_hanne.activity, _hanne.place], ["eat", "berry_bushes"])
+	assert_eq([_hanne.activity, _hanne.place], ["eat", "shoals"])
 
 
 func test_a_place_that_ran_out_ends_the_goal_without_a_memory() -> void:
 	_plan(_world, "hanne", [BERRIES, WELL])
-	_world.entities["berry_bushes"].left = 0.0
+	_fish_it_all()
 	assert_true(Goals.is_valid(_hanne.goals[0], _hanne, _world), "it was fine when they chose it")
 	watch_signals(_world)
 	_step_until(func() -> bool: return _hanne.goals.size() == 1)
@@ -134,7 +143,7 @@ func test_it_is_the_same_after_a_restart_and_at_both_detail_levels() -> void:
 	var full := _new_world(3.3)
 	light.world_id = full.world_id  # chance goes by it
 	light.set_light(true)
-	var spots := ["berry_bushes", "forest_1", "reed_bed", "fishing_spot"]
+	var spots := ["shoals", "forest_1", "reed_bed", "shoals"]
 	for world: World in [full, light]:
 		var villagers := world.entities_of("villager")
 		for i in villagers.size():

@@ -1,0 +1,26 @@
+{
+  "id": "nut_tree",
+  "label": "hazel",
+  "plural": "hazels",
+  "item": "food",
+  "minutes_per_unit": 20,
+  "sizes": [
+    {
+      "id": "hazel",
+      "units": 6
+    }
+  ],
+  "food_source": "nuts",
+  "grows": {
+    "near": [
+      "trees"
+    ],
+    "seasons": [
+      3,
+      4
+    ]
+  },
+  "per_hectare": 40,
+  "again_days": 40,
+  "stays": true
+}

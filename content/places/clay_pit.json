@@ -10,5 +10,6 @@
     "minutes_per_unit": 15,
     "amount": 150,
     "regrow_per_day": 5
-  }
+  },
+  "node": "clay"
 }

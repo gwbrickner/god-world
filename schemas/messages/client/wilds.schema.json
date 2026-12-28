@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/gwbrickner/god-world/schemas/messages/client/wilds.schema.json",
+  "title": "wilds (sim -> client)",
+  "description": "#727, decision 0068: what grows and lies on the island. After world_static `kinds` and all `things`, and then only what changed.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "kinds": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 100,
+      "description": "the kinds by number, only with the first message",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "label",
+          "sizes"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "../common.schema.json#/$defs/content_id"
+          },
+          "label": {
+            "$ref": "../common.schema.json#/$defs/line"
+          },
+          "sizes": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 6,
+            "items": {
+              "$ref": "../common.schema.json#/$defs/content_id"
+            }
+          }
+        }
+      }
+    },
+    "things": {
+      "type": "array",
+      "maxItems": 5000,
+      "items": {
+        "type": "array",
+        "minItems": 6,
+        "maxItems": 6,
+        "items": {
+          "type": "number"
+        }
+      },
+      "description": "new ones, and those that are different now, each as [its number, the kind's number, x, z, the size's number, how many units are left]. A number is never used again."
+    },
+    "gone": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 5000,
+      "description": "which are gone, and why: `felled` falls over, `picked` is taken away, `withered` fades",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "number",
+          "why"
+        ],
+        "properties": {
+          "number": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "why": {
+            "enum": [
+              "felled",
+              "picked",
+              "withered",
+              "cleared"
+            ]
+          },
+          "by": {
+            "$ref": "../common.schema.json#/$defs/id"
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "id": "mine",
+  "label": "mine",
+  "era": "medieval",
+  "requires_tech": [
+    "smelting"
+  ],
+  "cost": {
+    "wood": 60,
+    "stone": 20
+  },
+  "build_hours": 40,
+  "workers": 2,
+  "footprint": {
+    "w": 5,
+    "d": 5
+  },
+  "stages": [
+    "tunnel",
+    "timbers",
+    "track"
+  ],
+  "place": {
+    "provides": [],
+    "gather_factor": 3
+  },
+  "model": "res://models/medieval/mine.glb",
+  "words": [
+    "mine shaft",
+    "tunnel",
+    "ore cart"
+  ],
+  "on_node": "ore"
+}

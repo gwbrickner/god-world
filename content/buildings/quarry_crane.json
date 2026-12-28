@@ -1,0 +1,34 @@
+{
+  "id": "quarry_crane",
+  "label": "quarry crane",
+  "era": "medieval",
+  "requires_tech": [
+    "masonry"
+  ],
+  "cost": {
+    "wood": 60,
+    "stone": 20
+  },
+  "build_hours": 40,
+  "workers": 2,
+  "footprint": {
+    "w": 10,
+    "d": 10
+  },
+  "stages": [
+    "frame",
+    "wheel",
+    "jib"
+  ],
+  "place": {
+    "provides": [],
+    "gather_factor": 3
+  },
+  "model": "res://models/medieval/quarry_crane.glb",
+  "words": [
+    "quarry crane",
+    "crane",
+    "treadwheel"
+  ],
+  "on_node": "stone"
+}

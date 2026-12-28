@@ -3,12 +3,11 @@
   "label": "The forest",
   "x": -35,
   "z": 25,
-  "radius": 6,
+  "radius": 1,
   "provides": [],
   "resource": {
     "item": "wood",
-    "minutes_per_unit": 15,
-    "amount": 600,
-    "regrow_per_day": 30
-  }
+    "minutes_per_unit": 15
+  },
+  "wild": "tree"
 }

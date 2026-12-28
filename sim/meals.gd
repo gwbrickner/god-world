@@ -126,7 +126,7 @@ static func forage(villager: Villager, world: RefCounted) -> bool:
 		if spot == null:
 			return false
 		villager.task = {"id": Gathering.GATHER, "target": spot.id, "until_tick": 0}
-	if villager.place != spot.id:
+	if villager.place != spot.id or not world.wilds.harvest.is_at(villager, spot, world):
 		return villager.walk_to(spot.id, world)
 	var pace: float = world.ageing.forage_factor(villager)
 	Gathering.work_a_minute(villager, villager.task, spot, pace, world)

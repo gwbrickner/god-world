@@ -18,6 +18,7 @@ const Growing := preload("res://client/look/growing.gd")
 const Hills := preload("res://client/hills.gd")
 const LastEvening := preload("res://client/last_evening.gd")
 const HisAnger := preload("res://client/his_anger.gd")
+const DepositCrews := preload("res://client/deposit_crews.gd")
 const HandMill := preload("res://client/hand_mill.gd")
 const HandCart := preload("res://client/hand_cart.gd")
 const HouseYears := preload("res://client/house_years.gd")
@@ -117,6 +118,7 @@ var _bench := Bench.new()
 var _anger := HisAnger.new()
 var _knows_solids := false
 var _mill := HandMill.new()
+var _deposit_crews := DepositCrews.new()
 var _cart := HandCart.new()
 var _fireside := Fireside.new()
 var _last_evening := LastEvening.new()
@@ -209,7 +211,7 @@ func _process(delta: float) -> void:
 		_follow_land()
 	if _drawn_worn_version != _model.worn.version or has_new_places:
 		_mark_ground()
-	var graves := _graves_with_a_stone()
+	var graves := People.graves_with_a_stone(_model)
 	if _drawn_graves != graves:
 		_drawn_graves = graves
 		_draw_graves()
@@ -223,6 +225,7 @@ func _process(delta: float) -> void:
 	viewpoint.arrive()
 	_camera.stay_inside()
 	_plants.follow(_camera)
+	_plants.go_wild(_model, _camera, bodies, place_shapes, _alive.tide.drop())
 	fit_shadows(_daylight.sun(), _camera.position.y)
 	_old_well.go(_model, place_shapes, _library)
 	_big_days.sea_is_down = _alive.tide.drop()
@@ -239,6 +242,7 @@ func _process(delta: float) -> void:
 	_anger.go(delta, _model, _crowd, _daylight, _library, _sounds, _camera, place_shapes)
 	_tell_solids()
 	_mill.go(delta, _model, _crowd, place_shapes)
+	_deposit_crews.go(delta, _model, _crowd, place_shapes)
 	_crowd.draw(delta, _camera, place_shapes.merged(project_shapes), _model.graves)
 	_cart.go(delta, _model, place_shapes, bodies, _library)
 	_stocks.go(_model, place_shapes, _library, _crowd.awaits)
@@ -518,6 +522,8 @@ func show_names(mouse: Vector2) -> void:
 		for id: String in shapes:
 			shapes[id].get_child(0).visible = id == place
 	_read_the_well(place, mouse)
+	var is_wild := is_free and place.is_empty() and not is_being_photographed
+	_plants.wild_things.point_at(mouse if is_wild else Vector2.INF, _camera)
 	show_grave_text(grave)
 	for id in bodies:
 		bodies[id].get_child(0).visible = id == villager
@@ -579,12 +585,6 @@ func _can_be_seen(id: String) -> bool:
 func show_grave_text(pointed_at: String) -> void:
 	for id in grave_shapes:
 		grave_shapes[id].get_child(0).visible = id == pointed_at
-
-
-## While a funeral lasts there are only flowers and candles, and the stone stands afterwards.
-func _graves_with_a_stone() -> Array:
-	var buried: String = _model.funeral.get("villager_id", "")
-	return _model.graves.filter(func(grave: Dictionary) -> bool: return grave["id"] != buried)
 
 
 func _draw_graves() -> void:

@@ -1,0 +1,13 @@
+{
+  "id": "stony_ground",
+  "label": "Stony ground",
+  "x": 20,
+  "z": -40,
+  "radius": 1,
+  "provides": [],
+  "resource": {
+    "item": "stone",
+    "minutes_per_unit": 12
+  },
+  "wild": "stones"
+}
