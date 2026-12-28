@@ -9,6 +9,8 @@ const World := preload("res://world.gd")
 
 const DIR := "user://gut_start_saves"
 
+const NAMES := ["stony_ground", "clay_banks", "ore_slopes", "shoals", "shell_sands"]
+
 
 func after_each() -> void:
 	if DirAccess.dir_exists_absolute(DIR):
@@ -25,7 +27,9 @@ func test_a_village_has_every_place_as_before() -> void:
 	var world := _new_world()
 	assert_eq(NewWorld.populate(world), "")
 	assert_eq(world.start, "village")
-	assert_eq(world.entities_of("place").size(), 15)
+	assert_eq(world.entities_of("place").size(), 15 + NAMES.size())
+	for id: String in NAMES:  # new in #727, only names for what lies or swims anywhere
+		assert_false(world.entities[id].wild.is_empty(), id)
 	assert_eq(world.entities["food_store"].stock, {"food": 90} as Dictionary[String, int])
 
 

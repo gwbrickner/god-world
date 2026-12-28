@@ -200,7 +200,7 @@ func test_two_shoals_are_always_near_the_old_fishing_spot() -> void:
 		var near := _wilds.within(home, 60.0).filter(
 			func(n: int) -> bool: return _wilds.kind_of(n)["id"] == "fish"
 		)
-		assert_gte(near.size(), 1, "day %d" % day)
+		assert_gte(near.size(), 2, "day %d" % day)
 
 
 func test_a_client_gets_all_of_it_once_and_then_what_changed() -> void:
