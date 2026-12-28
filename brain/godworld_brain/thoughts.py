@@ -486,6 +486,7 @@ def _idea_prompt(request: dict, memories: Mapping[str, list[str]]) -> str:
         steps = "\n".join(f"- {step['id']}: {step['label']}" for step in about.get("builds_on", []))
         own = {"known": "\n".join(known), "asked": _asked_section(about["known"]), "steps": steps or "Anything"}
         own["aim"] = SOLVES if about["problems"] else MAKES_NICER
+        own["tried"] = _tried_section(villager["name"], about.get("tried", []))
         own["examples"] = _examples_section(about.get("examples", []))  # none from an older sim
     return (LEARN_TEMPLATE if "learn" in about else IDEA_TEMPLATE).substitute(
         **era(request),
@@ -501,6 +502,14 @@ def _idea_prompt(request: dict, memories: Mapping[str, list[str]]) -> str:
         people=_memory_section(villager["name"], memories.get(villager["id"], [])),
         **own,
     )
+
+
+def _tried_section(name: str, tried: list[str]) -> str:
+    """What failed for the same question, so that they think of another way (#733)."""
+    if not tried:
+        return ""
+    lines = "\n".join(f"- {line}" for line in tried)
+    return f"\n## What {name} has tried for it\n\nThink of another way this time.\n\n{lines}\n"
 
 
 def _examples_section(examples: list[dict]) -> str:

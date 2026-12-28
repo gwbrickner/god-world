@@ -1,7 +1,9 @@
 extends RefCounted
 ## How a scholar works on one question over days (#733, decision 0069). First they go to where the
-## trouble is and watch, and then they think about it there. The numbers are `scholars` in the
-## config.
+## trouble is and watch, then they think about it there, and then they try something small, which
+## can fail. After that they think again. What worked they show the others by the well in the
+## evening, and only then does it help with a skill or go up on the board. The numbers are
+## `scholars` in the config.
 
 const Ageing := preload("res://ageing.gd")
 const Jobs := preload("res://jobs.gd")
@@ -10,9 +12,26 @@ const Villager := preload("res://villager.gd")
 
 const LOOK := "look"
 const THINK := "think"
+const TRY := "try"
+const TELL := "tell"
 
 ## Without `scholars` in the config they think as before, all in one moment.
-const USUAL := {"on": false, "days_to_look": 1, "bent_factor": 3.0}
+const USUAL := {
+	"on": false,
+	"days_to_look": 1,
+	"bent_factor": 3.0,
+	"tries": 3,
+	"try_works": 0.5,
+	"costs": {"wood": 2, "fibre": 2},
+}
+
+## Practice as a scholar makes a try work more often, up to so much more.
+const PRACTICE_HELPS := 0.3
+## The village has plenty of something with so many times what a try takes.
+const PLENTY := 5
+## Whoever stands this close to them in the evening is shown it, in metres.
+const SEES := 8.0
+const LOOKS_EVERY := 10
 
 ## What they ask themselves, for each kind of need and wish. What they see is said with it.
 const QUESTIONS := {
@@ -52,6 +71,7 @@ const BY_TRADE := {
 	"healer": "sick",
 }
 
+const MAX_LINE := 160
 const CHILD_UNTIL := 12.0
 
 ## A question doesn't come back before so many others.
@@ -61,7 +81,10 @@ const PRESSING := ["food", "cold"]
 const PRESSING_FACTOR := 3.0
 
 var is_on := false
-## Villager id -> {kind, line, where, step, day, tried}.
+## Villager id -> {kind, line, where, step, day, tried}. `asked` is there while they think, `fails`
+## has what came of the tries, and since they have one, `idea` and `steps` are what they thought of
+## and what it can grow out of. `with` is what a try took, `seen` how many were shown it, and
+## `waits` whether it still needs room on the board.
 var going := {}
 ## Villager id -> the kinds of their last questions, the newest last.
 var _asked := {}
@@ -79,7 +102,11 @@ func _init(config: Dictionary) -> void:
 
 ## Every morning each question goes on by a step.
 func step(world: RefCounted) -> void:
-	if not is_on or world.calendar.minute_of_day(world.tick) != world.calendar.MORNING_MINUTE:
+	if not is_on:
+		return
+	if world.tick % LOOKS_EVERY == 0:
+		_count_who_sees(world)
+	if world.calendar.minute_of_day(world.tick) != world.calendar.MORNING_MINUTE:
 		return
 	var today: int = world.calendar.days_elapsed(world.tick)
 	for villager: Villager in world.entities_of("villager"):
@@ -98,11 +125,18 @@ func step(world: RefCounted) -> void:
 		var study: Dictionary = going[id]
 		if today <= study["day"] or world.ageing.stays_home(villager):
 			continue
-		if study["step"] == LOOK and today - study["day"] >= int(_rules["days_to_look"]):
-			study["step"] = THINK
-			study["day"] = today
-		elif study["step"] == THINK and world.requests.is_full():
-			done(villager)  # an idea has no room now, so they go on to the next question
+		match study["step"]:
+			LOOK:
+				if today - study["day"] >= int(_rules["days_to_look"]):
+					_go_on(study, THINK, today)
+			THINK:
+				study.erase("asked")  # no answer came, so they think about it once more
+			TRY:
+				_try(villager, study, today, world)
+			TELL:
+				if "waits" not in study:
+					_told(villager, study, world)
+				_hand_over(villager, study, world)
 
 
 ## Begins with a question: one of these {line, kind, where}, by luck and by their bent.
@@ -147,6 +181,106 @@ func is_at(villager: Villager, step_name: String) -> bool:
 	return has_one(villager) and going[villager.id]["step"] == step_name
 
 
+static func _go_on(study: Dictionary, step_name: String, today: int) -> void:
+	study["step"] = step_name
+	study["day"] = today
+
+
+## What they came up with, and what it can grow out of. They try it from the next morning on.
+func thought_of(villager: Villager, idea: Dictionary, steps: Array, world: RefCounted) -> void:
+	var study: Dictionary = going[villager.id]
+	study.merge({"idea": idea, "steps": steps}, true)
+	_go_on(study, TRY, world.calendar.days_elapsed(world.tick))
+
+
+## The first morning takes a few things from a store, and the next one shows whether it worked.
+## While there's plenty of nothing, they wait.
+func _try(villager: Villager, study: Dictionary, today: int, world: RefCounted) -> void:
+	if "with" not in study:
+		var item := _use_some(world)
+		if not item.is_empty():
+			study["with"] = item
+			study["day"] = today
+		return
+	var works: float = _rules["try_works"]
+	works += PRACTICE_HELPS * world.routine.work.trades.practice_of(villager)
+	if Ageing.roll(villager.id, "try %d" % world.tick, world) < works:
+		study["seen"] = 0
+		_go_on(study, TELL, today)
+		return
+	study["tried"] += 1
+	var title: String = study["idea"]["title"]
+	var fails: Array = study.get_or_add("fails", [])
+	fails.append(("Tried %s with %s, and it didn't work" % [title, study["with"]]).left(MAX_LINE))
+	if study["tried"] == 1:  # the news has it once
+		var what := [villager.name.get_slice(" ", 0), title, study["with"]]
+		var line := "%s tried %s with %s, and it didn't work" % what
+		world.happenings.tell("study", line, [villager.id], world, {"where": study["where"]})
+	for key: String in ["with", "idea", "steps", "asked"]:
+		study.erase(key)
+	_go_on(study, THINK, today)
+	if study["tried"] >= int(_rules["tries"]):
+		done(villager)
+
+
+## Takes what a try needs from the first store with plenty of it. "" if there's plenty of nothing.
+func _use_some(world: RefCounted) -> String:
+	for item: String in _rules["costs"]:
+		var count := int(_rules["costs"][item])
+		for store: Place in world.entities_of("place"):
+			if store.is_store and store.stock.get(item, 0) >= count * PLENTY:
+				world.stores.use(store, item, count)
+				return item
+	return ""
+
+
+## Whoever shows something that worked by the well this evening, or null.
+func teller(world: RefCounted) -> Villager:
+	for id: String in going:
+		var one := world.entities.get(id) as Villager
+		if one == null or going[id]["step"] != TELL or "waits" in going[id]:
+			continue
+		if not world.ageing.stays_home(one):
+			return one
+	return null
+
+
+func _count_who_sees(world: RefCounted) -> void:
+	if not world.evenings.is_evening(world):
+		return
+	var one := teller(world)
+	if one == null or one.is_walking():
+		return
+	var near: Array = world.entities_of("villager").filter(
+		func(other: Villager) -> bool:
+			return other != one and other.position.distance_to(one.position) <= SEES
+	)
+	going[one.id]["seen"] = maxi(going[one.id]["seen"], near.size())
+
+
+## The morning after they showed it. Now it helps with a skill, or it's for the god (ideas.gd).
+func _told(villager: Villager, study: Dictionary, world: RefCounted) -> void:
+	var count: int = study["seen"]
+	var whom := "the others" if count < 2 else "%d people by the well" % count
+	var what := [villager.name.get_slice(" ", 0), whom, study["idea"]["title"]]
+	var line := "%s showed %s what works: %s" % what
+	world.happenings.tell("study", line, [villager.id], world, {"where": study["where"]})
+
+
+## What worked helps with a skill or a building now, or goes on the board (ideas.gd). Without room
+## there, it waits with them, and only then comes a new question.
+func _hand_over(villager: Villager, study: Dictionary, world: RefCounted) -> void:
+	study["waits"] = false
+	world.study_worked.emit(world, villager, study)
+	if not study["waits"]:
+		done(villager)
+
+
+## Whether they're at it with their hands right now.
+func is_trying(villager: Villager) -> bool:
+	return is_at(villager, TRY) and "with" in going[villager.id]
+
+
 ## They thought about it, whatever came of it. The next question begins with their next thought.
 func done(villager: Villager) -> void:
 	var asked: Array = _asked.get_or_add(villager.id, [])
@@ -162,7 +296,7 @@ func spot_for(villager: Villager, world: RefCounted) -> String:
 		return ""
 	var study: Dictionary = going[villager.id]
 	var there := world.entities.get(study["where"]) as Place
-	if there == null or not there.is_built():
+	if there == null or not there.is_built() or study["step"] == TELL:
 		return ""
 	return there.id
 
@@ -237,3 +371,5 @@ func load_state(saved: Dictionary) -> void:
 	for study: Dictionary in going.values():
 		study["day"] = int(study["day"])
 		study["tried"] = int(study["tried"])
+		if "seen" in study:
+			study["seen"] = int(study["seen"])

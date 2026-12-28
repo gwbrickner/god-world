@@ -52,6 +52,9 @@ signal minute_passed(world: RefCounted)
 ## A scholar gets a thought for a new idea. A few times each working day.
 signal idea_due(world: RefCounted, villager: Villager)
 
+## What a scholar tried worked, and the others have seen it (studies.gd).
+signal study_worked(world: RefCounted, villager: Villager, study: Dictionary)
+
 const Ageing := preload("res://ageing.gd")
 const Animal := preload("res://animal.gd")
 const Animals := preload("res://animals.gd")

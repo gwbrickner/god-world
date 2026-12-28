@@ -399,6 +399,13 @@ def test_an_idea_prompt_has_examples_from_the_book_of_ideas():
     assert "Good ideas for a village" not in build_prompt(IDEA)
 
 
+def test_an_idea_prompt_has_what_was_tried_before():
+    line = "Tried a bell with wood, and it didn't work"
+    prompt = build_prompt(IDEA | {"idea": IDEA["idea"] | {"tried": [line]}})
+    assert f"- {line}\n" in prompt and "Think of another way" in prompt and "$" not in prompt
+    assert "Think of another way" not in build_prompt(IDEA)
+
+
 LEARN = [
     {"id": "carpentry", "label": "Carpentry", "line": "Sawing and joining wood makes stronger beams."},
     {"id": "pottery", "label": "Pottery", "line": "Clay from the pit becomes pots."},

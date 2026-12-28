@@ -14,6 +14,8 @@ const WELL := Deaths.MEETING_PLACE
 ## Who counts as a friend here, from -1 to 1, and how far from them someone stands, in meters.
 const FRIENDS := 0.3
 const BESIDE := 1.5
+## So much likelier somebody comes when a scholar shows what worked.
+const SHOWN := 0.4
 
 var is_on := true
 
@@ -43,7 +45,9 @@ func spend(villager: Villager, world: RefCounted) -> bool:
 	if villager.place == WELL:
 		world.habits.note(villager, "go_to", WELL, world)
 		return true
-	var friend := _friend_there(villager, world)
+	var friend: Villager = world.studies.teller(world)  # everybody wants to see it (#733)
+	if friend == null or friend == villager or friend.is_walking() or friend.place != WELL:
+		friend = _friend_there(villager, world)
 	if friend != null and villager.walk_beside(friend, BESIDE, world):
 		return true
 	return villager.walk_to(WELL, world)
@@ -60,6 +64,7 @@ func _comes(villager: Villager, world: RefCounted) -> bool:
 			and (
 				world.habits.has(villager, "go_to", WELL, _from, _until)
 				or luck < chance(villager, world)
+				or world.studies.teller(world) == villager
 			)
 		)
 	return villager.is_out
@@ -83,6 +88,7 @@ func chance(villager: Villager, world: RefCounted) -> float:
 			_rules["chance"]
 			+ _rules["lonely_chance"] * lonely
 			+ (_rules["friend_chance"] if has_friend else 0.0)
+			+ (SHOWN if world.studies.teller(world) != null else 0.0)
 		)
 		* world.weather.evening_factor()
 	)

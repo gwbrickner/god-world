@@ -59,14 +59,19 @@ func _init(world: World, thoughts: Thoughts) -> void:
 	for item in Content.load_all("items"):
 		_item_names.append(item["id"].replace("_", " "))
 	world.idea_due.connect(_on_idea_due)
+	world.study_worked.connect(_on_study_worked)
 
 
 func _on_idea_due(world: World, villager: Villager) -> void:
 	# With a full board, too: one should see what they do, and they learn meanwhile (#733).
 	if world.studies.is_on and Shelter.of(world) == null and not world.studies.has_one(villager):
 		world.studies.begin(villager, _questions(world, villager), world)
-	var learn := _to_learn(villager, world)
-	if learn.is_empty() and world.requests.is_full():
+	var is_study: bool = (
+		world.studies.is_at(villager, Studies.THINK)
+		and not world.studies.going[villager.id].get("asked", false)
+	)
+	var learn := [] if is_study else _to_learn(villager, world)
+	if learn.is_empty() and world.requests.is_full() and not is_study:
 		return  # there'd be no room for it, and a thought is worth something
 	var problems := _problems(villager, not learn.is_empty(), world)
 	if world.studies.is_on and learn.is_empty():
@@ -87,6 +92,9 @@ func _on_idea_due(world: World, villager: Villager) -> void:
 		var examples := _book.examples(kind, there, villager, world)
 		if not examples.is_empty():
 			about["examples"] = examples
+		var fails: Array = world.studies.going.get(villager.id, {}).get("fails", [])
+		if not fails.is_empty():
+			about["tried"] = fails.duplicate()
 	else:
 		about["learn"] = learn
 	var extra := {"idea": about, "depth": "deep"}
@@ -126,7 +134,9 @@ func _question_of(villager: Villager, world: World) -> Array:
 	var studies := world.studies
 	if studies.is_at(villager, Studies.THINK):
 		var study: Dictionary = studies.going[villager.id]
-		studies.done(villager)
+		if study.get("asked", false):
+			return []
+		study["asked"] = true
 		return [{"line": study["line"], "kind": study["kind"]}]
 	return []
 
@@ -260,7 +270,10 @@ func _on_answer(world: World, body: Dictionary, villager_id: String, steps: Arra
 	var villager := world.entities.get(villager_id) as Villager
 	if villager == null or body["status"] != "ok":
 		return
+	var is_study: bool = world.studies.is_at(villager, Studies.THINK) and not steps.is_empty()
 	if body.get("idea") == null:
+		if is_study:
+			world.studies.done(villager)
 		world.techs.add_scholar_points(world)
 		return
 	var idea: Dictionary = body["idea"]
@@ -273,19 +286,42 @@ func _on_answer(world: World, body: Dictionary, villager_id: String, steps: Arra
 	)
 	if step.is_empty():
 		return  # out of thin air
+	if is_study:
+		world.studies.thought_of(villager, idea, step, world)
+		return
+	_use(villager, idea, step, world)
+
+
+## It worked and the others have seen it, so now it's worth something. They say that they tried it.
+func _on_study_worked(world: World, villager: Villager, study: Dictionary) -> void:
+	var idea: Dictionary = study["idea"].duplicate()
+	var tries: int = study["tried"]
+	var said := " I tried it with %s, and it works." % study["with"]
+	if tries > 0:
+		said = " It took me %d tries, but it works." % (tries + 1)
+	idea["reason"] = idea["reason"].left(MAX_LINE - said.length()) + said
+	study["waits"] = not _use(villager, idea, study["steps"], world)
+
+
+## It helps with something they can learn or build, or else it goes on the board. Returns false, and
+## does nothing, if it needs room there and there's none.
+func _use(villager: Villager, idea: Dictionary, step: Array, world: World) -> bool:
 	var building := IdeaWords.building_for(idea["title"], idea["reason"])
 	if not building.is_empty() and _has_or_can(building, villager, idea, world):
-		return
+		return true
 	var id := IdeaWords.tech_for(idea["title"], idea["reason"])
 	if not building.is_empty():  # one they can't put up yet: it's about what they'd have to learn
 		id = _missing_for(building, world)
 	if world.techs.takes_idea(id, world):
 		_think_ahead(villager, id, idea["title"], world)
-		return
+		return true
+	if world.studies.is_on and world.requests.is_full():
+		return false
 	world.techs.add_scholar_points(world)
 	var grows_out_of: String = step[0]["label"]
 	if not world.requests.post_idea(villager, idea["title"], idea["reason"], world, grows_out_of):
-		print("idea: %s can't post %s" % [villager_id, idea["title"]])
+		print("idea: %s can't post %s" % [villager.id, idea["title"]])
+	return true
 
 
 ## An idea for a building that the game has. Whether that settles it: they have one already, or they
