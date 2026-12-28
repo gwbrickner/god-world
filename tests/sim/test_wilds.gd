@@ -201,6 +201,8 @@ func test_two_shoals_are_always_near_the_old_fishing_spot() -> void:
 			func(n: int) -> bool: return _wilds.kind_of(n)["id"] == "fish"
 		)
 		assert_gte(near.size(), 2, "day %d" % day)
+
+
 func test_the_news_has_a_thin_forest_and_one_that_grew_back() -> void:
 	var said := func() -> Array:
 		return _world.chronicle.lines_since(-1, 200).filter(
