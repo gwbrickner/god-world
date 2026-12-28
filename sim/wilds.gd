@@ -20,6 +20,12 @@ const LEFT := 4
 const DAY := 5
 
 const TREE := "tree"
+const FOREST := "forest_1"
+
+## The news has it when less than this share of the wood stands, and again from this one on.
+const THIN := 0.5
+const GROWN_BACK := 0.75
+
 const LOGS := "logs"
 const FELLED := "felled"
 const PICKED := "picked"
@@ -77,6 +83,8 @@ var version := 0
 var usual := {}
 ## How many logs the trees had when the world was made.
 var full := 0
+## Whether it was told that the forest is thin, and not yet that it has grown back.
+var is_thin := false
 ## Finds what people can take.
 var harvest := WildHarvest.new()
 ## The forest's middle.
@@ -195,7 +203,22 @@ func step(world: RefCounted) -> void:
 			var spot := _spot_for(kind, "day %d, %d" % [today, i], TRIES, false, world)
 			if spot != Vector2.INF:
 				add(kind["id"], spot, 0, world)
+	_tell_of_the_forest(world)
 	harvest.recount(world)
+
+
+## Once when it gets thin, and once when it has grown back.
+func _tell_of_the_forest(world: RefCounted) -> void:
+	var share: float = harvest.share_left(world)
+	var line := ""
+	if not is_thin and share < THIN:
+		line = "The forest is getting thin"
+	elif is_thin and share >= GROWN_BACK:
+		line = "The forest has grown back"
+	if line.is_empty():
+		return
+	is_thin = not is_thin
+	world.happenings.tell("land", line, [], world, {"where": FOREST})
 
 
 ## A bush is full on the first day of each of its seasons, and bare when they're over.
@@ -344,7 +367,8 @@ func save_state() -> Dictionary:
 		"usual": usual,
 		"things": rows,
 		"chopped": _chopped,
-		"full": full
+		"full": full,
+		"is_thin": is_thin
 	}
 
 
@@ -361,6 +385,7 @@ func load_state(saved: Dictionary) -> void:
 		return
 	_next = int(saved["next"])
 	full = int(saved.get("full", 0))
+	is_thin = saved.get("is_thin", false)
 	forest = Vector2(saved["forest"][0], saved["forest"][1])
 	for id: String in saved["usual"]:
 		usual[id] = int(saved["usual"][id])

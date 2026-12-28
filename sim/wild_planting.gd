@@ -37,19 +37,7 @@ static func is_thin(world: RefCounted, share := THIN) -> bool:
 	var usual := 0
 	for kind: Dictionary in wilds.kinds.filter(Wilds.is_tree_kind):
 		usual += wilds.usual.get(kind["id"], 0)
-	return share_left(world) < share and trees.size() < usual * MOST
-
-
-## How much of the wood stands that the forest had at first, about 1 when nobody fells any.
-static func share_left(world: RefCounted) -> float:
-	var wilds: Wilds = world.wilds
-	if wilds.full <= 0:
-		return 1.0
-	var logs := 0
-	for number: int in wilds.things:
-		if wilds.is_tree(number):
-			logs += wilds.things[number][Wilds.LEFT]
-	return logs / float(wilds.full)
+	return wilds.harvest.share_left(world) < share and trees.size() < usual * MOST
 
 
 ## Somebody just felled a tree there. Returns whether they planted.

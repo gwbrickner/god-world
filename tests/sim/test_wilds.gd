@@ -201,6 +201,23 @@ func test_two_shoals_are_always_near_the_old_fishing_spot() -> void:
 			func(n: int) -> bool: return _wilds.kind_of(n)["id"] == "fish"
 		)
 		assert_gte(near.size(), 2, "day %d" % day)
+func test_the_news_has_a_thin_forest_and_one_that_grew_back() -> void:
+	var said := func() -> Array:
+		return _world.chronicle.lines_since(-1, 200).filter(
+			func(line: String) -> bool: return "forest" in line
+		)
+	_midnight(1)
+	assert_eq(said.call(), [])
+	var trees := _trees()
+	for i in trees.size():
+		if i % 5 < 3:
+			_wilds.remove(trees[i], Wilds.FELLED)
+	_midnight(2)
+	_midnight(3)
+	assert_eq(said.call(), ["The forest is getting thin"], "once")
+	for day in range(4, 160, 6):
+		_midnight(day)
+	assert_eq(said.call(), ["The forest is getting thin", "The forest has grown back"])
 
 
 func test_a_client_gets_all_of_it_once_and_then_what_changed() -> void:
