@@ -78,8 +78,8 @@ func test_the_card_and_a_thought_have_it() -> void:
 
 
 func test_their_bent_makes_such_questions_likelier() -> void:
-	var bent := Studies.bent_of(_mira, _world)
-	var mine: String = Studies.BENTS[bent][0]
+	var bent: String = _world.studies.bent_of(_mira, _world)
+	var mine: String = Studies.BENTS[bent][-1]  # not food
 	var other: String = Studies.BENTS["stars" if bent != "stars" else "sick"][0]
 	var count := 0
 	for i in 400:
@@ -91,7 +91,7 @@ func test_their_bent_makes_such_questions_likelier() -> void:
 
 func test_a_question_does_not_come_back_right_away() -> void:
 	var questions := []
-	for kind: String in ["food", "tools", "cold", "dark"]:
+	for kind: String in ["tools", "water", "dark", "beauty"]:
 		questions.append(_question(kind, ""))
 	questions[0]["share"] = 1000.0
 	var kinds := []
@@ -100,7 +100,43 @@ func test_a_question_does_not_come_back_right_away() -> void:
 		_world.studies.begin(_mira, questions, _world)
 		kinds.append(_world.studies.going["mira"]["kind"])
 		_world.studies.done(_mira)
-	assert_eq(kinds.count("food"), 2, "every fourth time, however pressing it is")
+	assert_eq(kinds.count("tools"), 2, "every fourth time, however pressing it is")
+
+
+func test_hunger_and_cold_count_three_times() -> void:
+	_world.studies._bents["mira"] = "stars"  # so that it's about neither
+	for kind: String in ["food", "cold"]:
+		var count := 0
+		for i in 400:
+			_world._tick += 1
+			_world.studies.begin(_mira, [_question("beauty", ""), _question(kind, "")], _world)
+			count += int(_world.studies.going["mira"]["kind"] == kind)
+		assert_between(count, 260, 340, "%s about 300 times of 400" % kind)
+
+
+func test_the_bent_stays_when_the_parents_change() -> void:
+	_step_until(func() -> bool: return "mira" in _world.studies._bents)
+	var bent: String = _world.studies.bent_of(_mira, _world)
+	for trade: String in ["farmer", "builder", "healer"]:
+		_mira.trade = trade
+		assert_eq(_world.studies.bent_of(_mira, _world), bent)
+	assert_ne(Studies._find_bent(_mira, _world), "", "it would be another one now")
+
+
+func test_with_a_full_board_what_works_waits_for_room() -> void:
+	_world.studies._rules["try_works"] = 1.0
+	_world.entities["food_store"].stock["wood"] = 100
+	for title: String in ["a windmill", "a bridge", "a school", "a harp"]:
+		_world.requests.post_idea(_mira, title, "Nobody has %s." % title, _world)
+	assert_true(_world.requests.is_full())
+	_think_of_a_bell()
+	_step_until(func() -> bool: return _world.studies.going["mira"].get("waits", false))
+	assert_null(_world.studies.teller(_world), "they've shown it already")
+	assert_eq(_world.studies.describe(_mira, _world)["step"], "tell")
+	_world.requests.board.clear()
+	_step_until(func() -> bool: return not _world.requests.board.is_empty())
+	assert_eq(_world.requests.board[0]["title"], "a bell")
+	assert_false(_world.studies.is_at(_mira, Studies.TELL))
 
 
 func test_every_kind_has_a_question_and_a_bent() -> void:
@@ -161,7 +197,8 @@ func test_what_fails_is_thought_about_again_and_given_up_after_three_tries() -> 
 			assert_eq(tried.size(), i + 1)
 			assert_eq(tried[0], "Tried a bell with wood, and it didn't work")
 			var message := {"v": 1, "id": "s-1", "tick": 1, "type": "thought_request"}
-			assert_eq(MessageSchemas.new().check(message.merged({"body": _ideas()[-1]})), "")
+			var sent: String = JSON.stringify(message.merged({"body": _ideas()[-1]}))
+			assert_eq(MessageSchemas.new().check(JSON.parse_string(sent)), "")
 			assert_eq(_world.studies.describe(_mira, _world)["tried"], i + 1)
 			_answer({"title": "a bell", "reason": "Nobody hears me.", "builds_on": "well"})
 	_step_until(func() -> bool: return _world.studies.going.get("mira", {}).get("tried", 0) == 0)

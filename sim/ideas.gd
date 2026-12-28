@@ -63,8 +63,15 @@ func _init(world: World, thoughts: Thoughts) -> void:
 
 
 func _on_idea_due(world: World, villager: Villager) -> void:
-	var learn := _to_learn(villager, world)
-	if learn.is_empty() and world.requests.is_full():
+	# With a full board, too: one should see what they do, and they learn meanwhile (#733).
+	if world.studies.is_on and Shelter.of(world) == null and not world.studies.has_one(villager):
+		world.studies.begin(villager, _questions(world, villager), world)
+	var is_study: bool = (
+		world.studies.is_at(villager, Studies.THINK)
+		and not world.studies.going[villager.id].get("asked", false)
+	)
+	var learn := [] if is_study else _to_learn(villager, world)
+	if learn.is_empty() and world.requests.is_full() and not is_study:
 		return  # there'd be no room for it, and a thought is worth something
 	var problems := _problems(villager, not learn.is_empty(), world)
 	if world.studies.is_on and learn.is_empty():
@@ -122,7 +129,7 @@ func _problems(villager: Villager, is_learning: bool, world: World) -> Array:
 
 
 ## With the question that they've thought about for days (#733), as in _problems(). [] while they
-## only watch. Without a question they begin with a new one.
+## only watch.
 func _question_of(villager: Villager, world: World) -> Array:
 	var studies := world.studies
 	if studies.is_at(villager, Studies.THINK):
@@ -131,9 +138,6 @@ func _question_of(villager: Villager, world: World) -> Array:
 			return []
 		study["asked"] = true
 		return [{"line": study["line"], "kind": study["kind"]}]
-	if studies.has_one(villager) or Shelter.of(world) != null:
-		return []  # a home for everyone comes first
-	studies.begin(villager, _questions(world, villager), world)
 	return []
 
 
@@ -296,24 +300,28 @@ func _on_study_worked(world: World, villager: Villager, study: Dictionary) -> vo
 	if tries > 0:
 		said = " It took me %d tries, but it works." % (tries + 1)
 	idea["reason"] = idea["reason"].left(MAX_LINE - said.length()) + said
-	_use(villager, idea, study["steps"], world)
+	study["waits"] = not _use(villager, idea, study["steps"], world)
 
 
-## It helps with something they can learn or build, or else it goes on the board.
-func _use(villager: Villager, idea: Dictionary, step: Array, world: World) -> void:
+## It helps with something they can learn or build, or else it goes on the board. Returns false, and
+## does nothing, if it needs room there and there's none.
+func _use(villager: Villager, idea: Dictionary, step: Array, world: World) -> bool:
 	var building := IdeaWords.building_for(idea["title"], idea["reason"])
 	if not building.is_empty() and _has_or_can(building, villager, idea, world):
-		return
+		return true
 	var id := IdeaWords.tech_for(idea["title"], idea["reason"])
 	if not building.is_empty():  # one they can't put up yet: it's about what they'd have to learn
 		id = _missing_for(building, world)
 	if world.techs.takes_idea(id, world):
 		_think_ahead(villager, id, idea["title"], world)
-		return
+		return true
+	if world.studies.is_on and world.requests.is_full():
+		return false
 	world.techs.add_scholar_points(world)
 	var grows_out_of: String = step[0]["label"]
 	if not world.requests.post_idea(villager, idea["title"], idea["reason"], world, grows_out_of):
 		print("idea: %s can't post %s" % [villager.id, idea["title"]])
+	return true
 
 
 ## An idea for a building that the game has. Whether that settles it: they have one already, or they
