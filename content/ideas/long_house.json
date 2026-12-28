@@ -1,0 +1,11 @@
+{
+  "id": "long_house",
+  "answers": "homes",
+  "grows_from": [
+    "house",
+    "wood",
+    "reed_bed"
+  ],
+  "title": "one long house for everybody without a home",
+  "reason": "Until each has a house of their own, nobody should sleep between the sacks in the store."
+}
