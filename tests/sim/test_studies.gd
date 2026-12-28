@@ -65,6 +65,18 @@ func test_they_stand_where_the_trouble_is() -> void:
 	assert_eq(Messages.activity_text(_mira, _world), "thinking by the quarry")
 
 
+func test_a_question_on_the_way_to_the_well_takes_them_elsewhere() -> void:
+	_step_until(func() -> bool: return _mira.task.get("id") == "think")
+	_world.studies.going.clear()
+	_mira.task["target"] = "well"
+	_step_until(func() -> bool: return _mira.place == "well" and not _mira.is_walking())
+	_world.studies.going.clear()
+	_world.studies.begin(_mira, [_question("far_store", "quarry_1")], _world)
+	assert_eq(Messages.activity_text(_mira, _world), "thinking by the well", "not watching it")
+	_step_until(func() -> bool: return _mira.place == "quarry_1" and not _mira.is_walking())
+	assert_eq(Messages.activity_text(_mira, _world), "watching the quarry closely")
+
+
 func test_the_card_and_a_thought_have_it() -> void:
 	_step_until(func() -> bool: return _mira.job == "scholar")
 	_world.studies.going.clear()

@@ -30,6 +30,9 @@ static func step(villager: Villager, task: Dictionary, is_time_up: bool, world: 
 		return world.stores.put_away(villager, world)
 	if is_time_up:
 		return false
+	var trouble: String = world.studies.spot_for(villager, world)
+	if not trouble.is_empty():  # a question can come while they're on their way to the well
+		task["target"] = trouble
 	return villager.place == task["target"] or villager.walk_to(task["target"], world)
 
 
