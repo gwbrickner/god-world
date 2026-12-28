@@ -67,6 +67,18 @@ func test_the_eight_ideas_from_his_board() -> void:
 		assert_eq(found, ABOUT[i], title)
 
 
+func test_what_the_real_model_thought_of_since() -> void:
+	for row: Array in [
+		["a grain press", "It feeds nobody if we can't turn it into powder.", "hand_mill"],
+		["Food drying shed", "The harvest gets wet.", "drying_rack"],
+		["Shelves for food", "Rats get into everything.", "drying_rack"],
+		["Small shelf inside houses", "A shelf would keep our few things from falling.", ""],
+		["Firewood drying shed", "We need to keep the wood dry so it burns well.", ""],
+		["simple press for crushing", "We need a way to press the harder fruits and roots.", ""],
+	]:
+		assert_eq(IdeaWords.building_for(row[0], row[1]), row[2], row[0])
+
+
 func test_what_they_can_build_becomes_their_next_building() -> void:
 	_world.self_build.is_on = true
 	_think(_idea(HIS_BOARD[2][0], HIS_BOARD[2][1]))
