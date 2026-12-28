@@ -56,12 +56,17 @@ const CHILD_UNTIL := 12.0
 
 ## A question doesn't come back before so many others.
 const REMEMBERS := 3
+## Everybody cares about hunger and cold, so many times as much as about the rest.
+const PRESSING := ["food", "cold"]
+const PRESSING_FACTOR := 3.0
 
 var is_on := false
 ## Villager id -> {kind, line, where, step, day, tried}.
 var going := {}
 ## Villager id -> the kinds of their last questions, the newest last.
 var _asked := {}
+## Villager id -> their bent, for as long as they're a scholar.
+var _bents := {}
 
 var _rules: Dictionary
 
@@ -77,14 +82,18 @@ func step(world: RefCounted) -> void:
 	if not is_on or world.calendar.minute_of_day(world.tick) != world.calendar.MORNING_MINUTE:
 		return
 	var today: int = world.calendar.days_elapsed(world.tick)
-	for id: String in _asked.keys():
-		if id not in world.entities:
+	for villager: Villager in world.entities_of("villager"):
+		if villager.job == Jobs.scholar() and villager.id not in _bents:
+			_bents[villager.id] = _find_bent(villager, world)
+	for id: String in _bents.keys():
+		var one := world.entities.get(id) as Villager
+		if one == null or one.job != Jobs.scholar():
+			_bents.erase(id)
 			_asked.erase(id)
 	for id: String in going.keys():
 		var villager := world.entities.get(id) as Villager
 		if villager == null or villager.job != Jobs.scholar():
 			going.erase(id)
-			_asked.erase(id)
 			continue
 		var study: Dictionary = going[id]
 		if today <= study["day"] or world.ageing.stays_home(villager):
@@ -92,6 +101,8 @@ func step(world: RefCounted) -> void:
 		if study["step"] == LOOK and today - study["day"] >= int(_rules["days_to_look"]):
 			study["step"] = THINK
 			study["day"] = today
+		elif study["step"] == THINK and world.requests.is_full():
+			done(villager)  # an idea has no room now, so they go on to the next question
 
 
 ## Begins with a question: one of these {line, kind, where}, by luck and by their bent.
@@ -108,6 +119,8 @@ func begin(villager: Villager, questions: Array, world: RefCounted) -> void:
 		var weight: float = question["share"]
 		if question["kind"] in BENTS[bent]:
 			weight *= _rules["bent_factor"]
+		if question["kind"] in PRESSING:
+			weight *= PRESSING_FACTOR
 		weights.append(weight)
 		sum += weight
 	var luck := Ageing.roll(villager.id, "question %d" % world.tick, world) * sum
@@ -182,8 +195,13 @@ static func where_for(kind: String, villager: Villager, world: RefCounted) -> St
 	return "" if spot == null else spot.id
 
 
-## One of BENTS. It goes by what they did before or their parents do, or else by their traits.
-static func bent_of(villager: Villager, world: RefCounted) -> String:
+## One of BENTS. It stays the same, whatever becomes of their parents.
+func bent_of(villager: Villager, world: RefCounted) -> String:
+	return _bents.get(villager.id, _find_bent(villager, world))
+
+
+## By what they did before or their parents do, or else by their traits.
+static func _find_bent(villager: Villager, world: RefCounted) -> String:
 	for id: String in [villager.id] + Array(villager.parents):
 		var one := world.entities.get(id) as Villager
 		if one != null and BY_TRADE.has(one.trade):
@@ -207,12 +225,15 @@ func describe(villager: Villager, world: RefCounted) -> Dictionary:
 
 
 func save_state() -> Dictionary:
-	return {} if going.is_empty() and _asked.is_empty() else {"asked": _asked, "going": going}
+	if going.is_empty() and _asked.is_empty() and _bents.is_empty():
+		return {}
+	return {"asked": _asked, "bents": _bents, "going": going}
 
 
 func load_state(saved: Dictionary) -> void:
 	going = saved.get("going", {}).duplicate(true)
 	_asked = saved.get("asked", {}).duplicate(true)
+	_bents = saved.get("bents", {}).duplicate()
 	for study: Dictionary in going.values():
 		study["day"] = int(study["day"])
 		study["tried"] = int(study["tried"])

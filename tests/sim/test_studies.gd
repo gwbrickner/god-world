@@ -78,8 +78,8 @@ func test_the_card_and_a_thought_have_it() -> void:
 
 
 func test_their_bent_makes_such_questions_likelier() -> void:
-	var bent := Studies.bent_of(_mira, _world)
-	var mine: String = Studies.BENTS[bent][0]
+	var bent: String = _world.studies.bent_of(_mira, _world)
+	var mine: String = Studies.BENTS[bent][-1]  # not food
 	var other: String = Studies.BENTS["stars" if bent != "stars" else "sick"][0]
 	var count := 0
 	for i in 400:
@@ -91,7 +91,7 @@ func test_their_bent_makes_such_questions_likelier() -> void:
 
 func test_a_question_does_not_come_back_right_away() -> void:
 	var questions := []
-	for kind: String in ["food", "tools", "cold", "dark"]:
+	for kind: String in ["tools", "water", "dark", "beauty"]:
 		questions.append(_question(kind, ""))
 	questions[0]["share"] = 1000.0
 	var kinds := []
@@ -100,7 +100,42 @@ func test_a_question_does_not_come_back_right_away() -> void:
 		_world.studies.begin(_mira, questions, _world)
 		kinds.append(_world.studies.going["mira"]["kind"])
 		_world.studies.done(_mira)
-	assert_eq(kinds.count("food"), 2, "every fourth time, however pressing it is")
+	assert_eq(kinds.count("tools"), 2, "every fourth time, however pressing it is")
+
+
+func test_hunger_and_cold_count_three_times() -> void:
+	_world.studies._bents["mira"] = "stars"  # so that it's about neither
+	for kind: String in ["food", "cold"]:
+		var count := 0
+		for i in 400:
+			_world._tick += 1
+			_world.studies.begin(_mira, [_question("beauty", ""), _question(kind, "")], _world)
+			count += int(_world.studies.going["mira"]["kind"] == kind)
+		assert_between(count, 260, 340, "%s about 300 times of 400" % kind)
+
+
+func test_the_bent_stays_when_the_parents_change() -> void:
+	_step_until(func() -> bool: return "mira" in _world.studies._bents)
+	var bent: String = _world.studies.bent_of(_mira, _world)
+	for trade: String in ["farmer", "builder", "healer"]:
+		_mira.trade = trade
+		assert_eq(_world.studies.bent_of(_mira, _world), bent)
+	assert_ne(Studies._find_bent(_mira, _world), "", "it would be another one now")
+
+
+func test_with_a_full_board_one_still_sees_them_at_work() -> void:
+	var names := ["a windmill", "a bridge", "a school", "a harp", "a kite", "a sundial"]
+	for title: String in names:
+		_world.requests.post_idea(_mira, title, "Nobody has %s." % title, _world)
+	assert_true(_world.requests.is_full())
+	var kinds := {}
+	_step_until(
+		func() -> bool:
+			if _world.studies.has_one(_mira):
+				kinds[_world.studies.going["mira"]["kind"]] = true
+			return kinds.size() == 2
+	)
+	assert_eq(_ideas(), [], "no thought is spent on what has no room")
 
 
 func test_every_kind_has_a_question_and_a_bent() -> void:

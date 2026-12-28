@@ -62,6 +62,9 @@ func _init(world: World, thoughts: Thoughts) -> void:
 
 
 func _on_idea_due(world: World, villager: Villager) -> void:
+	# With a full board, too: one should see what they do, and they learn meanwhile (#733).
+	if world.studies.is_on and Shelter.of(world) == null and not world.studies.has_one(villager):
+		world.studies.begin(villager, _questions(world, villager), world)
 	var learn := _to_learn(villager, world)
 	if learn.is_empty() and world.requests.is_full():
 		return  # there'd be no room for it, and a thought is worth something
@@ -118,16 +121,13 @@ func _problems(villager: Villager, is_learning: bool, world: World) -> Array:
 
 
 ## With the question that they've thought about for days (#733), as in _problems(). [] while they
-## only watch. Without a question they begin with a new one.
+## only watch.
 func _question_of(villager: Villager, world: World) -> Array:
 	var studies := world.studies
 	if studies.is_at(villager, Studies.THINK):
 		var study: Dictionary = studies.going[villager.id]
 		studies.done(villager)
 		return [{"line": study["line"], "kind": study["kind"]}]
-	if studies.has_one(villager) or Shelter.of(world) != null:
-		return []  # a home for everyone comes first
-	studies.begin(villager, _questions(world, villager), world)
 	return []
 
 
