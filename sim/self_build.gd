@@ -29,6 +29,9 @@ const SHARE_AT_IT := 0.6
 ## How many days a building of the god's may wait for material before they start something else.
 ## A placeholder too.
 const PATIENCE := 2
+
+## What also lies about loose, but never much of it, and clay only after rain (#727).
+const LOOSE := ["stone", "clay", "ore"]
 const MINUTES_PER_DAY := 1440
 const MINUTES_PER_HOUR := 60
 
@@ -154,11 +157,16 @@ func _is_possible(building: String, world: RefCounted) -> bool:
 
 
 static func _can_get(item: String, count: int, world: RefCounted) -> bool:
-	if world.stores.totals(world).get(item, 0) >= count:
-		return true
-	return world.entities_of("place").any(
-		func(place: Place) -> bool: return place.resource.get("item") == item and _comes_back(place)
-	)
+	var there: int = world.stores.totals(world).get(item, 0)
+	var can_count_on_it := false
+	for place: Place in world.entities_of("place"):
+		if place.resource.get("item") != item:
+			continue
+		if _is_loose(place):
+			there += int(place.left)
+		elif _comes_back(place):
+			can_count_on_it = true
+	return can_count_on_it or there >= count
 
 
 ## Whether a building of the god's still keeps them from starting their own: while there's
@@ -194,6 +202,10 @@ static func _in_a_day(item: String, world: RefCounted) -> int:
 		if place.resource.get("item") == item and place.has_some():
 			fastest = minf(fastest, place.resource["minutes_per_unit"])
 	return int(world.routine.work.day_minutes() * SHARE_AT_IT / fastest)
+
+
+static func _is_loose(place: Place) -> bool:
+	return not place.wild.is_empty() and place.resource.get("item") in LOOSE
 
 
 static func _comes_back(place: Place) -> bool:

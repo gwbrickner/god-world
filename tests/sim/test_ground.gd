@@ -47,6 +47,8 @@ func test_hills_with_sea_around_and_level_ground_where_something_stands() -> voi
 			assert_between(_ground.heights[cell], 0, 400)
 	assert_gt(inland.size(), 50, "it isn't flat")
 	for place: Place in _world.entities_of("place"):
+		if not place.wild.is_empty():
+			continue  # only a name, and the shoals are in the sea (#727)
 		var at := _ground.height_at(place.position)
 		assert_almost_eq(_ground.height_at(place.position + Vector2(1.5, 0)), at, 60, place.id)
 
