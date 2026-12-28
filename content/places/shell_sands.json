@@ -1,0 +1,15 @@
+{
+  "id": "shell_sands",
+  "label": "Shells on the beach",
+  "x": -76,
+  "z": 86,
+  "radius": 1,
+  "provides": [],
+  "resource": {
+    "item": "food",
+    "minutes_per_unit": 25,
+    "job": "fisher",
+    "food_source": "fish"
+  },
+  "wild": "shells"
+}

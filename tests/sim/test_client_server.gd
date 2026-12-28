@@ -158,6 +158,19 @@ func test_inspect_answers_with_the_villager_or_not_found() -> void:
 	assert_eq(_receive(client)["body"], {"re": "client-8", "found": false})
 
 
+func test_build_here_puts_a_crane_on_the_quarry() -> void:
+	_world.techs.known["masonry"] = 0
+	var client := _connect()
+	_greet(client)
+	for is_done: bool in [true, false]:
+		_send(client, "build_here", {"building": "quarry_crane", "place": "quarry_1"})
+		var answer := _receive(client)
+		while not answer.is_empty() and answer["type"] != "build_result":
+			answer = _receive(client)
+		assert_eq(answer["body"]["done"], is_done, answer["body"]["text"])
+	assert_has(_world.entities, "quarry_crane_1")
+
+
 func test_messages_that_break_the_contract_disconnect_only_that_client() -> void:
 	var good := _connect()
 	_greet(good)

@@ -133,8 +133,6 @@ OTHERS += ["flower_arch", "garland", "string", "paper_lantern", "lantern_boat", 
 OTHERS += ["door_garland", "fresh_grave", "well_marks"]
 # Trees of every age, and what's left of them when they're felled (woods.gd and felling.gd).
 OTHERS += ["tree", "old_oak", "tall_tree", "young_tree", "seedling", "stump", "birch_stump", "felled"]
-# What they build on the big deposits (deposit_works.gd).
-OTHERS += ["quarry_crane", "clay_works", "mine"]
 # What his anger leaves behind (torn_roof.gd).
 OTHERS += ["torn_roof", "broken_tool"]
 # What grows or lies about by itself, one of each.
@@ -143,6 +141,7 @@ OTHERS += ["wild_reeds", "wild_shells", "wild_fish"]
 # These places are only names on the map since things grow by themselves (#727). An older sim still sends
 # them as they were, and then the app has to know how much a full one has.
 ONCE_HAD = {"berry_bushes": 60, "forest_1": 600, "mushroom_glade": 60, "nut_trees": 60, "reed_bed": 120}
+ONCE_HAD |= {"fishing_spot": 80, "shell_beach": 70}
 # Around a building that nobody has worked on yet (site_marks.gd).
 OTHERS += ["site_marks"]
 # What stands around a house.

@@ -37,6 +37,14 @@ const NEAR_TREE := 5.0
 const OPEN := 4.0
 const NEAR_WATER := 4.0
 const SHORE := 9.0
+## A shoal swims so far from the beach, where the water is deep enough, in a belt this wide.
+const AT_SEA := 5.0
+const SEA_WIDE := 2.5
+## At least so many swim along this much of the shore on both sides of the old fishing spot, in
+## metres, so that whoever has always fished there still can.
+const AT_HOME := 2
+const HOME_SHORE := 55.0
+const HOME := "fishing_spot"
 const HILLS := 230
 ## A seedling comes up this far from a grown one.
 const SEED_FLIES := 9.0
@@ -67,6 +75,8 @@ var kinds: Array = []
 var version := 0
 ## Kind id -> how many there are when nobody harvests.
 var usual := {}
+## How many logs the trees had when the world was made.
+var full := 0
 ## Finds what people can take.
 var harvest := WildHarvest.new()
 ## The forest's middle.
@@ -104,25 +114,32 @@ func make(world: RefCounted) -> void:
 	# Trees first, because other things grow under them.
 	var others := kinds.filter(func(kind: Dictionary) -> bool: return not is_tree_kind(kind))
 	for kind: Dictionary in kinds.filter(is_tree_kind) + others:
-		if "grows" not in kind:
-			continue
-		usual[kind["id"]] = roundi(kind["per_hectare"] * _hectares_for(kind, world))
-		if not _is_its_time(kind, world) and not kind.get("stays", false):
-			continue
-		for i in usual[kind["id"]]:
-			var spot := _spot_for(kind, "first %d" % i, TRIES_AT_FIRST, true, world)
-			if spot == Vector2.INF:
-				continue
-			# Trees of every size, more of the big ones.
-			var luck := Ageing.roll(kind["id"], "size %d" % i, world)
-			var size := int(sqrt(luck) * kind["sizes"].size())
-			var number := add(kind["id"], spot, size, world)
-			if _is_over(kind, world):
-				things[number][LEFT] = 0
-			if is_tree_kind(kind):
-				var days: int = kind["sizes"][mini(size + 1, kind["sizes"].size() - 1)]["after_days"]
-				things[number][DAY] -= int(Ageing.roll(kind["id"], "age %d" % i, world) * days)
+		if "grows" in kind:
+			_make_kind(kind, world)
+	full = 0
+	for number: int in things:
+		full += int(things[number][LEFT]) if is_tree(number) else 0
 	harvest.recount(world)
+
+
+## All of one kind that a new world has, or an older one that gets to know this kind.
+func _make_kind(kind: Dictionary, world: RefCounted) -> void:
+	usual[kind["id"]] = roundi(kind["per_hectare"] * _hectares_for(kind, world))
+	if not _is_its_time(kind, world) and not kind.get("stays", false):
+		return
+	for i in usual[kind["id"]]:
+		var spot := _spot_for(kind, "first %d" % i, TRIES_AT_FIRST, true, world)
+		if spot == Vector2.INF:
+			continue
+		# Trees of every size, more of the big ones.
+		var luck := Ageing.roll(kind["id"], "size %d" % i, world)
+		var size := int(sqrt(luck) * kind["sizes"].size())
+		var number := add(kind["id"], spot, size, world)
+		if _is_over(kind, world):
+			things[number][LEFT] = 0
+		if is_tree_kind(kind):
+			var days: int = kind["sizes"][mini(size + 1, kind["sizes"].size() - 1)]["after_days"]
+			things[number][DAY] -= int(Ageing.roll(kind["id"], "age %d" % i, world) * days)
 
 
 ## On the side where the old forest is, or else anywhere.
@@ -160,13 +177,21 @@ func step(world: RefCounted) -> void:
 			thing[LEFT] = int(sizes[next]["units"]) if was_whole else thing[LEFT]
 			_note(number)
 	for kind: Dictionary in kinds:
+		if "grows" in kind and kind["id"] not in usual:
+			_make_kind(kind, world)  # the game has learned a new one since
+			continue
 		var missing: int = usual.get(kind["id"], 0) - counts.get(kind["id"], 0)
+		if "grows" in kind and _is_at_sea(kind):
+			missing = maxi(missing, AT_HOME - _at_home(kind, world))
 		if missing <= 0 or "again_days" not in kind or not _is_its_time(kind, world):
 			continue
 		# Each missing one has its chance today. The part of one that's left over is luck.
 		var share: float = missing / float(kind["again_days"])
 		var luck := Ageing.roll(kind["id"], "again %d" % today, world)
-		for i in int(share) + int(luck < share - int(share)):
+		var coming := int(share) + int(luck < share - int(share))
+		if _is_at_sea(kind):
+			coming = maxi(coming, AT_HOME - _at_home(kind, world))
+		for i in coming:
 			var spot := _spot_for(kind, "day %d, %d" % [today, i], TRIES, false, world)
 			if spot != Vector2.INF:
 				add(kind["id"], spot, 0, world)
@@ -318,7 +343,8 @@ func save_state() -> Dictionary:
 		"forest": [forest.x, forest.y],
 		"usual": usual,
 		"things": rows,
-		"chopped": _chopped
+		"chopped": _chopped,
+		"full": full
 	}
 
 
@@ -334,6 +360,7 @@ func load_state(saved: Dictionary) -> void:
 	if saved.is_empty():
 		return
 	_next = int(saved["next"])
+	full = int(saved.get("full", 0))
 	forest = Vector2(saved["forest"][0], saved["forest"][1])
 	for id: String in saved["usual"]:
 		usual[id] = int(saved["usual"][id])
@@ -395,6 +422,8 @@ func _is_its_time(kind: Dictionary, world: RefCounted) -> bool:
 
 ## How much ground there is where it can grow, by a look at some of the cells.
 func _hectares_for(kind: Dictionary, world: RefCounted) -> float:
+	if _is_at_sea(kind):
+		return TAU * (world.island_radius + AT_SEA) * SEA_WIDE / 10000.0
 	var fitting := 0
 	for cell in range(0, Ground.COUNT, LOOKS_AT):
 		if _grows_at(kind, Ground.spot_of(cell), world):
@@ -419,6 +448,12 @@ func _spot_for(
 		if not parents.is_empty():
 			var which := Ageing.roll(kind["id"], "%s parent %d" % [luck, i], world)
 			spot = spot_of(parents[int(which * parents.size())]) + spot * SEED_FLIES
+		elif _is_at_sea(kind):
+			var way := _toward_home(kind, turn, world)
+			spot = Vector2.from_angle(way) * (world.island_radius + AT_SEA + far * SEA_WIDE)
+			if within(spot, SHORE).is_empty():
+				return spot
+			continue
 		elif kind["grows"]["near"] == ["forest"]:
 			spot = forest + spot * _rules["forest"]["radius"]
 		else:
@@ -426,6 +461,30 @@ func _spot_for(
 		if _grows_at(kind, spot, world) and has_room(kind, spot, world):
 			return spot
 	return Vector2.INF
+
+
+## How many swim near the old fishing spot, or enough where there's none.
+func _at_home(kind: Dictionary, world: RefCounted) -> int:
+	var home := world.entities.get(HOME) as Place
+	if home == null:
+		return AT_HOME
+	var near := within(home.position, HOME_SHORE)
+	return near.filter(func(number: int) -> bool: return kind_of(number) == kind).size()
+
+
+## Which way from the middle the next shoal comes: anywhere, or near the old fishing spot while
+## there are too few of them.
+func _toward_home(kind: Dictionary, turn: float, world: RefCounted) -> float:
+	var home := world.entities.get(HOME) as Place
+	if home == null:
+		return turn
+	if _at_home(kind, world) >= AT_HOME:
+		return turn
+	return home.position.angle() + (turn / TAU * 2.0 - 1.0) * HOME_SHORE * 0.8 / world.island_radius
+
+
+static func _is_at_sea(kind: Dictionary) -> bool:
+	return kind["grows"]["near"] == ["sea"]
 
 
 func _grows_at(kind: Dictionary, spot: Vector2, world: RefCounted) -> bool:

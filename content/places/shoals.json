@@ -1,0 +1,15 @@
+{
+  "id": "shoals",
+  "label": "The shoals of fish",
+  "x": 0,
+  "z": 118,
+  "radius": 1,
+  "provides": [],
+  "resource": {
+    "item": "food",
+    "minutes_per_unit": 30,
+    "job": "fisher",
+    "food_source": "fish"
+  },
+  "wild": "fish"
+}

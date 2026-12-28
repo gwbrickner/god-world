@@ -1,0 +1,10 @@
+{
+  "id": "sleeping_loft",
+  "answers": "homes",
+  "grows_from": [
+    "house",
+    "wood"
+  ],
+  "title": "a loft to sleep under the roof",
+  "reason": "The warmth goes up and nobody sleeps there, and below there's no room to turn."
+}

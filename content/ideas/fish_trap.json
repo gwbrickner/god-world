@@ -1,0 +1,10 @@
+{
+  "id": "fish_trap",
+  "answers": "food",
+  "grows_from": [
+    "fibre",
+    "fishing_spot"
+  ],
+  "title": "a basket that catches fish by itself",
+  "reason": "Oskar can only hold one rod, but a woven basket would fish all night."
+}

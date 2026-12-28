@@ -64,6 +64,9 @@ func test_a_new_world_has_a_forest_and_single_trees() -> void:
 func test_nothing_grows_where_something_is() -> void:
 	for number: int in _wilds.things:
 		var spot := _wilds.spot_of(number)
+		if _wilds.kind_of(number)["id"] == "fish":
+			assert_gt(spot.length(), _world.island_radius, "in the sea")
+			continue
 		assert_eq(int(_world.ground.is_water[Ground.cell_of(spot)]), 0)
 		for place: Place in _world.entities_of("place"):
 			if place.wild.is_empty() and spot.distance_to(place.position) < place.radius:
@@ -158,6 +161,46 @@ func test_what_is_felled_comes_back_as_seedlings_near_others() -> void:
 		_midnight(day)
 	var back := _trees().size() - (trees.size() - 100)
 	assert_between(back, 70, 100, "most of them within ten days, as seedlings")
+
+
+func test_stones_lie_about_and_clay_only_after_rain() -> void:
+	var count := func(id: String) -> int:
+		return (
+			_wilds
+			. things
+			. keys()
+			. filter(func(n: int) -> bool: return _wilds.kind_of(n)["id"] == id)
+			. size()
+		)
+	assert_gt(count.call("stones"), 0)
+	assert_eq(count.call("stones"), _wilds.usual["stones"])
+	assert_has(_wilds.usual, "clay")
+	assert_has(_wilds.usual, "ore")
+
+
+func test_a_kind_that_the_game_learned_since_comes_into_an_older_world() -> void:
+	for number: int in _wilds.things.keys():
+		if _wilds.kind_of(number)["id"] == "stones":
+			_wilds.remove(number, Wilds.PICKED)
+	_wilds.usual.erase("stones")
+	var trees := _trees().size()
+	_midnight(1)
+	assert_gt(_wilds.usual.get("stones", 0), 0)
+	var there := _wilds.things.keys().filter(
+		func(n: int) -> bool: return _wilds.kind_of(n)["id"] == "stones"
+	)
+	assert_gt(there.size(), 0)
+	assert_eq(_trees().size(), trees, "and the rest stays as it is")
+
+
+func test_two_shoals_are_always_near_the_old_fishing_spot() -> void:
+	var home: Vector2 = _world.entities["fishing_spot"].position
+	for day in range(1, 13):
+		_midnight(day)
+		var near := _wilds.within(home, 60.0).filter(
+			func(n: int) -> bool: return _wilds.kind_of(n)["id"] == "fish"
+		)
+		assert_gte(near.size(), 1, "day %d" % day)
 
 
 func test_a_client_gets_all_of_it_once_and_then_what_changed() -> void:

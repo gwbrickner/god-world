@@ -1,0 +1,20 @@
+{
+  "id": "ore",
+  "label": "bit of ore",
+  "plural": "bits of ore",
+  "item": "ore",
+  "minutes_per_unit": 20,
+  "sizes": [
+    {
+      "id": "bit",
+      "units": 2
+    }
+  ],
+  "grows": {
+    "near": [
+      "hills"
+    ]
+  },
+  "per_hectare": 3,
+  "again_days": 60
+}

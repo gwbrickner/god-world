@@ -6,8 +6,15 @@ const Ageing := preload("res://ageing.gd")
 const Ground := preload("res://ground.gd")
 const Wilds := preload("res://wilds.gd")
 
-## People plant when less than this share of the trees is left.
+## People plant in their free time when less than this share of the wood is left, and never beyond
+## so many times the trees there were.
 const THIN := 0.5
+const MOST := 1.5
+## Whoever fells a tree plants two in its place from this share on. A tree takes six years, so it
+## has to begin long before the wood is thin.
+const REPLANT := 0.8
+const FOR_EACH := 2
+const WINTER := 4
 ## The god's own wood reaches so far, and this many trees are tried for it.
 const WOOD_REACHES := 14.0
 const FOREST_REACHES := 30.0
@@ -21,16 +28,36 @@ const TRIES := 12
 const GIFT_ROOM := 2.5
 
 
-## Whether so much was felled that planting helps: less than half of the trees are left.
-static func is_thin(wild: String, world: RefCounted) -> bool:
+## Whether so much was felled that people plant: when less than half of the wood stands that there
+## was at first. Seedlings come up by themselves, too, so counting trees would say nothing. They
+## plant until there are half as many trees again as there used to be.
+static func is_thin(world: RefCounted, share := THIN) -> bool:
 	var wilds: Wilds = world.wilds
-	var there := 0
-	for number: int in wilds.things:
-		there += int(wilds.kind_of(number).get("group", "") == wild)
+	var trees := wilds.things.keys().filter(wilds.is_tree)
 	var usual := 0
-	for kind: Dictionary in wilds.kinds:
-		usual += wilds.usual.get(kind["id"], 0) if kind.get("group", "") == wild else 0
-	return there < usual * THIN
+	for kind: Dictionary in wilds.kinds.filter(Wilds.is_tree_kind):
+		usual += wilds.usual.get(kind["id"], 0)
+	return share_left(world) < share and trees.size() < usual * MOST
+
+
+## How much of the wood stands that the forest had at first, about 1 when nobody fells any.
+static func share_left(world: RefCounted) -> float:
+	var wilds: Wilds = world.wilds
+	if wilds.full <= 0:
+		return 1.0
+	var logs := 0
+	for number: int in wilds.things:
+		if wilds.is_tree(number):
+			logs += wilds.things[number][Wilds.LEFT]
+	return logs / float(wilds.full)
+
+
+## Somebody just felled a tree there. Returns whether they planted.
+static func plant_again(at: Vector2, world: RefCounted) -> bool:
+	if world.calendar.season(world.tick) == WINTER or not is_thin(world, REPLANT):
+		return false
+	plant(at, FOR_EACH, world)
+	return true
 
 
 ## Seedlings around a spot, as far as there's room.

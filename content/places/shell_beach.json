@@ -4,13 +4,5 @@
   "x": -74,
   "z": 90,
   "radius": 3,
-  "provides": [],
-  "resource": {
-    "item": "food",
-    "minutes_per_unit": 25,
-    "amount": 70,
-    "regrow_per_day": 12,
-    "job": "fisher",
-    "food_source": "fish"
-  }
+  "provides": []
 }

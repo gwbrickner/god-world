@@ -3,8 +3,10 @@ extends "board_test.gd"
 
 const Gathering := preload("res://gathering.gd")
 const Items := preload("res://items.gd")
+const OldForests := preload("res://old_forests.gd")
 const Place := preload("res://place.gd")
 const Wilds := preload("res://wilds.gd")
+const WildPlanting := preload("res://wild_planting.gd")
 
 var _wilds: Wilds
 
@@ -117,6 +119,30 @@ func test_the_big_ones_first() -> void:
 	assert_eq(nearest.call(Vector2(29, 0)), young, "but not when one stands beside the other")
 
 
+func test_whoever_fells_a_tree_plants_two_once_a_fifth_is_gone() -> void:
+	var trees := func() -> int: return _wilds.things.keys().filter(_wilds.is_tree).size()
+	var before: int = trees.call()
+	assert_false(WildPlanting.plant_again(Vector2(60, 0), _world), "the forest is whole")
+	_wilds.full = int(_wilds.full * 1.3)  # as if so much had been felled already
+	assert_true(WildPlanting.plant_again(Vector2(60, 0), _world))
+	assert_between(trees.call() - before, 1, 2, "as far as there's room")
+	for i in 400:
+		WildPlanting.plant_again(Vector2.from_angle(i) * (30.0 + i % 60), _world)
+	assert_lt(trees.call(), before * 1.6, "and not without end")
+
+
+func test_a_name_with_no_room_around_it_is_in_nobodys_way() -> void:
+	var tom := _villager("tom")
+	var house: Place = _world.entities["reed_house"]
+	for place: Place in _world.entities_of("place"):
+		if not place.wild.is_empty():
+			place.position = house.position  # as if a building had closed in around it
+			assert_eq(_world.spots_at(place.id).size(), 0)
+	tom.position = house.position
+	tom.make_way(_world)
+	assert_true(_world.can_stand_on(tom.position), "out from under the house")
+
+
 func test_two_at_a_tree_and_the_third_takes_another() -> void:
 	var all: Array = _world.entities_of("villager").slice(0, 3)
 	for villager: Villager in all:
@@ -125,6 +151,29 @@ func test_two_at_a_tree_and_the_third_takes_another() -> void:
 		assert_true(villager._walk_to_a_thing(_world.entities["forest_1"], _world))
 	assert_eq(all[0].thing, all[1].thing)
 	assert_ne(all[2].thing, all[0].thing)
+
+
+func test_a_shoal_is_fished_from_the_beach() -> void:
+	var tom := _villager("tom")
+	assert_true(tom.walk_to("shoals", _world))
+	var shoal: Vector2 = _wilds.spot_of(tom.thing)
+	assert_gt(shoal.length(), _world.island_radius, "it swims in the sea")
+	assert_lt(tom.standing_spot().length(), _world.island_radius)
+	assert_lt(tom.standing_spot().distance_to(shoal), 11.0)
+	assert_eq(_wilds.kind_of(tom.thing)["id"], "fish")
+	for id: String in ["fishing_spot", "shell_beach"]:
+		assert_false(_world.entities[id].has_some(), "nothing to gather, only a place now")
+
+
+func test_whoever_fished_at_the_old_spot_goes_to_the_shoals() -> void:
+	var tom := _villager("tom")
+	_world.entities["fishing_spot"].resource = {"item": "food", "minutes_per_unit": 30}
+	tom.order = {"id": "gather", "target": "fishing_spot", "until_tick": 0}
+	tom.habits = [{"id": "go_to", "target": "fishing_spot"}]
+	OldForests.fish_elsewhere(_world)
+	assert_eq(tom.order["target"], "shoals")
+	assert_eq(tom.habits[0]["target"], "fishing_spot", "one can still go there")
+	assert_eq(_world.entities["fishing_spot"].resource, {})
 
 
 func test_what_is_left_there_is_counted() -> void:

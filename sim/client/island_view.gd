@@ -97,12 +97,12 @@ var gifts := Gifts.new()
 var viewpoint: Viewpoint
 
 var _god_looks := GodLooks.new()
-var _sounds := Sounds.new(place_shapes)
 var _music := Music.new()
 var _big_days := BigDays.new()
 var _house_years := HouseYears.new()
 var _stocks := Stocks.new()
 var _creatures := Creatures.new()
+var _sounds := Sounds.new(place_shapes, [_creatures.beasts, _creatures.roamers.beasts])
 
 var _crowd: Crowd
 var _daylight: Daylight

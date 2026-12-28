@@ -8,6 +8,7 @@ extends RefCounted
 
 const Clearing := preload("res://clearing.gd")
 const Content := preload("res://content.gd")
+const DepositWorks := preload("res://deposit_works.gd")
 const Items := preload("res://items.gd")
 const Levelling := preload("res://levelling.gd")
 const Place := preload("res://place.gd")
@@ -88,6 +89,8 @@ static func detail(id: String, world: RefCounted) -> String:
 static func _knows(id: String, world: RefCounted) -> bool:
 	if kind(id).get("only_rebuilt", false):
 		return false  # a home becomes one, see rebuilding.gd
+	if "on_node" in kind(id) and DepositWorks.free_deposit(id, Vector2.ZERO, world) == null:
+		return false  # every deposit of its kind has one (#727)
 	if id not in Starts.once_only():
 		return world.techs.knows_all(kind(id)["requires_tech"])
 	return (
@@ -114,6 +117,9 @@ static func problem_with(id: Variant, near: Variant, world: RefCounted) -> Strin
 static func find_site(id: String, near: Place, world: RefCounted, away := 0.0) -> Vector2:
 	var radius := _radius(kind(id))
 	var center := Vector2.ZERO if near == null else near.position
+	if "on_node" in kind(id):
+		var deposit := DepositWorks.free_deposit(id, center, world)
+		return Vector2.INF if deposit == null else deposit.position
 	var closest := 0.0 if near == null else near.radius + radius + GAP
 	# Starts on the side of the middle of the island.
 	var towards := (-center).angle()
@@ -145,6 +151,9 @@ static func begin(id: String, site: Vector2, world: RefCounted) -> Place:
 	while "%s_%d" % [id, number] in world.entities:
 		number += 1
 	var building := kind(id)
+	var room := _radius(building)
+	if "on_node" in building:  # people go on digging at the edge of the deposit under it
+		room = DepositWorks.free_deposit(id, site, world).radius
 	var place: Place = world.spawn("place", "%s_%d" % [id, number])
 	(
 		place
@@ -153,7 +162,7 @@ static func begin(id: String, site: Vector2, world: RefCounted) -> Place:
 				"label": building["label"] + ("" if number == 1 else " %d" % number),
 				"x": site.x,
 				"z": site.y,
-				"radius": _radius(building),
+				"radius": room,
 				"provides": [],
 				"building": id,
 				"era": world.eras.current,
@@ -164,7 +173,8 @@ static func begin(id: String, site: Vector2, world: RefCounted) -> Place:
 		)
 	)
 	_clear_the_plot(place, world)
-	Levelling.level(place, world)
+	if "on_node" not in building:
+		Levelling.level(place, world)
 	world.terraform.keep_flat(site, place.radius)
 	for villager: Villager in world.entities_of("villager"):
 		villager.make_way(world)

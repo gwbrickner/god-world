@@ -102,7 +102,7 @@
         "near": {
           "type": "array",
           "minItems": 1,
-          "maxItems": 6,
+          "maxItems": 7,
           "uniqueItems": true,
           "items": {
             "enum": [
@@ -111,10 +111,11 @@
               "water",
               "shore",
               "hills",
-              "forest"
+              "forest",
+              "sea"
             ]
           },
-          "description": "at one of these. `forest` is the one big wood that each world has, somewhere on one side"
+          "description": "at one of these. `forest` is the one big wood that each world has, somewhere on one side. `sea` is in the water just off the shore, where somebody on the beach can reach it"
         },
         "seasons": {
           "type": "array",

@@ -15,6 +15,7 @@ const JOBS := ["woodcutter", "gatherer"]
 ## How big each wood was before anyone planted there, by id.
 ## So many come up when somebody plants.
 const SEEDLINGS := 3
+const TREES := "tree"
 
 var _at_first: Dictionary[String, float] = {}
 
@@ -79,8 +80,10 @@ func _where(villager: Villager, world: RefCounted) -> Place:
 
 
 func _needs_trees(place: Place, world: RefCounted) -> bool:
-	if not place.wild.is_empty():
-		return WildPlanting.is_thin(place.wild, world)
+	if not place.wild.is_empty() and place.wild != TREES:
+		return false
+	if place.wild == TREES:
+		return WildPlanting.is_thin(world)
 	if place.resource.get("item") != WOOD or "amount" not in place.resource:
 		return false
 	var size: float = place.resource["amount"]
@@ -95,13 +98,19 @@ func _plant(villager: Villager, wood: Place, world: RefCounted) -> void:
 	var today: int = world.calendar.days_elapsed(world.tick)
 	_minutes.erase(villager.id)
 	_last_day[villager.id] = today
-	var line := "%s planted young trees in the %s. They'll be big next year"
 	if wood.wild.is_empty():
 		_at_first.get_or_add(wood.id, wood.resource["amount"])
 		_young.append({"place": wood.id, "day": today})
 	else:
 		WildPlanting.plant(villager.position, SEEDLINGS, world)
-		line = "%s planted young trees in the %s"
+	tell(villager, wood, world)
+
+
+## Once a season, for the news.
+func tell(villager: Villager, wood: Place, world: RefCounted) -> void:
+	var line := "%s planted young trees in the %s"
+	if wood.wild.is_empty():
+		line += ". They'll be big next year"
 	var season: int = world.calendar.seasons_elapsed(world.tick)
 	if season == _told_season:
 		return
