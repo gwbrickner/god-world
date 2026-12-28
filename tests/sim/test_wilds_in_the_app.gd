@@ -112,12 +112,8 @@ func test_a_bush_is_picked_piece_by_piece() -> void:
 	for left: int in [5, 3, 0]:
 		_tell([[1, 1, 5.0, -20.0, 0, left]])
 		assert_eq(_count(model), 1, "the bush itself stays")
-		var mesh: Mesh = (
-			many
-			. draw(model, ceili(left / 5.0 * many.pieces(model)), [Transform3D.IDENTITY])[0]
-			. multimesh
-			. mesh
-		)
+		var pieces := ceili(left / 5.0 * many.pieces(model))
+		var mesh: Mesh = many._levels(model, pieces)[0][0]
 		corners.append(mesh.get_faces().size())
 	assert_gt(corners[0], corners[1])
 	assert_gt(corners[1], corners[2])
