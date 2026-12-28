@@ -274,6 +274,45 @@
               "minimum": 0
             }
           }
+        },
+        "study": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "bent"
+          ],
+          "description": "#733, decision 0069, scholars only: what they're working on over some days. Left out for everybody else. Without a question right now there's only `bent`.",
+          "properties": {
+            "bent": {
+              "enum": [
+                "plants",
+                "buildings",
+                "sick",
+                "stars",
+                "nicer"
+              ],
+              "description": "what this scholar cares about most, for as long as they're one: plants, buildings, the sick, stars and time, or making life nicer"
+            },
+            "question": {
+              "$ref": "../common.schema.json#/$defs/line",
+              "description": "the one question that they keep for some days, like \"Why does the food rot?\""
+            },
+            "step": {
+              "enum": [
+                "look",
+                "think",
+                "try",
+                "tell"
+              ],
+              "description": "always there with a question: they watch where the trouble is, think about it, try something small, or show others what worked"
+            },
+            "tried": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10,
+              "description": "always there with a question: how many tries have failed so far"
+            }
+          }
         }
       }
     }
