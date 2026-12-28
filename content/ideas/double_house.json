@@ -1,0 +1,11 @@
+{
+  "id": "double_house",
+  "answers": "homes",
+  "grows_from": [
+    "house",
+    "stone"
+  ],
+  "title": "two homes that share one wall",
+  "reason": "Two families could live there for the wood of one and a half houses, and one chimney warms them both.",
+  "after": "side_room"
+}

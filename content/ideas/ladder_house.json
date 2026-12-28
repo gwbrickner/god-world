@@ -1,0 +1,11 @@
+{
+  "id": "ladder_house",
+  "answers": "homes",
+  "grows_from": [
+    "house",
+    "wood"
+  ],
+  "title": "a second floor with a ladder",
+  "reason": "There's no more room beside the well, but there's plenty of room above our heads.",
+  "after": "sleeping_loft"
+}

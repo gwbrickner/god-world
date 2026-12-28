@@ -16,6 +16,7 @@ func before_each() -> void:
 	_listeners.clear()  # only one can hand out request ids
 	var config := Content.load_object("config", "world")
 	_listeners.append(Ideas.new(_world, Thoughts.new(_brain, config)))
+	_world.studies.is_on = false  # each thought by itself here; test_studies.gd has the days
 
 
 func _scholars() -> Array:

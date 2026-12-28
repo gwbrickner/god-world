@@ -104,6 +104,17 @@ func test_only_what_the_server_sends_is_on_the_card() -> void:
 	assert_eq(Inspector._known_text(usual), "Baker, new to it", "it's said once")
 
 
+func test_the_card_says_what_a_scholar_works_on() -> void:
+	var study := {"bent": "plants"}
+	assert_eq(Inspector._known_text({"study": study}), "Cares most about what grows")
+	study.merge({"question": "Why does the food rot?", "step": "look", "tried": 0})
+	var line := "Watches where the trouble is: Why does the food rot?"
+	assert_eq(Inspector._known_text({"study": study}), line)
+	study.merge({"step": "try", "tried": 1}, true)
+	line = "Tries something: Why does the food rot? 1 try failed"
+	assert_eq(Inspector._known_text({"study": study}), line)
+
+
 func test_the_dead_have_a_card_and_a_grave() -> void:
 	await _until(_is_showing, "the families")
 	_client.select("hanne")
