@@ -1,0 +1,10 @@
+{
+  "id": "house_frame_ready",
+  "answers": "homes",
+  "grows_from": [
+    "house",
+    "forest_1"
+  ],
+  "title": "a house frame cut in winter and put up in spring",
+  "reason": "In winter we have time and no house, and in spring we have no time. So let us cut the beams now."
+}

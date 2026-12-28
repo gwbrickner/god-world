@@ -803,5 +803,16 @@
       "radius": 42
     },
     "rain_days": 3
+  },
+  "scholars": {
+    "on": true,
+    "days_to_look": 1,
+    "tries": 3,
+    "try_works": 0.5,
+    "bent_factor": 3,
+    "costs": {
+      "wood": 2,
+      "fibre": 2
+    }
   }
 }

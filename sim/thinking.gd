@@ -12,8 +12,12 @@ static func task_for(villager: Villager, world: RefCounted) -> Dictionary:
 	return {"id": THINK, "target": _spot(villager, world), "until_tick": 0}
 
 
-## The nearest place that isn't there for anything else, like the well. Home if there's none.
+## Where the trouble is that they think about (studies.gd). Without one, the nearest place that
+## isn't there for anything else, like the well. Home if there's none.
 static func _spot(villager: Villager, world: RefCounted) -> String:
+	var trouble: String = world.studies.spot_for(villager, world)
+	if not trouble.is_empty():
+		return trouble
 	var is_quiet := func(place: Place) -> bool:
 		return place.provides.is_empty() and place.resource.is_empty() and place.building.is_empty()
 	var spot := Place.nearest(world.entities_of("place").filter(is_quiet), villager, world)
