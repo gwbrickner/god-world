@@ -27,6 +27,7 @@ const SHELL_SANDS := "shell_sands"
 const REACH := 2.4
 ## And a shoal is this far out, seen from the sand.
 const CASTS := 14.0
+const DRAWER := 8.0  # metres
 
 
 class Thing:
@@ -40,6 +41,8 @@ class Thing:
 
 
 var things: Dictionary[int, Thing] = {}
+## How often somebody's work was looked for, for tests.
+var searches := 0
 ## Goes up when all of it is new.
 var whole := 0
 ## What has changed since take_news(): numbers -> true, and [Thing, why, by] for what's gone.
@@ -47,6 +50,8 @@ var changed := {}
 var gone: Array[Array] = []
 
 var _kinds: Array = []
+var _near := {}  # drawer -> the things in it, to find what's close to somebody
+var _works_at := {}  # who -> [where, what they do, the place, the Thing or null]
 var _most := {}  # kind -> the most that one of them ever had
 
 
@@ -54,6 +59,8 @@ var _most := {}  # kind -> the most that one of them ever had
 func clear() -> void:
 	things.clear()
 	_most.clear()
+	_near.clear()
+	_works_at.clear()
 	_kinds = []
 	take_news()
 	whole += 1
@@ -68,6 +75,7 @@ func apply(body: Dictionary) -> void:
 	if "kinds" in body:
 		clear()
 		_kinds = body["kinds"]
+	_works_at.clear()  # something nearer may have come up, or theirs is gone
 	for row: Array in body.get("things", []):
 		if int(row[1]) < _kinds.size():
 			_put(row, _kinds[int(row[1])])
@@ -75,17 +83,21 @@ func apply(body: Dictionary) -> void:
 		var number := int(one["number"])
 		if number in things:
 			gone.append([things[number], one["why"], one.get("by", "")])
+			_near[_drawer_of(things[number].at)].erase(things[number])
 			things.erase(number)
 			changed.erase(number)
 
 
 func _put(row: Array, kind: Dictionary) -> void:
 	var number := int(row[0])
+	var is_new := number not in things
 	var thing: Thing = things.get_or_add(number, Thing.new())
 	thing.number = number
 	thing.kind = kind["id"]
 	thing.label = kind["label"]
-	thing.at = Vector2(row[2], row[3])
+	thing.at = Vector2(row[2], row[3])  # it never moves
+	if is_new:
+		_near.get_or_add(_drawer_of(thing.at), []).append(thing)
 	thing.size = kind["sizes"][mini(int(row[4]), kind["sizes"].size() - 1)]
 	thing.left = int(row[5])
 	_most[thing.kind] = maxi(_most.get(thing.kind, 1), thing.left)
@@ -106,13 +118,34 @@ func share_left(thing: Thing) -> float:
 
 ## What somebody works at who's there, or null: chopping it's a tree, fishing a shoal or, at `place`
 ## by the sim's name for it, shells, digging what lies loose, and gathering anything else.
-func at_work(from: Vector2, doing: String, place := "") -> Thing:
+## It's only looked for again when they or the things around have changed: with every snapshot, for
+## everybody, it would be seen.
+func at_work(who: String, from: Vector2, doing: String, place := "") -> Thing:
 	if doing not in [CHOP, GATHER, DIG, FISHES]:
 		return null
+	var last: Array = _works_at.get(who, [])
+	if last.is_empty() or last[0] != from or last[1] != doing or last[2] != place:
+		last = [from, doing, place, _find_work(from, doing, place)]
+		_works_at[who] = last
+	return last[3]
+
+
+static func _drawer_of(at: Vector2) -> Vector2i:
+	return Vector2i((at / DRAWER).floor())
+
+
+func _find_work(from: Vector2, doing: String, place: String) -> Thing:
+	searches += 1
 	var is_at_sea := doing == FISHES and place != SHELL_SANDS
 	var best: Thing = null
 	var nearest := CASTS if is_at_sea else REACH
-	for thing: Thing in things.values():
+	var around := []
+	var first := _drawer_of(from - Vector2.ONE * nearest)
+	var last := _drawer_of(from + Vector2.ONE * nearest)
+	for x in range(first.x, last.x + 1):
+		for z in range(first.y, last.y + 1):
+			around.append_array(_near.get(Vector2i(x, z), []))
+	for thing: Thing in around:
 		var fits := not is_tree(thing) and thing.kind != SHOAL
 		if doing == CHOP:
 			fits = is_tree(thing) and thing.size != SEEDLING

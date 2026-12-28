@@ -92,10 +92,10 @@ func test_whoever_fishes_stands_at_the_water_and_faces_the_shoal() -> void:
 func test_who_works_at_what_lies_by_the_sea() -> void:
 	_begin([SHOAL, SHELLS, [22, 2, 5.0, 20.0, 0, 6]])
 	var wilds := _model.wilds
-	assert_eq(wilds.at_work(Vector2(0.0, 22.0), "fish", "shoals").kind, "fish")
-	assert_eq(wilds.at_work(Vector2(7.0, 19.0), "fish", "shell_sands").kind, "shells")
-	assert_eq(wilds.at_work(Vector2(5.0, 19.0), "dig", "stony_ground").kind, "stones")
-	assert_null(wilds.at_work(Vector2(0.0, 0.0), "fish", "shoals"), "none so far away")
+	assert_eq(wilds.at_work("eva", Vector2(0.0, 22.0), "fish", "shoals").kind, "fish")
+	assert_eq(wilds.at_work("eva", Vector2(7.0, 19.0), "fish", "shell_sands").kind, "shells")
+	assert_eq(wilds.at_work("eva", Vector2(5.0, 19.0), "dig", "stony_ground").kind, "stones")
+	assert_null(wilds.at_work("eva", Vector2(0.0, 0.0), "fish", "shoals"), "none so far away")
 	for minute in 14:
 		_snapshot(
 			{"x": 0.0, "z": 22.0, "doing": "fish", "place": "shoals"},
@@ -116,3 +116,38 @@ func test_the_old_spots_are_bare_without_goods() -> void:
 		_view._process(0.02)
 		assert_eq(_view.place_shapes["fishing_spot"].is_showing("full"), old)
 		assert_true(_view.place_shapes["fishing_spot"].is_showing("jetty"))
+
+
+func test_nobody_is_looked_for_again_while_nothing_changes() -> void:
+	_begin([SHOAL, SHELLS])
+	var wilds := _model.wilds
+	var fishes := {"x": 0.0, "z": 22.0, "doing": "fish", "place": "shoals"}
+	_snapshot(fishes, {"x": 7.0, "z": 19.0, "doing": "fish", "place": "shell_sands"})
+	_wait(0.1)
+	var before := wilds.searches
+	for minute in 5:
+		_snapshot(fishes, {"x": 7.0, "z": 19.0, "doing": "fish", "place": "shell_sands"})
+		_wait(0.1)
+	assert_eq(wilds.searches, before)
+	_snapshot(fishes.merged({"x": 1.0}, true), {"x": 7.0, "z": 19.0, "doing": "sit"})
+	_wait(0.1)
+	assert_eq(wilds.searches, before + 1, "only for the one who walked")
+	_tell([[23, 0, 2.0, 27.0, 0, 5]])
+	assert_eq(wilds.at_work("tom", Vector2(1.0, 22.0), "fish", "shoals").number, 23, "a new one")
+	_tell([], {"gone": [{"number": 23, "why": "picked"}]})
+	assert_eq(wilds.at_work("tom", Vector2(1.0, 22.0), "fish", "shoals").number, 20, "that's gone")
+
+
+func test_work_is_found_quickly_among_hundreds() -> void:
+	var many := []
+	for i in 700:
+		var at := Vector2.from_angle(i * 2.4) * sqrt(i / 700.0) * 100.0
+		many.append([i, 2, at.x, at.y, 0, 5])
+	_begin(many)
+	var wilds := _model.wilds
+	var before := Time.get_ticks_usec()
+	for i in 100:
+		var spot: Array = many[i * 6]
+		var found := wilds.at_work("w%d" % i, Vector2(spot[2] + 0.3, spot[3]), "dig")
+		assert_eq(found.number, spot[0])
+	gut.p("looking for work: %.3f ms each" % ((Time.get_ticks_usec() - before) / 100000.0))

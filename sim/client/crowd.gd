@@ -351,7 +351,7 @@ func _send_to_work(shapes: Dictionary, graves: Array) -> void:
 					pose.stand.doing = BY_HAND
 		else:
 			_workplaces.leave(id)
-			var thing := _model.wilds.at_work(villager.to, villager.doing, villager.place)
+			var thing := _model.wilds.at_work(id, villager.to, villager.doing, villager.place)
 			if thing != null and thing.kind == Wilds.SHOAL:
 				var ground := _model.hills.height_at
 				pose.stand = Workplaces.before_a_shoal(villager.to, thing.at, ground, sea_is_down)
